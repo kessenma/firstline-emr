@@ -837,6 +837,61 @@ phase that changes its text.
 - The printed prescription mixes the two for a while: English "Prescriber", another language's
   old heading. That is accepted, and the file lists it at the top.
 
+### What W3 built (docs and site, 22 Dec, `docs/clinician-word-2`)
+
+The user docs say "clinician" wherever they name the account type or the person the app calls
+a clinician: 42 pages under `apps/docs/content/docs`, five illustration titles, and two dialogs
+on the site that no page shows. The section "Clinicians" is "Staff guides"; the addresses under
+`/clinicians/` stay, because the app, the demo's guides and other pages link to them. Two
+headings on the users page changed with the app's own section names, so their anchors changed
+too; the links to them inside the docs follow. Every label was checked against the code.
+
+One addition that is not a word: the staff guide on opening a chart, and the roles table, now
+name the 24-hour look that the join dialog offers.
+
+What still says "doctor" in the docs, and why:
+
+| What | Where | Why | Changes in |
+| --- | --- | --- | --- |
+| Pages a patient reads: "your doctor" | `patients/video-call.mdx`, `patients/prescription-link.mdx`, `patients/for-patients.mdx`, one sentence in `leadership/how-patients-reach-you.mdx` | They follow the patient's screens and messages, which say "doctor" today | W4, with the screens |
+| The check command | `command-line/*`, `self-hosting/running-your-server.mdx`, the site's install transcript | `firstline doctor` and `--doctor` are a command's name | Never |
+| File names, picture ids, page addresses | `doctor-specialties.ts`, `DoctorSpecialtyList`, `doctor-01-dashboard`, `/clinicians/doctor/` | Names, not words a reader is told | X1, X2 for the code; the addresses stay |
+| The 2025 report's column | `about/changes-since-2025.mdx` | What the report said, in its words | Never |
+| Labels the app still shows | **Doctor Info**, the **Dr.** field, "Attending Physician (from care team lead)" | The docs quote the screen | K4 |
+| OpenEMR's people and groups | `openemr/import.mdx`, `openemr/index.mdx`, `openemr/it-admin-guide.mdx` | "Doctors and nurses named in imported files" stays (above); **Physicians** and **Clinicians** are OpenEMR's group names | Never |
+| The site's made-up people and a patient's words | "Dr. Roberts", "Dr. Sarah", "Dr. Khalil Ahmed"; "Thank you doctor" | A made-up person's title in a mock screen; a patient speaking | Never |
+
+Where the admin's medication table and the chart export name who prescribed, the docs now say
+"prescriber", the word K4 gives those screens.
+
+**Screenshots to retake** (the picture shows a word the app no longer shows; found by reading
+the text of all 164 pictures by machine, so small or blurred text may have been missed):
+
+| Picture | Page | What it still shows |
+| --- | --- | --- |
+| `start-01-choose-role` | `clinicians/getting-started.mdx` | The role "Doctor" |
+| `doctor-01-dashboard` | `clinicians/doctor.mdx` | The column "Doctor" |
+| `doctor-02-join-dialog` | `clinicians/doctor.mdx` | "You will be assigned as lead doctor for this patient"; check it shows the 24-hour look |
+| `roles-01-join-care-team` | `leadership/roles.mdx` | The same dialog |
+| `triage-03-no-doctors` | `clinicians/triage.mdx` | "No Doctors Available" and its two sentences |
+| `notes-03-edit-history` | `clinicians/notes.mdx` | "(Doctor / surgeon)" after a name |
+| `msg-04-staff-messages` | `clinicians/messaging.mdx` | The group "All Triage and Doctors" |
+| `admin-01-dashboard-grid` | `admin/index.mdx` | "Create New Doctor, Triage, or…", "Existing Doctors & Triage", "Denied Doctors & Triage" |
+| `running-01-admin-dashboard` | `leadership/running-firstline.mdx` | The same three tiles |
+| `users-01-new-signups` | `admin/users.mdx` | "Doctor", "Doctor Specialty", "Show Doctor Specialty" |
+| `roles-02-new-signups` | `leadership/roles.mdx` | The same screen |
+| `users-02-admin-edit` | `admin/users.mdx` | The account type "Doctor" |
+| `users-03-profile-request` | `admin/users.mdx` | "Doctor Specialty" |
+| `notify-01-send-announcement` | `admin/notifications.mdx` | "Notify Doctors" |
+| `clinops-02-care-team-conflict` | `admin/clinical.mdx` | "Select the lead doctor for this patient:" |
+
+Pictures that show "doctor" or "Dr." as the app still does, to retake with their phase:
+`clinops-01-medical-orders`, `rx-01-new-prescription`, `rx-02-export-drawer`,
+`rx-03-unavailable-request`, `limits-01-rx-form`, `rxlink-02-access-code` and
+`video-03-call-history` (K4); `patient-02-intake-form`, `patient-03-intake-terms` and
+`patient-05-medicines-allergies` (W4). The slot `stats-01-doctor-vs-patient` has no picture
+yet. The docs and the site carry no page in another language.
+
 ## Edge cases
 
 Cases for kinds of care provider that this plan does not change are in the kinds proposal.
@@ -1882,7 +1937,8 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | B2 the demo's entry wizard on the web | Built on `feat/demo-wizard-web`, 22 Dec: two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
 | B4, B5, T5 | Wave 5 |
 | W4, K4, B6 | Wave 6 |
-| A1, T3, W3, K5, A2 | Wave 7 |
+| W3 the docs and the site say "Clinician" | Built on `docs/clinician-word-2`, 22 Dec: 42 docs pages, the section title "Staff guides", five illustration titles, two site dialogs; what stays "doctor" and the 15 screenshots to retake are listed in [What W3 built](#what-w3-built-docs-and-site-22-dec-docsclinician-word-2). Waits for the lead's review |
+| A1, T3, K5, A2 | Wave 7 |
 | T6, X1 | Later |
 | X2 | Not scheduled |
 

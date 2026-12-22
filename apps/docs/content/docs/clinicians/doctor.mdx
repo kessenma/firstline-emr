@@ -1,5 +1,5 @@
 ---
-title: "Getting started: doctors"
+title: "Getting started: clinicians"
 description: Find patients in your specialty, join their care team, and keep up with notifications.
 ---
 
@@ -12,16 +12,16 @@ then join the patient's care team, which also adds you to their Telegram convers
 Dashboard**, messages, notifications and settings (also in the bottom menu). The dashboard lists
 every patient, including other specialties and untriaged patients, with names as initials.
 
-<Shot id="doctor-01-dashboard" where="web" alt="The patient dashboard for a doctor, with the care team toggle, filters, a Join Team button and the Doctor column"
+<Shot id="doctor-01-dashboard" where="web" alt="The patient dashboard for a clinician, with the care team toggle, filters, a Join Team button and the Clinician column"
   marks={[
     { title: 'Care Team', text: "My Cases, I'm Lead or All." },
     { title: 'Filters', text: 'Narrow the list to your specialty under Clinical Filters.' },
     { title: 'Join Team', text: 'Shown on cleared patients. Pick a role to join their care team.' },
-    { title: 'Doctor', text: "The lead surgeon's initials, plus a count when more than one person is on the team." },
+    { title: 'Clinician', text: "The lead surgeon's initials, plus a count when more than one person is on the team." },
   ]}>
-  Signed in as omar@demo.firstline.local (Doctor: Orthopedic Trauma, Hand). Patient Dashboard, Active
+  Signed in as omar@demo.firstline.local (Clinician: Orthopedic Trauma, Hand). Patient Dashboard, Active
   view. Scroll so a Pre-Op / Cleared row with the Join Team button (Rania Odeh, Daniel Morales or Hassan Jaber) and
-  a Peri-Op or Post-Op row with doctor initials (Zahra Ahmadi, Gul Rahimi) are both visible.
+  a Peri-Op or Post-Op row with clinician initials (Zahra Ahmadi, Gul Rahimi) are both visible.
 </Shot>
 
 ## Find your patients
@@ -38,7 +38,11 @@ Click the **Patient ID**. Charts in your specialty, or where you're on the care 
 away. For anyone else, **Join this patient's care team** opens first: pick a role and select **Join &
 open chart**, so there's a record of who opened it.
 
-<Shot id="doctor-02-join-dialog" where="web" alt="The Join this patient's care team dialog with the three doctor roles">
+To read a chart without joining, use **Look at this chart for 24 hours** in the same dialog: write
+a reason and select **Start 24-hour look**. Your reason and every time you open the chart are
+recorded, and admins review them.
+
+<Shot id="doctor-02-join-dialog" where="web" alt="The Join this patient's care team dialog with the three clinician roles">
   Signed in as omar@demo.firstline.local. Open Hassan Jaber's chart (Spine, Pre-Op / Cleared, outside
   Omar's specialties). Capture the dialog with Surgeon (Lead), Assistant and Consulting and the Join &
   open chart button.
@@ -48,14 +52,14 @@ open chart**, so there's a record of who opened it.
 
 | Role | What it means |
 | --- | --- |
-| **Surgeon (Lead)** | You're the lead doctor. The patient moves to **Peri-Op / In Surgery**. |
+| **Surgeon (Lead)** | You're the lead clinician. The patient moves to **Peri-Op / In Surgery**. |
 | **Assistant** | You assist the lead surgeon. |
 | **Consulting** | You give consulting advice. |
 
 Join from:
 
 - **Join Team** on the dashboard (**Pre-Op / Cleared** patients), or the small add button next to
-  the doctor's initials for later statuses.
+  the clinician's initials for later statuses.
 - The dialog above, for charts outside your specialty.
 - **Care Team** at the top of the chart, which lists the team and marks the lead. Here you can also
   **Yield Lead** or **Leave Team**.
@@ -65,7 +69,7 @@ Any role adds you to the patient's Telegram conversation, so you can
 **Care Team** window becomes **Request Lead**: you join as **Assistant** and the lead gets a message
 (you can add your own) asking them to hand over.
 
-<Shot id="doctor-03-care-team" where="web" alt="The Care Team window listing the lead surgeon and a consulting doctor, with Yield Lead and Leave Team">
+<Shot id="doctor-03-care-team" where="web" alt="The Care Team window listing the lead surgeon and a consulting clinician, with Yield Lead and Leave Team">
   Signed in as omar@demo.firstline.local. Open Mahmoud Qasem's chart and select Care Team. Omar is
   lead and Sara is Consulting. Yield Lead and Leave Team should be visible.
 </Shot>
@@ -75,14 +79,14 @@ Discharged** when they go home (they move to the **Discharged** view).
 
 ## Two leads (care-team conflicts)
 
-If two doctors both end up as **Surgeon (Lead)** (for example, both joined offline on the iPhone),
+If two clinicians both end up as **Surgeon (Lead)** (for example, both joined offline on the iPhone),
 both get a **Care Team Conflict** notification to sort it out, and an admin picks the lead. See
 [Clinical operations](/admin/clinical/).
 
 ## Notifications
 
 The bell in the bottom menu shows your unread count; the iPhone app also sends push notifications.
-**Your Notifications** has **All**, **Unread** and **Read** tabs and **Mark all read**. Doctors get
+**Your Notifications** has **All**, **Unread** and **Read** tabs and **Mark all read**. Clinicians get
 new cases for their specialty, care-team conflicts, missed calls, answers to profile change
 requests, and admin announcements. Lead requests arrive in **Messages**.
 

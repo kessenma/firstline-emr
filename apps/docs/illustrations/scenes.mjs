@@ -13,7 +13,7 @@ const head = (x, y, dir = 1) => path(D`M${x - 5 * dir} ${y - 4} L${x} ${y} L${x 
 
 function welcome() {
   let s = ground();
-  // A doctor at a laptop (the web app).
+  // A clinician at a laptop (the web app).
   s += desk(84, 100, 166);
   s += laptop(108, 120);
   s += person({ x: 58, hair: "crop", coat: true, acc: ["steth"], arm: "type" }).svg;
@@ -95,12 +95,12 @@ function roles() {
   });
   s += path("M252 182 H392", "faint");
   s += circle(262, 196, 7) + circle(277, 196, 7, "accent") + circle(292, 196, 7);
-  // Triage staff and a doctor on the phone.
+  // Triage staff and a clinician on the phone.
   s += person({ x: 80, hy: 72, hair: "cap" }).svg;
   const p2 = person({ x: 160, hy: 72, hair: "short", acc: ["lanyard"], arm: "phone" });
   s += p2.svg;
   s += path(D`M${p2.hand[0] + 9} ${p2.hand[1] + 4} H234`, "link") + dot(234, p2.hand[1] + 4);
-  // A doctor at a laptop.
+  // A clinician at a laptop.
   s += desk(430, 98, 174);
   s += laptop(450, 128);
   s += person({ x: 566, hy: 82, hair: "scarf", coat: true, acc: ["steth"], arm: "type", flip: true }).svg;
@@ -181,7 +181,7 @@ function triage() {
   // The new card going into the urgent row.
   s += rect(326, 52, 60, 36, 6, "accent-edge") + circle(339, 70, 6) + path("M350 65 H376 M350 75 H368", "row");
   s += path(D`M${t.hand[0] + 6} ${t.hand[1] - 14} C140 20 300 10 344 46`, "link") + head(343, 46);
-  // Picking the specialty notifies the doctors.
+  // Picking the specialty notifies the clinicians.
   s += path("M408 126 H448", "link") + dot(408, 126);
   s += bell(468, 128, "accent-edge");
   s += path("M450 108 Q446 116 448 124 M486 108 Q490 116 488 124", "accent-line");
@@ -297,23 +297,23 @@ function selfHosting() {
 
 export const SCENES = [
   { name: "welcome", height: 256, draw: welcome,
-    title: "A doctor at a laptop, triage staff with a phone and a patient with a phone and a chat bubble, all linked to one server in the middle." },
+    title: "A clinician at a laptop, triage staff with a phone and a patient with a phone and a chat bubble, all linked to one server in the middle." },
   { name: "patient-journey", height: 180, draw: journey,
     title: "Six stations on one line: a chat message, an intake form, priority rows, a stethoscope, a medicine capsule and a hospital bed." },
   { name: "offline-triage", height: 256, draw: offline,
     title: "Triage staff register a seated patient on a phone with no connection; the new record waits on the phone until the server can be reached." },
   { name: "care-team", height: 256, draw: roles,
-    title: "Triage staff, a doctor on a phone and a doctor at a laptop, all linked to one patient chart." },
+    title: "Triage staff, a clinician on a phone and a clinician at a laptop, all linked to one patient chart." },
   { name: "patient-messages", height: 256, draw: reach,
     title: "A patient sends a message, a photo and a voice note from their phone to the organization's bot, which passes them into the patient's chart." },
   { name: "data-location", height: 256, draw: data,
     title: "Inside the organization: a staff phone with a locked copy of the records, the database, file storage and the server. Separate lines lead out to four outside services: chat, push notifications, email and another records system." },
   { name: "triage-board", height: 256, draw: triage,
-    title: "Triage staff place a new patient card into the top of three priority rows; a bell links the board to a doctor holding a phone." },
+    title: "Triage staff place a new patient card into the top of three priority rows; a bell links the board to a clinician holding a phone." },
   { name: "chart-sections", height: 256, draw: chart,
-    title: "A patient chart as one page: a header with the patient and latest vitals, and a stack of sections with one open showing a list. A doctor stands beside it." },
+    title: "A patient chart as one page: a header with the patient and latest vitals, and a stack of sections with one open showing a list. A clinician stands beside it." },
   { name: "translated-messages", height: 256, draw: messaging,
-    title: "A doctor at a laptop and a seated patient with a phone exchange two speech bubbles, with a translation mark between them." },
+    title: "A clinician at a laptop and a seated patient with a phone exchange two speech bubbles, with a translation mark between them." },
   { name: "patient-at-home", height: 256, draw: forPatients,
     title: "A patient at home with their phone; close up, the phone shows a chat with the care team and a link that opens a short form." },
   { name: "offline-sync", height: 256, draw: sync,
