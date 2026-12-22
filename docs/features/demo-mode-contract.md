@@ -35,7 +35,10 @@ demo?: DemoInfo | null;
 - Absent or `null`: not a demo. Older servers never send it. Clients must treat a missing field
   as "not a demo" and behave exactly as today.
 - Clients never decide by hostname or build type.
-- `notice` today: `"Demo. Made-up patients. Resets every night. Don't enter real data."`
+- `notice` today: `"Made-up patients. Yours alone, cleared after a day without use."` (until
+  step B of [demo-per-visitor](./demo-per-visitor.md): "Demo. Made-up patients. Resets every
+  night. Don't enter real data."). Clients show the server's wording as is; the phone falls back
+  to `DEMO_NOTICE` from `@firstline/shared/demo` only when a server sends an empty one.
 - `entryNote` (since step A of [demo-per-visitor](./demo-per-visitor.md)): shown under the notice
   on the web entry card, the phone's demo sign-in panel and the "Try the demo" confirm card. An
   older server sends none; the clients then show nothing.

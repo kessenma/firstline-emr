@@ -70,8 +70,11 @@ export interface DemoInfo {
   entryNote?: string;
 }
 
-export const DEMO_NOTICE =
-  "Demo. Made-up patients. Resets every night. Don't enter real data.";
+/**
+ * The banner line. Each visitor has their own copy of the made-up patients, kept while it is used
+ * and cleared after a day without use (docs/features/demo-per-visitor.md).
+ */
+export const DEMO_NOTICE = "Made-up patients. Yours alone, cleared after a day without use.";
 
 /**
  * What entering gives a visitor: accounts and a copy of the patients of their own, which no other

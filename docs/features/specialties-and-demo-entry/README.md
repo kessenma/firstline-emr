@@ -264,7 +264,7 @@ No user id, e-mail or free text chooses or changes an account. The lists are the
 **S0. First visit**
 
 > **Look around the demo**
-> Demo. Made-up patients. Resets every night. Don't enter real data.
+> Made-up patients. Yours alone, cleared after a day without use.
 >
 > No account needed. You get a demo account of your own. Three short questions decide what you
 > see.

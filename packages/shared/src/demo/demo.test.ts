@@ -40,6 +40,12 @@ describe("demo contract", () => {
   });
 });
 
+describe("the banner line", () => {
+  test("says the made-up patients are the visitor's own and when they are cleared", () => {
+    expect(DEMO_NOTICE).toBe("Made-up patients. Yours alone, cleared after a day without use.");
+  });
+});
+
 describe("visitors' own demo accounts", () => {
   const viewer = "11111111-1111-4111-8111-111111111111";
   const other = "22222222-2222-4222-8222-222222222222";

@@ -36,7 +36,7 @@ describe("the entry card", () => {
   test("with the roles this server offers: the usual entry first, then the doctor", () => {
     const html = render(demoWith([...DEMO_ROLES]));
     expect(buttons(html)).toEqual(["Enter the demo", "Enter as a doctor"]);
-    expect(html).toContain("Made-up patients. Resets every night.");
+    expect(html).toContain("Made-up patients. Yours alone, cleared after a day without use.");
     expect(html).toContain("You come in as an admin of a made-up clinic");
     expect(html).toContain(DEMO_DOCTOR_ENTRY_NOTE);
     // Buttons, not a form: nothing here can be submitted with a typed value.
