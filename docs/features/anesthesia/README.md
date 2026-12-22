@@ -653,6 +653,9 @@ demo's doctor entry were seen on the iPhone simulator against a local server and
 Android start-up crash fix and the record's forms were seen on an Android emulator. The emergency
 manual (D19) was seen on the iPhone simulator on 21 Dec 2026, on a large and a small iPhone, light
 and dark, and with the server stopped and sync cut after a cold start. It was not seen on Android.
+**Start here** was seen on the iPhone simulator on 22 Dec 2026, on a large and a small iPhone; on
+the large one also dark, with the server stopped and sync cut after a cold start, and with the
+record switched off (no row). Not on Android.
 
 **Next task:** a practitioner tries it with the five questions in [prototype.md](prototype.md) and
 the list below. Until then the feature stays Beta.
