@@ -4,7 +4,8 @@
 // order. Everything Settings itself
 // shows is a stand-in here: this test is about the one row.
 import React from 'react';
-import { fireEvent, render } from '@testing-library/react-native';
+import { BackHandler } from 'react-native';
+import { act, fireEvent, render } from '@testing-library/react-native';
 
 let mockUser: { accountType?: string; isAdmin?: boolean } | null;
 let mockBetaFeatures: string[] | undefined;
@@ -86,7 +87,7 @@ jest.mock('../../../hooks/useNotificationPreferences', () => ({
 }));
 jest.mock('../../../hooks/useServerInfo', () => ({ useServerInfo: () => ({ applePush: false }) }));
 
-import { SettingsSheet } from '../SettingsSheet';
+import { SettingsSheet, settingsBackStep } from '../SettingsSheet';
 
 const SECTIONS = ['APPEARANCE', 'CONSULTATIONS', 'NOTIFICATIONS', 'DATA & STORAGE', 'SERVER', 'DEBUG'];
 
@@ -101,10 +102,32 @@ function sectionTitles(view: ReturnType<typeof render>): string[] {
 
 const open = (onClose = jest.fn()) => render(<SettingsSheet visible onClose={onClose} />);
 
+// Android's Back, as the system hands it out: the newest listener first, and one that
+// answers true ends it there. False: nobody took it, the screen underneath gets it.
+type BackListener = () => boolean | null | undefined;
+let backListeners: BackListener[] = [];
+let addBackListener: jest.SpyInstance;
+function pressBack(): boolean {
+  let taken = false;
+  act(() => {
+    taken = [...backListeners].reverse().some((listener) => listener() === true);
+  });
+  return taken;
+}
+
 beforeEach(() => {
   mockUser = { accountType: 'Doctor', isAdmin: false };
   mockBetaFeatures = ['anesthesia_record'];
   mockDispatch.mockClear();
+  backListeners = [];
+  addBackListener = jest.spyOn(BackHandler, 'addEventListener').mockImplementation(((_name: string, listener: BackListener) => {
+    backListeners.push(listener);
+    return { remove: () => (backListeners = backListeners.filter((one) => one !== listener)) };
+  }) as unknown as typeof BackHandler.addEventListener);
+});
+
+afterEach(() => {
+  addBackListener.mockRestore();
 });
 
 describe('Start here in Settings', () => {
@@ -174,6 +197,32 @@ describe('Start here in Settings', () => {
     fireEvent.press(view.getByText('Start here'));
     fireEvent.press(view.getByLabelText('Open Admin'));
     expect(mockDispatch).toHaveBeenCalledWith({ type: 'NAVIGATE', payload: { name: 'Admin' } });
+  });
+
+  it('Android’s Back: from Start here to the list, from the list out of Settings, and then it is not Settings’ any more', () => {
+    const onClose = jest.fn();
+    const view = open(onClose);
+    fireEvent.press(view.getByText('Start here'));
+
+    expect(pressBack()).toBe(true);
+    expect(view.getByTestId('sheet-Settings')).toBeTruthy();
+    expect(view.queryByTestId('start-here-anesthesia')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+
+    expect(pressBack()).toBe(true);
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    // Closed: Back belongs to the screen underneath again.
+    view.rerender(<SettingsSheet visible={false} onClose={onClose} />);
+    expect(pressBack()).toBe(false);
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('what Back does in Settings: nothing while closed or under its own sheet, else the page first', () => {
+    expect(settingsBackStep({ visible: false, page: true, sheetOnTop: false })).toBe('none');
+    expect(settingsBackStep({ visible: true, page: false, sheetOnTop: true })).toBe('none');
+    expect(settingsBackStep({ visible: true, page: true, sheetOnTop: false })).toBe('to-the-list');
+    expect(settingsBackStep({ visible: true, page: false, sheetOnTop: false })).toBe('close');
   });
 
   it('Settings closed while Start here shows: the next opening starts on the list', () => {

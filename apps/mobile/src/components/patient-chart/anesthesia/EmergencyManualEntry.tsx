@@ -14,7 +14,15 @@
 // Opening it charts nothing, and nothing in the record opens it: no reading, alarm or entry
 // leads here. A person taps the button.
 import React, { useRef, useState } from 'react';
-import { Keyboard, StyleSheet, Text, TouchableOpacity, type StyleProp, type ViewStyle } from 'react-native';
+import {
+  Keyboard,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  useWindowDimensions,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
 import { BookOpen } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
@@ -35,6 +43,12 @@ export const EmergencyManualEntry: React.FC<{
   const { enabled } = useAnesthesiaFeature();
   const [open, setOpen] = useState(false);
   const lastPage = useRef<number | null>(null);
+  // Android, Display size changed in Settings while the manual is open: the app follows the
+  // change in place, but a window that is already open keeps its old measure (seen on an
+  // emulator: the pages and the Contents button ran off the right edge until the manual
+  // was closed). So the manual's window is made again for the new size, on the page the
+  // reader was on. The number does not change on an iPhone.
+  const { scale: displayScale } = useWindowDimensions();
   if (!enabled) return null;
 
   const openManual = () => {
@@ -60,6 +74,7 @@ export const EmergencyManualEntry: React.FC<{
       </TouchableOpacity>
       {Viewer ? (
         <Viewer
+          key={displayScale}
           startPage={lastPage.current}
           onPage={(page) => {
             lastPage.current = page;
