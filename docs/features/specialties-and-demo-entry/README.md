@@ -892,6 +892,86 @@ Pictures that show "doctor" or "Dr." as the app still does, to retake with their
 `patient-05-medicines-allergies` (W4). The slot `stats-01-doctor-vs-patient` has no picture
 yet. The docs and the site carry no page in another language.
 
+### What W4 built (22 Dec, `feat/patient-words`)
+
+The English texts a patient reads say "your clinician". Eleven sentences changed:
+
+| Where a patient meets it | Before | Now |
+| --- | --- | --- |
+| The video call invitation in their chat | Your doctor is ready for a video call. Tap the link below to join: | Your clinician is ready for a video call. Tap the link below to join: |
+| A prescription cancelled by the prescriber | Your doctor has cancelled your prescription. Please do not take it to a pharmacy. | Your clinician has cancelled your prescription. Please do not take it to a pharmacy. |
+| The same message, and the pharmacy's: last line | If you still need this medication, please contact your doctor. | If you still need this medication, please contact your clinician. |
+| A wrong or expired link code | Invalid or expired code. Please ask your doctor for a new one. | Invalid or expired code. Please ask your clinician for a new one. |
+| The video call page, before the call | Waiting for your doctor to join… | Waiting for your clinician to join… |
+| The video call page, the other side dropped out | Your doctor has left the call. Waiting for them to return… | Your clinician has left the call. Waiting for them to return… |
+| The video call page, the call was ended | Your doctor has ended the call | Your clinician has ended the call |
+| The video call page, banner while notes are written | Notes are being written on the doctor's phone | Notes are being written on the clinician's phone |
+| The video call page, the question about photos | May your doctor save photos? | May your clinician save photos? |
+| The video call page, banner after a photo | Your doctor saved a photo from this call. | Your clinician saved a photo from this call. |
+| The intake form | Doctor Gender Preference | Clinician Gender Preference |
+
+The confirmation after the intake form and the page a new patient reads first never said
+"doctor"; nothing changed there.
+
+**Two sentences wait, in English too.** A patient agrees to each, and each answer is recorded
+with a version of the wording that goes up when the wording changes:
+
+- the patient agreement's fourth box, "I agree that my doctor and other staff at … may contact
+  me …" (`packages/shared/src/legal-content/templates/patient.ts`; the version is
+  `LEGAL_TEMPLATE_VERSION`, one word for the four built-in documents);
+- the question before notes are written from a video call, "Your doctor's phone can write down
+  what is said …" (`video-call-patient-translations.ts`; the version is `PROMPT_VERSION` in
+  the route that records the answer).
+
+Changing either makes nobody agree again: a patient ticks the agreement once, on the intake
+form, and answers the call's question once per call; nothing compares a recorded version with
+today's. Each change is prepared with its version going up and is not in the repo: Kyle reads
+the wording first. Until then the video call page asks about "your doctor's phone" and later
+shows "the clinician's phone" in its banner. An organization that published its own agreement
+keeps its text either way, until an admin edits it.
+
+**Other languages** keep today's text, word for word. The proposals are in
+[translations-to-confirm.md](./translations-to-confirm.md): 91 lines, every one machine-written
+and marked "not confirmed". `apps/web/lib/patientWords.test.ts` holds the English sentences,
+holds the file to the app, and compares the nine files a patient reads in their own language
+with the main branch: a text of another language may not be gone or changed unless the file
+names who confirmed it.
+
+**Text written for other systems** (wording only; no resource type, code, field or stored value):
+
+| Text | Before | Now |
+| --- | --- | --- |
+| A call transcript, as exported and as sent to OpenEMR: its languages line | Languages: doctor en-US, patient ps-AF | Languages: clinician en-US, patient ps-AF |
+| The same text: the speaker's label | [0:01] Doctor: … | [0:01] Clinician: … |
+| The note on a care-team conflict that ends when a lead steps down | Resolved automatically when a doctor yielded lead. | Resolved automatically when a clinician yielded lead. |
+
+- A system that reads the transcript's text could have been matching on the two strings of the
+  first column. Neither is an identifier: the speaker kept with each segment is still the value
+  `doctor`, and the label is made when the text is written out.
+- A transcript already sent to OpenEMR is not sent again: a send goes by the note's change
+  time, not by its text. A transcript read through the export after this change has the new
+  words, whenever the call was.
+- Conflict notes already written stay as written; nothing compares that note.
+
+**Still "doctor" or "physician" after W4**, on purpose:
+
+| Text | Why | Changes in |
+| --- | --- | --- |
+| The prescription page a patient opens (`patient-rx-translations.ts`) | The prescription's wording changes in one piece | K4 |
+| "Hello, this is Dr. {name}." in the prescription text a clinician copies or shares | "Dr." goes with the kind Doctor | K4 |
+| "Attending physician" in a procedure note's text, on screen and as exported | The form's own field label; not a word for the kind of account | Not scheduled |
+| The speaker and canceller values `doctor` | Values the code stores and compares | X2 |
+
+**The phone** bundles the two shared files. At its next build, the video call screen shows the
+new invitation in its preview, sends it to the patient's chat and shares it. No phone file
+changed.
+
+**Docs:** the 20 lines W3 kept on the patient pages say "your clinician", and their quotes are
+the new sentences. Pictures that now show an old label, for the next screenshot round:
+`patient-02-intake-form` and `patient-05-medicines-allergies` ("Doctor Gender Preference").
+`patient-03-intake-terms` shows the agreement and waits with it; `rxlink-02-access-code` waits
+for K4. The three pictures of the patient's video call page have not been taken yet.
+
 ## Edge cases
 
 Cases for kinds of care provider that this plan does not change are in the kinds proposal.
@@ -1936,7 +2016,8 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
 | B2 the demo's entry wizard on the web | Built on `feat/demo-wizard-web`, 22 Dec: two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
 | B4, B5, T5 | Wave 5 |
-| W4, K4, B6 | Wave 6 |
+| W4 the English texts patients read say "clinician" | Built on `feat/patient-words`, 22 Dec: eleven sentences in the messages and pages a patient reads, three texts written for other systems, the 20 docs lines; the seven other languages unchanged, with 91 proposals to confirm and a test that holds them. Two consent sentences wait for Kyle to read their wording ([What W4 built](#what-w4-built-22-dec-featpatient-words)). Waits for the lead's review |
+| K4, B6 | Wave 6 |
 | W3 the docs and the site say "Clinician" | Built on `docs/clinician-word-2`, 22 Dec: 42 docs pages, the section title "Staff guides", five illustration titles, two site dialogs; what stays "doctor" and the 15 screenshots to retake are listed in [What W3 built](#what-w3-built-docs-and-site-22-dec-docsclinician-word-2). Waits for the lead's review |
 | A1, T3, K5, A2 | Wave 7 |
 | T6, X1 | Later |

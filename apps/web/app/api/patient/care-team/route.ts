@@ -397,7 +397,7 @@ export async function PATCH(request: NextRequest) {
             status: "resolved",
             resolvedBy: session.userId,
             resolvedAt: new Date(),
-            resolutionNotes: "Resolved automatically when a doctor yielded lead.",
+            resolutionNotes: "Resolved automatically when a clinician yielded lead.",
           })
           .where(
             and(

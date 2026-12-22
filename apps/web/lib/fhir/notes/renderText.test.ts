@@ -123,10 +123,10 @@ describe("renderNoteText: every note type", () => {
     ]);
     expect(TRANSCRIPT_NOTICE).toBe("Machine transcript of a video call. Not reviewed by a clinician.");
     expect(text).toContain("Warning\nTranscribed in a language the speech engine does not support.");
-    expect(text).toContain("Started: 2026-12-12 09:30 UTC\nLength: 4:05\nLanguages: doctor en-US, patient ps-AF\nTranscribed: during the call");
+    expect(text).toContain("Started: 2026-12-12 09:30 UTC\nLength: 4:05\nLanguages: clinician en-US, patient ps-AF\nTranscribed: during the call");
     expect(text).toContain("the transcript has gaps");
     expect(text).toContain("Clinician's summary\nDoing well.");
-    expect(text).toContain("Transcript\n[0:01] Doctor: First\n[1:05] Patient: Later\n");
+    expect(text).toContain("Transcript\n[0:01] Clinician: First\n[1:05] Patient: Later\n");
   });
 
   test("unknown note type falls back to its fields", () => {
