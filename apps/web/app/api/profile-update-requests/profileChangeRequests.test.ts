@@ -21,6 +21,8 @@ import { accountTypeEnum } from "@/db/schema/users";
 import { profileRequestStatusEnum, requestStatusEnum } from "@/db/schema/userProfileUpdateRequests";
 import { DB_ACCOUNT_TYPES } from "@/lib/profile/adminGatedChanges";
 import { CLINICIAN, isClinician } from "@firstline/shared/user";
+import { DoctorSpecialties } from "@firstline/shared/constants/doctor-specialties";
+import { assignOnAFakeDatabase } from "@/lib/specialties/__fixtures__/assignOnAFakeDatabase";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-gated-profile-changes-0123";
 process.env.NEXTAUTH_SECRET = "test-nextauth-secret-for-gated-profile-changes";
@@ -164,6 +166,14 @@ const fakeDb = {
 
 mock.module("@/db", () => ({ pool: {}, db: fakeDb }));
 mock.module("@/db/connection", () => ({ pool: {}, db: fakeDb }));
+// Which specialties a person may hold, and the write of the list: the real rules on this fake
+// database (lib/specialties/__fixtures__/assignOnAFakeDatabase.ts).
+mock.module("@/lib/specialties/assign", () =>
+  assignOnAFakeDatabase({
+    offered: DoctorSpecialties,
+    heldBy: (id) => (state.users.find((user) => user.id === id)?.doctorSpecialty as string[] | undefined) ?? [],
+  }),
+);
 mock.module("server-only", () => ({}));
 mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 mock.module("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
@@ -394,7 +404,9 @@ describe("PATCH /api/user/[id]", () => {
     const tx = state.ops.map((o) => o.tx);
     expect(tx[0]).not.toBeNull();
     expect(new Set(tx).size).toBe(1);
-    expect(state.ops.map((o) => `${o.op}:${o.table}`)).toEqual(["update:users", "insert:logs"]);
+    // Two writes of the person: the specialties (through lib/specialties/assign.ts), then the
+    // account type with the other fields.
+    expect(state.ops.map((o) => `${o.op}:${o.table}`)).toEqual(["update:users", "update:users", "insert:logs"]);
   });
 
   test("an admin's change of their own account type is logged as an admin action", async () => {

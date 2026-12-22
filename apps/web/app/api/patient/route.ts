@@ -21,6 +21,7 @@ import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { ensureCareTeamMembership } from "@/lib/server/ensureCareTeamMembership";
 import { isClinician, TRIAGE } from "@firstline/shared/user";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
+import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 
 // Phone app builds before the upload fix sent phone and specialties as JSON text
 // ("{\"countryCode\":…}", "[\"Spine\"]"). Store the real shapes whatever the client sends.
@@ -175,11 +176,18 @@ export async function POST(request: NextRequest) {
       patientData.dashboardNotes = dashboardNotes;
     // History fields (pmhx … prevMeds) are list rows, written after the patient below.
 
-    // Handle specialty/specialties array
-    if (specialty) {
-      patientData.specialties = [specialty];
-    } else if (specialties) {
-      patientData.specialties = specialtiesInput(specialties);
+    // Handle specialty/specialties array: which names the patient may hold is decided by
+    // lib/specialties/assign.ts, and written through it below.
+    const held =
+      specialty || specialties
+        ? await checkPatientSpecialties(
+            db,
+            typeof id === "string" && UUID_REGEX.test(id) ? id : null,
+            specialty ? [specialty] : specialtiesInput(specialties),
+          )
+        : null;
+    if (held && !held.ok) {
+      return NextResponse.json({ message: held.message, code: held.code }, { status: 400 });
     }
 
     // Handle coordinator assignment
@@ -230,6 +238,7 @@ export async function POST(request: NextRequest) {
           set: upsertFields,
         })
         .returning();
+      if (held?.ok) await writePatientSpecialties(tx, row.id, held.value);
       if (listItems.length > 0) {
         await createListItems(tx, row.id, listItems, { source: "clinician", user: recorder });
       }

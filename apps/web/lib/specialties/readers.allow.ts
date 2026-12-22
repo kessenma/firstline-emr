@@ -3,12 +3,13 @@
 // kind of use, with exactly how often and why. A use that is not here fails the guard; so does
 // an entry whose count no longer fits.
 //
-// Before adding an entry: a reader asks lib/specialties/read.ts. An entry is for the schema's
-// own definition, for another column that happens to share the name, for the tools whose job
-// is to compare the lists with the rows, and for the writers until the next phase (G5b) moves
-// them behind lib/specialties/assign.ts.
+// Before adding an entry: a reader asks lib/specialties/read.ts and a writer goes through
+// lib/specialties/assign.ts, which checks the names (a row of the specialty tables is chart
+// access). An entry is for the schema's own definition, for another column or object that
+// happens to share the name, for the tools whose job is to compare the lists with the rows,
+// and for the few writes named at the end of this file.
 
-export type ListUseKind = "column" | "columns" | "text" | "name" | "write";
+export type ListUseKind = "column" | "columns" | "text" | "name" | "write" | "assigned";
 
 export interface AllowedListUse {
   file: string;
@@ -18,7 +19,6 @@ export interface AllowedListUse {
   why: string;
 }
 
-const G5B = "A writer: G5b moves it behind lib/specialties/assign.ts.";
 const COMPARES =
   "Its job is to read the lists themselves and hold them against the rows; it changes with the cutover, when the lists go.";
 
@@ -28,46 +28,81 @@ export const ALLOWED_LIST_USES: readonly AllowedListUse[] = [
   { file: "db/schema/patients.ts", kind: "text", count: 1, why: "Another column of the same name: the specialty text kept on a prescription (rx_orders.doctor_specialty)." },
   { file: "db/schema/medOrders.ts", kind: "text", count: 1, why: "Another column of the same name: the specialty text kept on a medication order." },
 
-  // Writers, as far as a statement shows the field (the full list is WRITERS_FOR_G5B below).
-  { file: "app/api/auth/signup/route.ts", kind: "write", count: 1, why: G5B },
-  { file: "app/api/admin/profile-update-requests/[requestId]/route.ts", kind: "write", count: 1, why: G5B },
-  { file: "db/testSetup.ts", kind: "write", count: 1, why: `The test database's first account. ${G5B}` },
-  { file: "scripts/fix-malformed-patient-data.ts", kind: "write", count: 2, why: `A repair script for lists that are not lists. ${G5B}` },
+  // Not the two columns: a draft's own list, and the web session's copy of the names.
+  { file: "app/api/patient/drafts/route.ts", kind: "assigned", count: 2, why: "A draft's own list (patient_drafts.specialties): unchecked input until the draft is published, which goes through assign.ts." },
+  { file: "lib/auth.ts", kind: "assigned", count: 2, why: "The web session's copy of the names, read through lib/specialties/read.ts; nothing is stored." },
+
+  // Writes that do not go through assign.ts (each is in WRITES_NOT_THROUGH_ASSIGN below).
+  { file: "lib/demo/seed.ts", kind: "write", count: 3, why: "The demo seed writes whole made-up rows; see WRITES_NOT_THROUGH_ASSIGN." },
+  { file: "scripts/fix-malformed-patient-data.ts", kind: "write", count: 2, why: "A repair script for lists that are not lists; see WRITES_NOT_THROUGH_ASSIGN." },
   { file: "scripts/fix-malformed-patient-data.ts", kind: "column", count: 1, why: "The same repair script reads the list it repairs: the list itself is its subject, not what a patient holds." },
 
   // Backups carry the columns as they are; the rows are rebuilt from them after a restore.
-  { file: "lib/backup/columnMaps.ts", kind: "name", count: 2, why: "A backup's column map: the name of users.doctor_specialty and of the same-named column on orders. A restore writes the column; G5b and the cutover change it." },
+  { file: "lib/backup/columnMaps.ts", kind: "name", count: 2, why: "A backup's column map: the name of users.doctor_specialty and of the same-named column on orders. A restore writes the column; see WRITES_NOT_THROUGH_ASSIGN." },
   { file: "lib/backup/columnMaps.ts", kind: "columns", count: 1, why: "A backup's column map for patients (its key is called `columns`); not a query." },
   { file: "lib/backup/restoreService.ts", kind: "text", count: 1, why: "A sentence in a restore report, not SQL." },
 
   // The tools that compare the two sides.
   { file: "scripts/access-snapshot.ts", kind: "text", count: 2, why: `The access snapshot runs the chart rule on the lists beside what the database gives from the rows. ${COMPARES}` },
+  { file: "scripts/specialty-writes.ts", kind: "text", count: 1, why: `The write script records each list beside its rows after every writer has run once. ${COMPARES}` },
   { file: "scripts/specialty-report.ts", kind: "text", count: 4, why: `The specialty report counts the lists and the rows. ${COMPARES}` },
 ];
 
-export interface WriterForG5b {
+/** A route or library that takes a list from a request: it must call these of assign.ts. */
+export interface RouteThroughAssign {
   file: string;
-  /** What it writes and how; every entry names the phase. */
-  how: string;
+  calls: string[];
+}
+
+export const ROUTES_THROUGH_ASSIGN: readonly RouteThroughAssign[] = [
+  { file: "app/api/auth/signup/route.ts", calls: ["checkPersonSpecialties", "writePersonSpecialties"] },
+  { file: "app/api/admin/POST/create-user/route.ts", calls: ["checkPersonSpecialties", "writePersonSpecialties"] },
+  { file: "app/api/admin-signup/confirm-account/route.ts", calls: ["checkPersonSpecialties", "writePersonSpecialties"] },
+  // A request is not a write; it is checked so that it only asks for what could be given.
+  { file: "app/api/profile-update-requests/route.ts", calls: ["checkPersonSpecialties"] },
+  { file: "app/api/admin/profile-update-requests/[requestId]/route.ts", calls: ["checkPersonSpecialties", "writePersonSpecialties"] },
+  { file: "app/api/user/[id]/route.ts", calls: ["checkPersonSpecialties", "writePersonSpecialties"] },
+  { file: "app/api/patient/route.ts", calls: ["checkPatientSpecialties", "writePatientSpecialties"] },
+  { file: "app/api/patient/[id]/route.ts", calls: ["checkPatientSpecialties", "writePatientSpecialties"] },
+  { file: "app/api/patient/[id]/triage/route.ts", calls: ["checkPatientSpecialties", "writePatientSpecialties"] },
+  { file: "app/api/patient/drafts/publish/route.ts", calls: ["checkPatientSpecialties", "writePatientSpecialties"] },
+  // The demo entry's one specialty, on a visitor's own copy.
+  { file: "lib/demo/visitors.ts", calls: ["assignPersonSpecialties"] },
+  { file: "db/testSetup.ts", calls: ["assignPersonSpecialties"] },
+];
+
+/** A write of a list that does not go through assign.ts, and why that is right. */
+export interface WriteNotThroughAssign {
+  file: string;
+  why: string;
   /** Text the file must still hold, so this list cannot go stale unnoticed. */
   holds: string[];
 }
 
-/** Every place that writes one of the two lists today: the work list of G5b. */
-export const WRITERS_FOR_G5B: readonly WriterForG5b[] = [
-  { file: "app/api/auth/signup/route.ts", how: "G5b: sign-up stores the names a person picked.", holds: [".insert(users)", "doctorSpecialty:"] },
-  { file: "app/api/admin/POST/create-user/route.ts", how: "G5b: an admin creates an account with specialties.", holds: ["userData.doctorSpecialty = doctorSpecialty", "db.insert(users)"] },
-  { file: "app/api/admin-signup/confirm-account/route.ts", how: "G5b: an invited person confirms their account.", holds: ["updateData.doctorSpecialty = userData.doctorSpecialty"] },
-  { file: "app/api/admin/profile-update-requests/[requestId]/route.ts", how: "G5b: an admin approves a change of specialties.", holds: ["doctorSpecialty: approvedValue as string[]"] },
-  { file: "app/api/user/[id]/route.ts", how: "G5b: an admin changes a person's specialties; a person removes one of their own.", holds: ["newValues.doctorSpecialty = gatedValues.doctorSpecialty as string[]"] },
-  { file: "app/api/patient/route.ts", how: "G5b: a new patient's specialties.", holds: ["patientData.specialties = "] },
-  { file: "app/api/patient/[id]/route.ts", how: "G5b: a patient's specialties edited from the chart or the list.", holds: ['specialties: "specialties"'] },
-  { file: "app/api/patient/[id]/triage/route.ts", how: "G5b: triage assigns a specialty.", holds: ["updateData.specialties = "] },
-  { file: "app/api/patient/drafts/publish/route.ts", how: "G5b: a draft becomes a patient, with its specialties.", holds: ["patientData.specialties = "] },
-  { file: "lib/demo/seed.ts", how: "G5b: the demo seed writes staff and patients with their lists.", holds: ["doctorSpecialty: s.specialties ?? []", "specialties: p.specialties"] },
-  { file: "lib/demo/visitors.ts", how: "G5b: a demo visitor's own account gets the specialty chosen at the entry.", holds: ["changes.doctorSpecialty = [choice.specialty]", "doctorSpecialty: [choice.specialty]"] },
-  { file: "lib/demo/spaces.ts", how: "G5b and the cutover: a demo visitor's copy of the patients copies every column of a row, the list among them.", holds: ["insert into ${sql.identifier(table)}"] },
-  { file: "lib/backup/columnMaps.ts", how: "G5b and the cutover: a restore writes the two columns from a backup.", holds: ['doctor_specialty: "doctorSpecialty"', 'specialties: "specialties"'] },
-  { file: "db/testSetup.ts", how: "G5b: the test database's first account.", holds: ["doctorSpecialty: ['General Medicine']"] },
-  { file: "scripts/fix-malformed-patient-data.ts", how: "G5b: a repair script that rewrites lists that are not lists.", holds: [".update(patients)", "specialties: null"] },
+export const WRITES_NOT_THROUGH_ASSIGN: readonly WriteNotThroughAssign[] = [
+  {
+    file: "lib/demo/seed.ts",
+    why: "The demo seed writes whole made-up rows on a database it has just emptied, with names from the compiled list; a test holds that each is a specialty of a field in use. It changes with the cutover, when the columns go.",
+    holds: ["doctorSpecialty: s.specialties ?? []", "doctorSpecialty: [],", "specialties: p.specialties"],
+  },
+  {
+    file: "lib/demo/visitors.ts",
+    why: "A demo visitor's account starts as a copy of a seeded account's whole row, its list included (`...template`); the specialty chosen at the entry is then given through assign.ts.",
+    holds: ["...template,", "giveCopyOneSpecialty(tx, userId, choice.specialty, now)"],
+  },
+  {
+    file: "lib/demo/spaces.ts",
+    why: "A demo visitor's copy of the seeded patients copies every column of a row, the list among them; the names are the seed's. At the cutover the rows are copied instead.",
+    holds: ["insert into ${sql.identifier(table)}"],
+  },
+  {
+    file: "lib/backup/columnMaps.ts",
+    why: "A restore puts back what a backup held, names from before this rule too: refusing one would lose data. A name that matches no specialty is kept as a retired one (plan D32).",
+    holds: ['doctor_specialty: "doctorSpecialty"', 'specialties: "specialties"'],
+  },
+  {
+    file: "scripts/fix-malformed-patient-data.ts",
+    why: "A repair script run by hand for lists that are not lists: it only empties a list or takes entries out, never adds a name. It goes with the columns.",
+    holds: [".update(patients)", "specialties: null"],
+  },
 ];

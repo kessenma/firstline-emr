@@ -8,6 +8,7 @@ import { users, securityQuestions } from "@/db/schema";
 import { eq, and, gt } from "drizzle-orm";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import bcrypt from "bcryptjs";
+import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 
 export async function POST(request: NextRequest) {
   try {
@@ -59,6 +60,14 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // Which specialties the account may hold (lib/specialties/assign.ts).
+    const held = userData?.doctorSpecialty
+      ? await checkPersonSpecialties(db, user.id, userData.doctorSpecialty)
+      : null;
+    if (held && !held.ok) {
+      return NextResponse.json({ error: held.message, code: held.code }, { status: 400 });
+    }
+
     // Hash the password
     const hashedPassword = await bcrypt.hash(password, 12);
 
@@ -77,14 +86,15 @@ export async function POST(request: NextRequest) {
       if (userData.firstName) updateData.firstName = userData.firstName;
       if (userData.lastName) updateData.lastName = userData.lastName;
       if (userData.email) updateData.email = userData.email;
-      if (userData.doctorSpecialty)
-        updateData.doctorSpecialty = userData.doctorSpecialty;
       if (userData.dob) updateData.dob = new Date(userData.dob);
       if (userData.gender) updateData.gender = userData.gender;
     }
 
     // Update user
-    await db.update(users).set(updateData).where(eq(users.id, user.id));
+    await db.transaction(async (tx) => {
+      if (held?.ok) await writePersonSpecialties(tx, user.id, held.value);
+      await tx.update(users).set(updateData).where(eq(users.id, user.id));
+    });
 
     // Backstop for users created before admin create-user initialised these.
     // Idempotent — creates the settings/messages rows only if missing.
