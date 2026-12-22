@@ -22,7 +22,7 @@ const messages: Record<Languages, LinkCodeMessages> = {
       `Your Telegram is now linked to your medical record. Welcome, ${name}!`,
     linkPending: "Code not yet registered. Please try again shortly.",
     linkInvalid:
-      "Invalid or expired code. Please ask your doctor for a new one.",
+      "Invalid or expired code. Please ask your clinician for a new one.",
     linkRateLimited: "Too many attempts. Please try again later.",
     patientInstructions: (code, botUsername) =>
       `To connect your Telegram to your medical record:\n1. Open Telegram\n2. Search for @${botUsername}\n3. Send this code: ${code}`,

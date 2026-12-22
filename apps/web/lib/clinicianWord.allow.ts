@@ -30,7 +30,6 @@ export interface AllowedDoctorText {
 }
 
 const RX_TRANSLATIONS = "packages/shared/src/medications/patient-rx-translations.ts";
-const RX_MESSAGE = "packages/shared/src/medications/prescription-message.ts";
 const CALL_TRANSLATIONS = "apps/web/components/patient-chart/videocall/video-call-patient-translations.ts";
 const GROUP_HELPERS = "apps/web/lib/internal-messages-helpers.ts";
 const SEED = "apps/web/lib/demo/seed.ts";
@@ -50,11 +49,7 @@ export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
   { file: RX_TRANSLATIONS, text: "Patient and Doctor Information", kind: "patient", why: PATIENT_RX_PAGE },
   { file: RX_TRANSLATIONS, text: "Your doctor sent a 6-digit code in your chat", kind: "patient", why: PATIENT_RX_PAGE },
   { file: RX_TRANSLATIONS, text: "Ask your doctor to send a new code.", kind: "patient", why: PATIENT_RX_PAGE },
-  { file: RX_MESSAGE, text: "Your doctor has cancelled your prescription.", kind: "patient", why: "The chat message a patient gets when a prescription is cancelled." },
-  { file: RX_MESSAGE, text: "If you still need this medication, please contact your doctor.", kind: "patient", why: "The closing line of the same chat message to a patient." },
-  { file: "packages/shared/src/video-call/invite-message.ts", text: "Your doctor is ready for a video call.", kind: "patient", why: "The video call invitation sent to a patient." },
   { file: "packages/shared/src/legal-content/templates/patient.ts", text: "I agree that my doctor and other staff at", kind: "patient", why: "The consent text a patient agrees to; legal wording." },
-  { file: "apps/web/utils/telegram/linkCodeMessages.ts", text: "Please ask your doctor for a new one.", kind: "patient", why: "The patient bot's answer to a wrong or expired code." },
   { file: "apps/web/components/telegram-patient/container/intake-form/patient-form-translations.ts", text: "Doctor Gender Preference", kind: "patient", why: "A question on the intake form a patient fills in." },
   { file: CALL_TRANSLATIONS, text: "Your doctor has ended the call", kind: "patient", why: PATIENT_CALL },
   { file: CALL_TRANSLATIONS, text: "Your doctor has left the call.", kind: "patient", why: PATIENT_CALL },
