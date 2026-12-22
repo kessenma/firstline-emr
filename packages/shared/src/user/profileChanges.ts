@@ -7,6 +7,7 @@
 // form never offers a value the server refuses.
 
 import { DoctorSpecialties } from '../constants/doctor-specialties';
+import { STORED_ACCOUNT_TYPES, type StoredAccountType } from './accountTypes';
 import { accountTypeWord } from '../patient/enums';
 import { MAX_SPECIALTIES } from '../signup/validation';
 
@@ -16,8 +17,7 @@ import { MAX_SPECIALTIES } from '../signup/validation';
  * anything that writes an account type checks against this list. A web test compares it with
  * the drizzle enum.
  */
-export const STORED_ACCOUNT_TYPES = ['Doctor', 'Triage'] as const;
-export type StoredAccountType = (typeof STORED_ACCOUNT_TYPES)[number];
+export { STORED_ACCOUNT_TYPES, type StoredAccountType };
 
 /** Profile fields only an admin changes; others request them. */
 export const ADMIN_GATED_PROFILE_FIELDS = ['accountType', 'doctorSpecialty'] as const;
