@@ -12,6 +12,7 @@ import { encode } from "next-auth/jwt";
 import { isDemoBlocked } from "@firstline/shared/demo";
 import { setDemoMarkerLookupForTests } from "./config";
 import { config, proxy } from "../../proxy";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const ORIGIN = "http://demo.test";
 let saved: Record<string, string | undefined> = {};
@@ -121,10 +122,10 @@ describe("proxy on a demo", () => {
         secret: process.env.NEXTAUTH_SECRET!,
         token: { sub: "a-made-up-account", id: "a-made-up-account", ...rights },
       })}`;
-    const doctor = await cookieFor({ accountType: "Doctor", isAdmin: false });
+    const doctor = await cookieFor({ accountType: CLINICIAN, isAdmin: false });
     const admin = await cookieFor({ accountType: "Triage", isAdmin: true });
     // The entry's other kinds: a clinician with admin rights, triage without.
-    const doctorAdmin = await cookieFor({ accountType: "Doctor", isAdmin: true });
+    const doctorAdmin = await cookieFor({ accountType: CLINICIAN, isAdmin: true });
     const triage = await cookieFor({ accountType: "Triage", isAdmin: false });
     const sendAs = (cookie: string, method: string, path: string) =>
       proxy(new NextRequest(`${ORIGIN}${path}`, { method, headers: { cookie } }));

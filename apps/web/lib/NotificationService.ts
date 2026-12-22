@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { deliverExternal, type NotificationCategory } from "./delivery";
+import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
 
 // Notification types from the schema
 export type NotificationType =
@@ -25,7 +26,7 @@ export type NotificationType =
   | "specialty_no_doctors"
   | "missed_call";
 
-export type AccountType = "Doctor" | "Triage";
+export type AccountType = StoredAccountType;
 
 // Defined next to the preference filter that interprets it.
 export type { NotificationCategory };
@@ -316,7 +317,7 @@ class NotificationService {
         doctorSpecialty: users.doctorSpecialty,
       })
       .from(users)
-      .where(and(eq(users.accountType, "Doctor"), eq(users.authorized, true)));
+      .where(and(eq(users.accountType, CLINICIAN), eq(users.authorized, true)));
 
     // Filter by specialty (doctorSpecialty is an array)
     const matchingDoctors = doctorUsers.filter((doctor) => {

@@ -10,6 +10,7 @@
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
 import { signSessionToken } from "@/lib/sessionToken";
+import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 
 /** The columns of a `users` row (with its admin and settings rows) this reads. */
 export interface MobileSessionAccount {
@@ -32,12 +33,14 @@ export interface MobileSessionAccount {
   settings?: { id: string } | null;
 }
 
-export type MobileAccountType = "Doctor" | "Triage" | "Evac";
+export type MobileAccountType = SessionAccountType;
 
+/**
+ * The account type the phone is told. A stored word this code does not know is given as
+ * "Unknown", never as triage (sessionAccountType in @firstline/shared/user).
+ */
 export function mobileAccountType(accountType: string | null | undefined): MobileAccountType {
-  return accountType === "Doctor" || accountType === "Triage" || accountType === "Evac"
-    ? accountType
-    : "Triage";
+  return sessionAccountType(accountType);
 }
 
 /**

@@ -46,6 +46,7 @@ import { useMemo, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { useUserSettings } from "@/components/user-profile/settings/UserSettingsViewModel";
 import { useThemeStore } from "@/stores/useThemeStore";
+import { isClinician, isTriage } from "@firstline/shared/user";
 
 type ThemeProviderMode = "user" | "admin" | "neutral";
 
@@ -68,15 +69,15 @@ export function ThemeProvider({
   const accountType = session?.user?.accountType;
 
   const derivedRoleClass =
-    accountType === "Doctor"
+    isClinician(accountType)
       ? "role-doctor"
-      : accountType === "Triage"
+      : isTriage(accountType)
         ? "role-triage"
         : "";
   const derivedBrandClass =
-    accountType === "Doctor"
+    isClinician(accountType)
       ? "brand-scientific"
-      : accountType === "Triage"
+      : isTriage(accountType)
         ? "brand-global"
         : "";
 

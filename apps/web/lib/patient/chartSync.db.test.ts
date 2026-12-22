@@ -7,6 +7,7 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
 import type { UserSession } from "@/lib/dal";
+import { CLINICIAN, isClinician } from "@firstline/shared/user";
 
 const url = process.env.CHART_ACCESS_TEST_DATABASE_URL;
 
@@ -64,7 +65,7 @@ describe.skipIf(!url)("chart sync scope on a scratch database", () => {
     doctor = {
       userId: doctorId,
       email: `sync-doc-${doctorId.slice(0, 8)}@example.test`,
-      accountType: "Doctor",
+      accountType: CLINICIAN,
       isAdmin: false,
       doctorSpecialty: ["Nothing-Matches"],
     } as unknown as UserSession;
@@ -106,7 +107,7 @@ describe.skipIf(!url)("chart sync scope on a scratch database", () => {
     let compared = 0;
     const wrong: string[] = [];
     for (const u of users) {
-      const expectScope = u.authorized !== true ? null : u.is_admin || u.account_type !== "Doctor" ? "all" : "chart";
+      const expectScope = u.authorized !== true ? null : u.is_admin || !isClinician(u.account_type) ? "all" : "chart";
       if ((await scopeOf(u.id)) !== expectScope) wrong.push(`${u.email}: scope`);
       const session = {
         userId: u.id,

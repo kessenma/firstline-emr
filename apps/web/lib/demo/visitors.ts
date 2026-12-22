@@ -46,6 +46,7 @@ import {
   visitorLimitDecision,
   type VisitorLimitDecision,
 } from "./visitorRules";
+import { type StoredAccountType } from "@firstline/shared/user";
 
 /** Serialises the making of copies, so the limits hold when many visitors enter at once. */
 const VISITOR_LOCK_KEY = 4_151_127;
@@ -169,7 +170,7 @@ export async function lastCopyFacts(keyHash: string): Promise<LastCopyFacts | nu
 /** What entering sets on a visitor's copy (the `resume: false` half of DemoChoice). */
 export interface CopyChoice {
   adminRights: boolean;
-  accountType: "Doctor" | "Triage" | null;
+  accountType: StoredAccountType | null;
   specialty: string | null;
 }
 

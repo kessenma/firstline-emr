@@ -4,6 +4,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq, and, sql } from "drizzle-orm";
+import { CLINICIAN } from "@firstline/shared/user";
 
 export const dynamic = "force-dynamic";
 
@@ -40,7 +41,7 @@ export async function POST(req: NextRequest) {
       .from(users)
       .where(
         and(
-          eq(users.accountType, "Doctor"),
+          eq(users.accountType, CLINICIAN),
           sql`${users.doctorSpecialty} @> ARRAY[${specialty}]::text[]`,
           patientCountry
             ? sql`${users.countries} @> ARRAY[${patientCountry}]::text[]`

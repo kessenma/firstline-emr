@@ -18,6 +18,7 @@ import * as schema from "@/db/schema";
 import { DEMO_VISITOR_EMAIL_DOMAIN } from "@firstline/shared/demo";
 import { DEMO_DOMAIN, seedId } from "./seed";
 import { hashAddress, hashVisitorKey, VISITOR_LIMITS } from "./visitorRules";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const url = process.env.DEMO_VISITORS_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
@@ -111,7 +112,7 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
     expect(doctorCopy).not.toBe(adminCopy);
     expect(doctorCopy).not.toBe(sara);
     expect(doctor.user.admin).toBeFalsy();
-    expect(doctor.user.accountType).toBe("Doctor");
+    expect(doctor.user.accountType).toBe(CLINICIAN);
 
     // sara's places on her patients' care teams, in the copy of those patients the visitor's
     // space holds (lib/demo/spaces.ts); the patient row's copy of its care team names the copy.

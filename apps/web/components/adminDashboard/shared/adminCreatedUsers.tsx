@@ -10,13 +10,14 @@ import { TableColumn } from '@/components/ui/Table/types';
 import { Loader2, Users, Calendar, ChevronDown, ChevronUp, UserCog, Mail } from 'lucide-react';
 import { useToast } from '@/components/hooks/useToast';
 import { useSession } from 'next-auth/react';
+import { type StoredAccountType } from "@firstline/shared/user";
 
 interface AdminCreatedUser {
   _id: string;
   firstName: string;
   lastName: string;
   email: string;
-  accountType: 'Doctor' | 'Triage' | 'Evac';
+  accountType: StoredAccountType | 'Evac';
   doctorSpecialty?: string;
   emailSentDate?: string;
   confirmationTokenExpiry?: Date;

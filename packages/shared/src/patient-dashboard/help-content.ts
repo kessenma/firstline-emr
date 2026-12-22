@@ -7,6 +7,8 @@
  * copy cannot drift.
  */
 
+import { isClinician, isTriage as isTriageAccount } from '../user/accountTypes';
+
 export interface HelpSection {
   id: string;
   title: string;
@@ -110,8 +112,8 @@ export function getDashboardHelpSections(
   if (view === 'follow-ups') return [FOLLOW_UPS, FILTERS];
   if (view === 'unassigned-specialty') return [UNASSIGNED_SPECIALTY, FILTERS];
 
-  const isDoctor = accountType === 'Doctor';
-  const isTriage = accountType === 'Triage';
+  const isDoctor = isClinician(accountType);
+  const isTriage = isTriageAccount(accountType);
 
   return [
     whoSeesWhat(isDoctor),

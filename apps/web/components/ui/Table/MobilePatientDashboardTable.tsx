@@ -22,6 +22,7 @@ import ReadOnlyField from "@/components/form/ReadOnlyField";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { dobToAge, formatLocation } from "@/utils/patientUtils";
 import type { PatientWithMessages } from "@/components/patient-dashboard/types/patient-table-types";
+import { CLINICIAN } from "@firstline/shared/user";
 
 interface MobilePatientDashboardTableProps {
   data: PatientWithMessages[];
@@ -120,7 +121,7 @@ export function MobilePatientDashboardTable({
       case "doctor":
         return (
           <RoleIcon
-            accountType="Doctor"
+            accountType={CLINICIAN}
             colored={false}
             className={className}
             color={iconColor}

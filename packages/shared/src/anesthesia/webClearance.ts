@@ -13,6 +13,8 @@
 //   POST /api/anesthesia/clearance-setting      SetClearanceSettingRequest (admins)
 //   GET  /api/org/profile                       carries `surgeryClearance` while the feature is on
 
+import { TRIAGE } from '../user/accountTypes';
+
 export const SURGERY_CLEARANCE_RULES = ['triage', 'anesthesia', 'both'] as const;
 export type SurgeryClearanceRule = (typeof SURGERY_CLEARANCE_RULES)[number];
 
@@ -115,7 +117,7 @@ export const CLEARANCE_MISSING_CODE = 'clearance_missing';
  * Who gives the triage mark by hand: the accounts the patient list lets set "Pre-Op / Cleared"
  * today (triage, coordinators, evacuation staff) and admins. A doctor's part is the assessment.
  */
-export const TRIAGE_MARK_ACCOUNT_TYPES: readonly string[] = ['Triage', 'Coordinator', 'Evac'];
+export const TRIAGE_MARK_ACCOUNT_TYPES: readonly string[] = [TRIAGE, 'Coordinator', 'Evac'];
 
 export function canGiveTriageMark(accountType: string | null | undefined, isAdmin: boolean | null | undefined): boolean {
   return isAdmin === true || (typeof accountType === 'string' && TRIAGE_MARK_ACCOUNT_TYPES.includes(accountType));

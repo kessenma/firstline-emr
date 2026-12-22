@@ -3,6 +3,7 @@ import { notificationService } from "@/lib/NotificationService";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { eq } from "drizzle-orm";
+import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 /**
  * Creates a triage notification for a patient event and sends it to appropriate staff
@@ -32,11 +33,11 @@ export async function createTriageNotification({
     const triageUsers = await db
       .select({ id: users.id })
       .from(users)
-      .where(eq(users.accountType, "Triage"));
+      .where(eq(users.accountType, TRIAGE));
 
-    let accountType: "Triage" | "Doctor" = "Triage";
+    let accountType: StoredAccountType = TRIAGE;
     if (triageUsers.length === 0) {
-      accountType = "Doctor";
+      accountType = CLINICIAN;
     }
 
     // Use unified notification service (handles in-app + push notifications)

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { existingUsersCsv, usersFromExistingUsersAnswer } from "./existingUsersCsv";
+import { CLINICIAN } from "@firstline/shared/user";
 
 describe("existingUsersCsv", () => {
   test("one row per user, lists joined, quotes escaped", () => {
@@ -8,7 +9,7 @@ describe("existingUsersCsv", () => {
         firstName: "Sara",
         lastName: 'Haddad "Sam"',
         email: "sara@example.test",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         approvalDate: "2026-12-01T00:00:00.000Z",
         doctorSpecialty: ["Spine", "Joints"],
         countries: ["Jordan"],

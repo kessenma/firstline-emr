@@ -4,6 +4,7 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import { accountTypeEnum } from "@/db/schema/users";
 import { DEMO_ROLES } from "@/lib/demo/info";
 import { getFieldDisplayName, formatFieldValue } from "@/lib/profileUpdateHelpers";
@@ -22,7 +23,9 @@ describe("stored and sent values stay as they were", () => {
 
   test("sign-up accepts the stored values and no new one", () => {
     const route = read("app/api/auth/signup/route.ts");
-    expect(route).toContain('["Doctor", "Triage", "Evac"].includes(accountType)');
+    // The two stored words come from @firstline/shared/user; this holds what they are.
+    expect(route).toContain('[CLINICIAN, TRIAGE, "Evac"].includes(accountType)');
+    expect([CLINICIAN, TRIAGE]).toEqual(["Doctor", "Triage"]);
     expect(route).not.toContain('"Clinician"');
   });
 

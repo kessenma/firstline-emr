@@ -6,6 +6,7 @@
 
 import { afterAll, afterEach, describe, expect, mock, test } from "bun:test";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
+import { CLINICIAN } from "@firstline/shared/user";
 
 let session: unknown = null;
 const dal = dalStandIn(() => session);
@@ -31,7 +32,7 @@ afterAll(() => {
   dal.handOver();
 });
 
-const staff = { isAuth: true, userId: "u1", accountType: "Doctor", isAdmin: false };
+const staff = { isAuth: true, userId: "u1", accountType: CLINICIAN, isAdmin: false };
 const admin = { ...staff, isAdmin: true };
 
 const post = (path: string, body?: unknown) =>

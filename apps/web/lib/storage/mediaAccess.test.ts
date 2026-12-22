@@ -8,6 +8,7 @@ import {
   type PatientAccessFacts,
 } from "./mediaAccess";
 import type { MissionFileAccess } from "@firstline/shared/media";
+import { CLINICIAN } from "@firstline/shared/user";
 
 // Made-up ids.
 const PATIENT = "11111111-1111-4111-8111-111111111111";
@@ -23,15 +24,15 @@ const PLANNED_MISSION = "cdcdcdcd-cdcd-4dcd-8dcd-cdcdcdcdcdcd";
 const CALL = "12121212-1212-4212-8212-121212121212";
 const GONE = "99999999-9999-4999-8999-999999999999";
 
-const lead: MediaViewer = { userId: LEAD, email: "lead@demo.example", accountType: "Doctor", doctorSpecialty: ["Orthopedics"] };
-const outsideDoctor: MediaViewer = { userId: OUTSIDE_DOCTOR, email: "out@demo.example", accountType: "Doctor", doctorSpecialty: ["Dermatology"] };
-const specialtyDoctor: MediaViewer = { userId: GONE, email: "spec@demo.example", accountType: "Doctor", doctorSpecialty: ["Plastics"] };
+const lead: MediaViewer = { userId: LEAD, email: "lead@demo.example", accountType: CLINICIAN, doctorSpecialty: ["Orthopedics"] };
+const outsideDoctor: MediaViewer = { userId: OUTSIDE_DOCTOR, email: "out@demo.example", accountType: CLINICIAN, doctorSpecialty: ["Dermatology"] };
+const specialtyDoctor: MediaViewer = { userId: GONE, email: "spec@demo.example", accountType: CLINICIAN, doctorSpecialty: ["Plastics"] };
 const triage: MediaViewer = { userId: TRIAGE, email: "triage@demo.example", accountType: "Triage" };
-const adminDoctor: MediaViewer = { userId: ADMIN, email: "admin@demo.example", accountType: "Doctor", isAdmin: true };
+const adminDoctor: MediaViewer = { userId: ADMIN, email: "admin@demo.example", accountType: CLINICIAN, isAdmin: true };
 
 const patientFacts: PatientAccessFacts = {
   specialties: ["Plastics"],
-  careTeam: [{ email: "lead@demo.example", role: "Doctor", isLead: true }],
+  careTeam: [{ email: "lead@demo.example", role: CLINICIAN, isLead: true }],
   careTeamUserIds: [],
 };
 

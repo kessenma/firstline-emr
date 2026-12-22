@@ -31,6 +31,7 @@ import { SessionExpiredModal } from "@/components/adminDashboard/SessionExpiredM
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
 import { motion } from "framer-motion";
+import { isClinician } from "@firstline/shared/user";
 
 interface NewSignupsViewProps {
   isDialog?: boolean;
@@ -151,7 +152,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
       key: "medicalLicense",
       header: "Medical License",
       render: (value: any, user: User) => {
-        if (user.accountType !== "Doctor") {
+        if (!isClinician(user.accountType)) {
           return <span className="text-muted-foreground">N/A</span>;
         }
         return (
@@ -233,7 +234,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
                 )}
               </div>
 
-              {user.accountType === "Doctor" && (
+              {isClinician(user.accountType) && (
                 <Button
                   variant="outline"
                   size="sm"

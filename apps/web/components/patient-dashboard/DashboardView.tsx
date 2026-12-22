@@ -36,6 +36,7 @@ import useDashboardStore from "@/stores/useDashboardStore";
 import { useConflictCount } from "@/hooks/useConflictCount";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle } from "lucide-react";
+import { isClinician, isKnownAccountType, isTriage } from "@firstline/shared/user";
 
 interface Props {
   session: Session | null;
@@ -181,7 +182,7 @@ const DashboardView: React.FC<Props> = ({
                 allPatients={patients as PatientWithMessages[]}
                 accountType={session?.user?.accountType}
               />
-              {conflictCount > 0 && session?.user?.accountType === "Triage" && (
+              {conflictCount > 0 && isTriage(session?.user?.accountType) && (
                 <button
                   onClick={() => updateFilters({ showConflictsOnly: true })}
                   className="flex items-center gap-1"
@@ -223,9 +224,7 @@ const DashboardView: React.FC<Props> = ({
 
             {/* Right: Create Patient */}
             {!showAlternativeView &&
-              ["Triage", "Doctor"].includes(
-                session?.user?.accountType ?? "",
-              ) ? (
+              isKnownAccountType(session?.user?.accountType) ? (
               <Button
                 onClick={() => router.replace("/create-patient")}
                 variant="default"
@@ -274,9 +273,7 @@ const DashboardView: React.FC<Props> = ({
               </div>
 
               {!showAlternativeView &&
-                ["Triage", "Doctor"].includes(
-                  session?.user?.accountType ?? "",
-                ) && (
+                isKnownAccountType(session?.user?.accountType) && (
                   <Button
                     onClick={() => router.push("/create-patient")}
                     variant="default"
@@ -323,9 +320,9 @@ const DashboardView: React.FC<Props> = ({
                 handleArchive={handleArchive}
                 updatePatient={updatePatient}
                 userType={
-                  viewModelSession?.user?.accountType === "Triage"
+                  isTriage(viewModelSession?.user?.accountType)
                     ? "triage"
-                    : viewModelSession?.user?.accountType === "Doctor"
+                    : isClinician(viewModelSession?.user?.accountType)
                       ? "doctor"
                       : "triage"
                 }

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { patients } from "@/db/schema/patients";
 import { eq } from "drizzle-orm";
 import { notificationService } from "@/lib/NotificationService";
+import { TRIAGE } from "@firstline/shared/user";
 
 export async function POST(req: Request) {
   try {
@@ -42,7 +43,7 @@ export async function POST(req: Request) {
       type: "specialty_no_doctors",
       category: "patient_action",
       message,
-      accountType: "Triage",
+      accountType: TRIAGE,
       title: "Specialty Alert",
       subject: `Specialty Without Clinicians: ${specialty}`,
       sourceId: session.userId,

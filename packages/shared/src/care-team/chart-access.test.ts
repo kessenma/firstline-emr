@@ -5,13 +5,14 @@ import {
   specialtiesDiffer,
 } from './index';
 import { canEditSpecialty, getSpecialtyTooltipMessage } from '../patient-dashboard';
+import { CLINICIAN } from '../user/accountTypes';
 
 const outsidePatient = { specialties: ['Cardiology'], careTeam: [] };
 
 describe('evaluateChartAccess', () => {
   test('a doctor outside the specialty and team is refused', () => {
     const r = evaluateChartAccess({
-      accountType: 'Doctor',
+      accountType: CLINICIAN,
       userId: 'u1',
       doctorSpecialties: ['Orthopedics'],
       patient: outsidePatient,
@@ -22,7 +23,7 @@ describe('evaluateChartAccess', () => {
 
   test('admins open every chart, whatever their account type', () => {
     const r = evaluateChartAccess({
-      accountType: 'Doctor',
+      accountType: CLINICIAN,
       isAdmin: true,
       userId: 'u1',
       doctorSpecialties: ['Orthopedics'],
@@ -37,17 +38,17 @@ describe('canChangePatientSpecialties', () => {
     expect(canChangePatientSpecialties({ accountType: 'Triage' })).toBe(true);
     expect(canChangePatientSpecialties({ accountType: 'Coordinator' })).toBe(true);
     expect(canChangePatientSpecialties({ accountType: 'Admin' })).toBe(true);
-    expect(canChangePatientSpecialties({ accountType: 'Doctor', isAdmin: true })).toBe(true);
-    expect(canChangePatientSpecialties({ accountType: 'Doctor' })).toBe(false);
+    expect(canChangePatientSpecialties({ accountType: CLINICIAN, isAdmin: true })).toBe(true);
+    expect(canChangePatientSpecialties({ accountType: CLINICIAN })).toBe(false);
     expect(canChangePatientSpecialties({ accountType: 'Nurse' })).toBe(false);
     expect(canChangePatientSpecialties(null)).toBe(false);
   });
 
   test('the dashboard control follows the same rule', () => {
     const ready = ['Pre-Op / Cleared', 'High'] as const;
-    expect(canEditSpecialty({ user: { accountType: 'Doctor', isAdmin: true } }, ...ready)).toBe(true);
-    expect(canEditSpecialty({ user: { accountType: 'Doctor' } }, ...ready)).toBe(false);
-    expect(getSpecialtyTooltipMessage({ user: { accountType: 'Doctor' } }, ...ready)).toContain(
+    expect(canEditSpecialty({ user: { accountType: CLINICIAN, isAdmin: true } }, ...ready)).toBe(true);
+    expect(canEditSpecialty({ user: { accountType: CLINICIAN } }, ...ready)).toBe(false);
+    expect(getSpecialtyTooltipMessage({ user: { accountType: CLINICIAN } }, ...ready)).toContain(
       'Only triage, coordinators and admins',
     );
   });

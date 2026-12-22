@@ -12,6 +12,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { demoVisitorFilter } from "@/lib/demo/visitorTargets";
+import { CLINICIAN } from "@firstline/shared/user";
 
 export interface SpecialtyCount {
   specialty: string;
@@ -38,7 +39,7 @@ export async function readDoctorSpecialtyCounts(viewerId: string): Promise<Speci
     .from(users)
     .where(
       and(
-        eq(users.accountType, "Doctor"),
+        eq(users.accountType, CLINICIAN),
         eq(users.authorized, true),
         await demoVisitorFilter(viewerId),
       ),

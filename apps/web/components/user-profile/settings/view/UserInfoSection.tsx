@@ -4,6 +4,7 @@ import { RoleIcon } from "@/components/ui/RoleIcon"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Bell } from "lucide-react"
 import { CardContent, CardTitle } from "@/components/ui/card"
+import { isClinician } from "@firstline/shared/user";
 
 type UserInfoSectionProps = {
     name: string
@@ -91,7 +92,7 @@ export default function UserInfoSection({
                                 }
                                 className="mb-2"
                             />
-                            {userType === "Doctor" && (
+                            {isClinician(userType) && (
                                 <ReadOnlyField
                                     fieldName="doctorSpecialty"
                                     fieldLabel="Specialties"

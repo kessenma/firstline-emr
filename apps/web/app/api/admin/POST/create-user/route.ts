@@ -9,9 +9,10 @@ import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import CryptoJS from "crypto-js";
+import { type StoredAccountType, isClinician, isTriage } from "@firstline/shared/user";
 
 interface CreateUserRequest {
-  accountType: "Doctor" | "Triage" | "Evac";
+  accountType: StoredAccountType | "Evac";
   email: string;
   firstName: string;
   lastName: string;
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
 
     // Validate account type specific fields
     if (
-      accountType === "Doctor" &&
+      isClinician(accountType) &&
       (!doctorSpecialty || doctorSpecialty.length === 0)
     ) {
       return NextResponse.json(
@@ -68,7 +69,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (accountType === "Triage" && (!languages || languages.length === 0)) {
+    if (isTriage(accountType) && (!languages || languages.length === 0)) {
       return NextResponse.json(
         { message: "Languages are required for Triage accounts" },
         { status: 400 },
@@ -137,7 +138,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Add account-specific fields
-    if (accountType === "Doctor" && doctorSpecialty) {
+    if (isClinician(accountType) && doctorSpecialty) {
       userData.doctorSpecialty = doctorSpecialty;
     }
     if (languages) {
