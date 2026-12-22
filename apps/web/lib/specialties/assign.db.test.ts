@@ -572,6 +572,29 @@ describe.skipIf(!url)("writing specialties, on a scratch database", () => {
       expect(await outOfStep()).toBe(0);
     });
 
+    test("a route whose transaction fails after the list was written leaves the list as it was", async () => {
+      const { PATCH } = await import("@/app/api/patient/[id]/route");
+      const { PATCH: triageForm } = await import("@/app/api/patient/[id]/triage/route");
+      const { PATCH: editPerson } = await import("@/app/api/user/[id]/route");
+      const triage = await tokenFor(await person(null, { type: TRIAGE }));
+      const admin = await tokenFor(await person(null, { type: TRIAGE, admin: true }));
+      const clinician = await person([HAND]);
+      const pid = await patient([SPINE]);
+      // The list is written first, then the row's other fields: a value the database refuses
+      // for one of them fails the request, and the list with it.
+      const failed = await call(PATCH, "PATCH", `/api/patient/${pid}`, triage, { specialties: [HAND], status: "Not a status" }, { id: pid });
+      expect(failed.status).toBe(500);
+      const failedTriage = await call(triageForm, "PATCH", `/api/patient/${pid}/triage`, triage, { specialty: HAND, hospital: "x".repeat(5000) });
+      expect(failedTriage.status).toBe(500);
+      expect(await heldBy("patient", pid)).toEqual({ list: [SPINE], rows: [SPINE] });
+      expect(await chartsOf(clinician, pid)).toEqual([]);
+      const failedPerson = await call(editPerson, "PATCH", `/api/user/${clinician}`, admin, { doctorSpecialty: [SPINE], firstName: "x".repeat(5000) });
+      expect(failedPerson.status).toBe(500);
+      expect(await heldBy("person", clinician)).toEqual({ list: [HAND], rows: [HAND] });
+      expect(await chartsOf(clinician, pid)).toEqual([]);
+      expect(await outOfStep()).toBe(0);
+    });
+
     test("the phone's upload path: what released builds send still passes, and a refusal is a sentence", async () => {
       const { POST } = await import("@/app/api/patient/route");
       const { PATCH } = await import("@/app/api/patient/[id]/route");
