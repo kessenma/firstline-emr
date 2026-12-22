@@ -2,16 +2,17 @@
 // people and patients hold is emptied and made again, and a visitor's own account that the
 // reset keeps still holds its specialties afterwards.
 //
-// Runs only when DEMO_RESET_TEST_DATABASE_URL points at a scratch database built with
+// Runs only when SPECIALTIES_RESET_TEST_DATABASE_URL points at a scratch database built with
 // `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts` (so it carries the
 // demo marker). IT RESETS THE WHOLE DATABASE it is pointed at: a throwaway copy only. It sets
-// DEMO_MODE for this process only.
+// DEMO_MODE for this process only. It has a variable of its own, not the other reset test's:
+// both end the app's connection pool when they finish, so they cannot share a process.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Pool } from "pg";
 import { KEEP_TABLES, WIPE_TABLES } from "./resetPlan";
 import { seedId } from "./seed";
 
-const url = process.env.DEMO_RESET_TEST_DATABASE_URL;
+const url = process.env.SPECIALTIES_RESET_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
 
 describe("the demo reset's lists and the specialty tables", () => {
