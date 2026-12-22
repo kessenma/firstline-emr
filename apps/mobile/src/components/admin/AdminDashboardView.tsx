@@ -73,6 +73,8 @@ import { useIsDemo } from '../../hooks/useOrgProfile';
 import { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
 import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
 import { useKeyboardOverlap } from '../form/keyboard';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
+import { adminSectionListsPatients } from '../../utils/patientNameScreens';
 
 // Section configurations
 interface SectionConfig {
@@ -250,6 +252,8 @@ export default function AdminDashboardView({
     initialOpenSection,
   );
   const [showHelpModal, setShowHelpModal] = useState(false);
+  // Sections that list patients by name hold the screen protection while open.
+  useSecureScreen(adminSectionListsPatients(openSection));
   const [sectionLoadingStates, _setSectionLoadingStates] = useState<
     Record<string, boolean>
   >({});

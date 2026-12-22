@@ -67,7 +67,8 @@ export const PUSH_DETAIL_TEXT: Record<PushDetailLevel, { label: string; help: st
 export const BLOCK_SCREENSHOTS_TEXT = {
   label: "Block screenshots of patient screens",
   help:
-    "Charts, anesthesia records, message threads and the photo viewer. Android phones refuse " +
+    "Charts, anesthesia records, messages, the photo viewer and lists of patients (the patient " +
+    "list and its search, notifications, patient sections in Admin). Android phones refuse " +
     "screenshots and screen recording there. iPhones can't refuse a screenshot: the app covers " +
     "those screens while the screen is recorded or shared, and after a screenshot asks the " +
     "person to delete it.",

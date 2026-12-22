@@ -694,13 +694,19 @@ either:
 
 ### Known and not fixed
 
-- The emergency manual on Android is covered by tests only. On Android the app first copies the
-  PDF out of its resources into the cache folder (5 MB, once) and checks its size before opening
-  it; that copy, the viewer's place under the status bar and Android's Back out of the manual
-  have not been seen on a device or an emulator.
+- The emergency manual on Android was seen on an emulator (API 37) on 22 Dec 2026, not on a real
+  phone: the copy out of the app's resources into the cache (5 MB, once, the same bytes as the
+  committed file), the credit, Contents, scrolling, zoom, Back, and opening with no connection.
+- **On Android the links inside the manual do nothing.** Its contents page and tabs are links
+  that keep their target in an action, and the PDF library used on Android follows only links
+  with a direct destination. A reader scrolls, or uses **Contents** to go back to page 1. On the
+  iPhone the links work. Fixing it needs another PDF viewer on Android.
+- The check of the cache copy compares its size only; a damaged copy of the right size would not
+  be replaced.
 - The **Emergency manual** button was first built at the top of every screen of the record and
-  seen there. It was then taken off those screens (Q38) and left on the chart's bar. The chart
-  bar's button was seen before that change; nothing was looked at on a simulator after it.
+  seen there. It was then taken off those screens (Q38) and left on the chart's bar. Both were
+  looked at again on the iPhone simulator on 22 Dec: the record's screens show the Beta line
+  alone. The button moves from the chart's bar into the chart's Info tab next (Q42).
 - From an open case the manual is two steps away: back to the chart, then the button.
 - A demo visitor who comes in with **Enter the demo** is the admin, who can read the record but
   not chart it. Charting needs **Enter as a doctor**. In the phone app **Try the demo** goes

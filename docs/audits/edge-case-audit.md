@@ -273,6 +273,13 @@ patients-per-visitor spike and its recommendation are in `docs/features/demo-per
 Items from the privacy pass and the other passes are in the private register on the Mac mini.
 They are fixed in their own branches after Kyle says go.
 
+## To do later
+
+- [ ] Stop writing the fixed review notes on withdrawn and closed profile update requests
+  ("Withdrawn by the person who asked.", "Closed: an admin changed this directly.") once all
+  phones run 1.0.139 or later: older builds read only the note to tell those requests apart.
+  Keep `requestOutcome` reading the notes for rows already stored.
+
 ## Changelog
 
 - 2026-12-20: audit written; Phase 1 fixed (6 commits), checked on the Pixel, merged to main.
@@ -398,3 +405,14 @@ They are fixed in their own branches after Kyle says go.
   about 1.5 s, an ended one showed the notice and went back. web 2750 → 2756 pass, 0 fail; jest
   1496 → 1504 passed, failing suites App and SharedComponents before and after; shared 637 → 640;
   types 0 errors (web: the known `migrate-license-keys` one).
+- 2026-12-22: Third round of follow-ups on `feat/edge-followups-3`: a profile update request
+  closed by an admin's direct change records whether the change set what was asked
+  (`closed_match`, migration 0089, filled from the profile log for requests already closed; the
+  admin lists on web and phone say "Closed: changed as asked" / "changed differently" / "Closed");
+  the screens that list patients by name (Patients tab and its search, Messages, Notifications,
+  call notes in the sync sheet, the CSV upload rows, admin Medication Orders and Patient Photos)
+  hold the same screen protection as the chart (Pixel: dashboard, Messages and Notifications
+  black in a screenshot with the setting on, Home and Profile capturable, dashboard capturable
+  with it off). web 2767 → 2768 pass, 0 fail; jest 1538 → 1549 passed, failing suites App and
+  SharedComponents before and after; shared 654 → 656; types 0 errors (web: the known
+  `migrate-license-keys` one).

@@ -26,7 +26,7 @@ import { Table } from "@/components/ui/Table/Table";
 import { TableColumn } from "@/components/ui/Table/types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import { REQUEST_OUTCOME_LABELS, requestOutcome } from "@firstline/shared/user";
+import { REQUEST_OUTCOME_LABELS, requestOutcome, requestStatusLabel } from "@firstline/shared/user";
 import {
   Dialog,
   DialogContent,
@@ -100,8 +100,12 @@ export default function ProfileUpdateRequestsView() {
     closeReviewDialog();
   };
 
-  // Withdrawn (by the sender) and closed (by an admin's direct change) are statuses of their own.
-  const getStatusBadge = (status: string, request?: { reviewNotes?: string | null }) => {
+  // Withdrawn (by the sender) and closed (by an admin's direct change) are statuses of their own;
+  // a closed one says whether the change matched what was asked, when known.
+  const getStatusBadge = (
+    status: string,
+    request?: { reviewNotes?: string | null; closedMatch?: boolean | null },
+  ) => {
     const outcome = requestOutcome({ status, reviewNotes: request?.reviewNotes ?? null });
     switch (outcome) {
       case 'pending':
@@ -111,7 +115,11 @@ export default function ProfileUpdateRequestsView() {
       case 'declined':
         return <Badge className="bg-red-500 hover:bg-red-600"><XCircle className="w-3 h-3 mr-1" />Denied</Badge>;
       default:
-        return <Badge variant="outline">{REQUEST_OUTCOME_LABELS[outcome]}</Badge>;
+        return (
+          <Badge variant="outline">
+            {requestStatusLabel({ status, reviewNotes: request?.reviewNotes ?? null, closedMatch: request?.closedMatch })}
+          </Badge>
+        );
     }
   };
 
