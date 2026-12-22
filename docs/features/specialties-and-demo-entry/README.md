@@ -2,7 +2,7 @@
 
 Status: the work order, second version, 22 Dec 2026 (written on `plan/specialties-demo-entry` from
 `main` at `525e522f`). Phases are sized for one worker run and the first wave is named under
-[First wave](#first-wave). Built so far: T1; see [Tracking](#tracking).
+[First wave](#first-wave). Built so far: T1 and W1; see [Tracking](#tracking).
 
 Four parts:
 
@@ -606,6 +606,27 @@ Removing the arrays, and renaming stored values. Their conditions are in the sec
 - **Migration, sync rules, auth:** none. **Released apps:** keep their own words. **New app
   build:** no.
 - **Other thread:** message strings in `profileChanges.ts` and `help-content.ts` only.
+- **Built (22 Dec, one run):**
+  - One map, `ACCOUNT_TYPE_WORDS` with `accountTypeWord()` in
+    `packages/shared/src/patient/enums.ts`, turns a stored account type into the word. The
+    formal names (`ACCOUNT_TYPE_LABELS`) and the role cards take the word from it.
+  - `groupChatTitleWord()` in `packages/shared/src/messaging/groupChatTitles.ts` gives the two
+    system group chats the title people read. The stored titles stay: the server finds the
+    chats by them.
+  - The guard is `apps/web/lib/clinicianWord.guard.test.ts`; its list of exceptions, each with
+    a kind and a reason, is `apps/web/lib/clinicianWord.allow.ts`. When Q40 is answered, the
+    entries of kind `patient` are the texts to change, and the guard fails for an entry that
+    no longer exists.
+  - Stored values are held by `packages/shared/src/patient/accountTypeWords.test.ts` and
+    `apps/web/lib/clinicianWord.stored.test.ts`.
+  - More files of the other thread than the two named above had wording to change: the
+    profile request and profile history screens and their notices, and the care team notices.
+    Wording only; no rule of chart access or of the demo changed.
+  - No other language was changed. Every text in another language that says "doctor" is one a
+    patient reads, so it waits for Q40 with its English row.
+- **Left for a seed phase:** two seeded notices and one seeded chat line still say "doctor"
+  (`apps/web/lib/demo/seed.ts`); changing them needs a new `SEED_VERSION`.
+- **Left for B2:** the demo entry card's "Enter as a doctor" and its sentence.
 
 ### W2 · `feat/clinician-word-phone` · phone (after W1)
 
@@ -614,6 +635,17 @@ Removing the arrays, and renaming stored values. Their conditions are in the sec
   assert them. **Tests:** unit tests; a simulator look at Home, Profile and the staff list.
 - **Migration, sync rules, auth:** none. **Released apps:** keep their own words. **New app
   build:** yes. **Other thread:** wording only, in its chart access and demo screens.
+- **From W1:** a build from this code already reads "Clinician" wherever the phone takes a
+  shared text: the account type label and role cards, the admin section titles, the dashboard
+  help, the "Clinicians" tab when sending a patient, "Requested: Clinician" on Profile, and the
+  anesthesia record's read-only sentence. Still to do on the phone:
+  - pass `accountTypeWords: true` where `apps/mobile/src/utils/profileLog.ts` calls
+    `profileLogLines`, update the test that expects "Triage to Doctor", then remove the option;
+  - show group chat titles through `groupChatTitleWord()` (the phone compares the stored
+    titles in `useThreadDetailViewModel.ts`, which stays);
+  - show an account type through `accountTypeWord()` where a screen prints the stored value;
+  - change "lead doctor" in `packages/shared/src/care-team/constants.ts`, which only the phone
+    reads, and take its entry off the guard's list.
 
 ### W3 · `docs/clinician-word` · docs and site (after W1)
 
@@ -624,6 +656,13 @@ Removing the arrays, and renaming stored values. Their conditions are in the sec
   the screenshots that still show the old word. **Tests:** the docs build, code-refs, links.
 - **Migration, sync rules, auth, released apps:** none. **New app build:** no. **Other thread:**
   wording in the pages it wrote on 21 Dec (users, roles, getting started).
+- **From W1:** the web now says these, and the docs still quote the old words: the admin
+  section titles ("Existing Clinicians & Triage", "Denied Clinicians & Triage", "Create New
+  Clinician, Triage, or Evac User"), the group chats "All Clinicians" and "All Triage and
+  Clinicians", "Clinician Specialty", "lead clinician", and "Only clinicians can add to an
+  anesthesia record", which `docs/features/anesthesia/contract.md` quotes. "Enter as a doctor"
+  stays until B2. Screenshots to retake: sign-up's account type choice, the admin sections and
+  staff list, Profile, the profile requests, Messages.
 
 ### E1 · `feat/phone-start-here` · phone
 
@@ -822,7 +861,7 @@ On the anesthesia board, section "Specialties and demo entry". Only what the fir
 | Phase | Status |
 | --- | --- |
 | T1 tables and mirror | Built on `feat/specialty-tables`, 22 Dec: four tables, built-in rows, backfill, the mirror in both directions, backup, demo reset, the report script. Nothing reads the tables yet. Waits for the lead's review before `main` |
-| W1 "Clinician", shared and web | Not started. First wave (Q40 sets its edge) |
+| W1 "Clinician", shared and web | Built on `feat/clinician-word`, 22 Dec: one word map, the strings on the web and in server texts, a display map for the two group chat titles, a guard test with a list of 49 exceptions. No stored value changed. Texts patients read wait for Q40. Waits for the lead's review |
 | E1 phone "Start here" with the manual | Not started. First wave |
 | B1, T2, W2 | Wave 2 |
 | B2, B4, B5, B3 | Wave 3 |
