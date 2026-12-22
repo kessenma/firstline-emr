@@ -2,8 +2,13 @@
 // View for managing profile update requests
 
 import React, { useState } from 'react';
-// Withdrawn and superseded requests are stored as denied/approved with a fixed note.
-import { REQUEST_OUTCOME_LABELS, requestOutcome } from '@firstline/shared/user';
+// Withdrawn (by the sender) and closed (by an admin's direct change) are statuses of their own.
+import {
+  REQUEST_OUTCOME_LABELS,
+  REQUEST_OUTCOMES,
+  requestOutcome,
+  type ProfileRequestOutcome,
+} from '@firstline/shared/user';
 import {
   View,
   Text,
@@ -33,6 +38,15 @@ import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { useProfileUpdateRequestsViewModel } from '../../../../viewModels/admin/useProfileUpdateRequestsViewModel';
 import type { ProfileUpdateRequest } from '../../../../types/admin';
 
+/** Short labels for the totals and filter chips (the list badges use the longer ones). */
+const STAT_LABELS: Record<ProfileRequestOutcome, string> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  declined: 'Denied',
+  withdrawn: 'Withdrawn',
+  closed: 'Closed',
+};
+
 export default function ProfileUpdateRequestsView() {
   const colors = useThemeColors();
   const {
@@ -60,14 +74,14 @@ export default function ProfileUpdateRequestsView() {
   const [reviewNotes, setReviewNotes] = useState('');
   const [showDetailsModal, setShowDetailsModal] = useState(false);
 
-  // Status badge colors
-  const getStatusColor = (status: string) => {
-    switch (status) {
+  // Badge colors per outcome (a request row or an outcome name)
+  const getStatusColor = (of: { status: string; reviewNotes?: string | null } | ProfileRequestOutcome) => {
+    switch (typeof of === 'string' ? of : requestOutcome(of)) {
       case 'pending':
         return colors.warning;
       case 'approved':
         return colors.success;
-      case 'denied':
+      case 'declined':
         return colors.error;
       default:
         return colors.textSecondary;
@@ -162,8 +176,8 @@ export default function ProfileUpdateRequestsView() {
           <Text style={[styles.userName, { color: colors.text }]}>
             {item.userName}
           </Text>
-          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item.status) + '20' }]}>
-            <Text style={[styles.statusText, { color: getStatusColor(item.status) }]}>
+          <View style={[styles.statusBadge, { backgroundColor: getStatusColor(item) + '20' }]}>
+            <Text style={[styles.statusText, { color: getStatusColor(item) }]}>
               {REQUEST_OUTCOME_LABELS[requestOutcome(item)]}
             </Text>
           </View>
@@ -219,24 +233,21 @@ export default function ProfileUpdateRequestsView() {
     <View style={styles.headerContainer}>
       {/* Stats */}
       <View style={styles.statsRow}>
-        <View style={[styles.statBadge, { backgroundColor: colors.warning + '20' }]}>
-          <Text style={[styles.statNumber, { color: colors.warning }]}>
-            {requestsByStatus.pending.length}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.warning }]}>Pending</Text>
-        </View>
-        <View style={[styles.statBadge, { backgroundColor: colors.success + '20' }]}>
-          <Text style={[styles.statNumber, { color: colors.success }]}>
-            {requestsByStatus.approved.length}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.success }]}>Approved</Text>
-        </View>
-        <View style={[styles.statBadge, { backgroundColor: colors.error + '20' }]}>
-          <Text style={[styles.statNumber, { color: colors.error }]}>
-            {requestsByStatus.denied.length}
-          </Text>
-          <Text style={[styles.statLabel, { color: colors.error }]}>Denied</Text>
-        </View>
+        {REQUEST_OUTCOMES.map(outcome => (
+          <View
+            key={outcome}
+            style={[styles.statBadge, { backgroundColor: getStatusColor(outcome) + '20' }]}
+            accessible
+            accessibilityLabel={`${STAT_LABELS[outcome]}: ${requestsByStatus[outcome].length}`}
+          >
+            <Text style={[styles.statNumber, { color: getStatusColor(outcome) }]}>
+              {requestsByStatus[outcome].length}
+            </Text>
+            <Text style={[styles.statLabel, { color: getStatusColor(outcome) }]}>
+              {STAT_LABELS[outcome]}
+            </Text>
+          </View>
+        ))}
       </View>
 
       {/* Search Bar */}
@@ -258,7 +269,7 @@ export default function ProfileUpdateRequestsView() {
 
       {/* Filter Chips */}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterChips}>
-        {(['all', 'pending', 'approved', 'denied'] as const).map(status => (
+        {(['all', ...REQUEST_OUTCOMES] as const).map(status => (
           <TouchableOpacity
             key={status}
             style={[
@@ -274,7 +285,7 @@ export default function ProfileUpdateRequestsView() {
                 filterStatus === status ? { color: colors.textInverse } : { color: colors.text },
               ]}
             >
-              {status.charAt(0).toUpperCase() + status.slice(1)}
+              {status === 'all' ? 'All' : STAT_LABELS[status]}
             </Text>
           </TouchableOpacity>
         ))}
@@ -388,8 +399,8 @@ export default function ProfileUpdateRequestsView() {
                 <Text style={[styles.detailSectionTitle, { color: colors.text }]}>
                   Status
                 </Text>
-                <View style={[styles.statusBadgeLarge, { backgroundColor: getStatusColor(selectedRequest.status) + '20' }]}>
-                  <Text style={[styles.statusTextLarge, { color: getStatusColor(selectedRequest.status) }]}>
+                <View style={[styles.statusBadgeLarge, { backgroundColor: getStatusColor(selectedRequest) + '20' }]}>
+                  <Text style={[styles.statusTextLarge, { color: getStatusColor(selectedRequest) }]}>
                     {REQUEST_OUTCOME_LABELS[requestOutcome(selectedRequest)]}
                   </Text>
                 </View>
@@ -570,12 +581,14 @@ const styles = StyleSheet.create({
   },
   statsRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     justifyContent: 'space-between',
     marginBottom: spacing.base,
     gap: spacing.sm,
   },
   statBadge: {
-    flex: 1,
+    flexGrow: 1,
+    flexBasis: '30%',
     padding: spacing.md,
     borderRadius: borderRadius.lg,
     alignItems: 'center',

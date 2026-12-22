@@ -281,6 +281,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 footer={canEditGated ? null : requestRow("doctorSpecialty")}
                                 onRemoveOwn={canEditGated ? undefined : (specialty) => setConfirmAction({ kind: "remove", specialty })}
                                 removeBusy={ownActionBusy}
+                                accountType={vm.profile.accountType}
                                 handleSpecialtyChange={vm.handleSpecialtyChange}
                                 handleRemoveSpecialty={handleRemoveSpecialty}
                                 handleAddSpecialty={handleAddSpecialty}

@@ -4,6 +4,7 @@ import {
   PATIENT_LIST_FIELDS,
   PATIENT_LIST_KEYS,
   patientListSelectSql,
+  patientListRowsSql,
   toPatientListRow,
 } from './list-fields';
 
@@ -38,10 +39,25 @@ describe('patient list fields', () => {
     for (const column of Object.values(PATIENT_LIST_COLUMNS)) {
       expect(sql).toContain(`p.${column}`);
     }
-    expect(sql).toContain('AS has_telegram');
+    expect(sql).toContain('p.has_telegram');
     for (const column of ['email', 'phone', 'dob', 'diagnosis']) {
       expect(new RegExp(`\\bp\\.${column}\\b`).test(sql)).toBe(false);
     }
     expect(patientListSelectSql()).toStartWith('id, first_name');
+  });
+
+  test('the phone list reads a held chart first, else the list row of every other patient', () => {
+    const rows = patientListRowsSql();
+    const [held, others] = rows.split('UNION ALL');
+    expect(held).toContain('FROM patients');
+    expect(held).toContain("telegram_chat_id = '' THEN 0 ELSE 1 END AS has_telegram");
+    expect(others).toContain('has_telegram FROM patient_list WHERE id NOT IN (SELECT id FROM patients)');
+    for (const column of Object.values(PATIENT_LIST_COLUMNS)) {
+      expect(held).toContain(column);
+      expect(others).toContain(column);
+    }
+    for (const column of ['email', 'phone', 'dob', 'diagnosis']) {
+      expect(new RegExp(`\\b${column}\\b`).test(rows)).toBe(false);
+    }
   });
 });

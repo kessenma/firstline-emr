@@ -74,13 +74,33 @@ export const PATIENT_LIST_COLUMNS: Readonly<Record<PatientListField, string>> = 
 
 /**
  * A SQL select list of the list columns, each prefixed with `alias.` when given, plus
- * `has_telegram` (1/0) computed from the Telegram chat id. For the phone's local queries.
+ * `has_telegram` (1/0). For the phone's local queries over patientListRowsSql().
  */
 export function patientListSelectSql(alias?: string): string {
   const p = alias ? `${alias}.` : '';
   const columns = PATIENT_LIST_FIELDS.map((field) => `${p}${PATIENT_LIST_COLUMNS[field]}`);
-  columns.push(`CASE WHEN ${p}telegram_chat_id IS NULL OR ${p}telegram_chat_id = '' THEN 0 ELSE 1 END AS has_telegram`);
+  columns.push(`${p}has_telegram`);
   return columns.join(', ');
+}
+
+/**
+ * The phone's patient list as a table expression (use it as `FROM ${patientListRowsSql()} p`):
+ * one row per patient with the list columns and `has_telegram`.
+ *
+ * A phone holds full chart rows (`patients`) only for the charts its person may open, and the
+ * slim list row (`patient_list`, sync rule `org_reference`) of every patient. A held chart's
+ * row wins: it carries edits made on this phone that haven't come back from the server yet.
+ */
+export function patientListRowsSql(): string {
+  const columns = PATIENT_LIST_FIELDS.map((field) => PATIENT_LIST_COLUMNS[field]).join(', ');
+  return (
+    `(SELECT ${columns}, ` +
+    `CASE WHEN telegram_chat_id IS NULL OR telegram_chat_id = '' THEN 0 ELSE 1 END AS has_telegram ` +
+    `FROM patients ` +
+    `UNION ALL ` +
+    `SELECT ${columns}, has_telegram FROM patient_list ` +
+    `WHERE id NOT IN (SELECT id FROM patients))`
+  );
 }
 
 /** A list row: the list fields of a patient record, and nothing else. */

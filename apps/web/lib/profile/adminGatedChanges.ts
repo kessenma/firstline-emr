@@ -145,18 +145,17 @@ export function gatedChangesAllowed(
 }
 
 /**
- * The request row's update when an admin's direct change closes it (the database has no
- * "superseded" status: REQUEST_SUPERSEDED_NOTE marks it; requestOutcome reads it back).
+ * The request row's update when an admin's direct change closes it: status closed. The fixed
+ * note stays so older app builds (which read only the note) label it right too.
  */
 export function supersededRequestUpdate(params: {
   adminId: string;
   admin: { email: string; firstName: string | null; lastName: string | null } | null | undefined;
-  gotWhatWasAsked: boolean;
   now?: Date;
 }) {
   const now = params.now ?? new Date();
   return {
-    status: (params.gotWhatWasAsked ? "approved" : "denied") as "approved" | "denied",
+    status: "closed" as const,
     reviewedBy: params.adminId,
     reviewedByEmail: params.admin?.email ?? null,
     reviewedByName: params.admin
@@ -168,7 +167,7 @@ export function supersededRequestUpdate(params: {
   };
 }
 
-/** The request row's update when its sender withdraws it (status denied + the fixed note). */
+/** The request row's update when its sender withdraws it: status withdrawn (note kept as above). */
 export function withdrawnRequestUpdate(params: {
   userId: string;
   user: { email: string; firstName: string | null; lastName: string | null } | null | undefined;
@@ -176,7 +175,7 @@ export function withdrawnRequestUpdate(params: {
 }) {
   const now = params.now ?? new Date();
   return {
-    status: "denied" as const,
+    status: "withdrawn" as const,
     reviewedBy: params.userId,
     reviewedByEmail: params.user?.email ?? null,
     reviewedByName: params.user

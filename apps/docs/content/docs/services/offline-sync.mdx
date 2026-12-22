@@ -76,16 +76,33 @@ CREATE PUBLICATION powersync FOR ALL TABLES;
 | Admin view | **System Tools → PowerSync Service** (health, replication, queues, client issues) |
 
 The start script reads only these variables: `DATABASE_URL`, `JWT_SECRET` (must match the web app's),
-`POWERSYNC_PORT` (default `6061`), `POWERSYNC_LOG_LEVEL`, `POWERSYNC_SLOT_NAME` and
-`POWERSYNC_SYNC_RULES_PATH`; when the service prepares the database
+`POWERSYNC_PORT` (default `6061`), `POWERSYNC_LOG_LEVEL`, `POWERSYNC_SLOT_NAME`,
+`POWERSYNC_MAX_BUCKETS` (default `5000`, below) and `POWERSYNC_SYNC_RULES_PATH`; when the service prepares the database
 itself also `POWERSYNC_SETUP_DATABASE_URL`, `POWERSYNC_STORAGE_URL` and `PUBLIC_POWERSYNC_URL` (in the
 quick install sync stays off while it's empty). Other variables in `.env.powersync.example` aren't
 used.
 
+## Which charts each phone holds
+
+- **Doctors:** the charts they may open: patients on their care team, patients in their
+  specialties, any chart with a 24-hour look they started (while it runs), and the charts of
+  anesthesia cases they're named on. A chart arrives within seconds of a care team join or a new
+  look, and leaves the phone when the look ends or they leave the care team.
+- **Triage and admins:** every chart.
+- **Everyone:** the patient list (names, status, priority, specialties, no contact details or
+  clinical record), so lists and search work offline.
+
+The database keeps track of who may open what
+(<Source path="apps/web/db/migrations/chart_sync_scope.sql" />). Each chart on a doctor's phone
+counts as one PowerSync "bucket". PowerSync's own limit is 1000 per phone; the start script raises
+it to **5000** (`POWERSYNC_MAX_BUCKETS`). If a doctor's specialties cover more patients than that,
+set `POWERSYNC_MAX_BUCKETS` higher on the `powersync` service and redeploy it; until then that
+doctor's phone stops syncing with an error. Nothing else needs setting.
+
 ## Worth knowing before you plan for it
 
-- **Every staff phone receives every patient, clinical note and prescription** for now. What each
-  person sees is decided in the app. See [Working offline](/leadership/offline/).
+- What each person may open is decided by the same rule on the server, the web and the phone. See
+  [Working offline](/leadership/offline/).
 - PowerSync keeps its working data in a database of its own (`powersync_storage`) on the same
   PostgreSQL when `POWERSYNC_STORAGE_URL` is set, as the quick install does; otherwise **inside the
   app database**.

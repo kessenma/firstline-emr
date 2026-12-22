@@ -378,3 +378,23 @@ They are fixed in their own branches after Kyle says go.
   by id answer another visitor's own account like a missing one (404); the Chart Access Record,
   its 24-hour looks, the admins, mission and admin notification lists leave other visitors out.
   Demo only; seeded staff unchanged.
+- 2026-12-22: Second round of small follow-ups on `feat/edge-followups-2`: profile update requests
+  have real `withdrawn` and `closed` statuses (migration 0087 moves old rows that carried the fixed
+  notes; admin totals on web and phone count them apart); a Doctor keeps at least one specialty
+  (400 from the server, no remove control on the last one); screen protection follows the screen
+  in view, not mounting (Pixel: chart blocked, Profile and Home capturable, back to the chart
+  blocked); iOS shows a short reminder after a screenshot of a patient screen (simulator, event
+  posted in the app with lldb); the web demo's Sign Out is "Leave the demo". web 2734 → 2750 pass,
+  0 fail; jest 1485 → 1496 passed, failing suites App and SharedComponents before and after;
+  shared 631 → 637; types 0 errors (web: the known `migrate-license-keys` one).
+- 2026-12-22: chart access on the phone (`feat/chart-access-sync`): a doctor's phone holds only
+  the charts the chart rule opens for them (care team, specialty, a running 24-hour look, an
+  anesthesia case they are named on); triage and admins every chart; every approved account the
+  slim patient list. Migration 0088 (`sync_scope`, `patient_access`, kept by triggers, a
+  once-a-minute sweep for ended looks), new `chart` and `org_reference` buckets, PowerSync bucket
+  limit 5000 (`POWERSYNC_MAX_BUCKETS`). A chart that leaves while open says so and goes back. The
+  staff-chat patient card no longer carries the diagnosis. Pixel (release build, local sync stack):
+  a doctor's phone held its 3 charts and the 16-patient list; a started look brought the chart in
+  about 1.5 s, an ended one showed the notice and went back. web 2750 → 2756 pass, 0 fail; jest
+  1496 → 1504 passed, failing suites App and SharedComponents before and after; shared 637 → 640;
+  types 0 errors (web: the known `migrate-license-keys` one).

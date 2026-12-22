@@ -5,6 +5,7 @@ import { userProfileUpdateRequests } from '@/db/schema';
 import { and, eq, desc } from 'drizzle-orm';
 import { verifySessionFromRequest } from '@/lib/dal';
 import { notAnotherVisitorsRow } from '@/lib/demo/visitorLists';
+import { isProfileRequestStatus } from '@firstline/shared/user';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,8 +28,8 @@ export async function GET(request: NextRequest) {
     // A demo shows each visitor their own requests and the seeded ones, not other visitors'.
     let whereConditions: any = notAnotherVisitorsRow(userProfileUpdateRequests.userId, session.userId);
 
-    if (status && ['pending', 'approved', 'denied'].includes(status)) {
-      whereConditions = and(whereConditions, eq(userProfileUpdateRequests.status, status as any));
+    if (isProfileRequestStatus(status)) {
+      whereConditions = and(whereConditions, eq(userProfileUpdateRequests.status, status));
     }
 
     const requests = await db.query.userProfileUpdateRequests.findMany({

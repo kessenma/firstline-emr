@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0086_demo_visitors
+-- covers-journal-through: 0088_chart_sync_scope
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -25,6 +25,7 @@ CREATE TYPE "public"."internal_message_type" AS ENUM('text', 'image', 'video', '
 CREATE TYPE "public"."internal_thread_status" AS ENUM('active', 'archived');
 CREATE TYPE "public"."intake_mode" AS ENUM('default', 'custom');
 CREATE TYPE "public"."admin_approval_field" AS ENUM('doctorSpecialty', 'accountType');
+CREATE TYPE "public"."profile_request_status" AS ENUM('pending', 'approved', 'denied', 'withdrawn', 'closed');
 CREATE TYPE "public"."request_status" AS ENUM('pending', 'approved', 'denied');
 CREATE TYPE "public"."mission_status" AS ENUM('planned', 'active', 'completed');
 CREATE TYPE "public"."mission_attachment_type" AS ENUM('admin_document', 'member_photo');
@@ -280,6 +281,7 @@ CREATE TABLE "rx_orders" (
 CREATE TABLE "note_edits" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"note_id" uuid NOT NULL,
+	"patient_id" uuid,
 	"editor_id" uuid,
 	"editor_name" varchar(255),
 	"editor_account_type" varchar(50),
@@ -572,7 +574,7 @@ CREATE TABLE "user_profile_update_requests" (
 	"field_name" "admin_approval_field" NOT NULL,
 	"current_value" json,
 	"requested_value" json NOT NULL,
-	"status" "request_status" DEFAULT 'pending' NOT NULL,
+	"status" "profile_request_status" DEFAULT 'pending' NOT NULL,
 	"user_email" varchar(255) NOT NULL,
 	"user_name" varchar(500) NOT NULL,
 	"reviewed_by" uuid,
@@ -1405,6 +1407,21 @@ CREATE TABLE "chart_access_log" (
 	"client_event_id" varchar(64)
 );
 
+CREATE TABLE "patient_access" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"reason" varchar(16) NOT NULL,
+	"look_until" timestamp with time zone,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "sync_scope" (
+	"user_id" uuid PRIMARY KEY NOT NULL,
+	"scope" varchar(8) NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "patient_list_items" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1935,6 +1952,9 @@ ALTER TABLE "imported_practitioners" ADD CONSTRAINT "imported_practitioners_link
 ALTER TABLE "chart_access_grants" ADD CONSTRAINT "chart_access_grants_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "chart_access_grants" ADD CONSTRAINT "chart_access_grants_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "chart_access_grants" ADD CONSTRAINT "chart_access_grants_revoked_by_users_id_fk" FOREIGN KEY ("revoked_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_access" ADD CONSTRAINT "patient_access_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "patient_access" ADD CONSTRAINT "patient_access_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "sync_scope" ADD CONSTRAINT "sync_scope_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_recorded_by_id_users_id_fk" FOREIGN KEY ("recorded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_encounters" ADD CONSTRAINT "patient_encounters_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
@@ -2225,6 +2245,9 @@ CREATE INDEX "chart_access_log_patient_idx" ON "chart_access_log" USING btree ("
 CREATE INDEX "chart_access_log_user_idx" ON "chart_access_log" USING btree ("user_id","occurred_at");
 CREATE INDEX "chart_access_log_occurred_idx" ON "chart_access_log" USING btree ("occurred_at");
 CREATE UNIQUE INDEX "chart_access_log_client_event_idx" ON "chart_access_log" USING btree ("user_id","client_event_id") WHERE "chart_access_log"."client_event_id" IS NOT NULL;
+CREATE UNIQUE INDEX "patient_access_user_patient_idx" ON "patient_access" USING btree ("user_id","patient_id");
+CREATE INDEX "patient_access_patient_idx" ON "patient_access" USING btree ("patient_id");
+CREATE INDEX "patient_access_look_until_idx" ON "patient_access" USING btree ("look_until");
 CREATE INDEX "patient_list_items_patient_kind_idx" ON "patient_list_items" USING btree ("patient_id","kind");
 CREATE INDEX "patient_list_items_updated_at_idx" ON "patient_list_items" USING btree ("updated_at");
 CREATE INDEX "patient_encounters_patient_start_idx" ON "patient_encounters" USING btree ("patient_id","start_at");

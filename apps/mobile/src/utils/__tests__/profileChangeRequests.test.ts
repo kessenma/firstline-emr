@@ -13,6 +13,7 @@ import {
   withdrawChangeRequest,
   withdrawPrompt,
   withoutGatedFields,
+  specialtyRemoval,
 } from '../profileChangeRequests';
 
 const API = 'https://demo.example.org/api';
@@ -151,7 +152,8 @@ describe('the request sheet', () => {
     expect(choiceState('doctorSpecialty', ['Spine', 'Foot & Ankle'], null, ['Foot & Ankle', 'Spine']).canSend).toBe(
       false,
     );
-    expect(choiceState('doctorSpecialty', ['Spine'], null, []).canSend).toBe(true);
+    // Taking every specialty away is no request (the remove marks do removals).
+    expect(choiceState('doctorSpecialty', ['Spine'], null, []).canSend).toBe(false);
     expect(choiceState('accountType', 'Doctor', null, '').canSend).toBe(false);
   });
 
@@ -223,5 +225,27 @@ describe('removeOwnSpecialty (follow-up)', () => {
       title: 'Remove Spine?',
       message: 'Adding it back later needs an admin to approve it.',
     });
+  });
+});
+
+describe('a doctor keeps a specialty', () => {
+  test("a Doctor's last specialty has no remove mark, a short hint instead", () => {
+    expect(specialtyRemoval('Doctor', ['Spine'])).toEqual({
+      canRemove: false,
+      hint: 'A doctor keeps at least one specialty, so this one stays.',
+    });
+    expect(specialtyRemoval('Doctor', ['Spine', 'Foot & Ankle'])).toEqual({ canRemove: true, hint: null });
+    expect(specialtyRemoval('Triage', ['Spine'])).toEqual({ canRemove: true, hint: null });
+    expect(specialtyRemoval('Doctor', [])).toEqual({ canRemove: true, hint: null });
+  });
+
+  test("the server's refusal of the last one reaches the person as its message", async () => {
+    const fetchImpl = jest.fn(async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'A doctor keeps at least one specialty.', code: 'DOCTOR_NEEDS_A_SPECIALTY' }),
+    })) as unknown as typeof fetch;
+    const result = await removeOwnSpecialty('https://x.test/api', 't', 'u1', 'Spine', { fetchImpl });
+    expect(result).toEqual({ ok: false, message: 'A doctor keeps at least one specialty.' });
   });
 });

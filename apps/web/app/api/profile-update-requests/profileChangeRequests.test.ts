@@ -10,11 +10,15 @@ import { randomUUID } from "node:crypto";
 import { getTableName } from "drizzle-orm";
 import {
   ADMIN_APPROVAL_REQUIRED,
+  DOCTOR_NEEDS_A_SPECIALTY,
+  LAST_SPECIALTY_MESSAGE,
+  PROFILE_REQUEST_STATUSES,
   REQUEST_SUPERSEDED_NOTE,
   REQUEST_WITHDRAWN_NOTE,
   requestOutcome,
 } from "@firstline/shared/user";
 import { accountTypeEnum } from "@/db/schema/users";
+import { profileRequestStatusEnum, requestStatusEnum } from "@/db/schema/userProfileUpdateRequests";
 import { DB_ACCOUNT_TYPES } from "@/lib/profile/adminGatedChanges";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-gated-profile-changes-0123";
@@ -303,8 +307,41 @@ describe("PATCH /api/user/[id]", () => {
     expect(state.logs[0].changes).toEqual([
       { field: "doctorSpecialty", oldValue: ["Spine", "Foot & Ankle"], newValue: ["Spine"] },
     ]);
-    // The whole list without one works too (the phone's form), and so does the last one.
-    expect((await patchUser(NOOR, { doctorSpecialty: [] }, NOOR)).status).toBe(200);
+    // The whole list without one works too (the phone's form).
+    user(NOOR).doctorSpecialty = ["Spine", "Foot & Ankle"];
+    expect((await patchUser(NOOR, { doctorSpecialty: ["Foot & Ankle"] }, NOOR)).status).toBe(200);
+    expect(user(NOOR).doctorSpecialty).toEqual(["Foot & Ankle"]);
+  });
+
+  test("a doctor can't remove their last specialty (400 with a clear message)", async () => {
+    state.ops = [];
+    for (const body of [{ removeSpecialty: "Spine" }, { doctorSpecialty: [] }]) {
+      const res = await patchUser(NOOR, body, NOOR);
+      expect(res.status).toBe(400);
+      expect(await res.json()).toEqual({ error: LAST_SPECIALTY_MESSAGE, code: DOCTOR_NEEDS_A_SPECIALTY });
+    }
+    expect(user(NOOR).doctorSpecialty).toEqual(["Spine"]);
+    expect(state.ops).toEqual([]);
+  });
+
+  test("a triage account may remove its last specialty", async () => {
+    user(SAMI).doctorSpecialty = ["Spine"];
+    expect((await patchUser(SAMI, { removeSpecialty: "Spine" }, SAMI)).status).toBe(200);
+    expect(user(SAMI).doctorSpecialty).toEqual([]);
+  });
+
+  test("an admin's direct edit keeps the rule for a doctor", async () => {
+    const res = await patchUser(NOOR, { doctorSpecialty: [], firstName: "Nora" }, ADMIN);
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe(DOCTOR_NEEDS_A_SPECIALTY);
+    expect(user(NOOR).doctorSpecialty).toEqual(["Spine"]);
+    expect(user(NOOR).firstName).toBe("Noor");
+  });
+
+  test("unless the same save changes the account type away from Doctor", async () => {
+    const res = await patchUser(NOOR, { accountType: "Triage", doctorSpecialty: [] }, ADMIN);
+    expect(res.status).toBe(200);
+    expect(user(NOOR).accountType).toBe("Triage");
     expect(user(NOOR).doctorSpecialty).toEqual([]);
   });
 
@@ -432,6 +469,9 @@ describe("POST /api/profile-update-requests", () => {
     expect((await createRequest({ fieldName: "accountType", requestedValue: "Doctor" }, NOOR)).status).toBe(400);
     expect((await createRequest({ fieldName: "doctorSpecialty", requestedValue: ["Spine"] }, NOOR)).status).toBe(400);
     expect((await createRequest({ fieldName: "accountType" }, NOOR)).status).toBe(400);
+    const none = await createRequest({ fieldName: "doctorSpecialty", requestedValue: [] }, NOOR);
+    expect(none.status).toBe(400);
+    expect((await none.json()).code).toBe(DOCTOR_NEEDS_A_SPECIALTY);
     expect((await createRequest({ fieldName: "accountType", requestedValue: "Triage" }, null)).status).toBe(401);
     expect(state.requests).toEqual([]);
   });
@@ -529,6 +569,18 @@ describe("PATCH /api/admin/profile-update-requests/[requestId]", () => {
     expect((await review(id, { action: "deny" }, ADMIN)).status).toBe(200);
   });
 
+  test("approving a request that would leave a doctor without a specialty is refused (stays open)", async () => {
+    user(NOOR).doctorSpecialty = ["Spine", "Foot & Ankle"];
+    const id = await openRequest(NOOR, "doctorSpecialty", ["Spine"]);
+    state.requests[0].requestedValue = []; // an old row
+    const res = await review(id, { action: "approve" }, ADMIN);
+    expect(res.status).toBe(400);
+    expect((await res.json()).code).toBe(DOCTOR_NEEDS_A_SPECIALTY);
+    expect(state.requests[0].status).toBe("pending");
+    expect(user(NOOR).doctorSpecialty).toEqual(["Spine", "Foot & Ankle"]);
+    expect((await review(id, { action: "deny" }, ADMIN)).status).toBe(200);
+  });
+
   test("only admins review; the action must be approve or deny", async () => {
     const id = await openRequest(NOOR, "accountType", "Triage");
     expect((await review(id, { action: "approve" }, SAMI)).status).toBe(401);
@@ -556,7 +608,7 @@ describe("an admin's direct change closes the open request for that field", () =
     return (await res.json()).request.id as string;
   }
 
-  test("a different value: the request is declined with the fixed note, logged with the change", async () => {
+  test("a different value: the request is closed, logged with the change", async () => {
     const id = await openRequest(SAMI, "accountType", "Doctor");
     const other = await openRequest(SAMI, "doctorSpecialty", ["Spine"]);
     // The admin sets the specialties only: the specialty request closes, the other stays open.
@@ -564,11 +616,12 @@ describe("an admin's direct change closes the open request for that field", () =
     expect(res.status).toBe(200);
     const byId = (rid: string) => state.requests.find((r) => r.id === rid)!;
     expect(byId(other)).toMatchObject({
-      status: "denied",
+      status: "closed",
       reviewedBy: ADMIN,
+      // Kept for older app builds, which read only the note.
       reviewNotes: REQUEST_SUPERSEDED_NOTE,
     });
-    expect(requestOutcome(byId(other) as { status: string })).toBe("superseded");
+    expect(requestOutcome(byId(other) as { status: string })).toBe("closed");
     // The account type request is another field: still open.
     expect(byId(id).status).toBe("pending");
     expect(state.logs).toHaveLength(1);
@@ -588,11 +641,11 @@ describe("an admin's direct change closes the open request for that field", () =
     expect(state.ops[0].tx).not.toBeNull();
   });
 
-  test("the value that was asked for: the request counts as approved", async () => {
+  test("the value that was asked for: the request is closed too (the log says what was set)", async () => {
     const id = await openRequest(SAMI, "accountType", "Doctor");
     expect((await patchUser(SAMI, { accountType: "Doctor" }, ADMIN)).status).toBe(200);
     const row = state.requests.find((r) => r.id === id)!;
-    expect(row.status).toBe("approved");
+    expect(row.status).toBe("closed");
     expect(row.reviewNotes).toBe(REQUEST_SUPERSEDED_NOTE);
     expect(state.logs[0].changes[1]).toMatchObject({ requestId: id, decision: "superseded", requestedValue: "Doctor" });
   });
@@ -626,7 +679,7 @@ describe("PATCH /api/profile-update-requests/[requestId] (withdraw)", () => {
     const res = await withdraw(id, { action: "withdraw" }, NOOR);
     expect(res.status).toBe(200);
     const row = state.requests[0];
-    expect(row).toMatchObject({ status: "denied", reviewedBy: NOOR, reviewNotes: REQUEST_WITHDRAWN_NOTE });
+    expect(row).toMatchObject({ status: "withdrawn", reviewedBy: NOOR, reviewNotes: REQUEST_WITHDRAWN_NOTE });
     expect(requestOutcome(row as { status: string })).toBe("withdrawn");
     expect(user(NOOR).accountType).toBe("Doctor");
     expect(state.logs).toHaveLength(1);
@@ -665,5 +718,20 @@ describe("PATCH /api/profile-update-requests/[requestId] (withdraw)", () => {
     state.failInsertInto = "logs";
     expect((await withdraw(id, { action: "withdraw" }, NOOR)).status).toBe(500);
     expect(state.requests[0].status).toBe("pending");
+  });
+});
+
+describe("request statuses", () => {
+  test("the database enum matches the shared list; mission requests keep their own", () => {
+    expect([...profileRequestStatusEnum.enumValues]).toEqual([...PROFILE_REQUEST_STATUSES]);
+    expect([...requestStatusEnum.enumValues]).toEqual(["pending", "approved", "denied"]);
+  });
+
+  test("GET filters by the new statuses too", async () => {
+    await createRequest({ fieldName: "accountType", requestedValue: "Triage" }, NOOR);
+    state.requests[0].status = "withdrawn";
+    const res = await listMine(NOOR, "withdrawn");
+    expect(res.status).toBe(200);
+    expect((await res.json()).requests).toHaveLength(1);
   });
 });

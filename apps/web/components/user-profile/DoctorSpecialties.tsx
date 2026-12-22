@@ -6,6 +6,7 @@ import { Plus, Trash2 } from "lucide-react"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { DoctorSpecialties as DoctorSpecialtiesList, type DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import ReadOnlyField from "@/components/form/ReadOnlyField"
+import { LAST_SPECIALTY_HINT, canRemoveSpecialty } from "@firstline/shared/user"
 
 interface DoctorSpecialtiesProps {
     specialties: DoctorSpecialtyList[]
@@ -19,6 +20,8 @@ interface DoctorSpecialtiesProps {
     onRemoveOwn?: (specialty: string) => void
     /** Disables the remove buttons while one runs. */
     removeBusy?: boolean
+    /** The account's type: a Doctor's last specialty has no remove button (a short hint instead). */
+    accountType?: string | null
 }
 
 export function DoctorSpecialties({
@@ -30,7 +33,9 @@ export function DoctorSpecialties({
                                       footer,
                                       onRemoveOwn,
                                       removeBusy = false,
+                                      accountType = null,
                                   }: DoctorSpecialtiesProps) {
+    const mayRemove = canRemoveSpecialty(accountType, specialties)
     return (
         <div className="mt-4">
             <Label>Specialties</Label>
@@ -68,7 +73,7 @@ export function DoctorSpecialties({
                             value={specialty || "N/A"}
                             className="mt-2"
                         />
-                        {onRemoveOwn && specialty && (
+                        {onRemoveOwn && specialty && mayRemove && (
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -90,6 +95,11 @@ export function DoctorSpecialties({
                     <Plus className="h-4 w-4" />
                     <span>Add Specialty</span>
                 </Button>
+            )}
+            {!isEditing && onRemoveOwn && !mayRemove && specialties.length > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground" data-testid="last-specialty-hint">
+                    {LAST_SPECIALTY_HINT}
+                </p>
             )}
             {!isEditing && specialties.length === 0 && (
                 <p className="mt-2 text-sm text-muted-foreground">None</p>

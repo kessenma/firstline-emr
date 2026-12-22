@@ -610,6 +610,20 @@
       "when": 1797842552762,
       "tag": "0086_demo_visitors",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797914541306,
+      "tag": "0087_profile_request_statuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797917227580,
+      "tag": "0088_chart_sync_scope",
+      "breakpoints": true
     }
   ]
 }

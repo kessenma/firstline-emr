@@ -15,7 +15,13 @@ import {
   declinedLogChange,
   RequestAlreadyReviewed,
 } from "@/lib/profile/adminGatedChanges";
-import { REQUEST_OUTCOME_LABELS, requestOutcome } from "@firstline/shared/user";
+import {
+  DOCTOR_NEEDS_A_SPECIALTY,
+  LAST_SPECIALTY_MESSAGE,
+  REQUEST_OUTCOME_LABELS,
+  removesLastSpecialty,
+  requestOutcome,
+} from "@firstline/shared/user";
 import { isAnotherVisitorsAccount, isAnotherVisitorsRow } from "@/lib/demo/visitorTargets";
 
 export const dynamic = "force-dynamic";
@@ -96,6 +102,19 @@ export async function PATCH(
         );
       }
       approvedValue = checked.value;
+      // A Doctor account keeps at least one specialty: leave the request open to decline.
+      if (fieldName === "doctorSpecialty") {
+        const person = await db.query.users.findFirst({
+          where: eq(users.id, updateRequest.userId),
+          columns: { accountType: true, doctorSpecialty: true },
+        });
+        if (removesLastSpecialty(person?.accountType, person?.doctorSpecialty, approvedValue)) {
+          return NextResponse.json(
+            { error: `${LAST_SPECIALTY_MESSAGE} Decline this request instead.`, code: DOCTOR_NEEDS_A_SPECIALTY },
+            { status: 400 },
+          );
+        }
+      }
     }
 
     // One transaction: the request's status, the profile change and the profile log entry are

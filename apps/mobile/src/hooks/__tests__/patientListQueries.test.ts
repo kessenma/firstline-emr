@@ -40,6 +40,9 @@ describe('phone patient lists', () => {
     // Search goes by name only.
     expect(sql).not.toMatch(/email LIKE|telegram_chat_id LIKE/);
     expect(params).toEqual(['%Bar%', '%Bar%']);
+    // Every patient: a held chart's row, else the list row (charts this phone doesn't hold).
+    expect(sql).toContain('FROM patients UNION ALL SELECT');
+    expect(sql).toContain('FROM patient_list WHERE id NOT IN (SELECT id FROM patients)');
   });
 
   it('message search selects the list columns and no chart column', () => {
@@ -50,6 +53,7 @@ describe('phone patient lists', () => {
       expect(`${column}: ${new RegExp(`p\\.${column}\\b`).test(select)}`).toBe(`${column}: false`);
     }
     expect(select).toContain('has_telegram');
+    expect(sql).toContain('FROM patient_list WHERE id NOT IN (SELECT id FROM patients)');
   });
 
   it('a list row keeps list fields only and knows whether there is a chat', () => {

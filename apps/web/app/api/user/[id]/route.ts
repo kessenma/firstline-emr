@@ -10,8 +10,10 @@ import { Languages } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
 import {
   ADMIN_APPROVAL_REQUIRED,
+  DOCTOR_NEEDS_A_SPECIALTY,
+  LAST_SPECIALTY_MESSAGE,
   SESSION_END_CODES,
-  sameGatedValue,
+  removesLastSpecialty,
   type ProfileLogChange,
 } from "@firstline/shared/user";
 import {
@@ -214,6 +216,21 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       }
       gatedValues[change.field] = checked.value;
     }
+    // A Doctor account keeps at least one specialty, for admins too, unless the same save
+    // changes the account type away from Doctor.
+    if (
+      gatedValues.doctorSpecialty !== undefined &&
+      removesLastSpecialty(
+        gatedValues.accountType ?? existingUser.accountType,
+        existingUser.doctorSpecialty,
+        gatedValues.doctorSpecialty,
+      )
+    ) {
+      return NextResponse.json(
+        { error: LAST_SPECIALTY_MESSAGE, code: DOCTOR_NEEDS_A_SPECIALTY },
+        { status: 400 },
+      );
+    }
 
     const changes: Array<{ field: string; oldValue: any; newValue: any }> = [];
 
@@ -346,14 +363,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
             for (const request of open) {
               const closed = await tx
                 .update(userProfileUpdateRequests)
-                .set(
-                  supersededRequestUpdate({
-                    adminId: session.userId,
-                    admin,
-                    // Approved when the admin set what was asked for, else declined.
-                    gotWhatWasAsked: sameGatedValue(change.field, request.requestedValue, value),
-                  }),
-                )
+                .set(supersededRequestUpdate({ adminId: session.userId, admin }))
                 .where(
                   and(
                     eq(userProfileUpdateRequests.id, request.id),

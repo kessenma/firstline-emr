@@ -86,9 +86,24 @@ function syncRuleDataQueries(yaml: string): { bucket: string; table: string; col
     const m = /\bFROM\s+([\w.]+)(?:\s+AS\s+(\w+))?/i.exec(sql);
     if (!m) throw new Error(`no FROM in sync rule: ${sql.slice(0, 80)}`);
     const select = /^\s*SELECT\s+([\s\S]*?)\s+FROM\s/i.exec(sql);
-    const columns = (select?.[1] ?? '')
-      .split(',')
+    // Split on commas outside parentheses; an expression `… AS name` counts as `name`.
+    const parts: string[] = [];
+    let depth = 0;
+    let cur = '';
+    for (const ch of select?.[1] ?? '') {
+      if (ch === '(') depth++;
+      if (ch === ')') depth--;
+      if (ch === ',' && depth === 0) {
+        parts.push(cur);
+        cur = '';
+      } else {
+        cur += ch;
+      }
+    }
+    parts.push(cur);
+    const columns = parts
       .map(c => c.trim().toLowerCase())
+      .map(c => /\sas\s+(\w+)$/.exec(c)?.[1] ?? c)
       .filter(Boolean)
       .sort();
     return { bucket: b, table: m[2] ?? m[1].split('.').pop()!, columns };
@@ -218,7 +233,7 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
     expect(new Set(queries.map(q => q.bucket))).toEqual(
       new Set(['user_data', 'user_care_team', 'global', 'reference_data', 'medication_orders',
         'user_internal_messaging', 'user_telegram_messaging', 'staff_directory', 'chart_media',
-        'clinical_lists', 'anesthesia_record']),
+        'clinical_lists', 'anesthesia_record', 'org_reference', 'chart']),
     );
     expect(queries.some(q => q.bucket === 'reference_data' && q.table === 'notes')).toBe(true);
   });
@@ -272,8 +287,22 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
     expect(declared).not.toContain('telegram_access_hash');
   });
 
-  it('sends chart photos to every approved user, not only admins', () => {
-    expect(queries.filter(q => q.table === 'patient_media').map(q => q.bucket)).toEqual(['chart_media']);
+  it('sends chart photos with the chart: every chart for triage and admins, a doctor per chart', () => {
+    expect(queries.filter(q => q.table === 'patient_media').map(q => q.bucket)).toEqual(['chart_media', 'chart']);
+  });
+
+  it('sends the patient list (list columns and has_telegram) to every approved account', () => {
+    const list = queries.filter(q => q.table === 'patient_list');
+    expect(list.map(q => q.bucket)).toEqual(['org_reference']);
+    expect(list[0].columns).toContain('has_telegram');
+    expect([...list[0].columns].sort()).toEqual([...declaredColumns('patient_list')].sort());
+    for (const c of ['email', 'phone', 'telegram_chat_id', 'diagnosis', 'dob']) {
+      expect(list[0].columns).not.toContain(c);
+    }
+  });
+
+  it('routes list-row edits like a patient update', () => {
+    expect(uploadRouteFor('patient_list')).toEqual({ kind: 'route', endpoint: '/patient' });
   });
 });
 

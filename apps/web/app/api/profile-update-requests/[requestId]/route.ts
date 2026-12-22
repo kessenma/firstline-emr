@@ -3,9 +3,8 @@
 // A person withdraws their own open account type / specialty request:
 // PATCH { action: "withdraw" }. Cookie (web) or Bearer token (phone).
 //
-// The database has no "withdrawn" status, so the request is closed as denied with the fixed
-// note REQUEST_WITHDRAWN_NOTE (requestOutcome in @firstline/shared/user reads it back), and
-// the person's profile log gets a "Request withdrawn" entry in the same transaction.
+// The request gets the status withdrawn, and the person's profile log gets a "Request withdrawn"
+// entry in the same transaction.
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
