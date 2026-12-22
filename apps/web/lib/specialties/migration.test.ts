@@ -1,0 +1,238 @@
+// The specialty tables' migration and SQL file, read as text: what the migration itself may
+// run, that a fresh install and an upgrade get the same SQL, that nothing in it can write a
+// person or a patient, that the built-in rows are the ones code names, and that the tables stay
+// out of everything that reaches a phone.
+import { describe, expect, test } from "bun:test";
+import { readFileSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { DoctorSpecialties } from "@firstline/shared/constants";
+import {
+  BUILTIN_SPECIALTY_FIELDS,
+  UNSORTED_FIELD_KEY,
+  builtinFieldId,
+  builtinSpecialtyId,
+  specialtyNameKey,
+  unsortedSpecialtyId,
+  unsortedSpecialtyKey,
+} from "./builtin";
+
+const WEB = join(import.meta.dir, "..", "..");
+const ROOT = join(WEB, "..", "..");
+const MIGRATIONS = join(WEB, "db", "migrations");
+const TABLES = ["specialty_fields", "specialties", "user_specialties", "patient_specialties"];
+
+const file = readFileSync(join(MIGRATIONS, "specialties.sql"), "utf8");
+const migrationName = readdirSync(MIGRATIONS).find((f) => /^\d{4}_specialty_tables\.sql$/.test(f))!;
+const migration = readFileSync(join(MIGRATIONS, migrationName), "utf8");
+
+const withoutComments = (sqlText: string) =>
+  sqlText
+    .split("\n")
+    .filter((line) => !line.trimStart().startsWith("--"))
+    .join("\n");
+
+/** The statements a file runs when applied: comments and function bodies taken out. */
+const ownStatements = (sqlText: string) => withoutComments(sqlText.replace(/\$\$[\s\S]*?\$\$/g, "'body'"));
+
+describe("the migration that adds the specialty tables", () => {
+  test("ends with the SQL file, word for word", () => {
+    expect(migration.endsWith(file)).toBe(true);
+  });
+
+  test("a fresh install applies the SQL file after the baseline, after the chart rule's and the spaces' files", () => {
+    const script = readFileSync(join(WEB, "scripts", "check-migrations.ts"), "utf8");
+    const list = script.slice(script.indexOf("const POST_BASELINE_FILES"));
+    const files = [...list.slice(0, list.indexOf("];")).matchAll(/"([\w.-]+\.sql)"/g)].map((m) => m[1]);
+    expect(files).toContain("specialties.sql");
+    expect(files.indexOf("specialties.sql")).toBeGreaterThan(files.indexOf("chart_sync_scope.sql"));
+    expect(files.indexOf("specialties.sql")).toBeGreaterThan(files.indexOf("demo_spaces.sql"));
+  });
+
+  test("creates the four tables, each with a primary key", () => {
+    const own = ownStatements(migration);
+    for (const table of TABLES) {
+      const start = own.indexOf(`CREATE TABLE "${table}"`);
+      expect(start).toBeGreaterThan(-1);
+      const body = own.slice(start, own.indexOf(");", start));
+      expect(body).toMatch(/"id" uuid PRIMARY KEY/);
+    }
+    expect((own.match(/CREATE TABLE/g) ?? []).length).toBe(4);
+  });
+
+  test("its own statements change, remove or re-shape nothing that exists", () => {
+    const own = ownStatements(migration);
+    // Outside function bodies: no row of an existing table is written, nothing is removed,
+    // and no existing table is altered. (ALTER TABLE appears only to add the new tables'
+    // foreign keys.)
+    expect(own).not.toMatch(/\bupdate\s+"?[\w.]+"?\s+(\w+\s+)?set\b/i);
+    expect(own).not.toMatch(/\bdelete\s+from\b/i);
+    expect(own).not.toMatch(/\b(drop|truncate|rename)\b/i);
+    const altered = [...own.matchAll(/ALTER TABLE "(\w+)"/g)].map((m) => m[1]);
+    expect(new Set(altered)).toEqual(new Set(["specialties", "user_specialties", "patient_specialties"]));
+    const inserted = [...own.matchAll(/INSERT INTO "(\w+)"/g)].map((m) => m[1]);
+    expect(inserted).toEqual(["specialty_fields", "specialties"]);
+    // The one call it makes is the backfill, which writes only the new tables.
+    expect(own.match(/SELECT "specialties_rebuild_holdings"\(\);/g)?.length).toBe(1);
+    expect(own.match(/\bSELECT\b/g)?.length).toBe(2); // the built-in specialties' INSERT … SELECT, and the backfill
+  });
+
+  test("says why it may be applied on deploy, and what that lets through", () => {
+    expect(migration).toMatch(/^-- gate: allow-auto-apply — .{40,}/m);
+    // What the deploy gate would stop on without that line: statements inside the functions.
+    // Every one of them names one of the four new tables.
+    const bodies = [...withoutComments(file).matchAll(/\$\$([\s\S]*?)\$\$/g)].map((m) => m[1]).join("\n");
+    const deletes = [...bodies.matchAll(/\bDELETE\s+FROM\s+(\w+)/gi)].map((m) => m[1]);
+    const updates = [...bodies.matchAll(/\bUPDATE\s+(\w+)\s+(?:\w+\s+)?SET\b/gi)].map((m) => m[1]);
+    expect(deletes.sort()).toEqual(
+      ["patient_specialties", "patient_specialties", "specialties", "user_specialties", "user_specialties"].sort(),
+    );
+    expect(updates.sort()).toEqual(
+      ["patient_specialties", "user_specialties", "user_specialties"].sort(),
+    );
+  });
+});
+
+describe("the copy is one way", () => {
+  const code = withoutComments(file);
+
+  test("no statement in the file, inside a function or outside, writes users or patients", () => {
+    expect(code).not.toMatch(/\bupdate\s+(only\s+)?"?(users|patients)\b/i);
+    expect(code).not.toMatch(/\b(insert\s+into|delete\s+from|merge\s+into|truncate(\s+table)?)\s+"?(users|patients)\b/i);
+    // Every write names one of the four tables.
+    const written = [
+      ...code.matchAll(/\b(?:INSERT\s+INTO|DELETE\s+FROM)\s+"?(\w+)/gi),
+      ...code.matchAll(/\bUPDATE\s+"?(\w+)"?\s+(?:\w+\s+)?SET\b/gi),
+    ].map((m) => m[1]);
+    expect(new Set(written)).toEqual(new Set(TABLES));
+    // No dynamic SQL, and no call into another file's functions.
+    expect(code).not.toMatch(/\bEXECUTE\s+(format|'|\$)/i);
+    expect(code).not.toMatch(/\b(chart_access|chart_sync|demo_space_|demo_copy)\w*\s*\(/i);
+  });
+
+  test("the triggers on users and patients only fire after a write and only call the copy", () => {
+    const triggers = [...code.matchAll(/CREATE OR REPLACE TRIGGER "(\w+)"\s+(BEFORE|AFTER) ([A-Z ]+?)(?: OF "\w+")? ON "(\w+)"[\s\S]*?EXECUTE FUNCTION "(\w+)"\(\);/g)].map(
+      (m) => ({ name: m[1], when: m[2], events: m[3], table: m[4], fn: m[5] }),
+    );
+    expect(triggers.filter((t) => t.table === "users" || t.table === "patients")).toEqual([
+      { name: "a_specialties_copy_user_insert", when: "AFTER", events: "INSERT", table: "users", fn: "specialties_copy_user" },
+      { name: "a_specialties_copy_user_update", when: "AFTER", events: "UPDATE", table: "users", fn: "specialties_copy_user" },
+      { name: "a_specialties_space_of_user", when: "AFTER", events: "UPDATE", table: "users", fn: "specialties_space_of_user" },
+      { name: "a_specialties_copy_patient_insert", when: "AFTER", events: "INSERT", table: "patients", fn: "specialties_copy_patient" },
+      { name: "a_specialties_copy_patient_update", when: "AFTER", events: "UPDATE", table: "patients", fn: "specialties_copy_patient" },
+    ]);
+    // On the four tables: a row is filled in before it lands, and the catalogue's two.
+    expect(triggers.filter((t) => TABLES.includes(t.table)).map((t) => `${t.table} ${t.when} ${t.fn}`)).toEqual([
+      "user_specialties BEFORE specialties_fill_user_row",
+      "patient_specialties BEFORE specialties_fill_patient_row",
+      "specialties BEFORE specialties_name_arrives",
+      "specialties AFTER specialties_name_arrived",
+      "specialties AFTER specialties_name_arrived",
+    ]);
+    expect(triggers.length).toBe(10);
+  });
+
+  test("its triggers sort before the chart rule's on the same tables", () => {
+    const chart = readFileSync(join(MIGRATIONS, "chart_sync_scope.sql"), "utf8");
+    const theirs = [...chart.matchAll(/CREATE OR REPLACE TRIGGER (\w+)\s+AFTER [^\n]* ON (users|patients)\b/g)].map((m) => m[1]);
+    expect(theirs.sort()).toEqual(["chart_access_patients", "chart_access_users"]);
+    const ours = [...code.matchAll(/CREATE OR REPLACE TRIGGER "(\w+)"\s+AFTER [A-Z ]+ ON "(?:users|patients)"/g)].map((m) => m[1]);
+    expect(ours.length).toBe(5);
+    for (const name of ours) for (const other of theirs) expect(name < other).toBe(true);
+  });
+
+  test("there is no switch to turn it off and nothing kept between transactions", () => {
+    expect(code).not.toMatch(/set_config|current_setting/i);
+    expect(code).not.toMatch(/\bSET\s+(SESSION\s+|LOCAL\s+)?\w+\s*(=|TO)\b/i);
+  });
+
+  test("neither file touches the sync publication", () => {
+    for (const text of [migration, file]) {
+      expect(text).not.toMatch(/publication/i);
+      expect(text).not.toMatch(/replica\s+identity/i);
+    }
+  });
+});
+
+describe("the built-in fields and specialties", () => {
+  test("the SQL file writes exactly the rows code names", () => {
+    for (const field of BUILTIN_SPECIALTY_FIELDS) {
+      expect(file).toContain(
+        `(md5('firstline:specialty_field:${field.key}')::uuid, '${field.key}', '${field.name}', ${field.beta}, ${field.inUse}, ${field.sort})`,
+      );
+      for (const s of field.specialties) {
+        expect(file).toContain(`('${field.key}', '${s.key}', '${s.name}', ${s.sort})`);
+      }
+    }
+    const valuesBlock = file.slice(file.indexOf("FROM (VALUES"), file.indexOf(") AS v(field, key, name, sort)"));
+    const specialtyRows = valuesBlock.match(/^\s+\('/gm) ?? [];
+    expect(specialtyRows.length).toBe(BUILTIN_SPECIALTY_FIELDS.flatMap((f) => f.specialties).length);
+    expect(BUILTIN_SPECIALTY_FIELDS.map((f) => f.key)).toEqual(["orthopedics", "anesthesia", "mental_health", "unsorted"]);
+  });
+
+  test("orthopedics is the eight names in use today, unchanged and in order", () => {
+    const ortho = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === "orthopedics")!;
+    expect(ortho.specialties.map((s) => s.name)).toEqual([...DoctorSpecialties]);
+    expect(ortho.inUse).toBe(true);
+    expect(ortho.beta).toBe(false);
+  });
+
+  test("anesthesia and mental health arrive not in use and Beta", () => {
+    for (const key of ["anesthesia", "mental_health"]) {
+      const field = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === key)!;
+      expect(field.inUse).toBe(false);
+      expect(field.beta).toBe(true);
+      expect(field.specialties.length).toBe(1);
+    }
+  });
+
+  test("`unsorted` is empty, not in use, and the file gives a name its specialty the way code works it out", () => {
+    const unsorted = BUILTIN_SPECIALTY_FIELDS.find((f) => f.key === UNSORTED_FIELD_KEY)!;
+    expect(unsorted).toMatchObject({ inUse: false, beta: false, specialties: [] });
+    // `norm` is the md5 of the name as names are compared (specialty_names in the file).
+    expect(file).toContain("SELECT md5(lower(btrim(n.name, E' \\t\\r\\n'))) AS norm,");
+    expect(file).toContain("SELECT md5('firstline:specialty:unsorted:' || norm)::uuid");
+    expect(file).toContain("'unsorted:' || n.norm, n.name, true, 0, now()");
+    expect(specialtyNameKey("  Cardiology \t\r\n")).toBe("cardiology");
+    expect(unsortedSpecialtyKey(" CARDIOLOGY")).toBe(unsortedSpecialtyKey("cardiology"));
+    expect(unsortedSpecialtyId("Cardiology")).toBe(builtinSpecialtyId(unsortedSpecialtyKey("cardiology")));
+    expect(unsortedSpecialtyId("Cardiology")).not.toBe(unsortedSpecialtyId("Cardiology 2"));
+  });
+
+  test("keys and names are unique, and ids come from the key", () => {
+    const all = BUILTIN_SPECIALTY_FIELDS.flatMap((f) => f.specialties);
+    expect(new Set(all.map((s) => s.key)).size).toBe(all.length);
+    expect(new Set(all.map((s) => specialtyNameKey(s.name))).size).toBe(all.length);
+    expect(builtinFieldId("orthopedics")).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+    expect(builtinSpecialtyId("spine")).not.toBe(builtinSpecialtyId("hand"));
+    expect(builtinSpecialtyId("anesthesia")).not.toBe(builtinFieldId("anesthesia"));
+  });
+});
+
+describe("the specialty tables stay on the server and unread", () => {
+  test("no sync rule names them", () => {
+    const rules = readFileSync(join(ROOT, "apps", "powersync-server", "config", "sync-rules.yaml"), "utf8");
+    const statements = rules
+      .split("\n")
+      .filter((line) => !line.trimStart().startsWith("#"))
+      .join("\n");
+    for (const table of TABLES) {
+      expect(statements).not.toMatch(new RegExp(`\\b(from|join)\\s+"?${table}\\b`, "i"));
+    }
+  });
+
+  test("the phone's schema does not have them", () => {
+    const schema = readFileSync(join(ROOT, "apps", "mobile", "src", "db", "powerSyncSchema.ts"), "utf8");
+    for (const table of TABLES) expect(schema).not.toMatch(new RegExp(`const ${table} = new Table`));
+    expect(schema).toMatch(/const patients = new Table/);
+  });
+
+  // Until the phase that moves the chart rule onto the tables, which changes this test.
+  test("the chart rule and the demo's spaces do not name them", () => {
+    for (const name of ["chart_sync_scope.sql", "demo_spaces.sql"]) {
+      const text = readFileSync(join(MIGRATIONS, name), "utf8");
+      for (const table of ["user_specialties", "patient_specialties", "specialty_fields"]) {
+        expect(`${name}: ${text.includes(table)}`).toBe(`${name}: false`);
+      }
+    }
+  });
+});
