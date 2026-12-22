@@ -116,7 +116,9 @@ so the call did nothing (every reset is replayed to syncing phones, so one with 
 is skipped). `reason: "locked"`: another reset is running.
 Clients never call it. After a reset every seeded record has the same id as before, and sessions
 stay valid. Visitors' own accounts used in the last 24 hours are kept (`visitorsKept`); the others,
-and those left, go with the reset, which the nightly call now also runs for them. A record a visitor created is gone: a save to it answers `404` or `409`, and the client
+and those left, go with the reset, which the nightly call now also runs for them. Visitors kept
+also keep their own copy of the patients, edits included (docs/features/demo-per-visitor.md,
+step B). A record created outside a kept visitor's copy is gone: a save to it answers `404` or `409`, and the client
 shows "The demo was reset. Reload to continue." when `demo` is set.
 
 ## 6. Phone-only rules in demo
