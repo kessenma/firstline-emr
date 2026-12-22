@@ -11,6 +11,8 @@ import { recordStaffAgreements } from "@/lib/org/legal";
 import bcrypt from "bcryptjs";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
+import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
+import { checkProviderKind } from "@/lib/providerKinds/statement";
 
 export async function POST(request: Request) {
   try {
@@ -69,7 +71,8 @@ export async function POST(request: Request) {
       );
     }
 
-    // A ceiling on the specialty names sent; which names are real is checked elsewhere.
+    // A ceiling on the specialty names sent, before anything is looked up; which names the
+    // account may hold is checked below.
     if (!specialtyInputWithinCap(doctorSpecialty)) {
       return NextResponse.json({ message: SPECIALTY_INPUT_REFUSED }, { status: 400 });
     }
@@ -102,6 +105,32 @@ export async function POST(request: Request) {
       }
     }
 
+    // Which specialties the new account may hold (lib/specialties/assign.ts).
+    const held = await checkPersonSpecialties(
+      db,
+      null,
+      doctorSpecialty && doctorSpecialty.length > 0 ? doctorSpecialty : [],
+    );
+    if (!held.ok) {
+      return NextResponse.json({ message: held.message, code: held.code }, { status: 400 });
+    }
+
+    // What kind of care provider the person says they are, and their stage of training
+    // (lib/providerKinds/statement.ts). Optional: a build that does not ask sends neither, and
+    // the account reads "Not stated". The admin who approves the account accepts the statement.
+    const kind = await checkProviderKind(db, {
+      userId: null,
+      accountType,
+      sent: {
+        providerKind: body.providerKind,
+        providerKindOther: body.providerKindOther,
+        trainingStage: body.trainingStage,
+      },
+    });
+    if (!kind.ok) {
+      return NextResponse.json({ message: kind.message, code: kind.code }, { status: 400 });
+    }
+
     console.log(`📊 Current user count: ${userCount}`);
     console.log(`🔑 Is first user: ${isFirstUser}`);
 
@@ -120,20 +149,18 @@ export async function POST(request: Request) {
           lastName,
           accountType,
           dob: dob ? new Date(dob) : null,
-          doctorSpecialty:
-            doctorSpecialty && doctorSpecialty.length > 0
-              ? doctorSpecialty
-              : null,
           languages: languages && languages.length > 0 ? languages : null,
           countries: countries && countries.length > 0 ? countries : null,
           gender: gender || null,
           authorized: isFirstUser ? true : null, // First user is automatically authorized, others pending
           accountConfirmed: true,
           twoFactorStatus: totpCredentialData?.encryptedSecret ? "active" : null,
+          ...kind.columns,
           createdAt: new Date(),
           updatedAt: new Date(),
         })
         .returning();
+      if (held.value.length > 0) await writePersonSpecialties(tx, newUser.id, held.value);
 
       console.log(`✅ User created: ${newUser.id}`);
       console.log(`   Authorized: ${newUser.authorized}`);

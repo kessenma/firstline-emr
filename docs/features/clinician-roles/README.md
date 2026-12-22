@@ -441,6 +441,13 @@ Not the sync rules and not the phone's database schema, until the change above.
 | The only person who may countersign leaves | Waiting prescriptions stay visible to admins with a count on the dashboard; an admin can change the rule, which is logged | 2 |
 | A person countersigns their own prescription | Refused | 2 |
 | An account with admin rights and the kind "student" | Admin rights do not change the rule for prescribing; the table goes by kind | 2 |
+| A kind someone holds is retired, or its field is switched off | They keep it, and their stage can still change. Once an admin takes it away it is not given again | 1 (K1) |
+| A request for a kind that stops being offered before an admin decides | It cannot be approved and stays open; the admin declines it | 1 (K1) |
+| An admin sets a kind while the person's request for one is open | The request closes, marked with whether the person got what they asked | 1 (K1) |
+| A stage without a kind, or a kind without a stage | Refused: a stage is a statement about a profession | 1 (K1) |
+| A backup from before kinds is restored | Over a server, what people state stays; on a new server everyone reads "Not stated". A restore never empties the list of kinds | 1 (K1) |
+| An admin's phone on a build from before kinds is sent a request for a kind | It shows the field by its stored name and the value as text, and can approve or decline | 1 (K1) |
+| A demo visitor | Their own account states nothing (the entry does not ask); the seeded staff's kinds cannot be changed | 1 (K1) |
 
 ## What it costs
 
@@ -556,7 +563,8 @@ For the board, section "Care provider kinds". Each has a default, so nothing wai
 | Phase | Status |
 | --- | --- |
 | Research and proposal | Written 22 Dec 2026 on `research/care-provider-kinds`. Kyle answered Q43 to Q50 the same day |
-| K1 to K5 | Not started. Scheduled in `docs/features/specialties-and-demo-entry/README.md`: K1 before the cutover (wave 3), K2 and K3 in wave 4, K4 in wave 6, K5 in wave 7 |
+| K1 | Built on `feat/provider-kinds`, 22 Dec 2026: the server side (the catalogue with the first six kinds, the columns, the routes, the guard). What it built and what later phases need from it is in `docs/features/specialties-and-demo-entry/README.md` under K1. Nothing asks yet |
+| K2 to K5 | Not started. Scheduled in `docs/features/specialties-and-demo-entry/README.md`: K2 and K3 in wave 4, K4 in wave 6, K5 in wave 7 |
 | Second version | Not started. Waits for a clinician's and a partner organization's answers |
 
 Next task: none here. The phases are dispatched from the specialties plan.

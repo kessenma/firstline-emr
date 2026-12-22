@@ -19,11 +19,14 @@ import {
   LAST_SPECIALTY_MESSAGE,
   isAdminGatedField,
   isProfileRequestStatus,
+  isProviderKindProfileField,
   removesLastSpecialty,
   sameGatedValue,
 } from "@firstline/shared/user";
 import { checkStoredValue } from "@/lib/profile/adminGatedChanges";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { checkPersonSpecialties } from "@/lib/specialties/assign";
+import { checkProviderKindRequest } from "@/lib/providerKinds/statement";
 
 // POST - Create (or replace) the open request for a field
 export async function POST(request: NextRequest) {
@@ -46,7 +49,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!isAdminGatedField(fieldName)) {
+    // A kind of care provider or a stage of training is requested the same way.
+    const kindField = isProviderKindProfileField(fieldName) ? fieldName : null;
+    if (!kindField && !isAdminGatedField(fieldName)) {
       return NextResponse.json(
         {
           error:
@@ -56,7 +61,20 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const checked = checkStoredValue(fieldName, requestedValue);
+    // What this account may be given as a kind and stage (lib/providerKinds/statement.ts).
+    const kind = kindField
+      ? await checkProviderKindRequest(db, session.userId, kindField, requestedValue)
+      : null;
+    if (kind && !kind.ok) {
+      return NextResponse.json({ error: kind.message, code: kind.code }, { status: 400 });
+    }
+
+    // Specialties: what this person may hold (lib/specialties/assign.ts).
+    const checked = kind
+      ? { ok: true as const, value: kind.requestValue }
+      : fieldName === "doctorSpecialty"
+        ? await checkPersonSpecialties(db, session.userId, requestedValue)
+        : checkStoredValue(fieldName, requestedValue);
     if (!checked.ok) {
       return NextResponse.json({ error: checked.message }, { status: 400 });
     }
@@ -70,8 +88,11 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    const currentValue =
-      fieldName === "accountType" ? user.accountType : (user.doctorSpecialty ?? []);
+    const currentValue = kind
+      ? kind.currentValue
+      : fieldName === "accountType"
+        ? user.accountType
+        : (user.doctorSpecialty ?? []);
 
     if (
       fieldName === "doctorSpecialty" &&
@@ -83,7 +104,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (sameGatedValue(fieldName, currentValue, checked.value)) {
+    if (kind ? !kind.changed : sameGatedValue(fieldName, currentValue, checked.value)) {
       return NextResponse.json(
         { error: "That is already on your profile: nothing to request." },
         { status: 400 },
@@ -145,7 +166,8 @@ export async function POST(request: NextRequest) {
         userEmail: user.email,
         userName: `${user.firstName} ${user.lastName}`,
         fieldName,
-        requestedValue: checked.value,
+        // A kind reads as its words ("Doctor, in training"), not as the stored shape.
+        requestedValue: kind ? kind.words.after : checked.value,
         requestId: saved.id,
       });
     } catch (notificationError) {

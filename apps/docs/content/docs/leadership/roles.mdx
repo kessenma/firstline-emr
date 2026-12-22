@@ -1,37 +1,37 @@
 ---
 title: "Roles: who does what"
-description: Doctor and triage accounts, the admin flag, care teams, and how new accounts are approved.
+description: Clinician and triage accounts, the admin flag, care teams, and how new accounts are approved.
 ---
 
-Every staff member has one of two account types: **Doctor** or **Triage**. Some staff also have the
+Every staff member has one of two account types: **Clinician** or **Triage**. Some staff also have the
 **admin** flag. On each patient, the people working on the case form that patient's **care team**.
 
 <Illustration
   name="care-team"
-  alt="Triage staff, a doctor on a phone and a doctor at a laptop, all linked to one patient chart."
+  alt="Triage staff, a clinician on a phone and a clinician at a laptop, all linked to one patient chart."
   caption="Everyone on a patient's care team works from the same chart, on the web or in the iPhone app."
 />
 
-<Shot id="roles-01-join-care-team" where="web" alt="A doctor opening a patient outside their specialty is asked to join the care team">
-  Signed in as sara@demo.firstline.local (Doctor, Foot & Ankle), open a patient from another
+<Shot id="roles-01-join-care-team" where="web" alt="A clinician opening a patient outside their specialty is asked to join the care team">
+  Signed in as sara@demo.firstline.local (Clinician, Foot & Ankle), open a patient from another
   specialty, e.g. Zahra Ahmadi (Spine). The **Join this patient's care team** dialog with the role
   choices **Surgeon (Lead)**, **Assistant** and **Consulting**. Don't click Join.
 </Shot>
 
 ## Account types
 
-| | Triage | Doctor |
+| | Triage | Clinician |
 | --- | --- | --- |
 | **Main job** | Sort new patients: set status, priority and specialty | Treat patients: notes, prescriptions, messages, video consults |
 | **Dashboard** | Every patient on the mission. Gets a notification for each new registration | Every patient on the mission. Can be notified when triage gives a patient their specialty |
-| **Opening a chart** | Opens any chart | Opens charts in their specialty or on their care team. For other patients the app asks them to join the care team first |
+| **Opening a chart** | Opens any chart | Opens charts in their specialty or on their care team. For other patients the app asks them to join the care team, or to start a 24-hour look with a reason |
 | **At sign-up** | Chooses languages and countries | Chooses specialties and uploads a medical license for each |
 
 Both use the web app and the iPhone app.
 
 Admins change a person's account type and specialties directly. Anyone else asks with **Request a
 change** on their profile, and an admin approves or declines it; people can withdraw their own
-request and remove their own specialties (a doctor keeps at least one). Each change is kept in the person's profile log, which
+request and remove their own specialties (a clinician keeps at least one). Each change is kept in the person's profile log, which
 they can read on their profile.
 
 Specialties today are orthopedic:
@@ -40,7 +40,7 @@ Specialties today are orthopedic:
 
 ## Admins
 
-Admin is an extra flag on a Doctor or Triage account, not a separate account type. Admins see the
+Admin is an extra flag on a Clinician or Triage account, not a separate account type. Admins see the
 [admin dashboard](/admin/), where they approve accounts, run missions, send announcements and look
 after backups and system tools. Only admins can delete a patient for good (see [Danger
 zone](/admin/danger-zone/)). Admins see the whole system, so keep their number small.
@@ -49,14 +49,14 @@ zone](/admin/danger-zone/)). Admins see the whole system, so keep their number s
 
 Care team roles:
 
-- **Surgeon (Lead)**: the lead doctor for the patient.
+- **Surgeon (Lead)**: the lead clinician for the patient.
 - **Assistant**: assists the lead surgeon.
 - **Consulting**: gives specialist advice on the case.
 - **Triage**: added automatically when a triage staff member works on the patient.
 - **Coordinator**: a triage staff member who coordinates care logistics.
 
-Doctors choose Surgeon (Lead), Assistant or Consulting when they join, so the chart shows who has
-worked on the case. A doctor can ask the current lead to hand over the lead role. Two leads on one
+Clinicians choose Surgeon (Lead), Assistant or Consulting when they join, so the chart shows who has
+worked on the case. A clinician can ask the current lead to hand over the lead role. Two leads on one
 patient show up for admins under **Care Team Conflicts**.
 
 Anyone can join a care team, or change or leave their own place on it. Adding someone else, or
@@ -68,7 +68,7 @@ changing or removing someone else's place, is for the patient's lead or an admin
 <Step>
 ### Sign up
 
-A doctor or triage staff member signs up in the web app or the iPhone app.
+A clinician or triage staff member signs up in the web app or the iPhone app.
 </Step>
 <Step>
 ### Wait
@@ -78,13 +78,13 @@ The account is pending. It can't open patient data until an admin approves it.
 <Step>
 ### Approve or deny
 
-An admin reviews it (including doctors' licenses) under **New Signups** and approves or denies it.
+An admin reviews it (including clinicians' licenses) under **New Signups** and approves or denies it.
 </Step>
 </Steps>
 
 <Shot id="roles-02-new-signups" where="web" alt="The New Signups section of the admin dashboard, with one account waiting for approval">
   Admin dashboard → **New Signups**, signed in as amira@demo.firstline.local (admin). Shows nadia
-  (Doctor, pending) with the **View Medical License** button and the **Approve Selected** and **Deny Selected** buttons. Blur
+  (Clinician, pending) with the **View Medical License** button and the **Approve Selected** and **Deny Selected** buttons. Blur
   email addresses.
 </Shot>
 

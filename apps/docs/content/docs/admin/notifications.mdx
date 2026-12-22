@@ -15,7 +15,7 @@ Open **Send Admin Notification**.
 <Shot id="notify-01-send-announcement" where="web" alt="The Send Admin Notification form filled in with a short announcement"
   marks={[
     { title: 'Notification Type', text: 'Announcement, Alert or Reminder. A label on the message.' },
-    { title: 'Who gets the push', text: 'Notify Doctors, Notify Triage Specialists, or both.' },
+    { title: 'Who gets the push', text: 'Notify Clinicians, Notify Triage Specialists, or both.' },
     { title: 'Extras', text: 'Optional description, a page to open, links and images.' },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Notifications → Send Admin
@@ -25,18 +25,18 @@ Open **Send Admin Notification**.
 
 1. Write the **Message** (the one line staff see first).
 2. Pick a **Notification Type**: **Announcement**, **Alert** or **Reminder**.
-3. Tick **Notify Doctors**, **Notify Triage Specialists**, or both.
+3. Tick **Notify Clinicians**, **Notify Triage Specialists**, or both.
 4. Optional: a **Description** (use **Bullet List** or **Numbered List** for lists), an **Action
    URL** (a Firstline page to open, such as `/profile`), **Links** and **Images**.
 5. Click **Send Notification**.
 
 What happens:
 
-- Every phone signed in to a matching Doctor or Triage account gets a push notification right away,
+- Every phone signed in to a matching Clinician or Triage account gets a push notification right away,
   titled by the type (for example "Alert Notification"). If the [staff Telegram
   bot](/admin/staff-bot/) is on, connected staff get it in Telegram too, after more urgent notices.
 - In the app, all staff see every announcement under Messages → **Admin Notifications**. The
-  Doctors/Triage choice decides who gets the push.
+  Clinicians/Triage choice decides who gets the push.
 - Announcement pushes don't follow staff members' own notification settings or quiet hours. Send at
   sensible times and keep **Alert** for things that matter.
 - No email is sent, and there's no way to edit or recall an announcement once it's sent.

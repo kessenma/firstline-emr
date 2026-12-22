@@ -238,7 +238,7 @@ export const translations: TranslationsType = {
   },
   genderPreference: {
     label: {
-      English: "Doctor Gender Preference",
+      English: "Clinician Gender Preference",
       Arabic: "تفضيل جنس الطبيب",
       Farsi: "ترجیح جنسیت پزشک",
       Pashto: "د ډاکټر جنسیت غوره توب",

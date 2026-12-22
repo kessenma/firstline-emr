@@ -30,6 +30,7 @@ import { parseGenderUpdate } from "@/lib/patients/patientGender";
 import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { patientRowWithSpecialties, patientSpecialtyNames } from "@/lib/specialties/read";
+import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -421,7 +422,7 @@ export async function PATCH(
         icd10: "icd10",
         hospital: "hospital",
         priority: "priority",
-        specialties: "specialties",
+        // specialties: written through lib/specialties/assign.ts, see below
         status: "status",
         baselineAmbu: "baselineAmbu",
         // pmhx, pshx, famhx, allergies, currentMeds, prevMeds: list rows, see below
@@ -481,6 +482,16 @@ export async function PATCH(
       const cleared = await guardClearedMove(request, patientId, existingPatient[0].status, updateData);
       if (cleared.response) return cleared.response;
 
+      // Which specialties the patient may hold (lib/specialties/assign.ts); written below,
+      // before the row's other fields, so the row handed back is the row as stored.
+      const held =
+        patientUpdateData.specialties !== undefined
+          ? await checkPatientSpecialties(db, patientId, patientUpdateData.specialties)
+          : null;
+      if (held && !held.ok) {
+        return NextResponse.json({ error: held.message, code: held.code }, { status: 400 });
+      }
+
       // Perform update
       const updatedPatient = await db.transaction(async (tx) => {
         if (hasLegacyText(legacyFields)) {
@@ -489,6 +500,7 @@ export async function PATCH(
             user: listItemUser(session),
           });
         }
+        if (held?.ok) await writePatientSpecialties(tx, patientId, held.value);
         const written = await tx
           .update(patients)
           .set(updateData)

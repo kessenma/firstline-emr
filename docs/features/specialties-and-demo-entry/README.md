@@ -663,7 +663,53 @@ ready. Try again in a minute.", "The demo could not be opened. Try again in a mi
 - A build from before B3 keeps its two buttons, and they do what they do today.
 - After switching admin rights the phone reads its rights from the server again.
 
+### What B2 built (web, 22 Dec, `feat/demo-wizard-web`)
+
+- **Files:** `apps/web/components/demo/demoEntry.ts` (the words, what may be offered, what is
+  sent; no React, so tests read it), `EntryWizard.tsx` (the screens), `demoCalls.ts` (the three
+  calls), `DemoAccountBox.tsx` (the Profile box). `EnterDemoCard.tsx` shows the wizard when the
+  profile has `demo.entry` and its two buttons when it has not. No server file changed.
+- **Words changed, and why:** two. S0 says "Two short questions decide what you see." and the
+  questions are numbered "Question 1 of 2" and "Question 2 of 2", because S3 is not asked yet.
+  Every other sentence is the plan's; a test reads them out of this file
+  (`demoEntry.test.ts`, which also holds the list `WORDS_CHANGED`).
+- **Words added, which the plan does not have:** three sentences for a call that did not
+  reach the server or was refused: "No connection to the server. Try again." and "Could not
+  start fresh. Try again." under **Start fresh**, and "Could not change the admin rights. Try
+  again." in the Profile box. The sentence for an account that is gone is the server's own
+  ("That demo account is gone. Choose again.").
+- **Left out until B6:** S3, the fast path's "Show me where to start" and the Profile box's
+  "Start here" link. With S3 gone, "You come in as: …" and **Enter the demo** stand on the
+  second question. The words wait in `LEFT_OUT_UNTIL_START_HERE`.
+- **One field:** while the server lists one field for a clinician, S2 says it ("Field ·
+  Orthopedics") and asks only the specialty. With two or more it asks the field, "Beta" as a word
+  beside a beta field, and the specialty only for a field that has names. Nothing the server
+  does not list is drawn.
+- **Same as last time:** the browser keeps the three choices it entered with (`role`,
+  `adminRights`, `specialty`) as plain text in its own `localStorage`, under
+  `fl_demo_last_choice`. No id, no token, no account. They are offered only when the server
+  does not know the browser and still offers exactly those choices.
+- **Start fresh** is two steps: `POST /api/demo/leave`, then the sign-in page is read again so
+  the browser holds a new visitor id before the questions. Without the second step the next
+  account would belong to an id nobody keeps.
+- **Profile box:** after the switch the page asks next-auth to read the session again; the
+  server's session callback reads the rights from the database, so the menu and the page follow
+  at once. No server change was needed.
+- **Back:** each screen forward is one history entry on the same address, so the browser's Back
+  button goes one screen back and then leaves the page.
+- **For B3:** the same module can be the phone's source of words if it moves to the shared
+  package; it imports nothing of the web but the two calls. **For B4 and B5:** nothing to do in
+  the wizard: Anesthesia and Mental health appear when `entry.kinds` lists them.
+- **The other thread's files:** `EnterDemoCard.tsx` (the wizard is chosen there; the two buttons
+  are unchanged), `apps/web/components/user-profile/UserProfileView.tsx` (the box, four lines),
+  `docs/features/demo-mode-contract.md` (section 7). Its checklist
+  `docs/features/demo-mode-testing.md` still describes the card with one button.
+
 ### Start here
+
+**B6 on the web also brings back** what B2 left out: S3 as the third question, "Three short
+questions" and "of 3" (`WIZARD_QUESTIONS` and `WORDS_CHANGED` in `demoEntry.ts`), the fast
+path's tick box, and the "Start here" link in the Profile box.
 
 Web: a card on the first page after entering, and **Start here** in Profile. Phone: a sheet, and a
 row in Settings. Each step is a link into the app. The last line of each links to the guide on
@@ -790,6 +836,141 @@ phase that changes its text.
   right as it is. The file says so per line instead of forcing a change.
 - The printed prescription mixes the two for a while: English "Prescriber", another language's
   old heading. That is accepted, and the file lists it at the top.
+
+### What W3 built (docs and site, 22 Dec, `docs/clinician-word-2`)
+
+The user docs say "clinician" wherever they name the account type or the person the app calls
+a clinician: 42 pages under `apps/docs/content/docs`, five illustration titles, and two dialogs
+on the site that no page shows. The section "Clinicians" is "Staff guides"; the addresses under
+`/clinicians/` stay, because the app, the demo's guides and other pages link to them. Two
+headings on the users page changed with the app's own section names, so their anchors changed
+too; the links to them inside the docs follow. Every label was checked against the code.
+
+One addition that is not a word: the staff guide on opening a chart, and the roles table, now
+name the 24-hour look that the join dialog offers.
+
+What still says "doctor" in the docs, and why:
+
+| What | Where | Why | Changes in |
+| --- | --- | --- | --- |
+| Pages a patient reads: "your doctor" | `patients/video-call.mdx`, `patients/prescription-link.mdx`, `patients/for-patients.mdx`, one sentence in `leadership/how-patients-reach-you.mdx` | They follow the patient's screens and messages, which say "doctor" today | W4, with the screens |
+| The check command | `command-line/*`, `self-hosting/running-your-server.mdx`, the site's install transcript | `firstline doctor` and `--doctor` are a command's name | Never |
+| File names, picture ids, page addresses | `doctor-specialties.ts`, `DoctorSpecialtyList`, `doctor-01-dashboard`, `/clinicians/doctor/` | Names, not words a reader is told | X1, X2 for the code; the addresses stay |
+| The 2025 report's column | `about/changes-since-2025.mdx` | What the report said, in its words | Never |
+| Labels the app still shows | **Doctor Info**, the **Dr.** field, "Attending Physician (from care team lead)" | The docs quote the screen | K4 |
+| OpenEMR's people and groups | `openemr/import.mdx`, `openemr/index.mdx`, `openemr/it-admin-guide.mdx` | "Doctors and nurses named in imported files" stays (above); **Physicians** and **Clinicians** are OpenEMR's group names | Never |
+| The site's made-up people and a patient's words | "Dr. Roberts", "Dr. Sarah", "Dr. Khalil Ahmed"; "Thank you doctor" | A made-up person's title in a mock screen; a patient speaking | Never |
+
+Where the admin's medication table and the chart export name who prescribed, the docs now say
+"prescriber", the word K4 gives those screens.
+
+**Screenshots to retake** (the picture shows a word the app no longer shows; found by reading
+the text of all 164 pictures by machine, so small or blurred text may have been missed):
+
+| Picture | Page | What it still shows |
+| --- | --- | --- |
+| `start-01-choose-role` | `clinicians/getting-started.mdx` | The role "Doctor" |
+| `doctor-01-dashboard` | `clinicians/doctor.mdx` | The column "Doctor" |
+| `doctor-02-join-dialog` | `clinicians/doctor.mdx` | "You will be assigned as lead doctor for this patient"; check it shows the 24-hour look |
+| `roles-01-join-care-team` | `leadership/roles.mdx` | The same dialog |
+| `triage-03-no-doctors` | `clinicians/triage.mdx` | "No Doctors Available" and its two sentences |
+| `notes-03-edit-history` | `clinicians/notes.mdx` | "(Doctor / surgeon)" after a name |
+| `msg-04-staff-messages` | `clinicians/messaging.mdx` | The group "All Triage and Doctors" |
+| `admin-01-dashboard-grid` | `admin/index.mdx` | "Create New Doctor, Triage, or…", "Existing Doctors & Triage", "Denied Doctors & Triage" |
+| `running-01-admin-dashboard` | `leadership/running-firstline.mdx` | The same three tiles |
+| `users-01-new-signups` | `admin/users.mdx` | "Doctor", "Doctor Specialty", "Show Doctor Specialty" |
+| `roles-02-new-signups` | `leadership/roles.mdx` | The same screen |
+| `users-02-admin-edit` | `admin/users.mdx` | The account type "Doctor" |
+| `users-03-profile-request` | `admin/users.mdx` | "Doctor Specialty" |
+| `notify-01-send-announcement` | `admin/notifications.mdx` | "Notify Doctors" |
+| `clinops-02-care-team-conflict` | `admin/clinical.mdx` | "Select the lead doctor for this patient:" |
+
+Pictures that show "doctor" or "Dr." as the app still does, to retake with their phase:
+`clinops-01-medical-orders`, `rx-01-new-prescription`, `rx-02-export-drawer`,
+`rx-03-unavailable-request`, `limits-01-rx-form`, `rxlink-02-access-code` and
+`video-03-call-history` (K4); `patient-02-intake-form`, `patient-03-intake-terms` and
+`patient-05-medicines-allergies` (W4). The slot `stats-01-doctor-vs-patient` has no picture
+yet. The docs and the site carry no page in another language.
+
+### What W4 built (22 Dec, `feat/patient-words`)
+
+The English texts a patient reads say "your clinician". Eleven sentences changed:
+
+| Where a patient meets it | Before | Now |
+| --- | --- | --- |
+| The video call invitation in their chat | Your doctor is ready for a video call. Tap the link below to join: | Your clinician is ready for a video call. Tap the link below to join: |
+| A prescription cancelled by the prescriber | Your doctor has cancelled your prescription. Please do not take it to a pharmacy. | Your clinician has cancelled your prescription. Please do not take it to a pharmacy. |
+| The same message, and the pharmacy's: last line | If you still need this medication, please contact your doctor. | If you still need this medication, please contact your clinician. |
+| A wrong or expired link code | Invalid or expired code. Please ask your doctor for a new one. | Invalid or expired code. Please ask your clinician for a new one. |
+| The video call page, before the call | Waiting for your doctor to join… | Waiting for your clinician to join… |
+| The video call page, the other side dropped out | Your doctor has left the call. Waiting for them to return… | Your clinician has left the call. Waiting for them to return… |
+| The video call page, the call was ended | Your doctor has ended the call | Your clinician has ended the call |
+| The video call page, banner while notes are written | Notes are being written on the doctor's phone | Notes are being written on the clinician's phone |
+| The video call page, the question about photos | May your doctor save photos? | May your clinician save photos? |
+| The video call page, banner after a photo | Your doctor saved a photo from this call. | Your clinician saved a photo from this call. |
+| The intake form | Doctor Gender Preference | Clinician Gender Preference |
+
+The confirmation after the intake form and the page a new patient reads first never said
+"doctor"; nothing changed there.
+
+**Two sentences wait, in English too.** A patient agrees to each, and each answer is recorded
+with a version of the wording that goes up when the wording changes:
+
+- the patient agreement's fourth box, "I agree that my doctor and other staff at … may contact
+  me …" (`packages/shared/src/legal-content/templates/patient.ts`; the version is
+  `LEGAL_TEMPLATE_VERSION`, one word for the four built-in documents);
+- the question before notes are written from a video call, "Your doctor's phone can write down
+  what is said …" (`video-call-patient-translations.ts`; the version is `PROMPT_VERSION` in
+  the route that records the answer).
+
+Changing either makes nobody agree again: a patient ticks the agreement once, on the intake
+form, and answers the call's question once per call; nothing compares a recorded version with
+today's. Each change is prepared with its version going up and is not in the repo: Kyle reads
+the wording first. Until then the video call page asks about "your doctor's phone" and later
+shows "the clinician's phone" in its banner. An organization that published its own agreement
+keeps its text either way, until an admin edits it.
+
+**Other languages** keep today's text, word for word. The proposals are in
+[translations-to-confirm.md](./translations-to-confirm.md): 91 lines, every one machine-written
+and marked "not confirmed". `apps/web/lib/patientWords.test.ts` holds the English sentences,
+holds the file to the app, and compares the nine files a patient reads in their own language
+with the main branch: a text of another language may not be gone or changed unless the file
+names who confirmed it.
+
+**Text written for other systems** (wording only; no resource type, code, field or stored value):
+
+| Text | Before | Now |
+| --- | --- | --- |
+| A call transcript, as exported and as sent to OpenEMR: its languages line | Languages: doctor en-US, patient ps-AF | Languages: clinician en-US, patient ps-AF |
+| The same text: the speaker's label | [0:01] Doctor: … | [0:01] Clinician: … |
+| The note on a care-team conflict that ends when a lead steps down | Resolved automatically when a doctor yielded lead. | Resolved automatically when a clinician yielded lead. |
+
+- A system that reads the transcript's text could have been matching on the two strings of the
+  first column. Neither is an identifier: the speaker kept with each segment is still the value
+  `doctor`, and the label is made when the text is written out.
+- A transcript already sent to OpenEMR is not sent again: a send goes by the note's change
+  time, not by its text. A transcript read through the export after this change has the new
+  words, whenever the call was.
+- Conflict notes already written stay as written; nothing compares that note.
+
+**Still "doctor" or "physician" after W4**, on purpose:
+
+| Text | Why | Changes in |
+| --- | --- | --- |
+| The prescription page a patient opens (`patient-rx-translations.ts`) | The prescription's wording changes in one piece | K4 |
+| "Hello, this is Dr. {name}." in the prescription text a clinician copies or shares | "Dr." goes with the kind Doctor | K4 |
+| "Attending physician" in a procedure note's text, on screen and as exported | The form's own field label; not a word for the kind of account | Not scheduled |
+| The speaker and canceller values `doctor` | Values the code stores and compares | X2 |
+
+**The phone** bundles the two shared files. At its next build, the video call screen shows the
+new invitation in its preview, sends it to the patient's chat and shares it. No phone file
+changed.
+
+**Docs:** the 20 lines W3 kept on the patient pages say "your clinician", and their quotes are
+the new sentences. Pictures that now show an old label, for the next screenshot round:
+`patient-02-intake-form` and `patient-05-medicines-allergies` ("Doctor Gender Preference").
+`patient-03-intake-terms` shows the agreement and waits with it; `rxlink-02-access-code` waits
+for K4. The three pictures of the patient's video call page have not been taken yet.
 
 ## Edge cases
 
@@ -1311,9 +1492,7 @@ deploy before the next one.
   `patient_specialties` per row shown (`patient_specialties_pair_idx`); a filter is a semi
   join on the same index. No new index is needed.
 
-  - **For G5b:** the writers and how each writes are in `WRITERS_FOR_G5B`. The names a
-    person may be given are still checked against the compiled eight (`checkStoredValue`).
-    The demo's visitor copy writes a list through a copy of whole rows (`lib/demo/spaces.ts`).
+  - **For G5b:** done, see below.
   - **For the cutover:** in the module, the two `CASE WHEN … IS NULL` tests go with the
     columns; decide then whether "no list" stays null. `scripts/access-snapshot.ts` and
     `scripts/specialty-report.ts` still read the lists, to compare them with the rows.
@@ -1322,6 +1501,91 @@ deploy before the next one.
     column of both tables is `demo_space`. `GET /api/admin/management` so answers
     `user: null` for every admin outside a demo space, before and after this phase; the same
     shape is in three helpers of `lib/telegram-db-helpers.ts`. Not changed here.
+- **Built, the writers (22 Dec, `feat/specialty-module-writers`):**
+  - **The module:** `apps/web/lib/specialties/assign.ts`, with its rules apart from the
+    database in `rules.ts`. Two steps: `checkPersonSpecialties()` /
+    `checkPatientSpecialties()` read only and answer the list as it will be stored;
+    `writePersonSpecialties()` / `writePatientSpecialties()` write a list that came out of
+    a check and refuse any other. `assign…Specialties()` does both for someone who exists.
+    It still writes the two columns; the copy and the chart rule follow inside the statement.
+    At the cutover the two write functions change, their callers do not.
+  - **The rule, which replaces the compiled list of eight (`checkStoredValue`):**
+    - a name the person or patient **already holds may stay**, whatever it is (made-up,
+      retired, of a field not in use), and any name can be taken off: nobody is locked out
+      of a save by a name they had;
+    - a name **not held yet must be offered**: in the catalogue, not retired, of a field in
+      use, and for a patient one that goes on patients. On every server today that is the
+      eight orthopedic names. `Anesthesia` and `Mental health` can be given once their field
+      is switched on (T2); a demo's entry offers them once it has their accounts (B3);
+    - names are matched as the database's copy matches them (`specialty_names()`: no case,
+      no outer spaces, tabs or line ends) and stored as the catalogue spells them, each
+      once, in the order sent, without blanks;
+    - a person holds **at most two** (`MAX_DOCTOR_SPECIALTIES`), as the profile routes
+      held it; sign-up and an admin's create-user took up to ten before and now take two.
+      A longer list passes only when it adds nothing (someone who held three can take one
+      off);
+    - `inputCap.ts` stays the first, cheap refusal on sign-up and create-user. The check
+      itself asks the catalogue about at most ten names not held yet, none longer than
+      eighty characters; names already held do not count against that.
+  - **One sentence for a refused name:**
+    `"Knee" is not on this organization's list of specialties`, status 400, with
+    `code: "SPECIALTY_NOT_ON_THE_LIST"` where the route had no specialty check before. The
+    phone shows it in its sync sheet ("A patient change wasn't saved on the server: …") and
+    puts the server's list back. The web's and the phone's pickers offer only names the
+    check accepts, so their screens do not meet it today; where one did, that screen's own
+    message for a failed save applies (no screen changed here).
+  - **Who may write is decided where it was**, before the check is called; a refused
+    caller gets the status and body of the release before, also when the request names a
+    specialty the catalogue lacks (`writers.rights.db.test.ts`, written and passing before
+    any write moved).
+
+  | Route | Who may write a list (decided in the route) | A name outside the catalogue, before | Now |
+  | --- | --- | --- | --- |
+  | `POST /api/auth/signup` | anyone, for the account being made (it waits for approval) | stored | 400, the sentence |
+  | `POST /api/admin/POST/create-user` | an admin (`403` otherwise) | stored | 400, the sentence |
+  | `POST /api/admin-signup/confirm-account` | the holder of the account's unused invitation | stored | 400, the sentence |
+  | `PATCH /api/user/[id]` | an admin for anyone; a person only takes names off their own | 400 `Unknown specialty: …` | 400, the sentence |
+  | `POST /api/profile-update-requests` | a signed-in person, for themselves (a request, no write) | 400 `Unknown specialty: …` | 400, the sentence |
+  | `PATCH /api/admin/profile-update-requests/[requestId]` | an admin | 422 `This request can't be applied: Unknown specialty: … Decline it instead.` | 422 with the sentence in the same frame |
+  | `POST /api/patient` | a signed-in account | stored | 400, the sentence |
+  | `PATCH /api/patient/[id]` | triage, coordinators and admins (`denySpecialtyChange`) | stored; a list that was not a list failed with 500 | 400, the sentence; 400 for what is not a list |
+  | `PATCH /api/patient/[id]/triage` | the same | stored | 400, the sentence |
+  | `POST /api/patient/drafts/publish` | the draft's owner | stored | 400, the sentence; the draft stays |
+  | The demo entry (`lib/demo/visitors.ts`) | a visitor, one of the entry's closed choices, on their own copy | refused by the closed choice | the same, and the check behind it |
+
+  - **The write and the chart rule:** a route writes the list first and the row's other
+    fields after it, in one transaction (an admin's edit of a person, the patient form and
+    the triage form now make two statements where they made one). A list equal to the stored
+    one writes nothing. When the request ends the list, its rows, `patient_access` and
+    `sync_scope` agree; a transaction that fails afterwards leaves all of them as they were
+    (`assign.db.test.ts`).
+  - **The same for names that exist:** `apps/web/scripts/specialty-writes.ts --url <server>
+    --out <file>` performs each writing route once as a caller who may (16 writes) and
+    records every answer and, for what it made, the list, the rows, the charts held and the
+    sync scope. Before and after on copies of one seeded database: the same file.
+    `specialty-answers.ts` (892 answers): the same file. The access snapshot: the same file.
+    It writes: a throwaway copy on a local or rehearsal server that is not a demo.
+  - **What still writes a list itself**, each named with its reason in `readers.allow.ts`
+    (`WRITES_NOT_THROUGH_ASSIGN`) and held by `readers.guard.test.ts`: the demo seed (names
+    from the compiled list; a test holds that each is a specialty of a field in use), a demo
+    visitor's copy of seeded rows (whole rows), a restore (it puts back what a backup held,
+    D32), and one repair script that only removes. The guard now also finds an object
+    built up for a statement (`something.specialties = …`) and a table under a namespace.
+  - **Phones:** a patient change and a profile change upload as the same routes. The eight
+    names released builds can send all pass, as an array or (builds before the upload fix,
+    for a new patient) as JSON text. A refusal is dropped from the phone's queue and shown
+    in its sync sheet with the server's sentence. **For G7:** the phone's own check of a
+    change request (`checkGatedValue` in `packages/shared/src/user/profileChanges.ts`)
+    still compares with the compiled eight; it is not changed here. `code` tells this
+    refusal from another 400.
+  - **For T2:** switching a field on is all it takes for its names to be accepted
+    (`specialty_fields.in_use`); nothing in a route names a field. **For the cutover:** the
+    two write functions write rows instead of the column, and the seed, the visitor copy and
+    the restore change with the columns.
+  - **For the other thread:** `profileChangeRequests.test.ts` runs the routes on a fake
+    database; it now gets the same rules through
+    `lib/specialties/__fixtures__/assignOnAFakeDatabase.ts`, and one of its tests expects
+    two writes of the person where it expected one.
 
 **G6 · `feat/phone-specialty-queries` · phone**
 
@@ -1426,6 +1690,107 @@ deploy before the next one.
 - **Migration:** one, additive. **Sync rules:** none until the cutover (D29). **Auth:** none.
   **Phone build:** no. **Other thread's files:** `packages/shared/src/user/profileChanges.ts`
   and the profile request routes (two more gated fields).
+- **Built (22 Dec, `feat/provider-kinds`):**
+  - **The catalogue:** `provider_kinds`, with the first six rows of the proposal and no more,
+    written by `apps/web/db/migrations/provider_kinds.sql` under ids worked out from their
+    keys (`apps/web/lib/providerKinds/builtin.ts` lists the same rows for code; a test holds
+    the two together): `doctor`, `clinical_officer`, `nurse`, `midwife`, `pharmacist`, and
+    `nurse_anesthetist`, which belongs to the Anesthesia field and is offered only while the
+    organization uses that field (on a new server: not yet). "Dr." goes with `doctor` alone
+    (`providerKindTakesDr()`; nothing writes a title from it yet, K4 does).
+  - **Not rows yet:** `other` (with a typed profession) and `not_health` (for triage
+    accounts). Neither is a clinical name, but the brief for this phase was the first six
+    only. Until `other` is a row no account can hold a typed profession, and a triage account
+    is offered the same kinds as a clinician. K2 adds both with the screens that ask.
+  - **On an account:** `users.provider_kind_id`, `provider_kind_other`, `training_stage`
+    (`qualified`, `in_training`, `student`). All empty is "Not stated". The database itself
+    refuses a stage or a typed profession without a kind, and a stage it does not know.
+    `rx_orders.prescriber_kind` and `med_orders.prescriber_kind` exist and stay empty: no
+    route writes them before K4.
+  - **Who may set a kind and a stage** (one test per row,
+    `apps/web/lib/providerKinds/providerKinds.db.test.ts`):
+
+    | Route | Who | What happens |
+    | --- | --- | --- |
+    | `POST /api/auth/signup` | The person, for the account they make | Stored with the account, which waits for an admin: approving the account accepts what it states |
+    | `POST /api/admin/POST/create-user` | An admin | Stored with the account. Anyone else: refused as before |
+    | `PATCH /api/user/{id}` | An admin, for anyone and for themself | Stored, written to the profile log as an admin's change, and the person's open requests for it close |
+    | `PATCH /api/user/{id}` | Anyone else, also for their own account | 403 with `ADMIN_APPROVAL_REQUIRED` and the fields, as for the account type; nothing in the same save is written. They may not take their own kind away either |
+    | `POST /api/profile-update-requests` | Anyone, for their own account | A request (`providerKind` with `{ kind, stage }`, or `trainingStage` with the stage); the account does not change |
+    | `PATCH /api/admin/profile-update-requests/{id}` | An admin | Approve: checked again, stored, logged. Decline: nothing changes |
+
+    An invited person who confirms their account is not asked (the admin who made the account
+    may have said). Existing accounts are never asked (Q48).
+  - **The rules** (`decideProviderKind` in `packages/shared/src/user/providerKinds.ts`, read
+    by the server through `apps/web/lib/providerKinds/statement.ts`): a kind not held yet
+    must be in the catalogue, not retired, of a field in use, and offered to this type of
+    account; a kind comes with its stage and a stage needs a kind; taking the kind away takes
+    the stage with it; a typed profession goes only with `other`. A kind someone **holds**
+    stays when it is no longer offered, its stage can still change, and an admin can take it
+    away. Students and people in training can be clinicians (Q49): the stage is a label too.
+  - **Wrong shapes:** each is answered 400 with `code: "PROVIDER_KIND_REFUSED"` and one
+    sentence, and nothing is written, not the other fields of the save either. An approval of
+    a request that can no longer be applied answers 422 and leaves it open to decline.
+  - **Every request that exists is answered as before.** A body without the three fields
+    reads and changes nothing. On the clean database `main` built, upgraded by this phase's
+    migration, 854 of 892 recorded answers are the same bytes; the other 38 differ by new
+    empty fields only: `GET /api/user/{id}` (13 answers; `providerKind`, `providerKindOther`,
+    `trainingStage`), the chart export (24; `prescriberKind` on each order) and
+    `GET /api/admin/management` (1; the three columns on each whole row of a person). The
+    access snapshot is the same file, also after the write script.
+  - **The migration** adds the table, the six rows, the five columns without a default, three
+    checks and one link on `users`, and two values to the request field's list. On a copy of
+    the database `main` built: every row of `users`, `rx_orders` and `med_orders` keeps its
+    id, `xmin`, `ctid`, `updated_at` and a hash over the columns it had; each table keeps its
+    file on disk; a second apply does nothing; a fresh install and an upgrade end with the
+    same columns, constraints and rows. What a sync service is sent: the six new rows of a
+    table no rule names.
+  - **Sync:** no rule changed, and none selects `users` or an order table with `*`: each
+    names its columns, so no phone is sent a new column before the cutover adds it. One
+    thing does reach phones: a **request** for one of the two new fields is a row of a table
+    admins' phones already hold. A released build shows such a row with the field's name as
+    stored (`providerKind`) and the value as text (`{"kind":"nurse","stage":"student"}`), and
+    can approve or decline it through the server. No such row exists until a screen asks (K2).
+  - **Backup, restore, reset:** the catalogue is in every server backup and lands before the
+    people; choosing the people brings it. A restore never empties it: `users` points at it,
+    so `TRUNCATE … CASCADE` there would empty the accounts (the same reason
+    `provider_kinds.field_id` is not a foreign key: a restore of the specialty catalogue
+    would cascade through it). A backup from before this phase restores as it did; over a
+    server it leaves what people state, on a new server everyone reads "Not stated". A demo
+    reset keeps the six rows unwritten.
+  - **The demo:** seeded staff state a kind (the surgeons `doctor`, one of them in training;
+    a triage nurse; the account that waits for approval is a student), and a visitor with
+    admin rights cannot change it. A visitor's own account states nothing, whichever seeded
+    account it copies: the entry does not ask. The proposal's "one non-physician anesthesia
+    provider" is not seeded: no seeded account works in anesthesia yet (T2).
+  - **The guard** (`apps/web/lib/providerKinds/label.guard.test.ts`): the files that decide
+    who opens a chart, what a phone is sent, who prescribes, who adds to an anesthesia
+    record, who is signed in and what a demo allows never name a kind or a stage, comments
+    included; no SQL file does but the two of this phase; every other file that names one is
+    on a list with what it does with it. The same file holds that nothing this phase adds
+    says that anyone was checked.
+  - **For K2:** a route that lists the kinds a form may offer (the proposal puts it on the
+    public organization profile); the rows `other` and `not_health`; the phone's and the
+    web's forms can call `decideProviderKind` themselves, so they never offer what the server
+    refuses. **For K3:** a log entry and a request keep a kind by its key
+    (`{ kind, stage }`); `describeGatedValue` reads "nurse, in training" from it, and a
+    screen that has the catalogue should show the name. **For K4:** write
+    `prescriber_kind` beside `doctor_specialty`; the anonymous chart export empties the
+    prescriber's name and must empty this too (it exports whole order rows). **For the
+    cutover:** the kind's name "Doctor" is not the stored account word: the rename leaves
+    `provider_kinds` and `builtin.ts` alone (both word guards list it as an exception).
+  - **The other thread's files:** `packages/shared/src/user/profileChanges.ts` and
+    `profileLog.ts` (a log line's label and text for the two fields;
+    `ADMIN_GATED_PROFILE_FIELDS` is unchanged, so the request dialog and sheet offer what
+    they offered), `apps/web/lib/profile/adminGatedChanges.ts` (the type of a field a log
+    entry names), `apps/web/lib/profileUpdateHelpers.ts` (the two names in a notice), the two
+    profile request routes and `apps/web/app/api/user/[id]/route.ts`,
+    `apps/web/lib/demo/visitors.ts` (three lines), `resetPlan.ts`, the backup lists and
+    `restoreService.ts`. No test of theirs changed. Three assertions of this plan's own
+    earlier phases were extended, each for a word that means something else here: the kind's
+    name "Doctor" in `provider_kinds.sql` and `builtin.ts` (the two word guards' lists, and
+    `chartRuleSql.test.ts`), and the check on `provider_kinds.audience`, whose values
+    `clinician` and `triage` are not account types (`chartRule.db.test.ts`).
 
 ### The cutover
 
@@ -1643,13 +2008,18 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | G2 the data shape number | On `main` (22 Dec): the number (1), the claim in every session token, the one check, the 426 answer, the profile field |
 | G4 the chart rule on the tables | On `main` (22 Dec): the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart |
 | G7 | Wave 2 |
-| G5 the readers | Built on `feat/specialty-module-web`, 22 Dec: one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard; every answer the same on a seeded database. Waits for the lead's review |
-| G5 the writers (G5b), K1, B3 | Wave 3 |
+| G5 the readers | On `main` (22 Dec): one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard |
+| G5 the writers | Built on `feat/specialty-module-writers`, 22 Dec: one module writes a list, catalogue names only, a name already held may stay; every writing route through it with its rights where they were; two scripts give the same files before and after. Waits for the lead's review |
+| K1 the kinds of care provider on the server | Built on `feat/provider-kinds`, 22 Dec: the catalogue with six built-in kinds, the columns, the routes that accept and check a kind and a stage, the profile log, backup, restore and demo lists, the seed, a guard that a kind is never a right, one additive migration |
+| B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
-| B4, B5, B2, T5 | Wave 5 |
-| W4, K4, B6 | Wave 6 |
-| A1, T3, W3, K5, A2 | Wave 7 |
+| B2 the demo's entry wizard on the web | Built on `feat/demo-wizard-web`, 22 Dec: two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
+| B4, B5, T5 | Wave 5 |
+| W4 the English texts patients read say "clinician" | Built on `feat/patient-words`, 22 Dec: eleven sentences in the messages and pages a patient reads, three texts written for other systems, the 20 docs lines; the seven other languages unchanged, with 91 proposals to confirm and a test that holds them. Two consent sentences wait for Kyle to read their wording ([What W4 built](#what-w4-built-22-dec-featpatient-words)). Waits for the lead's review |
+| K4, B6 | Wave 6 |
+| W3 the docs and the site say "Clinician" | Built on `docs/clinician-word-2`, 22 Dec: 42 docs pages, the section title "Staff guides", five illustration titles, two site dialogs; what stays "doctor" and the 15 screenshots to retake are listed in [What W3 built](#what-w3-built-docs-and-site-22-dec-docsclinician-word-2). Waits for the lead's review |
+| A1, T3, K5, A2 | Wave 7 |
 | T6, X1 | Later |
 | X2 | Not scheduled |
 
@@ -1661,6 +2031,9 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G4 built (notes under its phase).
 - 22 Dec 2026: G6 built (notes under its phase).
 - 22 Dec 2026: G5's readers built (notes under its phase).
+- 22 Dec 2026: G5's writers built (notes under its phase).
+- 22 Dec 2026: K1 built (notes under its phase).
+- 22 Dec 2026: B2 built (notes under "What B2 built").
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.

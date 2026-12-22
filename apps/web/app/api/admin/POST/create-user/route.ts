@@ -11,6 +11,8 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import CryptoJS from "crypto-js";
 import { type StoredAccountType, isClinician, isTriage } from "@firstline/shared/user";
+import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
+import { checkProviderKind } from "@/lib/providerKinds/statement";
 
 interface CreateUserRequest {
   accountType: StoredAccountType | "Evac";
@@ -22,6 +24,10 @@ interface CreateUserRequest {
   languages?: string[];
   gender: "Male" | "Female";
   countries?: string[];
+  // The person's kind of care provider and stage of training, when the admin knows them.
+  providerKind?: unknown;
+  providerKindOther?: unknown;
+  trainingStage?: unknown;
 }
 
 export async function POST(request: NextRequest) {
@@ -46,6 +52,9 @@ export async function POST(request: NextRequest) {
       languages,
       gender,
       countries,
+      providerKind,
+      providerKindOther,
+      trainingStage,
     }: CreateUserRequest = await request.json();
 
     // Validate required fields
@@ -59,7 +68,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // A ceiling on the specialty names sent; which names are real is checked elsewhere.
+    // A ceiling on the specialty names sent, before anything is looked up; which names the
+    // account may hold is checked below.
     if (!specialtyInputWithinCap(doctorSpecialty)) {
       return NextResponse.json({ message: SPECIALTY_INPUT_REFUSED }, { status: 400 });
     }
@@ -143,10 +153,25 @@ export async function POST(request: NextRequest) {
       userData.dob = new Date(dob);
     }
 
-    // Add account-specific fields
-    if (isClinician(accountType) && doctorSpecialty) {
-      userData.doctorSpecialty = doctorSpecialty;
+    // Add account-specific fields. Which specialties the account may hold:
+    // lib/specialties/assign.ts.
+    const held =
+      isClinician(accountType) && doctorSpecialty
+        ? await checkPersonSpecialties(db, null, doctorSpecialty)
+        : null;
+    if (held && !held.ok) {
+      return NextResponse.json({ message: held.message, code: held.code }, { status: 400 });
     }
+    // The kind of care provider and stage, both optional (lib/providerKinds/statement.ts).
+    const kind = await checkProviderKind(db, {
+      userId: null,
+      accountType,
+      sent: { providerKind, providerKindOther, trainingStage },
+    });
+    if (!kind.ok) {
+      return NextResponse.json({ message: kind.message, code: kind.code }, { status: 400 });
+    }
+    Object.assign(userData, kind.columns);
     if (languages) {
       userData.languages = languages;
     }
@@ -155,7 +180,11 @@ export async function POST(request: NextRequest) {
     }
 
     // Create the user
-    const [newUser] = await db.insert(users).values(userData).returning();
+    const [newUser] = await db.transaction(async (tx) => {
+      const made = await tx.insert(users).values(userData).returning();
+      if (held?.ok) await writePersonSpecialties(tx, made[0].id, held.value);
+      return made;
+    });
 
     // Every other creation path (signup) also creates the user_settings and
     // user_messages rows. Without them the session hydrates `countries` and

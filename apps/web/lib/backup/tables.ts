@@ -73,6 +73,10 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // backup has, as they land and once more at the end of every restore.
   "specialty_fields",
   "specialties",
+  // The kinds of care provider (db/schema/providerKinds.ts): built-in rows, the same on every
+  // server. In the backup so that a person's kind finds its row on a server whose release has
+  // fewer kinds; a restore adds rows and never empties this table (restoreService.ts).
+  "provider_kinds",
 ] as const;
 
 /**
