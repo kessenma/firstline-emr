@@ -645,8 +645,8 @@ export class PowerSyncService {
           if (error instanceof UploadRetryError) {
             console.warn(`🔁 Upload of '${table}' will be retried: ${error.message}`);
             // Refused as not signed in: AuthContext asks the server about the session (at
-            // most every 30 s) and ends it when it is over, so an ended session is not
-            // sent the same change every few seconds for as long as the app stays open.
+            // most every 30 s) and ends it when it is over. Without this the SDK sends the
+            // same change again until some other request notices that the session ended.
             if (error.status === 401) sessionEvents.emitUnauthorized();
             throw error;
           }

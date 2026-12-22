@@ -341,8 +341,8 @@ describe('PowerSyncService upload connector — patient_list_items', () => {
   });
 
   it('an upload refused as not signed in asks for a check of the session; other retries do not', async () => {
-    // Without this an ended session (signed out elsewhere, an app too old for the server)
-    // sends the same change again every few seconds for as long as the app stays open.
+    // Without this the SDK sends the same change of an ended session (signed out elsewhere,
+    // an app too old for the server) again until some other request notices it ended.
     const asked = jest.fn();
     const stop = sessionEvents.onUnauthorized(asked);
     server.failures.push({ match: /list-items/, status: 401, times: 1 });
