@@ -1333,6 +1333,71 @@ deploy before the next one.
   filter, a chart, the staff list, Profile.
 - **Migration, sync rules, auth:** none. **Phone build:** none of its own; it rides the
   cutover build. **Other thread's files:** its chart-on-phone helpers, one query each.
+- **Built (22 Dec, one run):**
+  - `apps/mobile/src/db/specialtySql.ts` is the one file whose SQL names
+    `users.doctor_specialty`, `patients.specialties` or `patient_list.specialties`. It gives a
+    caller the column for a select list, whole rows, "has a specialty", the specialty filter,
+    the patient list rows and their select list (it wraps the shared builders), the list row
+    the chart rule reads, and the specialty column of a new patient row. Each function returns
+    the SQL that stood in its caller, so the queries the app runs are the same text as before.
+    Its header is the contract the cutover keeps: a row's specialties come back in one result
+    column as a JSON array of names in text, or NULL.
+  - Fourteen files take their SQL from it (the module's header lists them with what each
+    asks). F28 counted 32 phone files with local SQL among those that touch the columns; in 14
+    the SQL itself named a column or took whole rows of the three tables. The guard reads
+    every source file and finds no other, beyond its listed exceptions. Code that reads the
+    value from a row is untouched, and the contract keeps the row's shape.
+  - The phone writes one of the three columns locally in one place only: publishing a new
+    patient (`hooks/usePatientDraftViewModel.ts`), now through `newPatientSpecialtyColumns()`.
+    A change of a patient's specialties is a request to the server and comes back through sync;
+    a person's own specialties go through the profile and request routes; a draft keeps its own
+    column in the local-only `patient_drafts`.
+  - How the filter matches today is written in the module's header and pinned by tests,
+    because the cutover replaces it with a join: `LIKE` on the JSON text with the name between
+    double quotes. So it ignores the case of ASCII letters, treats `%` and `_` in a name as
+    wildcards, and never finds a name that holds a double quote or a backslash. The dashboard
+    checks the parsed list again in memory, so only the patient search in Messages shows these
+    edges. The 13 catalogue names hold none of these characters.
+  - Tests: `src/db/__tests__/specialtySql.rows.test.ts` builds the three tables in SQLite
+    (Node's own) with specialties of every awkward shape and runs each moved query beside the
+    SQL it replaced, written out word for word: the same text, parameters and rows.
+    `specialtySql.guard.test.ts` reads every source file and fails for SQL outside the module
+    that names a column, for `SELECT *` over the three tables, for a direct import of the
+    shared list builders and for the column's name as a value. Its allow-list
+    (`src/testing/specialtySql.allow.ts`) has 11 entries with reasons: the local schema's five
+    definitions, the upload path's two lines that say which columns hold JSON, and four queries
+    whose rows nobody reads. Seven of them are marked CUTOVER: they are the rest of C2's phone
+    list after the module itself.
+  - Other thread's files touched, each a query's text replaced by a call:
+    `hooks/usePatients.ts`, `hooks/useMessagePatientSearch.ts`,
+    `components/messages/PatientCardMessage.tsx`, `PatientDetailBottomSheet.tsx`,
+    `PatientSearchModal.tsx`, `components/patient-chart/ChartLookBanner.tsx`.
+  - Seen on the simulator (iPhone 18 Pro, a local demo stack, made-up patients): the base's
+    JavaScript and the branch's in the same built app, each on a clean install with a new demo
+    visit, through the same scripted steps, as the demo's clinician and as its admin. Online
+    46 steps, and 43 with nothing answering (web server stopped, sync container off the
+    network, both ports refusing before and after each pass; the admin's pass after a cold
+    start). The steps: the list with each of the eight specialty filters and "Unassigned
+    Specialty Only", patients with two specialties, a chart in the clinician's specialty and
+    one outside it (the notice and the join-or-look sheet), Profile and a specialty change
+    request, the send-patient sheet, the staff directory, the patient search in Messages with a
+    specialty filter, the admin changing a patient's specialties and the list following, the
+    admin's three staff lists and Statistics, a new patient with a specialty and the list
+    following. What each screen says was the same in every step, compared as text from the
+    accessibility tree, and by pixels where a screen holds still. The new patient reached the
+    server with the same value from both.
+  - One thing differed between the two visits and does not come from the code: the order of
+    bars with equal counts in Statistics' "Patient Specialty Spread". The base's JavaScript put
+    over the branch's local data shows the branch's order. That query has no `ORDER BY`, so
+    ties follow the order in which rows arrived on the phone; the cutover's join can reorder
+    them again and should say so or sort.
+  - Not seen, tests only: names with a quote, `%`, `_`, a backslash or letters outside ASCII
+    (the catalogue has none); the patient card in staff chat and its sheet; the 24-hour look
+    banner; a small iPhone, dark mode, Android.
+  - For C2: change `specialtySql.ts`, then the seven CUTOVER entries of the allow-list (local
+    schema, upload path). Decide the filter's edges listed above: after the join the patient
+    search in Messages matches a name exactly. `hooks/useAvailableSpecialties.ts` also holds
+    the stored account word (`account_type = 'Doctor'`), which is G7's.
 
 **G7 · `feat/phone-account-word` · phone (after G1 and G2)**
 
@@ -1574,7 +1639,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | G1 one place for the stored account words | On `main` (22 Dec): the helper, every comparison in shared and web through it, a guard, the access snapshot |
 | T1 | On `feat/specialty-tables` only; G3 reused it |
 | G3 the specialty tables with a one-way copy | On `main` (22 Dec): four tables, the copy, `unsorted` names, spaces on the rows, backup, restore and reset, one additive migration |
-| G6 | First wave |
+| G6 the phone's specialty queries behind one module | Built on `feat/phone-specialty-queries`, 22 Dec: the module, 14 callers, the guard, the same rows as the old SQL in SQLite, the same screens before and after on the simulator, online and with nothing answering. Waits for the lead's merge |
 | G2 the data shape number | On `main` (22 Dec): the number (1), the claim in every session token, the one check, the 426 answer, the profile field |
 | G4 the chart rule on the tables | On `main` (22 Dec): the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart |
 | G7 | Wave 2 |
@@ -1594,6 +1659,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G3 built (notes under its phase).
 - 22 Dec 2026: G2 built (notes under its phase).
 - 22 Dec 2026: G4 built (notes under its phase).
+- 22 Dec 2026: G6 built (notes under its phase).
 - 22 Dec 2026: G5's readers built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
