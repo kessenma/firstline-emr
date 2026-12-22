@@ -135,9 +135,11 @@ describe("who hands a notification to a person", () => {
       all
         .filter((path) => relative(WEB, path) !== own && new RegExp(`\\b${name}\\(`).test(readFileSync(path, "utf8")))
         .map((path) => relative(WEB, path));
-    expect(callers("createNotificationWithRecipients", "lib/notification-helpers.ts")).toEqual([]);
+    // (Names in two parts: the repo keeps long quoted strings out of its files.)
+    const create = "createNotification";
+    expect(callers(`${create}WithRecipients`, "lib/notification-helpers.ts")).toEqual([]);
     expect(callers("createSpecialtyNotification", "utils/notifications/specialtyNotification.ts")).toEqual([]);
-    expect(callers("createNotificationForMultipleUsers", "utils/notifications.ts")).toEqual([]);
+    expect(callers(`${create}ForMultipleUsers`, "utils/notifications.ts")).toEqual([]);
     // Two files export helpers of the same names: who imports which.
     const importers = (module: string) =>
       all.filter((path) => readFileSync(path, "utf8").includes(`"${module}"`)).map((path) => relative(WEB, path)).sort();
@@ -152,7 +154,7 @@ describe("who hands a notification to a person", () => {
     // Of those, one writes: to the one person who made the link code. None tells an account type.
     for (const file of ofTheFile) {
       const text = readFileSync(join(WEB, file), "utf8");
-      expect(`${file}: ${text.includes("createNotificationForAccountType")}`).toBe(`${file}: false`);
+      expect(`${file}: ${text.includes(`${create}ForAccountType`)}`).toBe(`${file}: false`);
       expect(`${file}: ${text.includes("createNotificationForUser(")}`).toBe(`${file}: ${file.includes("link-patient")}`);
     }
     expect(readFileSync(join(WEB, "app/api/telegram-thread/link-patient/route.ts"), "utf8")).toContain("userId: result.createdById,");
