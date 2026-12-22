@@ -1,15 +1,17 @@
 // app/api/demo/leave/route.ts
 //
-// POST: "Leave the demo" from the phone (docs/features/demo-per-visitor.md). Public, like
-// entering. The body carries `visitor`, the random id the phone kept; the copies that id found
-// are let go: the id finds them no more, their sessions end, and the accounts go at the next
-// cleanup. The phone forgets the id too, so its next entry starts with a new copy.
+// POST: "Leave the demo" (docs/features/demo-per-visitor.md). Public, like entering. The phone
+// sends `visitor`, the random id it kept; the web sends nothing and the server reads the
+// browser's fl_demo_visitor cookie instead (and clears it in the answer). The copies that id
+// found are let go: the id finds them no more, their sessions end, and the accounts go at the
+// next cleanup. The client forgets the id too, so its next entry starts with a new copy.
 //
 //   200 { ok: true, left: <number of copies let go> }   (0 for an id that finds nothing)
 //   400 { error }                                       no id, or not one the server makes
 //   404                                                 not a demo server
 //
-// The id is the only thing that names a copy, and only the visitor holds it.
+// The id is the only thing that names a copy, and only the visitor holds it. Logic and its
+// tests: lib/demo/leave.ts.
 
 export const dynamic = "force-dynamic";
 
@@ -20,27 +22,23 @@ import { isDemo } from "@/lib/demo/config";
 export async function POST(request: NextRequest) {
   if (!(await isDemo())) notFound();
 
-  const { parseVisitorKey } = await import("@/lib/demo/visitorCookie");
-  const { hashVisitorKey } = await import("@/lib/demo/visitorRules");
+  const { leaveDemo, DEMO_VISITOR_COOKIE } = await import("@/lib/demo/leave");
   const { forgetVisitor } = await import("@/lib/demo/visitors");
 
-  let body: { visitor?: unknown } | null = null;
-  try {
-    const text = await request.text();
-    body = text.trim() === "" ? {} : JSON.parse(text);
-  } catch {
-    return NextResponse.json({ error: "The request body is not valid JSON" }, { status: 400 });
+  const outcome = await leaveDemo({
+    bodyText: await request.text(),
+    cookieHeader: request.headers.get("cookie"),
+    forget: forgetVisitor,
+  });
+  const response = NextResponse.json(outcome.body, { status: outcome.status });
+  if (outcome.clearCookie) {
+    response.cookies.set(DEMO_VISITOR_COOKIE, "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: request.nextUrl.protocol === "https:",
+      path: "/",
+      maxAge: 0,
+    });
   }
-  const key = parseVisitorKey(body?.visitor);
-  if (!key) {
-    return NextResponse.json({ error: "No visitor id" }, { status: 400 });
-  }
-
-  try {
-    const left = await forgetVisitor(hashVisitorKey(key), new Date());
-    return NextResponse.json({ ok: true, left });
-  } catch (error) {
-    console.error("[demo] could not let a visitor's copy go:", error);
-    return NextResponse.json({ error: "Could not leave the demo" }, { status: 500 });
-  }
+  return response;
 }
