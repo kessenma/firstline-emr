@@ -10,6 +10,7 @@ import { decodeJsonText } from '@firstline/shared/patient-utils';
  */
 export const JSON_TEXT_COLUMNS: Record<string, readonly string[]> = {
   patients: ['phone', 'specialties', 'care_team', 'triaged_by'],
+  patient_list: ['specialties', 'care_team', 'triaged_by'],
   notes: ['content'],
 };
 

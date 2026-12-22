@@ -106,6 +106,47 @@ const patients = new Table(
   },
 );
 
+// The patient list (sync rule `org_reference`, `FROM patients AS patient_list`): the list
+// columns of EVERY patient, for every approved account, so the dashboard, search and patient
+// cards work offline. The chart itself (every column) is in `patients`, which holds only the
+// charts this person may open (sync rule `chart`; triage and admins: all). List screens read
+// both through patientListRowsSql() (@firstline/shared/patient-dashboard): the `patients` row
+// when the phone holds the chart (it carries local edits), else this one. Dashboard edits of a
+// patient whose chart isn't on the phone are written here and uploaded like a patient update
+// (uploadRoutes.ts). Columns: PATIENT_LIST_COLUMNS plus has_telegram.
+const patient_list = new Table(
+  {
+    id: column.text,
+    first_name: column.text,
+    last_name: column.text,
+    status: column.text,
+    priority: column.text,
+    hospital: column.text,
+    specialties: column.text, // JSON array as text
+    mission_id: column.text,
+    care_team: column.text, // JSON array as text
+    dashboard_notes: column.text,
+    chief_complaint: column.text,
+    triaged_by: column.text, // JSON object as text
+    has_specialty_without_doctors: column.integer,
+    coordinator_id: column.text,
+    city: column.text,
+    country: column.text,
+    language: column.text,
+    gender_preference: column.text,
+    created_at: column.text,
+    updated_at: column.text,
+    has_telegram: column.integer, // 1 when the patient has a Telegram chat (the id stays with the chart)
+  },
+  {
+    indexes: {
+      status_idx: ['status'],
+      created_at_idx: ['created_at'],
+      mission_id_idx: ['mission_id'],
+    },
+  },
+);
+
 // Notes table - Clinical notes and documentation
 const notes = new Table(
   {
@@ -1047,6 +1088,7 @@ export const powerSyncSchema = new Schema({
   // Core synced tables
   users,
   patients,
+  patient_list,
   notes,
   internal_message_threads,
   internal_message_thread_participants,
@@ -1112,6 +1154,7 @@ export type PowerSyncTableName = keyof typeof powerSyncSchema.tables;
 export const TABLES = {
   USERS: 'users',
   PATIENTS: 'patients',
+  PATIENT_LIST: 'patient_list',
   NOTES: 'notes',
   INTERNAL_MESSAGE_THREADS: 'internal_message_threads',
   INTERNAL_MESSAGE_THREAD_PARTICIPANTS: 'internal_message_thread_participants',
