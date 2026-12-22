@@ -69,7 +69,8 @@ describe.skipIf(!url)("the specialty tables on a demo, on a scratch database", (
 
   /**
    * Rows that should not be: a row whose person or patient is gone, a row in another space
-   * than its person or patient, a person or patient whose rows are not what their array says.
+   * than its person or patient, a person or patient whose rows are not what their array says,
+   * a chart held or missing against the chart rule.
    */
   const unsound = async () => ({
     withoutPerson: await count("user_specialties us where not exists (select 1 from users u where u.id = us.user_id)"),
@@ -83,8 +84,25 @@ describe.skipIf(!url)("the specialty tables on a demo, on a scratch database", (
       "patient_specialties ps join patients p on p.id = ps.patient_id where ps.demo_space is distinct from p.demo_space",
     ),
     outOfStep: (await outOfStep()).length,
+    // The chart rule reads the rows: which charts each account holds is what it asks for now.
+    chartsOff:
+      (await count(
+        `(select w_user, w_patient, w_reason from chart_access_wanted(null, null)
+          except select user_id, patient_id, reason from patient_access) a`,
+      )) +
+      (await count(
+        `(select user_id, patient_id, reason from patient_access
+          except select w_user, w_patient, w_reason from chart_access_wanted(null, null)) b`,
+      )),
   });
-  const SOUND = { withoutPerson: 0, withoutPatient: 0, personInWrongSpace: 0, patientInWrongSpace: 0, outOfStep: 0 };
+  const SOUND = {
+    withoutPerson: 0,
+    withoutPatient: 0,
+    personInWrongSpace: 0,
+    patientInWrongSpace: 0,
+    outOfStep: 0,
+    chartsOff: 0,
+  };
 
   async function enter(fields: Record<string, unknown>, key: string | null, address: string) {
     const read = entry.readDemoChoice(fields);

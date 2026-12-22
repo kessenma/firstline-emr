@@ -606,7 +606,7 @@ describe.skipIf(!url)("the specialty copy, on a scratch database", () => {
       }
     });
 
-    test("the triggers on the four tables are the copy's own, and none sits on a path back", async () => {
+    test("the triggers on the four tables are the copy's own and the chart rule's, and none sits on a path back", async () => {
       const triggers = await q<{ tbl: string; tgname: string; fn: string }>(
         `select c.relname as tbl, t.tgname, p.proname as fn
            from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_proc p on p.oid = t.tgfoid
@@ -615,12 +615,34 @@ describe.skipIf(!url)("the specialty copy, on a scratch database", () => {
         [TABLES],
       );
       expect(triggers).toEqual([
+        // The chart rule's (chart_sync_scope.sql): they write sync_scope and patient_access.
+        { tbl: "patient_specialties", tgname: "chart_access_patient_specialties_added", fn: "chart_access_on_patient_specialties" },
+        { tbl: "patient_specialties", tgname: "chart_access_patient_specialties_moved", fn: "chart_access_on_patient_specialties_moved" },
+        { tbl: "patient_specialties", tgname: "chart_access_patient_specialties_removed", fn: "chart_access_on_patient_specialties" },
         { tbl: "patient_specialties", tgname: "specialties_fill_row", fn: "specialties_fill_patient_row" },
         { tbl: "specialties", tgname: "specialties_name_arrived_insert", fn: "specialties_name_arrived" },
         { tbl: "specialties", tgname: "specialties_name_arrived_update", fn: "specialties_name_arrived" },
         { tbl: "specialties", tgname: "specialties_name_arrives", fn: "specialties_name_arrives" },
+        { tbl: "user_specialties", tgname: "chart_access_user_specialties_added", fn: "chart_access_on_user_specialties" },
+        { tbl: "user_specialties", tgname: "chart_access_user_specialties_moved", fn: "chart_access_on_user_specialties_moved" },
+        { tbl: "user_specialties", tgname: "chart_access_user_specialties_removed", fn: "chart_access_on_user_specialties" },
         { tbl: "user_specialties", tgname: "specialties_fill_row", fn: "specialties_fill_user_row" },
       ]);
+      // The chart rule's functions write its own two tables, never a person, a patient or one
+      // of the four tables: no path back through them either.
+      const chartRule = await q<{ proname: string; prosrc: string }>(
+        `select p.proname, p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public' and (p.proname like 'chart_access%' or p.proname like 'chart_sync%')`,
+      );
+      expect(chartRule.length).toBeGreaterThan(10);
+      for (const fn of chartRule) {
+        const code = fn.prosrc.replace(/--[^\n]*/g, " ");
+        const written = [
+          ...code.matchAll(/\b(?:insert\s+into|delete\s+from)\s+"?(\w+)/gi),
+          ...code.matchAll(/\bupdate\s+"?(\w+)"?\s+(?:\w+\s+)?set\b/gi),
+        ].map((m) => m[1].toLowerCase());
+        for (const table of written) expect(`${fn.proname}: ${table}`).toMatch(/: (sync_scope|patient_access)$/);
+      }
     });
   });
 
@@ -648,7 +670,7 @@ describe.skipIf(!url)("the specialty copy, on a scratch database", () => {
       ]);
     });
 
-    test("in one statement: the array, then the rows, then the chart rule", async () => {
+    test("in one statement: the array, then the rows and with them the chart rule", async () => {
       const name = `Order of things ${tag}`;
       await c.query("begin");
       try {
@@ -685,16 +707,18 @@ describe.skipIf(!url)("the specialty copy, on a scratch database", () => {
           // The first patient: nobody holds the name yet.
           { at: "b_probe", tbl: "patients", holdings: 1, access: 0 },
           { at: "z_probe", tbl: "patients", holdings: 1, access: 0 },
-          // The clinician: the row is there before the chart rule gives them the chart.
-          { at: "b_probe", tbl: "users", holdings: 1, access: 0 },
+          // The clinician: the chart rule runs off the row, so the chart is there as soon as the
+          // copy's trigger has run (before the chart rule's own trigger on users, which sorts
+          // between the two probes, finds nothing left to do).
+          { at: "b_probe", tbl: "users", holdings: 1, access: 1 },
           { at: "z_probe", tbl: "users", holdings: 1, access: 1 },
           // The second patient, made without the name, then given it.
           { at: "b_probe", tbl: "patients", holdings: 0, access: 0 },
           { at: "z_probe", tbl: "patients", holdings: 0, access: 0 },
-          { at: "b_probe", tbl: "patients", holdings: 1, access: 0 },
+          { at: "b_probe", tbl: "patients", holdings: 1, access: 1 },
           { at: "z_probe", tbl: "patients", holdings: 1, access: 1 },
         ]);
-        // The chart rule gave exactly what it says it wants: it saw the arrays it always saw.
+        // The chart rule gave exactly what it says it wants.
         const held = await q("select patient_id, reason from patient_access where user_id = $1 order by 1", [uid]);
         const wanted = await q(
           "select w_patient as patient_id, w_reason as reason from chart_access_wanted($1, null) order by 1",
