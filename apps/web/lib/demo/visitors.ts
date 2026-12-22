@@ -46,6 +46,8 @@ import {
   visitorLimitDecision,
   type VisitorLimitDecision,
 } from "./visitorRules";
+import { type StoredAccountType } from "@firstline/shared/user";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 /** Serialises the making of copies, so the limits hold when many visitors enter at once. */
 const VISITOR_LOCK_KEY = 4_151_127;
@@ -151,7 +153,7 @@ export async function lastCopyFacts(keyHash: string): Promise<LastCopyFacts | nu
   const last = await findLastVisitorCopy(keyHash);
   if (!last) return null;
   const [account] = await db
-    .select({ accountType: users.accountType, specialties: users.doctorSpecialty, adminId: admins.id })
+    .select({ accountType: users.accountType, specialties: personSpecialtyNames(), adminId: admins.id })
     .from(users)
     .leftJoin(admins, eq(admins.userId, users.id))
     .where(eq(users.id, last.userId))
@@ -169,7 +171,7 @@ export async function lastCopyFacts(keyHash: string): Promise<LastCopyFacts | nu
 /** What entering sets on a visitor's copy (the `resume: false` half of DemoChoice). */
 export interface CopyChoice {
   adminRights: boolean;
-  accountType: "Doctor" | "Triage" | null;
+  accountType: StoredAccountType | null;
   specialty: string | null;
 }
 
@@ -203,7 +205,7 @@ export async function setCopyAdminRights(handle: Db, userId: string, on: boolean
 export async function applyChoiceToCopy(userId: string, choice: CopyChoice, now: Date): Promise<void> {
   await db.transaction(async (tx) => {
     const [copy] = await tx
-      .select({ accountType: users.accountType, doctorSpecialty: users.doctorSpecialty, adminId: admins.id })
+      .select({ accountType: users.accountType, doctorSpecialty: personSpecialtyNames(), adminId: admins.id })
       .from(users)
       .leftJoin(admins, eq(admins.userId, users.id))
       .where(and(eq(users.id, userId), isNotNull(users.demoVisitorId)))

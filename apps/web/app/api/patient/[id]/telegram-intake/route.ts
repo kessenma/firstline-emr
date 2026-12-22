@@ -5,6 +5,7 @@ import { patients, telegramIntakeTokens } from "@/db/schema";
 import { eq, and, gt } from "drizzle-orm";
 import { hasLegacyText, pickLegacyFields } from "@/lib/clinical/bridge";
 import { applyLegacyText } from "@/lib/clinical/listItems";
+import { patientRowColumns } from "@/lib/specialties/read";
 
 export const dynamic = "force-dynamic";
 
@@ -95,7 +96,7 @@ export async function GET(
 
     // Lookup patient
     const patient = await db
-      .select()
+      .select(patientRowColumns())
       .from(patients)
       .where(eq(patients.id, patientId))
       .limit(1);
@@ -197,7 +198,7 @@ export async function POST(
 
     // Get updated patient data
     const updatedPatient = await db
-      .select()
+      .select(patientRowColumns())
       .from(patients)
       .where(eq(patients.id, patientId))
       .limit(1);

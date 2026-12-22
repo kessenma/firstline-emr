@@ -6,6 +6,7 @@ import { db } from "@/db/connection";
 import { users, totpCredentials } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import { APP_TOO_OLD_BODY, APP_TOO_OLD_STATUS, appIsTooOld } from "@/lib/dataShape";
 import { mobileSessionBody } from "@/lib/mobileSession";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import {
@@ -14,6 +15,7 @@ import {
   recordTotpFailure,
   totpAttemptsBlocked,
 } from "@/lib/totpAttempts";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -25,6 +27,11 @@ export async function POST(request: NextRequest) {
       totpCode?: string;
       passkeyToken?: string;
     };
+
+    // As in mobile-login: an app that is too old for this server is told so first.
+    if (appIsTooOld((body as { dataShape?: unknown }).dataShape)) {
+      return NextResponse.json(APP_TOO_OLD_BODY, { status: APP_TOO_OLD_STATUS });
+    }
 
     if (!loginToken) {
       return NextResponse.json(
@@ -64,6 +71,7 @@ export async function POST(request: NextRequest) {
     const user = await db.query.users.findFirst({
       where: eq(users.id, loginData.userId),
       with: { admin: true, settings: true },
+      extras: personSpecialtiesExtra(),
     });
 
     if (!user) {

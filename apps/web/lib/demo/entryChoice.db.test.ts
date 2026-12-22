@@ -14,6 +14,7 @@ import { Pool } from "pg";
 import type { DemoChoice } from "./entryChoice";
 import { seedId } from "./seed";
 import { hashVisitorKey, VISITOR_LIMITS } from "./visitorRules";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const url = process.env.DEMO_ENTRY_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
@@ -40,7 +41,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
     resume: false,
     role,
     adminRights,
-    accountType: role === "triage" ? "Triage" : "Doctor",
+    accountType: role === "triage" ? "Triage" : CLINICIAN,
     specialty,
   });
   /** Enter and insist it worked. */
@@ -164,7 +165,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       expect(entry.user.email.startsWith("doctor-")).toBe(true);
       expect(entry.user.admin).toBeFalsy();
       expect(await stored(entry.user.id)).toEqual({
-        account_type: "Doctor",
+        account_type: CLINICIAN,
         specialties: ["Spine"],
         admin: false,
       });
@@ -174,7 +175,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       const entry = await enter(kind("doctor", true, "Orthopedic Trauma"), null);
       expect(entry.user.admin).toBeTruthy();
       expect(await stored(entry.user.id)).toEqual({
-        account_type: "Doctor",
+        account_type: CLINICIAN,
         specialties: ["Orthopedic Trauma"],
         admin: true,
       });
@@ -193,7 +194,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
         [sara],
       );
       expect(await stored(entry.user.id)).toEqual({
-        account_type: "Doctor",
+        account_type: CLINICIAN,
         specialties: seeded.doctor_specialty,
         admin: false,
       });
@@ -221,7 +222,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       expect(changed.user.id).toBe(doctorCopy);
       expect(changed.user.admin).toBeTruthy();
       expect(await stored(doctorCopy)).toEqual({
-        account_type: "Doctor",
+        account_type: CLINICIAN,
         specialties: ["Foot & Ankle"],
         admin: true,
       });
@@ -236,7 +237,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       expect(alone.user.admin).toBeFalsy();
       // The role alone sets nothing else: the specialty chosen before stays.
       expect(await stored(doctorCopy)).toEqual({
-        account_type: "Doctor",
+        account_type: CLINICIAN,
         specialties: ["Foot & Ankle"],
         admin: false,
       });
@@ -281,7 +282,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       // Asking for the kind again puts the copy back to what was asked for.
       await enter(kind("doctor", false, "Spine"), key);
       expect(await stored(doctorCopy)).toEqual({
-        account_type: "Doctor",
+        account_type: CLINICIAN,
         specialties: ["Spine"],
         admin: false,
       });
@@ -305,7 +306,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
 
     test("the visitor check describes the copy used last, and only to the holder of its id", async () => {
       const facts = await visitors.lastCopyFacts(hashVisitorKey(key));
-      expect(facts).toMatchObject({ role: "doctor", accountType: "Doctor", specialties: ["Spine"], adminRights: false });
+      expect(facts).toMatchObject({ role: "doctor", accountType: CLINICIAN, specialties: ["Spine"], adminRights: false });
       const [{ last_seen_at: lastSeen }] = await q<{ last_seen_at: Date }>(
         "select last_seen_at from demo_visitors where id = (select demo_visitor_id from users where id = $1)",
         [doctorCopy],
@@ -370,7 +371,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       expect(await visitors.lastCopyFacts(hashVisitorKey(key))).toMatchObject({ adminRights: true, specialties: ["Spine"] });
 
       expect(await switchFor(doctorCopy, false)).toEqual({ status: 200, body: { ok: true, adminRights: false } });
-      expect(await stored(doctorCopy)).toEqual({ account_type: "Doctor", specialties: ["Spine"], admin: false });
+      expect(await stored(doctorCopy)).toEqual({ account_type: CLINICIAN, specialties: ["Spine"], admin: false });
       expect(await syncScope(doctorCopy)).toBe("chart");
       expect(await chartsInStep(doctorCopy)).toBe(chartsWithout);
       expect((await switchFor(doctorCopy, false)).status).toBe(200);
@@ -410,6 +411,46 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       for (const guess of [other.user.id, other.user.email, hashVisitorKey(other.visitor)]) {
         const answer = await session.enterDemoFromBody(JSON.stringify({ resume: true, visitor: guess }), headers);
         expect(answer.ok).toBe(false);
+      }
+    });
+
+    // The data shape number (lib/dataShape.ts): the body may state the app's; the server's is 1.
+    test("the data shape number: nobody is refused at 1; with a stand-in of 2 an app that is too old gets 426 and nothing is made", async () => {
+      const { forceServerDataShapeForTests } = await import("@/lib/dataShape");
+      const { NOT_A_DATA_SHAPE } = await import("@/lib/testing/dataShapeValues");
+      const { mobileSessionBody } = await import("@/lib/mobileSession");
+      const headers = { get: (name: string) => (name === "x-forwarded-for" ? address() : null) };
+      const send = (body: Record<string, unknown>) => session.enterDemoFromBody(JSON.stringify(body), headers);
+      const again = { resume: true, visitor: key };
+      const numberIn = (token: string) => JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).ds;
+      const rows = async () =>
+        (await q<{ n: number }>("select (select count(*) from users)::int + (select count(*) from demo_visitors)::int as n"))[0].n;
+
+      for (const extra of [{}, { dataShape: 1 }, { dataShape: 2 }, ...NOT_A_DATA_SHAPE.map((dataShape) => ({ dataShape }))]) {
+        const entry = await send({ ...again, ...extra });
+        expect(entry.ok && entry.user.id).toBe(doctorCopy);
+        if (entry.ok) expect(numberIn(mobileSessionBody(entry.user).authToken)).toBe(1);
+      }
+
+      const before = await rows();
+      forceServerDataShapeForTests(2);
+      try {
+        for (const extra of [{}, { dataShape: 1 }, ...NOT_A_DATA_SHAPE.map((dataShape) => ({ dataShape }))]) {
+          for (const choice of [again, { role: "admin" }, { role: "doctor", adminRights: false, specialty: "Spine" }]) {
+            expect(await send({ ...choice, ...extra })).toEqual({
+              ok: false,
+              status: 426,
+              error: "This app is too old for this server. Update the app.",
+              code: "APP_TOO_OLD",
+            });
+          }
+        }
+        expect(await rows()).toBe(before);
+        const entry = await send({ ...again, dataShape: 2 });
+        expect(entry.ok && entry.user.id).toBe(doctorCopy);
+        if (entry.ok) expect(numberIn(mobileSessionBody(entry.user).authToken)).toBe(2);
+      } finally {
+        forceServerDataShapeForTests(null);
       }
     });
 
@@ -472,7 +513,7 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       expect(result.outcome).toBe("reset");
       expect(await stored(entry.user.id)).toEqual(before);
       expect(before).toEqual({
-        account_type: "Doctor",
+        account_type: CLINICIAN,
         specialties: ["Pediatric Orthopedics"],
         admin: true,
       });

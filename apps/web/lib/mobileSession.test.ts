@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
 import { mobileAccountType, mobileSessionBody, type MobileSessionAccount } from "./mobileSession";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const SECRET = "a-made-up-signing-secret";
 let saved: Record<string, string | undefined> = {};
@@ -89,7 +90,7 @@ describe("mobileSessionBody", () => {
 
   test("the API token carries the account and lasts 30 days", () => {
     const body = mobileSessionBody(
-      account({ doctorSpecialty: ["Spine"], accountType: "Doctor", tokenVersion: 3 }),
+      account({ doctorSpecialty: ["Spine"], accountType: CLINICIAN, tokenVersion: 3 }),
     );
     const claims = jwt.verify(body.authToken, SECRET, { algorithms: ["HS256"] }) as Record<string, unknown>;
     expect(Object.keys(claims)).toEqual([
@@ -102,14 +103,17 @@ describe("mobileSessionBody", () => {
       "doctorSpecialty",
       "purpose",
       "tv",
+      // The server's data shape number when the token was signed (lib/dataShape.ts).
+      "ds",
       "iat",
       "exp",
     ]);
+    expect(claims.ds).toBe(1);
     expect(claims.purpose).toBe("api_session");
     expect(claims.tv).toBe(3);
     expect(claims.id).toBe("00000000-0000-4000-8000-000000000001");
     expect(claims.isAdmin).toBe(true);
-    expect(claims.accountType).toBe("Doctor");
+    expect(claims.accountType).toBe(CLINICIAN);
     expect(claims.doctorSpecialty).toEqual(["Spine"]);
     expect((claims.exp as number) - (claims.iat as number)).toBe(30 * 24 * 3600);
   });
@@ -140,11 +144,22 @@ describe("mobileSessionBody", () => {
     expect(Object.keys(JSON.parse(JSON.stringify(body.user)))).not.toContain("userSettingsId");
   });
 
-  test("an unknown account type falls back to Triage", () => {
-    expect(mobileAccountType("Doctor")).toBe("Doctor");
+  test("an unknown account type is told as unknown, never as triage", () => {
+    expect(mobileAccountType(CLINICIAN)).toBe(CLINICIAN);
+    expect(mobileAccountType("Triage")).toBe("Triage");
     expect(mobileAccountType("Evac")).toBe("Evac");
-    expect(mobileAccountType("Nurse")).toBe("Triage");
-    expect(mobileAccountType(null)).toBe("Triage");
-    expect(mobileSessionBody(account({ accountType: null })).user.accountType).toBe("Triage");
+    expect(mobileAccountType("Nurse")).toBe("Unknown");
+    expect(mobileAccountType(null)).toBe("Unknown");
+    const body = mobileSessionBody(account({ accountType: "Nurse" }));
+    expect(body.user.accountType).toBe("Unknown");
+    expect(mobileSessionBody(account({ accountType: null })).user.accountType).toBe("Unknown");
+    // The session token says the same.
+    const claims = JSON.parse(Buffer.from(body.authToken.split(".")[1], "base64url").toString("utf8"));
+    expect(claims.accountType).toBe("Unknown");
+  });
+
+  test("a clinician is told as the word stored today, whichever word the row holds", () => {
+    expect(mobileSessionBody(account({ accountType: CLINICIAN })).user.accountType).toBe(CLINICIAN);
+    expect(mobileSessionBody(account({ accountType: "Clinician" })).user.accountType).toBe(CLINICIAN);
   });
 });

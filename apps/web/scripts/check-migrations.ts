@@ -62,8 +62,14 @@ const POST_BASELINE_FILES = [
   "add_telegram_realtime_trigger.sql",
   "2025_12_19_01_add_composite_indexes.sql",
   "chart_access_log_append_only.sql",
+  // The stored account words as two SQL functions. Before chart_sync_scope.sql, which calls them.
+  "account_words.sql",
   "chart_sync_scope.sql",
   "demo_spaces.sql",
+  // The specialty tables' functions and triggers (the one-way copy from the two array
+  // columns), and the built-in fields and specialties. After demo_spaces.sql and
+  // chart_sync_scope.sql: its triggers sit beside theirs on users and patients.
+  "specialties.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");
@@ -273,6 +279,30 @@ async function installBaseline(pool: Pool, entries: Migration[]): Promise<void> 
   );
 }
 
+/**
+ * Advisory, never blocking: do the specialty tables agree with the names on people and
+ * patients (db/migrations/specialties.sql)? The database keeps them equal, so anything but
+ * "agree" is worth a look. Prints counts only.
+ */
+async function reportSpecialtiesInStep(pool: Pool): Promise<void> {
+  try {
+    const { rows } = await pool.query(
+      "select kind, count(*)::int as n from specialties_in_step() group by kind",
+    );
+    if (rows.length === 0) {
+      console.log("✔ Specialty tables and specialty names agree.");
+      return;
+    }
+    const n = (kind: string) => rows.find((row) => row.kind === kind)?.n ?? 0;
+    console.warn(
+      `⚠ Specialty tables and names disagree for ${n("user")} people and ${n("patient")} ` +
+        "patients (not blocking). See: bun scripts/specialty-report.ts",
+    );
+  } catch {
+    // The check itself must never stop a deploy.
+  }
+}
+
 async function main(): Promise<number> {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {
@@ -333,6 +363,7 @@ async function main(): Promise<number> {
       console.log(
         `✔ Database is up to date (${applied.length} migrations applied).`,
       );
+      if (APPLY) await reportSpecialtiesInStep(pool);
       return 0;
     }
 
@@ -442,6 +473,7 @@ async function main(): Promise<number> {
     console.log(
       `✔ Applied ${pending.length} migration(s) — database is up to date.`,
     );
+    await reportSpecialtiesInStep(pool);
 
     // Worth a ping even on success: the schema of a production database just
     // changed without anyone watching.

@@ -23,6 +23,7 @@ import { DEMO_BODY_REFUSED, readDemoBody } from "./entryChoice";
 import { DEMO_KINDS, demoKind } from "./info";
 import { parseVisitorKey, visitorKeyFromCookieHeader } from "./visitorCookie";
 import { hashVisitorKey } from "./visitorRules";
+import { isClinician } from "@firstline/shared/user";
 
 export const DEMO_VISITOR_CHECK_LIMIT = { max: 20, windowMs: 60_000 } as const;
 export const DEMO_VISITOR_CHECK_LIMIT_MESSAGE = "Too many tries. Wait a minute.";
@@ -40,7 +41,7 @@ export interface LastCopyFacts {
 /** The answer for the account found, or for none. The account as it is now, not as it was made. */
 export function visitorAnswer(facts: LastCopyFacts | null): DemoVisitorAnswer {
   if (!facts) return { known: false };
-  const clinician = facts.accountType === "Doctor";
+  const clinician = isClinician(facts.accountType);
   const specialty = clinician ? (facts.specialties[0] ?? null) : null;
   // The field: the one whose list has the specialty, else the field of a kind that has no list.
   const byName = specialty ? DEMO_KINDS.find((kind) => kind.specialties?.includes(specialty)) : undefined;

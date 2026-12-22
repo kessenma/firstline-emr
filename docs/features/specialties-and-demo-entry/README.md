@@ -262,9 +262,10 @@ test writes it.
 
 - **TypeScript (G1, G7):** `packages/shared/src/user/accountTypes.ts` holds the stored words and
   nothing else does: `CLINICIAN` (today `'Doctor'`), `TRIAGE`, `isClinician(value)`,
-  `isTriage(value)`, `isStoredAccountType(value)`, the `AccountType` type. `isClinician` accepts
-  both `Doctor` and `Clinician` from its first day. Every line of the table above calls it, and
-  tests take the word from the constant.
+  `isTriage(value)`, `isStoredAccountType(value)`, the `StoredAccountType` type. `isClinician`
+  accepts both `Doctor` and `Clinician` from its first day. Every line of the table above calls
+  it, and tests take the word from the constant. Built in G1 for shared and web: see the notes
+  under [G1](#before-the-cutover).
 - **SQL (G4):** `account_is_clinician(account_type) RETURNS boolean` accepts both words;
   `account_gets_every_chart(account_type, is_admin)` is true for an admin and for `Triage`. The
   three places call them. A word neither knows gets nothing (D23). The helpers live in a file of
@@ -283,7 +284,7 @@ test writes it.
 | Test | Proves | Phase |
 | --- | --- | --- |
 | The other thread's `chartSync.db.test.ts`, `chartSyncRules.test.ts`, `chartAccess.db.test.ts`, `chartLooks.db.test.ts`, `chartAccessRoutes.test.ts`, `chartAccessQuery.test.ts`, `spaces.db.test.ts`, `spaceSyncRules.test.ts`, and the phone's `uploadRoutes.test.ts` and `chartOnPhone.test.ts` | Their rules hold. Allowed changes: the word through the constant, and in the cutover the two columns in their fixtures. No assertion changes; the report names every changed line | G1, G4, C |
-| **The bucket comparison**, `apps/web/scripts/access-snapshot.ts`: on a seeded database with made-up accounts of every kind (clinician, clinician with admin rights, triage, triage with admin rights, waiting, denied, an unknown word forced in by SQL on a scratch copy, and two demo visitors with three accounts each), it writes for every account: `sync_scope`, every `patient_access` row with its reason, the answer of every bucket's parameter query read from `sync-rules.yaml`, and the chart rule's verdict for every patient | Run on `main` before each of G1, G4, G5 and C, and after. The two files must be equal, apart from the unknown word, which goes from "every chart" to "none" in G4, once, on purpose |
+| **The bucket comparison**, `apps/web/scripts/access-snapshot.ts`: on a seeded database with made-up accounts of every kind (clinician, clinician with admin rights, triage, triage with admin rights, waiting, denied, an unknown word forced in by SQL on a scratch copy, and two demo visitors with three accounts each), it writes for every account: `sync_scope`, every `patient_access` row with its reason, the answer of every bucket's parameter query read from `sync-rules.yaml`, and the chart rule's verdict for every patient | Run on `main` before each of G1, G4, G5 and C, and after. The two files must be equal, apart from the unknown word, which goes from "every chart" to "none" once, on purpose: in G1 for what the chart rule answers, in G4 for what the database gives a phone. How to run it: the script's header, and the notes under G1 |
 | The same script after an upgrade and after a fresh install of the cutover | The rename moved nobody's charts | C |
 | A mutation run: with `account_is_clinician` made to answer false, then true, for everyone, the comparison and `chartSync.db.test.ts` must fail | The tests bite | G4 |
 | Unit tests of `isClinician`, `evaluateChartAccess`, `canPrescribe`, `canWriteAnesthesia` and the session code for `Doctor`, `Clinician`, `Triage`, an unknown word, null | Both words; unknown gets nothing | G1 |
@@ -419,8 +420,10 @@ For the lead. Workers never touch a deployed server.
 - [ ] Watch the sync service redeploy: the entrypoint's "Configuration generated successfully!"
       and "Starting PowerSync server", then the lines noted in the rehearsal, and no line about
       a rule it could not read.
-- [ ] Run `access-snapshot.ts` against the live demo's database (read-only) and compare the
-      seeded accounts with the rehearsal's file.
+- [ ] Run `access-snapshot.ts` against the live demo's database before the push and after the
+      deploy (read-only; the command is in the notes under G1). The two files must be equal
+      apart from their `#` lines; visitors who entered or left in between show as whole
+      accounts added or gone, never as a changed line of a seeded account.
 - [ ] The live demo check: the web entry as triage and as a clinician; the new build on a phone:
       **Try the demo**, the list with specialties, a chart, a specialty changed and sent; the old
       build shows the sentence.
@@ -797,7 +800,7 @@ Cases for kinds of care provider that this plan does not change are in the kinds
 | **Specialties and the cutover** | | |
 | An array holds a name that matches no specialty | It becomes a specialty of the field `unsorted`, retired: not offered, kept, matched by the chart rule as before (D32). T6 lets an admin map it | G3 |
 | Two names differ only by case or outer spaces | One specialty (D3) | G3 |
-| An array holds a blank or the same name twice | No row for the blank, one row for the double; `specialties_in_step()` compares sets of trimmed names | G3 |
+| An array holds a blank or the same name twice | No row for the blank, one row for the double; `specialties_in_step()` compares the specialties and their order | G3 |
 | A route is sent a name that is not in the catalogue | Refused from G5 on (`assign.ts` accepts catalogue names and names the person or patient already holds) | G5 |
 | A person or patient is written while the copy and the chart rule both listen | One statement: the array, then the rows, then the chart rule once. The copy writes no row when the set of names did not change | G3, G4 |
 | A demo visitor's copy is made between G3 and the cutover | The copied patient rows carry their arrays; the copy trigger fills the copy's holdings, in the copy's space | G3 |
@@ -861,6 +864,47 @@ deploy before the next one.
   `packages/shared/src/user/profileChanges.ts`, `apps/web/lib/admin/doctorSpecialtyCounts.ts`,
   `apps/web/lib/demo/visitors.ts`, the profile request routes: one comparison each, no rule
   changed.
+- **Built (22 Dec, one run):**
+  - `packages/shared/src/user/accountTypes.ts`: `CLINICIAN`, `TRIAGE`, `CLINICIAN_WORDS` (both
+    words), `STORED_ACCOUNT_TYPES`, `StoredAccountType`, `isClinician()`, `isTriage()`,
+    `isKnownAccountType()`, `isStoredAccountType()` (what a writer may be handed: today's two
+    words) and `sessionAccountType()`. Shared and web code spell neither word any more.
+  - The guard is `apps/web/lib/accountWords.guard.test.ts` with its list in
+    `apps/web/lib/accountWords.allow.ts` (a file, a kind of use, an exact count, a reason). It
+    reads tests too. It also holds `Triage` to the helper in source files.
+  - What writers store is held by `apps/web/lib/accountWords.writers.test.ts` and, on a real
+    database, `apps/web/lib/accountWords.db.test.ts`. The hard fact is the enum: the database
+    refuses every word but its two.
+  - D23 in TypeScript: the chart rule refuses a word it does not know with the reason
+    `unknown-account-type`, whatever care-team row or look the account has; a session and the
+    phone's sign-in answer show such a word as `Unknown` instead of `Triage`. No account type
+    at all (a screen asking before its session has loaded) is answered as before; the server
+    always has one. The words `Coordinator`, `Admin`, `Nurse` and `Evac`, which only lists in
+    the code know, count as unknown: no account can hold them.
+  - SQL built in TypeScript (`eq(users.accountType, CLINICIAN)`) compares with the one word of
+    the day, because Postgres refuses a word its enum does not hold. It follows the constant.
+  - Left for the cutover, each on the guard's list: the enum in `apps/web/db/schema/users.ts`,
+    raw SQL in three database tests, the staff CSV's cell, the exported chart's row label.
+  - Found and left: `AdminSignupToken.tsx` compares the account type with a lower-case word
+    the server never sends, so its licence step never shows for an account an admin made.
+  - **The access snapshot**, from `apps/web`, with `DATABASE_URL` pointing at the database:
+    `bun scripts/access-snapshot.ts --out before.txt`, the change, the same with `after.txt`,
+    then `diff <(grep -v '^#' before.txt) <(grep -v '^#' after.txt)`. One read-only
+    transaction; ids, counts and digests, no names; the last line is a digest of the compared
+    lines. `--summary` gives one line per account and group. A 24-hour look that ends between
+    the two runs is a real difference.
+  - **For G4:** the snapshot's `scope=` and `bucket` lines are the SQL side. For a word nobody
+    knows they still say every chart; G4 turns that to none, and the snapshot of a scratch
+    copy with such a word (add a value to the enum there) shows it. Its guard should read the
+    live `.sql` files the way this one reads TypeScript.
+  - **For G5:** `apps/web/lib/auth.ts` still filters a session's specialties by the compiled
+    list (F36); G1 did not touch it.
+  - **For G7:** the phone gets `Unknown` at sign-in for a word the server does not know, and
+    `apps/mobile/src/utils/sessionUser.ts` already drops words outside its own list. Import
+    from `@firstline/shared/user`; the names above are what the web uses.
+  - **For C1:** the rename is `CLINICIAN` in the helper, the enum in the schema file, and the
+    entries of the guard's list that say "cutover". `CLINICIAN_WORDS[0]` is what the guard
+    looks for: after the rename it must look for both words until X1.
 
 **G2 · `feat/data-shape` · server · pushed alone**
 
@@ -877,6 +921,46 @@ deploy before the next one.
   number 1.
 - **Migration, sync rules:** none. **Auth:** yes: where every phone token is read.
   **Phone build:** no. **Other thread's files:** `sessionEnd.ts`, `lib/demo/session.ts`.
+- **Built (22 Dec):**
+  - **The number:** `DATA_SHAPE = 1` in `packages/shared/src/user/dataShape.ts`, with the
+    sentence. The server reads it through `serverDataShape()` in `apps/web/lib/dataShape.ts`.
+    It is a constant: no setting, environment variable or request changes it. Tests stand in
+    another number through `forceServerDataShapeForTests`, which throws in a production
+    process and is named by no other source file (a test holds both).
+  - **What a token carries (differs from the table above):** the claim `ds` is the *server's*
+    number at the moment of signing, not the app's. The app's number is only compared at
+    sign-in and never written anywhere, so nothing a client sends ends up inside a signed
+    token. For a user the two are the same: an app passes sign-in only when its number is at
+    least the server's, and every session ends at the cutover either way. A newer build that
+    signed in to a server not yet updated is signed out once when the server's number rises.
+  - **The one check:** `readSessionToken` returns nothing for a token whose `ds` is below the
+    server's. No claim, or one that is not a whole number of 1 or more, counts as 1, so tokens
+    from before this keep working; lifetime (30 days), algorithm and secret are unchanged.
+    It has two callers: the session check of every route (`lib/dal.ts`) and the check by
+    token alone (`lib/sessionTokenAccount.ts`: the sync token refresh, the approval check,
+    the passkey list). A guard test lists every file that verifies or decodes a signed token
+    of any kind, so a new reader has to be looked at.
+  - **Sign-in:** `mobile-login`, its second step and `enterDemoFromBody` read `dataShape`
+    from the JSON body and answer 426 with the sentence and `APP_TOO_OLD` before anything
+    else. Anything that is not a whole number of 1 or more counts as no number, which is 1:
+    never an error, never a refusal while the server is at 1. A passkey sign-in ends in
+    `mobile-login` (the passkey routes only hand out a five-minute proof), so they need no
+    check of their own. The web's sign-in is not asked for a number.
+  - **The 401:** `GET /api/user/{id}` (where a phone asks why its session ended) answers
+    `code: "APP_TOO_OLD"`. The code is not a key of `SESSION_END_CODES` yet: the phone keeps
+    one message per key, so the key joins with the phone's message in G7. A build without it
+    signs out with "Your session has ended. Sign in again to continue.", and its next sign-in
+    shows the sentence as the error under the form.
+  - **The profile:** `/api/org/profile` ends with `dataShape`. The phone's profile reader
+    copies the fields it knows and drops the rest.
+  - **Does not stop:** an app changed to state a higher number (the cutover's routes refuse
+    old-shape fields, C1); a sync token already issued, good for up to 24 hours (the key id
+    change, C); a browser's cookie session, which is not asked for a number (D28 ends those).
+  - **For G7:** send `dataShape: DATA_SHAPE` in the body of `mobile-login`, `verify-2fa` and
+    `/api/demo/session` (the demo entry refuses any other new field); add `too_old` to
+    `SESSION_END_CODES` with its message; read `dataShape` from the profile.
+  - **For C1:** raise `DATA_SHAPE` to 2 in the same merge. Nothing else in this phase's
+    files changes.
 
 **G3 · `feat/specialty-tables-2` · server · one migration · pushed alone**
 
@@ -899,6 +983,89 @@ deploy before the next one.
 - **Migration:** one, additive: the deploy applies it by itself. **Sync rules:** none (F21).
   **Auth:** none. **Phone build:** no. **Other thread's files:** none; its triggers on the same
   two columns run beside the copy, and a database test holds the order.
+- **Built (22 Dec, one run):**
+  - The SQL is `apps/web/db/migrations/specialties.sql` (15 functions, 10 triggers, the
+    built-in rows, the backfill), word for word at the end of the generated migration and in
+    `POST_BASELINE_FILES` after the chart rule's and the spaces' files. Code calls into it
+    through `apps/web/lib/specialties/copy.ts`; `builtin.ts` names the built-in rows.
+  - **One way by construction:** no statement of the file writes `users` or `patients`, and no
+    trigger on the four tables does. The triggers on `users` and `patients` write the four
+    tables; the triggers on the four tables write the four tables or nothing. There is no
+    switch and no setting. `migration.test.ts` and `copy.db.test.ts` hold both halves.
+  - **Names are compared as the chart rule's SQL compares them:** lower case, outer spaces,
+    tabs and line ends ignored. A blank gets no row, a double one row. The unique index is on
+    the md5 of the compared name, so a name of any length is kept and no write that worked
+    before fails for its length.
+  - **`unsorted` (D32):** the copy makes the specialty the moment a name needs it: key
+    `unsorted:` and the md5 of the compared name, id worked out from that key, retired from the
+    start, spelled as first seen. It is never removed when its last holder lets go (the demo
+    reset alone forgets those nobody holds). Not in the plan before: when a specialty that is
+    not `unsorted` arrives under such a name (the catalogue restored after the people, a later
+    built-in row), the `unsorted` one makes way and its holders hold the arriving one.
+  - **Rows:** `id` is worked out from the pair (`firstline:user_specialty:<user>:<specialty>`,
+    md5, as uuid), `demo_space` comes from the person or patient; one trigger per table fills
+    both on every insert and update, so a write cannot choose either. `position` is an
+    integer, in the array's order. An account given its space later takes its rows along.
+  - **Beside the chart rule:** the copy's five triggers on `users` and `patients` start with
+    `a_specialties_`, so they fire before `chart_access_users` and `chart_access_patients`.
+    A test puts probes between them and sees the rows, then the chart rule.
+  - **Spaces:** `SPACE_TABLES` is untouched (the cutover's). Until then a visitor's copy gets
+    its rows because the copied patients carry their arrays; rows go with their person or
+    patient (cascade); the reset empties both tables, puts the kept spaces back (their rows are
+    made as the patients land) and ends with `specialties_rebuild_holdings()` for the
+    accounts it kept.
+  - **Backups:** the catalogue is backed up (`unsorted` specialties included), the holdings
+    are not; a restore ends with the rebuild. Both orders end the same.
+  - **Counts for whoever runs a server:** `cd apps/web && DATABASE_URL=... bun
+    scripts/specialty-report.ts` (read-only, counts only). The deploy gate prints one line
+    after applying: whether tables and names agree.
+  - **Measured on a scratch database:** the migration with 22,000 people and patients holding
+    28,000 names: 1.2 s. A write of a patient's names costs about a tenth of a millisecond
+    more; a write of another column costs nothing.
+  - **Undo**, tested once on a copy of an upgraded database (no row of `users` or `patients`
+    written, the release before reports "up to date", applying again works):
+
+    ```sql
+    BEGIN;
+    DROP TRIGGER IF EXISTS a_specialties_copy_user_insert ON users;
+    DROP TRIGGER IF EXISTS a_specialties_copy_user_update ON users;
+    DROP TRIGGER IF EXISTS a_specialties_space_of_user ON users;
+    DROP TRIGGER IF EXISTS a_specialties_copy_patient_insert ON patients;
+    DROP TRIGGER IF EXISTS a_specialties_copy_patient_update ON patients;
+    DROP TABLE IF EXISTS patient_specialties, user_specialties, specialties, specialty_fields;
+    DROP FUNCTION IF EXISTS
+      specialties_rebuild_holdings(), specialties_in_step(),
+      specialties_name_arrived(), specialties_name_arrives(),
+      specialties_fill_patient_row(), specialties_fill_user_row(),
+      specialties_space_of_user(), specialties_copy_patient(), specialties_copy_user(),
+      specialties_set_patient_rows(uuid, text[]), specialties_set_user_rows(uuid, text[]),
+      specialties_keep_unmatched(text[]), specialty_ids(text[]),
+      specialty_unsorted_id(text), specialty_names(text[]);
+    DELETE FROM drizzle.__drizzle_migrations
+     WHERE created_at = <"when" of the specialty tables entry in meta/_journal.json>;
+    COMMIT;
+    ```
+  - **For G4:** when the chart rule's triggers move onto the two holdings tables, an array
+    write reaches the chart rule through the rows; a write that leaves the same names changes
+    no row and so fires nothing. A row's `demo_space` is its owner's at all times. The test
+    "the chart rule and the demo's spaces do not name them" in `migration.test.ts` is G3's
+    state and changes with G4. The reset and the visitor copy defer the chart rule
+    (`withChartAccessDeferred`); the copy is not deferred.
+  - **For G5:** until `assign.ts` checks names, an invented name written by any route becomes
+    an `unsorted` specialty. `assign.ts` should offer and accept only specialties that are
+    not retired.
+  - **For C1:** drop the five `a_specialties_` triggers and the copy's functions
+    (`specialties_copy_*`, `specialties_set_*_rows`, `specialties_keep_unmatched`,
+    `specialties_name_arrive*`, `specialties_rebuild_holdings`, `specialties_in_step`); keep
+    `specialties_fill_row` on both holdings tables. From then on the holdings are the data:
+    they join the backup lists, `SPACE_TABLES` and the reset's own handling, and the rebuild
+    at the end of a restore and of a reset goes.
+  - **The `restore` group on `main`:** it fails because `patient_access` (the chart rule's
+    table) is made again during a restore with a new random `id` each time, and
+    `restoreStream.db.test.ts` compares every table of two restores and hides ids only for
+    rows that carry `created_at`. Hiding that table's `id` the same way makes all 7 pass, on
+    `main` and on this branch. The file is the backup thread's and the table the chart
+    thread's, so G3 left both.
 
 **G4 · `feat/chart-rule-on-tables` · server · one migration · pushed alone**
 
@@ -915,6 +1082,138 @@ deploy before the next one.
   **Auth:** this is access: the lead reviews it alone. **Phone build:** no.
 - **Other thread's files:** `chart_sync_scope.sql` is theirs. Agreed with that thread before
   it starts ([the note](#a-note-for-the-other-thread)).
+- **Built (22 Dec):**
+  - **The helpers:** `apps/web/db/migrations/account_words.sql`, first in line before
+    `chart_sync_scope.sql` in `POST_BASELINE_FILES`. They take the stored word as text
+    (`users.account_type::text`), so a word the enum does not have is compared like any other.
+    `STABLE` and written in SQL: the planner puts their body into the caller, and a test holds
+    that no index, stored column, constraint, view or policy is built on them.
+  - **The three places** in `chart_sync_scope.sql`: the scope (`chart_sync_scope_for`), a
+    clinician's charts (`doctors` in `chart_access_wanted`), a demo visitor's own account
+    (`space_rows`). A word neither helper knows gets scope `chart` and no row, with or without
+    a care team place, a shared specialty or a look; an admin of any word still gets every
+    chart. No account has such a word (the enum has two), so nobody is touched: the access
+    snapshot is the same file before and after.
+  - **The match:** `pat_spec` and `doc_spec` read `patient_specialties` and
+    `user_specialties`; two that hold the same `specialty_id` in the same space match. The
+    space still comes from the person and the patient, not from the rows.
+  - **The triggers:** the chart rule no longer listens to the two columns of names. On each
+    table of rows it has three: rows added and rows removed (once per statement, one pass per
+    person or patient among the rows), and a row moved to another owner or specialty (nothing
+    does that). The rule's functions name neither column of names any more.
+  - **The copy writes new rows first, then removes the ones no longer named** (two functions
+    of `specialties.sql`). The chart rule looks after each of the two statements; in this
+    order it never sees a pair without a specialty the pair keeps, so a chart that stays keeps
+    its row (same id, never taken away and given back).
+  - **The migration** replaces functions and triggers, makes the rows equal to the names
+    (`specialties_rebuild_holdings()`, which writes nothing when they are) and ends with the
+    chart rule's own `chart_access_refresh(NULL, NULL)` (which writes nothing when the rule
+    gives what it gave). On a database `main` built and seeded, with two demo visitors and
+    made-up names: no row of `users`, `patients`, `patient_access`, `sync_scope` or the rows
+    is written (id, `xmin`, row hash), and a replication slot sees one change, the migration
+    ledger's. A phone syncing during it sees nothing. With rows deleted by hand first, the
+    migration puts them back and the charts are still the same. With a word nobody knows
+    forced onto one account of a scratch copy, that account alone changes: its scope goes from
+    `all` to `chart` (one row of `sync_scope`) and it loses the five shared buckets.
+
+  Where matching names and matching rows could differ (one test each in
+  `apps/web/lib/specialties/chartRule.db.test.ts`):
+
+  | Case | Names (before) | Rows (now) | Same? |
+  | --- | --- | --- | --- |
+  | Case; outer spaces, tabs, line ends | Ignored: `lower(btrim(x, E' \t\r\n'))` | The copy keys a row by the md5 of the same expression | Yes |
+  | Inner spaces, `&`, quotes, a backslash, `%`, `_` | Compared as written | The same | Yes |
+  | Other white space (a no-break space, a vertical tab) | Not trimmed: another name | The same | Yes |
+  | An empty or blank name | Matches nothing, not even a blank | No row | Yes |
+  | No list, an empty list, a missing element | Match nothing | No row | Yes |
+  | A name twice, in one spelling or two | One name | One row | Yes |
+  | A name that matches no specialty | Matches by name | Its `unsorted` specialty, retired and still held; the rule does not look at `retired_at` | Yes |
+  | Letters outside ASCII | `lower()` of this database | The same `lower()`, at the time the row was written | Yes, unless a database's locale were changed under its rows |
+  | A very long name | Compared in full | By md5 | Yes |
+  | Person and patient in different demo spaces | No match | No match (the space is read from the person and the patient) | Yes |
+  | Rows that are not what the names say (written by hand; a restore before its last step) | Not affected | The rule follows the rows | **No**, until `specialties_rebuild_holdings()`. Nothing writes rows but the copy before the cutover; `specialties_in_step()` names them; the migration and every restore end with the rebuild |
+
+  The order in which things fire for one write of a person's names (a patient's is the same,
+  with `patients` and `patient_specialties`):
+
+  1. The row of `users` is written.
+  2. `a_specialties_copy_user_update` (or `_insert`), when the names differ: the copy.
+     1. New rows are inserted. Before each: `specialties_fill_row` (its id and space). After
+        the statement: `chart_access_user_specialties_added`, one pass of the chart rule for
+        that person.
+     2. Rows no longer named are deleted. After the statement:
+        `chart_access_user_specialties_removed`, one pass, when a row went.
+  3. `a_specialties_space_of_user`, when the space changed (no chart changes by it).
+  4. `chart_access_users`, when the statement set `authorized`, `account_type`, `email` or
+     `demo_space`, and on every new account.
+  5. `space_of_user_rows` (the demo's spaces).
+
+  All inside the statement that wrote the names: when it ends, both tables are right.
+
+  What a write costs, on 20,000 patients and 40 clinicians (scratch database, one run each):
+
+  | Write | Before | Now |
+  | --- | --- | --- |
+  | 20,000 patients given one more name, one statement | 26.1 s | 29.6 s |
+  | 20,000 patients given other names (rows added and removed) | 27.4 s | 60.9 s |
+  | 20,000 patients written with the names they have, in another spelling | 27.5 s | 2.2 s |
+  | 20,000 patients, another column | 0.4 s | 0.5 s |
+  | 1,000 new patients with two names | 1.4 s | 3.0 s |
+  | A clinician's names written in another spelling | 1.3 s | 0.003 s |
+  | A clinician who holds all 20,000 charts given one other name | 11.5 s | 19.0 s |
+  | A new, already approved clinician whose names give all 21,000 charts | 0.3 s | 14.3 s |
+
+  So: one pass more (about 1.5 ms per patient) when a write both adds and removes names and
+  for a new patient with names, none at all when the names stay, and never more than two
+  passes for the names of one person or patient however many names change. A pass for a
+  *clinician* who already holds charts was slow before and is as slow now: its cost grows
+  with the square of the charts that clinician holds (2 s at 8,000 charts, 14 s at 21,000,
+  in `chart_access_refresh`, not changed here). A clinician whose names change now gets up
+  to two passes, and a new account that is approved from its first moment gets a second one
+  after its charts are there, which is the last row of the table. Signing up is not that
+  case (the account is not approved yet, and approving it is one pass, as before). At a
+  mission's size (2,000 charts) a pass takes about a tenth of a second.
+
+  - **Undo**, tested once on a copy of an upgraded database (no row written; every function
+    and trigger then equals a database built by the release before; that release reports "up
+    to date"; applying again works). As one transaction:
+
+    ```sql
+    BEGIN;
+    DROP TRIGGER IF EXISTS chart_access_user_specialties_added ON user_specialties;
+    DROP TRIGGER IF EXISTS chart_access_user_specialties_removed ON user_specialties;
+    DROP TRIGGER IF EXISTS chart_access_user_specialties_moved ON user_specialties;
+    DROP TRIGGER IF EXISTS chart_access_patient_specialties_added ON patient_specialties;
+    DROP TRIGGER IF EXISTS chart_access_patient_specialties_removed ON patient_specialties;
+    DROP TRIGGER IF EXISTS chart_access_patient_specialties_moved ON patient_specialties;
+    DROP FUNCTION IF EXISTS chart_access_on_user_specialties(),
+      chart_access_on_user_specialties_moved(), chart_access_on_patient_specialties(),
+      chart_access_on_patient_specialties_moved();
+    -- The two files as they were in the release before this phase
+    -- (git show <that release>:apps/web/db/migrations/<file>), in this order:
+    \i chart_sync_scope.sql
+    \i specialties.sql
+    DROP FUNCTION IF EXISTS account_is_clinician(text), account_gets_every_chart(text, boolean);
+    DELETE FROM drizzle.__drizzle_migrations
+     WHERE created_at = <"when" of the chart rule entry in meta/_journal.json>;
+    COMMIT;
+    ```
+  - **For G5:** a write of rows is followed by the chart rule at once, so `assign.ts` needs
+    no call of its own. Write a person's or a patient's rows the way the copy does (new rows
+    in one statement, then the removals), or a pair that keeps its chart through another
+    specialty loses its row for a moment and gets a new one.
+  - **For C1:** the chart rule already reads no column of names; drop the copy and its
+    triggers and nothing here changes. `account_words.sql` already knows `Clinician`: the
+    rename needs the enum value and the line of the baseline, which
+    `chartRuleSql.test.ts` holds. The tests of `chartRule.db.test.ts` that run the released
+    rule on names beside the new one (taken from the migration that last applied it) end with
+    the two columns;
+    the others stay.
+  - **For the chart access thread:** `chart_sync_scope.sql` changed in these places only:
+    the header, the three comparisons, `doctors`, `pats`, `pat_spec` and `doc_spec`, the
+    column lists and comparisons of `chart_access_users` and `chart_access_patients`, and the
+    new block for the two tables of rows. Two comments in `apps/web/db/schema/chartSync.ts`
+    still describe the rule by the word and the triggers without the two tables.
 
 **G5 · `feat/specialty-module-web` · server and web · two pushes (readers, then writers)**
 
@@ -931,6 +1230,98 @@ deploy before the next one.
 - **Migration, sync rules:** none. **Auth:** the session's read in `dal.ts`: the lead reads
   it. **Phone build:** no. **Other thread's files:** `lib/patient/chartAccessDb.ts`,
   `lib/demo/visitors.ts`, `lib/admin/doctorSpecialtyCounts.ts`, the profile request routes.
+- **Built, the readers (22 Dec; the writers are the second push, G5b):**
+  - **The module:** `apps/web/lib/specialties/read.ts`. For a select list:
+    `personSpecialtyNames()`, `patientSpecialtyNames()`. For a filter:
+    `personHoldsSpecialty(name)`, `patientHoldsSpecialty(name)`. For one person or patient:
+    `specialtyNamesOfPerson()`, `specialtyNamesOfPatient()`. For queries that returned whole
+    rows: `personRowColumns()`, `patientRowColumns()`, `extras: personSpecialtiesExtra()`, and
+    `patientRowWithSpecialties()` for a row a writing statement handed back. Each is one
+    statement; a list is a sub-select per row inside it. It only reads.
+  - **Decided there, once:**
+    - A name comes out as the catalogue spells it, each name once, no blank. The tables keep
+      no spelling of their own, so a list that said `" trauma "` reads as `Trauma`; a made-up
+      name reads as its first holder wrote it. "Holds this specialty" compares with the
+      catalogue's name exactly.
+    - "No list" and "an empty list" keep their difference (null and `[]`) by one test of the
+      column, the only use of the two columns in the module. The cutover decides what both
+      become.
+  - **Where a person could see the first of these:** only for a list that is spelled
+    otherwise than the catalogue, names a specialty twice or holds a blank. The apps' pickers
+    write none of these. `bun scripts/specialty-report.ts` counts such lists ("lists that read
+    differently"); 0 means nobody sees anything. Where it is not 0:
+    - the name shown changes to the catalogue's: the patient list and search, a chart, the
+      chart export, the staff directory, a profile and the settings, participants of staff
+      messages, the admin's lists of people;
+    - a filter by the catalogue's name now finds such a person or patient (it did not), and
+      one by the old spelling no longer does: patient search, the staff directory, "who holds
+      this specialty" for notices;
+    - the statistics count them under the catalogue's name, a double once;
+    - the staff message groups "Specialty: …" are made and joined by the catalogue's name.
+  - **The answers script:** `apps/web/scripts/specialty-answers.ts --url <server> --out <file>`
+    asks 223 questions as an admin, a triage account, a clinician and a demo visitor's
+    clinician (892 answers) and writes status and body of each. On a seeded database with two
+    demo visitors, lists that are null and empty, a made-up name held by people and patients
+    and a retired specialty: the same file before and after, byte for byte, and the access
+    snapshot the same file. With six lists spelled otherwise added: 124 answers differ, 90
+    only in the spelling shown, 33 in what a filter finds or a statistic counts, 1 in a staff
+    message group; no chart moves. Local and rehearsal servers only: its file holds chart data.
+    `GET /api/internal-messages` makes a person's message groups on first use, so ask once
+    before the run that is compared.
+  - **F36:** `lib/auth.ts` keeps what the person holds in the catalogue (the account is read
+    with `extras: personSpecialtiesExtra()` at sign-in, and `lib/webSessions.ts` does the same
+    on every later use of the cookie). No answer of the server changes by it: the server
+    never read the cookie's list (`lib/dal.ts` reads the account on every request). In the
+    browser, a person who holds `Anesthesia`, `Mental health` or a made-up name now:
+    - opens from the patient list, and sees on the chart page, a patient who holds the same
+      specialty (the browser put its "ask to join" prompt over a chart the server had sent);
+    - sees the specialty on the home page and in the settings;
+    - has it as the specialty a new medication order or prescription is written under (a
+      prescription is refused without one, so such a person could not write one on the web).
+    The six screens that read the session's list are named in
+    `apps/web/lib/specialties/webSession.test.ts`. The session's type still says the
+    compiled list; the pickers (T3) change it.
+  - **A write, then a read, in one request:** `PATCH /api/patient/[id]`, its triage form,
+    `POST /api/patient`, publishing a draft, taking a case, the intake form, and
+    `PATCH /api/user/[id]` answer with the names read from the rows after the writing
+    statement. A row handed back by `returning()` still holds the list as written (the
+    database copies it into the rows after that), hence `patientRowWithSpecialties()`.
+  - **Whole rows:** 109 queries return whole rows of `users` or `patients`. The ones whose
+    list went on to an answer or a decision were moved by hand (above); the others read no
+    list. The guard cannot see this kind; the compiler will, the day the columns go.
+  - **The guard:** `readers.guard.test.ts` with `readers.allow.ts`: the Drizzle fields, a
+    relational query's column list, SQL text, and the field in a `.set()` or `.values()`.
+    The allow-list holds the schema, two same-named columns on orders, the backup's column
+    map, the two tools that compare lists with rows, and the writers; `WRITERS_FOR_G5B`
+    names all fifteen files that write a list, which is G5b's work list.
+
+  Cost on 20,000 patients and 414 people (scratch database; the statement alone, and the
+  route end to end on a development server, median of several):
+
+  | Question | Before | Now |
+  | --- | --- | --- |
+  | A page of the patient list, 500 rows | 0.1 ms; route 11 ms | 1.0 ms; route 13 ms |
+  | Patient search, no filter, 30 rows | under 0.1 ms; route 8 ms | 0.2 ms; route 8 ms |
+  | Search by a specialty a third hold | under 0.1 ms; route 8 ms | 0.4 ms; route 8 ms |
+  | Search by a specialty nobody holds | 1.2 ms; route 9 ms | 13.6 ms; route 23 ms |
+  | Every patient's list (the specialty statistics) | 1.2 ms; route 19 ms | 20.8 ms; route 44 ms |
+  | The staff directory by specialty | 0.3 ms; route 8 ms | 0.6 ms; route 8 ms |
+
+  The plans: the same scan of `patients` as before, with one index lookup in
+  `patient_specialties` per row shown (`patient_specialties_pair_idx`); a filter is a semi
+  join on the same index. No new index is needed.
+
+  - **For G5b:** the writers and how each writes are in `WRITERS_FOR_G5B`. The names a
+    person may be given are still checked against the compiled eight (`checkStoredValue`).
+    The demo's visitor copy writes a list through a copy of whole rows (`lib/demo/spaces.ts`).
+  - **For the cutover:** in the module, the two `CASE WHEN … IS NULL` tests go with the
+    columns; decide then whether "no list" stays null. `scripts/access-snapshot.ts` and
+    `scripts/specialty-report.ts` still read the lists, to compare them with the rows.
+  - **For the other thread:** a left join that selects a whole table (`user: users`,
+    `patient: patients`) answers `null` for a row whose first column is null, and the first
+    column of both tables is `demo_space`. `GET /api/admin/management` so answers
+    `user: null` for every admin outside a demo space, before and after this phase; the same
+    shape is in three helpers of `lib/telegram-db-helpers.ts`. Not changed here.
 
 **G6 · `feat/phone-specialty-queries` · phone**
 
@@ -1149,7 +1540,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | That a changed key id makes the sync service refuse every earlier token | "Sync stops at once" rests on reading the two config files | The rehearsal's old-build step |
 | Which builds are in use on each server | Who meets the sentence | `select app_version, count(*) from push_devices group by 1`, by the lead, on the day |
 | Which servers the installs of Fajr Mission EMR 1.2 talk to | Whether anyone meets the sentence there | Kyle knows; not a blocker (Q41) |
-| Why the `restore` database group fails 6 of its 7 tests on `main` | C1 edits the restore of older backups and needs that group green first | G3 looks into it and reports before changing anything there |
+| Why the `restore` database group fails 6 of its 7 tests on `main` | C1 edits the restore of older backups and needs that group green first | Found in G3: the chart rule's table gets new random ids in each restore and the test hides ids only for rows with `created_at` (notes under G3). Not fixed there |
 | The counts of F24 and F28 at today's `main` | They were taken at `98f87dee`, before W2. A simpler search after W2 landed finds the quoted literal on 141 lines in 75 web files, 47 in 28 phone files and 24 in 13 shared files: the same order, not the same numbers | G1, G6 and G7 recount as their first step and say the numbers |
 
 ## Rules for agents working on this
@@ -1180,10 +1571,15 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | Phase | Status |
 | --- | --- |
 | W1, W2, Q42, E1, B1 | On `main` ([Done](#done)) |
-| T1 | On `feat/specialty-tables` only; G3 reuses it |
-| G1, G3, G6 | First wave, not started |
-| G2, G4, G7 | Wave 2 |
-| G5, K1, B3 | Wave 3 |
+| G1 one place for the stored account words | On `main` (22 Dec): the helper, every comparison in shared and web through it, a guard, the access snapshot |
+| T1 | On `feat/specialty-tables` only; G3 reused it |
+| G3 the specialty tables with a one-way copy | On `main` (22 Dec): four tables, the copy, `unsorted` names, spaces on the rows, backup, restore and reset, one additive migration |
+| G6 | First wave |
+| G2 the data shape number | On `main` (22 Dec): the number (1), the claim in every session token, the one check, the 426 answer, the profile field |
+| G4 the chart rule on the tables | On `main` (22 Dec): the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart |
+| G7 | Wave 2 |
+| G5 the readers | Built on `feat/specialty-module-web`, 22 Dec: one module reads specialties from the tables, every server reader asks it, the web session keeps the catalogue's names, a guard; every answer the same on a seeded database. Waits for the lead's review |
+| G5 the writers (G5b), K1, B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
 | B4, B5, B2, T5 | Wave 5 |
@@ -1194,6 +1590,11 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 
 - 22 Dec 2026: third version written on `plan/cutover` (this file); the plan only, nothing built.
   What W2 built and saw is in this file's history (the second version's W2 section on `main`).
+- 22 Dec 2026: G1 built (notes under its phase).
+- 22 Dec 2026: G3 built (notes under its phase).
+- 22 Dec 2026: G2 built (notes under its phase).
+- 22 Dec 2026: G4 built (notes under its phase).
+- 22 Dec 2026: G5's readers built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.

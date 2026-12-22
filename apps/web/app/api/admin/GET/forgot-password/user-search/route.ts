@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { ilike } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
@@ -37,7 +38,7 @@ export async function GET(request: NextRequest) {
         accountType: users.accountType,
         countries: users.countries,
         languages: users.languages,
-        doctorSpecialty: users.doctorSpecialty,
+        doctorSpecialty: personSpecialtyNames(),
         approvalDate: users.approvalDate,
         passwordResetCount: users.passwordResetCount,
         adminResetPasswordLink: users.adminResetPasswordLink,

@@ -11,10 +11,11 @@ import {
   sameGatedValue,
 } from './profileChanges';
 import { ACCOUNT_TYPE_VALUES } from '../patient/enums';
+import { CLINICIAN } from './accountTypes';
 
 describe('account type and specialty checks', () => {
   test('only the two stored account types pass; the wider shared list does not', () => {
-    expect(STORED_ACCOUNT_TYPES).toEqual(['Doctor', 'Triage']);
+    expect(STORED_ACCOUNT_TYPES).toEqual([CLINICIAN, 'Triage']);
     for (const t of STORED_ACCOUNT_TYPES) expect(checkGatedValue('accountType', t)).toEqual({ ok: true, value: t });
     const wider = ACCOUNT_TYPE_VALUES.filter((t) => !(STORED_ACCOUNT_TYPES as readonly string[]).includes(t));
     expect(wider.length).toBeGreaterThan(0);
@@ -24,7 +25,7 @@ describe('account type and specialty checks', () => {
   });
 
   test('the caller can pass the database list', () => {
-    expect(checkGatedValue('accountType', 'Nurse', ['Doctor', 'Nurse']).ok).toBe(true);
+    expect(checkGatedValue('accountType', 'Nurse', [CLINICIAN, 'Nurse']).ok).toBe(true);
   });
 
   test('specialties: known names, no duplicates, at most two, empty allowed', () => {
@@ -45,8 +46,8 @@ describe('account type and specialty checks', () => {
     expect(sameGatedValue('doctorSpecialty', ['Spine', 'Foot & Ankle'], ['Foot & Ankle', 'Spine'])).toBe(true);
     expect(sameGatedValue('doctorSpecialty', null, [])).toBe(true);
     expect(sameGatedValue('doctorSpecialty', ['Spine'], [])).toBe(false);
-    expect(sameGatedValue('accountType', 'Doctor', 'Doctor')).toBe(true);
-    expect(sameGatedValue('accountType', 'Doctor', 'Triage')).toBe(false);
+    expect(sameGatedValue('accountType', CLINICIAN, CLINICIAN)).toBe(true);
+    expect(sameGatedValue('accountType', CLINICIAN, 'Triage')).toBe(false);
   });
 
   test('gated fields', () => {
@@ -60,7 +61,7 @@ describe('pending requests', () => {
   const rows = [
     { id: 'a', fieldName: 'accountType', requestedValue: 'Triage', status: 'denied', requestedAt: '2026-12-01' },
     { id: 'b', fieldName: 'accountType', requestedValue: 'Triage', status: 'pending', requestedAt: '2026-12-02' },
-    { id: 'c', fieldName: 'accountType', requestedValue: 'Doctor', status: 'pending', requestedAt: '2026-12-03' },
+    { id: 'c', fieldName: 'accountType', requestedValue: CLINICIAN, status: 'pending', requestedAt: '2026-12-03' },
     { id: 'd', fieldName: 'doctorSpecialty', requestedValue: ['Spine'], status: 'approved', requestedAt: '2026-12-04' },
   ];
   test('the newest open request for the field', () => {
@@ -77,7 +78,7 @@ describe('profile log lines', () => {
     expect(profileLogFieldLabel('firstName')).toBe('First name');
     expect(profileLogChangeNote({ field: 'firstName', oldValue: 'A', newValue: 'B' })).toBeNull();
     expect(
-      profileLogChangeNote({ field: 'accountType', oldValue: 'Doctor', newValue: 'Triage', decision: 'approved' }),
+      profileLogChangeNote({ field: 'accountType', oldValue: CLINICIAN, newValue: 'Triage', decision: 'approved' }),
     ).toBe('Request approved');
     expect(
       profileLogChangeNote({

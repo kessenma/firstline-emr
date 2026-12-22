@@ -1,3 +1,4 @@
+export * from './accountTypes';
 export * from './types';
 export * from './constants';
 export * from './validation';
@@ -6,3 +7,4 @@ export * from './profileChanges';
 export * from './profileLog';
 export * from './accountDenial';
 export * from './sessionEnd';
+export * from './dataShape';

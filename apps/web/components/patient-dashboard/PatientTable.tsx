@@ -21,6 +21,7 @@ import {
 import { useRouter } from "next/navigation";
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { updatePatient } from "@/lib/api";
+import { isClinician, isTriage as isTriageAccount } from "@firstline/shared/user";
 
 export function PatientTable({
   rows,
@@ -129,8 +130,8 @@ export function PatientTable({
           }
           activePatientDrawer={activePatientDrawer}
           renderMobileActions={(patient: PatientWithMessages) => {
-            const isDoctor = session?.user?.accountType === "Doctor";
-            const isTriage = session?.user?.accountType === "Triage";
+            const isDoctor = isClinician(session?.user?.accountType);
+            const isTriage = isTriageAccount(session?.user?.accountType);
             const patientIndex = rows.findIndex((p) => p.id === patient.id);
             const patientId = patient.id;
 

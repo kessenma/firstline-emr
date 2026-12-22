@@ -10,6 +10,7 @@ import { DENY_CONSEQUENCES_NOTE, LAST_SPECIALTY_HINT } from "@firstline/shared/u
 import { removeOwnSpecialty, removeSpecialtyConfirm, withdrawConfirm } from "./ownProfileChanges"
 import { DoctorSpecialties } from "./DoctorSpecialties"
 import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm"
+import { CLINICIAN } from "@firstline/shared/user"
 
 const reply = (status: number, body: unknown) =>
     ({ ok: status >= 200 && status < 300, status, json: async () => body }) as unknown as Response
@@ -49,7 +50,7 @@ describe("read-only specialties", () => {
     const render = (
         onRemoveOwn?: (s: string) => void,
         specialties: string[] = ["Spine", "Foot & Ankle"],
-        accountType: string | null = "Doctor",
+        accountType: string | null = CLINICIAN,
     ) =>
         renderToStaticMarkup(
             React.createElement(DoctorSpecialties, {

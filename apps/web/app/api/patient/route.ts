@@ -19,6 +19,8 @@ import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 import { decodeJsonText, parsePatientPhone } from "@firstline/shared/patient-utils";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { ensureCareTeamMembership } from "@/lib/server/ensureCareTeamMembership";
+import { isClinician, TRIAGE } from "@firstline/shared/user";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
 // Phone app builds before the upload fix sent phone and specialties as JSON text
 // ("{\"countryCode\":…}", "[\"Spine\"]"). Store the real shapes whatever the client sends.
@@ -241,7 +243,7 @@ export async function POST(request: NextRequest) {
     // A doctor who registers a patient may open the chart they just made: the
     // chart rule lets doctors in through the care team or a matching
     // specialty, and a new patient often has no specialty yet.
-    if (session.accountType === "Doctor" && !session.isAdmin) {
+    if (isClinician(session.accountType) && !session.isAdmin) {
       try {
         await ensureCareTeamMembership({
           patientId: newPatient[0].id,
@@ -265,7 +267,7 @@ export async function POST(request: NextRequest) {
         type: "patient_update",
         category: "patient_action",
         message: `New patient created: ${patientName}`,
-        accountType: "Triage",
+        accountType: TRIAGE,
         title: "New Patient",
         patientId: newPatient[0].id,
         redirectTo: `/patient/${newPatient[0].id}`,
@@ -278,7 +280,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         message: "Patient created successfully!",
-        patient: newPatient[0],
+        patient: await patientRowWithSpecialties(db, newPatient[0]),
         ...cleared.extra,
       },
       { status: 201 },

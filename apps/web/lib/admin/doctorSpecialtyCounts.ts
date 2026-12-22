@@ -12,6 +12,8 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { demoVisitorFilter } from "@/lib/demo/visitorTargets";
+import { CLINICIAN } from "@firstline/shared/user";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export interface SpecialtyCount {
   specialty: string;
@@ -34,11 +36,11 @@ export function countSpecialties(lists: ReadonlyArray<readonly string[] | null |
 /** The approved doctors' specialties the viewer may count. */
 export async function readDoctorSpecialtyCounts(viewerId: string): Promise<SpecialtyCount[]> {
   const doctors = await db
-    .select({ doctorSpecialty: users.doctorSpecialty })
+    .select({ doctorSpecialty: personSpecialtyNames() })
     .from(users)
     .where(
       and(
-        eq(users.accountType, "Doctor"),
+        eq(users.accountType, CLINICIAN),
         eq(users.authorized, true),
         await demoVisitorFilter(viewerId),
       ),

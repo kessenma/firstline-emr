@@ -13,6 +13,8 @@ import {
 } from "@/db/schema";
 import { eq, and, inArray, desc, asc, sql } from "drizzle-orm";
 import { v4 as uuidv4 } from "uuid";
+import { type StoredAccountType, CLINICIAN, isClinician, isTriage, TRIAGE } from "@firstline/shared/user";
+import { personHoldsSpecialty, personSpecialtyNames } from "@/lib/specialties/read";
 
 /**
  * Utility: Slugify a title
@@ -491,7 +493,7 @@ export async function getThreadParticipantsWithUserData(
       email: users.email,
       image: users.image,
       accountType: users.accountType,
-      doctorSpecialty: users.doctorSpecialty,
+      doctorSpecialty: personSpecialtyNames(),
     })
     .from(users)
     .where(inArray(users.id, participantIds));
@@ -518,9 +520,9 @@ export async function getUserIdsByAccountTypeAndSpecialty(
         and(
           inArray(
             users.accountType,
-            accountTypes as ("Doctor" | "Triage")[],
+            accountTypes as StoredAccountType[],
           ),
-          sql`${specialty} = ANY(${users.doctorSpecialty})`,
+          personHoldsSpecialty(specialty),
         ),
       );
     return results.map((r) => r.userId);
@@ -533,7 +535,7 @@ export async function getUserIdsByAccountTypeAndSpecialty(
       .where(
         inArray(
           users.accountType,
-          accountTypes as ("Doctor" | "Triage")[],
+          accountTypes as StoredAccountType[],
         ),
       );
     return results.map((r) => r.userId);
@@ -557,27 +559,27 @@ export async function ensureDefaultInternalGroupsForUser(
   // All users get the combined group
   groups.push({
     title: "All Triage and Doctors",
-    accountTypes: ["Doctor", "Triage"],
+    accountTypes: [CLINICIAN, TRIAGE],
   });
 
-  if (accountType === "Doctor") {
+  if (isClinician(accountType)) {
     groups.push({
       title: "All Doctors",
-      accountTypes: ["Doctor"],
+      accountTypes: [CLINICIAN],
     });
   }
 
-  if (accountType === "Triage") {
+  if (isTriage(accountType)) {
     groups.push({
       title: "All Triage",
-      accountTypes: ["Triage"],
+      accountTypes: [TRIAGE],
     });
   }
 
   for (const specialty of specialties) {
     groups.push({
       title: `Specialty: ${specialty}`,
-      accountTypes: ["Doctor"],
+      accountTypes: [CLINICIAN],
       specialty: specialty,
     });
   }

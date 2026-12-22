@@ -62,7 +62,8 @@ export function chartAccessFor(viewer: ChartViewer, facts: ChartFacts): ChartAcc
     doctorSpecialties: viewer.doctorSpecialty,
     patient: { specialties: facts.specialties, careTeam: facts.careTeam },
   });
-  if (rule.allowed) return rule;
+  // An account type nobody knows opens nothing: no care-team row or look changes that.
+  if (rule.allowed || rule.reason === "unknown-account-type") return rule;
   if (facts.careTeamUserIds.includes(viewer.userId)) {
     return { allowed: true, reason: "allowed-care-team", message: null };
   }

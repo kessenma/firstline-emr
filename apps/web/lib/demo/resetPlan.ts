@@ -28,6 +28,12 @@ export const KEEP_TABLES = [
   // first use, not visitor data. The running server keeps it in memory, so
   // wiping it would only make the next restart sign with a different key.
   "oidc_signing_keys",
+  // The specialty catalogue: fields and the specialties under them, the same built-in rows
+  // on every server (db/migrations/specialties.sql). No route writes them. The database adds
+  // an `unsorted` specialty for a name on a person or patient that matches nothing; the reset
+  // forgets those nobody holds (reset.ts).
+  "specialty_fields",
+  "specialties",
 ] as const;
 
 /**
@@ -46,6 +52,11 @@ export const WIPE_TABLES = [
   "demo_visitors",
   "users",
   "admins",
+  // What each person and patient holds of the specialty catalogue. The database makes these
+  // rows from users.doctor_specialty and patients.specialties; the reset empties them like
+  // every other table and has them made again at the end for the accounts it keeps (reset.ts).
+  "user_specialties",
+  "patient_specialties",
   "user_settings",
   "security_questions",
   "user_follow_up_emails",

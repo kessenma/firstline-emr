@@ -13,6 +13,7 @@ import {
 import { eq, and, desc, count, inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
@@ -140,7 +141,7 @@ export async function GET(request: NextRequest) {
         ? await db
             .select({
               userId: userSettings.userId,
-              doctorSpecialty: users.doctorSpecialty,
+              doctorSpecialty: personSpecialtyNames(),
             })
             .from(userSettings)
             .innerJoin(users, eq(userSettings.userId, users.id))

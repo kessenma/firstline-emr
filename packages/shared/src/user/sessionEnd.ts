@@ -14,6 +14,15 @@ export const SESSION_END_CODES = {
   signed_out_elsewhere: 'SIGNED_OUT_ELSEWHERE',
 } as const;
 
+/**
+ * The `code` for a session of an app whose data shape is older than the server's
+ * (./dataShape.ts). Also sent with the 426 a sign-in from such an app gets. Not a key of
+ * SESSION_END_CODES yet: the phone's messages are a table with one entry per reason there, so
+ * the reason joins it in the phone change that adds its message. Until then a phone reads
+ * this code as a session that ended without a stated reason.
+ */
+export const APP_TOO_OLD_CODE = 'APP_TOO_OLD';
+
 export type SessionEndReason = keyof typeof SESSION_END_CODES;
 export type SessionEndCode = (typeof SESSION_END_CODES)[SessionEndReason];
 

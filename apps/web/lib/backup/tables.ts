@@ -67,6 +67,12 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // Clearance marks given by hand (anesthesia plan D16). They go with their patient, like the
   // record above; the organization's setting itself is a column of `organization_profile`.
   "patient_clearances",
+  // The specialty catalogue (fields and the specialties under them, with the `unsorted` ones
+  // made for names that match nothing). What each person and patient holds is NOT here: the
+  // database makes those rows from users.doctor_specialty and patients.specialties, which the
+  // backup has, as they land and once more at the end of every restore.
+  "specialty_fields",
+  "specialties",
 ] as const;
 
 /**

@@ -10,6 +10,7 @@ import {
   type NewUserNotification,
 } from "@/db/schema";
 import { eq, and, desc, inArray } from "drizzle-orm";
+import { type StoredAccountType } from "@firstline/shared/user";
 
 /**
  * Creates a notification and sends it to multiple recipients
@@ -137,7 +138,7 @@ export async function createNotificationForAccountType({
   methods = ["in-app"],
 }: {
   message: string;
-  accountType: "Doctor" | "Triage";
+  accountType: StoredAccountType;
   type?: "message" | "alert";
   sourceId?: string | null;
   patientId?: string | null;

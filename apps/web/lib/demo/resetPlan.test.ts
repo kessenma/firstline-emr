@@ -335,10 +335,16 @@ describe("noticing a change", () => {
         );
       }
       // Nothing imported that could write on its behalf, bar the read helper below. The demo's
-      // list filter (lib/demo/spaceFilter.ts) only builds a WHERE condition.
+      // list filter (lib/demo/spaceFilter.ts) only builds a WHERE condition, and the specialty
+      // reader (lib/specialties/read.ts) only builds conditions and selects (its own test looks).
       const helpers = [...source.matchAll(/from "(@\/lib\/[^"]+)"/g)]
         .map((m) => m[1])
-        .filter((name) => name !== "@/lib/dal" && name !== "@/lib/demo/spaceFilter");
+        .filter(
+          (name) =>
+            name !== "@/lib/dal" &&
+            name !== "@/lib/demo/spaceFilter" &&
+            name !== "@/lib/specialties/read",
+        );
       expect(`${route}: ${helpers.join(", ")}`).toBe(
         route === "/api/telegram/unread-messages/batch"
           ? `${route}: @/lib/telegram-db-helpers`

@@ -12,6 +12,7 @@ import { PatientStatusList } from "@/data/patientStatus.enum";
 import { isLeadRole, CARE_TEAM_ROLES, type CareTeamRole } from "@firstline/shared/care-team";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
 import { addUserToPatientTelegramThread } from "@/lib/telegram-thread-sync";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -155,7 +156,7 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      patient: updatedPatient[0],
+      patient: await patientRowWithSpecialties(db, updatedPatient[0]),
       role,
       isLead,
       threadAssigned,

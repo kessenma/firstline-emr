@@ -6,6 +6,7 @@ import {
   licenseUploadGrant,
   type LicenseUploadAccount,
 } from "./licenseUploadAccess";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const MINUTE = 60 * 1000;
 const now = new Date("2026-01-05T09:00:00Z");
@@ -19,7 +20,7 @@ const ADMIN = "aaaaaaaa-0000-4000-8000-000000000003";
 function newDoctor(over: Partial<LicenseUploadAccount> = {}): LicenseUploadAccount {
   return {
     id: DOCTOR,
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     authorized: null,
     isAdminCreated: false,
     createdAt: minutesAgo(2),
@@ -107,6 +108,16 @@ describe("licence upload: the sign-up step (no session)", () => {
 
   test("only for doctors", () => {
     expect(licenseUploadGrant(null, newDoctor({ accountType: "Triage" }), "Spine", now)).toBeNull();
+  });
+
+  test("the word stored after the rename is a clinician too; a word nobody knows is not", () => {
+    expect(licenseUploadGrant(null, newDoctor({ accountType: "Clinician" }), "Spine", now)).toBe(
+      licenseUploadGrant(null, newDoctor(), "Spine", now),
+    );
+    expect(licenseUploadGrant(null, newDoctor(), "Spine", now)).toBe("signup");
+    for (const accountType of ["Nurse", "Evac", "Unknown", "doctor"]) {
+      expect(licenseUploadGrant(null, newDoctor({ accountType }), "Spine", now)).toBeNull();
+    }
   });
 
   test("stops at the per-account maximum", () => {

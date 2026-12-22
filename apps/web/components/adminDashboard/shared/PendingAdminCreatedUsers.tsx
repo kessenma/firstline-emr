@@ -8,13 +8,14 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, Users, Mail, Calendar, ChevronDown, ChevronUp, MailQuestion, FileQuestion, UserCog } from 'lucide-react';
 import { useToast } from '@/components/hooks/useToast';
 import { useSession } from 'next-auth/react';
+import { type StoredAccountType } from "@firstline/shared/user";
 
 interface PendingUser {
   _id: string;
   firstName: string;
   lastName: string;
   email: string;
-  accountType: 'Doctor' | 'Triage' | 'Evac';
+  accountType: StoredAccountType | 'Evac';
   doctorSpecialty?: string;
   emailSentDate?: string;
   confirmationTokenExpiry?: Date;

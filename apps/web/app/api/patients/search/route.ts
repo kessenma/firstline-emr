@@ -5,6 +5,7 @@ import { patients } from "@/db/schema";
 import { patientListSelect } from "@/lib/patient/listFields";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { eq, ilike, desc, sql, and, or, gte, lte, isNotNull, isNull } from "drizzle-orm";
+import { patientHoldsSpecialty } from "@/lib/specialties/read";
 
 export const dynamic = "force-dynamic";
 
@@ -53,7 +54,7 @@ export async function GET(request: NextRequest) {
 
     // Specialty filter (ANY match on text array)
     if (specialty) {
-      conditions.push(sql`${specialty} = ANY(${patients.specialties})`);
+      conditions.push(patientHoldsSpecialty(specialty));
     }
 
     // Status filter

@@ -7,12 +7,14 @@
  * the patient routes refuse the change.
  */
 
+import { TRIAGE } from '../user/accountTypes';
+
 export interface SpecialtyEditor {
   accountType?: string | null;
   isAdmin?: boolean | null;
 }
 
-export const SPECIALTY_EDITOR_ACCOUNT_TYPES: readonly string[] = ['Triage', 'Coordinator', 'Admin'];
+export const SPECIALTY_EDITOR_ACCOUNT_TYPES: readonly string[] = [TRIAGE, 'Coordinator', 'Admin'];
 
 export const SPECIALTY_CHANGE_DENIED_MESSAGE =
   "Only triage, coordinators and admins can change a patient's specialty.";

@@ -3,6 +3,7 @@
 import { cn } from "@/utils/classNames";
 import useDashboardStore from "@/stores/useDashboardStore";
 import { CARE_TEAM_SCOPES, shouldShowCareTeamScope } from "@firstline/shared/patient-dashboard";
+import { isClinician } from "@firstline/shared/user";
 
 interface Props {
   accountType: string | undefined;
@@ -14,7 +15,7 @@ export function CareTeamScopeToggle({ accountType }: Props) {
   if (!shouldShowCareTeamScope(accountType)) return null;
 
   const visibleScopes = CARE_TEAM_SCOPES.filter(
-    (s) => !s.doctorOnly || accountType === "Doctor",
+    (s) => !s.doctorOnly || isClinician(accountType),
   );
 
   return (

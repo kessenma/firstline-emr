@@ -1,6 +1,7 @@
 // Web sessions end when the account's web session version moves on (password
 // change or reset), with a stand-in database.
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const ID = "dddddddd-4444-4444-8444-444444444444";
 type Row = {
@@ -80,10 +81,10 @@ describe("web session version", () => {
 
 describe("the session's rights follow the database", () => {
   test("a removed admin's session loses the flag; a new admin's gains it", async () => {
-    state.row = { webSessionVersion: 0, accountType: "Doctor", doctorSpecialty: ["Spine"], admin: null };
+    state.row = { webSessionVersion: 0, accountType: CLINICIAN, doctorSpecialty: ["Spine"], admin: null };
     expect(await ws.currentWebSessionRights({ id: ID, wv: 0 })).toEqual({
       isAdmin: false,
-      accountType: "Doctor",
+      accountType: CLINICIAN,
       doctorSpecialty: ["Spine"],
     });
     state.row = { webSessionVersion: 0, accountType: "Triage", doctorSpecialty: null, admin: { id: "a1" } };
@@ -105,9 +106,9 @@ describe("the session's rights follow the database", () => {
     // `?real`: other test files replace @/lib/auth for the whole run.
     const { authOptions } = (await import("./auth.ts?real")) as typeof import("./auth");
     const jwtCallback = authOptions.callbacks!.jwt! as (args: Record<string, unknown>) => Promise<Record<string, unknown>>;
-    const cookie = { id: ID, wv: 0, isAdmin: true, accountType: "Doctor", doctorSpecialty: ["Spine"] };
+    const cookie = { id: ID, wv: 0, isAdmin: true, accountType: CLINICIAN, doctorSpecialty: ["Spine"] };
 
-    state.row = { webSessionVersion: 0, accountType: "Doctor", doctorSpecialty: ["Spine"], admin: null };
+    state.row = { webSessionVersion: 0, accountType: CLINICIAN, doctorSpecialty: ["Spine"], admin: null };
     const demoted = await jwtCallback({ token: { ...cookie } });
     expect(demoted.isAdmin).toBe(false);
 
@@ -120,7 +121,7 @@ describe("the session's rights follow the database", () => {
     const updated = await jwtCallback({
       token: { ...cookie },
       trigger: "update",
-      session: { user: { accountType: "Doctor", doctorSpecialty: ["Hand"] } },
+      session: { user: { accountType: CLINICIAN, doctorSpecialty: ["Hand"] } },
     });
     expect(updated.accountType).toBe("Triage");
     expect(updated.doctorSpecialty).toEqual([]);

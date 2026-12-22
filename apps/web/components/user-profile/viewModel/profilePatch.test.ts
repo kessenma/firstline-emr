@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { mayResetForm, profileLoadKey, profilePatchBody, profileSaveBody } from "./profilePatch";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const loaded = {
   firstName: "Made",
@@ -9,7 +10,7 @@ const loaded = {
   countries: ["Jordan"],
   languages: ["Arabic", "English"],
   doctorSpecialty: ["Spine"],
-  accountType: "Doctor",
+  accountType: CLINICIAN,
 };
 
 describe("profilePatchBody (ST-21)", () => {

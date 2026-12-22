@@ -5,6 +5,7 @@ import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import jwt from "jsonwebtoken";
+import { CLINICIAN } from "@firstline/shared/user";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-user-profile-route-0123456";
 process.env.NEXTAUTH_SECRET = "test-nextauth-secret-for-user-profile-route";
@@ -37,7 +38,7 @@ function row(id: string, email: string, admin: { id: string } | null) {
     email,
     firstName: "First",
     lastName: "Last",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     doctorSpecialty: ["Cardiology"],
     languages: ["English"],
     countries: ["Jordan"],
@@ -142,7 +143,7 @@ describe("GET /api/user/[id]", () => {
       email: "noor@example.test",
       firstName: "First",
       lastName: "Last",
-      accountType: "Doctor",
+      accountType: CLINICIAN,
       doctorSpecialty: ["Cardiology"],
       languages: ["English"],
       countries: ["Jordan"],

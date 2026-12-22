@@ -8,13 +8,14 @@ import { setDemoMarkerLookupForTests } from "./config";
 import { DEMO_BODY_MAX_BYTES } from "./entryChoice";
 import { hashVisitorKey } from "./visitorRules";
 import { DEMO_VISITOR_CHECK_LIMIT, checkVisitor, visitorAnswer, type LastCopyFacts } from "./visitorCheck";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const PHONE_ID = "A".repeat(22);
 const BROWSER_ID = "B".repeat(22);
 const USED = new Date("2026-12-22T09:30:00.000Z");
 const clinician: LastCopyFacts = {
   role: "doctor",
-  accountType: "Doctor",
+  accountType: CLINICIAN,
   specialties: ["Spine"],
   adminRights: true,
   lastSeenAt: USED,
@@ -199,7 +200,7 @@ describe("what the answer says", () => {
     });
     // Made as triage, now a clinician with a specialty of the orthopedic list.
     expect(
-      visitorAnswer({ role: "admin", accountType: "Doctor", specialties: ["Spine"], adminRights: true, lastSeenAt: USED }),
+      visitorAnswer({ role: "admin", accountType: CLINICIAN, specialties: ["Spine"], adminRights: true, lastSeenAt: USED }),
     ).toMatchObject({ label: "Clinician", field: "Orthopedics", specialty: "Spine" });
     // A clinician with no specialty, or one no list has: no field is claimed.
     expect(visitorAnswer({ ...clinician, specialties: [] })).toMatchObject({ field: null, specialty: null });

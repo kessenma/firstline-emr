@@ -6,6 +6,7 @@ import { and, eq, desc } from 'drizzle-orm';
 import { verifySessionFromRequest } from '@/lib/dal';
 import { notAnotherVisitorsRow } from '@/lib/demo/visitorLists';
 import { isProfileRequestStatus } from '@firstline/shared/user';
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export const dynamic = 'force-dynamic';
 
@@ -43,8 +44,8 @@ export async function GET(request: NextRequest) {
             lastName: true,
             email: true,
             accountType: true,
-            doctorSpecialty: true,
           },
+          extras: (person) => ({ doctorSpecialty: personSpecialtyNames(person).as("specialty_names") }),
         },
       },
     });

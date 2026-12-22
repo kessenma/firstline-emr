@@ -22,15 +22,13 @@ import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
 import { currentWebSessionRights } from "@/lib/webSessions";
+import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
-type AccountType = "Doctor" | "Triage" | "Evac";
-
-/** The account type a session shows (the same fallback as sign-in). */
-function sessionAccountType(value: string | null | undefined): AccountType {
-  return value === "Doctor" || value === "Triage" || value === "Evac"
-    ? value
-    : "Triage";
-}
+// What a session shows for a stored account type: sessionAccountType() in
+// @firstline/shared/user. A word it does not know is shown as "Unknown", never as triage.
+// Screens only: server checks read the account through lib/dal.ts.
+type AccountType = SessionAccountType;
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -112,10 +110,9 @@ async function createSessionUser(
     // Specialty lives on `users`, not `user_settings` — it's needed on every
     // session, so it can't come from the on-demand settings row (which
     // admin-created users don't always have).
-    doctorSpecialty: (user.doctorSpecialty || []).filter(
-      (s: string): s is DoctorSpecialtyList =>
-        Object.values(DoctorSpecialtyList).includes(s as DoctorSpecialtyList),
-    ),
+    // What the person holds in the catalogue (lib/specialties/read.ts), not only the names
+    // compiled into the app.
+    doctorSpecialty: (user.doctorSpecialty || []) as DoctorSpecialtyList[],
     image: user.image,
     isAdmin: isAdmin,
     dob: user.dob,
@@ -157,6 +154,7 @@ export const authOptions: NextAuthOptions = {
             admin: true,
             settings: true,
           },
+          extras: personSpecialtiesExtra(),
         });
 
         if (!user) {
@@ -241,12 +239,7 @@ export const authOptions: NextAuthOptions = {
 
         const isAdmin = !!user.admin;
 
-        const accountType: AccountType =
-          user.accountType === "Doctor" ||
-          user.accountType === "Triage" ||
-          user.accountType === "Evac"
-            ? user.accountType
-            : "Triage"; // Fallback value
+        const accountType: AccountType = sessionAccountType(user.accountType);
 
         return await createSessionUser(
           user,
@@ -386,12 +379,7 @@ export const authOptions: NextAuthOptions = {
       if (currentRights) {
         extendedToken.isAdmin = currentRights.isAdmin;
         extendedToken.accountType = sessionAccountType(currentRights.accountType);
-        extendedToken.doctorSpecialty = currentRights.doctorSpecialty.filter(
-          (specialty): specialty is DoctorSpecialtyList =>
-            Object.values(DoctorSpecialtyList).includes(
-              specialty as DoctorSpecialtyList,
-            ),
-        );
+        extendedToken.doctorSpecialty = currentRights.doctorSpecialty as DoctorSpecialtyList[];
       }
 
       return extendedToken as unknown as JWT;
@@ -484,12 +472,7 @@ export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
             },
           });
           if (!user) return null;
-          const accountType: AccountType =
-            user.accountType === "Doctor" ||
-            user.accountType === "Triage" ||
-            user.accountType === "Evac"
-              ? user.accountType
-              : "Triage";
+          const accountType: AccountType = sessionAccountType(user.accountType);
           return createSessionUser(user, !!user.admin, accountType, user.settings);
         },
       }),

@@ -9,6 +9,7 @@
 import { sql } from "drizzle-orm";
 import { patients, users } from "@/db/schema";
 import type { PatientListField } from "@firstline/shared/patient-dashboard";
+import { patientSpecialtyNames } from "@/lib/specialties/read";
 
 const listColumns = {
   id: patients.id,
@@ -17,7 +18,7 @@ const listColumns = {
   status: patients.status,
   priority: patients.priority,
   hospital: patients.hospital,
-  specialties: patients.specialties,
+  specialties: patientSpecialtyNames(),
   missionId: patients.missionId,
   careTeam: patients.careTeam,
   dashboardNotes: patients.dashboardNotes,

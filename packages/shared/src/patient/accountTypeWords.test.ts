@@ -36,7 +36,9 @@ describe('what is stored does not change', () => {
   test('the rules still read the stored value', () => {
     expect([...PRESCRIBER_ACCOUNT_TYPES]).toEqual(['Doctor']);
     expect(canWriteAnesthesia('Doctor')).toBe(true);
-    expect(canWriteAnesthesia('Clinician')).toBe(false);
+    // Readers also know the word the cutover will store (user/accountTypes.ts); nothing writes
+    // it yet: the gated value above is still refused.
+    expect(canWriteAnesthesia('Clinician')).toBe(true);
     expect(Object.keys(roleThemes)).toContain('Doctor');
     expect(roleThemes.Doctor.colorKey).toBe('doctor');
   });

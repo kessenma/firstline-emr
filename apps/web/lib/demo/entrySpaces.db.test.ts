@@ -22,6 +22,7 @@ import type { DemoChoice } from "./entryChoice";
 import { seedId } from "./seed";
 import { SPACE_TABLES } from "./spaces";
 import { hashVisitorKey } from "./visitorRules";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const url = process.env.DEMO_ENTRY_SPACES_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
@@ -83,7 +84,7 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
     resume: false,
     role,
     adminRights,
-    accountType: role === "triage" ? "Triage" : "Doctor",
+    accountType: role === "triage" ? "Triage" : CLINICIAN,
     specialty,
   });
   const enter = async (wanted: Parameters<typeof session.enterDemo>[0], key: string | null) => {

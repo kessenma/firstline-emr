@@ -9,6 +9,7 @@ import {
   lookTimeLeft,
 } from './chart-look';
 import { evaluateChartAccess } from './chart-access';
+import { CLINICIAN } from '../user/accountTypes';
 
 const NOW = new Date('2026-12-21T10:00:00Z');
 
@@ -48,7 +49,7 @@ describe('24-hour look', () => {
 
   test('the chart rule: a look opens a chart the rule refuses, and changes nothing else', () => {
     const outside = {
-      accountType: 'Doctor',
+      accountType: CLINICIAN,
       userId: 'u1',
       doctorSpecialties: ['Spine'],
       patient: { specialties: ['Cardiology'], careTeam: [] },

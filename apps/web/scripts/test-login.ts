@@ -3,6 +3,7 @@ import { db } from "../db/connection";
 import { users } from "../db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { specialtyNamesOfPerson } from "@/lib/specialties/read";
 
 async function testLogin() {
   const email = process.argv[2];
@@ -77,8 +78,9 @@ async function testLogin() {
     }
 
     // Identity and professional fields live on `users`
-    if (user.doctorSpecialty && user.doctorSpecialty.length > 0) {
-      console.log(`🩺 Specialties: ${user.doctorSpecialty.join(", ")}`);
+    const specialties = await specialtyNamesOfPerson(db, user.id);
+    if (specialties && specialties.length > 0) {
+      console.log(`🩺 Specialties: ${specialties.join(", ")}`);
     }
     if (user.languages && user.languages.length > 0) {
       console.log(`🗣️  Languages: ${user.languages.join(", ")}`);

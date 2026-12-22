@@ -19,6 +19,7 @@ import type { DemoRole } from "@firstline/shared/demo";
 import { db } from "@/db/connection";
 import { users } from "@/db/schema";
 import { checkRateLimit } from "@/lib/auth-db-helpers";
+import { APP_TOO_OLD_BODY, APP_TOO_OLD_STATUS, appIsTooOld } from "@/lib/dataShape";
 import { isDemo } from "./config";
 import {
   DEMO_CHOICE_FIELDS,
@@ -41,6 +42,7 @@ import {
   markVisitorSeen,
   templateAccountId,
 } from "./visitors";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 export { parseDemoRole } from "./entryChoice";
 
@@ -71,12 +73,13 @@ export type DemoEntry =
       /** The visitor's random id: the one sent, or a new one for the client to keep. */
       visitor: string;
     }
-  | { ok: false; status: 400 | 404 | 410 | 429 | 503; error: string };
+  | { ok: false; status: 400 | 404 | 410 | 426 | 429 | 503; error: string; code?: string };
 
 function loadDemoAccount(id: string) {
   return db.query.users.findFirst({
     where: eq(users.id, id),
     with: { admin: true, settings: true },
+    extras: personSpecialtiesExtra(),
   });
 }
 
@@ -194,9 +197,10 @@ export async function enterDemo(
 }
 
 /**
- * POST /api/demo/session: read the JSON body and enter. The body may carry the choice's fields
- * and `visitor`, the id the phone keeps, and nothing else; whatever is not one of the three
- * shapes (./entryChoice) answers 400 before any account is looked at. 404 off a demo.
+ * POST /api/demo/session: read the JSON body and enter. The body may carry the choice's fields,
+ * `visitor`, the id the phone keeps, and `dataShape`, the app's data shape number, and nothing
+ * else; whatever is not one of the three shapes (./entryChoice) answers 400 before any account
+ * is looked at. 426 for an app that is too old for this server. 404 off a demo.
  */
 export async function enterDemoFromBody(
   bodyText: string,
@@ -204,8 +208,13 @@ export async function enterDemoFromBody(
   now: Date = new Date(),
 ): Promise<DemoEntry> {
   if (!(await isDemo())) return { ok: false, status: 404, error: "Not found" };
-  const read = readDemoBody(bodyText, [...DEMO_CHOICE_FIELDS, "visitor"]);
+  const read = readDemoBody(bodyText, [...DEMO_CHOICE_FIELDS, "visitor", "dataShape"]);
   if (!read.ok) return { ok: false, status: 400, error: read.error };
+  // An app whose data shape is older than this server's is told so before its choice is read
+  // (lib/dataShape.ts). No app is while the server's number is 1.
+  if (appIsTooOld(read.body.dataShape)) {
+    return { ok: false, status: APP_TOO_OLD_STATUS, ...APP_TOO_OLD_BODY };
+  }
   const wanted = readDemoChoice(read.body);
   if (!wanted.ok) return { ok: false, status: 400, error: wanted.error };
   const visitor = read.body.visitor;

@@ -8,6 +8,7 @@ import { db } from "@/db";
 import { patientFollowUps, telegramThreads, patients } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { isTriage } from "@firstline/shared/user";
 
 /**
  * GET /api/telegram-thread/get-follow-ups
@@ -52,9 +53,9 @@ export async function GET(req: NextRequest) {
     const session = await verifySessionFromRequest(req);
 
     // Check if any valid authentication method is present with Triage role
-    const hasValidSession = session && session.accountType === "Triage";
+    const hasValidSession = session && isTriage(session.accountType);
     const hasValidMobileUser =
-      session && session.userId && session.accountType === "Triage";
+      session && session.userId && isTriage(session.accountType);
 
     if (!hasValidSession && !hasValidMobileUser) {
       console.warn(

@@ -8,6 +8,7 @@ import { evaluateChartAccess } from "@firstline/shared/care-team";
 import { useMyChartLooks } from "@/components/patient-chart/care-team/useMyChartLooks";
 import type { PatientWithMessages } from "../viewModel/types";
 import type { Patient } from "@/db/schema/patients";
+import { isClinician } from "@firstline/shared/user";
 
 /** Patient whose chart the current user must join a care team to open. */
 export interface BlockedChartAccess {
@@ -32,7 +33,7 @@ export function usePatientTable(
   const router = useRouter();
   // A doctor's running 24-hour looks open those charts without the prompt.
   const myLooks = useMyChartLooks(
-    session?.user?.accountType === "Doctor" && !session?.user?.isAdmin,
+    isClinician(session?.user?.accountType) && !session?.user?.isAdmin,
   );
   const queryClient = useQueryClient();
   const globalContext = useGlobalContext();

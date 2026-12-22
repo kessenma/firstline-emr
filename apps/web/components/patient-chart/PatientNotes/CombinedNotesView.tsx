@@ -24,6 +24,7 @@ import {
 } from "@firstline/shared/patient";
 import { TranscriptBlock } from "./TranscriptBlock";
 import { NoteVisitPicker, NoteVisitTag } from "../visits/VisitLinks";
+import { isClinician, isTriage as isTriageAccount } from "@firstline/shared/user";
 
 interface NotesViewProps {
   patientId: string;
@@ -127,8 +128,8 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
     return <div>Access Denied</div>;
   }
 
-  const isDoctor = session?.user?.accountType === "Doctor";
-  const isTriage = session?.user?.accountType === "Triage";
+  const isDoctor = isClinician(session?.user?.accountType);
+  const isTriage = isTriageAccount(session?.user?.accountType);
 
   return (
     <FormProvider {...methods}>

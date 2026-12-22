@@ -79,6 +79,7 @@ export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
   { file: "apps/web/components/adminDashboard/sections/data-exchange/PeoplePanel.tsx", text: "Doctors and nurses named in imported files.", kind: "physician", why: "Practitioners named in files from another system, by their profession there." },
 
   // ── Stored, sent, exported or kept as a record ───────────────────────────────────────
+  { file: "packages/shared/src/user/accountTypes.ts", text: "Doctor", kind: "stored", why: "The stored account word, in the one file that spells it (accountWords.guard.test.ts holds every other file to it)." },
   { file: GROUP_HELPERS, text: "All Doctors", kind: "stored", why: GROUP_TITLE },
   { file: GROUP_HELPERS, text: "All Triage and Doctors", kind: "stored", why: GROUP_TITLE },
   { file: "apps/web/components/messages/InternalMessagesView.tsx", text: "All Doctors", kind: "stored", why: "Compared with the stored title to tell a system group; never shown." },

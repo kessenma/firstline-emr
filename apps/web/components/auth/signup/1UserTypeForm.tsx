@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { FileText } from "lucide-react";
 import { getRoleCssVar } from "@firstline/shared/theme";
 import { RoleIcon } from "@/components/ui/RoleIcon";
+import { type StoredAccountType, CLINICIAN, isClinician, isTriage, TRIAGE } from "@firstline/shared/user";
 
 interface UserTypeFormProps {
     onExpand: () => void;
@@ -104,7 +105,7 @@ const UserTypeForm: React.FC<UserTypeFormProps> = ({ onExpand }) => {
         // But be careful not to trigger if we just set it ourselves
     }, []); 
 
-    const handleSelectAccountType = (selectedType: 'Doctor' | 'Triage') => {
+    const handleSelectAccountType = (selectedType: StoredAccountType) => {
         if (selectedType !== accountType) {
             setAccountType(selectedType);
             setFormData((prevData) => ({ ...prevData, accountType: selectedType }));
@@ -123,7 +124,7 @@ const UserTypeForm: React.FC<UserTypeFormProps> = ({ onExpand }) => {
                     size={20}
                     color={"var(--color-doctor-primary)"}
                     index={10}
-                    isSelected={accountType === 'Doctor'}
+                    isSelected={isClinician(accountType)}
                 />
                 <RotatingCircle
                     delay={-1}
@@ -131,12 +132,12 @@ const UserTypeForm: React.FC<UserTypeFormProps> = ({ onExpand }) => {
                     size={20}
                     color={"var(--color-triage-primary)"}
                     index={11}
-                    isSelected={accountType === 'Triage'}
+                    isSelected={isTriage(accountType)}
                 />
             </div>
             {/* User Type Selection Cards */}
             <div className="relative z-10 flex justify-center items-center space-x-6 w-full">
-                {(['Doctor', 'Triage'] as const).map((type) => {
+                {([CLINICIAN, TRIAGE] as const).map((type) => {
                     const isSelected = accountType === type;
                     const roleColor = getRoleCssVar(type);
 
@@ -169,7 +170,7 @@ const UserTypeForm: React.FC<UserTypeFormProps> = ({ onExpand }) => {
             </div>
 
             <AnimatePresence>
-                {accountType === 'Doctor' && (
+                {isClinician(accountType) && (
                     <motion.div
                         initial={{ opacity: 0, y: -8 }}
                         animate={{ opacity: 1, y: 0 }}

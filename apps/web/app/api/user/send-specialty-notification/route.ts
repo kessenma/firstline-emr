@@ -4,8 +4,10 @@ import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db/connection";
 import { userSettings, users } from "@/db/schema";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import axios from "axios";
+import { CLINICIAN } from "@firstline/shared/user";
+import { personHoldsSpecialty } from "@/lib/specialties/read";
 
 export async function POST(request: NextRequest) {
   try {
@@ -61,8 +63,8 @@ export async function POST(request: NextRequest) {
       .from(users)
       .where(
         and(
-          eq(users.accountType, "Doctor"),
-          sql`${users.doctorSpecialty} @> ARRAY[${specialty}]::text[]`,
+          eq(users.accountType, CLINICIAN),
+          personHoldsSpecialty(specialty),
         ),
       );
     const matchedUsers = new Map(specialtyMatches.map((u) => [u.id, u]));
@@ -73,7 +75,7 @@ export async function POST(request: NextRequest) {
       .select()
       .from(userSettings)
       .innerJoin(users, eq(users.id, userSettings.userId))
-      .where(eq(users.accountType, "Doctor"))
+      .where(eq(users.accountType, CLINICIAN))
       .then((rows) => rows.map((r) => r.user_settings));
 
     if (!doctorSettings || doctorSettings.length === 0) {

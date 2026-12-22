@@ -36,6 +36,7 @@ import {
   newPasswordProblem,
   type ChangePasswordResponse,
 } from "@firstline/shared/user";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 const reply = (body: ChangePasswordResponse, status: number) =>
   NextResponse.json(body, { status });
@@ -87,9 +88,9 @@ export async function POST(request: NextRequest) {
         firstName: true,
         lastName: true,
         accountType: true,
-        doctorSpecialty: true,
         webSessionVersion: true,
       },
+      extras: personSpecialtiesExtra(),
       with: { admin: true },
     });
     if (!user) return reply({ ok: false, message: "Sign in first" }, 401);

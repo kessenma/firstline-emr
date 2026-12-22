@@ -30,6 +30,7 @@ import {
 } from "@firstline/shared/patient";
 import { TranscriptBlock } from "../TranscriptBlock";
 import { NoteVisitTag } from "../../visits/VisitLinks";
+import { isClinician } from "@firstline/shared/user";
 
 /** Resolve attending physician name with fallback chain */
 function getAttendingName(note: Note): string | null {
@@ -190,7 +191,7 @@ export function PreviousNotesView({
         </motion.button>
       </div>
       <ScrollArea className="h-full w-full">
-        {session?.user.accountType === "Doctor" && (
+        {isClinician(session?.user.accountType) && (
           <RadioCard.Root
             onValueChange={(value) => setViewingDraftNotes(value === "true")}
             className="flex w-full"

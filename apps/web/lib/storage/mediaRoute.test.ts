@@ -1,10 +1,11 @@
 import { describe, expect, test } from "bun:test";
 import { createMediaRoute, type MediaRouteDeps } from "./mediaRoute";
 import type { MediaViewer } from "./mediaAccess";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const ALLOWED_KEY = "prod/patient-media/11111111-1111-4111-8111-111111111111/scan.pdf";
 const MISSING_KEY = "prod/patient-media/11111111-1111-4111-8111-111111111111/gone.pdf";
-const viewer: MediaViewer = { userId: "u1", accountType: "Doctor" };
+const viewer: MediaViewer = { userId: "u1", accountType: CLINICIAN };
 
 function deps(over: Partial<MediaRouteDeps> = {}): MediaRouteDeps & { calls: string[] } {
   const calls: string[] = [];

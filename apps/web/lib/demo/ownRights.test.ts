@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { isDemoBlocked } from "@firstline/shared/demo";
 import { setDemoMarkerLookupForTests } from "./config";
 import { setOwnAdminRights } from "./ownRights";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const VISITOR = "c0ffee00-0000-4000-8000-000000000001";
 const SEEDED = "c0ffee00-0000-4000-8000-000000000002";
@@ -108,7 +109,7 @@ describe("POST /api/demo/me (lib/demo/ownRights.ts)", () => {
       { adminRights: true, email: "sara@demo.firstline.local" },
       { adminRights: true, visitor: "A".repeat(22) },
       { adminRights: true, role: "admin" },
-      { adminRights: true, accountType: "Doctor" },
+      { adminRights: true, accountType: CLINICIAN },
       { userId: SEEDED },
       null,
       [true],
