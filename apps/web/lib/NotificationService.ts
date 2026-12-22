@@ -13,6 +13,7 @@ import { eq, and } from "drizzle-orm";
 import { deliverExternal, type NotificationCategory } from "./delivery";
 import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
 import { personSpecialtyNames } from "@/lib/specialties/read";
+import { recipientsInPatientsSpace } from "@/lib/demo/notificationSpace";
 
 // Notification types from the schema
 export type NotificationType =
@@ -125,7 +126,6 @@ class NotificationService {
     const {
       type,
       message,
-      recipientIds,
       title,
       subject,
       patientId,
@@ -135,6 +135,9 @@ class NotificationService {
       pushData,
       external = true,
     } = options;
+    // On a demo, a notification about a patient goes only to the accounts of that patient's
+    // space (lib/demo/notificationSpace.ts). Any other server: the list as it was given.
+    const recipientIds = await recipientsInPatientsSpace(options.recipientIds, patientId);
 
     if (recipientIds.length === 0) {
       console.log("📭 No recipients for notification, skipping");

@@ -211,9 +211,10 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 
 - `/auth/login` shows the demo's entry in a card above the form. The password form stays visible
   for the private reviewer account (plan Q5). When the profile has `demo.entry`, the card is the
-  entry wizard (`components/demo/EntryWizard.tsx`): it asks for admin rights and for triage or
-  clinician with a specialty, offers only what `entry.kinds` lists, selects nothing for the
-  visitor, and sends only the fields of section 2. It asks `POST /api/demo/visitor` first: a
+  entry wizard (`components/demo/EntryWizard.tsx`): it asks for admin rights, for triage or
+  clinician with a specialty, and whether to show "Start here" first, offers only what
+  `entry.kinds` lists, selects nothing for the visitor, and sends only the fields of section 2
+  (the third answer is not sent: it stays in the browser). It asks `POST /api/demo/visitor` first: a
   browser the server knows gets "Welcome back" with **Pick up where I left off** (`resume`) and
   **Start fresh** (`POST /api/demo/leave`, then the questions). Without `demo.entry` (an older
   server) the card keeps its buttons: **Enter the demo**, and **Enter as a doctor** when
@@ -221,6 +222,13 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 - Profile shows the box **Your demo account** for a visitor's own account
   (`components/demo/DemoAccountBox.tsx`): its switch calls `POST /api/demo/me` and then has the
   session read again. A seeded account never has the box.
+- The "Start here" card (`components/start-here/StartHereCard.tsx`) is drawn on the Patient
+  Dashboard only on a demo, only for a visitor's own account, and only when the visitor asked
+  for it at the entry. Whether it is wanted, and that it was closed, is one word in the
+  browser's `localStorage` (`fl_demo_start_here`); no route is called for it. Its two chart
+  steps open a made-up patient picked from the list the account already reads
+  (`GET /api/patient`). **Start here** in Profile is not a demo rule: every triage and
+  clinician account has it on every server.
 - The demo provider takes the fields of section 2 as form text: `role`, `adminRights` (`"true"`
   or `"false"`), `specialty`, `resume` (`"true"`). The visitor id is never a field: it is read
   from the `fl_demo_visitor` cookie, also by `/api/demo/visitor` and `/api/demo/leave`.

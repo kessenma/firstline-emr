@@ -32,6 +32,7 @@ import { MissionInfoSheet } from "./MissionInfoSheet"
 import type { MissionUrl, MissionHospital } from "@/db/schema/missions"
 import { useSession } from "next-auth/react"
 import { DemoAccountBox } from "@/components/demo/DemoAccountBox"
+import { StartHereProfile } from "@/components/start-here/StartHereProfile"
 import { describeGatedValue, isClinician, pendingRequestFor, pendingLine, type AdminGatedProfileField } from "@firstline/shared/user"
 import { useProfileUpdateRequests } from "./useProfileUpdateRequests"
 import { ProfileChangeRequestDialog } from "./ProfileChangeRequestDialog"
@@ -601,6 +602,9 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 )}
                             </div>
                         )}
+
+                        {/* Start here: where things are, for this kind of account (own profile only). */}
+                        {!isAdmin && <StartHereProfile className="md:col-span-2 mt-4" />}
 
                         {/* iPhone app: QR code and address */}
                         <div className="md:col-span-2 mt-4">

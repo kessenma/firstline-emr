@@ -25,6 +25,7 @@ import {
   demoState,
   demoVisitors,
   notifications,
+  patients,
   userNotifications,
   userSettings,
   users,
@@ -399,6 +400,13 @@ async function spaceOfVisitorKey(tx: Tx, keyHash: string): Promise<string | null
  * patient points at that patient's copy in the visitor's space (one copy of the notification per
  * space, shared by the visitor's accounts). Run when a copy is made and again after every reset,
  * which wipes these rows with the rest of the shared data.
+ *
+ * A notification about a patient the copy's own space does not hold is left out: not copied
+ * and not linked. The template can hold one about a patient of another visitor's space (a
+ * notice sent to every account of a type before lib/demo/notificationSpace.ts kept them
+ * apart, or a row written by hand). It was never this visitor's to read, and the row it would
+ * point at does not exist. What decides is whether the patient is there, not how the
+ * notification came to be: an entry never fails over a notification.
  */
 export async function linkVisitorCopies(
   tx: Tx,
@@ -412,8 +420,23 @@ export async function linkVisitorCopies(
     if (links.length === 0) continue;
     const ids = [...new Set(links.map((l) => l.notificationId))];
     const originals = await tx.select().from(notifications).where(inArray(notifications.id, ids));
+    // The patient each one is about, as this copy sees them: the patient's copy in its space,
+    // or for a copy without a space the patient itself, among those without one.
+    const patientHere = (patientId: string) => (space ? demoCopyId(space, patientId) : patientId);
+    const wanted = [...new Set(originals.flatMap((n) => (n.patientId ? [patientHere(n.patientId)] : [])))];
+    const held = new Set(
+      wanted.length === 0
+        ? []
+        : (
+            await tx
+              .select({ id: patients.id })
+              .from(patients)
+              .where(and(inArray(patients.id, wanted), space ? eq(patients.demoSpace, space) : isNull(patients.demoSpace)))
+          ).map((p) => p.id),
+    );
     const target = new Map<string, string>();
     for (const n of originals) {
+      if (n.patientId && !held.has(patientHere(n.patientId))) continue;
       if (!space || !n.patientId) {
         target.set(n.id, n.id);
         continue;
@@ -431,8 +454,10 @@ export async function linkVisitorCopies(
         .onConflictDoNothing();
       target.set(n.id, copyId);
     }
+    const mine = links.filter((l) => target.has(l.notificationId));
+    if (mine.length === 0) continue;
     await tx.insert(userNotifications).values(
-      links.map((n) => ({
+      mine.map((n) => ({
         userId,
         notificationId: target.get(n.notificationId) ?? n.notificationId,
         read: n.read,

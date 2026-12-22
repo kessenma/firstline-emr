@@ -61,6 +61,9 @@ migration 0090). The spike that preceded B and how B was built are at the end.
   step B on the places are in the visitor's own copy of the patients, lead included) with the
   patient row's copy of its care team rebuilt, and the
   template's notifications with their read state.
+- A notification about a patient goes only to accounts of that patient's space
+  (`lib/demo/notificationSpace.ts`), and a copy takes from its template only those about a patient
+  its own space holds: an entry never fails over a notification.
 - Made inside one transaction under an advisory lock, so the limits hold when many enter at once.
 
 ### Limits and what is stored

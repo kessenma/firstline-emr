@@ -7,7 +7,8 @@
 // - only what the server lists is drawn: Anesthesia and Mental health appear with a profile
 //   that lists them and never before;
 // - every choice is a radio button a screen reader names, with its explanation, and "Beta" is
-//   a word;
+//   a word; the fast path's "Show me where to start" is a tick box named by its own words;
+// - the third question ("Start here" first?) carries the line that says who comes in, and Enter;
 // - the box in Profile is drawn for a visitor's own account on a demo and for nobody else.
 //
 // What a click does (the sign-in, Back, the switch) is looked at in a browser; the rules a
@@ -69,7 +70,9 @@ function spoken(html: string): string[] {
 }
 
 const rights = (adminRights: boolean): WizardAnswers => ({ ...NO_ANSWERS, adminRights });
-const SPINE: WizardAnswers = { adminRights: true, label: "Clinician", role: "doctor", specialty: "Spine" };
+const SPINE: WizardAnswers = { adminRights: true, label: "Clinician", role: "doctor", specialty: "Spine", startHere: null };
+const SPINE_YES: WizardAnswers = { ...SPINE, startHere: true };
+const boxes = (html: string) => tags(html, "input").filter((t) => t.includes('type="checkbox"'));
 const KNOWN: Extract<DemoVisitorAnswer, { known: true }> = {
   known: true,
   label: "Clinician",
@@ -111,7 +114,7 @@ describe("the first visit (S0)", () => {
     const html = wizard({ screen: "start" });
     expect(text(html)).toBe(
       "Look around the demo Made-up patients. Yours alone, cleared after a day without use. " +
-        "No account needed. You get a demo account of your own. Two short questions decide what you see. " +
+        "No account needed. You get a demo account of your own. Three short questions decide what you see. " +
         "Every kind you try shows the same made-up patients, as you left them. Start I know what I want",
     );
     expect(buttons(html)).toEqual(["Start", "I know what I want"]);
@@ -141,7 +144,7 @@ describe("the first visit (S0)", () => {
 describe("question 1, admin rights (S1)", () => {
   test("nothing is selected and Next does not work", () => {
     const html = wizard({ screen: "rights" });
-    expect(text(html)).toContain("Question 1 of 2 Do you want admin rights?");
+    expect(text(html)).toContain("Question 1 of 3 Do you want admin rights?");
     expect(radios(html)).toHaveLength(2);
     expect(checked(html)).toBe(0);
     expect(buttons(html)).toEqual(["Back", "Next (off)"]);
@@ -174,38 +177,41 @@ describe("question 1, admin rights (S1)", () => {
 });
 
 describe("question 2, triage or clinician (S2)", () => {
-  test("nothing is selected, no field or specialty is shown, and Enter does not work", () => {
+  test("nothing is selected, no field or specialty is shown, and Next does not work", () => {
     const html = wizard({ screen: "kind", answers: rights(true) });
     expect(text(html)).toBe(
-      "Question 2 of 2 Triage or clinician? " +
+      "Question 2 of 3 Triage or clinician? " +
         "Triage Registers new patients and sorts them: status, priority and specialty. " +
-        "Clinician Treats patients: notes, prescriptions and the anesthesia record. Back Enter the demo",
+        "Clinician Treats patients: notes, prescriptions and the anesthesia record. Back Next",
     );
     expect(checked(html)).toBe(0);
-    expect(buttons(html)).toEqual(["Back", "Enter the demo (off)"]);
+    expect(buttons(html)).toEqual(["Back", "Next (off)"]);
   });
 
   test("triage is the whole answer", () => {
-    const html = wizard({ screen: "kind", answers: { adminRights: false, label: "Triage", role: "triage", specialty: null } });
+    const html = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: false, label: "Triage", role: "triage" } });
     expect(radios(html)).toHaveLength(2);
-    expect(text(html)).toContain("You come in as: Triage · without admin rights .");
-    expect(buttons(html)).toEqual(["Back", "Enter the demo"]);
+    // Who comes in is said on the third question, with Enter: this one only goes on.
+    expect(text(html)).not.toContain("You come in as");
+    expect(buttons(html)).toEqual(["Back", "Next"]);
   });
 
   test("a clinician today: the one field is said, not asked; a specialty is asked and none is picked", () => {
-    const html = wizard({ screen: "kind", answers: { adminRights: true, label: "Clinician", role: "doctor", specialty: null } });
+    const html = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: true, label: "Clinician", role: "doctor" } });
     expect(html).toContain("data-demo-one-field");
     expect(text(html)).toContain("Field · Orthopedics Specialty Hand & Upper Extremity");
     expect(radios(html)).toHaveLength(2 + 8);
     expect(checked(html)).toBe(1);
     expect(spoken(html).slice(2)).toEqual(TODAY.kinds[1].specialties!);
-    expect(text(html)).not.toContain("You come in as");
-    expect(buttons(html)).toEqual(["Back", "Enter the demo (off)"]);
-    // With one picked: the line that says what the visitor gets, and the button works.
+    expect(buttons(html)).toEqual(["Back", "Next (off)"]);
+    // With one picked the button works.
     const picked = wizard({ screen: "kind", answers: SPINE });
     expect(checked(picked)).toBe(2);
-    expect(text(picked)).toContain("You come in as: Clinician · Orthopedics · Spine · with admin rights .");
-    expect(buttons(picked)).toEqual(["Back", "Enter the demo"]);
+    expect(buttons(picked)).toEqual(["Back", "Next"]);
+    // The first question lost its answer (a reload, then Forward): this one still goes on, and
+    // the third does not let anyone in.
+    expect(buttons(wizard({ screen: "kind", answers: { ...SPINE, adminRights: null } }))).toEqual(["Back", "Next"]);
+    expect(buttons(wizard({ screen: "startHere", answers: { ...SPINE_YES, adminRights: null } }))).toEqual(["Back", "Enter the demo (off)"]);
   });
 
   test("no field the server does not list is drawn, on any screen", () => {
@@ -215,6 +221,8 @@ describe("question 2, triage or clinician (S2)", () => {
       { screen: "rights" },
       { screen: "kind", answers: rights(true) },
       { screen: "kind", answers: SPINE },
+      { screen: "startHere", answers: SPINE },
+      { screen: "startHere", answers: SPINE_YES },
       { screen: "fast" },
       { screen: "fast", answers: SPINE },
       { screen: "welcome", known: KNOWN },
@@ -225,7 +233,7 @@ describe("question 2, triage or clinician (S2)", () => {
   });
 
   test("the day the server lists them: the field is asked, with Beta as a word and its one sentence", () => {
-    const asked = wizard({ screen: "kind", answers: { adminRights: true, label: "Clinician", role: null, specialty: null } }, WITH_BETA);
+    const asked = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: true, label: "Clinician" } }, WITH_BETA);
     expect(asked).not.toContain("data-demo-one-field");
     expect(spoken(asked)).toEqual([
       "Triage | Registers new patients and sorts them: status, priority and specialty.",
@@ -238,41 +246,93 @@ describe("question 2, triage or clinician (S2)", () => {
     // A word of its own in the markup too, not glued to the field's name.
     expect(asked).toMatch(/>Anesthesia <span[^>]*data-demo-beta="true">Beta<\/span>/);
     expect(text(asked)).toContain("Beta: no practitioner of this field has reviewed it yet.");
-    expect(buttons(asked)).toEqual(["Back", "Enter the demo (off)"]);
+    expect(buttons(asked)).toEqual(["Back", "Next (off)"]);
     // The specialties are asked only under the field that has them.
     expect(asked).not.toContain("data-demo-specialties");
-    const orthopedics = wizard({ screen: "kind", answers: { adminRights: true, label: "Clinician", role: "doctor", specialty: null } }, WITH_BETA);
+    const orthopedics = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: true, label: "Clinician", role: "doctor" } }, WITH_BETA);
     expect(orthopedics).toContain("data-demo-specialties");
-    expect(buttons(orthopedics)).toEqual(["Back", "Enter the demo (off)"]);
-    const anesthesia = wizard({ screen: "kind", answers: { adminRights: true, label: "Clinician", role: "anesthesia", specialty: null } }, WITH_BETA);
+    expect(buttons(orthopedics)).toEqual(["Back", "Next (off)"]);
+    const anesthesiaAnswers: WizardAnswers = { ...NO_ANSWERS, adminRights: true, label: "Clinician", role: "anesthesia" };
+    const anesthesia = wizard({ screen: "kind", answers: anesthesiaAnswers }, WITH_BETA);
     expect(anesthesia).not.toContain("data-demo-specialties");
-    expect(text(anesthesia)).toContain("You come in as: Clinician · Anesthesia · with admin rights .");
-    expect(buttons(anesthesia)).toEqual(["Back", "Enter the demo"]);
+    expect(buttons(anesthesia)).toEqual(["Back", "Next"]);
+    // The plan's own example, on the third question.
+    expect(text(wizard({ screen: "startHere", answers: anesthesiaAnswers }, WITH_BETA))).toContain(
+      "You come in as: Clinician · Anesthesia · with admin rights .",
+    );
     // Triage picked: no field, and no word about Beta.
-    const triage = wizard({ screen: "kind", answers: { adminRights: true, label: "Triage", role: "triage", specialty: null } }, WITH_BETA);
+    const triage = wizard({ screen: "kind", answers: { ...NO_ANSWERS, adminRights: true, label: "Triage", role: "triage" } }, WITH_BETA);
     expect(text(triage)).not.toMatch(/Beta|Field/);
+  });
+});
+
+describe("question 3, \"Start here\" first? (S3)", () => {
+  test("nothing is selected, who comes in is said, and Enter does not work", () => {
+    const html = wizard({ screen: "startHere", answers: SPINE });
+    expect(text(html)).toBe(
+      'Question 3 of 3 Do you want a short "Start here" first? ' +
+        "Yes, show me where to start A few things to try, and a link to the guide. " +
+        "No, take me straight in " +
+        "You come in as: Clinician · Orthopedics · Spine · with admin rights . Back Enter the demo",
+    );
+    expect(radios(html)).toHaveLength(2);
+    expect(checked(html)).toBe(0);
+    expect(buttons(html)).toEqual(["Back", "Enter the demo (off)"]);
+  });
+
+  test("answered either way, Enter works, and the line about who comes in is the same", () => {
+    for (const startHere of [true, false]) {
+      const html = wizard({ screen: "startHere", answers: { ...SPINE, startHere } });
+      expect(checked(html)).toBe(1);
+      expect(buttons(html)).toEqual(["Back", "Enter the demo"]);
+      expect(text(html)).toContain("You come in as: Clinician · Orthopedics · Spine · with admin rights .");
+    }
+    const triage = wizard({ screen: "startHere", answers: { ...NO_ANSWERS, adminRights: false, label: "Triage", role: "triage", startHere: false } });
+    expect(text(triage)).toContain("You come in as: Triage · without admin rights .");
+  });
+
+  test("a screen reader hears the question, and each choice with its explanation", () => {
+    const html = wizard({ screen: "startHere", answers: SPINE });
+    const heading = /<h2 id="([^"]+)"[^>]*>Do you want a short &quot;Start here&quot; first\?<\/h2>/.exec(html)?.[1];
+    expect(heading).toBeTruthy();
+    expect(html).toContain(`<fieldset class="flex flex-col gap-2" aria-labelledby="${heading}"`);
+    expect(spoken(html)).toEqual(["Yes, show me where to start | A few things to try, and a link to the guide.", "No, take me straight in"]);
+    expect(new Set(radios(html).map((r) => /name="([^"]+)"/.exec(r)?.[1])).size).toBe(1);
   });
 });
 
 describe("the fast path", () => {
   test("the same choices on one screen, nothing selected, and Enter does not work", () => {
     const html = wizard({ screen: "fast" });
-    expect(text(html)).toBe("Enter the demo Admin rights Admin rights : With Without I am: I am: Triage Clinician Enter the demo Ask me step by step");
+    expect(text(html)).toBe(
+      "Enter the demo Admin rights Admin rights : With Without I am: I am: Triage Clinician Show me where to start Enter the demo Ask me step by step",
+    );
     expect(radios(html)).toHaveLength(4);
     expect(checked(html)).toBe(0);
     expect(html).not.toContain("<select");
     expect(buttons(html)).toEqual(["Enter the demo (off)", "Ask me step by step"]);
-    // No tick box: "Show me where to start" waits for Start here on the web.
-    expect(html).not.toContain('type="checkbox"');
+    // One tick box, not ticked, inside the label that names it.
+    expect(boxes(html)).toHaveLength(1);
+    expect(boxes(html)[0]).not.toMatch(/\schecked(=""|\s|>)/);
+    expect(html).toMatch(/<label[^>]*><input type="checkbox"[^>]*data-demo-start-here="true"\/>Show me where to start<\/label>/);
+  });
+
+  test("the tick box is ticked only by a yes; not ticked is a no, and Enter does not wait for it", () => {
+    expect(boxes(wizard({ screen: "fast", answers: SPINE_YES }))[0]).toMatch(/\schecked=""/);
+    for (const startHere of [false, null]) {
+      const html = wizard({ screen: "fast", answers: { ...SPINE, startHere } });
+      expect(boxes(html)[0]).not.toMatch(/\schecked(=""|\s|>)/);
+      expect(buttons(html)).toEqual(["Enter the demo", "Ask me step by step"]);
+    }
   });
 
   test("a clinician picks field and specialty from one list that starts at \"choose\"", () => {
-    const html = wizard({ screen: "fast", answers: { adminRights: null, label: "Clinician", role: "doctor", specialty: null } });
+    const html = wizard({ screen: "fast", answers: { ...NO_ANSWERS, label: "Clinician", role: "doctor" } });
     expect(html).toMatch(/<option value="" disabled="" selected="">choose<\/option>/);
     expect(html).toContain('<optgroup label="Orthopedics">');
     expect(tags(html, "option")).toHaveLength(1 + 8);
     expect(buttons(html)).toEqual(["Enter the demo (off)", "Ask me step by step"]);
-    const beta = wizard({ screen: "fast", answers: { adminRights: true, label: "Clinician", role: null, specialty: null } }, WITH_BETA);
+    const beta = wizard({ screen: "fast", answers: { ...NO_ANSWERS, adminRights: true, label: "Clinician" } }, WITH_BETA);
     // In the server's order: Orthopedics with its names first, then the two fields without.
     expect([...beta.matchAll(/<optgroup label="([^"]+)">|<option value="\d+">([^<]+)<\/option>/g)].map((m) => m[1] ?? m[2]).filter((name) => !TODAY.kinds[1].specialties!.includes(name.replace(/&amp;/g, "&")))).toEqual([
       "Orthopedics",
@@ -307,9 +367,10 @@ describe("a visitor the server knows (R)", () => {
 
 describe("while entering, and when it did not work", () => {
   test("the button reads \"Opening the demo\" and nothing can be pressed or changed a second time", () => {
-    const entering = wizard({ screen: "kind", answers: SPINE, busy: "enter" });
+    const entering = wizard({ screen: "startHere", answers: SPINE_YES, busy: "enter" });
     expect(buttons(entering)).toEqual(["Back (off)", "Opening the demo (off)"]);
     expect(tags(entering, "fieldset").every((f) => f.includes("disabled"))).toBe(true);
+    expect(boxes(wizard({ screen: "fast", answers: SPINE, busy: "enter" }))[0]).toMatch(/\sdisabled=""/);
     expect(buttons(wizard({ screen: "welcome", known: KNOWN, busy: "resume" }))).toEqual(["Opening the demo (off)", "Start fresh (off)"]);
     expect(buttons(wizard({ screen: "welcome", known: KNOWN, busy: "fresh" }))).toEqual(["Pick up where I left off (off)", "Start fresh (off)"]);
     expect(buttons(wizard({ screen: "fast", answers: SPINE, busy: "enter" }))).toEqual(["Opening the demo (off)", "Ask me step by step (off)"]);
@@ -319,7 +380,7 @@ describe("while entering, and when it did not work", () => {
   test("each of the server's sentences is shown as it came, where a screen reader is told", () => {
     for (const sentence of SERVER_PROBLEM_SENTENCES) {
       for (const initial of [
-        { screen: "kind", answers: SPINE },
+        { screen: "startHere", answers: SPINE_YES },
         { screen: "fast", answers: SPINE },
         { screen: "welcome", known: KNOWN },
         { screen: "start", remembered: SPINE },
@@ -339,11 +400,16 @@ describe("what the entry can send", () => {
       { screen: "start" },
       { screen: "rights" },
       { screen: "kind", answers: SPINE },
-      { screen: "fast", answers: SPINE },
+      { screen: "startHere", answers: SPINE_YES },
+      { screen: "fast", answers: SPINE_YES },
       { screen: "welcome", known: KNOWN },
     ] as WizardInitial[]) {
       const html = wizard(initial, WITH_BETA);
-      for (const input of tags(html, "input")) expect(input).toContain('type="radio"');
+      // Radio buttons, and the fast path's one tick box. Neither has a name a form would send
+      // the third answer under: it stays in the browser.
+      for (const input of tags(html, "input")) expect(input).toMatch(/type="(radio|checkbox)"/);
+      expect(boxes(html)).toHaveLength(initial.screen === "fast" ? 1 : 0);
+      for (const box of boxes(html)) expect(box).not.toContain("name=");
       expect(html).not.toContain("<textarea");
       for (const form of tags(html, "form")) expect(form).not.toMatch(/action=|method=/);
       // The visitor's id is the browser's cookie: it is nowhere in what is drawn.
@@ -378,8 +444,10 @@ describe("the box in Profile", () => {
   test("a visitor's own account on a demo: what it is, the switch as it stands, the plan's sentences", () => {
     const off = box(demoProfile(TODAY), account());
     expect(text(off)).toBe(
-      `${ACCOUNT_BOX_TEXT.title} Clinician · Orthopedics ${ACCOUNT_BOX_TEXT.rights} · ${ACCOUNT_BOX_TEXT.rightsNote} ${ACCOUNT_BOX_TEXT.changeNote}`,
+      `${ACCOUNT_BOX_TEXT.title} Clinician · Orthopedics ${ACCOUNT_BOX_TEXT.rights} · ${ACCOUNT_BOX_TEXT.rightsNote} ${ACCOUNT_BOX_TEXT.changeNote} Start here`,
     );
+    // The last line is a link to "Start here" further down the same page.
+    expect(off).toMatch(/<a href="#start-here"[^>]*>Start here<\/a>/);
     expect(off).toMatch(/<button[^>]*role="switch"[^>]*aria-checked="false"/);
     const on = box(demoProfile(TODAY), account({ isAdmin: true, accountType: TRIAGE, doctorSpecialty: [] }));
     expect(on).toMatch(/<button[^>]*role="switch"[^>]*aria-checked="true"/);
@@ -390,6 +458,12 @@ describe("the box in Profile", () => {
     const described = /aria-describedby="([^"]+)"/.exec(switchTag)?.[1];
     expect(off).toContain(`id="${named}"`);
     expect(off).toContain(`id="${described}"`);
+  });
+
+  test("an account type that has no Start here gets the box without the link", () => {
+    const html = box(demoProfile(TODAY), account({ isAdmin: true, accountType: "A type this version does not know" }));
+    expect(text(html)).toContain(ACCOUNT_BOX_TEXT.changeNote);
+    expect(html).not.toContain("<a ");
   });
 
   test("a seeded account, an organization's server, and nobody signed in: no box", () => {
