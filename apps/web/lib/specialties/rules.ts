@@ -76,6 +76,15 @@ export async function decideSpecialties(
   if (fresh.length > SPECIALTY_INPUT_MAX_NAMES || fresh.some((name) => name.length > SPECIALTY_INPUT_MAX_LENGTH)) {
     return refuse(SPECIALTY_INPUT_REFUSED, SPECIALTY_REFUSAL_CODES.notAList);
   }
+  // A held name sent again counts once however it is spelled, so the list asked about is never
+  // longer than what is held plus the ceiling, and no name longer than a held one or the ceiling.
+  const longestHeld = heldNow.reduce((longest, name) => Math.max(longest, name.length), 0);
+  if (
+    distinct.length > heldNow.length + SPECIALTY_INPUT_MAX_NAMES ||
+    distinct.some((name) => name.length > Math.max(SPECIALTY_INPUT_MAX_LENGTH, longestHeld))
+  ) {
+    return refuse(SPECIALTY_INPUT_REFUSED, SPECIALTY_REFUSAL_CODES.notAList);
+  }
 
   const looked = distinct.length === 0 ? [] : await ask(distinct);
   const refused = looked.filter((row) => row.name === null || !(row.held || row.offered));
