@@ -12,7 +12,7 @@ import { User, ExternalLink } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { parsePatientCard } from '@firstline/shared/patient-share';
-import { patientListRowsSql } from '@firstline/shared/patient-dashboard';
+import { patientChartRuleRowSql } from '../../db/specialtySql';
 import { useChartAccess } from '../../hooks/useChartAccess';
 import { PowerSyncService } from '../../services/powersync/PowerSyncService';
 import { RequestChartAccessSheet } from '../patient-chart/RequestChartAccessSheet';
@@ -107,7 +107,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
     try {
       const rows = await PowerSyncService.getInstance().query<any>(
         // The list row: every patient has one, held chart or not.
-        `SELECT specialties, care_team FROM ${patientListRowsSql()} p WHERE p.id = ? LIMIT 1`,
+        patientChartRuleRowSql(),
         [patientId],
       );
       const row = rows?.[0];

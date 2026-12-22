@@ -9,6 +9,7 @@ import type { AdminUserChanges } from '../../utils/adminUserEdit';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { TokenStorage } from '../../services/TokenStorage';
 import { hiddenFromDemoViewer } from '@firstline/shared/demo';
+import { userRowsSelect } from '../../db/specialtySql';
 
 export type AccountTypeFilter = 'All' | 'Doctor' | 'Triage';
 
@@ -46,8 +47,7 @@ interface UseExistingUsersViewModelReturn {
 
 // SQLite 3.30+ supports NULLS LAST — keep the ordering identical to the
 // previous one-shot query.
-const AUTHORIZED_USERS_SQL =
-  'SELECT * FROM users WHERE authorized = 1 ORDER BY approval_date DESC NULLS LAST';
+const AUTHORIZED_USERS_SQL = `SELECT ${userRowsSelect()} FROM users WHERE authorized = 1 ORDER BY approval_date DESC NULLS LAST`;
 
 const NOT_READY_MESSAGE =
   'Offline sync not available. Please ensure you are logged in as an admin.';

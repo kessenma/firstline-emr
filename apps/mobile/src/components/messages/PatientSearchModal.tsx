@@ -22,7 +22,7 @@ import {
 import { Search, X, Filter, MessageSquare, UserPlus } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
-import { patientListRowsSql } from '@firstline/shared/patient-dashboard';
+import { patientListRows } from '../../db/specialtySql';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Badge } from '../ui/Badge';
 import {
@@ -82,13 +82,13 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
   const cityQuery = usePowerSyncQuery<{ city: string }>(
     filters.country
       ? `SELECT DISTINCT city
-         FROM ${patientListRowsSql()} p
+         FROM ${patientListRows()} p
          WHERE city IS NOT NULL
            AND TRIM(city) != ''
            AND country = ?
          ORDER BY city ASC`
       : `SELECT DISTINCT city
-         FROM ${patientListRowsSql()} p
+         FROM ${patientListRows()} p
          WHERE city IS NOT NULL
            AND TRIM(city) != ''
          ORDER BY city ASC`,
