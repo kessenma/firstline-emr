@@ -6,7 +6,7 @@
 // back and takes the reader to a tab when a step asks for one.
 //
 // A step that leads to a tab shows a button; the emergency manual's step shows the same button
-// as the chart's Anesthesia record bar (EmergencyManualEntry), which opens Stanford's PDF in its
+// as the chart's Info tab (EmergencyManualEntry), which opens Stanford's PDF in its
 // own window over this page and closes back to it. Under that button stands whose manual it is,
 // in the words the viewer uses. Nothing on this page charts anything, and nothing here is a
 // dose, an alarm or advice.

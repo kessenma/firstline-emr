@@ -13,14 +13,14 @@ import type { DemoInfo, DemoRole } from '@firstline/shared/demo';
 
 export const DEMO_DOCTOR_ROLE: DemoRole = 'doctor';
 
-export const DEMO_DOCTOR_ENTRY_LABEL = 'Enter as a doctor';
+export const DEMO_DOCTOR_ENTRY_LABEL = 'Enter as a clinician';
 
 /** The one line under the button: what this entry lets a visitor try on the phone. */
 export const DEMO_DOCTOR_ENTRY_NOTE =
-  'A doctor, not an admin. Chart a made-up case in the anesthesia record.';
+  'A clinician, not an admin. Chart a made-up case in the anesthesia record.';
 
 /**
- * True when the demo panel shows "Enter as a doctor": the server offers the role, and it is
+ * True when the demo panel shows "Enter as a clinician": the server offers the role, and it is
  * not already what the plain "Enter the demo" button comes in as (the first role listed).
  */
 export function offersDoctorEntry(demo: Pick<DemoInfo, 'roles'> | null | undefined): boolean {

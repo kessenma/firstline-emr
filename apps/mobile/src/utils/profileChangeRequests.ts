@@ -207,7 +207,7 @@ export async function removeOwnSpecialty(
 export function withdrawPrompt(
   pending: ProfileRequestSummary | null | undefined,
 ): { title: string; message: string } {
-  const asked = pending ? describeGatedValue(pending.requestedValue) : null;
+  const asked = pending ? describeGatedValue(pending.requestedValue, pending.fieldName) : null;
   return {
     title: 'Withdraw this request?',
     message: asked

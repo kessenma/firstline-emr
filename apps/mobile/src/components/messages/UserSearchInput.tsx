@@ -15,6 +15,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 export interface SearchableUser {
   id: string;
@@ -193,7 +194,7 @@ export function UserSearchInput({
           {item.firstName} {item.lastName}
         </Text>
         <Text style={[styles.resultEmail, { color: colors.textSecondary }]}>
-          {item.email} • {item.accountType}
+          {item.email} • {accountTypeWord(item.accountType)}
         </Text>
       </View>
     </TouchableOpacity>

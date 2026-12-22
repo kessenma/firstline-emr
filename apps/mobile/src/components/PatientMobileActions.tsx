@@ -258,8 +258,8 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
     const unavailable = specialties.filter(s => !hasSpecialty(s));
     if (unavailable.length > 0) {
       Alert.alert(
-        'No Doctors Available',
-        `There are currently no doctors with the "${unavailable[0]}" specialty. Do you want to proceed anyway? The triage team will be notified.`,
+        'No Clinicians Available',
+        `There are currently no clinicians with the "${unavailable[0]}" specialty. Do you want to proceed anyway? The triage team will be notified.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {

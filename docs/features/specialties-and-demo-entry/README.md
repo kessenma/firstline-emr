@@ -33,8 +33,8 @@ others can build on it.
 | W1 | Staff read "Clinician" on the web and in texts the server writes; one word map; a guard test with a list of exceptions | On `main` |
 | E1 | **Start here** in the phone's Settings, with the Emergency manual | On `main` |
 | B1 | The demo's server takes the entry choices, says whether a visitor is known, switches a visitor's own admin rights, keeps seeded staff as seeded; on top of visitors' own patients | On `main` |
-| W2 | The phone's own strings say "Clinician"; a guard test there | In work on the phone worktree; treated as done below |
-| Q42 | The Emergency manual button moves into the chart's Info tab | In work with W2 |
+| W2 | The phone's own strings say "Clinician", also the two a patient reads; a guard test (`apps/mobile/src/config/__tests__/clinicianWord.guard.test.ts`) and a test that holds the stored values (`clinicianWord.stored.test.tsx`) | On `main` |
+| Q42 | The Emergency manual button is at the top of the chart's Info tab | On `main`, with W2 |
 | T1 | Four specialty tables, built-in rows, backfill, a two-way mirror | Built on `feat/specialty-tables`, **not on `main`** (its merge was taken out). Phase G3 reuses its tables, rows, backfill and tests and drops half of its mirror |
 
 ## Decisions from Kyle
@@ -92,7 +92,7 @@ they are in this file's history.
 
 | # | Finding | Where | Consequence |
 | --- | --- | --- | --- |
-| F1 | **Firstline Care** (`care.firstline`) has never been on the App Store: TestFlight builds 136 to 140 (versions 1.0.135 to 1.0.139) for internal testers. No Android build is distributed; APKs exist only on the workers' emulator and test phone. **Fajr Mission EMR** 1.2 (`com.fajr.emr`) is on the App Store; its code is older than this repository | App Store Connect, 22 Dec; `apps/docs/content/docs/about/changes-since-2025.mdx` | Kyle: none of these is a reason to hold back (Q41). [Old apps](#old-apps-a-clean-break) says what each shows |
+| F1 | **Firstline Care** (`care.firstline`) has never been on the App Store: TestFlight builds 136 to 140 (versions 1.0.135 to 1.0.139) for internal testers; `main` is numbered for the next one, 1.0.140 (141). No Android build is distributed; APKs exist only on the workers' emulator and test phone. **Fajr Mission EMR** 1.2 (`com.fajr.emr`) is on the App Store; its code is older than this repository | App Store Connect, 22 Dec; `apps/docs/content/docs/about/changes-since-2025.mdx` | Kyle: none of these is a reason to hold back (Q41). [Old apps](#old-apps-a-clean-break) says what each shows |
 | F6 | `patients.specialties` "is known to contain malformed values" | Comment in `packages/shared/src/care-team/chart-access.ts`; `apps/web/scripts/fix-malformed-patient-data.ts` | A name that matches no specialty becomes a retired specialty, never a lost one (D32) |
 | F8 | A fresh install starts from a baseline with no rows, then applies the files listed in `POST_BASELINE_FILES` | `apps/web/db/baseline/schema.sql`, `apps/web/scripts/check-migrations.ts` | Built-in rows and every function and trigger live in such a file; the numbered migration carries the same SQL |
 | F13 | The app tells triage when a patient gets a specialty nobody holds | `apps/web/app/api/notifications/specialty-no-doctors/route.ts`, `patients.has_specialty_without_doctors` | "Anesthesia is wanted and nobody can give it" needs no new mechanism |
@@ -311,7 +311,7 @@ What each build shows after the cutover:
 
 | Build | What happens |
 | --- | --- |
-| Firstline Care TestFlight 136 to 140 | Its next request is refused and it signs out with the words it has for an ended session. On sign-in, and on **Try the demo**, the red line under the form reads the sentence above |
+| Firstline Care TestFlight 136 to 140, and any later build made before the cutover's | Its next request is refused and it signs out with the words it has for an ended session. On sign-in, and on **Try the demo**, the red line under the form reads the sentence above |
 | Android test builds from the same commits | The same |
 | The cutover build and later | Sign in as before. If a later cutover outdates them, a full screen says the sentence, with nothing to dismiss |
 | Fajr Mission EMR 1.2 | By the code at this repository's first commit it shows the server's sentence as its sign-in error. Which servers its installs talk to is [not known](#could-not-find-out) |
@@ -676,7 +676,7 @@ docs.firstline.care.
 | With admin rights, added to any | Open the Admin dashboard and look at the list of users. · Guide: Admin |
 
 Step 5 for anesthesia opens the manual on the phone. On the web it reads "The emergency manual is
-in the phone app: Settings, Start here; or a patient's chart, Info." Nothing of the manual's
+in the phone app: a patient's chart, the Info tab, Emergency manual." Nothing of the manual's
 content is quoted, listed or indexed anywhere (its licence; see the anesthesia plan, D19).
 
 ## "Anesthesia wanted" on a patient
@@ -755,13 +755,14 @@ new `SEED_VERSION`; spaces made from the older seed go with the reset that follo
 
 ## The remaining words (W4) and other languages
 
-What still says "doctor" after W1 and W2, by where it goes. The list with every string is the
-guard's own (`apps/web/lib/clinicianWord.allow.ts`); an entry leaves it in the phase that
-changes its text.
+What still says "doctor" after W1 and W2, by where it goes. The phone has no translations of
+its own and two exceptions left (the stored chat titles it compares). The web's list with every
+string is the guard's own (`apps/web/lib/clinicianWord.allow.ts`); an entry leaves it in the
+phase that changes its text.
 
 | What | Where | New English | Phase |
 | --- | --- | --- | --- |
-| Messages to patients | `packages/shared/src/medications/prescription-message.ts`, `packages/shared/src/video-call/invite-message.ts`, `apps/web/utils/telegram/linkCodeMessages.ts`, `apps/web/utils/telegram/postRegistrationConfirmation.ts` | "your clinician" for "your doctor" | W4 |
+| Messages to patients | `packages/shared/src/medications/prescription-message.ts`, `packages/shared/src/video-call/invite-message.ts`, `apps/web/utils/telegram/linkCodeMessages.ts`, `apps/web/utils/telegram/postRegistrationConfirmation.ts` | "your clinician" for "your doctor". Until W4 a patient reads "clinician" in the phone's share text for a video call and "doctor" in the invitation itself | W4 |
 | Pages a patient opens | `apps/web/components/patient-chart/videocall/video-call-patient-translations.ts`, `apps/web/components/telegram-patient/container/intake-form/patient-form-translations.ts`, `apps/web/components/telegram-patient/aboutPage/NewPatientTranslations.ts` | The same; "Clinician Gender Preference" | W4 |
 | The consent text | `packages/shared/src/legal-content/templates/patient.ts` | "my clinician and other staff at". Legal wording: the English changes, and the change is listed for Kyle to read before it ships | W4 |
 | The prescription, for the patient | `packages/shared/src/medications/patient-rx-translations.ts` | "Prescriber", "Prescriber Information", "Specialty", "contact your clinician" | K4 |
@@ -948,7 +949,8 @@ deploy before the next one.
   in, and has the two sentences: "This server has not been updated yet." and a full screen for
   `APP_TOO_OLD`.
 - **Files:** the 43 lines in 28 files of F24; `apps/mobile/src/utils/sessionUser.ts`;
-  `apps/mobile/src/services/AuthService.ts` and the demo entry; `sessionEnded.ts`; a guard test.
+  `apps/mobile/src/services/AuthService.ts` and the demo entry; `sessionEnded.ts`; a guard test
+  beside W2's, and W2's stored-values test takes the word from the constant.
 - **Tests:** jest and types; the simulator against a local server at shape 1 (signs in) and one
   forced to 2 (the sentence), and a build forced to 2 against a server at 1.
 - **Migration, sync rules:** none. **Auth:** the phone's session handling. **Phone build:**
@@ -993,7 +995,8 @@ deploy before the next one.
 - **After it:** the build that reads the new shape: the local schema with the four tables and
   `provider_kinds`, `specialtySql.ts` joining them, a patient's specialties written locally and
   sent as one request, `DATA_SHAPE` 2, the word, the renamed columns.
-- **Tests:** jest and types; two simulators against C1's stack: offline lists, an offline
+- **Tests:** jest and types (W2's stored-values test now holds the new names); two simulators
+  against C1's stack: offline lists, an offline
   change of a patient's specialties sent later, a refused change, the staff list, a
   prescription. The old build against the same stack.
 - **Phone build:** yes: archived and uploaded before the merge
@@ -1082,7 +1085,7 @@ For Kyle to paste to the edge-case audit agent:
 | The edge-case audit thread: chart access, the sync scope, demo spaces, profile requests | `docs/audits/edge-case-audit.md`, `docs/features/chart-access-sync.md`, `docs/features/demo-per-visitor.md` | It owns the files G4, G5, C1 and A1 edit. The note above. Each phase lists the files and the lead tells that thread first |
 | Kinds of care provider | `docs/features/clinician-roles/` | The reasoning, research and screens. This plan holds the phases and Kyle's answers |
 | The anesthesia plan | `docs/features/anesthesia/README.md` | The case form's provider type stays and gains a default from the kind. The Emergency manual is that thread's |
-| W2 and the Emergency manual's move, on the phone worktree | `feat/clinician-word-phone` | Treated as done. G6 starts from its result; the phone counts of F24 will be a little lower |
+| W2 and the Emergency manual's move | On `main` since 22 Dec | G6 and G7 start from it. Its stored-values test asserts that sign-up sends `Doctor` and that the local schema keeps its column names: G7 moves the word to the constant there, and C2 changes the names it holds |
 
 ## Risks
 
@@ -1147,7 +1150,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | Which builds are in use on each server | Who meets the sentence | `select app_version, count(*) from push_devices group by 1`, by the lead, on the day |
 | Which servers the installs of Fajr Mission EMR 1.2 talk to | Whether anyone meets the sentence there | Kyle knows; not a blocker (Q41) |
 | Why the `restore` database group fails 6 of its 7 tests on `main` | C1 edits the restore of older backups and needs that group green first | G3 looks into it and reports before changing anything there |
-| The counts of F24 and F28 at today's `main` | They were taken at `98f87dee`, before W2 | G1 and G6 recount as their first step |
+| The counts of F24 and F28 at today's `main` | They were taken at `98f87dee`, before W2. A simpler search after W2 landed finds the quoted literal on 141 lines in 75 web files, 47 in 28 phone files and 24 in 13 shared files: the same order, not the same numbers | G1, G6 and G7 recount as their first step and say the numbers |
 
 ## Rules for agents working on this
 
@@ -1176,9 +1179,8 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 
 | Phase | Status |
 | --- | --- |
-| W1, E1, B1 | On `main` ([Done](#done)) |
+| W1, W2, Q42, E1, B1 | On `main` ([Done](#done)) |
 | T1 | On `feat/specialty-tables` only; G3 reuses it |
-| W2, Q42 | In work on the phone worktree |
 | G1, G3, G6 | First wave, not started |
 | G2, G4, G7 | Wave 2 |
 | G5, K1, B3 | Wave 3 |
@@ -1191,6 +1193,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | X2 | Not scheduled |
 
 - 22 Dec 2026: third version written on `plan/cutover` (this file); the plan only, nothing built.
+  What W2 built and saw is in this file's history (the second version's W2 section on `main`).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.

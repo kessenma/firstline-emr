@@ -331,7 +331,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   <RefreshCw size={20} color={colors.primary} strokeWidth={2} />
                 }
                 label="Switch Account Type"
-                description="Change between Doctor and Triage"
+                description="Change between Clinician and Triage"
                 onPress={handleAccountSwitcherPress}
               />
             </View>

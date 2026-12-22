@@ -25,6 +25,7 @@ import {
   Clock,
 } from 'lucide-react-native';
 import { offlineAccountSwitcher } from '../../services/powersync/OfflineAccountSwitcherService';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 interface SyncStats {
   totalUsers: number;
@@ -373,7 +374,7 @@ export default function PowerSyncTestScreen() {
                   </View>
                   <Text style={styles.queueItemData}>
                     {data.accountType
-                      ? `Account Type: ${data.oldAccountType} → ${data.accountType}`
+                      ? `Account Type: ${accountTypeWord(data.oldAccountType)} → ${accountTypeWord(data.accountType)}`
                       : 'Profile Change'}
                   </Text>
                   <Text style={styles.queueItemMeta}>
@@ -401,7 +402,7 @@ export default function PowerSyncTestScreen() {
                 </Text>
                 <Text style={styles.userEmail}>{user.email}</Text>
                 <Text style={styles.userMeta}>
-                  {user.account_type} •{' '}
+                  {accountTypeWord(user.account_type)} •{' '}
                   {new Date(user.created_at).toLocaleDateString()}
                 </Text>
               </View>

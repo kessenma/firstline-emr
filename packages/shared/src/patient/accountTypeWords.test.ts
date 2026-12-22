@@ -110,7 +110,7 @@ describe('the word people read', () => {
     ).toBe('Request withdrawn (asked for: Clinician)');
   });
 
-  test('the profile log: the word when asked for, the stored value otherwise (the phone, until its phase)', () => {
+  test('the profile log: an account type by its word, on the web and on the phone', () => {
     const entry: ProfileLogEntry = {
       id: 'a',
       userId: 'u1',
@@ -120,13 +120,12 @@ describe('the word people read', () => {
       isAdminAction: true,
       changes: [{ field: 'accountType', oldValue: 'Triage', newValue: 'Doctor' }],
     };
-    expect(profileLogLines(entry, { accountTypeWords: true })).toEqual([
-      'Account type changed from Triage to Clinician by Ada Admin',
-    ]);
-    expect(profileLogLines(entry)).toEqual(['Account type changed from Triage to Doctor by Ada Admin']);
+    expect(profileLogLines(entry)).toEqual(['Account type changed from Triage to Clinician by Ada Admin']);
+    // The entry itself still holds the stored value.
+    expect(entry.changes[0].newValue).toBe('Doctor');
     // Another field that happens to hold the word is not touched.
     const other: ProfileLogEntry = { ...entry, changes: [{ field: 'lastName', oldValue: 'Doctor', newValue: 'Doktor' }] };
-    expect(profileLogLines(other, { accountTypeWords: true })).toEqual([
+    expect(profileLogLines(other)).toEqual([
       'Last name changed from Doctor to Doktor by Ada Admin',
     ]);
   });

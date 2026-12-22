@@ -99,7 +99,7 @@ export const useMedOrdersViewModel = (): UseMedOrdersViewModel => {
         patientId: row.patient_id,
         patientName: row.patient_name || 'Unknown Patient',
         doctorId: row.doctor_id,
-        doctorName: row.doctor_name || 'Unknown Doctor',
+        doctorName: row.doctor_name || 'Unknown Clinician',
         orderType: row.order_type,
         orderDetails: row.order_details,
         status: row.status as MedOrderStatus,

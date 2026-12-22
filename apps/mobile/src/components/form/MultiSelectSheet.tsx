@@ -178,13 +178,13 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
               <View style={styles.legendItem}>
                 <View style={[styles.legendDot, { backgroundColor: '#22c55e' }]} />
                 <Text style={[styles.legendText, { color: colors.textSecondary }]}>
-                  Doctors Available
+                  Clinicians Available
                 </Text>
               </View>
               <View style={styles.legendItem}>
                 <View style={[styles.legendDot, { backgroundColor: '#ef4444' }]} />
                 <Text style={[styles.legendText, { color: colors.textSecondary }]}>
-                  No Doctors
+                  No Clinicians
                 </Text>
               </View>
             </View>

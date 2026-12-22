@@ -95,7 +95,6 @@ export const ALLOWED_DOCTOR_TEXTS: readonly AllowedDoctorText[] = [
   { file: "apps/web/app/api/video-call/[sessionId]/upload-audio/route.ts", text: "speaker must be doctor or patient", kind: "request", why: "Names the two values the request field accepts." },
 
   // ── The other thread's files, not named in this phase ────────────────────────────────
-  { file: "packages/shared/src/care-team/constants.ts", text: "You will be assigned as lead doctor for this patient", kind: "other-thread", why: "The care team folder belongs to the chart access thread. The web's own copy (apps/web/lib/care-team-roles.ts) says clinician; the phone reads this one." },
   { file: "apps/web/components/demo/EnterDemoCard.tsx", text: "A doctor, not an admin.", kind: "other-thread", why: "The demo entry card. Phase B2 replaces it with the entry wizard, which asks Triage or Clinician." },
   { file: "apps/web/components/demo/EnterDemoCard.tsx", text: "Enter as a doctor", kind: "other-thread", why: "The demo entry card's button; replaced with the card in phase B2. The docs and the contract quote it." },
 

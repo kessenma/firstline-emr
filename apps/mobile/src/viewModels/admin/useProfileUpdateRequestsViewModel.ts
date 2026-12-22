@@ -13,6 +13,7 @@ import {
   requestsByOutcome,
   type ProfileRequestOutcome,
 } from '@firstline/shared/user';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 type FilterStatus = 'all' | ProfileRequestOutcome;
 
@@ -48,7 +49,7 @@ interface UseProfileUpdateRequestsViewModelReturn {
   handleDelete: (requestId: string) => Promise<void>;
 
   // Helpers
-  formatValue: (value: any) => string;
+  formatValue: (value: any, fieldName?: string) => string;
   getFieldDisplayName: (fieldName: string) => string;
 }
 
@@ -289,7 +290,11 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
   );
 
   // Format value for display
-  const formatValue = useCallback((value: any): string => {
+  // An account type reads by its word ("Clinician" for the stored `Doctor`).
+  const formatValue = useCallback((value: any, fieldName?: string): string => {
+    if (fieldName === 'accountType' && typeof value === 'string' && value) {
+      return accountTypeWord(value);
+    }
     if (Array.isArray(value)) {
       return value.join(', ');
     }
@@ -302,7 +307,7 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
   // Get field display name
   const getFieldDisplayName = useCallback((fieldName: string): string => {
     const displayNames: Record<string, string> = {
-      doctorSpecialty: 'Doctor Specialty',
+      doctorSpecialty: 'Clinician Specialty',
       accountType: 'Account Type',
     };
     return displayNames[fieldName] || fieldName;

@@ -35,6 +35,7 @@ import {
 } from '../../../../utils/theme';
 import { usePasswordResetViewModel } from '../../../../viewModels/admin/usePasswordResetViewModel';
 import { LoadingState, EmptyState } from '../../shared';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 export const PasswordResetView: React.FC = () => {
   const colors = useThemeColors();
@@ -280,7 +281,7 @@ export const PasswordResetView: React.FC = () => {
                   Account Type
                 </Text>
                 <Text style={[styles.infoValue, { color: colors.text }]}>
-                  {selectedUser.accountType}
+                  {accountTypeWord(selectedUser.accountType)}
                 </Text>
               </View>
             </View>
