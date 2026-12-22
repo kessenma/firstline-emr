@@ -84,7 +84,7 @@ used.
 
 ## Which charts each phone holds
 
-- **Doctors:** the charts they may open: patients on their care team, patients in their
+- **Clinicians:** the charts they may open: patients on their care team, patients in their
   specialties, any chart with a 24-hour look they started (while it runs), and the charts of
   anesthesia cases they're named on. A chart arrives within seconds of a care team join or a new
   look, and leaves the phone when the look ends or they leave the care team.
@@ -93,11 +93,11 @@ used.
   clinical record), so lists and search work offline.
 
 The database keeps track of who may open what
-(<Source path="apps/web/db/migrations/chart_sync_scope.sql" />). Each chart on a doctor's phone
+(<Source path="apps/web/db/migrations/chart_sync_scope.sql" />). Each chart on a clinician's phone
 counts as one PowerSync "bucket". PowerSync's own limit is 1000 per phone; the start script raises
-it to **5000** (`POWERSYNC_MAX_BUCKETS`). If a doctor's specialties cover more patients than that,
+it to **5000** (`POWERSYNC_MAX_BUCKETS`). If a clinician's specialties cover more patients than that,
 set `POWERSYNC_MAX_BUCKETS` higher on the `powersync` service and redeploy it; until then that
-doctor's phone stops syncing with an error. Nothing else needs setting.
+clinician's phone stops syncing with an error. Nothing else needs setting.
 
 ## Worth knowing before you plan for it
 
