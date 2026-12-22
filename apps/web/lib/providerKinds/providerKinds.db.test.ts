@@ -412,6 +412,14 @@ describe.skipIf(!url)("kinds of care provider, on a scratch database", () => {
           reviewNotes: "Welcome",
         },
       ]);
+      // The notices read as words, not as the stored shape.
+      const notices = await q<{ message: string; subject: string }>(
+        "select message, subject from notifications where message like '%Kind of care provider%' or subject like '%Kind of care provider%' order by created_at",
+      );
+      expect(notices.map((n) => n.subject)).toContain("Profile Update Request - Kind of care provider");
+      expect(notices.some((n) => n.message.endsWith("has requested to update their Kind of care provider to: Nurse, in training"))).toBe(true);
+      expect(notices.some((n) => n.message.includes('to update your Kind of care provider to "Nurse, in training" has been approved'))).toBe(true);
+      expect(notices.some((n) => /\{|\[object/.test(n.message))).toBe(false);
       // What is held already is nothing to ask for.
       const same = await ask(token, { fieldName: "providerKind", requestedValue: { kind: "nurse", stage: "in_training" } });
       expect(answer(same)).toBe(`400 ${JSON.stringify({ error: "That is already on your profile: nothing to request." })}`);
@@ -580,8 +588,10 @@ describe.skipIf(!url)("kinds of care provider, on a scratch database", () => {
       expect((await patchUser(await tokenFor(someone), someone, whole)).status).toBe(200);
       expect((await patchUser(adminToken, someone, whole)).status).toBe(200);
       expect(await held(someone)).toBe(`${RETIRED} student`);
-      // Its stage can still change.
-      expect((await patchUser(adminToken, someone, { trainingStage: "qualified" })).status).toBe(200);
+      // Its stage can still change: sent alone, or with the kind as a form sends it.
+      expect((await patchUser(adminToken, someone, { trainingStage: "in_training" })).status).toBe(200);
+      expect(await held(someone)).toBe(`${RETIRED} in_training`);
+      expect((await patchUser(adminToken, someone, { providerKind: RETIRED, trainingStage: "qualified" })).status).toBe(200);
       expect(await held(someone)).toBe(`${RETIRED} qualified`);
       expect((await patchUser(adminToken, someone, { providerKind: null, trainingStage: null })).status).toBe(200);
       expect(await held(someone)).toBe("- -");

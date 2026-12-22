@@ -73,6 +73,18 @@ describe('what an account may be given', () => {
     expect(asked).toEqual([]);
   });
 
+  test('a held kind that is no longer offered keeps its place when only its stage changes', () => {
+    asked.length = 0;
+    const held: HeldProviderKind = { kind: 'nurse_anesthetist', other: null, stage: 'student' };
+    expect(decide({ providerKind: 'nurse_anesthetist', trainingStage: 'qualified' }, held)).toEqual({
+      ok: true,
+      changed: true,
+      value: { kind: 'nurse_anesthetist', other: null, stage: 'qualified' },
+    });
+    // The held kind is not looked up again: the catalogue may have stopped offering it.
+    expect(asked).toEqual([]);
+  });
+
   test('a kind with its stage, for a clinician and for a triage account; a student may be a clinician', () => {
     for (const accountType of [CLINICIAN, TRIAGE]) {
       for (const stage of TRAINING_STAGES) {

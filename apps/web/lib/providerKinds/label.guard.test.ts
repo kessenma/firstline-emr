@@ -81,6 +81,7 @@ const MAY_NAME_A_KIND: Record<string, string> = {
   "apps/web/lib/providerKinds/builtin.ts": "The built-in rows, for code and tests.",
   "apps/web/lib/providerKinds/statement.ts": "Reads the catalogue and an account's kind; checks; builds the write.",
   "apps/web/lib/profile/adminGatedChanges.ts": "The type of a field a request can name, for its log entry.",
+  "apps/web/lib/profileUpdateHelpers.ts": "The two fields' names in a notice about a request.",
   // The routes that accept a kind and a stage.
   "apps/web/app/api/auth/signup/route.ts": "A new account states its kind; an admin's approval of the account accepts it.",
   "apps/web/app/api/admin/POST/create-user/route.ts": "An admin states it for an account they create.",
