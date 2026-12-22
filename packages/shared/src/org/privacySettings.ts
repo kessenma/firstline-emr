@@ -69,7 +69,8 @@ export const BLOCK_SCREENSHOTS_TEXT = {
   help:
     "Charts, anesthesia records, message threads and the photo viewer. Android phones refuse " +
     "screenshots and screen recording there. iPhones can't refuse a screenshot: the app covers " +
-    "those screens while the screen is recorded or shared.",
+    "those screens while the screen is recorded or shared, and after a screenshot asks the " +
+    "person to delete it.",
 } as const;
 
 export const LEADS_DELETE_TEXT = {
