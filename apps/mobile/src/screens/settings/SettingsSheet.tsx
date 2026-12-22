@@ -1,7 +1,7 @@
 // apps/mobile/src/components/SettingsSheet.tsx
 // Settings bottom sheet for profile screen preferences
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -10,6 +10,7 @@ import {
   StyleProp,
   ViewStyle,
   Alert,
+  BackHandler,
   Platform,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -126,6 +127,20 @@ const SettingItem: React.FC<SettingItemProps> = ({
   );
 };
 
+/**
+ * What Android's Back does while Settings is on screen: 'to-the-list' from a page shown in
+ * place of the list (Start here, the account switcher), 'close' from the list, 'none' when
+ * Settings is closed or has a sheet of its own on top (Back is then not Settings' to answer).
+ */
+export function settingsBackStep(now: {
+  visible: boolean;
+  page: boolean;
+  sheetOnTop: boolean;
+}): 'none' | 'to-the-list' | 'close' {
+  if (!now.visible || now.sheetOnTop) return 'none';
+  return now.page ? 'to-the-list' : 'close';
+}
+
 /** Parse "HH:mm" string to a Date for the time picker */
 const parseTimeToDate = (time: string): Date => {
   const [h, m] = (time || '00:00').split(':').map(Number);
@@ -155,6 +170,30 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
   useEffect(() => {
     if (startHereGone) setShowStartHere(false);
   }, [startHereGone]);
+  // Android's Back while Settings is open: from Start here (or the account switcher) to
+  // the list, from the list out of Settings. Without this Back went to the screen
+  // underneath and left the sheet open over it (seen on an emulator). The sheet Settings
+  // opens over itself is left to its own close button: with it open this stays away.
+  const backStep = settingsBackStep({
+    visible,
+    page: startHereContent !== null || showAccountSwitcher,
+    sheetOnTop: showDataOnboarding,
+  });
+  const closeSettings = useRef(onClose);
+  closeSettings.current = onClose;
+  useEffect(() => {
+    if (backStep === 'none') return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (backStep === 'to-the-list') {
+        setShowStartHere(false);
+        setShowAccountSwitcher(false);
+      } else {
+        closeSettings.current();
+      }
+      return true;
+    });
+    return () => subscription.remove();
+  }, [backStep]);
   const [showStartPicker, setShowStartPicker] = useState(false);
   const [showEndPicker, setShowEndPicker] = useState(false);
   const [editingQuietHours, setEditingQuietHours] = useState(false);
