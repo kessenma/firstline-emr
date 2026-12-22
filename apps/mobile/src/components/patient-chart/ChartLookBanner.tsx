@@ -9,8 +9,8 @@ import React from 'react';
 import { View, Text, StyleSheet } from 'react-native';
 import { Eye } from 'lucide-react-native';
 import { lookBannerText } from '@firstline/shared/care-team';
+import { patientListRowsSql } from '@firstline/shared/patient-dashboard';
 import { usePowerSyncQuery } from '../../hooks/powersync';
-import { TABLES } from '../../db/powerSyncSchema';
 import { useAuth } from '../../contexts/AuthContext';
 import { useChartAccess } from '../../hooks/useChartAccess';
 import { activeLookFor, useChartLookStore } from '../../stores/useChartLookStore';
@@ -43,7 +43,7 @@ export function ChartLookBanner({ patientId }: { patientId: string }) {
   }, [look]);
 
   const rowQuery = usePowerSyncQuery<{ specialties: string | null; care_team: string | null }>(
-    `SELECT specialties, care_team FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
+    `SELECT specialties, care_team FROM ${patientListRowsSql()} p WHERE p.id = ? LIMIT 1`,
     [patientId],
     { enabled: !!look },
   );

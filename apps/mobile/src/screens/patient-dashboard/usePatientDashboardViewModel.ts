@@ -16,6 +16,7 @@ import { TokenStorage } from '../../services/TokenStorage';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { savePatientSpecialties } from '../../utils/patientSpecialties';
+import { updateDashboardRow } from '../../utils/dashboardRow';
 import type { PatientWithMessages, CareTeamRole } from '../../types/patient';
 import type { MissionOption } from '../../hooks/useMissions';
 import {
@@ -56,6 +57,14 @@ export interface UsePatientDashboardViewModelReturn {
   updatePatientSpecialties: (patientId: string, specialties: string[]) => Promise<void>;
   takeCaseOffline: (patientId: string, role?: CareTeamRole) => Promise<void>;
 }
+
+// Dashboard edits go to the chart row when this phone holds it, else to the list row
+// (utils/dashboardRow.ts).
+const dashboardRowDeps = {
+  query: (sql: string, params: unknown[]) => powerSyncService.query(sql, params as any[]),
+  update: (table: string, id: string, data: Record<string, unknown>) =>
+    powerSyncService.update(table, id, data),
+};
 
 export function usePatientDashboardViewModel(): UsePatientDashboardViewModelReturn {
   const { user } = useAuth();
@@ -159,7 +168,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
   const updatePatientStatus = useCallback(
     async (patientId: string, status: string) => {
       try {
-        await powerSyncService.update(TABLES.PATIENTS, patientId, {
+        await updateDashboardRow(dashboardRowDeps, patientId, {
           status,
           updated_at: new Date().toISOString(),
         });
@@ -175,7 +184,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
   const updatePatientPriority = useCallback(
     async (patientId: string, priority: string) => {
       try {
-        await powerSyncService.update(TABLES.PATIENTS, patientId, {
+        await updateDashboardRow(dashboardRowDeps, patientId, {
           priority,
           updated_at: new Date().toISOString(),
         });
@@ -194,7 +203,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
   const updatePatientHospital = useCallback(
     async (patientId: string, hospital: string | null) => {
       try {
-        await powerSyncService.update(TABLES.PATIENTS, patientId, {
+        await updateDashboardRow(dashboardRowDeps, patientId, {
           hospital,
           updated_at: new Date().toISOString(),
         });
@@ -210,7 +219,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
   const updatePatientNotes = useCallback(
     async (patientId: string, notes: string) => {
       try {
-        await powerSyncService.update(TABLES.PATIENTS, patientId, {
+        await updateDashboardRow(dashboardRowDeps, patientId, {
           dashboard_notes: notes,
           updated_at: new Date().toISOString(),
         });
@@ -266,11 +275,21 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
             lastName: currentUser?.lastName || '',
             email: currentUser?.email || '',
           });
-          await powerSyncService.update(TABLES.PATIENTS, patientId, {
-            doctor: doctorJson,
-            status: 'Peri-Op / In Surgery',
-            updated_at: now,
-          });
+          // `doctor` is a chart column: set it only where this phone holds the chart. The
+          // status shows on the list either way.
+          await updateDashboardRow(
+            {
+              query: dashboardRowDeps.query,
+              update: (table, id, data) =>
+                powerSyncService.update(
+                  table,
+                  id,
+                  table === TABLES.PATIENTS ? { doctor: doctorJson, ...data } : data,
+                ),
+            },
+            patientId,
+            { status: 'Peri-Op / In Surgery', updated_at: now },
+          );
         }
 
         await powerSyncRefresh();

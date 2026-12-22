@@ -7,7 +7,7 @@ import { TABLES } from '@/db';
 import type { Patient, PatientFilters, PatientListItem, PatientWithMessages } from '@/types/patient';
 import { typedMeasuresFromRow } from '@/utils/typedMeasures';
 import { decodeJsonText, parsePatientPhone } from '@firstline/shared/patient-utils';
-import { patientListSelectSql } from '@firstline/shared/patient-dashboard';
+import { patientListRowsSql, patientListSelectSql } from '@firstline/shared/patient-dashboard';
 
 /**
  * Map a raw PowerSync SQLite row to a typed Patient object.
@@ -423,7 +423,7 @@ export function usePatientsWithMessages(
         ${patientListSelectSql('p')},
         CASE WHEN tt.chat_id IS NULL OR tt.chat_id = '' THEN 0 ELSE 1 END AS has_thread,
         COALESCE(tt.unread_count, 0) as unread_messages
-      FROM ${TABLES.PATIENTS} p
+      FROM ${patientListRowsSql()} p
       LEFT JOIN ${TABLES.TELEGRAM_THREADS} tt ON p.id = tt.patient_id
       ${whereClause}
       ORDER BY
