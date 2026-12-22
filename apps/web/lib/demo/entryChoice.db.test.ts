@@ -72,6 +72,28 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       [[amira, sara]],
     );
 
+  /**
+   * Which charts the account's phone gets (the other thread's `patient_access`, kept by
+   * database triggers on `users` and `admins`): in step when working it out again changes
+   * nothing.
+   */
+  const chartsInStep = async (userId: string) => {
+    const rows = () =>
+      q("select patient_id, reason from patient_access where user_id = $1 order by patient_id", [userId]);
+    const kept = await rows();
+    await pool.query("select chart_access_refresh($1, null)", [userId]);
+    return JSON.stringify(await rows()) === JSON.stringify(kept) ? kept.length : -1;
+  };
+  /** What the account's phone is sent, as kept by those triggers: every chart, or its own. */
+  const syncScope = async (userId: string) => {
+    const [row] = await q<{ kept: string | null; wanted: string | null }>(
+      "select (select scope from sync_scope where user_id = $1) as kept, chart_sync_scope_for($1) as wanted",
+      [userId],
+    );
+    expect(row.kept).toBe(row.wanted);
+    return row.kept;
+  };
+
   let templatesAtStart: unknown[];
   let templateRowsAtStart: unknown[];
 
@@ -180,6 +202,9 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       const same = await enter(kind("doctor", false, "Spine"), key);
       expect(same.user.id).toBe(doctorCopy);
       expect(same.visitor).toBe(key);
+      // What the copy's phone is sent was worked out for the account as chosen.
+      expect(await syncScope(doctorCopy)).toBe("chart");
+      expect(await chartsInStep(doctorCopy)).toBeGreaterThan(0);
 
       const changed = await enter(kind("doctor", true, "Foot & Ankle"), key);
       expect(changed.user.id).toBe(doctorCopy);
@@ -189,6 +214,8 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
         specialties: ["Foot & Ankle"],
         admin: true,
       });
+      expect(await syncScope(doctorCopy)).toBe("all");
+      expect(await chartsInStep(doctorCopy)).not.toBe(-1);
     });
 
     test("the `doctor` role alone never enters with admin rights: they are taken off the copy first", async () => {
@@ -313,8 +340,13 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       const adminRowsBefore = await q("select user_id from admins where user_id <> $1 order by 1", [doctorCopy]);
 
       expect((await stored(doctorCopy)).admin).toBe(false);
+      const chartsWithout = await chartsInStep(doctorCopy);
+      expect(chartsWithout).toBeGreaterThan(0);
       expect(await switchFor(doctorCopy, true)).toEqual({ status: 200, body: { ok: true, adminRights: true } });
       expect((await stored(doctorCopy)).admin).toBe(true);
+      // What the account's phone is sent follows at once: with admin rights, every chart.
+      expect(await syncScope(doctorCopy)).toBe("all");
+      expect(await chartsInStep(doctorCopy)).not.toBe(-1);
       // Twice is the same as once.
       expect((await switchFor(doctorCopy, true)).status).toBe(200);
       expect((await q("select 1 from admins where user_id = $1", [doctorCopy])).length).toBe(1);
@@ -326,6 +358,8 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
 
       expect(await switchFor(doctorCopy, false)).toEqual({ status: 200, body: { ok: true, adminRights: false } });
       expect(await stored(doctorCopy)).toEqual({ account_type: "Doctor", specialties: ["Spine"], admin: false });
+      expect(await syncScope(doctorCopy)).toBe("chart");
+      expect(await chartsInStep(doctorCopy)).toBe(chartsWithout);
       expect((await switchFor(doctorCopy, false)).status).toBe(200);
 
       // Nobody else's rights moved.
