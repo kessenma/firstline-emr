@@ -124,10 +124,11 @@ SELECT "specialties_rebuild_holdings"();
 --
 -- Triggers keep both tables current on every write to users, admins, patients,
 -- user_specialties, patient_specialties, patient_care_team, chart_access_grants, surgical_cases
--- and case_staff, so no code path can forget them (a bulk writer may set firstline.chart_access_deferred for its transaction and
--- call chart_access_refresh once at the end instead; only the demo reset and copy do). Looks end by
--- time, which writes nothing: chart_access_sweep() removes the ones whose time is up (the web
--- server calls it every minute, lib/patient/chartSyncSweep.ts).
+-- and case_staff, so no code path can forget them (a bulk writer may set
+-- firstline.chart_access_deferred for its transaction and call chart_access_refresh once at the
+-- end instead; only the demo reset and copy do). Looks end by time, which writes nothing:
+-- chart_access_sweep() removes the ones whose time is up (the web server calls it every minute,
+-- lib/patient/chartSyncSweep.ts).
 --
 -- Also: note_edits.patient_id, filled from the note, so a chart's edit history can travel
 -- with the chart.

@@ -1160,13 +1160,19 @@ deploy before the next one.
   | 20,000 patients, another column | 0.4 s | 0.5 s |
   | 1,000 new patients with two names | 1.4 s | 3.0 s |
   | A clinician's names written in another spelling | 1.3 s | 0.003 s |
+  | A clinician who holds all 20,000 charts given one other name | 11.5 s | 19.0 s |
+  | A new, already approved clinician whose names give all 21,000 charts | 0.3 s | 14.3 s |
 
   So: one pass more (about 1.5 ms per patient) when a write both adds and removes names and
   for a new patient with names, none at all when the names stay, and never more than two
   passes for the names of one person or patient however many names change. A pass for a
-  *clinician* was slow before and is as slow now: its cost grows with the square of the
-  charts that clinician holds (2 s at 8,000 charts, in `chart_access_refresh`, not changed
-  here), and a clinician whose names change now gets up to two of them.
+  *clinician* who already holds charts was slow before and is as slow now: its cost grows
+  with the square of the charts that clinician holds (2 s at 8,000 charts, 14 s at 21,000,
+  in `chart_access_refresh`, not changed here). A clinician whose names change now gets up
+  to two passes, and a new account that is approved from its first moment gets a second one
+  after its charts are there, which is the last row of the table. Signing up is not that
+  case (the account is not approved yet, and approving it is one pass, as before). At a
+  mission's size (2,000 charts) a pass takes about a tenth of a second.
 
   - **Undo**, tested once on a copy of an upgraded database (no row written; every function
     and trigger then equals a database built by the release before; that release reports "up
