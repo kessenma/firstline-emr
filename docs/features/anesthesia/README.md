@@ -513,8 +513,12 @@ modes, and after sync the web shows the same timeline.
 - [x] The controlled-drug log; an unrecorded waste joins the Missing list (D18) (phone)
 - [x] The emergency manual as an offline PDF (D19) (phone: "Emergency manual" on the chart's
       Anesthesia record bar; Stanford's file unchanged, with its credit above the pages)
-- [ ] The emergency manual in an anesthesia onboarding, and shown to anesthesia staff only
-      once accounts carry that specialty (Q38; see `docs/features/specialties-and-demo-entry/`)
+- [x] The emergency manual in an anesthesia onboarding (Q38) (phone: **Start here** at the top
+      of Settings, for Doctor accounts while the record is on: the record's first steps and the
+      Emergency manual, opened with the same viewer; phase E1 of
+      `docs/features/specialties-and-demo-entry/`)
+- [ ] Start here by field instead of for every Doctor account, once accounts carry the
+      Anesthesia specialty (the same plan, T5). The chart's button is not narrowed (its D18)
 
 **Done when:** a signed case prints as one page a paper-chart user can read without a legend.
 
@@ -585,7 +589,7 @@ From the survey board, 19 Dec 2026.
 | Q22 | TestFlight for internal testers? | Wait until the server side is in, then one build with everything |
 | Q23 | The record on the public demo? | Switch it on for the demo now |
 | Q37 | Ship the emergency manual, given its non-commercial licence? | Ship it in the free builds, with the note in `NOTICE` and the folder's README as written |
-| Q38 | Where does the Emergency manual button sit? | On patient charts for anesthesia staff, not fixed at the top of the record's screens, and in an anesthesia onboarding. Built now: the chart's Anesthesia record bar, for whoever sees that bar. The onboarding and the limit to anesthesia staff wait for the specialties work |
+| Q38 | Where does the Emergency manual button sit? | On patient charts for anesthesia staff, not fixed at the top of the record's screens, and in an anesthesia onboarding. Built: the chart's Anesthesia record bar, for whoever sees that bar, and **Start here** in the phone's Settings for Doctor accounts while the record is on (22 Dec 2026). Showing Start here by field waits for the specialties work; the chart's button stays for everyone who sees the bar (that plan's D18) |
 | Q39 | A courtesy note to Stanford? | Yes; the lead drafts it, Kyle sends it when the app is published on the stores |
 | 20 Dec | Docs | Write user docs for the record and mark it Beta everywhere until an anesthesiologist has looked it over. The orthopedic workflow was looked over by a practicing orthopedic surgeon and is not beta |
 
