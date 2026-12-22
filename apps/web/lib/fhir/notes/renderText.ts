@@ -157,7 +157,7 @@ function transcriptSections(c: Partial<PatientCallNoteContent>): Array<Section |
   const doctor = body(c.doctorLocale);
   const patient = body(c.patientLocale);
   if (doctor || patient) {
-    call.push(`Languages: doctor ${doctor ?? "unknown"}, patient ${patient ?? "unknown"}`);
+    call.push(`Languages: clinician ${doctor ?? "unknown"}, patient ${patient ?? "unknown"}`);
   }
   if (c.mode === "live" || c.mode === "post_call") {
     call.push(`Transcribed: ${c.mode === "live" ? "during the call" : "after the call"}`);
@@ -173,7 +173,7 @@ function transcriptSections(c: Partial<PatientCallNoteContent>): Array<Section |
     .slice()
     .sort((a, b) => (Number(a.startMs) || 0) - (Number(b.startMs) || 0))
     .map((s) => {
-      const who = s.speaker === "doctor" ? "Doctor" : s.speaker === "patient" ? "Patient" : "Speaker";
+      const who = s.speaker === "doctor" ? "Clinician" : s.speaker === "patient" ? "Patient" : "Speaker";
       return `[${formatSegmentTime(Number(s.startMs) || 0)}] ${who}: ${body(s.text)}`;
     });
 

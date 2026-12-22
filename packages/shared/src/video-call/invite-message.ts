@@ -12,7 +12,7 @@
 
 const inviteBodies = {
   english:
-    'Your doctor is ready for a video call. Tap the link below to join:',
+    'Your clinician is ready for a video call. Tap the link below to join:',
   arabic: 'طبيبك جاهز لمكالمة فيديو. اضغط على الرابط أدناه للانضمام:',
   farsi: 'پزشک شما برای تماس تصویری آماده است. برای پیوستن روی پیوند زیر بزنید:',
   pashto:
