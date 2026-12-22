@@ -378,3 +378,12 @@ They are fixed in their own branches after Kyle says go.
   by id answer another visitor's own account like a missing one (404); the Chart Access Record,
   its 24-hour looks, the admins, mission and admin notification lists leave other visitors out.
   Demo only; seeded staff unchanged.
+- 2026-12-22: Second round of small follow-ups on `feat/edge-followups-2`: profile update requests
+  have real `withdrawn` and `closed` statuses (migration 0087 moves old rows that carried the fixed
+  notes; admin totals on web and phone count them apart); a Doctor keeps at least one specialty
+  (400 from the server, no remove control on the last one); screen protection follows the screen
+  in view, not mounting (Pixel: chart blocked, Profile and Home capturable, back to the chart
+  blocked); iOS shows a short reminder after a screenshot of a patient screen (simulator, event
+  posted in the app with lldb); the web demo's Sign Out is "Leave the demo". web 2734 → 2750 pass,
+  0 fail; jest 1485 → 1496 passed, failing suites App and SharedComponents before and after;
+  shared 631 → 637; types 0 errors (web: the known `migrate-license-keys` one).
