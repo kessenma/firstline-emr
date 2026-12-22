@@ -11,6 +11,7 @@ import { toPatientLanguage } from "@firstline/shared/org";
 import { validateCreateListItems } from "@firstline/shared/clinical";
 import { intakeListItems, readIntakeListAnswers } from "./intakeListItems";
 import { readIntakeMeasures } from "./intakeMeasures";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
 /**
  * GET /api/telegram-intake-form/[token]
@@ -105,7 +106,7 @@ export async function GET(
 
     // Return patient data along with token submission status
     return NextResponse.json({
-      patient,
+      patient: await patientRowWithSpecialties(db, patient),
       tokenSubmitted: submitted,
     });
   } catch (error) {
@@ -394,7 +395,7 @@ export async function POST(
     );
 
     return NextResponse.json({
-      patient: updatedPatient,
+      patient: await patientRowWithSpecialties(db, updatedPatient),
       tokenSubmitted: true,
     });
   } catch (error) {

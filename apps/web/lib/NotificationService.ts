@@ -12,6 +12,7 @@ import {
 import { eq, and } from "drizzle-orm";
 import { deliverExternal, type NotificationCategory } from "./delivery";
 import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 // Notification types from the schema
 export type NotificationType =
@@ -314,7 +315,7 @@ class NotificationService {
     const doctorUsers = await db
       .select({
         id: users.id,
-        doctorSpecialty: users.doctorSpecialty,
+        doctorSpecialty: personSpecialtyNames(),
       })
       .from(users)
       .where(and(eq(users.accountType, CLINICIAN), eq(users.authorized, true)));

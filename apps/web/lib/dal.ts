@@ -14,6 +14,7 @@ import { redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { noteDemoActivity } from "@/lib/demo/activity";
 import type { SessionEndReason } from "@firstline/shared/user";
 
@@ -184,10 +185,10 @@ const readAccount = cache(async (userId: string) =>
       id: true,
       authorized: true,
       accountType: true,
-      doctorSpecialty: true,
       tokenVersion: true,
       demoSpace: true,
     },
+    extras: personSpecialtiesExtra(),
     with: { admin: true },
   }),
 );

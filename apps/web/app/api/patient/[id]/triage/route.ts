@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { dashboardRowView } from "@/lib/patient/chartAccess";
 import { checkChartAccess, denySpecialtyChange } from "@/lib/patient/chartAccessDb";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -108,11 +109,13 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
 
     // Perform update
-    const updatedPatient = await db
+    const written = await db
       .update(patients)
       .set(updateData)
       .where(eq(patients.id, id))
       .returning();
+    // The specialties as the rows hold them (lib/specialties/read.ts).
+    const updatedPatient = await Promise.all(written.map((row) => patientRowWithSpecialties(db, row)));
 
 
     // Assigning a specialty is the defining triage action — record it.

@@ -11,6 +11,7 @@ import { createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -150,7 +151,10 @@ export async function POST(request: NextRequest) {
       return [result];
     });
 
-    return NextResponse.json({ data: newPatient[0], ...cleared.extra }, { status: 201 });
+    return NextResponse.json(
+      { data: await patientRowWithSpecialties(db, newPatient[0]), ...cleared.extra },
+      { status: 201 },
+    );
   } catch (error: any) {
     console.error("[Error] Failed to publish draft:", error.message);
     return NextResponse.json(

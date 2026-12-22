@@ -29,6 +29,7 @@ import {
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
 import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
+import { patientRowWithSpecialties, patientSpecialtyNames } from "@/lib/specialties/read";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -95,7 +96,7 @@ export async function GET(
         icd10: patients.icd10,
         hospital: patients.hospital,
         priority: patients.priority,
-        specialties: patients.specialties,
+        specialties: patientSpecialtyNames(),
         status: patients.status,
         baselineAmbu: patients.baselineAmbu,
         pmhx: patients.pmhx,
@@ -332,7 +333,7 @@ export async function PATCH(
           icd10: patients.icd10,
           hospital: patients.hospital,
           priority: patients.priority,
-          specialties: patients.specialties,
+          specialties: patientSpecialtyNames(),
           status: patients.status,
           baselineAmbu: patients.baselineAmbu,
           pmhx: patients.pmhx,
@@ -488,11 +489,13 @@ export async function PATCH(
             user: listItemUser(session),
           });
         }
-        return tx
+        const written = await tx
           .update(patients)
           .set(updateData)
           .where(eq(patients.id, patientId))
           .returning();
+        // The specialties as the rows hold them once this statement has written the list.
+        return Promise.all(written.map((row) => patientRowWithSpecialties(tx, row)));
       });
 
 

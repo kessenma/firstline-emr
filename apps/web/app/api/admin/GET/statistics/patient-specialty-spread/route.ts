@@ -8,6 +8,7 @@ import { patients } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { patientSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
     // Get all patients with their specialties arrays
     const allPatients = await db
       .select({
-        specialties: patients.specialties,
+        specialties: patientSpecialtyNames(),
       })
       .from(patients)
       // On a demo, a visitor counts their own copies (lib/demo/spaceFilter.ts).

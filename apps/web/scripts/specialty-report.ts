@@ -8,7 +8,9 @@
 //   1. How many specialty names on people and on patients match no specialty of a field in
 //      use. Such names are kept as they are; once the tables are there each is a retired
 //      specialty of the field `unsorted`. This only counts them.
-//   2. Whether the specialty tables and the names agree (they must).
+//   2. Whether the specialty tables and the names agree (they must), and for how many people
+//      and patients the names the server now reads from the tables are spelled otherwise
+//      than their list (another case, outer spaces, a name twice, a blank).
 //   3. Which app versions phones registered with, and how many phones each.
 //
 // It prints COUNTS ONLY: no name of a person or patient, no id, no e-mail, and not the
@@ -155,6 +157,24 @@ async function main(): Promise<number> {
           ? "  in step: yes"
           : `  in step: NO, ${n("user")} people and ${n("patient")} patients differ`,
       );
+      // What a reader gets (lib/specialties/read.ts: the catalogue's names, from the rows)
+      // against the list as written: another spelling, a name twice, a blank.
+      const spelled = await one(
+        `select (select count(*) from users u
+                  where u.doctor_specialty is not null
+                    and u.doctor_specialty is distinct from array(
+                      select s.name from user_specialties us join specialties s on s.id = us.specialty_id
+                       where us.user_id = u.id order by us.position, s.name))::int as people,
+                (select count(*) from patients p
+                  where p.specialties is not null
+                    and p.specialties is distinct from array(
+                      select s.name from patient_specialties ps join specialties s on s.id = ps.specialty_id
+                       where ps.patient_id = p.id order by ps.position, s.name))::int as patients`,
+      );
+      console.log(
+        `  lists that read differently from how they were written: ${spelled.people} people, ${spelled.patients} patients`,
+      );
+      console.log("  (another spelling than the catalogue's, a name twice, a blank; the reader gives the catalogue's name)");
       console.log("");
     }
 
