@@ -58,9 +58,9 @@ const UserBreakdownView: React.FC = () => {
         <div className="bg-background mx-auto max-w-5xl px-4 py-8">
             <Card className="shadow-md">
                 <CardHeader className="space-y-1 pb-8">
-                    <CardTitle className="text-2xl font-bold tracking-tight">Doctor Specialty Breakdown</CardTitle>
+                    <CardTitle className="text-2xl font-bold tracking-tight">Clinician Specialty Breakdown</CardTitle>
                     <CardDescription className="text-base text-muted-foreground">
-                        Distribution of doctor specialties across our platform
+                        Distribution of clinician specialties across our platform
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
@@ -95,7 +95,7 @@ const UserBreakdownView: React.FC = () => {
                                                     <div className="flex flex-col gap-1">
                                                         <span className="text-sm font-medium text-foreground">{payload[0].payload.specialty}</span>
                                                         <span className="text-lg font-bold text-primary">
-                              {payload[0].value} {payload[0].value === 1 ? "Doctor" : "Doctors"}
+                              {payload[0].value} {payload[0].value === 1 ? "Clinician" : "Clinicians"}
                             </span>
                                                     </div>
                                                 </div>
@@ -114,7 +114,7 @@ const UserBreakdownView: React.FC = () => {
                                         fontSize: 12,
                                         formatter: (label: ReactNode) => {
                                             const value = typeof label === 'number' ? label : 0;
-                                            return `${value} ${value === 1 ? "Doctor" : "Doctors"}`;
+                                            return `${value} ${value === 1 ? "Clinician" : "Clinicians"}`;
                                         },
                                     }}
                                 />

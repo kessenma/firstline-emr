@@ -1,5 +1,6 @@
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -183,7 +184,7 @@ export function PendingAdminCreatedUsers({ onUserUpdate }: PendingAdminCreatedUs
                       <h4 className="font-medium">
                         {user.firstName} {user.lastName}
                       </h4>
-                      <Badge variant="outline">{user.accountType}</Badge>
+                      <Badge variant="outline">{accountTypeWord(user.accountType)}</Badge>
                       {user.doctorSpecialty && (
                         <Badge variant="secondary">{user.doctorSpecialty}</Badge>
                       )}

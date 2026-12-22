@@ -129,7 +129,7 @@ export async function POST(request: NextRequest) {
       try {
         await notificationService.send({
           type: "alert",
-          message: `Care team conflict resolved. ${winnerUser ? `${winnerUser.firstName} ${winnerUser.lastName}` : "A doctor"} has been confirmed as lead.`,
+          message: `Care team conflict resolved. ${winnerUser ? `${winnerUser.firstName} ${winnerUser.lastName}` : "A clinician"} has been confirmed as lead.`,
           recipientIds: affectedUserIds,
           title: "Care Team Conflict Resolved",
           patientId: conflict.patientId,

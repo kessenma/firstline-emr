@@ -1,5 +1,6 @@
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Loader2, X } from "lucide-react";
@@ -247,7 +248,7 @@ export function UserSearchInput({
                   {user.lastName}, {user.firstName}
                 </p>
                 <p className="text-xs text-muted-foreground">
-                  ({user.email.split("@")[0].toUpperCase()}) {user.accountType}
+                  ({user.email.split("@")[0].toUpperCase()}) {accountTypeWord(user.accountType)}
                 </p>
               </div>
             </button>

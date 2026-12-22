@@ -82,7 +82,7 @@ export const sections: SectionDefinition[] = [
   // User Management
   {
     id: "create-user",
-    title: "Create New Doctor, Triage, or Evac User",
+    title: "Create New Clinician, Triage, or Evac User",
     icon: UserPlus,
     category: "userManagement",
     component: AdminUserCreationView,
@@ -96,14 +96,14 @@ export const sections: SectionDefinition[] = [
   },
   {
     id: "existing-users",
-    title: "Existing Doctors & Triage",
+    title: "Existing Clinicians & Triage",
     icon: UserCheck,
     category: "userManagement",
     component: ExistingDoctorsTriageEvacView,
   },
   {
     id: "denied-users",
-    title: "Denied Doctors & Triage",
+    title: "Denied Clinicians & Triage",
     icon: UserX,
     category: "userManagement",
     component: DeniedDoctorsAndTriage,

@@ -1,4 +1,5 @@
 // lib/profileUpdateHelpers.ts
+import { accountTypeWord } from "@firstline/shared/patient";
 import { checkGatedValue } from '@firstline/shared/user';
 
 /**
@@ -19,7 +20,7 @@ export type AdminGatedField = typeof ADMIN_GATED_FIELDS[number];
  * Display names for admin-gated fields
  */
 export const FIELD_DISPLAY_NAMES: Record<AdminGatedField, string> = {
-  doctorSpecialty: 'Doctor Specialty',
+  doctorSpecialty: 'Clinician Specialty',
   accountType: 'Account Type',
 };
 
@@ -47,9 +48,14 @@ export function getFieldDisplayName(fieldName: string): string {
 /**
  * Format a value for display
  */
-export function formatFieldValue(value: any): string {
+export function formatFieldValue(value: any, fieldName?: string): string {
   if (value === null || value === undefined) {
     return 'None';
+  }
+
+  // An account type reads as its word ("Clinician" for the stored `Doctor`).
+  if (fieldName === 'accountType' && typeof value === 'string') {
+    return accountTypeWord(value);
   }
 
   if (Array.isArray(value)) {

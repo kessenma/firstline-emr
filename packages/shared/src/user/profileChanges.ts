@@ -7,6 +7,7 @@
 // form never offers a value the server refuses.
 
 import { DoctorSpecialties } from '../constants/doctor-specialties';
+import { accountTypeWord } from '../patient/enums';
 import { MAX_SPECIALTIES } from '../signup/validation';
 
 /**
@@ -110,10 +111,14 @@ export function sameGatedValue(field: AdminGatedProfileField, a: unknown, b: unk
   return norm(a) === norm(b);
 }
 
-/** A gated value as people read it ("Spine, Hand & Upper Extremity", "None"). */
-export function describeGatedValue(value: unknown): string {
+/**
+ * A gated value as people read it ("Spine, Hand & Upper Extremity", "None"). Say which field
+ * it is and an account type reads as its word ("Clinician" for the stored `Doctor`).
+ */
+export function describeGatedValue(value: unknown, field?: string | null): string {
   if (value === null || value === undefined || value === '') return 'None';
   if (Array.isArray(value)) return value.length ? value.join(', ') : 'None';
+  if (field === 'accountType') return accountTypeWord(String(value));
   return String(value);
 }
 
@@ -208,14 +213,14 @@ export function profileLogFieldLabel(field: string): string {
 export function profileLogChangeNote(change: ProfileLogChange): string | null {
   if (change.decision === 'approved') return 'Request approved';
   if (change.decision === 'denied') {
-    const asked = `Request declined (asked for: ${describeGatedValue(change.requestedValue)})`;
+    const asked = `Request declined (asked for: ${describeGatedValue(change.requestedValue, change.field)})`;
     return change.reviewNotes ? `${asked}. ${change.reviewNotes}` : asked;
   }
   if (change.decision === 'withdrawn') {
-    return `Request withdrawn (asked for: ${describeGatedValue(change.requestedValue)})`;
+    return `Request withdrawn (asked for: ${describeGatedValue(change.requestedValue, change.field)})`;
   }
   if (change.decision === 'superseded') {
-    return `Open request closed by this change (asked for: ${describeGatedValue(change.requestedValue)})`;
+    return `Open request closed by this change (asked for: ${describeGatedValue(change.requestedValue, change.field)})`;
   }
   return null;
 }
@@ -281,5 +286,5 @@ export function choiceState(
 /** The line under a field while a request waits: "Requested: Triage. Waiting for an admin." */
 export function pendingLine(pending: ProfileRequestSummary | null | undefined): string | null {
   if (!pending) return null;
-  return `Requested: ${describeGatedValue(pending.requestedValue)}. Waiting for an admin.`;
+  return `Requested: ${describeGatedValue(pending.requestedValue, pending.fieldName)}. Waiting for an admin.`;
 }

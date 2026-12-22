@@ -135,7 +135,7 @@ export default function LoginPage() {
               onClick={() => setIsTermsLoading(true)}
             >
               <p className="text-xs">
-                <i>View Doctor & Triage </i>
+                <i>View Clinician & Triage </i>
                 <br />
                 <u>Terms of Service</u>
               </p>
@@ -153,7 +153,7 @@ export default function LoginPage() {
               onClick={() => setIsPrivacyLoading(true)}
             >
               <p className="text-xs">
-                <i>View Doctor & Triage</i>{" "}
+                <i>View Clinician & Triage</i>{" "}
                 <u>
                   Privacy Policy
                   <br />

@@ -101,6 +101,12 @@ const ID_LIST_FIELDS = new Set(['missions']);
 export interface LogLineOptions {
   /** The signed-in person: their own changes read "by you". */
   viewerId?: string | null;
+  /**
+   * Show an account type by its word ("Clinician" for the stored `Doctor`). The log itself
+   * keeps the stored values. The web passes true; the phone turns it on in its own phase,
+   * together with its other strings, and the option then goes away.
+   */
+  accountTypeWords?: boolean;
 }
 
 /** Who made an entry, as a line ends: "by you", "by Amira Haddad", "by an admin". */
@@ -119,14 +125,17 @@ export function profileLogChangeLine(
 ): string | null {
   const by = logActor(entry, options);
   const label = profileLogFieldLabel(change.field);
+  const wordsFor = options.accountTypeWords && change.field === 'accountType' ? change.field : null;
+  /** A logged value of this change as people read it. */
+  const shown = (value: unknown) => (wordsFor ? describeGatedValue(value, wordsFor) : describeLogValue(value));
   const asked = () =>
     isAdminGatedField(change.field)
-      ? describeGatedValue(change.requestedValue)
+      ? describeGatedValue(change.requestedValue, wordsFor)
       : describeLogValue(change.requestedValue);
 
   switch (change.decision) {
     case 'approved':
-      return `Request approved ${by}: ${label.toLowerCase()} changed from ${describeLogValue(change.oldValue)} to ${describeLogValue(change.newValue)}`;
+      return `Request approved ${by}: ${label.toLowerCase()} changed from ${shown(change.oldValue)} to ${shown(change.newValue)}`;
     case 'denied': {
       const line = `Request declined ${by} (asked for: ${asked()})`;
       return change.reviewNotes ? `${line}. ${change.reviewNotes}` : line;
@@ -173,7 +182,7 @@ export function profileLogChangeLine(
     }
   }
   if (ID_LIST_FIELDS.has(change.field)) return `${label} changed ${by}`;
-  return `${label} changed from ${describeLogValue(change.oldValue)} to ${describeLogValue(change.newValue)} ${by}`;
+  return `${label} changed from ${shown(change.oldValue)} to ${shown(change.newValue)} ${by}`;
 }
 
 /** Every line of an entry, in order (changes that say nothing are left out). */

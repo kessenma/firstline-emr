@@ -1,5 +1,6 @@
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useEffect, useCallback, useRef } from "react";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
@@ -490,7 +491,7 @@ export function MissionInfoSheet({
                         </p>
                         <div className="flex items-center gap-1.5">
                           <span className="text-xs text-muted-foreground">
-                            {member.accountType}
+                            {accountTypeWord(member.accountType)}
                           </span>
                           {member.doctorSpecialty?.length > 0 && (
                             <span className="text-xs px-1.5 py-0.5 rounded bg-primary/10 text-primary">

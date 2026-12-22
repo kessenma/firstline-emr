@@ -2,6 +2,7 @@
 
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -49,7 +50,7 @@ export default function DeniedDoctorsTriageEvacView() {
         { key: 'firstName', header: 'First Name', width: 'w-1/4' },
         { key: 'lastName', header: 'Last Name', width: 'w-1/4' },
         { key: 'email', header: 'Email', width: 'w-1/4' },
-        { key: 'accountType', header: 'User Type', width: 'w-1/4' },
+        { key: 'accountType', header: 'User Type', width: 'w-1/4', render: (value: string) => accountTypeWord(value) },
         {
             key: 'denialDate',
             header: 'Denial Date',
@@ -71,7 +72,7 @@ export default function DeniedDoctorsTriageEvacView() {
         },
         {
             key: 'doctorSpecialty',
-            header: 'Doctor Specialty',
+            header: 'Clinician Specialty',
             hidden: !isDoctorSpecialtyVisible,
             render: (value: string | undefined) => value || 'N/A'
         },
@@ -105,7 +106,7 @@ export default function DeniedDoctorsTriageEvacView() {
                     onClick={toggleDoctorSpecialtyVisibility}
                     variant="outline"
                 >
-                    {isDoctorSpecialtyVisible ? 'Hide Doctor Specialty' : 'Show Doctor Specialty'}
+                    {isDoctorSpecialtyVisible ? 'Hide Clinician Specialty' : 'Show Clinician Specialty'}
                 </Button>
             </div>
             <InfiniteScroll

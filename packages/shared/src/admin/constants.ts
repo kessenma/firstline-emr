@@ -85,10 +85,10 @@ export interface AdminSectionMeta {
 
 export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // User Management
-  { id: 'create-user', title: 'Create New Doctor, Triage, or Evac User', subtitle: 'Create Doctor or Triage User', category: 'userManagement' },
+  { id: 'create-user', title: 'Create New Clinician, Triage, or Evac User', subtitle: 'Create Clinician or Triage User', category: 'userManagement' },
   { id: 'new-signups', title: 'New Signups', subtitle: 'Pending user approvals', category: 'userManagement' },
-  { id: 'existing-users', title: 'Existing Doctors & Triage', subtitle: 'Doctors and Triage', category: 'userManagement' },
-  { id: 'denied-users', title: 'Denied Doctors & Triage', subtitle: 'Rejected signups', category: 'userManagement' },
+  { id: 'existing-users', title: 'Existing Clinicians & Triage', subtitle: 'Clinicians and Triage', category: 'userManagement' },
+  { id: 'denied-users', title: 'Denied Clinicians & Triage', subtitle: 'Rejected signups', category: 'userManagement' },
   { id: 'profile-update-requests', title: 'Profile Update Requests', subtitle: 'Review profile change requests', category: 'userManagement' },
   { id: 'admin-management', title: 'Admin Management', subtitle: 'Manage admin users', category: 'userManagement' },
   { id: 'password-reset', title: 'Password Reset', subtitle: 'Reset user passwords', category: 'userManagement' },
@@ -265,6 +265,6 @@ export const STORAGE_GROUP_ORDER: StorageCategoryGroup[] = [
 // ── Profile Update Request Field Labels ──
 
 export const PROFILE_UPDATE_FIELD_LABELS: Record<string, string> = {
-  doctorSpecialty: 'Doctor Specialty',
+  doctorSpecialty: 'Clinician Specialty',
   accountType: 'Account Type',
 };

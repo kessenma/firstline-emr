@@ -1,6 +1,7 @@
 // apps/web/components/auth/adminDashboard/sections/NewSignupsView.tsx
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect } from "react";
 import {
   UserRoundCheck,
@@ -135,10 +136,10 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
       render: (value: any, user: User) => `${user.firstName} ${user.lastName}`,
     },
     { key: "email", header: "Email" },
-    { key: "accountType", header: "User Type" },
+    { key: "accountType", header: "User Type", render: (value: string) => accountTypeWord(value) },
     {
       key: "doctorSpecialty",
-      header: "Doctor Specialty",
+      header: "Clinician Specialty",
       hidden: !isDoctorSpecialtyVisible,
     },
     {
@@ -216,7 +217,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
                     accountType={user.accountType}
                     className="h-4 w-4 flex-shrink-0"
                   />
-                  <span className="font-medium">{user.accountType}</span>
+                  <span className="font-medium">{accountTypeWord(user.accountType)}</span>
                 </div>
 
                 {user.doctorSpecialty && (
@@ -336,8 +337,8 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
                 size="sm"
               >
                 {isDoctorSpecialtyVisible
-                  ? "Hide Doctor Specialty"
-                  : "Show Doctor Specialty"}
+                  ? "Hide Clinician Specialty"
+                  : "Show Clinician Specialty"}
               </Button>
             </div>
             <InfiniteScroll

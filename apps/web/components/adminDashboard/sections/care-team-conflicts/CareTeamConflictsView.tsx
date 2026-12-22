@@ -1,5 +1,6 @@
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -63,7 +64,7 @@ export default function CareTeamConflictsView() {
     },
     {
       key: "conflictingUsers" as any,
-      header: "Conflicting Doctors",
+      header: "Conflicting Clinicians",
       render: (_: any, conflict: CareTeamConflictItem) => (
         <div className="space-y-1">
           {conflict.conflictingUsers.map((user: ConflictUser) => (
@@ -159,7 +160,7 @@ export default function CareTeamConflictsView() {
 
               <div>
                 <p className="text-sm text-muted-foreground mb-2">
-                  Select the lead doctor for this patient:
+                  Select the lead clinician for this patient:
                 </p>
                 <RadioGroup
                   value={selectedWinnerId || ""}
@@ -183,7 +184,7 @@ export default function CareTeamConflictsView() {
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {user.email}
-                            {user.accountType ? ` - ${user.accountType}` : ""}
+                            {user.accountType ? ` - ${accountTypeWord(user.accountType)}` : ""}
                           </p>
                         </div>
                       </label>
@@ -199,7 +200,7 @@ export default function CareTeamConflictsView() {
                 <Textarea
                   value={resolutionNotes}
                   onChange={(e) => setResolutionNotes(e.target.value)}
-                  placeholder="Add notes about why this doctor was chosen..."
+                  placeholder="Add notes about why this clinician was chosen..."
                   className="mt-1"
                   rows={3}
                 />
