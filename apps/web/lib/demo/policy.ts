@@ -87,6 +87,10 @@ const WHY = {
   apiClients: "FHIR API clients get keys that read the server: none are registered on a demo",
   cliKeys: "Command-line keys sign in from outside the browser: none are made on a demo",
   fhirApi: "The FHIR API answers registered clients only, and a demo has none",
+  ownDemoAccount:
+    "A visitor's own demo account, found by the random id only they hold: whether it exists and what kind it is. Names no account",
+  ownAdminRights:
+    "A visitor gives or takes the admin rights of their own demo account. The route takes the account from the session and refuses a seeded one",
   accessRecord: "The chart access record: visitors' own opens and looks, real, the reset empties it",
   accessRetention: "How long the chart access record is kept applies to every visitor: view only",
 } as const;
@@ -356,6 +360,12 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).
   both("/api/fhir/[[...path]]", "block", "block", WHY.fhirApi),
+
+  // ── The demo's own routes for a visitor's account ─────────────────────────
+  // Entering (/api/demo/session), leaving and the reset call are allowed by the rule for
+  // everything outside /api/admin; these are listed so that what they may do is written down.
+  write("/api/demo/visitor", "allow", WHY.ownDemoAccount),
+  write("/api/demo/me", "allow", WHY.ownAdminRights),
 ];
 
 export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];

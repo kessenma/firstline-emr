@@ -10,6 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Glob } from "bun";
+import { countsAsDemoWrite } from "./resetPlan";
 import {
   DEMO_BLOCKED_WRAPPERS,
   DEMO_RULES,
@@ -429,6 +430,32 @@ describe("whoever the visitor entered as", () => {
   test("both ways in are one address each, whatever role is asked for", () => {
     expect(demoDecision("POST", "/api/demo/session")).toBe("allow");
     expect(demoDecision("POST", "/api/auth/callback/demo")).toBe("allow");
+  });
+
+  test("the visitor check answers, and is not a write the reset has to undo", () => {
+    expect(demoDecision("POST", "/api/demo/visitor")).toBe("allow");
+    expect(demoRuleFor("/api/demo/visitor")?.write).toBe("allow");
+    expect(countsAsDemoWrite("POST", "/api/demo/visitor")).toBe(false);
+  });
+
+  test("a visitor's own admin rights: the request reaches its route, which decides whose they are", () => {
+    expect(demoDecision("POST", "/api/demo/me")).toBe("allow");
+    expect(demoRuleFor("/api/demo/me")?.write).toBe("allow");
+    // The visitor's own account outlives the reset, so this is not a write the reset undoes.
+    expect(countsAsDemoWrite("POST", "/api/demo/me")).toBe(false);
+  });
+
+  test("admin rights don't open what the demo blocks: the routes that give them to others stay blocked", () => {
+    for (const path of [
+      "/api/admin/POST/admin-mgmt-add",
+      "/api/admin/POST/admin-mgmt-remove",
+      "/api/admin/management",
+      "/api/admin/POST/create-user",
+      "/api/admin/POST/deny-existing-users",
+      "/api/admin/POST/sign-out-phones",
+    ]) {
+      expect(`${path}: ${demoDecision("POST", path)}`).toBe(`${path}: block`);
+    }
   });
 
   test("what only a Doctor account may do is open to every visitor already, or blocked", () => {

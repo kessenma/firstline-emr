@@ -22,7 +22,8 @@ import {
   removesLastSpecialty,
   requestOutcome,
 } from "@firstline/shared/user";
-import { isAnotherVisitorsAccount, isAnotherVisitorsRow } from "@/lib/demo/visitorTargets";
+import { demoBlocked } from "@/lib/demo/http";
+import { isAnotherVisitorsAccount, isAnotherVisitorsRow, isSeededAccount } from "@/lib/demo/visitorTargets";
 
 export const dynamic = "force-dynamic";
 
@@ -72,6 +73,10 @@ export async function PATCH(
         { status: 409 },
       );
     }
+
+    // On a demo, seeded staff keep their account type and specialties: a request of theirs
+    // can be declined, not approved. Everywhere else this check doesn't run.
+    if (action === "approve" && (await isSeededAccount(updateRequest.userId))) return demoBlocked();
 
     // Get admin user details
     const adminUser = await db.query.users.findFirst({
