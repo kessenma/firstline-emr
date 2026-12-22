@@ -84,7 +84,18 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
     await pool.query("select chart_access_refresh($1, null)", [userId]);
     return JSON.stringify(await rows()) === JSON.stringify(kept) ? kept.length : -1;
   };
-  /** What the account's phone is sent, as kept by those triggers: every chart, or its own. */
+  /** How many patients the account's own copy of the patients holds. */
+  const patientsOf = async (userId: string) =>
+    (
+      await q<{ n: number }>(
+        "select count(*)::int as n from patients where demo_space = (select demo_space from users where id = $1)",
+        [userId],
+      )
+    )[0].n;
+  /**
+   * The kept sync scope. A visitor's account is always sent charts one by one ("chart"): its
+   * own space's, and with admin rights every one of them (entrySpaces.db.test.ts).
+   */
   const syncScope = async (userId: string) => {
     const [row] = await q<{ kept: string | null; wanted: string | null }>(
       "select (select scope from sync_scope where user_id = $1) as kept, chart_sync_scope_for($1) as wanted",
@@ -214,8 +225,9 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
         specialties: ["Foot & Ankle"],
         admin: true,
       });
-      expect(await syncScope(doctorCopy)).toBe("all");
-      expect(await chartsInStep(doctorCopy)).not.toBe(-1);
+      // With admin rights: every chart of the visitor's own copy of the patients, one by one.
+      expect(await syncScope(doctorCopy)).toBe("chart");
+      expect(await chartsInStep(doctorCopy)).toBe(await patientsOf(doctorCopy));
     });
 
     test("the `doctor` role alone never enters with admin rights: they are taken off the copy first", async () => {
@@ -344,9 +356,10 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       expect(chartsWithout).toBeGreaterThan(0);
       expect(await switchFor(doctorCopy, true)).toEqual({ status: 200, body: { ok: true, adminRights: true } });
       expect((await stored(doctorCopy)).admin).toBe(true);
-      // What the account's phone is sent follows at once: with admin rights, every chart.
-      expect(await syncScope(doctorCopy)).toBe("all");
-      expect(await chartsInStep(doctorCopy)).not.toBe(-1);
+      // What the account's phone is sent follows at once: with admin rights, every chart of
+      // the visitor's own copy of the patients.
+      expect(await syncScope(doctorCopy)).toBe("chart");
+      expect(await chartsInStep(doctorCopy)).toBe(await patientsOf(doctorCopy));
       // Twice is the same as once.
       expect((await switchFor(doctorCopy, true)).status).toBe(200);
       expect((await q("select 1 from admins where user_id = $1", [doctorCopy])).length).toBe(1);

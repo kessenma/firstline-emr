@@ -3,6 +3,10 @@
 // changes their own account's type and specialties and nobody else's; a seeded colleague's
 // request can be declined, not approved.
 //
+// Since visitors work on their own copy of the patients (docs/features/demo-per-visitor.md, step
+// B) the seeded staff are still reachable: a visitor with admin rights lists them and can name
+// them by id, so the rule is still needed. They are in no space and hold the charts they held.
+//
 // Routes: PATCH /api/user/[id], PATCH /api/admin/profile-update-requests/[requestId],
 // POST /api/profile-update-requests. Real session checks (Bearer tokens).
 //
@@ -37,8 +41,10 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
   /** What must not change for a seeded account: the row's type, specialties and rights. */
   const seededStaff = () =>
     q(
-      `select u.id, u.account_type, u.doctor_specialty, u.email, u.authorized, u.token_version,
-              (select count(*)::int from admins a where a.user_id = u.id) as admin_rows
+      `select u.id, u.account_type, u.doctor_specialty, u.email, u.authorized, u.token_version, u.demo_space,
+              (select count(*)::int from admins a where a.user_id = u.id) as admin_rows,
+              (select coalesce(string_agg(pa.patient_id || ' ' || pa.reason, ',' order by pa.patient_id), '')
+                 from patient_access pa where pa.user_id = u.id) as charts_held
          from users u where u.demo_visitor_id is null order by u.id`,
     );
   const account = async (id: string) =>
@@ -46,6 +52,9 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
       "select account_type, doctor_specialty from users where id = $1",
       [id],
     ))[0];
+
+  const spaceOf = async (id: string) =>
+    (await q<{ demo_space: string | null }>("select demo_space from users where id = $1", [id]))[0]?.demo_space ?? null;
 
   const kind = (role: "triage" | "doctor", adminRights: boolean, specialty: string | null = null): DemoChoice => ({
     resume: false,
@@ -141,6 +150,8 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
       );
     before = await seededStaff();
     expect(before.length).toBeGreaterThanOrEqual(SEEDED.length);
+    // Seeded staff are the clinic every visitor sees beside their own patients: in no space.
+    for (const row of before as Array<{ demo_space: string | null }>) expect(row.demo_space).toBeNull();
   });
 
   afterAll(async () => {
@@ -210,9 +221,23 @@ describe.skipIf(!url)("seeded staff stay as seeded, on a scratch database", () =
       const res = await patchUser(clinicianAdmin, { doctorSpecialty: ["Orthopedic Trauma", "Spine"] }, clinicianAdmin);
       expect(res.status).toBe(200);
       expect((await account(clinicianAdmin)).doctor_specialty).toEqual(["Orthopedic Trauma", "Spine"]);
+      const spaceBefore = await spaceOf(admin);
+      expect(spaceBefore).toBeTruthy();
       const type = await patchUser(admin, { accountType: "Doctor", doctorSpecialty: ["Foot & Ankle"] }, admin);
       expect(type.status).toBe(200);
       expect(await account(admin)).toEqual({ account_type: "Doctor", doctor_specialty: ["Foot & Ankle"] });
+      // The change keeps the account in the visitor's own copy of the patients: the same space,
+      // shared with their other account, and no chart held outside it.
+      expect(await spaceOf(admin)).toBe(spaceBefore);
+      expect(await spaceOf(clinician)).toBe(spaceBefore);
+      expect(await spaceOf(clinicianAdmin)).not.toBe(spaceBefore);
+      expect(
+        await q(
+          `select pa.patient_id from patient_access pa join patients p on p.id = pa.patient_id
+            where pa.user_id = any($1::uuid[]) and p.demo_space is distinct from $2`,
+          [[admin, clinician], spaceBefore],
+        ),
+      ).toEqual([]);
       // Their own other account, through the same visitor's admin rights.
       const twin = await patchUser(clinician, { doctorSpecialty: ["Spine", "Orthopedic Oncology"] }, admin);
       expect(twin.status).toBe(200);
