@@ -334,9 +334,11 @@ then **Missing** and **Sign record**.
 
 **Admin.** The on/off setting, templates, the drug list.
 
-**Emergency manual** (phone). One button on the patient chart's Anesthesia record bar, which
-scrolls with the chart. It is not on the record's own screens (Kyle, Q38: not fixed at the top).
-It opens Stanford's PDF over the chart. Above the pages: whose manual it is, the edition, the
+**Emergency manual** (phone). One button on the patient chart's Anesthesia record bar, and one in
+**Start here** in Settings. The bar sits between the chart's header and its tabs and stays in
+place while the chart scrolls (an earlier version of this line said it scrolls: it does not). The
+button is not on the record's own screens (Kyle, Q38: not fixed at the top); whether the chart's
+bar is the right place is board question Q42. It opens Stanford's PDF over the screen. Above the pages: whose manual it is, the edition, the
 licence, and that it is not part of the record or its Beta review (D19).
 
 What the screens deliberately can't do: warn about a dose, sound an alarm for a reading, chart
