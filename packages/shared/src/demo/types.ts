@@ -24,12 +24,10 @@ export const DEMO_NOTICE =
   "Demo. Made-up patients. Resets every night. Don't enter real data.";
 
 /**
- * What entering gives a visitor today: an account of their own, patients shared with other
- * visitors (docs/features/demo-per-visitor.md).
+ * What entering gives a visitor: accounts and a copy of the patients of their own, which no other
+ * visitor sees, cleared once unused for a day (docs/features/demo-per-visitor.md).
  */
-export const DEMO_ENTRY_NOTE =
-  "Your demo account is yours alone and is cleared after a day without use. " +
-  "The patients are shared with other visitors and reset every night.";
+export const DEMO_ENTRY_NOTE = "Your demo is yours alone and is cleared after a day without use.";
 
 /**
  * The e-mail domain of a visitor's own demo account. Never a real address. Clients use it to

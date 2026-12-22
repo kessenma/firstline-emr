@@ -3,7 +3,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients, patientMedia, telegramThreads } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { storageService } from "@/lib/storage";
 import { sendPatientDeletionMessage } from "@/utils/telegram/sendPatientDeletionMessage";
 import { deletePatientRecorded } from "@/lib/fhir/api/deletions";
@@ -50,7 +51,8 @@ export async function DELETE(request: NextRequest) {
           language: patients.language,
         })
         .from(patients)
-        .where(eq(patients.id, patientId))
+        // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+        .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
         .limit(1);
 
       if (patientData.length === 0) {

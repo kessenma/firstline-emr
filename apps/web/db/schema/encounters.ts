@@ -21,6 +21,7 @@ import { patients, rxOrders } from "./patients";
 import { users } from "./users";
 import { missions } from "./missions";
 import { videoCallSessions } from "./videoCallSessions";
+import { demoSpace } from "./demoSpace";
 
 /** FHIR v3 ActCode: in person, video, home, field. */
 export const encounterClassEnum = pgEnum("encounter_class", ["AMB", "VR", "HH", "FLD"]);
@@ -60,6 +61,8 @@ export const observationSourceEnum = pgEnum("observation_source", [
 export const patientEncounters = pgTable(
   "patient_encounters",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     patientId: uuid("patient_id")
       .references(() => patients.id, { onDelete: "cascade" })
@@ -96,6 +99,8 @@ export const patientEncounters = pgTable(
 export const patientObservations = pgTable(
   "patient_observations",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     patientId: uuid("patient_id")
       .references(() => patients.id, { onDelete: "cascade" })
@@ -155,6 +160,8 @@ export const patientObservations = pgTable(
 export const rxOrderItems = pgTable(
   "rx_order_items",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey(),
     rxOrderId: uuid("rx_order_id")
       .references(() => rxOrders.id, { onDelete: "cascade" })

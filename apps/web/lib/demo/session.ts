@@ -7,7 +7,7 @@
 //
 //   rate limit per address → reset if the demo has been quiet → find the
 //   visitor's own account by their random id, or make a copy of the role's
-//   seeded account (within the limits) → note the entry.
+//   seeded account and of the patients (within the limits) → note the entry.
 //
 // A visitor's own account: lib/demo/visitors.ts, docs/features/demo-per-visitor.md.
 
@@ -23,6 +23,7 @@ import { newVisitorKey, parseVisitorKey, visitorKeyFromCookieHeader } from "./vi
 import { hashAddress, hashVisitorKey } from "./visitorRules";
 import {
   addressKey,
+  ensureVisitorSpace,
   findVisitorCopy,
   makeVisitorCopy,
   markVisitorSeen,
@@ -120,6 +121,8 @@ export async function enterDemo(
   let key = parseVisitorKey(visitor);
   let copy = key ? await findVisitorCopy(hashVisitorKey(key), role) : null;
   if (copy) {
+    // An account made before visitors had their own patients gets its space now.
+    await ensureVisitorSpace(hashVisitorKey(key!), now);
     const user = await loadDemoAccount(copy.userId);
     if (user && !demoAccountProblem(role, user)) {
       await markVisitorSeen(copy.visitorId, now);

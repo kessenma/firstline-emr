@@ -24,6 +24,7 @@ import {
   denySpecialtyChange,
   denyUnlessChartAccess,
   checkWithJoinPrompt,
+  PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
 import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
@@ -210,7 +211,12 @@ export async function PATCH(
       const denied = await denyUnlessChartAccess(session, patientId);
       if (denied) return denied;
     } else {
-      rowOnly = (await checkChartAccess(session, patientId)).status === "denied";
+      const check = await checkChartAccess(session, patientId);
+      // No such patient (or, on a demo, another visitor's: lib/demo/spaces.ts).
+      if (check.status === "missing") {
+        return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+      }
+      rowOnly = check.status === "denied";
     }
 
     // Only triage, coordinators and admins change a patient's specialties.

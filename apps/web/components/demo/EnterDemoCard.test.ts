@@ -62,15 +62,14 @@ describe("the entry card", () => {
     };
     const html = render(withNote);
     expect(html).toContain("data-demo-entry-note");
-    expect(html).toContain("cleared after a day without use");
-    expect(html).toContain("The patients are shared with other visitors and reset every night.");
+    expect(html).toContain("Your demo is yours alone and is cleared after a day without use.");
     // An older server sends none: no empty line.
     expect(render(demoWith([...DEMO_ROLES]))).not.toContain("data-demo-entry-note");
   });
 
-  test("the entry line is short and says plainly what is shared", () => {
-    expect(DEMO_ENTRY_NOTE.length).toBeLessThanOrEqual(160);
-    expect(DEMO_ENTRY_NOTE).toMatch(/shared/);
+  test("the entry line is one short sentence", () => {
+    expect(DEMO_ENTRY_NOTE.length).toBeLessThanOrEqual(80);
+    expect(DEMO_ENTRY_NOTE.split(". ").length).toBe(1);
   });
 
   test("the doctor's line is one short sentence pair, in plain words", () => {

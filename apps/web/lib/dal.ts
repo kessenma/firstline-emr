@@ -29,6 +29,12 @@ export interface UserSession {
   firstName?: string;
   lastName?: string;
   city?: string;
+  /**
+   * Demo servers only: the visitor's space (their own copy of the patients,
+   * lib/demo/spaces.ts). Null or absent for every other account and on every
+   * organization's server. Read from the database on every request.
+   */
+  demoSpace?: string | null;
 }
 
 /**
@@ -174,6 +180,7 @@ const readAccount = cache(async (userId: string) =>
       accountType: true,
       doctorSpecialty: true,
       tokenVersion: true,
+      demoSpace: true,
     },
     with: { admin: true },
   }),
@@ -218,6 +225,7 @@ async function applyCurrentAccountState(
     accountType: user.accountType,
     isAdmin: !!user.admin,
     doctorSpecialty: user.doctorSpecialty ?? undefined,
+    demoSpace: user.demoSpace ?? null,
   };
 }
 

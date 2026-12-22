@@ -54,6 +54,8 @@ export interface MediaViewer {
   accountType?: string | null;
   isAdmin?: boolean | null;
   doctorSpecialty?: string[] | null;
+  /** Demo servers only: the visitor's space (lib/demo/spaces.ts). */
+  demoSpace?: string | null;
 }
 
 /** What the chart rule needs to know about a patient. */
@@ -64,6 +66,8 @@ export interface PatientAccessFacts {
   careTeamUserIds: string[];
   /** Users with a 24-hour look at this chart running now. */
   lookUserIds?: string[];
+  /** Demo servers only: the visitor space the patient belongs to. */
+  demoSpace?: string | null;
 }
 
 export interface MediaAccessLookups {

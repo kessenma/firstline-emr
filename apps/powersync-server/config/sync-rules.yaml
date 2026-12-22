@@ -24,6 +24,15 @@
 # appear in `chart` with the same column list as in its shared bucket (tests check both).
 # Every change here makes phones download their buckets again.
 
+# Demo servers only (docs/features/demo-per-visitor.md): each visitor has a space, their own copy
+# of the made-up patients, and rows of a space carry its id in `demo_space` (NULL on every row of
+# an organization's server, and of the demo's seeded clinic). The shared buckets below send rows
+# without a space only (`demo_space IS NULL`, true for every row on an organization's server), and
+# their parameter queries leave visitors' own accounts out where a bucket would otherwise carry
+# the seeded clinic's patients to them. A visitor gets their charts through `chart` (patient_access
+# keeps to the space) and the rest of their space through the demo_* buckets at the end, whose
+# parameter queries find no row on an organization's server, so those buckets never exist there.
+
 # Bucket priorities (0-3, lower syncs first; unset means 3).
 #
 # The split that matters is user_data vs the chart buckets. user_data carries the
@@ -127,8 +136,10 @@ bucket_definitions:
   global:
     parameters:
       # Only return a row if the requesting user (from JWT sub claim) is in the admins table
-      # This creates ONE shared 'global' bucket that only admin users can access
-      - SELECT 'global' as global_id FROM admins WHERE user_id = request.user_id()
+      # This creates ONE shared 'global' bucket that only admin users can access. A demo
+      # visitor's own admin account (demo_space set) gets demo_admin instead.
+      - SELECT 'global' as global_id FROM admins
+        WHERE user_id = request.user_id() AND demo_space IS NULL
 
     data:
       # All users (both pending and existing) - sync to 'users' table. Same columns as
@@ -137,7 +148,7 @@ bucket_definitions:
       - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
                image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # Admin users - syncs directly from admins table
       - SELECT
@@ -148,7 +159,7 @@ bucket_definitions:
         last_name,
         email
         FROM admins
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # User settings (for admin to see user preferences). The same columns as
       # user_data's user_settings (an admin's own row is in both; see user_data).
@@ -163,7 +174,7 @@ bucket_definitions:
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # Admin notifications (recent notifications sent by admins).
       # No title / notify_doctors / notify_triage — the table has never had
@@ -232,18 +243,18 @@ bucket_definitions:
                has_submitted_info, has_specialty_without_doctors, created_by_id,
                created_at, updated_at
         FROM patients
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # All clinical notes for admin users (offline patient chart)
       # IMPORTANT: Must use direct table reference for replication
       - SELECT *
         FROM notes
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # Note edit history — audit trail for note authorship and edits
       - SELECT *
         FROM note_edits
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # med_orders, rx_orders and rx_order_items are not here: admins get them
       # from medication_orders, like every approved user. patient_media likewise
@@ -269,17 +280,17 @@ bucket_definitions:
       - SELECT id, chat_id, patient_id, participants, unread_count, status,
                created_at, updated_at
         FROM telegram_threads
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # Telegram messages (individual message rows - normalized)
       - SELECT *
         FROM telegram_messages
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # Telegram thread participants
       - SELECT *
         FROM telegram_thread_participants
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # User message read tracking
       - SELECT *
@@ -289,18 +300,18 @@ bucket_definitions:
       # Patient follow-ups
       - SELECT *
         FROM patient_follow_ups
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # All care team assignments
       - SELECT *
         FROM patient_care_team
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # All care team conflicts (the same columns as user_care_team's)
       - SELECT id, patient_id, conflicting_user_ids, status, resolved_by,
                resolved_at, resolution_notes, created_at
         FROM care_team_conflicts
-        WHERE bucket.global_id = 'global'
+        WHERE bucket.global_id = 'global' AND demo_space IS NULL
 
       # Mission attachments (admin view)
       - SELECT *
@@ -350,17 +361,17 @@ bucket_definitions:
                has_submitted_info, has_specialty_without_doctors, created_by_id,
                created_at, updated_at
         FROM patients
-        WHERE bucket.ref_id = 'ref'
+        WHERE bucket.ref_id = 'ref' AND demo_space IS NULL
 
       # All clinical notes — offline patient chart access for all users
       - SELECT *
         FROM notes
-        WHERE bucket.ref_id = 'ref'
+        WHERE bucket.ref_id = 'ref' AND demo_space IS NULL
 
       # Note edit history — audit trail for all users
       - SELECT *
         FROM note_edits
-        WHERE bucket.ref_id = 'ref'
+        WHERE bucket.ref_id = 'ref' AND demo_space IS NULL
 
       # Video call log — so the patient chart's Video section still renders
       # offline, like every other section.
@@ -373,7 +384,7 @@ bucket_definitions:
                started_at, patient_joined_at, ended_at, duration_seconds,
                ended_reason, call_notes, created_at, updated_at
         FROM video_call_sessions
-        WHERE bucket.ref_id = 'ref'
+        WHERE bucket.ref_id = 'ref' AND demo_space IS NULL
 
   # Medication and prescription orders, for triage and admins (every order). Doctors get the
   # orders of their charts in `chart`.
@@ -389,7 +400,7 @@ bucket_definitions:
       # Requests for unavailable medications
       - SELECT id, patient_id, prescribing_dr, order_date, medications
         FROM med_orders
-        WHERE bucket.orders_id = 'orders'
+        WHERE bucket.orders_id = 'orders' AND demo_space IS NULL
 
       # Prescriptions. patient_rx_url / pharmacy_qr_url / pharmacy_qr_code are
       # the link and QR the share sheet sends; the delivery, lock and
@@ -407,7 +418,7 @@ bucket_definitions:
                cancelled_at, cancelled_by_role, cancelled_by_user_id,
                cancellation_reason, cancellation_reason_code
         FROM rx_orders
-        WHERE bucket.orders_id = 'orders'
+        WHERE bucket.orders_id = 'orders' AND demo_space IS NULL
 
       # One row per prescribed drug (OpenEMR Phase 4, Q71: synced read-only so the phone's
       # schema matches the web's tables). The server rewrites them from rx_orders.prescriptions
@@ -415,7 +426,7 @@ bucket_definitions:
       - SELECT id, rx_order_id, patient_id, position, medication_text, code_system, code,
                code_display, dosage, frequency, diagnosis_text, created_at, updated_at
         FROM rx_order_items
-        WHERE bucket.orders_id = 'orders'
+        WHERE bucket.orders_id = 'orders' AND demo_space IS NULL
 
   # User's internal messaging threads (non-admin access)
   # Creates a bucket per thread based on participant membership
@@ -500,7 +511,7 @@ bucket_definitions:
       - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
                image, missions, authorized, approval_date, denial_date, created_at, updated_at
         FROM users
-        WHERE bucket.dir_id = 'staff' AND authorized = true
+        WHERE bucket.dir_id = 'staff' AND authorized = true AND demo_space IS NULL
 
   # Patient photos and documents (patient_media: the storage path, not the file), for the
   # chart's Images tab: every row for triage and admins; doctors get their charts' rows in
@@ -513,7 +524,7 @@ bucket_definitions:
     data:
       - SELECT id, patient_id, url, content_type, source, video_call_session_id, uploaded_at
         FROM patient_media
-        WHERE bucket.media_id = 'media'
+        WHERE bucket.media_id = 'media' AND demo_space IS NULL
 
   # Clinical lists — problems, surgeries, family history, allergies, medicines as rows
   # (patient_list_items, OpenEMR compatibility Phase 1/5, D13), and visits with their vitals and
@@ -533,17 +544,17 @@ bucket_definitions:
                start_date, end_date, reaction, severity, dose_text, relation, note,
                source, recorded_by_id, recorded_by_name, created_at, updated_at
         FROM patient_list_items
-        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error'
+        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error' AND demo_space IS NULL
       - SELECT id, patient_id, class, status, start_at, end_at, reason_text, mission_id,
                video_call_session_id, source, recorded_by_id, recorded_by_name, note,
                created_at, updated_at
         FROM patient_encounters
-        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error'
+        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error' AND demo_space IS NULL
       - SELECT id, patient_id, encounter_id, category, code_system, code, code_display, text,
                value_num, unit, value_text, components, reference_range_text, effective_at,
                status, note, source, recorded_by_id, recorded_by_name, created_at, updated_at
         FROM patient_observations
-        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error'
+        WHERE bucket.list_id = 'lists' AND status != 'entered_in_error' AND demo_space IS NULL
 
   # The anesthesia record (docs/features/anesthesia/contract.md): cases, who is on them, what was
   # charted and the assessment before. Every case for triage and admins; doctors get the cases
@@ -571,21 +582,21 @@ bucket_definitions:
                created_at, created_by_id, created_by_name, device_id, signed_at, signed_by_id,
                signed_by_name, received_at, updated_at
         FROM surgical_cases
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
       # Who is on each case.
       - SELECT id, case_id, patient_id, user_id, name, role, provider_type, from_at, until_at,
                created_at, author_id, author_name, device_id, uploaded_by_id, status, struck_at,
                struck_by_id, struck_by_name, received_at, updated_at
         FROM case_staff
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
       # Steps, notes and the charting events the server writes.
       - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
                author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
                struck_by_name, replaces, addendum, updated_at, kind, detail
         FROM case_events
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
       # Doses given.
       - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
@@ -593,14 +604,14 @@ bucket_definitions:
                struck_by_name, replaces, addendum, updated_at, drug, drug_key, strength, dose,
                unit, route, called_out_by, read_back, with_epinephrine, volume_ml, mg_per_ml
         FROM case_doses
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
       # Fluids in and losses.
       - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
                author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
                struck_by_name, replaces, addendum, updated_at, kind, label, volume_ml
         FROM case_fluids
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
       # One row per round (D10).
       - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
@@ -608,14 +619,14 @@ bucket_definitions:
                struck_by_name, replaces, addendum, updated_at, pulse, systolic, diastolic, spo2,
                etco2, respiration, temperature, responds_to_voice
         FROM case_readings
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
       # The checklist pauses.
       - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
                author_name, device_id, uploaded_by_id, status, struck_at, struck_by_id,
                struck_by_name, replaces, addendum, updated_at, pause, answers
         FROM case_checklist
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
       # The controlled-drug log (D18).
       - SELECT id, case_id, patient_id, happened_at, entered_at, received_at, author_id,
@@ -623,7 +634,7 @@ bucket_definitions:
                struck_by_name, replaces, addendum, updated_at, drug, drug_key, drawn_up, wasted,
                unit, witness_user_id, witness_name
         FROM case_controlled_drugs
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
       # The assessment before.
       - SELECT id, patient_id, case_id, happened_at, entered_at, received_at, author_id,
@@ -631,7 +642,7 @@ bucket_definitions:
                struck_by_name, replaces, asa_class, asa_emergency, airway, last_solids_at,
                last_clear_fluids_at, history, plan, consent_noted, ready, note, updated_at
         FROM anesthesia_assessments
-        WHERE bucket.anes_id = 'anesthesia'
+        WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
   # What every approved account shares, whatever charts they may open: missions and their
   # files, the anesthesia record's organization lists, and the patient list.
@@ -646,9 +657,10 @@ bucket_definitions:
   # Approval: the same `authorized = true` rule as everywhere (see reference_data).
   org_reference:
     parameters:
-      # One shared bucket, for approved users only
+      # One shared bucket, for approved users only. A demo visitor's own accounts get demo_org
+      # (the same lists without the seeded clinic's patients) and demo_space instead.
       - SELECT 'org' as org_id FROM users
-        WHERE id = request.user_id() AND authorized = true
+        WHERE id = request.user_id() AND authorized = true AND demo_space IS NULL
     data:
       # Missions - small reference table, sync all to everyone
       - SELECT *
@@ -667,7 +679,7 @@ bucket_definitions:
                gender_preference, created_at, updated_at,
                iif(telegram_chat_id IS NULL OR telegram_chat_id = '', 0, 1) AS has_telegram
         FROM patients AS patient_list
-        WHERE bucket.org_id = 'org'
+        WHERE bucket.org_id = 'org' AND demo_space IS NULL
 
       # The organization's templates (empty: the app's built-in starters).
       - SELECT id, key, name, technique, steps, drug_buttons, reminders, active, position,
@@ -834,3 +846,208 @@ bucket_definitions:
                last_clear_fluids_at, history, plan, consent_noted, ready, note, updated_at
         FROM anesthesia_assessments
         WHERE patient_id = bucket.patient_id
+
+  # ── Demo servers only (docs/features/demo-per-visitor.md) ─────────────────────────────────────
+  #
+  # A visitor's own accounts (users.demo_space set) don't get global, org_reference or the shared
+  # chart buckets (sync_scope says 'chart' for them): those carry the seeded clinic's patients.
+  # They get their charts through `chart` (patient_access keeps to their space) and the rest here.
+  # Every parameter query below asks for `demo_space IS NOT NULL`, which no row on an
+  # organization's server has: there these buckets never exist and nothing here is sent.
+
+  # The visitor's space: their patient list and their own accounts (the admin and the doctor).
+  demo_space:
+    parameters:
+      - SELECT demo_space AS space FROM users
+        WHERE id = request.user_id() AND authorized = true AND demo_space IS NOT NULL
+    data:
+      # The patient list (as in org_reference), of the space's patients only.
+      - SELECT id, first_name, last_name, status, priority, hospital, specialties, mission_id,
+               care_team, dashboard_notes, chief_complaint, triaged_by,
+               has_specialty_without_doctors, coordinator_id, city, country, language,
+               gender_preference, created_at, updated_at,
+               iif(telegram_chat_id IS NULL OR telegram_chat_id = '', 0, 1) AS has_telegram
+        FROM patients AS patient_list
+        WHERE demo_space = bucket.space
+
+      # The visitor's own accounts. The same columns as user_data, global and staff_directory.
+      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+               image, missions, authorized, approval_date, denial_date, created_at, updated_at
+        FROM users
+        WHERE demo_space = bucket.space
+
+  # What a visitor's admin account sees of their space beyond the charts: care teams and their
+  # conflicts, the space's accounts' settings and admin rows, and the Telegram conversations of
+  # the space's patients (global carries the same for the organization). The same columns as
+  # global's.
+  demo_space_admin:
+    parameters:
+      - SELECT demo_space AS space FROM admins
+        WHERE user_id = request.user_id() AND demo_space IS NOT NULL
+    data:
+      - SELECT
+        id,
+        user_id,
+        created_at,
+        first_name,
+        last_name,
+        email
+        FROM admins
+        WHERE demo_space = bucket.space
+
+      - SELECT id, user_id,
+          media_cache_enabled, media_cache_wifi_only, data_sync_wifi_only, translation_model_wifi_only,
+          voice_sensitivity, call_transcription_mode,
+          patient_chart_view, unit_system,
+          push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
+          notify_calls,
+          quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
+          created_at, updated_at
+        FROM user_settings
+        WHERE demo_space = bucket.space
+
+      - SELECT *
+        FROM patient_care_team
+        WHERE demo_space = bucket.space
+
+      - SELECT id, patient_id, conflicting_user_ids, status, resolved_by,
+               resolved_at, resolution_notes, created_at
+        FROM care_team_conflicts
+        WHERE demo_space = bucket.space
+
+      - SELECT id, chat_id, patient_id, participants, unread_count, status,
+               created_at, updated_at
+        FROM telegram_threads
+        WHERE demo_space = bucket.space
+
+      - SELECT *
+        FROM telegram_messages
+        WHERE demo_space = bucket.space
+
+      - SELECT *
+        FROM telegram_thread_participants
+        WHERE demo_space = bucket.space
+
+      - SELECT *
+        FROM patient_follow_ups
+        WHERE demo_space = bucket.space
+
+  # What every visitor's admin account sees of the seeded clinic (as global, without the
+  # clinic's patients and charts, staff messages and Telegram link codes): its people, admins and
+  # settings, announcements, profile logs and requests, missions and feedback.
+  demo_admin:
+    parameters:
+      - SELECT 'admin' AS admin_id FROM admins
+        WHERE user_id = request.user_id() AND demo_space IS NOT NULL
+    data:
+      - SELECT id, first_name, last_name, email, account_type, doctor_specialty, countries,
+               image, missions, authorized, approval_date, denial_date, created_at, updated_at
+        FROM users
+        WHERE bucket.admin_id = 'admin' AND demo_space IS NULL
+
+      - SELECT
+        id,
+        user_id,
+        created_at,
+        first_name,
+        last_name,
+        email
+        FROM admins
+        WHERE bucket.admin_id = 'admin' AND demo_space IS NULL
+
+      - SELECT id, user_id,
+          media_cache_enabled, media_cache_wifi_only, data_sync_wifi_only, translation_model_wifi_only,
+          voice_sensitivity, call_transcription_mode,
+          patient_chart_view, unit_system,
+          push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
+          notify_calls,
+          quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
+          created_at, updated_at
+        FROM user_settings
+        WHERE bucket.admin_id = 'admin' AND demo_space IS NULL
+
+      - SELECT
+        id,
+        message,
+        description,
+        type,
+        sender_id,
+        action_url,
+        links,
+        images,
+        created_at
+        FROM admin_notifications
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT
+        id,
+        user_id,
+        changed_by,
+        changed_at,
+        changes,
+        is_admin_action,
+        created_at
+        FROM user_profile_logs
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT
+        id,
+        user_id,
+        field_name,
+        current_value,
+        requested_value,
+        status,
+        user_email,
+        user_name,
+        reviewed_by,
+        reviewed_by_email,
+        reviewed_by_name,
+        reviewed_at,
+        review_notes,
+        closed_match,
+        requested_at,
+        created_at,
+        updated_at
+        FROM user_profile_update_requests
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT *
+        FROM missions
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT *
+        FROM mission_attachments
+        WHERE bucket.admin_id = 'admin'
+
+      - SELECT *
+        FROM user_feedback
+        WHERE bucket.admin_id = 'admin'
+
+  # The organization's lists every visitor shares (as org_reference, without the seeded clinic's
+  # patient list): missions and their files, and the anesthesia record's lists.
+  demo_org:
+    parameters:
+      - SELECT 'org' AS org_id FROM users
+        WHERE id = request.user_id() AND authorized = true AND demo_space IS NOT NULL
+    data:
+      - SELECT *
+        FROM missions
+        WHERE bucket.org_id = 'org'
+
+      - SELECT *
+        FROM mission_attachments
+        WHERE bucket.org_id = 'org'
+
+      - SELECT id, key, name, technique, steps, drug_buttons, reminders, active, position,
+               updated_by_id, updated_by_name, created_at, updated_at
+        FROM case_templates
+        WHERE bucket.org_id = 'org'
+
+      - SELECT id, key, name, strengths, unit, route, drug_class, controlled, antibiotic, active,
+               position, updated_by_id, updated_by_name, created_at, updated_at
+        FROM drug_list
+        WHERE bucket.org_id = 'org'
+
+      - SELECT id, table_id, own_rows, picked_by_id, picked_by_name, picked_at
+        FROM la_limit_tables
+        WHERE bucket.org_id = 'org'

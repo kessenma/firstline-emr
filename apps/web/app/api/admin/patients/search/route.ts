@@ -4,6 +4,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { eq, ilike, desc, sql, and } from "drizzle-orm";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +31,8 @@ export async function GET(request: NextRequest) {
     const lastName = searchParams.get("lastName");
 
     let results: any[] = [];
+    // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+    const inSpace = demoSpaceFilter(patients.demoSpace, session);
 
     // Search by type
     switch (searchType) {
@@ -48,6 +51,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
+          .where(inSpace)
           .orderBy(desc(patients.createdAt))
           .limit(10);
         break;
@@ -74,7 +78,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
-          .where(sql`${patients.phone}->>'phoneNumber' ILIKE ${`%${query}%`}`)
+          .where(and(inSpace, sql`${patients.phone}->>'phoneNumber' ILIKE ${`%${query}%`}`))
           .orderBy(desc(patients.createdAt))
           .limit(20);
         break;
@@ -113,7 +117,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
-          .where(nameWhere)
+          .where(and(inSpace, nameWhere))
           .orderBy(desc(patients.createdAt))
           .limit(20);
         break;
@@ -140,7 +144,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
-          .where(eq(patients.id, query))
+          .where(and(inSpace, eq(patients.id, query)))
           .limit(1);
         break;
 

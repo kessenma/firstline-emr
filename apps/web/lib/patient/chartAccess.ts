@@ -36,6 +36,8 @@ export interface ChartViewer {
   accountType?: string | null;
   isAdmin?: boolean | null;
   doctorSpecialty?: string[] | null;
+  /** Demo servers only: the visitor's space (lib/demo/spaces.ts). */
+  demoSpace?: string | null;
 }
 
 /** What the chart rule needs to know about a patient. */
@@ -46,6 +48,8 @@ export interface ChartFacts {
   careTeamUserIds: string[];
   /** Users with a 24-hour look at this chart running now (absent: none). */
   lookUserIds?: string[];
+  /** Demo servers only: the visitor space the patient belongs to (absent or null: none). */
+  demoSpace?: string | null;
 }
 
 /** The chart rule for one viewer and patient, with the screens' reason and message. */
@@ -68,7 +72,20 @@ export function chartAccessFor(viewer: ChartViewer, facts: ChartFacts): ChartAcc
   return rule;
 }
 
+/**
+ * Demo servers only (docs/features/demo-per-visitor.md): a visitor sees their own copies of the
+ * patients, and everyone else the seeded clinic's. True when the viewer and the patient belong
+ * to the same space (null and null on every organization's server).
+ */
+export function inSameDemoSpace(
+  viewer: { demoSpace?: string | null },
+  patientSpace: string | null | undefined,
+): boolean {
+  return (viewer.demoSpace ?? null) === (patientSpace ?? null);
+}
+
 export function canOpenChart(viewer: ChartViewer, facts: ChartFacts): boolean {
+  if (!inSameDemoSpace(viewer, facts.demoSpace)) return false;
   return chartAccessFor(viewer, facts).allowed;
 }
 

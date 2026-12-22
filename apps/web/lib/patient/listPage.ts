@@ -2,12 +2,14 @@
 //
 // One page of the patient list for the list routes (active, all, archived,
 // unassigned specialty): the shared list fields only (listFields.ts), newest
-// first, cursor = the last row's createdAt.
+// first, cursor = the last row's createdAt. On a demo, a visitor's own copies only
+// (demoSpaceFilter); everyone else the patients without a space.
 
 import { NextResponse } from "next/server";
 import { and, desc, eq, lt, type SQL } from "drizzle-orm";
 import { db } from "@/db";
 import { patients, users } from "@/db/schema";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { patientListSelectWithCoordinator } from "./listFields";
 
 /** Reads `cursor` and `limit` from a list route's query (`fields` is ignored). */
@@ -19,11 +21,13 @@ export function listPageParams(url: string): { cursor: string | null; limit: num
 }
 
 export async function patientListPage(
+  viewer: { demoSpace?: string | null },
   where: SQL | undefined,
   cursor: string | null,
   limit: number,
 ) {
-  const conditions = cursor ? and(where, lt(patients.createdAt, new Date(cursor))) : where;
+  const scoped = and(demoSpaceFilter(patients.demoSpace, viewer), where);
+  const conditions = cursor ? and(scoped, lt(patients.createdAt, new Date(cursor))) : scoped;
   const rows = await db
     .select(patientListSelectWithCoordinator)
     .from(patients)
@@ -44,7 +48,11 @@ export async function patientListPage(
 }
 
 /** The list route's reply for one page. */
-export async function patientListResponse(url: string, where: SQL | undefined) {
+export async function patientListResponse(
+  url: string,
+  viewer: { demoSpace?: string | null },
+  where: SQL | undefined,
+) {
   const { cursor, limit } = listPageParams(url);
-  return NextResponse.json(await patientListPage(where, cursor, limit), { status: 200 });
+  return NextResponse.json(await patientListPage(viewer, where, cursor, limit), { status: 200 });
 }

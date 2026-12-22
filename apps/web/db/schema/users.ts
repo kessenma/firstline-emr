@@ -11,6 +11,8 @@ import {
   pgEnum,
   integer,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import { demoSpace } from "./demoSpace";
 
 // Enums
 export const accountTypeEnum = pgEnum("account_type", [
@@ -24,6 +26,8 @@ export const emailTypeEnum = pgEnum("email_type", ["follow-up", "reminder"]);
 export const users = pgTable(
   "users",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     email: varchar("email", { length: 255 }).notNull().unique(),
     firstName: varchar("first_name", { length: 255 }).notNull(),
@@ -114,6 +118,10 @@ export const users = pgTable(
     // Composite index for optimized sorting of authorized users
     authorizedApprovalDateIdx: index("users_authorized_approval_date_idx").on(table.authorized, table.approvalDate),
     demoVisitorIdx: index("users_demo_visitor_id_idx").on(table.demoVisitorId),
+    // A demo visitor's own copies (lib/demo/spaces.ts). Empty on an organization's server.
+    demoSpaceIdx: index("users_demo_space_idx")
+      .on(table.demoSpace)
+      .where(sql`${table.demoSpace} is not null`),
   }),
 );
 

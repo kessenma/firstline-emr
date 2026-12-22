@@ -35,7 +35,7 @@ function parameters(name: string): string {
 function dataQueries(name: string): Query[] {
   const data = bucket(name).split(/\n\s+data:\n/)[1] ?? "";
   return `\n${data}`
-    .split(/\n\s+- SELECT /)
+    .split(/\n\s+- SELECT\s/)
     .slice(1)
     .map((q) => {
       const flat = q.replace(/\s+/g, " ").trim();
@@ -70,7 +70,12 @@ describe("chart-scoped sync rules", () => {
     for (const s of shared) {
       const c = chart.find((q) => q.table === s.table)!;
       expect({ table: s.table, columns: c.columns }).toEqual({ table: s.table, columns: s.columns });
-      const sharedRest = s.where.replace(/^bucket\.[a-z_]+ = '[a-z]+'/, "");
+      // The shared buckets leave demo visitors' rows out (`demo_space IS NULL`); a chart bucket
+      // is per patient, and patient_access already keeps a visitor to their own space
+      // (docs/features/demo-per-visitor.md).
+      const sharedRest = s.where
+        .replace(/^bucket\.[a-z_]+ = '[a-z]+'/, "")
+        .replace(/ AND demo_space IS NULL$/, "");
       const idColumn = s.table === "patients" ? "id" : "patient_id";
       expect({ table: s.table, where: c.where }).toEqual({
         table: s.table,
@@ -95,7 +100,7 @@ describe("chart-scoped sync rules", () => {
   test("no bucket every approved account gets sends chart rows", () => {
     // Buckets with the `authorized = true` rule (every approved account) and no per-user key.
     const everyone = bucketNames.filter((n) => parameters(n).includes("authorized = true"));
-    expect(everyone.sort()).toEqual(["org_reference", "staff_directory"]);
+    expect(everyone.sort()).toEqual(["demo_org", "demo_space", "org_reference", "staff_directory"]);
     const chartTables = new Set(chart.map((q) => q.table));
     for (const name of everyone) {
       for (const q of dataQueries(name)) {

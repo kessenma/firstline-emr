@@ -7,6 +7,7 @@ import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 
 export async function GET(request: NextRequest) {
   try {
@@ -24,7 +25,9 @@ export async function GET(request: NextRequest) {
       .select({
         specialties: patients.specialties,
       })
-      .from(patients);
+      .from(patients)
+      // On a demo, a visitor counts their own copies (lib/demo/spaceFilter.ts).
+      .where(demoSpaceFilter(patients.demoSpace, session));
 
     console.log("Raw patients data:", allPatients);
 

@@ -11,8 +11,12 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { patients, users, missions } from "@/db/schema";
-import { eq, or, sql } from "drizzle-orm";
+import { and, eq, or, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+
+/** Who asks: on a demo, a visitor sees the owners among their own patient copies only. */
+type Viewer = { demoSpace?: string | null };
 import { storageService } from "@/lib/storage";
 import type {
   StorageCategoryId,
@@ -71,7 +75,7 @@ function staffDetails(u: {
   };
 }
 
-async function findPatientById(id: string) {
+async function findPatientById(id: string, viewer: Viewer) {
   // Invalid uuids make Postgres throw on the cast — treat as not found.
   try {
     const rows = await db
@@ -82,7 +86,7 @@ async function findPatientById(id: string) {
         telegramChatId: patients.telegramChatId,
       })
       .from(patients)
-      .where(eq(patients.id, id))
+      .where(and(eq(patients.id, id), demoSpaceFilter(patients.demoSpace, viewer)))
       .limit(1);
     return rows[0] ?? null;
   } catch {
@@ -90,7 +94,7 @@ async function findPatientById(id: string) {
   }
 }
 
-async function findPatientByChatId(chatId: string) {
+async function findPatientByChatId(chatId: string, viewer: Viewer) {
   try {
     const rows = await db
       .select({
@@ -100,7 +104,7 @@ async function findPatientByChatId(chatId: string) {
         telegramChatId: patients.telegramChatId,
       })
       .from(patients)
-      .where(eq(patients.telegramChatId, chatId))
+      .where(and(eq(patients.telegramChatId, chatId), demoSpaceFilter(patients.demoSpace, viewer)))
       .limit(1);
     return rows[0] ?? null;
   } catch {
@@ -175,11 +179,12 @@ async function resolveOwner(
   category: StorageCategoryId,
   scopeId: string | null,
   key: string | null,
+  viewer: Viewer,
 ): Promise<StorageOwnerDetails> {
   switch (category) {
     case "patient-media": {
       if (!scopeId) return unknownOwner("Key has no patient segment");
-      const p = await findPatientById(scopeId);
+      const p = await findPatientById(scopeId, viewer);
       return p
         ? patientDetails(p)
         : unknownOwner("Patient record may have been deleted", scopeId);
@@ -188,7 +193,7 @@ async function resolveOwner(
     case "telegram-photos":
     case "telegram-audio": {
       if (!scopeId) return unknownOwner("Key has no chat segment");
-      const p = await findPatientByChatId(scopeId);
+      const p = await findPatientByChatId(scopeId, viewer);
       if (p) return patientDetails(p);
       return {
         kind: "unknown",
@@ -327,7 +332,7 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const details = await resolveOwner(category, scopeId, key);
+    const details = await resolveOwner(category, scopeId, key, session);
     return NextResponse.json(details);
   } catch (error) {
     console.error("Resolve storage owner error:", error);

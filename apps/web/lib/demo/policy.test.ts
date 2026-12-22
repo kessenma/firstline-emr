@@ -457,6 +457,8 @@ describe("OpenEMR compatibility on a demo", () => {
     for (const [method, path] of [
       ["POST", "/api/admin/data-exchange/jobs"],
       ["POST", "/api/admin/data-exchange/jobs/abc/step"],
+      // Finds any patient on the server, for a new job (which a demo never starts).
+      ["GET", "/api/admin/data-exchange/lookup"],
       ["GET", "/api/admin/data-exchange/jobs/abc/files/Patient"],
       ["POST", "/api/admin/data-exchange/connection"],
       ["DELETE", "/api/admin/data-exchange/connection"],

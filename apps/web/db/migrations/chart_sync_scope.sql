@@ -11,11 +11,18 @@
 --     (chart_access_grants), plus the charts of anesthesia cases they are named on (the case
 --     screens read the chart's weight and allergies): one patient_access row each, and
 --     sync_scope.scope = 'chart';
---   * accounts not approved (users.authorized is not true): nothing.
+--   * accounts not approved (users.authorized is not true): nothing;
+--   * demo servers only (demo_spaces.sql, docs/features/demo-per-visitor.md): a visitor's own
+--     accounts (users.demo_space set) hold charts of their own space only, by the same rule
+--     (an admin or triage copy every chart of the space, reason 'space'), and sync_scope says
+--     'chart' for them, so the shared buckets never reach them. Every other account holds
+--     charts without a space only. On a server that isn't a demo every space is NULL and
+--     nothing changes.
 --
 -- Triggers keep both tables current on every write to users, admins, patients,
 -- patient_care_team, chart_access_grants, surgical_cases and case_staff, so no code path can
--- forget them. Looks end by
+-- forget them (a bulk writer may set firstline.chart_access_deferred for its transaction and
+-- call chart_access_refresh once at the end instead; only the demo reset and copy do). Looks end by
 -- time, which writes nothing: chart_access_sweep() removes the ones whose time is up (the web
 -- server calls it every minute, lib/patient/chartSyncSweep.ts).
 --
@@ -57,6 +64,7 @@ CREATE OR REPLACE FUNCTION chart_sync_scope_for(p_user uuid) RETURNS text
 LANGUAGE sql STABLE AS $$
   SELECT CASE
     WHEN u.authorized IS NOT TRUE THEN NULL
+    WHEN u.demo_space IS NOT NULL THEN 'chart'
     WHEN u.account_type::text <> 'Doctor' THEN 'all'
     WHEN EXISTS (SELECT 1 FROM admins a WHERE a.user_id = u.id) THEN 'all'
     ELSE 'chart'
@@ -66,13 +74,15 @@ LANGUAGE sql STABLE AS $$
 $$;
 
 -- The patient_access rows there should be, for one user and/or one patient (NULL = all).
--- Reason: the strongest that applies (care_team, specialty, case, then look); w_until is set
--- only for a look.
+-- Reason: the strongest that applies (space, care_team, specialty, case, then look); w_until is
+-- set only for a look. A person and a chart match only within one space (`sp`: the demo space,
+-- or the zero id for the organization's own rows and accounts).
 CREATE OR REPLACE FUNCTION chart_access_wanted(p_user uuid, p_patient uuid)
 RETURNS TABLE (w_user uuid, w_patient uuid, w_reason text, w_until timestamptz)
 LANGUAGE sql STABLE AS $$
   WITH doctors AS (
-    SELECT u.id, lower(btrim(u.email, E' \t\r\n')) AS email, u.doctor_specialty
+    SELECT u.id, lower(btrim(u.email, E' \t\r\n')) AS email, u.doctor_specialty,
+           coalesce(u.demo_space, '00000000-0000-0000-0000-000000000000'::uuid) AS sp
     FROM users u
     WHERE u.authorized IS TRUE
       AND u.account_type::text = 'Doctor'
@@ -80,7 +90,8 @@ LANGUAGE sql STABLE AS $$
       AND (p_user IS NULL OR u.id = p_user)
   ),
   pats AS (
-    SELECT p.id, p.specialties, p.care_team
+    SELECT p.id, p.specialties, p.care_team,
+           coalesce(p.demo_space, '00000000-0000-0000-0000-000000000000'::uuid) AS sp
     FROM patients p
     WHERE p_patient IS NULL OR p.id = p_patient
   ),
@@ -88,11 +99,11 @@ LANGUAGE sql STABLE AS $$
     SELECT ct.user_id, ct.patient_id
     FROM patient_care_team ct
     JOIN doctors d ON d.id = ct.user_id
-    JOIN pats p ON p.id = ct.patient_id
+    JOIN pats p ON p.id = ct.patient_id AND p.sp = d.sp
     WHERE ct.removed_at IS NULL
   ),
   team_json AS (
-    SELECT p.id AS patient_id,
+    SELECT p.id AS patient_id, p.sp,
            lower(m ->> 'userId') AS member_id,
            lower(btrim(coalesce(m ->> 'email', m ->> 'userEmail'), E' \t\r\n')) AS member_email
     FROM pats p
@@ -103,30 +114,30 @@ LANGUAGE sql STABLE AS $$
   ),
   team_json_match AS (
     SELECT d.id AS user_id, tj.patient_id
-    FROM team_json tj JOIN doctors d ON tj.member_id = d.id::text
+    FROM team_json tj JOIN doctors d ON tj.member_id = d.id::text AND tj.sp = d.sp
     UNION
     SELECT d.id AS user_id, tj.patient_id
-    FROM team_json tj JOIN doctors d ON tj.member_email = d.email
+    FROM team_json tj JOIN doctors d ON tj.member_email = d.email AND tj.sp = d.sp
     WHERE d.email <> ''
   ),
   pat_spec AS (
-    SELECT p.id AS patient_id, lower(btrim(s, E' \t\r\n')) AS spec
+    SELECT p.id AS patient_id, p.sp, lower(btrim(s, E' \t\r\n')) AS spec
     FROM pats p CROSS JOIN LATERAL unnest(coalesce(p.specialties, '{}'::text[])) AS s
   ),
   doc_spec AS (
-    SELECT d.id AS user_id, lower(btrim(s, E' \t\r\n')) AS spec
+    SELECT d.id AS user_id, d.sp, lower(btrim(s, E' \t\r\n')) AS spec
     FROM doctors d CROSS JOIN LATERAL unnest(coalesce(d.doctor_specialty, '{}'::text[])) AS s
     WHERE btrim(s, E' \t\r\n') <> ''
   ),
   spec_match AS (
     SELECT DISTINCT ds.user_id, ps.patient_id
-    FROM pat_spec ps JOIN doc_spec ds ON ds.spec = ps.spec
+    FROM pat_spec ps JOIN doc_spec ds ON ds.spec = ps.spec AND ds.sp = ps.sp
   ),
   looks AS (
     SELECT g.user_id, g.patient_id, max(g.expires_at) AS until
     FROM chart_access_grants g
     JOIN doctors d ON d.id = g.user_id
-    JOIN pats p ON p.id = g.patient_id
+    JOIN pats p ON p.id = g.patient_id AND p.sp = d.sp
     WHERE g.revoked_at IS NULL AND g.expires_at > now()
     GROUP BY g.user_id, g.patient_id
   ),
@@ -136,17 +147,33 @@ LANGUAGE sql STABLE AS $$
   -- applies the chart rule.
   case_rows AS (
     SELECT c.created_by_id AS user_id, c.patient_id
-    FROM surgical_cases c JOIN doctors d ON d.id = c.created_by_id JOIN pats p ON p.id = c.patient_id
+    FROM surgical_cases c JOIN doctors d ON d.id = c.created_by_id
+    JOIN pats p ON p.id = c.patient_id AND p.sp = d.sp
     UNION
     SELECT c.charting_user_id, c.patient_id
-    FROM surgical_cases c JOIN doctors d ON d.id = c.charting_user_id JOIN pats p ON p.id = c.patient_id
+    FROM surgical_cases c JOIN doctors d ON d.id = c.charting_user_id
+    JOIN pats p ON p.id = c.patient_id AND p.sp = d.sp
     UNION
     SELECT s.user_id, s.patient_id
-    FROM case_staff s JOIN doctors d ON d.id = s.user_id JOIN pats p ON p.id = s.patient_id
+    FROM case_staff s JOIN doctors d ON d.id = s.user_id
+    JOIN pats p ON p.id = s.patient_id AND p.sp = d.sp
     WHERE s.status::text = 'final'
   ),
+  -- Demo servers only: a visitor's own admin or triage account holds every chart of the
+  -- visitor's space, as admins and triage hold every chart of an organization.
+  space_rows AS (
+    SELECT u.id AS user_id, p.id AS patient_id
+    FROM users u
+    JOIN pats p ON p.sp = u.demo_space
+    WHERE u.demo_space IS NOT NULL
+      AND u.authorized IS TRUE
+      AND (u.account_type::text <> 'Doctor' OR EXISTS (SELECT 1 FROM admins a WHERE a.user_id = u.id))
+      AND (p_user IS NULL OR u.id = p_user)
+  ),
   everything AS (
-    SELECT user_id, patient_id, 1 AS strength, NULL::timestamptz AS until FROM team_rows
+    SELECT user_id, patient_id, 0 AS strength, NULL::timestamptz AS until FROM space_rows
+    UNION ALL
+    SELECT user_id, patient_id, 1, NULL FROM team_rows
     UNION ALL
     SELECT user_id, patient_id, 1, NULL FROM team_json_match
     UNION ALL
@@ -159,7 +186,7 @@ LANGUAGE sql STABLE AS $$
   SELECT DISTINCT ON (user_id, patient_id)
     user_id,
     patient_id,
-    CASE strength WHEN 1 THEN 'care_team' WHEN 2 THEN 'specialty' WHEN 3 THEN 'case' ELSE 'look' END,
+    CASE strength WHEN 0 THEN 'space' WHEN 1 THEN 'care_team' WHEN 2 THEN 'specialty' WHEN 3 THEN 'case' ELSE 'look' END,
     until
   FROM everything
   ORDER BY user_id, patient_id, strength
@@ -226,11 +253,17 @@ $$;
 CREATE OR REPLACE FUNCTION chart_access_on_users() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+  -- A bulk writer (the demo reset, a demo visitor's copy) sets this for its transaction and
+  -- brings both tables in line once at its end (chart_access_refresh).
+  IF current_setting('firstline.chart_access_deferred', true) = 'on' THEN
+    RETURN NULL;
+  END IF;
   IF TG_OP = 'UPDATE'
      AND OLD.authorized IS NOT DISTINCT FROM NEW.authorized
      AND OLD.account_type IS NOT DISTINCT FROM NEW.account_type
      AND OLD.doctor_specialty IS NOT DISTINCT FROM NEW.doctor_specialty
-     AND OLD.email IS NOT DISTINCT FROM NEW.email THEN
+     AND OLD.email IS NOT DISTINCT FROM NEW.email
+     AND OLD.demo_space IS NOT DISTINCT FROM NEW.demo_space THEN
     RETURN NULL;
   END IF;
   PERFORM chart_access_refresh(NEW.id, NULL);
@@ -239,12 +272,17 @@ END;
 $$;
 
 CREATE OR REPLACE TRIGGER chart_access_users
-  AFTER INSERT OR UPDATE OF authorized, account_type, doctor_specialty, email ON users
+  AFTER INSERT OR UPDATE OF authorized, account_type, doctor_specialty, email, demo_space ON users
   FOR EACH ROW EXECUTE FUNCTION chart_access_on_users();
 
 CREATE OR REPLACE FUNCTION chart_access_on_admins() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+  -- A bulk writer (the demo reset, a demo visitor's copy) sets this for its transaction and
+  -- brings both tables in line once at its end (chart_access_refresh).
+  IF current_setting('firstline.chart_access_deferred', true) = 'on' THEN
+    RETURN NULL;
+  END IF;
   IF TG_OP IN ('UPDATE', 'DELETE') THEN
     PERFORM chart_access_refresh(OLD.user_id, NULL);
   END IF;
@@ -262,6 +300,11 @@ CREATE OR REPLACE TRIGGER chart_access_admins
 CREATE OR REPLACE FUNCTION chart_access_on_patients() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+  -- A bulk writer (the demo reset, a demo visitor's copy) sets this for its transaction and
+  -- brings both tables in line once at its end (chart_access_refresh).
+  IF current_setting('firstline.chart_access_deferred', true) = 'on' THEN
+    RETURN NULL;
+  END IF;
   -- json has no equality operator: compare the text.
   IF TG_OP = 'UPDATE'
      AND OLD.specialties IS NOT DISTINCT FROM NEW.specialties
@@ -281,6 +324,11 @@ CREATE OR REPLACE TRIGGER chart_access_patients
 CREATE OR REPLACE FUNCTION chart_access_on_pair() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+  -- A bulk writer (the demo reset, a demo visitor's copy) sets this for its transaction and
+  -- brings both tables in line once at its end (chart_access_refresh).
+  IF current_setting('firstline.chart_access_deferred', true) = 'on' THEN
+    RETURN NULL;
+  END IF;
   IF TG_OP IN ('UPDATE', 'DELETE') THEN
     PERFORM chart_access_refresh(OLD.user_id, OLD.patient_id);
   END IF;
@@ -303,6 +351,11 @@ CREATE OR REPLACE TRIGGER chart_access_grants_changed
 CREATE OR REPLACE FUNCTION chart_access_on_cases() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+  -- A bulk writer (the demo reset, a demo visitor's copy) sets this for its transaction and
+  -- brings both tables in line once at its end (chart_access_refresh).
+  IF current_setting('firstline.chart_access_deferred', true) = 'on' THEN
+    RETURN NULL;
+  END IF;
   IF TG_OP = 'UPDATE'
      AND OLD.patient_id IS NOT DISTINCT FROM NEW.patient_id
      AND OLD.created_by_id IS NOT DISTINCT FROM NEW.created_by_id
@@ -336,6 +389,11 @@ CREATE OR REPLACE TRIGGER chart_access_cases
 CREATE OR REPLACE FUNCTION chart_access_on_case_staff() RETURNS trigger
 LANGUAGE plpgsql AS $$
 BEGIN
+  -- A bulk writer (the demo reset, a demo visitor's copy) sets this for its transaction and
+  -- brings both tables in line once at its end (chart_access_refresh).
+  IF current_setting('firstline.chart_access_deferred', true) = 'on' THEN
+    RETURN NULL;
+  END IF;
   IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.user_id IS NOT NULL THEN
     PERFORM chart_access_refresh(OLD.user_id, OLD.patient_id);
   END IF;

@@ -12,7 +12,8 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -47,7 +48,8 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
   const [patient] = await db
     .select({ id: patients.id })
     .from(patients)
-    .where(eq(patients.id, patientId))
+    // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+    .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
     .limit(1);
   if (!patient) return NextResponse.json({ error: "Patient Not Found" }, { status: 404 });
 

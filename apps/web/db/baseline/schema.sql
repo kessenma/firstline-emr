@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0089_profile_request_closed_match
+-- covers-journal-through: 0090_demo_spaces
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -81,6 +81,7 @@ CREATE TABLE "user_follow_up_emails" (
 );
 
 CREATE TABLE "users" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"email" varchar(255) NOT NULL,
 	"first_name" varchar(255) NOT NULL,
@@ -127,6 +128,7 @@ CREATE TABLE "users" (
 
 CREATE TABLE "admins" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"demo_space" uuid,
 	"user_id" uuid NOT NULL,
 	"first_name" varchar(255) NOT NULL,
 	"last_name" varchar(255) NOT NULL,
@@ -150,6 +152,7 @@ CREATE TABLE "admin_notifications" (
 );
 
 CREATE TABLE "patient_media" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"url" text NOT NULL,
@@ -160,6 +163,7 @@ CREATE TABLE "patient_media" (
 );
 
 CREATE TABLE "patients" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"first_name" varchar(255),
 	"last_name" varchar(255),
@@ -241,6 +245,7 @@ CREATE TABLE "rx_order_access_attempts" (
 );
 
 CREATE TABLE "rx_orders" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"rx_order_id" varchar(255) NOT NULL,
@@ -279,6 +284,7 @@ CREATE TABLE "rx_orders" (
 );
 
 CREATE TABLE "note_edits" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"note_id" uuid NOT NULL,
 	"patient_id" uuid,
@@ -292,6 +298,7 @@ CREATE TABLE "note_edits" (
 );
 
 CREATE TABLE "notes" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"email" varchar(255) NOT NULL,
@@ -314,6 +321,7 @@ CREATE TABLE "notes" (
 );
 
 CREATE TABLE "med_orders" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"oid" varchar(255),
 	"doctor_specialty" varchar(255) NOT NULL,
@@ -333,6 +341,7 @@ CREATE TABLE "med_orders" (
 );
 
 CREATE TABLE "user_settings" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"last_view" varchar(500) DEFAULT '/',
@@ -411,6 +420,7 @@ CREATE TABLE "user_notifications" (
 );
 
 CREATE TABLE "patient_follow_ups" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"chat_id" varchar(255) NOT NULL,
 	"telegram_thread_id" uuid NOT NULL,
@@ -421,6 +431,7 @@ CREATE TABLE "patient_follow_ups" (
 );
 
 CREATE TABLE "telegram_thread_participants" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"thread_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -428,6 +439,7 @@ CREATE TABLE "telegram_thread_participants" (
 );
 
 CREATE TABLE "telegram_threads" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"chat_id" varchar(255) NOT NULL,
 	"patient_id" uuid,
@@ -483,6 +495,7 @@ CREATE TABLE "internal_messages" (
 );
 
 CREATE TABLE "telegram_messages" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"thread_id" uuid NOT NULL,
 	"text" text DEFAULT '' NOT NULL,
@@ -747,6 +760,7 @@ CREATE TABLE "mission_requests" (
 );
 
 CREATE TABLE "care_team_conflicts" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"conflicting_user_ids" text[] NOT NULL,
@@ -758,6 +772,7 @@ CREATE TABLE "care_team_conflicts" (
 );
 
 CREATE TABLE "patient_care_team" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -839,6 +854,7 @@ CREATE TABLE "telegram_link_codes" (
 );
 
 CREATE TABLE "video_call_sessions" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"room_name" varchar(128) NOT NULL,
@@ -1424,6 +1440,7 @@ CREATE TABLE "sync_scope" (
 );
 
 CREATE TABLE "patient_list_items" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"kind" "list_item_kind" NOT NULL,
@@ -1447,6 +1464,7 @@ CREATE TABLE "patient_list_items" (
 );
 
 CREATE TABLE "patient_encounters" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"class" "encounter_class" NOT NULL,
@@ -1469,6 +1487,7 @@ CREATE TABLE "patient_encounters" (
 );
 
 CREATE TABLE "patient_observations" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"encounter_id" uuid,
@@ -1497,6 +1516,7 @@ CREATE TABLE "patient_observations" (
 );
 
 CREATE TABLE "rx_order_items" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"rx_order_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1537,6 +1557,7 @@ CREATE TABLE "demo_visitors" (
 );
 
 CREATE TABLE "anesthesia_assessments" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"case_id" uuid,
@@ -1566,6 +1587,7 @@ CREATE TABLE "anesthesia_assessments" (
 );
 
 CREATE TABLE "case_checklist" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1588,6 +1610,7 @@ CREATE TABLE "case_checklist" (
 );
 
 CREATE TABLE "case_controlled_drugs" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1615,6 +1638,7 @@ CREATE TABLE "case_controlled_drugs" (
 );
 
 CREATE TABLE "case_doses" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1646,6 +1670,7 @@ CREATE TABLE "case_doses" (
 );
 
 CREATE TABLE "case_events" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1668,6 +1693,7 @@ CREATE TABLE "case_events" (
 );
 
 CREATE TABLE "case_fluids" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1691,6 +1717,7 @@ CREATE TABLE "case_fluids" (
 );
 
 CREATE TABLE "case_readings" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1719,6 +1746,7 @@ CREATE TABLE "case_readings" (
 );
 
 CREATE TABLE "case_staff" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1806,6 +1834,7 @@ CREATE TABLE "patient_clearances" (
 );
 
 CREATE TABLE "surgical_cases" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"encounter_id" uuid,
@@ -2031,6 +2060,7 @@ CREATE INDEX "users_account_type_idx" ON "users" USING btree ("account_type");
 CREATE INDEX "users_authorized_idx" ON "users" USING btree ("authorized");
 CREATE INDEX "users_authorized_approval_date_idx" ON "users" USING btree ("authorized","approval_date");
 CREATE INDEX "users_demo_visitor_id_idx" ON "users" USING btree ("demo_visitor_id");
+CREATE INDEX "users_demo_space_idx" ON "users" USING btree ("demo_space") WHERE "users"."demo_space" is not null;
 CREATE INDEX "admins_user_id_idx" ON "admins" USING btree ("user_id");
 CREATE INDEX "admins_email_idx" ON "admins" USING btree ("email");
 CREATE INDEX "admin_notifications_sender_id_idx" ON "admin_notifications" USING btree ("sender_id");
@@ -2049,6 +2079,7 @@ CREATE INDEX "patients_created_at_idx" ON "patients" USING btree ("created_at");
 CREATE INDEX "patients_status_created_at_idx" ON "patients" USING btree ("status","created_at");
 CREATE INDEX "patients_created_by_id_idx" ON "patients" USING btree ("created_by_id");
 CREATE INDEX "patients_updated_at_idx" ON "patients" USING btree ("updated_at");
+CREATE INDEX "patients_demo_space_idx" ON "patients" USING btree ("demo_space") WHERE "patients"."demo_space" is not null;
 CREATE INDEX "rx_order_access_attempts_order_time_idx" ON "rx_order_access_attempts" USING btree ("rx_order_id","created_at");
 CREATE INDEX "rx_order_access_attempts_ip_time_idx" ON "rx_order_access_attempts" USING btree ("ip_hash","created_at");
 CREATE INDEX "rx_orders_patient_id_idx" ON "rx_orders" USING btree ("patient_id");

@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { patients } from "./patients";
 import { users } from "./users";
+import { demoSpace } from "./demoSpace";
 
 // Medication type
 export type Medication = {
@@ -25,6 +26,8 @@ export type Medication = {
 export const medOrders = pgTable(
   "med_orders",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     oid: varchar("oid", { length: 255 }), // Order ID
     doctorSpecialty: varchar("doctor_specialty", { length: 255 }).notNull(),

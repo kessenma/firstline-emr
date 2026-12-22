@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { inArray } from "drizzle-orm";
+import { and, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { getBatchUnreadCounts } from "@/lib/telegram-db-helpers";
 
 export const dynamic = "force-dynamic";
@@ -34,7 +35,7 @@ export async function POST(request: NextRequest) {
       const rows = await db
         .select({ id: patients.id, chatId: patients.telegramChatId })
         .from(patients)
-        .where(inArray(patients.id, ids));
+        .where(and(inArray(patients.id, ids), demoSpaceFilter(patients.demoSpace, session)));
       const chatOf = new Map(rows.filter((r) => r.chatId).map((r) => [r.id, r.chatId as string]));
       const counts = await getBatchUnreadCounts([...chatOf.values()]);
       const byPatient: Record<string, number> = {};
