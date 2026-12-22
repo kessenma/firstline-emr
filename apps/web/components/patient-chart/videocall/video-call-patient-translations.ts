@@ -185,7 +185,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
   //
   // Plain language on purpose. This is asked of people who are often unwell, on
   // a phone, in a second language. "Consent to audio processing" is not
-  // informed consent; "the clinician's phone can write down what is said" is.
+  // informed consent; "the doctor's phone can write down what is said" is.
   transcriptionTitle: {
     English: "Notes from this call",
     Arabic: "ملاحظات من هذه المكالمة",
@@ -198,7 +198,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
   },
   transcriptionBody: {
     English:
-      "Your clinician's phone can write down what is said, so it can be added to your medical record. A temporary recording stays on their phone until the notes are written, then it is deleted. It is not shared with anyone else. You can join without this, and you can stop it at any time during the call.",
+      "Your doctor's phone can write down what is said, so it can be added to your medical record. A temporary recording stays on their phone until the notes are written, then it is deleted. It is not shared with anyone else. You can join without this, and you can stop it at any time during the call.",
     Arabic:
       "يمكن لهاتف طبيبك تدوين ما يُقال لإضافته إلى سجلك الطبي. يبقى تسجيل مؤقت على هاتفه حتى تُكتب الملاحظات، ثم يُحذف. ولا تتم مشاركته مع أي شخص آخر. يمكنك الانضمام بدون ذلك، ويمكنك إيقافه في أي وقت أثناء المكالمة.",
     Farsi:

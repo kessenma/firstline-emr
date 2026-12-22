@@ -62,8 +62,12 @@ const SENTENCES: Record<string, (language: Language) => string> = {
     PATIENT_TEMPLATES[language].checkboxes.find((box) => box.key === "contact_consent")!.text,
 };
 
-/** The consent sentence: its English waits for Kyle, so it is the one that is not changed yet. */
-const WAITS_IN_ENGLISH = "consent.contact_consent";
+/**
+ * Two sentences a patient agrees to, each recorded with a version of its wording (the patient
+ * agreement's template version; the prompt version of the question about notes from a call).
+ * Their English waits for Kyle to read it, so they are not changed yet.
+ */
+const WAITS_IN_ENGLISH = new Set(["consent.contact_consent", "videoCall.transcriptionBody"]);
 
 // ── 1. The English ─────────────────────────────────────────────────────────────────────────
 
@@ -71,7 +75,7 @@ describe("the English a patient reads says clinician", () => {
   test("the changed sentences, word for word", () => {
     const english = Object.fromEntries(
       Object.entries(SENTENCES)
-        .filter(([key]) => key !== WAITS_IN_ENGLISH)
+        .filter(([key]) => !WAITS_IN_ENGLISH.has(key))
         .map(([key, read]) => [key, read(ENGLISH)]),
     );
     expect(english).toEqual({
@@ -81,8 +85,6 @@ describe("the English a patient reads says clinician", () => {
       "linkCode.linkInvalid": "Invalid or expired code. Please ask your clinician for a new one.",
       "videoCall.callEndedByDoctor": "Your clinician has ended the call",
       "videoCall.doctorLeftWaiting": "Your clinician has left the call. Waiting for them to return…",
-      "videoCall.transcriptionBody":
-        "Your clinician's phone can write down what is said, so it can be added to your medical record. A temporary recording stays on their phone until the notes are written, then it is deleted. It is not shared with anyone else. You can join without this, and you can stop it at any time during the call.",
       "videoCall.transcriptionActiveBanner": "Notes are being written on the clinician's phone",
       "videoCall.consentTitle": "May your clinician save photos?",
       "videoCall.photoSavedBanner": "Your clinician saved a photo from this call.",
@@ -91,7 +93,7 @@ describe("the English a patient reads says clinician", () => {
     });
   });
 
-  test("the video call page, the intake form and the chat messages say doctor nowhere in English", () => {
+  test("the video call page, the intake form and the chat messages say doctor in one English sentence, which waits", () => {
     const texts: string[] = [];
     const collect = (value: unknown) => {
       if (typeof value === "string") texts.push(value);
@@ -116,12 +118,14 @@ describe("the English a patient reads says clinician", () => {
       link.patientInstructions("123456", "bot"),
     );
     expect(texts.length).toBeGreaterThan(80);
-    expect(texts.filter((text) => /doctor|physician/i.test(text))).toEqual([]);
+    expect(texts.filter((text) => /doctor|physician/i.test(text))).toEqual([
+      SENTENCES["videoCall.transcriptionBody"](ENGLISH),
+    ]);
   });
 
   test("nobody is called a physician or a provider, and no title is added", () => {
     for (const [key, read] of Object.entries(SENTENCES)) {
-      if (key === WAITS_IN_ENGLISH) continue;
+      if (WAITS_IN_ENGLISH.has(key)) continue;
       expect(read(ENGLISH)).not.toMatch(/physician|provider|\bDr\b/i);
     }
   });
@@ -173,7 +177,7 @@ describe("the other languages wait for a reader (the proposals file)", () => {
   test("the file says the English the app has", () => {
     for (const [key, read] of Object.entries(SENTENCES)) {
       const said = proposals.english[key] ?? {};
-      if (key === WAITS_IN_ENGLISH) {
+      if (WAITS_IN_ENGLISH.has(key)) {
         expect(said.today).toBe(read(ENGLISH));
         expect(said.proposed).not.toBe(said.today);
       } else {

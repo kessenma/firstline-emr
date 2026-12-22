@@ -26,8 +26,12 @@ still have today's text, word for word.
 - In English too: the prescription page a patient opens still says "doctor" ("Prescribing
   Doctor", "Ask your doctor to send a new code."). Phase K4 changes it to "Prescriber" and
   "your clinician" and adds its own lines to this file.
-- The consent sentence at the end of this file is **not changed in English yet**: its wording
-  waits for Kyle to read it.
+- Two sentences are **not changed in English yet**, because a patient agrees to them and each
+  is recorded with a version of its wording: the question about notes from a video call
+  (`videoCall.transcriptionBody`) and the consent sentence at the end of this file
+  (`consent.contact_consent`). Their wording waits for Kyle to read it. Until then the video
+  call page asks about "your doctor's phone" and then shows "the clinician's phone" in its
+  banner.
 
 ## The word, by language
 
@@ -151,8 +155,8 @@ The video call page: the other side dropped out. File: `apps/web/components/pati
 
 The video call page: the question about notes from the call. File: `apps/web/components/patient-chart/videocall/video-call-patient-translations.ts`.
 
-- English before: Your doctor's phone can write down what is said, so it can be added to your medical record. A temporary recording stays on their phone until the notes are written, then it is deleted. It is not shared with anyone else. You can join without this, and you can stop it at any time during the call.
-- English now: Your clinician's phone can write down what is said, so it can be added to your medical record. A temporary recording stays on their phone until the notes are written, then it is deleted. It is not shared with anyone else. You can join without this, and you can stop it at any time during the call.
+- English today: Your doctor's phone can write down what is said, so it can be added to your medical record. A temporary recording stays on their phone until the notes are written, then it is deleted. It is not shared with anyone else. You can join without this, and you can stop it at any time during the call.
+- English proposed: Your clinician's phone can write down what is said, so it can be added to your medical record. A temporary recording stays on their phone until the notes are written, then it is deleted. It is not shared with anyone else. You can join without this, and you can stop it at any time during the call.
 
 | Language | Today's text | Proposed text | Status | Note |
 | --- | --- | --- | --- | --- |
