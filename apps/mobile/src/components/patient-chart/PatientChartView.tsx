@@ -412,7 +412,6 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           priority: patientInfo.priority,
           hospital: patientInfo.hospital,
           chiefComplaint: patientInfo.chiefComplaint,
-          diagnosis: patientInfo.diagnosis,
           // Scopes the "Doctors" recipient tab to this patient's mission.
           missionId: patientInfo.missionId,
         } : null}

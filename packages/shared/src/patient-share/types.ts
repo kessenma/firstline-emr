@@ -17,10 +17,13 @@ export interface PatientCardPayload {
   specialties: string[] | null;
   hospital: string | null;
   chiefComplaint: string | null;
-  diagnosis: string | null;
 }
 
 /**
+ * NOTE: the payload deliberately does NOT carry the diagnosis: a card goes to people who may not
+ * open the chart, and the diagnosis is chart content. Cards sent before this change may still
+ * hold one; `parsePatientCard` drops it, so no reader ever shows it.
+ *
  * NOTE: the payload deliberately does NOT carry `careTeam`. Care-team
  * membership changes after a card is sent, so a snapshot would go stale and the
  * chart-access gate would decide on old data. Recipients resolve the live
@@ -45,5 +48,4 @@ export interface PatientCardSource {
   specialties?: string[] | null;
   hospital?: string | null;
   chiefComplaint?: string | null;
-  diagnosis?: string | null;
 }

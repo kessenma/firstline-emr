@@ -44,7 +44,7 @@ export function buildPatientCardPayload(
     specialties: normalizeSpecialties(source.specialties),
     hospital: normalizeText(source.hospital),
     chiefComplaint: normalizeText(source.chiefComplaint),
-    diagnosis: normalizeText(source.diagnosis),
+    // No diagnosis, even when the source has one (types.ts).
   };
 }
 
@@ -57,7 +57,8 @@ export function serializePatientCard(payload: PatientCardPayload): string {
  *
  * Returns `null` for anything that isn't a JSON object carrying a usable
  * `patientId`. Validation runs through `buildPatientCardPayload`, so a parsed
- * payload is normalised identically to a freshly built one.
+ * payload is normalised identically to a freshly built one, and fields a card
+ * no longer carries (the diagnosis of older cards) are dropped.
  */
 export function parsePatientCard(text: string): PatientCardPayload | null {
   let raw: unknown;
