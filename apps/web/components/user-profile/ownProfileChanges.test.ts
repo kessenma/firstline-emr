@@ -6,7 +6,7 @@
 import { describe, expect, test } from "bun:test"
 import React from "react"
 import { renderToStaticMarkup } from "react-dom/server"
-import { DENY_CONSEQUENCES_NOTE } from "@firstline/shared/user"
+import { DENY_CONSEQUENCES_NOTE, LAST_SPECIALTY_HINT } from "@firstline/shared/user"
 import { removeOwnSpecialty, removeSpecialtyConfirm, withdrawConfirm } from "./ownProfileChanges"
 import { DoctorSpecialties } from "./DoctorSpecialties"
 import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm"
@@ -46,17 +46,32 @@ describe("removeOwnSpecialty", () => {
 })
 
 describe("read-only specialties", () => {
-    const render = (onRemoveOwn?: (s: string) => void) =>
+    const render = (
+        onRemoveOwn?: (s: string) => void,
+        specialties: string[] = ["Spine", "Foot & Ankle"],
+        accountType: string | null = "Doctor",
+    ) =>
         renderToStaticMarkup(
             React.createElement(DoctorSpecialties, {
-                specialties: ["Spine", "Foot & Ankle"] as never,
+                specialties: specialties as never,
                 isEditing: false,
                 handleSpecialtyChange: () => {},
                 handleRemoveSpecialty: () => {},
                 handleAddSpecialty: () => {},
                 onRemoveOwn,
+                accountType,
             }),
         )
+
+    test("a doctor's last specialty has no remove button, a short hint instead", () => {
+        const html = render(() => {}, ["Spine"])
+        expect(html).not.toContain('aria-label="Remove Spine"')
+        expect(html).toContain(LAST_SPECIALTY_HINT)
+        // A triage account may remove its last one.
+        const triage = render(() => {}, ["Spine"], "Triage")
+        expect(triage).toContain('aria-label="Remove Spine"')
+        expect(triage).not.toContain(LAST_SPECIALTY_HINT)
+    })
 
     test("a remove button per specialty when the person may remove their own", () => {
         const html = render(() => {})
