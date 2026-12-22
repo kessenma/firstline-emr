@@ -663,7 +663,53 @@ ready. Try again in a minute.", "The demo could not be opened. Try again in a mi
 - A build from before B3 keeps its two buttons, and they do what they do today.
 - After switching admin rights the phone reads its rights from the server again.
 
+### What B2 built (web, 22 Dec, `feat/demo-wizard-web`)
+
+- **Files:** `apps/web/components/demo/demoEntry.ts` (the words, what may be offered, what is
+  sent; no React, so tests read it), `EntryWizard.tsx` (the screens), `demoCalls.ts` (the three
+  calls), `DemoAccountBox.tsx` (the Profile box). `EnterDemoCard.tsx` shows the wizard when the
+  profile has `demo.entry` and its two buttons when it has not. No server file changed.
+- **Words changed, and why:** two. S0 says "Two short questions decide what you see." and the
+  questions are numbered "Question 1 of 2" and "Question 2 of 2", because S3 is not asked yet.
+  Every other sentence is the plan's; a test reads them out of this file
+  (`demoEntry.test.ts`, which also holds the list `WORDS_CHANGED`).
+- **Words added, which the plan does not have:** three sentences for a call that did not
+  reach the server or was refused: "No connection to the server. Try again." and "Could not
+  start fresh. Try again." under **Start fresh**, and "Could not change the admin rights. Try
+  again." in the Profile box. The sentence for an account that is gone is the server's own
+  ("That demo account is gone. Choose again.").
+- **Left out until B6:** S3, the fast path's "Show me where to start" and the Profile box's
+  "Start here" link. With S3 gone, "You come in as: …" and **Enter the demo** stand on the
+  second question. The words wait in `LEFT_OUT_UNTIL_START_HERE`.
+- **One field:** while the server lists one field for a clinician, S2 says it ("Field ·
+  Orthopedics") and asks only the specialty. With two or more it asks the field, "Beta" as a word
+  beside a beta field, and the specialty only for a field that has names. Nothing the server
+  does not list is drawn.
+- **Same as last time:** the browser keeps the three choices it entered with (`role`,
+  `adminRights`, `specialty`) as plain text in its own `localStorage`, under
+  `fl_demo_last_choice`. No id, no token, no account. They are offered only when the server
+  does not know the browser and still offers exactly those choices.
+- **Start fresh** is two steps: `POST /api/demo/leave`, then the sign-in page is read again so
+  the browser holds a new visitor id before the questions. Without the second step the next
+  account would belong to an id nobody keeps.
+- **Profile box:** after the switch the page asks next-auth to read the session again; the
+  server's session callback reads the rights from the database, so the menu and the page follow
+  at once. No server change was needed.
+- **Back:** each screen forward is one history entry on the same address, so the browser's Back
+  button goes one screen back and then leaves the page.
+- **For B3:** the same module can be the phone's source of words if it moves to the shared
+  package; it imports nothing of the web but the two calls. **For B4 and B5:** nothing to do in
+  the wizard: Anesthesia and Mental health appear when `entry.kinds` lists them.
+- **The other thread's files:** `EnterDemoCard.tsx` (the wizard is chosen there; the two buttons
+  are unchanged), `apps/web/components/user-profile/UserProfileView.tsx` (the box, four lines),
+  `docs/features/demo-mode-contract.md` (section 7). Its checklist
+  `docs/features/demo-mode-testing.md` still describes the card with one button.
+
 ### Start here
+
+**B6 on the web also brings back** what B2 left out: S3 as the third question, "Three short
+questions" and "of 3" (`WIZARD_QUESTIONS` and `WORDS_CHANGED` in `demoEntry.ts`), the fast
+path's tick box, and the "Start here" link in the Profile box.
 
 Web: a card on the first page after entering, and **Start here** in Profile. Phone: a sheet, and a
 row in Settings. Each step is a link into the app. The last line of each links to the guide on
@@ -1833,7 +1879,8 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
-| B4, B5, B2, T5 | Wave 5 |
+| B2 the demo's entry wizard on the web | Built on `feat/demo-wizard-web`, 22 Dec: two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
+| B4, B5, T5 | Wave 5 |
 | W4, K4, B6 | Wave 6 |
 | A1, T3, W3, K5, A2 | Wave 7 |
 | T6, X1 | Later |
@@ -1849,6 +1896,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G5's readers built (notes under its phase).
 - 22 Dec 2026: G5's writers built (notes under its phase).
 - 22 Dec 2026: K1 built (notes under its phase).
+- 22 Dec 2026: B2 built (notes under "What B2 built").
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.

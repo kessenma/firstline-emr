@@ -196,9 +196,18 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 
 ## 7. Web-only rules in demo
 
-- `/auth/login` shows an **Enter the demo** card above the form. The password form stays visible
-  for the private reviewer account (plan Q5). When `demo.roles` lists `doctor`, the card has a
-  second button, **Enter as a doctor**, with one line saying what a doctor can try.
+- `/auth/login` shows the demo's entry in a card above the form. The password form stays visible
+  for the private reviewer account (plan Q5). When the profile has `demo.entry`, the card is the
+  entry wizard (`components/demo/EntryWizard.tsx`): it asks for admin rights and for triage or
+  clinician with a specialty, offers only what `entry.kinds` lists, selects nothing for the
+  visitor, and sends only the fields of section 2. It asks `POST /api/demo/visitor` first: a
+  browser the server knows gets "Welcome back" with **Pick up where I left off** (`resume`) and
+  **Start fresh** (`POST /api/demo/leave`, then the questions). Without `demo.entry` (an older
+  server) the card keeps its buttons: **Enter the demo**, and **Enter as a doctor** when
+  `demo.roles` lists `doctor`.
+- Profile shows the box **Your demo account** for a visitor's own account
+  (`components/demo/DemoAccountBox.tsx`): its switch calls `POST /api/demo/me` and then has the
+  session read again. A seeded account never has the box.
 - The demo provider takes the fields of section 2 as form text: `role`, `adminRights` (`"true"`
   or `"false"`), `specialty`, `resume` (`"true"`). The visitor id is never a field: it is read
   from the `fl_demo_visitor` cookie, also by `/api/demo/visitor` and `/api/demo/leave`.
