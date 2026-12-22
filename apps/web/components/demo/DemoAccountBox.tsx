@@ -3,7 +3,7 @@
 
 // "Your demo account" in Profile, on a demo, for a visitor's own account
 // (docs/features/specialties-and-demo-entry, "The demo entry"): what the account is, and a
-// switch for its admin rights. Renders nothing for a seeded account and on an organization's
+// switch for its admin rights, and a link to "Start here" further down the page. Renders nothing for a seeded account and on an organization's
 // server.
 //
 // The switch asks the server (POST /api/demo/me, the signed-in account only) and then has the
@@ -17,6 +17,7 @@ import { Switch } from "@/components/ui/switch";
 import { useDemo } from "./useDemo";
 import { setOwnAdminRights } from "./demoCalls";
 import { ACCOUNT_BOX_TEXT as T, ownAccountWords, showsAccountBox } from "./demoEntry";
+import { START_HERE_ANCHOR, hasStartHere } from "@/components/start-here/startHere";
 
 const SWITCH = '[data-demo-account-box] [role="switch"]';
 
@@ -101,6 +102,18 @@ export function DemoAccountBox() {
         </p>
       </div>
       <p className="mt-3 text-muted-foreground">{T.changeNote}</p>
+      {hasStartHere(user.accountType) && (
+        <p className="mt-3">
+          {/* A plain link to a place on this page: the section opens itself when asked for. */}
+          <a
+            href={`#${START_HERE_ANCHOR}`}
+            className="rounded-sm text-sm font-medium text-primary underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            data-demo-start-here-link
+          >
+            {T.startHere}
+          </a>
+        </p>
+      )}
       {problem && (
         <p role="alert" className="mt-2 text-red-700 dark:text-red-400">
           {problem}

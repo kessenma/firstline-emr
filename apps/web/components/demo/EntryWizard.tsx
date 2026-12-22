@@ -2,14 +2,17 @@
 "use client";
 
 // The demo's entry wizard on the sign-in page (docs/features/specialties-and-demo-entry, "The
-// demo entry"): the first visit (S0), two questions (S1 admin rights, S2 triage or clinician
-// with field and specialty), the fast path with the same choices on one screen, and "Welcome
-// back" for a browser the server knows (R).
+// demo entry"): the first visit (S0), three questions (S1 admin rights, S2 triage or clinician
+// with field and specialty, S3 "Start here" first?), the fast path with the same choices on one
+// screen, and "Welcome back" for a browser the server knows (R).
 //
 // The words, what may be offered and what is sent are in ./demoEntry.ts. This file draws
 // them. Nothing is selected for the visitor; "Next" and "Enter the demo" work once the step is
-// answered. Every choice is a radio button or a list, so the keyboard does every step, and
-// each question is a group a screen reader announces with its choices.
+// answered. Every choice is a radio button, a list or a tick box, so the keyboard does every
+// step, and each question is a group a screen reader announces with its choices.
+//
+// The third answer is not sent to the server: it decides whether this browser shows the
+// "Start here" card on the first page (components/start-here), and is kept in the browser.
 //
 // The browser's Back button goes one screen back: each screen forward is one history entry
 // on the same address.
@@ -22,6 +25,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { Dialog, DialogClose, DialogOverlay, DialogPortal, DialogTitle } from "@/components/ui/dialog";
+import { rememberCardAnswer } from "@/components/start-here/startHere";
 import { askVisitor, startFresh } from "./demoCalls";
 import {
   DEMO_LANDING_PATH,
@@ -31,6 +35,7 @@ import {
   WIZARD_TEXT as T,
   accountWords,
   agoWords,
+  allAnswered,
   answersWords,
   canEnter,
   choiceFields,
@@ -50,6 +55,7 @@ import {
   pickKind,
   pickRights,
   pickSpecialty,
+  pickStartHere,
   rememberChoice,
   rememberedAnswers,
   rightsAnswered,
@@ -189,6 +195,9 @@ export function EntryWizard({
       const result = await signIn("demo", { ...fields, redirect: false });
       if (result?.ok && !result.error) {
         if (toRemember) rememberChoice(browserStorage(), entry, toRemember);
+        // An entry that answered the questions decides the card: asked for, or not. "Pick up
+        // where I left off" and "Same as last time" leave it as this browser has it.
+        if (which === "enter" && toRemember) rememberCardAnswer(browserStorage(), toRemember.startHere === true);
         window.location.href = DEMO_LANDING_PATH;
         return;
       }
@@ -366,7 +375,7 @@ export function EntryWizard({
   } else if (screen === "kind") {
     const submit = (event: FormEvent) => {
       event.preventDefault();
-      if (canEnter(entry, answers)) enter(choiceFields(entry, answers), "enter", answers);
+      if (kindAnswered(entry, answers) && !working) goTo("startHere");
     };
     const names = kindSpecialties(kind);
     body = (
@@ -429,6 +438,40 @@ export function EntryWizard({
           </fieldset>
         )}
         {betaNote(!!group?.kinds.some((k) => k.beta))}
+        <div className="flex gap-2">
+          <Button type="button" variant="outline" className="flex-1" onClick={goBack} disabled={working}>
+            {T.back}
+          </Button>
+          <Button type="submit" className="flex-1" disabled={!kindAnswered(entry, answers) || working} data-demo-next>
+            {T.next}
+          </Button>
+        </div>
+      </form>
+    );
+  } else if (screen === "startHere") {
+    const submit = (event: FormEvent) => {
+      event.preventDefault();
+      if (allAnswered(entry, answers)) enter(choiceFields(entry, answers), "enter", answers);
+    };
+    body = (
+      <form className="flex flex-col gap-3" onSubmit={submit} noValidate>
+        <p className="text-xs font-medium text-muted-foreground">{T.question(3, WIZARD_QUESTIONS)}</p>
+        {title(T.startHereTitle)}
+        <fieldset className="flex flex-col gap-2" aria-labelledby={headingId} disabled={working}>
+          <Option
+            name={`${name}-start-here`}
+            checked={answers.startHere === true}
+            onPick={() => change(pickStartHere(answers, true))}
+            title={T.startHereYes}
+            note={T.startHereYesNote}
+          />
+          <Option
+            name={`${name}-start-here`}
+            checked={answers.startHere === false}
+            onPick={() => change(pickStartHere(answers, false))}
+            title={T.startHereNo}
+          />
+        </fieldset>
         {comeInAs && (
           <p className="text-sm text-foreground" data-demo-come-in-as>
             {T.comeInAs} <strong>{comeInAs}</strong>.
@@ -438,7 +481,8 @@ export function EntryWizard({
           <Button type="button" variant="outline" className="flex-1" onClick={goBack} disabled={working}>
             {T.back}
           </Button>
-          <Button type="submit" className="flex-1" disabled={!kindAnswered(entry, answers) || !rightsAnswered(answers) || working} data-demo-enter>
+          {/* Off too when an earlier question lost its answer (a reload, then Forward). */}
+          <Button type="submit" className="flex-1" disabled={!allAnswered(entry, answers) || working} data-demo-enter>
             {enterLabel("enter", T.enter)}
           </Button>
         </div>
@@ -519,6 +563,17 @@ export function EntryWizard({
           </label>
         )}
         {betaNote(!!choices && !!group?.kinds.some((k) => k.beta))}
+        <label className="flex cursor-pointer items-center gap-2 self-start text-sm text-foreground has-[:disabled]:cursor-not-allowed has-[:disabled]:opacity-60">
+          <input
+            type="checkbox"
+            checked={answers.startHere === true}
+            disabled={working}
+            onChange={(event) => change(pickStartHere(answers, event.target.checked))}
+            className="h-4 w-4 shrink-0 accent-[hsl(var(--primary))]"
+            data-demo-start-here
+          />
+          {T.fastStartHere}
+        </label>
         <Button type="submit" className="w-full" disabled={!canEnter(entry, answers) || working} data-demo-enter>
           {enterLabel("enter", T.enter)}
         </Button>

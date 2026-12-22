@@ -8,6 +8,7 @@ import { TableSkeleton } from "@/components/ui/Table/TableSkeleton";
 import { useRouter } from "next/navigation";
 import type { Session } from "next-auth";
 import type { ServerPatient } from "@/lib/server/patients";
+import { StartHereCard } from "@/components/start-here/StartHereCard";
 
 interface Props {
   session: Session;
@@ -49,10 +50,14 @@ export default function DashboardClientWrapper({
   }
 
   return (
-    <DashboardView
-      session={session}
-      isLoadingInitial={false}
-      initialPatients={initialPatients}
-    />
+    <>
+      {/* After entering the demo, when the visitor asked for it. Nothing on any other server. */}
+      <StartHereCard className="mx-4 mt-4" />
+      <DashboardView
+        session={session}
+        isLoadingInitial={false}
+        initialPatients={initialPatients}
+      />
+    </>
   );
 }

@@ -3,7 +3,8 @@
 // The demo entry's words and choices (./demoEntry.ts), without a browser:
 // - the words are the plan's, read out of the plan itself, and every difference is on a list;
 // - nothing is preselected and nothing works until it is answered;
-// - only what the server offers can be picked, and only the server's own fields are sent.
+// - only what the server offers can be picked, and only the server's own fields are sent;
+// - the third answer ("Start here" first?) is asked like the others and never sent.
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -15,7 +16,6 @@ import { demoEntryInfo } from "@/lib/demo/info";
 import { VISITOR_BUSY_MESSAGE, VISITOR_TOO_MANY_NEW_MESSAGE } from "@/lib/demo/visitorRules";
 import {
   ACCOUNT_BOX_TEXT,
-  LEFT_OUT_UNTIL_START_HERE,
   NO_ANSWERS,
   REMEMBERED_CHOICE_KEY,
   RESUME_FIELDS,
@@ -25,6 +25,7 @@ import {
   WORDS_CHANGED,
   accountWords,
   agoWords,
+  allAnswered,
   answersWords,
   canEnter,
   choiceFields,
@@ -44,11 +45,13 @@ import {
   pickKind,
   pickRights,
   pickSpecialty,
+  pickStartHere,
   readVisitorAnswer,
   rememberChoice,
   rememberedAnswers,
   rightsAnswered,
   showsAccountBox,
+  startHereAnswered,
   type WizardAnswers,
 } from "./demoEntry";
 
@@ -73,6 +76,9 @@ const fakeStorage = (start: Record<string, string> = {}) => {
     getItem: (key: string) => (key in kept ? kept[key] : null),
     setItem: (key: string, value: string) => {
       kept[key] = value;
+    },
+    removeItem: (key: string) => {
+      delete kept[key];
     },
   };
 };
@@ -99,13 +105,13 @@ describe("the words are the plan's", () => {
     const account = "Clinician · Anesthesia · with admin rights";
     for (const words of [
       T.startTitle,
-      // With the plan's own count of questions.
-      T.startBody(3),
+      T.startBody(WIZARD_QUESTIONS),
       T.start,
       T.fast,
       T.sameAsLastTime(account),
-      T.question(1, 3),
-      T.question(2, 3),
+      T.question(1, WIZARD_QUESTIONS),
+      T.question(2, WIZARD_QUESTIONS),
+      T.question(3, WIZARD_QUESTIONS),
       `[ ${T.back} ] [ ${T.next} ]`,
       T.rightsTitle,
       `${T.rightsWith} · ${T.rightsWithNote}`,
@@ -121,11 +127,15 @@ describe("the words are the plan's", () => {
       T.specialty,
       `Anesthesia ${T.beta}`,
       T.betaNote,
+      T.startHereTitle,
+      `( ) ${T.startHereYes} · ${T.startHereYesNote}`,
+      `( ) ${T.startHereNo}`,
       `${T.comeInAs} ${account}.`,
       T.fastTitle,
       `${T.fastRights} (i): [ ${T.fastWith} ] [ ${T.fastWithout} ]`,
       `${T.fastIAm} [ Triage ] [ Clinician ]`,
       `${T.fastField} [ ${T.fastChoose} ]`,
+      `[ ] ${T.fastStartHere}`,
       T.stepByStep,
       `[ ${T.back} ] [ ${T.enter} ]`,
       T.entering,
@@ -137,25 +147,19 @@ describe("the words are the plan's", () => {
       ...SERVER_PROBLEM_SENTENCES,
       ACCOUNT_BOX_TEXT.title,
       `${ACCOUNT_BOX_TEXT.rights} · ${ACCOUNT_BOX_TEXT.rightsNote}`,
-      ACCOUNT_BOX_TEXT.changeNote,
+      `${ACCOUNT_BOX_TEXT.changeNote} ${ACCOUNT_BOX_TEXT.startHere}`,
     ]) {
       inPlan(words);
     }
   });
 
-  test("the differences are the ones written down: two questions, not three", () => {
-    expect(WIZARD_QUESTIONS).toBe(2);
-    expect(WORDS_CHANGED.map((change) => change.where)).toEqual(["S0", "S1 and S2"]);
-    inPlan(WORDS_CHANGED[0].plan);
-    expect(T.startBody(WIZARD_QUESTIONS)).toContain(WORDS_CHANGED[0].here);
-    expect(T.startBody(WIZARD_QUESTIONS).replace(WORDS_CHANGED[0].here, WORDS_CHANGED[0].plan)).toBe(T.startBody(3));
-    expect(WORDS_CHANGED[1].here).toBe(`${T.question(1, WIZARD_QUESTIONS)}, ${T.question(2, WIZARD_QUESTIONS)}`);
-    // The question that is not asked yet has no words here at all, and the plan has them.
-    const here = JSON.stringify(T) + JSON.stringify(ACCOUNT_BOX_TEXT) + T.startBody(WIZARD_QUESTIONS);
-    for (const words of LEFT_OUT_UNTIL_START_HERE) {
-      inPlan(words);
-      expect(`${words}: ${here.toLowerCase().includes(words.toLowerCase())}`).toBe(`${words}: false`);
-    }
+  test("no difference is left: three questions, as the plan counts them", () => {
+    // Until "Start here" existed on the web the wizard asked two and said so; both differences
+    // were on this list. It is empty now, and stays the place where a changed word is written.
+    expect(WIZARD_QUESTIONS).toBe(3);
+    expect(WORDS_CHANGED).toEqual([]);
+    expect(T.startBody(WIZARD_QUESTIONS)).toContain("Three short questions decide what you see.");
+    expect(T.question(3, WIZARD_QUESTIONS)).toBe("Question 3 of 3");
   });
 
   test("the five problem sentences are the server's own", () => {
@@ -217,11 +221,13 @@ describe("only what the server offers", () => {
 });
 
 describe("nothing is preselected, and nothing works until it is answered", () => {
-  test("no answer at the start: neither question is answered", () => {
-    expect(NO_ANSWERS).toEqual({ adminRights: null, label: null, role: null, specialty: null });
+  test("no answer at the start: no question is answered", () => {
+    expect(NO_ANSWERS).toEqual({ adminRights: null, label: null, role: null, specialty: null, startHere: null });
     expect(rightsAnswered(NO_ANSWERS)).toBe(false);
     expect(kindAnswered(TODAY, NO_ANSWERS)).toBe(false);
+    expect(startHereAnswered(NO_ANSWERS)).toBe(false);
     expect(canEnter(TODAY, NO_ANSWERS)).toBe(false);
+    expect(allAnswered(TODAY, NO_ANSWERS)).toBe(false);
     expect(choiceFields(TODAY, NO_ANSWERS)).toBeNull();
     expect(answersWords(TODAY, NO_ANSWERS)).toBeNull();
     expect(fieldChoiceIndex(fieldChoices(TODAY, "Clinician"), NO_ANSWERS)).toBe(-1);
@@ -229,7 +235,7 @@ describe("nothing is preselected, and nothing works until it is answered", () =>
 
   test("triage: admin rights and the account type are the whole answer", () => {
     let answers = pickGroup(TODAY, NO_ANSWERS, "Triage");
-    expect(answers).toEqual({ adminRights: null, label: "Triage", role: "triage", specialty: null });
+    expect(answers).toEqual({ adminRights: null, label: "Triage", role: "triage", specialty: null, startHere: null });
     expect(kindAnswered(TODAY, answers)).toBe(true);
     expect(canEnter(TODAY, answers)).toBe(false);
     answers = pickRights(answers, false);
@@ -240,7 +246,7 @@ describe("nothing is preselected, and nothing works until it is answered", () =>
 
   test("a clinician with one field: the field is the kind, a specialty is still asked, none is picked for them", () => {
     let answers = pickGroup(TODAY, pickRights(NO_ANSWERS, true), "Clinician");
-    expect(answers).toEqual({ adminRights: true, label: "Clinician", role: "doctor", specialty: null });
+    expect(answers).toEqual({ adminRights: true, label: "Clinician", role: "doctor", specialty: null, startHere: null });
     expect(kindAnswered(TODAY, answers)).toBe(false);
     expect(canEnter(TODAY, answers)).toBe(false);
     expect(choiceFields(TODAY, answers)).toBeNull();
@@ -271,7 +277,7 @@ describe("nothing is preselected, and nothing works until it is answered", () =>
 
   test("another account type drops the field and the specialty; a word the server does not list changes nothing", () => {
     const clinician = pickSpecialty(TODAY, pickGroup(TODAY, pickRights(NO_ANSWERS, true), "Clinician"), "Spine");
-    expect(pickGroup(TODAY, clinician, "Triage")).toEqual({ adminRights: true, label: "Triage", role: "triage", specialty: null });
+    expect(pickGroup(TODAY, clinician, "Triage")).toEqual({ adminRights: true, label: "Triage", role: "triage", specialty: null, startHere: null });
     expect(pickGroup(TODAY, clinician, "Evac")).toEqual(clinician);
     expect(pickKind(TODAY, clinician, "anesthesia")).toEqual(clinician);
     expect(pickKind(TODAY, pickGroup(TODAY, NO_ANSWERS, "Triage"), "doctor").role).toBe("triage");
@@ -291,13 +297,48 @@ describe("nothing is preselected, and nothing works until it is answered", () =>
   });
 });
 
+describe("the third question", () => {
+  const triage = pickRights(pickGroup(TODAY, NO_ANSWERS, "Triage"), false);
+
+  test("yes or no, asked like the others: the last Enter works only when it is answered", () => {
+    expect(canEnter(TODAY, triage)).toBe(true);
+    expect(allAnswered(TODAY, triage)).toBe(false);
+    for (const answer of [true, false]) {
+      const answered = pickStartHere(triage, answer);
+      expect(answered.startHere).toBe(answer);
+      expect(startHereAnswered(answered)).toBe(true);
+      expect(allAnswered(TODAY, answered)).toBe(true);
+      // The other answers are as they were, and the line that says who comes in does not change.
+      expect({ ...answered, startHere: null }).toEqual(triage);
+      expect(answersWords(TODAY, answered)).toBe("Triage · without admin rights");
+    }
+    // Answered alone it opens nothing.
+    expect(allAnswered(TODAY, pickStartHere(NO_ANSWERS, true))).toBe(false);
+    expect(allAnswered(TODAY, pickStartHere(pickRights(NO_ANSWERS, true), false))).toBe(false);
+  });
+
+  test("it survives the other answers being changed, and is never sent", () => {
+    const yes = pickStartHere(triage, true);
+    expect(pickRights(yes, true).startHere).toBe(true);
+    expect(pickGroup(TODAY, yes, "Clinician").startHere).toBe(true);
+    expect(pickSpecialty(TODAY, pickGroup(TODAY, yes, "Clinician"), "Spine").startHere).toBe(true);
+    for (const answer of [true, false, null]) {
+      expect(choiceFields(TODAY, { ...triage, startHere: answer })).toEqual({ role: "triage", adminRights: "false" });
+    }
+    expect(DEMO_CHOICE_FIELDS as readonly string[]).toEqual(["role", "adminRights", "specialty", "resume"]);
+  });
+});
+
 describe("only the server's own fields are sent", () => {
   /** Every complete set of answers over what a server offers. */
   const everyAnswer = (entry: DemoEntryInfo): WizardAnswers[] => {
     const all: WizardAnswers[] = [];
     for (const adminRights of [true, false]) {
       for (const kind of entry.kinds) {
-        for (const specialty of kind.specialties ?? [null]) all.push({ adminRights, label: kind.label, role: kind.role, specialty });
+        // Every answer to the third question too: it must make no difference to what is sent.
+        for (const specialty of kind.specialties ?? [null]) {
+          for (const startHere of [true, false, null]) all.push({ adminRights, label: kind.label, role: kind.role, specialty, startHere });
+        }
       }
     }
     return all;
@@ -305,9 +346,11 @@ describe("only the server's own fields are sent", () => {
 
   test("every choice the wizard can make is one the server's own reader takes", () => {
     const answers = everyAnswer(TODAY);
-    expect(answers).toHaveLength(2 * (1 + 8));
+    expect(answers).toHaveLength(2 * (1 + 8) * 3);
     for (const answer of answers) {
       const fields = choiceFields(TODAY, answer)!;
+      // The third answer stays in the browser.
+      expect(JSON.stringify(fields)).not.toMatch(/start/i);
       for (const key of Object.keys(fields)) expect(DEMO_CHOICE_FIELDS as readonly string[]).toContain(key);
       expect(fields).not.toHaveProperty("resume");
       // As the sign-in form sends them: every value text.
@@ -387,11 +430,12 @@ describe("how an account reads", () => {
 });
 
 describe("same as last time", () => {
-  const spine: WizardAnswers = { adminRights: true, label: "Clinician", role: "doctor", specialty: "Spine" };
+  const spine: WizardAnswers = { adminRights: true, label: "Clinician", role: "doctor", specialty: "Spine", startHere: null };
 
   test("the browser keeps three plain choices: no id, no token, no account", () => {
     const storage = fakeStorage();
-    rememberChoice(storage, TODAY, spine);
+    // The answer about "Start here" is not one of them, whatever it was.
+    rememberChoice(storage, TODAY, { ...spine, startHere: true });
     expect(Object.keys(storage.kept)).toEqual([REMEMBERED_CHOICE_KEY]);
     expect(JSON.parse(storage.kept[REMEMBERED_CHOICE_KEY])).toEqual({ adminRights: true, role: "doctor", specialty: "Spine" });
     expect(rememberedAnswers(storage, TODAY)).toEqual(spine);
@@ -411,6 +455,7 @@ describe("same as last time", () => {
       label: "Triage",
       role: "triage",
       specialty: null,
+      startHere: null,
     });
     // A field this server does not (or no longer) list: not offered.
     expect(rememberedAnswers(kept({ adminRights: true, role: "anesthesia", specialty: null }), TODAY)).toBeNull();

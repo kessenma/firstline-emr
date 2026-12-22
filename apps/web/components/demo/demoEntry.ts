@@ -1,7 +1,7 @@
 // apps/web/components/demo/demoEntry.ts
 //
 // The demo's entry on the web: its words, what it may offer and what it sends
-// (docs/features/specialties-and-demo-entry, "The demo entry", screens S0 to S2, the fast path
+// (docs/features/specialties-and-demo-entry, "The demo entry", screens S0 to S3, the fast path
 // and R). No React and no browser here: EntryWizard.tsx draws from this file, and the tests
 // read it.
 //
@@ -10,7 +10,9 @@
 //   list is never shown, and nothing is ever selected for the visitor.
 // - It SENDS only the fields the server's entry reads (lib/demo/entryChoice.ts): `role`,
 //   `adminRights` and `specialty` for a choice, or `resume` alone. The visitor's id is never a
-//   field: the browser's httpOnly cookie carries it.
+//   field: the browser's httpOnly cookie carries it. The answer to the third question ("Start
+//   here" first?) is not sent either: it only decides whether this browser shows the card on
+//   the first page (components/start-here).
 
 import {
   demoVisitorRole,
@@ -25,7 +27,7 @@ import { accountTypeWord } from "@firstline/shared/patient";
 /** Where a visitor lands after entering. */
 export const DEMO_LANDING_PATH = "/patient-dashboard";
 
-// ─── The words (the plan's, exactly; WORDS_CHANGED and LEFT_OUT_UNTIL_START_HERE say the rest) ─
+// ─── The words (the plan's, exactly; WORDS_CHANGED lists any that differ) ───────────────────
 
 export const WIZARD_TEXT = {
   // S0, the first visit.
@@ -70,6 +72,12 @@ export const WIZARD_TEXT = {
   specialty: "Specialty",
   beta: "Beta",
   betaNote: "Beta: no practitioner of this field has reviewed it yet.",
+
+  // S3.
+  startHereTitle: 'Do you want a short "Start here" first?',
+  startHereYes: "Yes, show me where to start",
+  startHereYesNote: "A few things to try, and a link to the guide.",
+  startHereNo: "No, take me straight in",
   comeInAs: "You come in as:",
 
   // The fast path.
@@ -80,6 +88,7 @@ export const WIZARD_TEXT = {
   fastIAm: "I am:",
   fastField: "Field and specialty:",
   fastChoose: "choose",
+  fastStartHere: "Show me where to start",
   stepByStep: "Ask me step by step",
 
   enter: "Enter the demo",
@@ -99,46 +108,15 @@ export const WIZARD_TEXT = {
 
 const COUNT_WORDS: Record<number, string> = { 1: "One", 2: "Two", 3: "Three" };
 
-/**
- * How many questions the wizard asks. The plan's third ("Do you want a short Start here
- * first?") waits for phase B6, which builds Start here on the web: a question whose "Yes" does
- * nothing is not asked.
- */
-export const WIZARD_QUESTIONS = 2;
+/** How many questions the wizard asks: admin rights, the kind of account, "Start here" first. */
+export const WIZARD_QUESTIONS = 3;
 
 /**
  * Where these words differ from the plan's, and why. A test holds this list against the text
- * above, so a changed word is a decision someone wrote down.
+ * above, so a changed word is a decision someone wrote down. Empty since "Start here" exists on
+ * the web and the third question is asked.
  */
-export const WORDS_CHANGED: ReadonlyArray<{ where: string; plan: string; here: string; why: string }> = [
-  {
-    where: "S0",
-    plan: "Three short questions decide what you see.",
-    here: "Two short questions decide what you see.",
-    why: "The third question (Start here) waits for phase B6.",
-  },
-  {
-    where: "S1 and S2",
-    plan: "Question 1 of 3, Question 2 of 3",
-    here: "Question 1 of 2, Question 2 of 2",
-    why: "The same: two questions are asked.",
-  },
-];
-
-/**
- * What the plan draws and this entry leaves out until phase B6 builds "Start here" on the web:
- * the third question (S3), the fast path's tick box and the link in the Profile box. With S3
- * gone, its line "You come in as: …" and the button "Enter the demo" stand on the second
- * question. No word of these is in the texts of this file (a test holds that).
- */
-export const LEFT_OUT_UNTIL_START_HERE = [
-  "Do you want a short \"Start here\" first?",
-  "Yes, show me where to start",
-  "A few things to try, and a link to the guide.",
-  "No, take me straight in",
-  "Show me where to start",
-  "Start here",
-] as const;
+export const WORDS_CHANGED: ReadonlyArray<{ where: string; plan: string; here: string; why: string }> = [];
 
 /**
  * The sentences the server answers when nobody can come in right now (lib/demo/session.ts,
@@ -226,12 +204,21 @@ export interface WizardAnswers {
   /** The kind picked: at once for an account type with one kind, else with the field. */
   role: DemoRole | null;
   specialty: string | null;
+  /**
+   * The third question: "Start here" first? Never sent to the server. On the fast path it is a
+   * tick box, where "not ticked" (null or false) means no.
+   */
+  startHere: boolean | null;
 }
 
-export const NO_ANSWERS: WizardAnswers = { adminRights: null, label: null, role: null, specialty: null };
+export const NO_ANSWERS: WizardAnswers = { adminRights: null, label: null, role: null, specialty: null, startHere: null };
 
 export function pickRights(answers: WizardAnswers, adminRights: boolean): WizardAnswers {
   return { ...answers, adminRights };
+}
+
+export function pickStartHere(answers: WizardAnswers, startHere: boolean): WizardAnswers {
+  return { ...answers, startHere };
 }
 
 /** Pick an account type. With one kind under it that kind is the answer; never a specialty. */
@@ -273,9 +260,19 @@ export function kindAnswered(entry: DemoEntryInfo | null | undefined, answers: W
   return names ? !!answers.specialty && names.includes(answers.specialty) : true;
 }
 
-/** Everything is answered: "Enter the demo" works. */
+/** The third is: yes or no. */
+export const startHereAnswered = (answers: WizardAnswers): boolean => answers.startHere !== null;
+
+/**
+ * Who comes in is answered (the first two questions): the fast path's "Enter the demo" works,
+ * and these are the answers that are sent.
+ */
 export const canEnter = (entry: DemoEntryInfo | null | undefined, answers: WizardAnswers): boolean =>
   rightsAnswered(answers) && kindAnswered(entry, answers);
+
+/** All three questions are answered: "Enter the demo" on the third works. */
+export const allAnswered = (entry: DemoEntryInfo | null | undefined, answers: WizardAnswers): boolean =>
+  canEnter(entry, answers) && startHereAnswered(answers);
 
 /**
  * The fast path's one chooser for "Field and specialty": every field of the account type
@@ -441,6 +438,8 @@ export function rememberedAnswers(storage: Storage | null | undefined, entry: De
     label: kind.label,
     role: kind.role,
     specialty: typeof specialty === "string" ? specialty : null,
+    // Not one of the remembered choices: "Same as last time" leaves the card as this browser has it.
+    startHere: null,
   };
   if (!kindSpecialties(kind) && answers.specialty !== null) return null;
   return canEnter(entry, answers) ? answers : null;
@@ -454,12 +453,15 @@ export function rememberedAnswers(storage: Storage | null | undefined, entry: De
  * start     S0
  * rights    S1
  * kind      S2
+ * startHere S3
  * fast      the fast path
  */
-export type WizardScreen = "checking" | "welcome" | "start" | "rights" | "kind" | "fast";
+export type WizardScreen = "checking" | "welcome" | "start" | "rights" | "kind" | "startHere" | "fast";
+
+const WIZARD_SCREENS: readonly WizardScreen[] = ["checking", "welcome", "start", "rights", "kind", "startHere", "fast"];
 
 export const isWizardScreen = (value: unknown): value is WizardScreen =>
-  value === "checking" || value === "welcome" || value === "start" || value === "rights" || value === "kind" || value === "fast";
+  typeof value === "string" && (WIZARD_SCREENS as readonly string[]).includes(value);
 
 /** The screen a visitor starts from, and the browser's Back button ends at. */
 export const firstScreen = (known: boolean): WizardScreen => (known ? "welcome" : "start");
@@ -472,6 +474,8 @@ export const ACCOUNT_BOX_TEXT = {
   rightsNote: "Off shows the app as a staff member sees it. You can switch it back on here.",
   changeNote:
     "With admin rights on, you change your account type and specialties below yourself. On a real server an admin does this.",
+  /** The link to "Start here", further down the same page. */
+  startHere: "Start here",
 } as const;
 
 /**

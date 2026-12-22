@@ -680,7 +680,8 @@ ready. Try again in a minute.", "The demo could not be opened. Try again in a mi
   ("That demo account is gone. Choose again.").
 - **Left out until B6:** S3, the fast path's "Show me where to start" and the Profile box's
   "Start here" link. With S3 gone, "You come in as: …" and **Enter the demo** stand on the
-  second question. The words wait in `LEFT_OUT_UNTIL_START_HERE`.
+  second question. The words wait in `LEFT_OUT_UNTIL_START_HERE`. (Since B6 on the web all
+  three are back; see "What B6 built on the web".)
 - **One field:** while the server lists one field for a clinician, S2 says it ("Field ·
   Orthopedics") and asks only the specialty. With two or more it asks the field, "Beta" as a word
   beside a beta field, and the specialty only for a field that has names. Nothing the server
@@ -727,6 +728,71 @@ docs.firstline.care.
 Step 5 for anesthesia opens the manual on the phone. On the web it reads "The emergency manual is
 in the phone app: a patient's chart, the Info tab, Emergency manual." Nothing of the manual's
 content is quoted, listed or indexed anywhere (its licence; see the anesthesia plan, D19).
+
+### What B6 built on the web (22 Dec, `feat/start-here-web`)
+
+- **Files:** `apps/web/components/start-here/startHere.ts` (the steps, which kind an account
+  gets, where each step leads; no React, so tests read it), `StartHereView.tsx` (the one
+  component that draws every kind), `StartHereCard.tsx` (the card), `StartHereProfile.tsx` (the
+  section in Profile), `useStartHere.ts` (what the signed-in account gets). No server file
+  changed.
+- **Where it shows.** In Profile: a closed section **Start here** for every triage and
+  clinician account, on a demo and on an organization's server; it opens with its button or by
+  the address `/my-profile#start-here`. As a card: on the Patient Dashboard, only on a demo,
+  only for a visitor's own account, and only when the visitor asked for it at the entry. This
+  is D19 ("it opens by itself only in the demo, when asked for"): an organization's server
+  never shows the card, and its sign-in page and first page are drawn exactly as before.
+- **Closing the card** is kept in the browser's `localStorage` under `fl_demo_start_here`: one
+  word, `show` after an entry that asked for it, `closed` once it was closed; an entry that
+  says no removes it. Nothing about it is sent. "Pick up where I left off" and "Same as last
+  time" leave it as the browser has it.
+- **The words.** The steps are this section's table, word for word; a test reads them out of
+  this file. Added, which the plan does not have: one line per step about where the thing is
+  in the app ("In the chart: Notes."), the words of each link ("Open a chart in your
+  specialty"), "With admin rights" above the added step, and the sentences for a step that has
+  nothing to open ("No patient is in your specialty right now.", "Every patient here is in
+  your specialty or on your care team."). The title and the first line are the phone's
+  ("Start here", "Where things are in this app. Reading this page charts nothing.").
+- **Where the steps lead.** A page of the app the account may open: the Patient Dashboard,
+  Create Patient, and the Admin Dashboard only with admin rights. On a demo the clinician's
+  two chart steps open a made-up patient picked from the list the account already reads
+  (`GET /api/patient`): the first in its specialty, and the first outside it whose care team
+  the account is not on. That second chart asks before it opens (join, or a 24-hour look),
+  which is what the step is about; with admin rights it opens at once and the step says so.
+  With no such patient the step says so and links nothing. On an organization's server no
+  step points at a patient, the list is never read for it, and the step about a made-up
+  patient ("Register a new made-up patient.") is left out.
+- **Which kind an account gets.** Triage by its account type. A clinician by the field of the
+  first specialty it holds that belongs to a field (the built-in names, held together with
+  `apps/web/lib/specialties/builtin.ts` by a test, until `fieldOf` exists, T2). The anesthesia
+  rows and the mental-health row are built and tested with made-up accounts, and **nobody can
+  see them yet**: a person can hold only a specialty of a field in use, and the demo's entry
+  lists neither kind.
+- **What decides the demo's anesthesia row:** the demo's own list of kinds
+  (`demo.entry.kinds`). A kind joins that list together with its seeded account and patients
+  (B4), so the row that names the seeded cases appears on that day and not before. Its links
+  to those cases come with the seed. The mental-health row waits the same way (B5), and is
+  shown on a demo only: its steps name the demo's made-up patient.
+- **The web and the phone differ in one thing today.** The phone shows the anesthesia row to
+  every Clinician account while the record is switched on (E1); the web shows it by field
+  only. T5 makes the phone ask by field too.
+- **Guides.** Triage, Clinicians, Anesthesia record and Admin point at pages the docs have
+  (`/clinicians/triage/`, `/clinicians/doctor/`, `/clinicians/anesthesia/`, `/admin/`); a test
+  looks for each page under `apps/docs/content/docs`. "Guide: Mental health (beta)" has no
+  page yet, so no link is drawn for it. An address from `demo.entry.guides` is used only when
+  it is on docs.firstline.care.
+- **The wizard.** S3 is asked with nothing selected; "You come in as: …" and **Enter the
+  demo** stand on it, and the second question ends with **Next**. The fast path has the tick
+  box, where not ticked means no. `WORDS_CHANGED` is empty and `LEFT_OUT_UNTIL_START_HERE` is
+  gone. The third answer is not a field of the sign-in.
+- **For the phone run:** `startHere.ts` imports nothing of the web but the wizard's words and
+  can move to the shared package; the phone needs its own way to pick a patient (its local
+  list) and its own place to keep "closed".
+- **The other thread's files:** under `apps/web/components`,
+  `patient-dashboard/PatientDashboardClientWrapper.tsx` (the card, one element above the
+  dashboard) and `user-profile/UserProfileView.tsx` (the section, three lines);
+  `docs/features/demo-mode-contract.md` (section 7); and the docs pages
+  `admin/beta-features.mdx` and `clinicians/anesthesia/index.mdx`.
 
 ## "Anesthesia wanted" on a patient
 
@@ -2116,7 +2182,9 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | B2 the demo's entry wizard on the web | Built on `feat/demo-wizard-web`, 22 Dec: two questions, the fast path, "Welcome back", "Same as last time", the Profile box with the admin rights switch; drawn only from what the server offers; S3 waits for B6 |
 | B4, B5, T5 | Wave 5 |
 | W4 the English texts patients read say "clinician" | Built on `feat/patient-words`, 22 Dec: eleven sentences in the messages and pages a patient reads, three texts written for other systems, the 20 docs lines; the seven other languages unchanged, with 91 proposals to confirm and a test that holds them. Two consent sentences wait for Kyle to read their wording ([What W4 built](#what-w4-built-22-dec-featpatient-words)). Waits for the lead's review |
-| K4, B6 | Wave 6 |
+| K4 | Wave 6 |
+| B6 "Start here" on the web | Built on `feat/start-here-web`, 22 Dec: the card after entering the demo when asked for, **Start here** in Profile for triage and clinician accounts on every server, the wizard's third question, the fast path's tick box, the Profile box's link; the anesthesia and mental-health rows built and not yet visible to anyone |
+| B6 "Start here" on the phone | Wave 6 |
 | W3 the docs and the site say "Clinician" | Built on `docs/clinician-word-2`, 22 Dec: 42 docs pages, the section title "Staff guides", five illustration titles, two site dialogs; what stays "doctor" and the 15 screenshots to retake are listed in [What W3 built](#what-w3-built-docs-and-site-22-dec-docsclinician-word-2). Waits for the lead's review |
 | A1, T3, K5, A2 | Wave 7 |
 | T6, X1 | Later |
@@ -2134,6 +2202,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G7 built (notes under its phase).
 - 22 Dec 2026: K1 built (notes under its phase).
 - 22 Dec 2026: B2 built (notes under "What B2 built").
+- 22 Dec 2026: B6's web run built (notes under "What B6 built on the web").
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.
