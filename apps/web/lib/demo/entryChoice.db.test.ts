@@ -301,6 +301,57 @@ describe.skipIf(!url)("the demo's entry choices, on a scratch database", () => {
       expect((await q("select 1 from demo_visitors v join users u on u.demo_visitor_id = v.id where u.id = $1", [sara])).length).toBe(0);
     });
 
+    test("own admin rights: switched on the visitor's copy, and the next request has them", async () => {
+      const { setOwnAdminRights } = await import("./ownRights");
+      const { db } = await import("@/db/connection");
+      const switchFor = (userId: string | null, adminRights: unknown) =>
+        setOwnAdminRights({
+          bodyText: JSON.stringify({ adminRights }),
+          userId,
+          setRights: (id, on) => visitors.setCopyAdminRights(db, id, on, new Date()),
+        });
+      const adminRowsBefore = await q("select user_id from admins where user_id <> $1 order by 1", [doctorCopy]);
+
+      expect((await stored(doctorCopy)).admin).toBe(false);
+      expect(await switchFor(doctorCopy, true)).toEqual({ status: 200, body: { ok: true, adminRights: true } });
+      expect((await stored(doctorCopy)).admin).toBe(true);
+      // Twice is the same as once.
+      expect((await switchFor(doctorCopy, true)).status).toBe(200);
+      expect((await q("select 1 from admins where user_id = $1", [doctorCopy])).length).toBe(1);
+      // Resume and the visitor check see it; the account type and specialty are untouched.
+      const resumed = await enter({ resume: true }, key);
+      expect(resumed.user.id).toBe(doctorCopy);
+      expect(resumed.user.admin).toBeTruthy();
+      expect(await visitors.lastCopyFacts(hashVisitorKey(key))).toMatchObject({ adminRights: true, specialties: ["Spine"] });
+
+      expect(await switchFor(doctorCopy, false)).toEqual({ status: 200, body: { ok: true, adminRights: false } });
+      expect(await stored(doctorCopy)).toEqual({ account_type: "Doctor", specialties: ["Spine"], admin: false });
+      expect((await switchFor(doctorCopy, false)).status).toBe(200);
+
+      // Nobody else's rights moved.
+      expect(await q("select user_id from admins where user_id <> $1 order by 1", [doctorCopy])).toEqual(adminRowsBefore);
+    });
+
+    test("own admin rights are never a seeded account's: signed in as one, the answer is the demo's 403", async () => {
+      const { setOwnAdminRights } = await import("./ownRights");
+      const { db } = await import("@/db/connection");
+      const adminRowsBefore = await q("select user_id, email, admin_start_date from admins order by 1");
+      for (const seeded of [sara, amira, seedId("users", "omar"), seedId("users", "huda")]) {
+        for (const adminRights of [true, false]) {
+          const out = await setOwnAdminRights({
+            bodyText: JSON.stringify({ adminRights }),
+            userId: seeded,
+            setRights: (id, on) => visitors.setCopyAdminRights(db, id, on, new Date()),
+          });
+          expect(out.status).toBe(403);
+          expect(out.body).toMatchObject({ demo: true, code: "demo_blocked" });
+        }
+      }
+      // An account that does not exist is answered the same way.
+      expect(await visitors.setCopyAdminRights(db, "c0ffee00-0000-4000-8000-000000000009", true, new Date())).toBe(false);
+      expect(await q("select user_id, email, admin_start_date from admins order by 1")).toEqual(adminRowsBefore);
+    });
+
     test("through the request body: the id of one visitor never reaches another's copy", async () => {
       const other = await enter(kind("doctor", true, "Spine"), null);
       const headers = { get: (name: string) => (name === "x-forwarded-for" ? address() : null) };
