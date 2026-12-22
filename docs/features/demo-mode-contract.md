@@ -80,8 +80,16 @@ demo?: DemoInfo | null;
   any other field answers 400 and nobody is signed in. Who a visitor entered as changes nothing
   in section 3: a blocked request is blocked for every kind of account, with and without admin
   rights.
+- One visitor id, one space ([demo-per-visitor](./demo-per-visitor.md), step B): every account an
+  id holds, of whatever kind (`admin`, `doctor`, `triage`), is in that visitor's one copy of the
+  patients. The first account makes it and each further kind joins it. No choice, no resume and
+  no later change of account type, specialty or admin rights moves an account to another space
+  or leaves it without one; they change which charts of the space the account holds, by the
+  chart rule: a triage account and any account with admin rights every chart of the space, a
+  clinician without admin rights the charts their care teams, specialty and cases open.
 - Seeded staff stay as seeded: a visitor changes their own account's type, specialties and
-  admin rights and nobody else's. `PATCH /api/user/{id}` for a seeded account's type or
+  admin rights and nobody else's. Seeded staff are in no space, and a visitor with admin rights
+  still lists them and can name them by id. `PATCH /api/user/{id}` for a seeded account's type or
   specialties, and approving a seeded account's profile request (declining works), answer the
   403 of section 3 (`isSeededAccount` in `lib/demo/visitorTargets.ts`).
 - `visitor` is the random id that finds the visitor's own copy of that seeded account
@@ -93,12 +101,15 @@ demo?: DemoInfo | null;
 for a missing or malformed id, `404` when not a demo. The copies of that id are no longer found,
 their sessions end, and the nightly cleanup deletes them. The phone's **Leave the demo** calls it
 (5 s at most; skipped offline) and forgets the id. "Start fresh" on the entry is this call followed
-by a new entry.
+by a new entry: every account of the id is let go, and the new entry makes a new space, also when
+the same id is sent again. The accounts let go and their space are deleted together by the next
+reset, as are an account unused for a day and, once none of its accounts is in use, its space.
 
 `POST /api/demo/visitor`, body `{ "visitor": "<id>" }` or, on the web, no id (the cookie is read),
 no auth: is this visitor known? `200 { known: false }`, or
 `200 { known: true, label, field, specialty, adminRights, lastUsed }` for the account that id used
-last, as it is now. It names no account (no id, e-mail or name) and changes nothing. `400` for any
+last, as it is now. It names no account (no id, e-mail or name), says nothing about the visitor's
+space or its patients, and changes nothing. `400` for any
 other field or a malformed id, `429` after 20 calls a minute from one address, `404` when not a
 demo. Only a visitor id finds an account: the server makes it (128 random bits,
 `lib/demo/visitorCookie.ts`) and keeps only a hash of it.
@@ -107,7 +118,10 @@ demo. Only a visitor id finds an account: the server makes it (128 random bits,
 Bearer token): gives or takes the admin rights of the signed-in visitor's own account.
 `200 { ok: true, adminRights }`; `400` for any other body; `401` signed out; the 403 of section 3
 when the signed-in account is a seeded one; `404` when not a demo. Rights are read on every
-request, so the change holds from the next one.
+request, so the change holds from the next one. The `admins` row it writes carries the account's
+space (a database trigger fills it), no chart row changes, and the account's phone gains or loses
+the two admin buckets of the demo (`demo_space_admin`, `demo_admin`) and, for a clinician, the
+rest of the space's charts.
 
 ## 3. Blocked actions
 

@@ -546,6 +546,8 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
       ),
     });
     const nothingAmiss = { accountsWithoutSpace: [], spacesWithoutAccount: [], spacesOfSeveralVisitors: [] };
+    let spaceAfterFresh = "";
+    let triageAfterFresh = "";
 
     test("before anything is let go, every account has its space and every space its visitor", async () => {
       expect(await orphans()).toEqual(nothingAmiss);
@@ -567,9 +569,18 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
       expect(await q("select demo_space from admins where user_id = $1", [fresh.user.id])).toEqual([
         { demo_space: freshSpace },
       ]);
-      // A second kind after starting fresh joins the new space, not the one let go.
+      // Further kinds after starting fresh join the new space, not the one let go. The triage
+      // kind and the admin entry are copies of the same seeded account.
       const second = await enter(kind("triage", false), keyA);
       expect(await spaceOf(second.user.id)).toBe(freshSpace);
+      spaceAfterFresh = freshSpace;
+      triageAfterFresh = second.user.id;
+      const third = await enter("admin", keyA);
+      expect(await spaceOf(third.user.id)).toBe(freshSpace);
+      expect(
+        (await one<{ n: number }>("select count(*)::int as n from patients where demo_space = $1", [freshSpace])).n,
+      ).toBe(templatePatients.length);
+      const chartsBefore = await chartsOf(freshSpace);
 
       // The reset removes what was let go: the three accounts and every row of their space.
       expect(await rowsInSpace(spaceA)).toBeGreaterThan(0);
@@ -578,9 +589,28 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
       expect(await rowsInSpace(spaceA)).toBe(0);
       expect((await q("select 1 from users where id = any($1::uuid[])", [[triageA, clinicianA, adminA]])).length).toBe(0);
       expect((await q("select 1 from patient_access where user_id = any($1::uuid[])", [[triageA, clinicianA, adminA]])).length).toBe(0);
-      // What is in use came through: both accounts, their rights, their space with every patient.
-      expect(await spaceOf(fresh.user.id)).toBe(freshSpace);
-      expect(await spaceOf(second.user.id)).toBe(freshSpace);
+      // What is in use came through: the three accounts, their rights, their space as it was.
+      const notices = async (userId: string) =>
+        (await one<{ n: number }>("select count(*)::int as n from user_notifications where user_id = $1", [userId])).n;
+      const amirasNotices = await notices(seedId("users", "amira"));
+      expect(amirasNotices).toBeGreaterThan(0);
+      for (const [id, seeded] of [
+        [fresh.user.id, sara],
+        [second.user.id, seedId("users", "amira")],
+        [third.user.id, seedId("users", "amira")],
+      ]) {
+        expect(await spaceOf(id)).toBe(freshSpace);
+        // Each account has its seeded account's notices again, the two copies of one alike.
+        expect(await notices(id)).toBe(await notices(seeded));
+      }
+      expect(await chartsOf(freshSpace)).toEqual(chartsBefore);
+      expect(await q("select 1 from admins where user_id = $1", [second.user.id])).toEqual([]);
+      expect(await q("select demo_space from admins where user_id = $1", [third.user.id])).toEqual([
+        { demo_space: freshSpace },
+      ]);
+      expect(await held(second.user.id)).toEqual(
+        templatePatients.map((id) => `${spaces.demoCopyId(freshSpace, id)}|space`).sort(),
+      );
       expect(await q("select demo_space from admins where user_id = $1", [fresh.user.id])).toEqual([
         { demo_space: freshSpace },
       ]);
@@ -589,6 +619,30 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
       ).toBe(templatePatients.length);
       expect(await held(fresh.user.id)).toEqual(
         templatePatients.map((id) => `${spaces.demoCopyId(freshSpace, id)}|space`).sort(),
+      );
+      expect(await orphans()).toEqual(nothingAmiss);
+    });
+
+    test("one of a visitor's accounts unused for a day: it goes, the space stays with the others", async () => {
+      await pool.query(
+        `update demo_visitors set last_seen_at = now() - interval '25 hours'
+          where id = (select demo_visitor_id from users where id = $1)`,
+        [triageAfterFresh],
+      );
+      await markWritten();
+      expect((await reset.resetDemo()).outcome).toBe("reset");
+      expect(await q("select 1 from users where id = $1", [triageAfterFresh])).toEqual([]);
+      expect(
+        (await one<{ n: number }>("select count(*)::int as n from patients where demo_space = $1", [spaceAfterFresh])).n,
+      ).toBe(templatePatients.length);
+      expect(await orphans()).toEqual(nothingAmiss);
+      // The visitor is still known, and asking for the kind again joins the same space.
+      expect(await visitors.lastCopyFacts(hashVisitorKey(keyA))).not.toBeNull();
+      const again = await enter(kind("triage", false), keyA);
+      expect(again.user.id).not.toBe(triageAfterFresh);
+      expect(await spaceOf(again.user.id)).toBe(spaceAfterFresh);
+      expect(await held(again.user.id)).toEqual(
+        templatePatients.map((id) => `${spaces.demoCopyId(spaceAfterFresh, id)}|space`).sort(),
       );
       expect(await orphans()).toEqual(nothingAmiss);
     });
