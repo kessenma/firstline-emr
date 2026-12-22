@@ -1082,6 +1082,132 @@ deploy before the next one.
   **Auth:** this is access: the lead reviews it alone. **Phone build:** no.
 - **Other thread's files:** `chart_sync_scope.sql` is theirs. Agreed with that thread before
   it starts ([the note](#a-note-for-the-other-thread)).
+- **Built (22 Dec):**
+  - **The helpers:** `apps/web/db/migrations/account_words.sql`, first in line before
+    `chart_sync_scope.sql` in `POST_BASELINE_FILES`. They take the stored word as text
+    (`users.account_type::text`), so a word the enum does not have is compared like any other.
+    `STABLE` and written in SQL: the planner puts their body into the caller, and a test holds
+    that no index, stored column, constraint, view or policy is built on them.
+  - **The three places** in `chart_sync_scope.sql`: the scope (`chart_sync_scope_for`), a
+    clinician's charts (`doctors` in `chart_access_wanted`), a demo visitor's own account
+    (`space_rows`). A word neither helper knows gets scope `chart` and no row, with or without
+    a care team place, a shared specialty or a look; an admin of any word still gets every
+    chart. No account has such a word (the enum has two), so nobody is touched: the access
+    snapshot is the same file before and after.
+  - **The match:** `pat_spec` and `doc_spec` read `patient_specialties` and
+    `user_specialties`; two that hold the same `specialty_id` in the same space match. The
+    space still comes from the person and the patient, not from the rows.
+  - **The triggers:** the chart rule no longer listens to the two columns of names. On each
+    table of rows it has three: rows added and rows removed (once per statement, one pass per
+    person or patient among the rows), and a row moved to another owner or specialty (nothing
+    does that). The rule's functions name neither column of names any more.
+  - **The copy writes new rows first, then removes the ones no longer named** (two functions
+    of `specialties.sql`). The chart rule looks after each of the two statements; in this
+    order it never sees a pair without a specialty the pair keeps, so a chart that stays keeps
+    its row (same id, never taken away and given back).
+  - **The migration** replaces functions and triggers, makes the rows equal to the names
+    (`specialties_rebuild_holdings()`, which writes nothing when they are) and ends with the
+    chart rule's own `chart_access_refresh(NULL, NULL)` (which writes nothing when the rule
+    gives what it gave). On a database `main` built and seeded, with two demo visitors and
+    made-up names: no row of `users`, `patients`, `patient_access`, `sync_scope` or the rows
+    is written (id, `xmin`, row hash), and a replication slot sees one change, the migration
+    ledger's. A phone syncing during it sees nothing. With rows deleted by hand first, the
+    migration puts them back and the charts are still the same. With a word nobody knows
+    forced onto one account of a scratch copy, that account alone changes: its scope goes from
+    `all` to `chart` (one row of `sync_scope`) and it loses the five shared buckets.
+
+  Where matching names and matching rows could differ (one test each in
+  `apps/web/lib/specialties/chartRule.db.test.ts`):
+
+  | Case | Names (before) | Rows (now) | Same? |
+  | --- | --- | --- | --- |
+  | Case; outer spaces, tabs, line ends | Ignored: `lower(btrim(x, E' \t\r\n'))` | The copy keys a row by the md5 of the same expression | Yes |
+  | Inner spaces, `&`, quotes, a backslash, `%`, `_` | Compared as written | The same | Yes |
+  | Other white space (a no-break space, a vertical tab) | Not trimmed: another name | The same | Yes |
+  | An empty or blank name | Matches nothing, not even a blank | No row | Yes |
+  | No list, an empty list, a missing element | Match nothing | No row | Yes |
+  | A name twice, in one spelling or two | One name | One row | Yes |
+  | A name that matches no specialty | Matches by name | Its `unsorted` specialty, retired and still held; the rule does not look at `retired_at` | Yes |
+  | Letters outside ASCII | `lower()` of this database | The same `lower()`, at the time the row was written | Yes, unless a database's locale were changed under its rows |
+  | A very long name | Compared in full | By md5 | Yes |
+  | Person and patient in different demo spaces | No match | No match (the space is read from the person and the patient) | Yes |
+  | Rows that are not what the names say (written by hand; a restore before its last step) | Not affected | The rule follows the rows | **No**, until `specialties_rebuild_holdings()`. Nothing writes rows but the copy before the cutover; `specialties_in_step()` names them; the migration and every restore end with the rebuild |
+
+  The order in which things fire for one write of a person's names (a patient's is the same,
+  with `patients` and `patient_specialties`):
+
+  1. The row of `users` is written.
+  2. `a_specialties_copy_user_update` (or `_insert`), when the names differ: the copy.
+     1. New rows are inserted. Before each: `specialties_fill_row` (its id and space). After
+        the statement: `chart_access_user_specialties_added`, one pass of the chart rule for
+        that person.
+     2. Rows no longer named are deleted. After the statement:
+        `chart_access_user_specialties_removed`, one pass, when a row went.
+  3. `a_specialties_space_of_user`, when the space changed (no chart changes by it).
+  4. `chart_access_users`, when the statement set `authorized`, `account_type`, `email` or
+     `demo_space`, and on every new account.
+  5. `space_of_user_rows` (the demo's spaces).
+
+  All inside the statement that wrote the names: when it ends, both tables are right.
+
+  What a write costs, on 20,000 patients and 40 clinicians (scratch database, one run each):
+
+  | Write | Before | Now |
+  | --- | --- | --- |
+  | 20,000 patients given one more name, one statement | 26.1 s | 29.6 s |
+  | 20,000 patients given other names (rows added and removed) | 27.4 s | 60.9 s |
+  | 20,000 patients written with the names they have, in another spelling | 27.5 s | 2.2 s |
+  | 20,000 patients, another column | 0.4 s | 0.5 s |
+  | 1,000 new patients with two names | 1.4 s | 3.0 s |
+  | A clinician's names written in another spelling | 1.3 s | 0.003 s |
+
+  So: one pass more (about 1.5 ms per patient) when a write both adds and removes names and
+  for a new patient with names, none at all when the names stay, and never more than two
+  passes for the names of one person or patient however many names change. A pass for a
+  *clinician* was slow before and is as slow now: its cost grows with the square of the
+  charts that clinician holds (2 s at 8,000 charts, in `chart_access_refresh`, not changed
+  here), and a clinician whose names change now gets up to two of them.
+
+  - **Undo**, tested once on a copy of an upgraded database (no row written; every function
+    and trigger then equals a database built by the release before; that release reports "up
+    to date"; applying again works). As one transaction:
+
+    ```sql
+    BEGIN;
+    DROP TRIGGER IF EXISTS chart_access_user_specialties_added ON user_specialties;
+    DROP TRIGGER IF EXISTS chart_access_user_specialties_removed ON user_specialties;
+    DROP TRIGGER IF EXISTS chart_access_user_specialties_moved ON user_specialties;
+    DROP TRIGGER IF EXISTS chart_access_patient_specialties_added ON patient_specialties;
+    DROP TRIGGER IF EXISTS chart_access_patient_specialties_removed ON patient_specialties;
+    DROP TRIGGER IF EXISTS chart_access_patient_specialties_moved ON patient_specialties;
+    DROP FUNCTION IF EXISTS chart_access_on_user_specialties(),
+      chart_access_on_user_specialties_moved(), chart_access_on_patient_specialties(),
+      chart_access_on_patient_specialties_moved();
+    -- The two files as they were in the release before this phase
+    -- (git show <that release>:apps/web/db/migrations/<file>), in this order:
+    \i chart_sync_scope.sql
+    \i specialties.sql
+    DROP FUNCTION IF EXISTS account_is_clinician(text), account_gets_every_chart(text, boolean);
+    DELETE FROM drizzle.__drizzle_migrations
+     WHERE created_at = <"when" of the chart rule entry in meta/_journal.json>;
+    COMMIT;
+    ```
+  - **For G5:** a write of rows is followed by the chart rule at once, so `assign.ts` needs
+    no call of its own. Write a person's or a patient's rows the way the copy does (new rows
+    in one statement, then the removals), or a pair that keeps its chart through another
+    specialty loses its row for a moment and gets a new one.
+  - **For C1:** the chart rule already reads no column of names; drop the copy and its
+    triggers and nothing here changes. `account_words.sql` already knows `Clinician`: the
+    rename needs the enum value and the line of the baseline, which
+    `chartRuleSql.test.ts` holds. The tests of `chartRule.db.test.ts` that run the released
+    rule on names beside the new one (taken from the migration that last applied it) end with
+    the two columns;
+    the others stay.
+  - **For the chart access thread:** `chart_sync_scope.sql` changed in these places only:
+    the header, the three comparisons, `doctors`, `pats`, `pat_spec` and `doc_spec`, the
+    column lists and comparisons of `chart_access_users` and `chart_access_patients`, and the
+    new block for the two tables of rows. Two comments in `apps/web/db/schema/chartSync.ts`
+    still describe the rule by the word and the triggers without the two tables.
 
 **G5 · `feat/specialty-module-web` · server and web · two pushes (readers, then writers)**
 
@@ -1351,8 +1477,9 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 | T1 | On `feat/specialty-tables` only; G3 reused it |
 | G3 the specialty tables with a one-way copy | On `main` (22 Dec): four tables, the copy, `unsorted` names, spaces on the rows, backup, restore and reset, one additive migration |
 | G6 | First wave |
-| G2 the data shape number | Built on `feat/data-shape`, 22 Dec: the number (1), the claim in every session token, the one check, the 426 answer at phone sign-in and the demo entry, the profile field; nobody is refused at 1, the refusals tested with a stand-in of 2. Waits for the lead's review |
-| G4, G7 | Wave 2 |
+| G2 the data shape number | On `main` (22 Dec): the number (1), the claim in every session token, the one check, the 426 answer, the profile field |
+| G4 the chart rule on the tables | Built on `feat/chart-rule-on-tables`, 22 Dec: the two word helpers, the rule reads the rows, its triggers on the two tables of rows, an unknown word gets no chart; every account holds the charts it held (no row of the rule's tables written by the migration, the access snapshot the same file). Waits for the lead's review |
+| G7 | Wave 2 |
 | G5, K1, B3 | Wave 3 |
 | C1, C2 | The cutover; waits for Q51 and Q52 |
 | T2, K2, K3 | Wave 4; K2 waits for Q53 |
@@ -1367,6 +1494,7 @@ before `feat/cutover` is built (wave 3 ends), Q53 before K2.
 - 22 Dec 2026: G1 built (notes under its phase).
 - 22 Dec 2026: G3 built (notes under its phase).
 - 22 Dec 2026: G2 built (notes under its phase).
+- 22 Dec 2026: G4 built (notes under its phase).
 
 Next task: the lead dispatches the first wave (G1 and G6 at once, G3 after G1) and gives Kyle
 the note for the other thread.
