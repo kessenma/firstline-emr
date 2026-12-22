@@ -6,7 +6,7 @@ import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '@/db';
 import type { PatientListItem } from '@/types/patient';
 import { mapRowToListItem } from './usePatients';
-import { patientListSelectSql } from '@firstline/shared/patient-dashboard';
+import { patientListRowsSql, patientListSelectSql } from '@firstline/shared/patient-dashboard';
 
 /** A search result is a list row: the shared list fields only (mapRowToListItem). */
 function mapRowToSearchResult(row: any): PatientListItem {
@@ -53,7 +53,6 @@ export function useMessagePatientSearch(
   const { sql, countSql, params } = useMemo(() => {
     const conditions: string[] = [];
     const queryParams: any[] = [];
-    const telegramExpr = 'p.telegram_chat_id';
 
     // Name search
     if (debouncedTerm && debouncedTerm.trim().length >= 2) {
@@ -65,9 +64,9 @@ export function useMessagePatientSearch(
 
     // Source filter
     if (filters.source === 'telegram') {
-      conditions.push(`${telegramExpr} IS NOT NULL AND TRIM(${telegramExpr}) != ''`);
+      conditions.push('p.has_telegram = 1');
     } else if (filters.source === 'manual') {
-      conditions.push(`(${telegramExpr} IS NULL OR TRIM(${telegramExpr}) = '')`);
+      conditions.push('p.has_telegram = 0');
     }
 
     // Specialty filter (JSON text contains)
@@ -127,14 +126,14 @@ export function useMessagePatientSearch(
     return {
       sql: `
         SELECT ${patientListSelectSql('p')}
-        FROM ${TABLES.PATIENTS} p
+        FROM ${patientListRowsSql()} p
         ${whereClause}
         ORDER BY p.created_at DESC
         LIMIT ${searchLimit}
       `,
       countSql: `
         SELECT COUNT(*) as count
-        FROM ${TABLES.PATIENTS} p
+        FROM ${patientListRowsSql()} p
         ${whereClause}
       `,
       params: queryParams,

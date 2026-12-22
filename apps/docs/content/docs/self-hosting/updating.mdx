@@ -104,6 +104,16 @@ Use a different bot from the patient-facing one.
   `powersync` when it prepares the database. If you prepared PostgreSQL yourself, check it exists
   (see [Service: offline sync](/services/offline-sync/#separate-resources)).
 
+### Notes for the chart access update (December 2026)
+
+- **Doctors' phones keep only their charts.** Migration 0088 adds two tables the sync service reads
+  (who may open which chart), kept up to date by the database; the deploy check applies it on its
+  own. Redeploy the sync service after the web app: every phone downloads again once, and doctors'
+  phones then drop the charts they may not open. Triage and admins keep everything.
+- **New optional setting** `POWERSYNC_MAX_BUCKETS` on the sync service (default 5000: charts one
+  doctor's phone may hold). See [Service: offline sync](/services/offline-sync/#which-charts-each-phone-holds).
+- **Shared patient cards** in staff chat no longer carry the diagnosis; older cards show without it.
+
 ## Related
 
 - [Backups and restore](/self-hosting/backups/)

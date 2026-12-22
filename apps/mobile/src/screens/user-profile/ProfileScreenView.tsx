@@ -82,6 +82,7 @@ import { ProfileChangeRequestSheet } from './components/ProfileChangeRequestShee
 import {
   pendingLine,
   removeSpecialtyPrompt,
+  specialtyRemoval,
   withdrawPrompt,
 } from '../../utils/profileChangeRequests';
 import { ProfileLogSection } from './components/ProfileLogSection';
@@ -532,6 +533,8 @@ export default function ProfileScreenView() {
     footer?: React.ReactNode,
     /** Show the remove mark outside edit mode too (a person's own specialties). */
     removeAlways = false,
+    /** A Doctor's last specialty: no remove mark, this short hint under the list instead. */
+    keepHint: string | null = null,
   ) => (
     <View style={styles.fieldContainer}>
       <View style={styles.fieldLabelRow}>
@@ -550,7 +553,7 @@ export default function ProfileScreenView() {
         {items.map((item, index) => (
           <View key={index} style={styles.chip}>
             <Text style={styles.chipText}>{item}</Text>
-            {(isEditing || removeAlways) && onRemove && (
+            {(isEditing || removeAlways) && onRemove && !keepHint && (
               <TouchableOpacity
                 onPress={() => onRemove(item)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -568,6 +571,9 @@ export default function ProfileScreenView() {
           <Text style={styles.emptyChipText}>None selected</Text>
         )}
       </View>
+      {keepHint && (isEditing || removeAlways) && onRemove && (
+        <Text style={styles.lastSpecialtyHint} testID="last-specialty-hint">{keepHint}</Text>
+      )}
       {footer}
     </View>
   );
@@ -824,6 +830,9 @@ export default function ProfileScreenView() {
                   formData.doctorSpecialty || [],
                   isEditing ? removeSpecialty : undefined,
                   isEditing ? () => setIsSpecialtyPickerOpen(true) : undefined,
+                  undefined,
+                  false,
+                  specialtyRemoval(formData.accountType, formData.doctorSpecialty).hint,
                 )}
               {/* A Triage account keeps its specialties (admins switch people between the two),
                   so they stay listed and removable while there are any. */}
@@ -835,6 +844,7 @@ export default function ProfileScreenView() {
                   undefined,
                   renderRequestRow('doctorSpecialty'),
                   true,
+                  specialtyRemoval(profile.accountType, profile.doctorSpecialty).hint,
                 )}
             </View>
           </View>
@@ -1605,6 +1615,12 @@ const createStyles = (theme: Theme) =>
       fontSize: theme.typography.fontSize.sm,
       color: theme.colors.textTertiary,
       fontStyle: 'italic',
+    },
+    lastSpecialtyHint: {
+      marginTop: theme.spacing.xs,
+      fontSize: theme.typography.fontSize.sm,
+      lineHeight: Math.round(theme.typography.fontSize.sm * 1.25),
+      color: theme.colors.textSecondary,
     },
     addChipButton: {
       padding: theme.spacing.xs,

@@ -238,6 +238,7 @@ services:
       # The web app signs sync tokens with NEXTAUTH_SECRET (no JWT_SECRET in this stack).
       JWT_SECRET: ${SERVICE_PASSWORD_64_NEXTAUTH}
       POWERSYNC_LOG_LEVEL: ${POWERSYNC_LOG_LEVEL:-info}
+      POWERSYNC_MAX_BUCKETS: ${POWERSYNC_MAX_BUCKETS:-5000}
     healthcheck:
       test: ["CMD-SHELL", "[ -z \"$$PUBLIC_POWERSYNC_URL\" ] || curl -fs http://localhost:6061/probes/liveness"]
       interval: 30s

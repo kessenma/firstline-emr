@@ -7,6 +7,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { useToast } from '@/components/hooks/useToast';
 import type { ProfileUpdateRequest } from '@firstline/shared/admin';
+import {
+  requestOutcome,
+  requestsByOutcome,
+  type ProfileRequestOutcome,
+} from '@firstline/shared/user';
 
 export type { ProfileUpdateRequest };
 
@@ -19,7 +24,7 @@ export function useProfileUpdateRequestsViewModel() {
   const { setToast } = useToast();
 
   const [searchTerm, setSearchTerm] = useState('');
-  const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'approved' | 'denied'>('pending');
+  const [filterStatus, setFilterStatus] = useState<'all' | ProfileRequestOutcome>('pending');
   const [selectedRequest, setSelectedRequest] = useState<ProfileUpdateRequest | null>(null);
 
   // Fetch every request once: the counts above the list cover all statuses, and the status
@@ -44,7 +49,7 @@ export function useProfileUpdateRequestsViewModel() {
   // Filter requests by status and search term
   const filteredRequests = useMemo(() => {
     const byStatus =
-      filterStatus === 'all' ? requests : requests.filter((r) => r.status === filterStatus);
+      filterStatus === 'all' ? requests : requests.filter((r) => requestOutcome(r) === filterStatus);
     if (!searchTerm) return byStatus;
 
     const lowerSearch = searchTerm.toLowerCase();
@@ -56,14 +61,8 @@ export function useProfileUpdateRequestsViewModel() {
     );
   }, [requests, searchTerm, filterStatus]);
 
-  // Group requests by status
-  const requestsByStatus = useMemo(() => {
-    return {
-      pending: requests.filter((r) => r.status === 'pending'),
-      approved: requests.filter((r) => r.status === 'approved'),
-      denied: requests.filter((r) => r.status === 'denied'),
-    };
-  }, [requests]);
+  // Requests per outcome: withdrawn and closed ones count on their own, not as decisions.
+  const requestsByStatus = useMemo(() => requestsByOutcome(requests), [requests]);
 
   // Mutation for approving/denying requests
   const reviewRequestMutation = useMutation({

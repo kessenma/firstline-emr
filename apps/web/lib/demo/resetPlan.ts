@@ -28,10 +28,6 @@ export const KEEP_TABLES = [
   // first use, not visitor data. The running server keeps it in memory, so
   // wiping it would only make the next restart sign with a different key.
   "oidc_signing_keys",
-  // The specialty catalogue: fields and the specialties under them, the same built-in rows
-  // on every server (db/migrations/specialties_mirror.sql). No route writes them.
-  "specialty_fields",
-  "specialties",
 ] as const;
 
 /**
@@ -50,12 +46,6 @@ export const WIPE_TABLES = [
   "demo_visitors",
   "users",
   "admins",
-  // What each person and patient holds of the specialty catalogue. The database keeps these
-  // equal to users.doctor_specialty and patients.specialties; the reset empties them with
-  // that link paused and has them made again at the end (reset.ts), so a kept visitor's
-  // account keeps its specialties.
-  "user_specialties",
-  "patient_specialties",
   "user_settings",
   "security_questions",
   "user_follow_up_emails",
@@ -103,6 +93,10 @@ export const WIPE_TABLES = [
   // Who opened which chart (and 24-hour looks): visitors' opens go with the reset.
   "chart_access_log",
   "chart_access_grants",
+  // Which charts each phone holds (db/schema/chartSync.ts): kept current by triggers, so the
+  // seed fills them again. Rows of visitors' copies still in use stay (visitorAwareDeletes).
+  "sync_scope",
+  "patient_access",
   // The anesthesia record and its switch. The seed writes the switch (on, for every visitor) and
   // one sample case again after every reset; what visitors charted or picked goes, so a pretend
   // case leaves nothing for the next visitor.

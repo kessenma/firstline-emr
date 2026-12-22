@@ -3,7 +3,7 @@ import type { PatientCardPayload } from './types';
 /**
  * What a patient sheet in messages shows someone who can't open the chart:
  * the text the card in the message already carries, minus clinical text
- * (chief complaint, diagnosis). The name is shown separately, anonymised.
+ * (the chief complaint; cards carry no diagnosis). The name is shown separately, anonymised.
  */
 export function cardSummaryLines(card: PatientCardPayload | null | undefined): string[] {
   if (!card) return [];

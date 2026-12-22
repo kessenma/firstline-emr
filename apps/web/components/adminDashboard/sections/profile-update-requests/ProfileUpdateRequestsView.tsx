@@ -16,6 +16,8 @@ import {
   ArrowRight,
   FileText,
   History,
+  MinusCircle,
+  Undo2,
 } from 'lucide-react';
 import { UserProfileLogViewer } from '@/components/user-profile/UserProfileLogViewer';
 import { UserProfileProvider } from '@/components/user-profile/UserProfileContext';
@@ -98,21 +100,18 @@ export default function ProfileUpdateRequestsView() {
     closeReviewDialog();
   };
 
-  // Withdrawn and superseded requests are stored as denied/approved with a fixed note.
+  // Withdrawn (by the sender) and closed (by an admin's direct change) are statuses of their own.
   const getStatusBadge = (status: string, request?: { reviewNotes?: string | null }) => {
     const outcome = requestOutcome({ status, reviewNotes: request?.reviewNotes ?? null });
-    if (outcome === 'withdrawn' || outcome === 'superseded') {
-      return <Badge variant="outline">{REQUEST_OUTCOME_LABELS[outcome]}</Badge>;
-    }
-    switch (status) {
+    switch (outcome) {
       case 'pending':
         return <Badge className="bg-amber-500 hover:bg-amber-600"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
       case 'approved':
         return <Badge className="bg-green-500 hover:bg-green-600"><CheckCircle className="w-3 h-3 mr-1" />Approved</Badge>;
-      case 'denied':
+      case 'declined':
         return <Badge className="bg-red-500 hover:bg-red-600"><XCircle className="w-3 h-3 mr-1" />Denied</Badge>;
       default:
-        return <Badge>{status}</Badge>;
+        return <Badge variant="outline">{REQUEST_OUTCOME_LABELS[outcome]}</Badge>;
     }
   };
 
@@ -220,7 +219,7 @@ export default function ProfileUpdateRequestsView() {
           <h2 className="text-2xl font-bold text-foreground">Profile Update Requests</h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -243,9 +242,27 @@ export default function ProfileUpdateRequestsView() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Denied</p>
-                <p className="text-2xl font-bold text-red-600">{requestsByStatus.denied.length}</p>
+                <p className="text-2xl font-bold text-red-600">{requestsByStatus.declined.length}</p>
               </div>
               <XCircle className="w-8 h-8 text-red-500" />
+            </div>
+          </div>
+          <div className="bg-muted/40 border border-border rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Withdrawn</p>
+                <p className="text-2xl font-bold text-foreground" data-testid="requests-withdrawn">{requestsByStatus.withdrawn.length}</p>
+              </div>
+              <Undo2 className="w-8 h-8 text-muted-foreground" />
+            </div>
+          </div>
+          <div className="bg-muted/40 border border-border rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Closed by a direct change</p>
+                <p className="text-2xl font-bold text-foreground" data-testid="requests-closed">{requestsByStatus.closed.length}</p>
+              </div>
+              <MinusCircle className="w-8 h-8 text-muted-foreground" />
             </div>
           </div>
         </div>
@@ -282,7 +299,9 @@ export default function ProfileUpdateRequestsView() {
               <SelectItem value="all">All Requests</SelectItem>
               <SelectItem value="pending">Pending Only</SelectItem>
               <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="denied">Denied</SelectItem>
+              <SelectItem value="declined">Denied</SelectItem>
+              <SelectItem value="withdrawn">Withdrawn</SelectItem>
+              <SelectItem value="closed">Closed by a direct change</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -311,7 +330,7 @@ export default function ProfileUpdateRequestsView() {
             <p className="text-lg font-medium">No profile update requests found</p>
             <p className="text-sm text-muted-foreground mt-1">
               {filterStatus !== 'all'
-                ? `No ${filterStatus} requests at this time.`
+                ? `No ${REQUEST_OUTCOME_LABELS[filterStatus].toLowerCase()} requests at this time.`
                 : 'There are no profile update requests to display.'}
             </p>
           </div>

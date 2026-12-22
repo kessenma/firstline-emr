@@ -2,7 +2,7 @@
 
 Status: the work order, second version, 22 Dec 2026 (written on `plan/specialties-demo-entry` from
 `main` at `525e522f`). Phases are sized for one worker run and the first wave is named under
-[First wave](#first-wave). Built so far: T1 and W1; see [Tracking](#tracking).
+[First wave](#first-wave). Built so far: T1 (on its branch), W1 and E1; see [Tracking](#tracking).
 
 Four parts:
 
@@ -860,9 +860,9 @@ On the anesthesia board, section "Specialties and demo entry". Only what the fir
 
 | Phase | Status |
 | --- | --- |
-| T1 tables and mirror | Built on `feat/specialty-tables`, 22 Dec: four tables, built-in rows, backfill, the mirror in both directions, backup, demo reset, the report script. Nothing reads the tables yet. Waits for the lead's review before `main` |
+| T1 tables and mirror | Built on `feat/specialty-tables`, 22 Dec: four tables, built-in rows, backfill, the mirror in both directions, backup, demo reset, the report script. Nothing reads the tables yet. Waits for the lead's review before `main` **Not on `main`:** taken out of the integration branch again on 22 Dec (the merge was reverted), because `main` took migration slots 0087 and 0088 meanwhile, 0088 adds its own triggers on the same two columns, and Kyle's answer to Q41 changes where this ends. It comes back renumbered, tested beside 0088 |
 | W1 "Clinician", shared and web | Built on `feat/clinician-word`, 22 Dec: one word map, the strings on the web and in server texts, a display map for the two group chat titles, a guard test with a list of 49 exceptions. No stored value changed. Texts patients read wait for Q40. Waits for the lead's review |
-| E1 phone "Start here" with the manual | Not started. First wave |
+| E1 phone "Start here" with the manual | Built on `feat/phone-start-here`, 22 Dec, seen on the iPhone simulator; on `main` |
 | B1, T2, W2 | Wave 2 |
 | B2, B4, B5, B3 | Wave 3 |
 | A1, T3, T5 | Wave 4 |
@@ -870,4 +870,17 @@ On the anesthesia board, section "Specialties and demo entry". Only what the fir
 | T6 | Later |
 | T7, R | Not planned |
 
-Next task: Kyle's answers to Q40 and Q41, then the first wave.
+Kyle's answers of 22 Dec, which this plan does not carry yet:
+
+- **Q40**: change every text, also what patients read and the printed prescription. And sign-up
+  should ask a clinician what kind of care provider they are (his examples: attending doctor,
+  resident doctor, nurse, student), to be used later, for example when prescribing. He asked for
+  research on how to build that.
+- **Q41**: remove the two array columns now and accept the full download and the broken old apps:
+  "This app is still pre prod. I am the only developer working on it. I want to make the big
+  refactors like this now." That lifts the reasons this plan gave against T7 (remove the arrays)
+  and R (rename what is stored).
+- **Q42**: the Emergency manual button moves from the chart's bar into the chart's Info tab.
+
+Next task: revise this plan for those three answers (the cutover to the tables, the stored
+rename, provider types at sign-up), beside the other thread's chart sync scope (migration 0088).

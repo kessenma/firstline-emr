@@ -9,7 +9,9 @@
 import {
   ADMIN_APPROVAL_REQUIRED,
   ADMIN_GATED_PROFILE_FIELDS,
+  LAST_SPECIALTY_HINT,
   PROFILE_UPDATE_REQUESTS_PATH,
+  canRemoveSpecialty,
   describeGatedValue,
   pendingRequestFor,
   profileRequestPath,
@@ -220,4 +222,17 @@ export function removeSpecialtyPrompt(specialty: string): { title: string; messa
     title: `Remove ${specialty}?`,
     message: 'Adding it back later needs an admin to approve it.',
   };
+}
+
+/**
+ * The specialty list's remove marks: a Doctor's last specialty has none, and the list shows a
+ * short hint instead (the server refuses that removal too).
+ */
+export function specialtyRemoval(
+  accountType: unknown,
+  specialties: readonly string[] | null | undefined,
+): { canRemove: boolean; hint: string | null } {
+  const list = specialties ?? [];
+  if (list.length === 0 || canRemoveSpecialty(accountType, list)) return { canRemove: true, hint: null };
+  return { canRemove: false, hint: LAST_SPECIALTY_HINT };
 }

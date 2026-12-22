@@ -1,0 +1,76 @@
+// The phone admin's Profile Update Requests totals: withdrawn requests and those an admin's
+// direct change closed are counted on their own, not as approved or denied.
+import React from 'react';
+import { render } from '@testing-library/react-native';
+import { REQUEST_WITHDRAWN_NOTE, requestsByOutcome } from '@firstline/shared/user';
+
+let mockVm: Record<string, unknown>;
+jest.mock('../../../../../viewModels/admin/useProfileUpdateRequestsViewModel', () => ({
+  useProfileUpdateRequestsViewModel: () => mockVm,
+}));
+jest.mock('../../../../../contexts/ThemeContext', () => ({
+  useThemeColors: () => require('../../../../../utils/colors').lightColors,
+}));
+
+import ProfileUpdateRequestsView from '../ProfileUpdateRequestsView';
+
+const row = (id: string, status: string, reviewNotes?: string) => ({
+  id,
+  userId: 'u1',
+  fieldName: 'accountType',
+  currentValue: 'Doctor',
+  requestedValue: 'Triage',
+  status,
+  reviewNotes,
+  userEmail: 'noor@example.org',
+  userName: 'Noor Test',
+  requestedAt: '2026-01-02T10:00:00.000Z',
+  createdAt: '2026-01-02T10:00:00.000Z',
+  updatedAt: '2026-01-02T10:00:00.000Z',
+});
+
+function vmWith(requests: ReturnType<typeof row>[]) {
+  return {
+    requests,
+    requestsByStatus: requestsByOutcome(requests),
+    isLoading: false,
+    isRefreshing: false,
+    isProcessing: false,
+    searchTerm: '',
+    setSearchTerm: jest.fn(),
+    filterStatus: 'all',
+    setFilterStatus: jest.fn(),
+    selectedRequest: null,
+    setSelectedRequest: jest.fn(),
+    handleApprove: jest.fn(),
+    handleDeny: jest.fn(),
+    handleDelete: jest.fn(),
+    refresh: jest.fn(),
+    refetch: jest.fn(),
+    formatValue: (v: unknown) => String(v),
+    getFieldDisplayName: (f: string) => f,
+  };
+}
+
+describe('ProfileUpdateRequestsView totals', () => {
+  test('withdrawn and closed requests have their own totals', () => {
+    mockVm = vmWith([
+      row('1', 'pending'),
+      row('2', 'approved'),
+      row('3', 'denied', 'No licence'),
+      row('4', 'withdrawn'),
+      // Written by an older server: denied with the fixed note still counts as withdrawn.
+      row('5', 'denied', REQUEST_WITHDRAWN_NOTE),
+      row('6', 'closed'),
+    ]);
+    const { getByLabelText, getAllByText } = render(<ProfileUpdateRequestsView />);
+    expect(getByLabelText('Pending: 1')).toBeTruthy();
+    expect(getByLabelText('Approved: 1')).toBeTruthy();
+    expect(getByLabelText('Denied: 1')).toBeTruthy();
+    expect(getByLabelText('Withdrawn: 2')).toBeTruthy();
+    expect(getByLabelText('Closed: 1')).toBeTruthy();
+    // The list badges name the outcome.
+    expect(getAllByText('Withdrawn').length).toBeGreaterThanOrEqual(2);
+    expect(getAllByText('Closed by a direct change').length).toBe(1);
+  });
+});

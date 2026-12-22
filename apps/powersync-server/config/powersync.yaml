@@ -26,6 +26,12 @@ port: 6061
 sync_rules:
   path: /config/sync-rules.yaml
 
+# Limits per connection: entrypoint.sh sets both from POWERSYNC_MAX_BUCKETS (default 5000).
+api:
+  parameters:
+    max_buckets_per_connection: 5000
+    max_parameter_query_results: 5000
+
 # Settings for client authentication
 client_auth:
   # Supabase Auth integration

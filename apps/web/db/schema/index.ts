@@ -36,12 +36,12 @@ export * from "./staffBot";
 export * from "./adminSetupChecklist";
 export * from "./dataExchange";
 export * from "./chartAccess";
+export * from "./chartSync";
 export * from "./patientListItems";
 export * from "./encounters";
 export * from "./demoState";
 export * from "./demoVisitors";
 export * from "./anesthesia";
-export * from "./specialties";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";

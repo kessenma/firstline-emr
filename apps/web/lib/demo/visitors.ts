@@ -428,6 +428,10 @@ export function visitorAwareDeletes(now: Date): Record<string, SQL> {
     users: sql`delete from users where demo_visitor_id is null or demo_visitor_id not in (${live})`,
     admins: sql`delete from admins where user_id not in (${liveUsers})`,
     user_settings: sql`delete from user_settings where user_id not in (${liveUsers})`,
+    // Derived from the rows above by triggers (db/migrations/chart_sync_scope.sql): a kept copy
+    // keeps its sync scope; its charts follow the patients the seed writes again.
+    sync_scope: sql`delete from sync_scope where user_id not in (${liveUsers})`,
+    patient_access: sql`delete from patient_access where user_id not in (${liveUsers})`,
   };
 }
 

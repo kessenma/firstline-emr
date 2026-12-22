@@ -5,12 +5,28 @@
 function load(os: 'android' | 'ios' | 'web', withModule = true) {
   jest.resetModules();
   const setSecure = jest.fn();
+  const showReminder = jest.fn();
+  // The iOS module's screenshot event: `screenshot()` stands for the person taking one.
+  const listeners: Array<() => void> = [];
+  class NativeEventEmitter {
+    addListener(event: string, fn: () => void) {
+      if (event === 'SecureScreenScreenshot') listeners.push(fn);
+      return {
+        remove: () => {
+          const i = listeners.indexOf(fn);
+          if (i >= 0) listeners.splice(i, 1);
+        },
+      };
+    }
+  }
   jest.doMock('react-native', () => ({
     Platform: { OS: os },
-    NativeModules: withModule ? { SecureScreen: { setSecure } } : {},
+    NativeModules: withModule ? { SecureScreen: { setSecure, showReminder } } : {},
+    NativeEventEmitter,
   }));
   const mod = require('../secureScreen') as typeof import('../secureScreen');
-  return { ...mod, setSecure };
+  const screenshot = () => listeners.forEach(fn => fn());
+  return { ...mod, setSecure, showReminder, screenshot, listeners };
 }
 
 afterEach(() => {
@@ -75,5 +91,59 @@ describe('secureScreen', () => {
     expect(secureScreenWanted(0, true)).toBe(false);
     expect(secureScreenWanted(2, true)).toBe(true);
     expect(secureScreenWanted(2, false)).toBe(false);
+  });
+});
+
+describe('iOS reminder after a screenshot', () => {
+  it('shows only while a protected screen is in view and the organisation blocks screenshots', () => {
+    const { holdSecureScreen, setScreenshotBlocking, startScreenshotReminders, screenshot, showReminder, SCREENSHOT_REMINDER } =
+      load('ios');
+    const stop = startScreenshotReminders();
+
+    screenshot(); // Profile, dashboard: nothing
+    expect(showReminder).not.toHaveBeenCalled();
+
+    const release = holdSecureScreen(); // a chart in view
+    screenshot();
+    expect(showReminder).toHaveBeenCalledTimes(1);
+    expect(showReminder).toHaveBeenLastCalledWith(SCREENSHOT_REMINDER);
+
+    setScreenshotBlocking(false); // the organisation allows screenshots
+    screenshot();
+    expect(showReminder).toHaveBeenCalledTimes(1);
+    setScreenshotBlocking(true);
+
+    release(); // the chart left view (another tab)
+    screenshot();
+    expect(showReminder).toHaveBeenCalledTimes(1);
+
+    stop();
+    holdSecureScreen();
+    screenshot();
+    expect(showReminder).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts once; Android and apps without the module listen for nothing', () => {
+    const ios = load('ios');
+    const stop = ios.startScreenshotReminders();
+    ios.startScreenshotReminders();
+    expect(ios.listeners).toHaveLength(1);
+    stop();
+    expect(ios.listeners).toHaveLength(0);
+
+    const android = load('android');
+    android.startScreenshotReminders();
+    expect(android.listeners).toHaveLength(0);
+
+    const noModule = load('ios', false);
+    expect(() => noModule.startScreenshotReminders()()).not.toThrow();
+  });
+
+  it('the wording is short and calm', () => {
+    const { SCREENSHOT_REMINDER, screenshotReminderFor } = load('ios');
+    expect(SCREENSHOT_REMINDER.length).toBeLessThan(110);
+    expect(SCREENSHOT_REMINDER).not.toMatch(/!|warning|not allowed/i);
+    expect(screenshotReminderFor('android', 1, true)).toBeNull();
+    expect(screenshotReminderFor('ios', 1, true)).toBe(SCREENSHOT_REMINDER);
   });
 });

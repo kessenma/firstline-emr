@@ -9,10 +9,14 @@ export const dynamic = "force-dynamic";
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { myActiveLooks } from "@/lib/patient/chartLooks";
+import { startChartSyncSweep } from "@/lib/patient/chartSyncSweep";
 
 export async function GET(request: NextRequest) {
   const session = await verifySessionFromRequest(request);
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  // Phones ask here on every start: make sure ended looks leave phones even where the
+  // server's start hook (instrumentation.ts) didn't run.
+  startChartSyncSweep();
   try {
     return NextResponse.json(
       { looks: await myActiveLooks(session.userId) },

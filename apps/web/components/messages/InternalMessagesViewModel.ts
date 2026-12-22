@@ -264,7 +264,6 @@ export default function useInternalMessagesViewModel(
     specialties: string[] | null;
     hospital: string | null;
     chiefComplaint: string | null;
-    diagnosis: string | null;
   }) => {
     if (!threadId) return;
     if (isSendingRef.current) return;
