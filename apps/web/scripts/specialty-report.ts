@@ -15,7 +15,7 @@
 // READ ONLY transaction and writes nothing.
 //
 // Works on a database from before the specialty tables too: it then compares the names with
-// the eight built-in orthopedic names and says so.
+// the built-in names (lib/specialties/builtin.ts) and says so.
 
 import fs from "node:fs";
 import path from "node:path";
