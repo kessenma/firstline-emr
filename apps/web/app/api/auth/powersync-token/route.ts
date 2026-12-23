@@ -5,13 +5,15 @@ import { JWT_CONFIG } from "@/lib/jwt-config";
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
+import { authOptions } from "@/lib/auth";
 import { TEST_ACCOUNT_GATE, syncTokenLifetime, testAccountEnded } from "@/lib/testAccounts/gate";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
 export async function GET(request: NextRequest) {
-  const session = await getServerSession();
+  // Read like every other web session read: with the app's own sign-in options (lib/auth.ts).
+  const session = await getServerSession(authOptions);
 
   if (!session?.user?.email) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
