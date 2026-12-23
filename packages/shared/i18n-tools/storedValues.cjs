@@ -74,7 +74,9 @@ const KEY_METHODS = /^(has|get|delete|add)$/;
 const COMPARE_METHODS = /^(includes|indexOf|lastIndexOf|startsWith|endsWith|match|test|findIndex)$/;
 
 /** Calls whose text arguments a person reads at once, and state setters of shown text. */
-const SHOW_CALLS = /^(Alert\.alert|alert|confirm|window\.alert|window\.confirm|toast(\.(success|error|info|warning|message))?|showToast|setToast|triggerToast|showError|showSuccess|showAlert|console\.\w+|Error|TypeError|String|isolate|stripIsolates|React\.createElement|createElement|cloneElement|clinicalDateOr|cn|clsx)$/;
+const SHOW_CALLS = /^(Alert\.alert|alert|confirm|window\.alert|window\.confirm|toast(\.(success|error|info|warning|message))?|showToast|setToast|triggerToast|showError|showSuccess|showAlert|console\.\w+|Error|TypeError|String|isolate|stripIsolates|React\.createElement|createElement|cloneElement|clinicalDateOr|cn|clsx|notify|removedLocally|wordFitFontScale)$/;
+/** Components that only draw their `value=` (a field nobody can type in). */
+const DRAWN_VALUE_TAGS = new Set(["ReadOnlyField"]);
 const SET_CALLS = /^set([A-Z]\w*)?(Error|ErrorMessage|Warning|Notice|Success|SuccessMessage|StatusMessage|Toast|Title|Label|Hint|Feedback|Banner)$/;
 /** Lists of shown parts are built with these; what is pushed is joined and drawn. */
 const LIST_BUILDERS = /^(push|unshift|concat)$/;
@@ -409,6 +411,7 @@ function readFile(source, rel, shared) {
         if (ts.isJsxAttribute(gp)) {
           const name = attrNameOf(gp);
           const verdict = judgeName(name);
+          if (verdict === "value" && name === "value" && DRAWN_VALUE_TAGS.has(tagOf(gp))) return;
           if (verdict === "value") return report(gp, "attribute", `a translated text is the ${name}= of <${tagOf(gp)}>`);
           if (verdict === "unknown" && strict && !/^on[A-Z]/.test(name)) return report(gp, "unknown", `a translated text is given to ${name}= of <${tagOf(gp)}>, a prop nobody judged`);
           return;

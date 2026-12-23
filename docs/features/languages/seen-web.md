@@ -402,3 +402,26 @@ Draft wordings a reviewer should look at first:
 
 Seen and not judged: at 390 the floating bar of the shell lies over the section's heading when
 the page is scrolled to a form. English was not compared for this.
+
+## After merging `feat/languages` with the phone package (`lang-p3-web-anes`)
+
+- The review files were taken from `feat/languages`, the extract was run, and this branch's
+  drafts were taken in again through the tool from the kept import files: 284 Arabic rows and
+  264 German rows. 7 rows per language were already there with the same text.
+- Left out, because `feat/languages` already had another draft and the glossary does not
+  decide:
+
+| Row | English | Draft on `feat/languages` (kept) | This branch's draft (left out) |
+|---|---|---|---|
+| ar `rdf1720abd7` | Remove this problem? | `إزالة هذه المشكلة الصحية؟` | `إزالة هذه المشكلة؟` |
+| de `r42c66a7558` | Remove this family history? | `Diesen Eintrag der Familienanamnese entfernen?` | `Diese Familienanamnese entfernen?` |
+
+- `anesthesia/clock.ts` was changed on both sides. `formatDay` now follows the screen's
+  language when no reader is named (the phone) and the reader when one is named. The record's
+  own English stays English on the printed sheet.
+- The guard found 23 places in the phone's new hand marks. All are shown text: an alert
+  (`notify`), the label of an undo line (`removedLocally`), a heading being measured
+  (`wordFitFontScale`) and the value of a field nobody can type in (`ReadOnlyField`). The scan
+  learned these four shapes; no phone code was changed.
+- Phone tests for the anesthesia folders after the merge: 19 suites, 284 tests pass. The rest
+  of the phone suite was not run here.

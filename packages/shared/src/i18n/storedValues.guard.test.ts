@@ -140,6 +140,14 @@ describe("a translated text that is shown is left alone", () => {
     expect(atTop(`const row = (text: string) => ({ text });\nexport const rows = () => [row(t("Dose"))];`)).toEqual([]);
   });
 
+  test("shapes the phone uses for shown text", () => {
+    expect(inside(`p.depsRef.current.notify(t("Could not save"), p.failure);`)).toEqual([]);
+    expect(inside(`p.undo.removedLocally(p.id, p.patientId, t("the visit of {day}", { day: p.day }));`)).toEqual([]);
+    expect(inside(`return <ReadOnlyField fieldLabel={t("City")} value={p.city || t("N/A")} />;`)).toEqual([]);
+    // a control that can be typed in or chosen from is still found
+    expect(inside(`return <TextField value={p.city || t("N/A")} />;`)).toEqual(["attribute"]);
+  });
+
   test("the stored value next to its word", () => {
     expect(inside(`return <SelectItem value={p.priority}>{shown(p.priority)}</SelectItem>;`)).toEqual([]);
     expect(inside(`const options = p.list.map((s: string) => ({ value: s, label: t(s) }));\nreturn options;`)).toEqual([]);
