@@ -261,6 +261,7 @@ const cases: Case[] = [
   { name: "notes PATCH", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "PATCH", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { noteId: SUB, note: "Made-up note" } },
   { name: "notes DELETE", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "DELETE", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { noteId: SUB } },
   { name: "note edits GET", module: "@/app/api/patient/[id]/notes/[noteId]/edits/route", method: "GET", path: (p) => `/api/patient/${p}/notes/${SUB}/edits`, params: (p) => ({ id: p, noteId: SUB }) },
+  { name: "chart changes GET", module: "@/app/api/patient/[id]/chart-changes/route", method: "GET", path: (p) => `/api/patient/${p}/chart-changes` },
   { name: "photo upload POST", module: "@/app/api/patient/[id]/upload-photo/route", method: "POST", path: (p) => `/api/patient/${p}/upload-photo`, body: {} },
   { name: "older notes GET", module: "@/app/api/patient/notes/[id]/route", method: "GET", path: (p) => `/api/patient/notes/${p}` },
   { name: "older notes POST", module: "@/app/api/patient/notes/[id]/route", method: "POST", path: (p) => `/api/patient/notes/${p}`, body: { noteType: "x" } },
