@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "name": "queued-sends-lost-on-account-switch",
+  "note": "A doctor has unsent rows of other features in the phone's offline queue (staff messages typed offline, for example) and signs out. Another person signs in. The phone clears its database for the new person, which is right, but it only asks about unsent chart changes: the queued rows go without a question.",
+  "expect": ["5 shared-queue"],
+  "phones": ["doctorB"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "settle" },
+    { "do": "queueForeign", "phone": 0, "count": 2 },
+    { "do": "signOut", "phone": 0, "remove": false, "unsent": "send" },
+    { "do": "signIn", "phone": 0, "as": "doctorA", "unsent": "cancel" },
+    { "do": "settle" }
+  ]
+}

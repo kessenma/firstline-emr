@@ -163,7 +163,7 @@ function loadCases(names: string[]): { scenario: Scenario; expect?: string[]; ph
   const dir = join(RIG_DIR, 'cases');
   const files = names.length
     ? names.map((n) => (existsSync(n) ? n : join(dir, n.endsWith('.json') ? n : `${n}.json`)))
-    : readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => join(dir, f));
+    : readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => join(dir, f)); // not cases/racy/: named only
   return files.map((file) => {
     const c = JSON.parse(readFileSync(file, 'utf8')) as CaseFile;
     const { expect, phoneEnv, ...scenario } = c;

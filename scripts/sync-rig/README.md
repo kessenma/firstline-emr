@@ -115,6 +115,7 @@ other things and replays less well.
 | `queueForeign`, `switchType` | Rows of other features in the shared `offline_queue`; the account-type switch |
 | `syncService` | `docker network disconnect` / `connect` of the PowerSync container |
 | `webApi` | The web API unreachable for every phone while PowerSync still streams |
+| `together` | One web user sends several requests at the same moment (cases only; the generator does not make it) |
 | `settle` | Wait until every phone that can has an empty queue and an idle stream |
 
 Local writes: create a patient with list entries, edit a chart, dashboard edits (status,
@@ -177,6 +178,11 @@ A simulator or Android driver runs the same scenarios and is judged by the same 
 `"expect": ["2 nothing-vanished"]` is a known finding: it counts as expected while it still
 breaks that invariant and is reported when it stops ("fixed?"). `run.sh` with no arguments
 runs every case plus three short seeds.
+
+`cases/racy/` holds scenarios whose outcome depends on timing (two requests in the same
+moment). They run only when named: `run.sh cases cases/racy/same-person-twice-on-team.json`.
+A racy case that does not break this time prints `FAIL ... expected to break ... (fixed?)`;
+run it again before believing that.
 
 `findings.json` lists the causes already written down, as patterns over a violation's cause
 line. Remove an entry when its bug is fixed: the seeds that hit it then fail as `NEW` until

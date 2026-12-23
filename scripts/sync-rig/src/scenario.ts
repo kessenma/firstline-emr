@@ -86,6 +86,8 @@ export type Step =
   | { do: 'syncService'; state: 'cut' | 'back' }
   | { do: 'webApi'; state: 'down' | 'up' }
   /** Wait until every phone that can settle has settled. */
+  /** One web user sends several requests at the same moment (two tabs, a page that saves in parallel). Cases only; the generator does not make it. */
+  | { do: 'together'; as: Role; ops: ApiOp[] }
   | { do: 'settle' }
   | { do: 'wait'; ms: number };
 

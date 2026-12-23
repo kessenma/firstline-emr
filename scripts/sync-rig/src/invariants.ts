@@ -180,6 +180,9 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     const row = await serverRow(w);
     if (w.kind === 'delete') {
       if (!row || row.removed_at || row.status === 'entered_in_error') return null;
+      // Someone wrote the row again after the delete (the server creates a note it is sent
+      // and does not know, which is how a phone's whole-note resend works).
+      if (allWrites.some(({ j: x, w: y }) => x.n > j.n && y.table === w.table && y.id === w.id && y.kind !== 'delete')) return null;
       if (w.table === 'patient_care_team') {
         if (joins.some((x) => x.n > j.n && x.key === `${w.patientId}:${j.userId}`)) return null;
         // The server puts whoever edits a chart on its care team: the person's own later edit
@@ -269,7 +272,7 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     const twiceOnTeam = await pg(stack,
       `select patient_id, user_id, count(*)::int as n from patient_care_team
        where removed_at is null and patient_id = any($1::uuid[]) group by 1, 2 having count(*) > 1`, [ourPatients]);
-    for (const r of twiceOnTeam) v.push({ invariant: '3 no-duplicates', what: `one person is on a care team ${r.n} times`, detail: r });
+    for (const r of twiceOnTeam) v.push({ invariant: '3 no-duplicates', what: `one person is on a care team ${r.n} times`, cause: '3 no-duplicates | twice on a care team', detail: r });
     const createdTwice = await pg(stack,
       `select note_id, count(*)::int as n from note_edits
        where edit_type = 'created' and patient_id = any($1::uuid[]) group by 1 having count(*) > 1`, [ourPatients]);
@@ -374,9 +377,16 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     const have = new Set((read.offlineQueueRows ?? []).map((r) => r.id));
     const lost = slot.foreignIds.filter((id) => !have.has(id));
     if (lost.length && !removedOnRequest && !clearedForAnother && read.dbOpen) {
+      // Did another person sign in on this phone after the rows were queued?
+      const mine = journal.filter((j) => j.actor === `phone:${slot.i}`);
+      const queuedAt = mine.find((j) => j.step.do === 'queueForeign')?.n ?? 0;
+      const people = new Set(mine.filter((j) => j.n >= queuedAt && j.step.do === 'signIn' && j.userId).map((j) => j.userId));
+      const owner = [...mine].reverse().find((j) => j.n <= queuedAt && j.userId)?.userId;
+      const switched = [...people].some((id) => id !== owner);
       v.push({
         invariant: '5 shared-queue',
-        what: `phone${slot.i}: ${lost.length} of ${slot.foreignIds.length} queued rows of other features are gone from the offline queue`,
+        what: `phone${slot.i}: ${lost.length} of ${slot.foreignIds.length} queued rows of other features are gone from the offline queue${switched ? ' after another person signed in, and nobody was asked' : ''}`,
+        cause: `5 shared-queue | ${switched ? 'another person signed in' : 'same person throughout'}`,
         detail: lost.slice(0, 6),
       });
     }

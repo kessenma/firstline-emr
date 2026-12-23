@@ -107,7 +107,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
     'admin',
     ...scenario.phones,
     ...scenario.web,
-    ...scenario.steps.flatMap((s) => (s.do === 'signIn' ? [s.as] : s.do === 'api' && s.as ? [s.as] : [])),
+    ...scenario.steps.flatMap((s) => (s.do === 'signIn' || s.do === 'together' ? [s.as] : s.do === 'api' && s.as ? [s.as] : [])),
   ]);
   const set = await makeAccounts(stack, tag, roles);
   const account = (role: Role): Account => set.accounts[role]!;
@@ -115,7 +115,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
   const ctxBase = { users, specialties: set.specialties };
 
   const web = new Map<Role, WebUser>();
-  for (const role of unique<Role>(['admin', ...scenario.web])) web.set(role, new WebUser(stack, account(role)));
+  const togetherRoles = scenario.steps.flatMap((s) => (s.do === 'together' ? [s.as] : []));
+  for (const role of unique<Role>(['admin', ...scenario.web, ...togetherRoles])) web.set(role, new WebUser(stack, account(role)));
 
   const slots: PhoneSlot[] = scenario.phones.map((role, i) => {
     const phoneDir = join(dir, `phone${i}`);
@@ -330,6 +331,19 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             if (answered && op.kind === 'admin.reapprove') deniedUsers.delete(account(op.who).id);
             if (op.kind === 'admin.approve' || op.kind === 'admin.reapprove') {
               for (const slot of slots) if (slot.alive && slot.role === op.who) await slot.driver.refreshSession();
+            }
+            break;
+          }
+          case 'together': {
+            entry.actor = `web:${step.as}`;
+            entry.role = step.as;
+            entry.userId = account(step.as).id;
+            const ops = step.ops.map((op) => resolve(op));
+            const answers = await Promise.all(ops.map((op) => web.get(step.as)!.run(op, ctxBase)));
+            entry.op = ops[0];
+            entry.api = answers[0];
+            for (let k = 1; k < ops.length; k++) {
+              journal.push({ n: n++, at: Date.now(), step, actor: entry.actor, role: step.as, userId: entry.userId, op: ops[k], api: answers[k] });
             }
             break;
           }

@@ -153,7 +153,7 @@ function writesFor(op: ApiOp, ctx: ApiContext): LocalWrite[] {
       return [{ table: 'patients', id: op.id, kind: 'update', cols, patientId: op.id }];
     }
     case 'api.note.save':
-      return [{ table: 'notes', id: op.id, kind: 'update', cols: { content: JSON.stringify({ noteField: op.text }) }, patientId: op.patientId }];
+      return [{ table: 'notes', id: op.id, kind: 'update', cols: { content: JSON.stringify({ noteField: op.text }), draft: op.draft ? 1 : 0 }, patientId: op.patientId }];
     case 'api.list.add':
       return [{ table: 'patient_list_items', id: op.id, kind: 'insert', cols: { text: op.text, kind: op.listKind }, patientId: op.patientId }];
     case 'api.list.edit':
