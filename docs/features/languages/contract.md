@@ -3,6 +3,17 @@
 Only the lead edits this file. A package that needs a change writes it under "Needs from lead".
 Decisions (D…) and findings (F…) are in `README.md`; questions (Q…) in `questions.md`.
 
+Changed by package 0A (`lang-p0-contract`), which built the facade and the marker. Each
+change is marked **(0A)** where it stands:
+
+- No Lingui. The facade has its own small message formatter (→ The facade).
+- `<T>` and `<Clinical>` come from `@firstline/shared/i18n/react`, not from the main entry.
+- `parseClinicalNumber` also returns the text it understood, and five named refusals.
+- `clinicalDateOr` keeps English dates as they are today (Q12).
+- The marker reads the code with the TypeScript compiler; three more rules keep it off values
+  that are stored or compared (→ The marker).
+- No jest config lines are needed. `.gitattributes` covers the three catalog files only.
+
 ## Languages
 
 | Code | Name shown in the picker | Direction | Tag given to formatters | Patient language name |
@@ -24,12 +35,12 @@ English text in the source is the message. There are no invented keys (D2).
 
 | Case | In the source | Who adds the mark |
 |---|---|---|
-| Text in a rendered place: JSX text, a read attribute (`placeholder`, `title`, `label`, `aria-label` ...), a literal in a JSX `{}`, an argument of `Alert.alert` / toast / `setError`-like calls | nothing; the file stays as on `main` | the build-time marker |
+| Text in a rendered place: JSX text, a read attribute (`placeholder`, `title`, `label`, `aria-label` ...), a literal in a JSX `{}`, an argument of `Alert.alert` / toast / `setError`-like calls, a label next to an icon | nothing; the file stays as on `main` | the build-time marker |
 | A label kept in a list of constants, outside any render | `label: msg("Clinician")` | by hand |
 | A sentence the marker cannot join (words around an element, a computed value, a template with a call) | `t("Checking {host}…", { host })` or `<T>No link? Send this code to the bot: <Code>{code}</Code></T>` | by hand |
 | A plural | `plural(count, { one: "# patient", other: "# patients" })` | by hand |
 | Same English, different meaning | `t("Order", undefined, { context: "verb" })` | by hand |
-| Text that must never be translated in a rendered place | `translate="no"` on the element (web), `<Clinical>` wrapper (both clients), or `// i18n-auto: off` at the top of a file | by hand |
+| Text that must never be translated in a rendered place | `translate="no"` or `data-i18n-skip` on the element, `<Clinical>` wrapper (both clients), or `// i18n-auto: off` on a line of its own in a file | by hand |
 
 Rules for hand marks:
 
@@ -41,47 +52,88 @@ Rules for hand marks:
 
 ## The facade: `@firstline/shared/i18n`
 
-Screens import from here only. Nothing else imports Lingui.
+Screens import from here only.
+
+**(0A)** There is no Lingui. The facade formats messages itself (`engine.ts`, about 250
+lines). Reasons, each seen in 0A:
+
+- The web image and the CLI build link `packages/shared` as plain source and install nothing
+  for it (`apps/web/Dockerfile`). A package imported by the facade would have to be added to
+  every app that uses shared code.
+- Lingui's core asks `Intl.PluralRules` and `Intl.NumberFormat` (read in its 6.13.0 build).
+  The phone's engine has no `PluralRules` (F5), and a count printed by `Intl.NumberFormat`
+  follows the device, which D8 forbids.
+- It is ESM only: the phone's jest needed config changes (F6). Now it needs none.
+- The translation tool loads the same formatter in plain Node, with no build step.
+
+Main entry, `@firstline/shared/i18n` (imports no package and no React, so server code and the
+CLI can use it):
 
 ```ts
 type UiLanguage = "en" | "ar" | "de";
 type Message = string | MessageDescriptor;            // msg() returns a MessageDescriptor
+type MessageValues = Record<string, string | number | null | undefined>;
 
-t(message: Message, values?: Record<string, string | number>, opts?: { context?: string }): string
-msg(message: string, opts?: { context?: string }): MessageDescriptor
-plural(count: number, forms: { one: string; other: string }, values?): string   // forms in English
-<T>…children…</T>                                     // rich text; children are the message
-<Clinical>…</Clinical>                                // never translated, own direction
+t(message: Message, values?: MessageValues, opts?: { context?: string }): string
+msg(message: string, opts?: { context?: string }): MessageDescriptor   // { message, context? }
+plural(count: number, forms: { one: string; other: string }, values?: MessageValues): string
 
 getLanguage(): UiLanguage           dirOf(lang): "ltr" | "rtl"        isRtl(): boolean
 clinicalNumber(n: number, maxDecimals?: number): string               // "1.5", Latin digits
-parseClinicalNumber(text: string): { ok: true; value: number | null } | { ok: false; reason: … }
-clinicalDate(d: Date | string, style?: "date" | "dateTime" | "time"): string   // "4 Mar 2026"
-uiLanguageOf(patientLanguage: string): UiLanguage
+parseClinicalNumber(text: string | null | undefined):
+  | { ok: true; value: number | null; text: string }                  // text: as clinicalNumber prints it
+  | { ok: false; reason: "not-a-number" | "ambiguous" | "grouping" | "mixed-digits" | "too-long";
+      readings?: number[] }                                           // both readings of an ambiguous input
+clinicalDate(d: Date | string | null | undefined, style?: "date" | "dateTime" | "time"): string   // "4 Mar 2026"
+clinicalDateOr(englishToday: string, d, style?): string               // English: the text shown today (Q12)
+uiLanguageOf(patientLanguage: string | null | undefined): UiLanguage
+
+// For the code that sets the language up (0C web, 0D phone), not for screens:
+createI18n(lang, catalog?): I18n     // { lang, dir, t, plural, has }; one per request on a server
+setLanguage(lang, catalog?): I18n    // browser and phone: makes one and makes it the active one
+setActiveI18n(i18n | null): boolean  // false on the web server, where no module may hold a language
+currentI18n(): I18n                  offeredLanguages(setting): UiLanguage[]    // reads UI_LANGUAGES
+messageKey(message, context?)        pluralMessage(forms)         LANGUAGE_NAMES    UI_LANGUAGES
+isolate(text)   stripIsolates(text)  FSI  LRI  PDI                pluralCategory(lang, n)
+parseMessage  placeholdersOf  plainPlaceholdersOf  hasIcuChoice   // for the tool's `check`
 ```
 
-- `@firstline/shared/i18n/auto` exports `__t`. Only generated code calls it. It has two
-  flavours chosen by the `react-server` export condition (server components) and the default
-  (browser, phone, tests).
+`@firstline/shared/i18n/react` **(0A: its own entry, because it imports React)**:
+
+```tsx
+<T>…children…</T>               // rich text; children are the message. Props message, values,
+                                // components and context are filled in by the marker
+<Clinical>…</Clinical>          // never translated, own direction
+```
+
+- `@firstline/shared/i18n/auto` exports `__t` (gives text), `__tx` (gives what React draws:
+  used for JSX text with values in it) and `I18nContext`. Only generated code calls the two
+  functions. It has two flavours chosen by the `react-server` export condition (server
+  components: `auto.server.ts`, which also exports `setRequestI18n(i18n)` and
+  `getRequestI18n()`) and the default (browser, phone, tests). The server flavour can also be
+  imported by name: `@firstline/shared/i18n/auto.server`.
+- Web, server components: 0C calls `setRequestI18n(createI18n(lang, catalog))` once per
+  request (it is kept in React's per-request `cache`). Browser components and the server's
+  HTML pass of them read `I18nContext`: 0C's provider gives it a value.
 - Server pages, route handlers and server actions: `const { t, lang } = await requestI18n()`
   from `apps/web/lib/i18n/server.ts`, then use that `t`. Never a module-level language on the
-  server (F9).
+  server (F9): `setActiveI18n` refuses there.
 - With no catalog loaded every function returns the English text with its values filled in.
-  That is the state of every test (D17).
-- The engine is created with its message compiler set (F8) and the formatter tag from the table
-  above.
-- `Intl.PluralRules` is not on the phone (F5): `pluralRules.ts` installs a three-language
-  stand-in at start when the engine has none. A test compares it with the real one for 0..1200.
+  That is the state of every test (D17). The same holds for one message that is missing from
+  a loaded catalog (F8 cannot happen: there is no second code path for production).
+- Plural rules for the three languages are written out in `pluralRules.ts` and always used;
+  `Intl.PluralRules` is never asked (F5). A test compares them with the real one for 0..1200.
+- A count printed by `#` goes through `clinicalNumber`: Latin digits, no grouping.
 
 ## Values that never change with the language (D8)
 
 | Kind | Rule |
 |---|---|
 | Digits | Latin (0-9) everywhere, display and input |
-| Decimal mark | point on display. Input accepts point, comma, Arabic decimal mark and Arabic or Persian digits, then shows the normalized value |
-| Grouping | none in clinical values. `1.500` and `1,500` are refused |
+| Decimal mark | point on display. Input accepts point, comma, Arabic decimal mark and Arabic or Persian digits (one script per number), then shows the normalized value (`text` of the parse result) |
+| Grouping | none in clinical values. `1.500` and `1,500` are refused as `ambiguous`, with both readings; `1 000`, `1,234.5` and the Arabic thousands mark as `grouping`. The full table of inputs: `testing.md` |
 | Units, drug names, codes (ICD, LOINC, RxNorm), record numbers, phone numbers, e-mail addresses | never translated, always left to right |
-| Dates | Gregorian, always. Arabic and German: `4 Mar 2026` with the month name from the catalog. English: as today (Q12). Dates of birth go through the existing helpers in `packages/shared/src/patient-utils/` |
+| Dates | Gregorian, always. Arabic and German: `4 Mar 2026` with the month name from the catalog (context `month`). English: as today (Q12); a screen that prints a date wraps it as `clinicalDateOr(textShownToday, date)`. Dates of birth go through the existing helpers in `packages/shared/src/patient-utils/` |
 | Times | 24 hours in Arabic and German; English as today (Q12) |
 | Device formatter | never asked for a clinical value (`toLocaleString`, `Intl.NumberFormat`, `Intl.DateTimeFormat` with the device or UI locale) |
 
@@ -96,7 +148,8 @@ the phone) by the package that owns the area.
 - English shown because no translation exists, on an Arabic screen: LRI … PDI (U+2066, U+2069).
 - Text a person typed (notes, names, messages, admin texts): `dir="auto"` on the web; on the
   phone the text's own direction (`writingDirection: 'auto'`).
-- Clinical values: `<Clinical>` → `<bdi translate="no">` on the web.
+- Clinical values: `<Clinical>` → `<bdi translate="no" dir="ltr">` on the web; on the phone
+  the text is wrapped in LRI … PDI when the screen is right to left **(0A)**.
 - Tests that compare text in Arabic strip these marks with `stripIsolates()` from the facade.
 
 ## Catalogs and files
@@ -110,10 +163,19 @@ All under `packages/shared/` so the web image, the phone bundle and the tests se
 | `packages/shared/src/i18n/catalogs/ar.json`, `packages/shared/src/i18n/catalogs/de.json` | tool `import` | what the apps load: `{ "<English>␟<context>": "<translation>" }`, one entry per line, sorted. Never edited by hand |
 | `packages/shared/src/i18n/review/status.json` | tool `status --write` | counts per language and audience |
 | `packages/shared/src/i18n/glossary.csv` | people, through the tool's `check` | one translation per term |
-| `.gitattributes` | lead | `merge=union` for the generated one-line-per-entry files |
+| `.gitattributes` | lead | `merge=union` for `source.jsonl`, `ar.json`, `de.json`. Not for the review files: two edits of one row must show as a conflict **(0A)** |
 
 Message format: ICU MessageFormat (`{name}`, `{count, plural, one {…} other {…}}`,
-`{x, select, …}`). Key: the English text, then U+241F and the context when there is one.
+`{x, select, …}`). Key: the English text, then U+241F and the context when there is one
+(`messageKey()`).
+
+**(0A)** What the formatter reads: `{name}`; `plural` with the six categories, exact matches
+(`=0`), `offset:` and `#`; `select`; one inside another; ICU quoting with `'`. What it does
+not read, on purpose: `selectordinal`, `, number`, `, date`, `, time`. A message that uses
+them does not parse (`parseMessage` throws), and the tool's `check` must refuse it. At run
+time a translation that does not parse is not shown: the English is.
+
+0A added the files empty (the review files hold their header row and the byte order mark).
 
 ### The review file
 
@@ -198,10 +260,56 @@ compile: Turbopack rules and a webpack `pre` rule in `apps/web/next.config.mjs`,
 rule in `apps/mobile/rspack.config.mjs`. Not in jest, not in `bun test`.
 
 - Marks only inside functions, never at module scope.
-- Skips `app/api`, tests, `node_modules`, files with `// i18n-auto: off`, elements with
-  `translate="no"`, `<code>`, `<pre>`, `<T>`, `<Clinical>`.
-- Reports what it leaves, with the reason (`recon.md` R8 has today's numbers).
+- Skips `app/api`, tests, `node_modules`, everything under `packages/shared` (hand marks
+  only), files with `// i18n-auto: off`, elements with `translate="no"` or `data-i18n-skip`,
+  `<code>`, `<pre>`, `<kbd>`, `<samp>`, `<style>`, `<script>`, `<Clinical>`.
+- `<T>` is compiled, not skipped: the marker fills in its `message`, `values` and
+  `components`; the children stay as written.
+- Reports what it leaves, with the reason (`recon.md` R8 has the spike's numbers, `testing.md`
+  the numbers of the marker as shipped).
 - Off unless `UI_LANGUAGES` lists more than English (D20): then the build is as on `main`.
+  `packages/shared/i18n-tools/setting.cjs` reads the setting for the build configs
+  (`markerOn(setting)`); a test holds it equal to the facade's `offeredLanguages`.
+
+**(0A)** How it works, for the packages that call it:
+
+```js
+const { transform, shouldMark, comparedTexts, appRootOf } = require("@firstline/shared/i18n-tools/automark");
+transform(source, filename, opts?) ->
+  { code, changed,
+    messages:  [{ message, kind, line, start }],   // kind: text | mixed | attr | expr | call
+    leftovers: [{ why, text, line }],
+    handMarks: […],                                 // t, msg, plural, <T> found in the file
+    ranges, error? }
+// opts.runtime   module the lookup calls come from (default "@firstline/shared/i18n/auto")
+// opts.compared  Set of texts the app's code compares; left out, it is read from disk
+```
+
+- It parses with the TypeScript compiler (`typescript`, already in the repository; a dev
+  dependency of `packages/shared`). No Babel. It edits the text in place, so unmarked
+  characters and line numbers stay as they were.
+- **Call it with the real path of the file.** From the path it finds the app (the nearest
+  folder with a `package.json`) and reads which texts that app compares. A made-up path
+  switches that rule off without a word.
+- Never marked, because it is stored, compared or sent: object keys, `className`, `style`,
+  `id`, `key`, `testID`, `data-*`, `href`, `value`, `name`, `type`, routes, operands of `===`
+  and `case`, arguments of any call that is not a show call (`fetch`, `router.push`,
+  `console.*`, analytics), templates outside a rendered place.
+- A text that the code compares anywhere in the app (`===`, `case`, `includes`, `startsWith`)
+  is not marked where it is handed on: as a prop of a component, or to a state setter. It is
+  left with the reason "the code compares this text". Found in 0A:
+  `user-profile/ProfileField.tsx` compares its `label` with `"Account Type"`.
+- Read attributes: the list `READ_ATTRS` in the file (46 names). An attribute named like one
+  (`…Label`, `…Text`, `…Message`) that is not on the list is reported, not marked.
+- A placeholder that is only an example address (`name@example.com`, `https://…`) is left.
+- A label next to an icon is one sentence: `<Button><Plus /> Add vitals</Button>`.
+- Leftover reasons: `words around an element`, `text next to a computed value`,
+  `template with a call or sum inside`, `sentence joined with +`, `hand plural`,
+  `the code compares this text`, `attribute not on the read list`, `braces`, `module scope`,
+  `text the compiler reads differently`, `attribute text the compilers read differently`,
+  `parse error`.
+- In a build the lookup functions are renamed by the bundler: count calls by the module they
+  go to, not by `grep __t` (`testing.md` → Phase 0 says how).
 
 ## Web specifics
 
@@ -209,9 +317,17 @@ rule in `apps/mobile/rspack.config.mjs`. Not in jest, not in `bun test`.
   The root layout sets `<html lang dir>` from it.
 - Browser: one cached script per language (`/i18n/<lang>.<hash>.js`) loads the catalog before
   the app starts. The page itself carries only the language code (F25).
-- CSS: `apps/web/lib/i18n/logicalCss.cjs` runs after Tailwind in `apps/web/postcss.config.js`.
-  It keeps `left: 50%` centring and keyframes physical. A class `physical` on an element opts
-  its own rules out. `rtl:` variants are for transforms, animations and icons that point.
+- CSS: `apps/web/lib/i18n/logicalCss.cjs` runs after Tailwind in `apps/web/postcss.config.js`,
+  only when `UI_LANGUAGES` lists more than English. It keeps `left: 50%` centring and keyframes
+  physical. A class `physical` (or the attribute `data-physical`) on an element opts its own
+  rules out. `rtl:` variants are for transforms, animations and icons that point.
+- **(0A)** `UI_LANGUAGES` is read twice: when the app is built (marker and CSS step) and when
+  it runs (which languages are offered). It is in the server settings registry
+  (`packages/shared/src/server-config/registry.ts`). The web image does not pass it to the
+  build yet: `apps/web/Dockerfile` needs an `ARG UI_LANGUAGES` before a deployed build can
+  have the marker on.
+- **(0A)** Tailwind reads every file under `apps/web`, tests too. A new class name spelled in
+  any new file is added to the stylesheet, which changes the build with the setting unset.
 - Icons that point (back, next, chevrons, send, external link, undo): one helper flips them in
   Arabic. Icons that are things (a phone, a clock) do not flip.
 
@@ -247,6 +363,10 @@ The plan names these paths; they do not exist on `main`.
   `packages/shared/src/i18n/auto.ts`, `packages/shared/src/i18n/auto.server.ts`,
   `packages/shared/src/i18n/numbers.ts`, `packages/shared/src/i18n/dates.ts`,
   `packages/shared/src/i18n/pluralRules.ts`
+- **(0A)** also `packages/shared/src/i18n/engine.ts` (the formatter),
+  `packages/shared/src/i18n/react.ts` (`<T>`, `<Clinical>`), `packages/shared/src/i18n/rich.ts`
+  (what `<T>` and `__tx` draw), `packages/shared/src/i18n/numbers.cases.ts` (the table of typed
+  numbers), `packages/shared/i18n-tools/setting.cjs`
 - `packages/shared/src/i18n/catalogs/source.jsonl`, `packages/shared/src/i18n/catalogs/ar.json`,
   `packages/shared/src/i18n/catalogs/de.json`
 - `packages/shared/src/i18n/review/ar.csv`, `packages/shared/src/i18n/review/de.csv`,
