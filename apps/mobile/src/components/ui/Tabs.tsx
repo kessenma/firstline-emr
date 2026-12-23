@@ -1,10 +1,11 @@
 // apps/mobile/src/components/ui/Tabs.tsx
 // Tabs component for React Native
 
-import React, { createContext, useContext, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ScrollView } from 'react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
+import { runsRightToLeft } from '../../i18n/neverMirrors';
 
 type TabsVariant = 'default' | 'styled' | 'underline' | 'pills' | 'chip';
 
@@ -16,6 +17,22 @@ interface TabsContextType {
 }
 
 const TabsContext = createContext<TabsContextType | null>(null);
+
+/** Where each tab sits in its strip, told to the strip so it can bring the chosen one into sight. */
+const TabPlaceContext = createContext<((value: string, x: number, width: number) => void) | null>(null);
+
+/**
+ * How far a strip must scroll so the chosen tab is whole in sight, or null to stay put: the
+ * strip fits its tabs, or the tab is in sight already. Longer words in another language make
+ * a strip wider than the screen; the chosen tab must not be the one cut off at the edge.
+ */
+export function tabScrollTarget(tab: { x: number; width: number } | undefined, offset: number, stripWidth: number, contentWidth: number): number | null {
+  if (!tab || stripWidth <= 0 || contentWidth <= stripWidth + 1) return null;
+  const max = contentWidth - stripWidth;
+  if (tab.x < offset) return Math.max(0, tab.x);
+  if (tab.x + tab.width > offset + stripWidth) return Math.min(max, tab.x + tab.width - stripWidth);
+  return null;
+}
 
 interface TabsProps {
   defaultValue?: string;
@@ -64,7 +81,26 @@ export const TabsList: React.FC<TabsListProps> = ({ children, style }) => {
     throw new Error('TabsList must be used within Tabs');
   }
 
-  const { variant } = context;
+  const { variant, value } = context;
+  const strip = useRef<ScrollView>(null);
+  const places = useRef(new Map<string, { x: number; width: number }>());
+  const seen = useRef({ offset: 0, stripWidth: 0, contentWidth: 0 });
+  /** Brings the chosen tab into sight when the strip is wider than the screen. */
+  const showChosen = useCallback(() => {
+    // Right to left a sideways scroll view counts its place from the other edge: left alone there.
+    if (runsRightToLeft()) return;
+    const s = seen.current;
+    const to = tabScrollTarget(places.current.get(value), s.offset, s.stripWidth, s.contentWidth);
+    if (to !== null) strip.current?.scrollTo({ x: to, animated: false });
+  }, [value]);
+  useEffect(showChosen, [showChosen]);
+  const reportPlace = useMemo(
+    () => (tab: string, x: number, width: number) => {
+      places.current.set(tab, { x, width });
+      if (tab === value) showChosen();
+    },
+    [value, showChosen],
+  );
 
   const getListStyle = () => {
     // Only non-layout styles go on ScrollView's style prop
@@ -120,12 +156,25 @@ export const TabsList: React.FC<TabsListProps> = ({ children, style }) => {
 
   return (
     <ScrollView
+      ref={strip}
       horizontal
       showsHorizontalScrollIndicator={false}
       style={[getListStyle(), style]}
       contentContainerStyle={getContentContainerStyle()}
+      onLayout={(e) => {
+        seen.current.stripWidth = e.nativeEvent.layout.width;
+        showChosen();
+      }}
+      onContentSizeChange={(w) => {
+        seen.current.contentWidth = w;
+        showChosen();
+      }}
+      onScroll={(e) => {
+        seen.current.offset = e.nativeEvent.contentOffset.x;
+      }}
+      scrollEventThrottle={32}
     >
-      {children}
+      <TabPlaceContext.Provider value={reportPlace}>{children}</TabPlaceContext.Provider>
     </ScrollView>
   );
 };
@@ -157,6 +206,7 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
   }
 
   const { value: selectedValue, onValueChange, variant, activeColor } = context;
+  const reportPlace = useContext(TabPlaceContext);
   const isSelected = selectedValue === value;
   const chipColor = activeColor || colors.primary;
 
@@ -246,6 +296,7 @@ export const TabsTrigger: React.FC<TabsTriggerProps> = ({
       onPress={handlePress}
       disabled={disabled}
       activeOpacity={0.7}
+      onLayout={(e) => reportPlace?.(value, e.nativeEvent.layout.x, e.nativeEvent.layout.width)}
     >
       {renderContent()}
       {showCheckmark && variant === 'styled' && isSelected && (

@@ -24,6 +24,8 @@ import {
   type CaseTemplate,
   type DrugMark,
 } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { recordValue, recordWord, screenReader } from './reader';
 
 export interface RunningNow {
   /** Timers and the last readings. */
@@ -45,29 +47,35 @@ export function runningNow(input: {
   const { anesCase, template, record, drugs, nowMs } = input;
   const timers = caseTimers(record, nowMs);
   const now: string[] = [];
-  if (anesCase.technique) now.push(`Technique: ${anesCase.technique}`);
+  const reader = screenReader();
+  if (anesCase.technique) now.push(t('Technique: {technique}', { technique: recordWord(anesCase.technique) }));
   if (timers.sinceStartMs !== null) {
-    now.push(timers.endMs === null ? `${formatElapsed(timers.sinceStartMs)} since anesthesia start` : `Anesthesia ended after ${formatElapsed(timers.sinceStartMs)}`);
+    now.push(
+      timers.endMs === null
+        ? t('{time} since anesthesia start', { time: formatElapsed(timers.sinceStartMs) })
+        : t('Anesthesia ended after {time}', { time: formatElapsed(timers.sinceStartMs) }),
+    );
   } else {
-    now.push('Anesthesia start not charted yet');
+    now.push(t('Anesthesia start not charted yet'));
   }
   const last = latest(record.readings);
-  now.push(last ? `Last round ${formatClock(last.happenedAt)}: ${lastReadingLine(last)}` : 'No round yet');
+  now.push(last ? t('Last round {time}: {readings}', { time: formatClock(last.happenedAt), readings: lastReadingLine(last, reader) }) : t('No round yet'));
   if (roundsExpected(anesCase.staffingMode) && timers.nextRoundInMs !== null && timers.nextRoundInMs >= 0) {
-    now.push(`Next round in ${formatElapsed(timers.nextRoundInMs)}`);
+    now.push(t('Next round in {time}', { time: formatElapsed(timers.nextRoundInMs) }));
   }
-  if (timers.sinceSpinalMs !== null) now.push(`${formatElapsed(timers.sinceSpinalMs)} since the spinal`);
-  if (timers.tourniquetUpMs !== null) now.push(`Tourniquet up ${formatElapsed(timers.tourniquetUpMs)}`);
+  if (timers.sinceSpinalMs !== null) now.push(t('{time} since the spinal', { time: formatElapsed(timers.sinceSpinalMs) }));
+  if (timers.tourniquetUpMs !== null) now.push(t('Tourniquet up {time}', { time: formatElapsed(timers.tourniquetUpMs) }));
   const next = nextStep(template, record, anesCase.skippedSteps);
-  if (next) now.push(`Next step: ${stepLabel(next)}`);
+  if (next) now.push(t('Next step: {step}', { step: recordWord(stepLabel(next)) }));
 
-  const totals = doseTotals(record.doses).map((d) => `${d.drug} ${totalText(d)}`);
+  // A drug with its sum is one value: the name, the amount and the unit stay in this order.
+  const totals = doseTotals(record.doses).map((d) => recordValue(`${d.drug} ${totalText(d)}`));
   const fluids = fluidTotals(record.fluids);
-  for (const k of FLUID_KINDS) if (fluids[k.key] > 0) totals.push(`${k.total} ${formatAmount(fluids[k.key])} ml`);
+  for (const k of FLUID_KINDS) if (fluids[k.key] > 0) totals.push(`${recordWord(k.total)} ${recordValue(`${formatAmount(fluids[k.key])} ml`)}`);
 
   return {
     now,
-    reminders: reminders({ mode: anesCase.staffingMode, template, record, drugs, nowMs }).map((r) => r.text),
+    reminders: reminders({ mode: anesCase.staffingMode, template, record, drugs, nowMs }, reader).map((r) => r.text),
     totals,
   };
 }

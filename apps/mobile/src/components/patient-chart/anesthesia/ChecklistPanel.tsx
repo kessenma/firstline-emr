@@ -22,6 +22,8 @@ import {
 } from '@firstline/shared/anesthesia';
 import { backTimed } from '@firstline/shared/anesthesia';
 import type { PauseKey } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Notes, Panel, TimeChoice } from './parts';
 
 /** The sheet behind the info button: two short paragraphs and WHO's credit line. */
@@ -32,7 +34,7 @@ export const ChecklistInfoSheet: React.FC<{ visible: boolean; onClose: () => voi
       <View style={styles.info} testID="anesthesia-checklist-info">
         {CHECKLIST_INFO.map((paragraph) => (
           <Text key={paragraph} style={[styles.infoText, { color: colors.text }]}>
-            {paragraph}
+            {recordWord(paragraph)}
           </Text>
         ))}
         <Text style={[styles.credit, { color: colors.textSecondary }]} testID="anesthesia-checklist-credit">
@@ -72,7 +74,7 @@ export const ChecklistPanel: React.FC<{
   return (
     <>
       <Panel
-        title={pause.title}
+        title={recordWord(pause.title)}
         onClose={onClose}
         testID="anesthesia-checklist-panel"
         accessory={
@@ -88,25 +90,26 @@ export const ChecklistPanel: React.FC<{
         }
         footer={
           <BigButton
-            label={saving ? 'Saving…' : `Save pause (${pauseSummary(pause, answers)})`}
+            label={saving ? t('Saving…') : t('Save pause ({summary})', { summary: pauseSummary(pause, answers, screenReader()) })}
             onPress={() => void save()}
             disabled={saving}
             testID="anesthesia-save-checklist"
           />
         }
       >
-        <Text style={[styles.when, { color: colors.text }]}>{pause.when}</Text>
-        <Text style={[styles.who, { color: colors.textSecondary }]}>{pause.who}</Text>
+        <Text style={[styles.when, { color: colors.text }]}>{recordWord(pause.when)}</Text>
+        <Text style={[styles.who, { color: colors.textSecondary }]}>{recordWord(pause.who)}</Text>
 
         {pause.items.map((item) => {
           const answer = answers[item.key];
           if (item.answers) {
             return (
               <View key={item.key} style={[styles.item, { borderColor: colors.border }]}>
-                <Text style={[styles.itemText, { color: colors.text }]}>{item.text}</Text>
+                <Text style={[styles.itemText, { color: colors.text }]}>{recordWord(item.text)}</Text>
+                {/* The answer that is saved is the list's own English; only its label is drawn in the language. */}
                 <ChoiceChips
-                  labelPrefix={item.text}
-                  options={item.answers.map((a) => ({ value: a, label: a }))}
+                  labelPrefix={recordWord(item.text)}
+                  options={item.answers.map((a) => ({ value: a, label: recordWord(a) }))}
                   value={answer ?? ''}
                   onChange={(a) => setAnswers((prev) => setAnswer(prev, item.key, a))}
                 />
@@ -121,7 +124,7 @@ export const ChecklistPanel: React.FC<{
               style={[styles.item, styles.tickRow, { borderColor: colors.border }]}
               accessibilityRole="checkbox"
               accessibilityState={{ checked: ticked }}
-              accessibilityLabel={item.text}
+              accessibilityLabel={recordWord(item.text)}
             >
               <View
                 style={[
@@ -131,7 +134,7 @@ export const ChecklistPanel: React.FC<{
               >
                 {ticked ? <Check size={24} color={colors.background} /> : null}
               </View>
-              <Text style={[styles.itemText, styles.tickText, { color: colors.text }]}>{item.text}</Text>
+              <Text style={[styles.itemText, styles.tickText, { color: colors.text }]}>{recordWord(item.text)}</Text>
             </TouchableOpacity>
           );
         })}

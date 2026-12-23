@@ -3,7 +3,9 @@
 // charted yet, never from a reading and never from a dose (plan D9). No sound, no alarm.
 import { isAntibioticKey, type CaseTemplate, type DrugMark } from './catalog';
 import { formatElapsed, toMs } from './clock';
+import type { I18n } from '../i18n';
 import { active } from './entries';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 import { stepTimes } from './steps';
 import { caseTimers } from './timers';
 import type { CaseDose, CaseRecord, ReminderKey, StaffingMode } from './types';
@@ -47,7 +49,8 @@ export function reminders(input: {
   /** The drug list in use: the organization's when it has one, else the built-in drafts. */
   drugs: readonly DrugMark[];
   nowMs: number;
-}): Reminder[] {
+}, i18n: I18n = RECORD_ENGLISH): Reminder[] {
+  const { t } = i18nFor(i18n);
   const { mode, template, record, drugs, nowMs } = input;
   const out: Reminder[] = [];
   const timers = caseTimers(record, nowMs);
@@ -59,14 +62,14 @@ export function reminders(input: {
     timers.nextRoundInMs !== null &&
     timers.nextRoundInMs < 0
   ) {
-    out.push({ key: 'round_overdue', text: `Round overdue by ${formatElapsed(-timers.nextRoundInMs)}` });
+    out.push({ key: 'round_overdue', text: t('Round overdue by {time}', { time: formatElapsed(-timers.nextRoundInMs) }) });
   }
 
   if (template.reminders.includes('antibiotic_before_incision') && !antibioticCharted(record, drugs)) {
     const incised = stepTimes(record).incision !== undefined;
     out.push({
       key: 'antibiotic_before_incision',
-      text: incised ? 'No antibiotic charted' : 'Antibiotic not charted yet',
+      text: incised ? t('No antibiotic charted') : t('Antibiotic not charted yet'),
     });
   }
   return out;

@@ -19,6 +19,8 @@ import {
 } from '../../../utils/anesthesia/controlledDrugs';
 import { CONTROLLED_MARKS_NOTE, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
 import type { ControlledDrugValue } from '../../../utils/anesthesia/rows';
+import { t } from '@firstline/shared/i18n';
+import { recordWord, said } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Notes, Panel, SectionLabel } from './parts';
 import { StaffField } from './StartCaseView';
 
@@ -85,10 +87,10 @@ export const ControlledDrugPanel: React.FC<{
         </>
       }
     >
-      <SectionLabel hint={`${CONTROLLED_MARKS_NOTE}${lists.builtInDrugs ? ` ${DRAFT_LABEL}.` : ''}`}>Drug</SectionLabel>
+      <SectionLabel hint={`${said(CONTROLLED_MARKS_NOTE)}${lists.builtInDrugs ? ` ${recordWord(DRAFT_LABEL)}.` : ''}`}>Drug</SectionLabel>
       <ChoiceChips
         labelPrefix="Controlled drug"
-        options={[...marked.map((d) => ({ value: d.key, label: d.name })), { value: OTHER, label: 'Another drug…' }]}
+        options={[...marked.map((d) => ({ value: d.key, label: d.name })), { value: OTHER, label: t('Another drug…') }]}
         value={other ? OTHER : draft.drugKey ?? ''}
         onChange={pick}
       />
@@ -96,7 +98,7 @@ export const ControlledDrugPanel: React.FC<{
         <TextInput
           style={input}
           value={draft.drug}
-          onChangeText={(t) => patch({ drug: t })}
+          onChangeText={(typed) => patch({ drug: typed })}
           placeholder="Drug name"
           placeholderTextColor={colors.textSecondary}
           accessibilityLabel="Drug name"

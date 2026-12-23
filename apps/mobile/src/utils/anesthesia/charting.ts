@@ -15,6 +15,7 @@ import {
   type CaseStaffRole,
   type StaffPick,
 } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
 import type { PhoneCase, PhoneEvent, PhoneStaff } from './rows';
 
 export type ChartingState =
@@ -40,21 +41,27 @@ type Me = Pick<Author, 'id' | 'deviceId'>;
 export function chartingView(c: PhoneCase, me: Me): ChartingView {
   if (c.status === 'signed') return { state: 'signed', holderName: c.chartingUserName, line: null };
   if (c.chartingDeviceId === null && c.chartingSince === null) {
-    return { state: 'nobody', holderName: null, line: 'Nobody is charting this case yet.' };
+    return { state: 'nobody', holderName: null, line: t('Nobody is charting this case yet.') };
   }
   const holder = { userId: c.chartingUserId, userName: c.chartingUserName, deviceId: c.chartingDeviceId, since: c.chartingSince };
   if (me.id && holdsCharting(holder, { userId: me.id, deviceId: me.deviceId })) {
     return { state: 'mine', holderName: c.chartingUserName, line: null };
   }
-  const who = c.chartingUserName?.trim() || 'Someone else';
-  const since = c.chartingSince ? ` since ${formatClock(c.chartingSince)}` : '';
+  const who = c.chartingUserName?.trim() || t('Someone else');
+  const time = c.chartingSince ? formatClock(c.chartingSince) : null;
   const sameDevice = c.chartingDeviceId !== null && c.chartingDeviceId === me.deviceId;
   const sameUser = !!me.id && c.chartingUserId === me.id;
   const line = sameUser
-    ? `You are charting this case on another device${since}.`
+    ? time
+      ? t('You are charting this case on another device since {time}.', { time })
+      : t('You are charting this case on another device.')
     : sameDevice
-      ? `${who} is charting this case${since}.`
-      : `${who} is charting this case on another device${since}.`;
+      ? time
+        ? t('{name} is charting this case since {time}.', { name: who, time })
+        : t('{name} is charting this case.', { name: who })
+      : time
+        ? t('{name} is charting this case on another device since {time}.', { name: who, time })
+        : t('{name} is charting this case on another device.', { name: who });
   return { state: 'other', holderName: who, line };
 }
 
@@ -79,6 +86,7 @@ export function handoverHolder(incoming: StaffPick, me: Author): { userId: strin
 export function authorOnCase(me: Author, c: Pick<PhoneCase, 'chartingUserId' | 'chartingUserName' | 'chartingDeviceId'>): Author {
   const typed = c.chartingUserName?.trim();
   if (c.chartingUserId === null && typed && c.chartingDeviceId === me.deviceId && typed !== me.name) {
+    // Stored with every entry as its author: English whatever the screen reads in.
     return { ...me, name: `${typed} (on ${me.name}'s sign-in)` };
   }
   return me;
@@ -97,8 +105,8 @@ export function chartingAsLine(
   const author = authorOnCase(me, c);
   if (author.name === me.name) return null;
   // A signed record takes late entries only; nobody "is charting" it.
-  if (c.status === 'signed') return `Late entries from this phone carry the name: ${author.name}.`;
-  return `${c.chartingUserName?.trim()} is charting on this phone. New entries carry the name: ${author.name}.`;
+  if (c.status === 'signed') return t('Late entries from this phone carry the name: {name}.', { name: author.name });
+  return t('{who} is charting on this phone. New entries carry the name: {name}.', { who: c.chartingUserName?.trim(), name: author.name });
 }
 
 /**
@@ -109,13 +117,13 @@ export function chartingAsLine(
 export function afterHandoverLine(incoming: StaffPick, me: Author): string | null {
   const name = incoming.name.trim();
   if (incoming.userId && incoming.userId !== me.id) {
-    return `${name} is charting now. On this phone ${name} signs in to continue; on another phone ${name} opens this case and takes charting over.`;
+    return t('{name} is charting now. On this phone {name} signs in to continue; on another phone {name} opens this case and takes charting over.', { name });
   }
   const after = handoverHolder(incoming, me);
   if (chartingAsLine(me, { status: 'running', chartingUserId: after.userId, chartingUserName: after.userName, chartingDeviceId: after.deviceId })) {
     return null;
   }
-  return `${name} is charting now, on this phone.`;
+  return t('{name} is charting now, on this phone.', { name });
 }
 
 /**

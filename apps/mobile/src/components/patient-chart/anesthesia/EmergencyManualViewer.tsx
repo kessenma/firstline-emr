@@ -35,6 +35,7 @@ import {
   isWebLink,
   manualStartPage,
 } from '../../../utils/anesthesia/emergencyManual';
+import { said } from '../../../utils/anesthesia/reader';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
 import { spacing, typography } from '../../../utils/theme';
 import { BigButton } from './parts';
@@ -132,7 +133,7 @@ export const EmergencyManualViewer: React.FC<{
                   accessibilityRole="header"
                   maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
                 >
-                  {EMERGENCY_MANUAL_LABEL}
+                  {said(EMERGENCY_MANUAL_LABEL)}
                 </Text>
                 <BigButton
                   label="Contents"
@@ -156,11 +157,11 @@ export const EmergencyManualViewer: React.FC<{
                     {EMERGENCY_MANUAL_LICENCE_LINE}
                   </Text>
                   <Text style={[styles.creditLine, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-                    {EMERGENCY_MANUAL_NOT_OURS}
+                    {said(EMERGENCY_MANUAL_NOT_OURS)}
                   </Text>
                 </View>
                 <BigButton
-                  label={EMERGENCY_MANUAL_CREDITS.open}
+                  label={said(EMERGENCY_MANUAL_CREDITS.open)}
                   variant="outline"
                   compact
                   onPress={() => setCreditsOpen(true)}
@@ -208,9 +209,9 @@ export const EmergencyManualViewer: React.FC<{
               <View style={[styles.credits, { backgroundColor: colors.background }]} testID="emergency-manual-credits">
                 <ScrollView contentContainerStyle={styles.creditsContent}>
                   <Text style={[styles.creditsTitle, { color: colors.text }]} accessibilityRole="header">
-                    {EMERGENCY_MANUAL_CREDITS.title}
+                    {said(EMERGENCY_MANUAL_CREDITS.title)}
                   </Text>
-                  <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.citationLabel}</Text>
+                  <Text style={[styles.creditsText, { color: colors.text }]}>{said(EMERGENCY_MANUAL_CREDITS.citationLabel)}</Text>
                   <Text
                     style={[styles.citation, { color: colors.text, borderColor: colors.borderStrong }]}
                     selectable
@@ -222,20 +223,20 @@ export const EmergencyManualViewer: React.FC<{
                   <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.copy}</Text>
                   <Text style={[styles.creditsText, { color: colors.text }]}>{EMERGENCY_MANUAL_CREDITS.noEndorsement}</Text>
                   <BigButton
-                    label={EMERGENCY_MANUAL_CREDITS.openLicence}
+                    label={said(EMERGENCY_MANUAL_CREDITS.openLicence)}
                     variant="outline"
                     onPress={() => openInBrowser(EMERGENCY_MANUAL.licenceUrl)}
                     testID="emergency-manual-open-licence"
                   />
                   <BigButton
-                    label={EMERGENCY_MANUAL_CREDITS.openSite}
+                    label={said(EMERGENCY_MANUAL_CREDITS.openSite)}
                     variant="outline"
                     onPress={() => openInBrowser(EMERGENCY_MANUAL.siteUrl)}
                     testID="emergency-manual-open-site"
                   />
-                  <Text style={[styles.creditsNote, { color: colors.textSecondary }]}>{EMERGENCY_MANUAL_CREDITS.linksNote}</Text>
+                  <Text style={[styles.creditsNote, { color: colors.textSecondary }]}>{said(EMERGENCY_MANUAL_CREDITS.linksNote)}</Text>
                   <BigButton
-                    label={EMERGENCY_MANUAL_CREDITS.back}
+                    label={said(EMERGENCY_MANUAL_CREDITS.back)}
                     onPress={() => setCreditsOpen(false)}
                     testID="emergency-manual-close-credits"
                   />

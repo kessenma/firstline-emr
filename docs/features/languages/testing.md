@@ -1602,3 +1602,29 @@ notifications, the profile page, the anesthesia case, a new note. Not every pict
 Not seen: a prescription sent on Telegram (the scratch stack has no bot), the pharmacy's
 page, a patient's cancellation, the bulk upload and drafts tabs of create patient, the admin
 sections for IT, dark mode.
+
+### Phase 4, phone: the anesthesia record (`lang-p4-phone-anes`)
+
+| Check | Base (`96dda27f`) | Branch |
+|---|---|---|
+| Phone jest | 2,339 pass, 3 fail in `__tests__/App.test.tsx` and `SharedComponents.test.tsx` | 2,344 pass, the same 3 fail (5 new tests: `tabScrollTarget`) |
+| Phone types | 0 errors | 0 errors |
+| Shared tests (with the stored-value guard) | 1,041 pass | 1,041 pass, no new exception in the guard |
+| `cli.cjs check` | passes | passes: 5,456 English texts, ar 5,669 rows, de 5,477 rows |
+| `cli.cjs status` | hand marks 812; texts 5,270; ar new 676, de new 676 (all audience it) | hand marks 1,069; texts 5,456; ar new 677 (one clinical row, see below), de new 676 |
+| English-only bundle, not minified | 26,415,832 bytes, 0 lookup calls, 5,397 modules | 26,449,545 bytes, 0 lookup calls, 5,398 modules: 1 new (the phone's reader), 45 changed, +27,055 bytes |
+| Tests that read English | | unchanged, except `words.test.ts`: two expectations follow the new contexts |
+
+- Drafts through `import`, status machine: batch 1 (de 203, ar 230 rows), batch 2 (de 3,
+  ar 7), batch 3 (`Open` as a visit state, 1 row each). The files are kept in order by the
+  worker for a replay.
+- The one clinical row still new in Arabic: `{drug}: {total} in all`. `import` refuses a
+  draft without the word `in` (read as the unit inch after a value).
+- The guard first failed on four places (`setErrors(t(…))` twice, a prop named
+  `notChecked`, a computed key in `roundHints`). None got an exception: two fallbacks went
+  back to plain text, the prop was renamed `notCheckedLines`, and the hint is worded where
+  it is drawn.
+- The seed (`scripts/anesthesia/e2e.ts`, own local server) passed 28 steps and failed 1,
+  the same one as in the last package (the message for an account that may only read).
+- Simulator: one iPhone through `sim-pick`, JS swapped into the kept Release app; no Xcode
+  build. Saving from the Arabic screen was read back from the worker's own Postgres.

@@ -5,7 +5,8 @@
 import { allergyState, type ListItemRow } from '@firstline/shared/clinical';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { VITAL_SIGNS, weightInKg } from '@firstline/shared/visits';
-import { daysAgoLabel, toMs } from '@firstline/shared/anesthesia';
+import { toMs } from '@firstline/shared/anesthesia';
+import { plural, t } from '@firstline/shared/i18n';
 import { formatAmount } from '@firstline/shared/anesthesia';
 
 /** The code weight readings are stored under (patient_observations.code). */
@@ -67,10 +68,25 @@ export function weightKgText(kg: number): string {
 
 /** "62 kg (weighed 2 days ago)", "62 kg (date not recorded)" or "no weight". */
 export function weightLine(weight: ChartWeight | null, nowMs: number): string {
-  if (!weight) return 'no weight';
+  if (!weight) return t('no weight');
   const ms = toMs(weight.measuredAt);
-  const when = ms === null ? 'date not recorded' : `weighed ${daysAgoLabel(ms, nowMs)}`;
-  return `${weightKgText(weight.kg)} (${when})`;
+  // The weight goes in as a value: number and unit, never translated.
+  const kg = weightKgText(weight.kg);
+  if (ms === null) return t('{weight} (date not recorded)', { weight: kg });
+  const days = calendarDaysAgo(ms, nowMs);
+  if (days <= 0) return t('{weight} (weighed today)', { weight: kg });
+  if (days === 1) return t('{weight} (weighed yesterday)', { weight: kg });
+  return plural(days, { one: '{weight} (weighed # day ago)', other: '{weight} (weighed # days ago)' }, { weight: kg });
+}
+
+/** Whole days between two instants on this phone's calendar (`daysAgoLabel` counts the same way). */
+function calendarDaysAgo(thenMs: number, nowMs: number): number {
+  const startOfDay = (ms: number) => {
+    const d = new Date(ms);
+    d.setHours(0, 0, 0, 0);
+    return d.getTime();
+  };
+  return Math.round((startOfDay(nowMs) - startOfDay(thenMs)) / (24 * 60 * 60_000));
 }
 
 /** "Allergy: penicillin, latex", "No known allergies" or "Allergies: not recorded". */
@@ -78,8 +94,9 @@ export function allergyLine(items: readonly ListItemRow[]): string {
   const state = allergyState(items);
   if (state.realActive.length > 0) {
     const names = state.realActive.map((a) => a.text.trim()).filter(Boolean);
-    return `${names.length === 1 ? 'Allergy' : 'Allergies'}: ${names.join(', ')}`;
+    // The names are what was typed on the chart: never translated.
+    return names.length === 1 ? t('Allergy: {names}', { names: names.join(', ') }) : t('Allergies: {names}', { names: names.join(', ') });
   }
-  if (state.activeNka) return 'No known allergies';
-  return 'Allergies: not recorded';
+  if (state.activeNka) return t('No known allergies');
+  return t('Allergies: not recorded');
 }

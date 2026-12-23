@@ -45,6 +45,8 @@ import {
 } from '../../../utils/anesthesia/unsent';
 import { CaseLimitCheck } from './LimitCheck';
 import { TotalsBlock } from './NowView';
+import { plural, t } from '@firstline/shared/i18n';
+import { recordWord, said, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, BulletLine, SectionLabel } from './parts';
 
 const ROLE_LABELS: Record<CaseStaffRole, string> = {
@@ -57,9 +59,11 @@ const ROLE_LABELS: Record<CaseStaffRole, string> = {
 
 /** "Anesthesia provider: Yusuf Karimi (until 14:40)": a person who left the case stays listed. */
 function staffLine(s: PhoneStaff): string {
-  const typed = s.userId ? '' : ' (name typed)';
-  const until = s.untilAt ? ` (${formatClock(s.fromAt)} to ${formatClock(s.untilAt)})` : '';
-  return `${ROLE_LABELS[s.role]}: ${s.name}${typed}${until}`;
+  const role = recordWord(ROLE_LABELS[s.role]);
+  const name = s.userId ? s.name : t('{name} (name typed)', { name: s.name });
+  return s.untilAt
+    ? t('{role}: {name} ({from} to {until})', { role, name, from: formatClock(s.fromAt), until: formatClock(s.untilAt) })
+    : `${role}: ${name}`;
 }
 
 export const SummaryView: React.FC<{
@@ -123,7 +127,7 @@ export const SummaryView: React.FC<{
 
   const signed = anesCase.status === 'signed';
   const missing = [
-    ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }),
+    ...missingList({ anesCase: toAnesCase(anesCase), template, record, drugs, weightKg: facts.weight?.kg ?? null, nowMs }, screenReader()),
     ...afterMissing(record, afterNotes),
     ...controlledMissing(controlled),
   ];
@@ -152,12 +156,12 @@ export const SummaryView: React.FC<{
   const confirmStrike = async () => {
     const target = strikeTarget;
     setStrikeTarget(null);
-    if (target) await run(() => onStrike(target), "Couldn't strike the entry.");
+    if (target) await run(() => onStrike(target), t("Couldn't strike the entry."));
   };
 
   const confirmSign = async () => {
     setSignOpen(false);
-    await run(onSign, "Couldn't sign the record.");
+    await run(onSign, t("Couldn't sign the record."));
   };
 
   return (
@@ -166,17 +170,21 @@ export const SummaryView: React.FC<{
         <Text style={[styles.title, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
         {/* "Surgeon-led" alone when nobody separate watched; the sentence saying so is below. */}
         <Text style={text} testID="anesthesia-summary-staffing">
-          {`${formatDay(anesCase.createdAt)} · ${staffingLabel(anesCase.staffingMode, anesCase)}`}
+          {`${formatDay(anesCase.createdAt)} · ${staffingLabel(anesCase.staffingMode, anesCase, screenReader())}`}
         </Text>
-        <Text style={text}>{`Technique: ${anesCase.technique}`}</Text>
-        <Text style={text}>{`Template: ${template.name}${templateIsDraft ? ` (${DRAFT_LABEL})` : ''}`}</Text>
-        <Text style={text}>{`Weight: ${weightLine(facts.weight, nowMs)}`}</Text>
+        <Text style={text}>{t('Technique: {technique}', { technique: recordWord(anesCase.technique) })}</Text>
+        <Text style={text}>
+          {templateIsDraft
+            ? t('Template: {name} ({draft})', { name: recordWord(template.name), draft: recordWord(DRAFT_LABEL) })
+            : t('Template: {name}', { name: recordWord(template.name) })}
+        </Text>
+        <Text style={text}>{t('Weight: {weight}', { weight: weightLine(facts.weight, nowMs) })}</Text>
         <Text style={text}>{facts.allergies}</Text>
         {staff.map((s) => (
           <Text key={s.id} style={text}>{staffLine(s)}</Text>
         ))}
         {anesCase.noSeparateWatcher ? (
-          <Text style={[styles.plain, { color: colors.text, borderColor: colors.borderStrong }]}>{NO_SEPARATE_WATCHER}</Text>
+          <Text style={[styles.plain, { color: colors.text, borderColor: colors.borderStrong }]}>{recordWord(NO_SEPARATE_WATCHER)}</Text>
         ) : null}
         <Text style={muted}>{`Started by ${anesCase.createdByName}`}</Text>
       </View>
@@ -186,7 +194,7 @@ export const SummaryView: React.FC<{
           <Text style={[styles.heading, { color: colors.text }]}>{`Not on the server (${unsent.length})`}</Text>
           <Text style={text}>
             {featureOff
-              ? FEATURE_OFF_NOTICE
+              ? said(FEATURE_OFF_NOTICE)
               : 'The server did not take these. They are kept on this phone and shown on this record; nothing is lost.'}
           </Text>
           {unsent.map((u) => (
@@ -198,17 +206,17 @@ export const SummaryView: React.FC<{
               variant="outline"
               compact
               disabled={busy}
-              onPress={() => void run(() => onSendAgain(again, false), "Couldn't send again.")}
+              onPress={() => void run(() => onSendAgain(again, false), t("Couldn't send again."))}
               testID="anesthesia-send-again"
             />
           ) : null}
           {late.length > 0 ? (
             <BigButton
-              label={late.length === 1 ? 'Send as a late entry' : `Send ${late.length} as late entries`}
+              label={plural(late.length, { one: 'Send as a late entry', other: 'Send # as late entries' })}
               variant="outline"
               compact
               disabled={busy}
-              onPress={() => void run(() => onSendAgain(late, true), "Couldn't send again.")}
+              onPress={() => void run(() => onSendAgain(late, true), t("Couldn't send again."))}
               testID="anesthesia-send-late"
             />
           ) : null}
@@ -221,7 +229,11 @@ export const SummaryView: React.FC<{
           const state = anesCase.monitors[m.key];
           return (
             <Text key={m.key} style={text}>
-              {state.inUse ? `${m.label}: in use` : `${m.label}: not in use (${state.reason || 'no reason given'})`}
+              {state.inUse
+                ? t('{monitor}: in use', { monitor: recordWord(m.label) })
+                : state.reason
+                  ? t('{monitor}: not in use ({reason})', { monitor: recordWord(m.label), reason: recordWord(state.reason) })
+                  : t('{monitor}: not in use (no reason given)', { monitor: recordWord(m.label) })}
             </Text>
           );
         })}
@@ -243,7 +255,7 @@ export const SummaryView: React.FC<{
           ))
         )}
         <Text style={muted}>Given is added up from the doses on this record. It is never typed twice.</Text>
-        <Text style={muted}>{`${CONTROLLED_MARKS_NOTE}${controlledIsDraft ? ` ${DRAFT_LABEL}.` : ''}`}</Text>
+        <Text style={muted}>{`${said(CONTROLLED_MARKS_NOTE)}${controlledIsDraft ? ` ${recordWord(DRAFT_LABEL)}.` : ''}`}</Text>
         {canChart ? (
           <BigButton
             label="Log drawn up or wasted"
@@ -265,7 +277,7 @@ export const SummaryView: React.FC<{
           ))
         )}
         {skipped.length > 0 ? (
-          <Text style={muted}>{`Skipped: ${skipped.map(stepLabel).join(', ')}`}</Text>
+          <Text style={muted}>{t('Skipped: {steps}', { steps: skipped.map((s) => recordWord(stepLabel(s))).join(', ') })}</Text>
         ) : null}
       </View>
 
@@ -360,8 +372,8 @@ export const SummaryView: React.FC<{
           <Text style={[styles.dialogTitle, { color: colors.text }]} accessibilityRole="header">Sign record</Text>
           <Text style={[styles.text, { color: colors.text }]}>
             {missing.length === 0
-              ? 'Nothing is missing.'
-              : `${missing.length} thing${missing.length === 1 ? ' is' : 's are'} missing. The record can still be signed.`}
+              ? t('Nothing is missing.')
+              : plural(missing.length, { one: '# thing is missing. The record can still be signed.', other: '# things are missing. The record can still be signed.' })}
           </Text>
           <Text style={[styles.text, styles.dialogPara, { color: colors.text }]}>
             Signing closes the record under your name. After that nothing can be struck, and anything added is a late entry.

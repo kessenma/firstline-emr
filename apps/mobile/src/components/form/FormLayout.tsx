@@ -57,6 +57,7 @@ import {
 } from './keyboard';
 import { SheetFollower } from './SheetFollower';
 import { scrollsUpright } from '../../i18n/neverMirrors';
+import { shown as inLanguage } from '../../i18n/words';
 
 export { HIDE_KEYBOARD_LABEL };
 
@@ -215,7 +216,7 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
                 onPress={() => Keyboard.dismiss()}
                 style={[styles.hide, { borderColor: colors.borderStrong }]}
                 accessibilityRole="button"
-                accessibilityLabel={HIDE_KEYBOARD_LABEL}
+                accessibilityLabel={inLanguage(HIDE_KEYBOARD_LABEL)}
                 testID="form-hide-keyboard"
               >
                 <KeyboardOff size={22} color={colors.text} />

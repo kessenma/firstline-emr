@@ -245,3 +245,25 @@ Watch out:  All drafts are machine drafts. One Arabic checklist row is not taken
             `packages/shared/src/anesthesia` (the helper, two callers, one new test): the
             phone package may touch the same folder. A column's `header` must stay English in
             code: the CSV export reads it.
+
+## 2026-12-23 · 4 the anesthesia record on the phone (`lang-p4-phone-anes`) · package worker
+
+Did:        The phone's anesthesia record reads in Arabic and German: the screens pass the
+            screen's reader to the shared builders (utils/anesthesia/reader.ts), lines built
+            from parts are one message, list words are drawn and never stored. Walked on an
+            iOS simulator in both languages; charted, signed and started a case from the
+            Arabic screen and read the rows back (English keys). Fixed what the walk showed:
+            a mirrored number pad, a value drawn after its unit, a scroll view that went
+            empty in Arabic, a tab cut off in German, a row label cut before its unit.
+            Word contexts follow the web's for priority, severity, visit state and the state
+            of a case; the triage word is listed with an entry in the phone's guard list.
+            Results: `seen-phone.md` (Phase 4); checks: `testing.md`.
+State:      branch `lang-p4-phone-anes`, pushed, not merged. Nothing running.
+Next:       the leftovers of `seen-phone.md` (spoken labels, `Drafts`, `From patient`,
+            `N/A`, arrows, sideways scroll views, the date hint), German on the screens not
+            opened yet, the chart-list words' context, and the owner's choice for server
+            texts (two ways are written down).
+Watch out:  Machine drafts, no native reader. `{drug}: {total} in all` has no Arabic draft:
+            the tool reads `in` after a value as a unit. Five shared anesthesia builders
+            took a translator argument (English without it). `Tabs` now scrolls a strip that
+            is wider than the screen to the chosen tab, left to right only.

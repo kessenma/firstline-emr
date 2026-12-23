@@ -10,6 +10,7 @@
 //
 // The phone holds, never drops: a change leaves this table only by being sent again.
 import { ANESTHESIA_TABLES, ENTRY_ROUTE_SEGMENTS, toMs } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
 import { UNSENT_TABLE, json, text, type Row, type Statement } from './rows';
 
 /** What the upload connector hands over when the server refuses a change. */
@@ -152,7 +153,7 @@ export function unsentRowIds(unsent: readonly UnsentChange[]): Map<string, Unsen
 
 /** The mark on a row or a notice: the brief's two wordings. */
 export function unsentMark(code: string): string {
-  return code === FEATURE_OFF ? 'Not on the server' : 'Not saved on the server';
+  return code === FEATURE_OFF ? t('Not on the server') : t('Not saved on the server');
 }
 
 export const FEATURE_OFF_NOTICE =
@@ -161,22 +162,23 @@ export const FEATURE_OFF_NOTICE =
 /** What kind of change was refused, in a few plain words. */
 export function unsentWhat(u: Pick<UnsentChange, 'table' | 'op' | 'data'>): string {
   if (u.table === ANESTHESIA_TABLES.CASES) {
-    if (u.op === 'PUT') return 'This case';
-    if (u.data.status === 'signed') return 'The signature';
-    if ('charting_since' in u.data) return 'The change of who is charting';
-    if ('skipped_steps' in u.data) return 'A skipped step';
-    return 'A change to the case';
+    if (u.op === 'PUT') return t('This case');
+    if (u.data.status === 'signed') return t('The signature');
+    if ('charting_since' in u.data) return t('The change of who is charting');
+    if ('skipped_steps' in u.data) return t('A skipped step');
+    return t('A change to the case');
   }
-  if (u.table === ANESTHESIA_TABLES.STAFF) return u.op === 'PUT' ? 'A person on the case' : 'A change to who is on the case';
-  return u.op === 'PUT' ? 'An entry' : 'A strike';
+  if (u.table === ANESTHESIA_TABLES.STAFF) return u.op === 'PUT' ? t('A person on the case') : t('A change to who is on the case');
+  return u.op === 'PUT' ? t('An entry') : t('A strike');
 }
 
 /** Why, in the server's own sentence when it gave one. */
 export function unsentWhy(u: Pick<UnsentChange, 'code' | 'message'>): string {
-  if (u.code === FEATURE_OFF) return 'The anesthesia record is switched off for your organization.';
+  if (u.code === FEATURE_OFF) return t('The anesthesia record is switched off for your organization.');
+  // The server's own sentence is shown as it was sent.
   if (u.message.trim() !== '') return u.message.trim();
-  if (u.code === 'not_found') return 'The server does not have this case or patient.';
-  return 'The server did not accept it.';
+  if (u.code === 'not_found') return t('The server does not have this case or patient.');
+  return t('The server did not accept it.');
 }
 
 /** One line per held change: "An entry: This record is signed. A new entry must be marked as an addendum." */

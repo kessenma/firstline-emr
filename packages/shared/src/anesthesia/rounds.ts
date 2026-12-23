@@ -8,6 +8,8 @@
 //   the usual range") and still saves. That note at entry time is the only reaction to a value
 //   anywhere in the prototype: no alarm, no colour on the record.
 import { VITAL_SIGNS, isOutsideRange, type VitalSignKey } from '../visits';
+import type { I18n } from '../i18n';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 import { formatAmount } from './totals';
 import type { CaseReading, Monitors, RoundNumberKey, StaffingMode } from './types';
 
@@ -105,7 +107,8 @@ const RANGE_KEY: Partial<Record<RoundNumberKey, { vital: VitalSignKey; ucum: str
  * respiration and temperature use `isOutsideRange`; the two pressure parts use the ranges the
  * vitals form uses for them. EtCO2 has no range in the app, so it gets no note.
  */
-export function roundWarnings(draft: RoundDraft, fields: readonly RoundField[]): string[] {
+export function roundWarnings(draft: RoundDraft, fields: readonly RoundField[], i18n: I18n = RECORD_ENGLISH): string[] {
+  const { t } = i18nFor(i18n);
   const out: string[] = [];
   const bp = VITAL_SIGNS.blood_pressure.components ?? [];
   for (const f of fields) {
@@ -115,19 +118,19 @@ export function roundWarnings(draft: RoundDraft, fields: readonly RoundField[]):
     if (range) {
       if (isOutsideRange(range.vital, v, range.ucum)) {
         const u = VITAL_SIGNS[range.vital].units.find((x) => x.ucum === range.ucum);
-        out.push(`Check this value: ${f.label} ${formatAmount(v)} ${f.unit} is outside the usual range (${u?.min}–${u?.max}).`);
+        out.push(t('Check this value: {label} {value} is outside the usual range ({range}).', { label: f.label, value: `${formatAmount(v)} ${f.unit}`, range: `${u?.min}–${u?.max}` }));
       }
       continue;
     }
     const part = bp.find((p) => p.key === f.key);
     if (part && (v < part.unit.min || v > part.unit.max)) {
-      out.push(`Check this value: ${f.label} ${formatAmount(v)} mmHg is outside the usual range (${part.unit.min}–${part.unit.max}).`);
+      out.push(t('Check this value: {label} {value} is outside the usual range ({range}).', { label: f.label, value: `${formatAmount(v)} mmHg`, range: `${part.unit.min}–${part.unit.max}` }));
     }
   }
   const sys = fields.some((f) => f.key === 'systolic') ? padNumber(draft.systolic) : null;
   const dia = fields.some((f) => f.key === 'diastolic') ? padNumber(draft.diastolic) : null;
   if (sys !== null && dia !== null && sys <= dia) {
-    out.push('Check this value: systolic is usually higher than diastolic.');
+    out.push(t('Check this value: systolic is usually higher than diastolic.'));
   }
   return out;
 }
@@ -142,7 +145,9 @@ export function readRound(
   draft: RoundDraft,
   fields: readonly RoundField[],
   askVoice: boolean,
+  i18n: I18n = RECORD_ENGLISH,
 ): { ok: true; values: RoundValues } | { ok: false; error: string } {
+  const { t } = i18nFor(i18n);
   const values: RoundValues = {
     pulse: null, systolic: null, diastolic: null, spo2: null, etco2: null, respiration: null,
     temperature: null, respondsToVoice: askVoice ? draft.respondsToVoice : null,
@@ -152,26 +157,29 @@ export function readRound(
     const raw = draft[f.key].trim();
     if (raw === '') continue;
     const v = padNumber(raw);
-    if (v === null) return { ok: false, error: `${f.label}: enter a number.` };
+    if (v === null) return { ok: false, error: t('{label}: enter a number.', { label: f.label }) };
     values[f.key] = v;
     any = true;
   }
-  if (!any) return { ok: false, error: 'Enter at least one reading.' };
+  if (!any) return { ok: false, error: t('Enter at least one reading.') };
   return { ok: true, values };
 }
 
 /** "118/72 · 76 · SpO2 98": the last readings line on the now view. */
-export function lastReadingLine(r: CaseReading | null): string {
-  if (!r) return 'No round yet';
+export function lastReadingLine(r: CaseReading | null, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
+  if (!r) return t('No round yet');
   const parts: string[] = [];
   if (r.systolic !== null || r.diastolic !== null) {
     parts.push(`${r.systolic !== null ? formatAmount(r.systolic) : '?'}/${r.diastolic !== null ? formatAmount(r.diastolic) : '?'}`);
   }
-  if (r.pulse !== null) parts.push(`pulse ${formatAmount(r.pulse)}`);
-  if (r.spo2 !== null) parts.push(`SpO2 ${formatAmount(r.spo2)}`);
-  if (r.etco2 !== null) parts.push(`EtCO2 ${formatAmount(r.etco2)}`);
-  if (r.respiration !== null) parts.push(`resp ${formatAmount(r.respiration)}`);
-  if (r.temperature !== null) parts.push(`temp ${formatAmount(r.temperature)}`);
-  if (r.respondsToVoice) parts.push(`responds to voice: ${r.respondsToVoice}`);
-  return parts.length ? parts.join(' · ') : 'No values';
+  if (r.pulse !== null) parts.push(t('pulse {value}', { value: formatAmount(r.pulse) }));
+  if (r.spo2 !== null) parts.push(t('SpO2 {value}', { value: formatAmount(r.spo2) }));
+  if (r.etco2 !== null) parts.push(t('EtCO2 {value}', { value: formatAmount(r.etco2) }));
+  if (r.respiration !== null) parts.push(t('resp {value}', { value: formatAmount(r.respiration) }));
+  if (r.temperature !== null) parts.push(t('temp {value}', { value: formatAmount(r.temperature) }));
+  if (r.respondsToVoice === 'yes') parts.push(t('responds to voice: yes'));
+  else if (r.respondsToVoice === 'no') parts.push(t('responds to voice: no'));
+  else if (r.respondsToVoice) parts.push(t('responds to voice: {answer}', { answer: r.respondsToVoice }));
+  return parts.length ? parts.join(' · ') : t('No values');
 }
