@@ -59,6 +59,21 @@ Found during mapping. Not fixed in this branch (it only touches frontmatter); se
 - About 19 design notes in `docs/` are stale or duplicated (e.g. `docs/AUTHENTICATION.md`,
   `apps/web/db/README.md`, the MedEvac/WebSocket/TanStack notes).
 
+## Decisions from Kyle (2026-12-23)
+
+| Question | Decision |
+| --- | --- |
+| Where code links go on feature pages | Collapsed "For developers" box at the bottom (chat) |
+| Where history lives | Its own page at `/<page>/history/`, mostly text (chat) |
+| Docs: comments | Main files only (1-3 per page), managed by the script |
+| History depth | Big changes from git, a few lines per page |
+| Developer section | Public sidebar section, safe-to-publish topics only |
+| Agent rules (AGENTS.md / CLAUDE.md) | Not yet: Kyle reads the draft on branch `docs-agent-rules` first |
+| Security-related developer pages | Publish as written |
+| Copy that disagreed with the code | Fixed on a separate branch, merged |
+| History before November 2026 | Also from the predecessor repos (Fajr EMR, MedFlow) |
+| Repo hygiene | Remove dead scripts, fix the README line, add a CI job for the tests |
+
 ## What was built
 
 - **Code map** in each page's frontmatter (`keyFiles`, `code`), shown as a collapsed
@@ -72,9 +87,10 @@ Found during mapping. Not fixed in this branch (it only touches frontmatter); se
   Docker image) now also fails on: a missing code-map path, a key file without its comment, a
   stray or outdated comment, a history file for a page that doesn't exist, a malformed history
   line. New modes: `--pages <file>`, `--history-draft <page>`, `--write-comments`.
-- **Contributors and developers** section (public-safe pages). The security-related pages
-  (security model, sign-in internals, access control, audit records, demo mode) are drafted
-  on a local branch on the Mac mini (`docs-dev-security`, not pushed) until Kyle has read them.
+- **Contributors and developers** section: start here, local development, contributing,
+  database and migrations, offline sync internals, security model, sign-in internals, access
+  control, audit records, demo mode, testing, writing docs. The security-related pages describe
+  only what's built; what they leave out is in a private note on the Mac mini.
 - **Agent rules** (AGENTS.md, CLAUDE.md, apps/docs/CLAUDE.md): on branch `docs-agent-rules`,
   not merged until Kyle approves.
 

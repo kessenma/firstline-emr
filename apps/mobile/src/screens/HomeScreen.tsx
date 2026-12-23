@@ -21,6 +21,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import { RoleIcon } from '../components/ui/RoleIcon';
 import { useThemeColors } from '../contexts/ThemeContext';
+import { DemoHeaderMark } from '../components/demo/DemoHeaderMark';
 import { useAuth } from '../contexts/AuthContext';
 import { useDeviceType } from '../hooks/useDeviceType';
 import { DataSettingsOnboardingSheet } from '../components/DataSettingsOnboardingSheet';
@@ -175,14 +176,19 @@ export default function HomeScreen() {
               <Text style={[styles.welcomeTitle, { color: colors.text }]}>
                 Welcome back, {user.firstName}!
               </Text>
-              <Text
-                style={[
-                  styles.welcomeSubtitle,
-                  { color: colors.textSecondary },
-                ]}
-              >
-                {getRoleMessage()}
-              </Text>
+              {/* The demo mark sits beside the line under the title while the demo banner is
+                  closed; it renders nothing anywhere else. */}
+              <View style={styles.subtitleRow}>
+                <Text
+                  style={[
+                    styles.welcomeSubtitle,
+                    { color: colors.textSecondary },
+                  ]}
+                >
+                  {getRoleMessage()}
+                </Text>
+                <DemoHeaderMark />
+              </View>
             </View>
           </View>
         </View>
@@ -360,6 +366,13 @@ const styles = StyleSheet.create({
   },
   welcomeSubtitle: {
     fontSize: 16,
+  },
+  subtitleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 8,
+    rowGap: 4,
   },
   metaRow: {
     flexDirection: 'row',
