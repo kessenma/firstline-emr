@@ -44,10 +44,12 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # Pinned: the suites pass on 1.4.5; on 1.5.0 lib/specialties/read.db.test.ts fails
+      # (its `import("../auth.ts?real")` comes back without authOptions.callbacks).
       - name: 🥟 Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.x
+          bun-version: 1.4.5
 
       # web... includes @firstline/shared; the mobile tree is left out.
       - name: 📦 Install dependencies
@@ -105,10 +107,12 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      # Pinned: the suites pass on 1.4.5; on 1.5.0 lib/specialties/read.db.test.ts fails
+      # (its `import("../auth.ts?real")` comes back without authOptions.callbacks).
       - name: 🥟 Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.x
+          bun-version: 1.4.5
 
       - name: 📦 Install dependencies
         run: pnpm install --frozen-lockfile --filter 'web...'
@@ -136,7 +140,8 @@ jobs:
       - name: 🧪 apps/web *.db.test.ts, one database per file
         working-directory: apps/web
         run: |
-          set -uo pipefail
+          # Actions runs bash with -e; keep going after a failing file so every failure is listed.
+          set +e -uo pipefail
           excluded="./lib/backup/stream/restoreStream.db.test.ts"
           failed=()
           n=0
