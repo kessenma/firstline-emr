@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/mobile-app/
 // packages/shared/src/org/appLinks.ts
 //
 // Invite links (docs/features/app-invite-links-plan.md): one https link per

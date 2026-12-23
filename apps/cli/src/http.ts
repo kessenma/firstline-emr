@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/troubleshooting/
 // apps/cli/src/http.ts
 // The CLI's HTTP client (OpenEMR plan, Phase 8 → CD7): JSON in and out, the bearer token, and
 // retries. Network errors and 5xx are retried with backoff (or the server's Retry-After) for up

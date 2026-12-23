@@ -1,0 +1,3 @@
+- 2026-12-15: The command line can turn automatic sending on and off, disconnect, and set the document category. (6ae5c532)
+- 2026-12-15: `firstline openemr recipe` prints OpenEMR's side of the setup, or a script that applies it on the OpenEMR host. (9303c47e)
+- 2026-12-15: OpenEMR status, connect, test, sign-in, pull, readiness and send run from the firstline command. (a75212f6)

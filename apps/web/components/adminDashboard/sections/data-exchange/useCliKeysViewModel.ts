@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/data-exchange/ https://docs.firstline.care/command-line/keys/
 // apps/web/components/adminDashboard/sections/data-exchange/useCliKeysViewModel.ts
 // State for the Command-line keys panel (Phase 8, P8-A): the list (every admin's keys; loading it
 // also sends any expiry notice that is due on the server), the new-key form, the one-time code

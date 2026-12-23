@@ -1,6 +1,17 @@
 ---
 title: Data and privacy
 description: Where Firstline keeps patient data, what leaves your server and to whom, and what Firstline is not.
+code:
+  - apps/web/components/adminDashboard/sections/privacy-settings/
+  - packages/shared/src/org/privacySettings.ts
+  - apps/web/db/migrations/0083_org_privacy_settings.sql
+  - apps/powersync-server/config/sync-rules.yaml
+  - apps/mobile/src/services/EncryptionKeyManager.ts
+  - apps/mobile/src/services/secureScreen.ts
+  - apps/web/app/api/video-call/photo-consent/route.ts
+  - apps/web/app/api/video-call/transcription-consent/route.ts
+  - apps/web/lib/fhir/send/
+  - docs/features/chart-access-sync.md
 ---
 
 Firstline runs on a server your organization controls. Patient records stay there, except for the

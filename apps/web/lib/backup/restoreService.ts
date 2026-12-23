@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/backups/
 // apps/web/lib/backup/restoreService.ts
 // Core logic for restoring backup data into PostgreSQL. A backup file is read as a stream
 // (checked whole first, then table by table), so memory grows with the ids a restore has to

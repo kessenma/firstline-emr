@@ -1,6 +1,26 @@
 ---
 title: Security checklist
 description: Recommended settings and habits for running a Firstline server safely.
+keyFiles:
+  - apps/web/lib/signInSecondStep.ts
+code:
+  - apps/web/lib/featureFlags.ts
+  - apps/web/lib/totp.ts
+  - apps/web/lib/fhir/secrets.ts
+  - apps/web/app/api/admin/data-exchange/connection/_lib/guard.ts
+  - apps/web/app/api/fhir/[[...path]]/route.ts
+  - apps/web/lib/fhir/api/
+  - apps/web/lib/cli/keys/
+  - apps/web/app/api/admin/data-exchange/cli-keys/
+  - apps/web/app/api/admin/POST/admin-mgmt-add/route.ts
+  - apps/web/app/api/admin/POST/approve-users/route.ts
+  - packages/shared/src/server-config/registry.ts
+  - docker-compose.web.yml
+  - docker-compose.object-storage.yml
+  - docker-compose.notifications.yml
+  - docker-compose.translation.yml
+  - SECURITY.md
+  - docs/2fa/
 ---
 
 Work through this list after the first deploy and every few months after. Report security problems

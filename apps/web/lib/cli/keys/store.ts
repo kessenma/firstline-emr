@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/keys/
 // lib/cli/keys/store.ts
 // Command-line keys in the database (OpenEMR plan, Phase 8 → CD3–CD6, CD9, CD14, CD15, CD18):
 // create (with the one-time code), list, revoke, pair, issue 5-minute tokens, check a token on

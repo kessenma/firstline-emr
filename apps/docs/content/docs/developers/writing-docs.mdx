@@ -1,0 +1,101 @@
+---
+title: Writing these docs
+description: How the docs site works for contributors. Code maps and the For developers box, Docs comments in key files, page histories, code references and screenshots.
+code:
+  - apps/docs/scripts/code-refs.mjs
+  - apps/docs/lib/code-map.mjs
+  - apps/docs/CLAUDE.md
+  - apps/docs/content/docs/
+  - apps/docs/content/history/
+  - apps/docs/content/docs/meta.json
+  - apps/docs/components/code-map.tsx
+  - apps/docs/components/source.tsx
+  - apps/docs/components/shot.tsx
+  - apps/docs/scripts/shots.mjs
+  - apps/docs/app/(docs)/changelog/page.tsx
+  - apps/docs/lib/source.ts
+  - apps/docs/illustrations/
+  - .github/workflows/docs-code-refs.yml
+  - docs/features/docs-illustrations-plan.md
+---
+
+This site is <Source path="apps/docs/" />: Fumadocs on Next.js, exported as static files. Pages are
+MDX in `content/docs/`, and each folder's `meta.json` sets the sidebar order. The full rules
+(audiences, voice, static-only, components) are in <Source path="apps/docs/CLAUDE.md" />; this
+page covers what a code change asks of the docs.
+
+```bash
+pnpm --filter docs dev     # http://localhost:3100
+pnpm --filter docs refs    # check every code reference (the build runs it first)
+```
+
+## Voice, briefly
+
+- Short and practical, bullets over paragraphs. Describe what exists now; planned work goes on
+  the [Roadmap](/about/roadmap/).
+- Leadership, clinician and patient pages carry no code. IT, About and developer pages may.
+- No claims the code doesn't back, and never an unfixed weakness
+  ([Contributing](/developers/contributing/#security-problems)).
+
+## Code maps
+
+A page lists the code behind it in its frontmatter:
+
+```yaml
+keyFiles:            # 0-2 files that are the heart of the topic
+  - apps/web/lib/rx-access-gate.ts
+code:                # everything else worth opening; folders end in "/"
+  - apps/web/app/rx-order/
+  - docs/features/messaging/
+```
+
+- The page shows them in a collapsed **For developers** box at the bottom, grouped by kind.
+- Each key file gets a comment at its top pointing back to the page:
+  `// Docs: https://docs.firstline.care/patients/prescription-link/`. Write or update them with
+  `pnpm --filter docs refs --write-comments`; the check fails while a comment and the page's
+  `keyFiles` disagree.
+- Key files are single code files. JSON, Markdown and migrations can't carry a comment, so they
+  go under `code:`.
+
+Finding pages from code:
+
+- `--pages <file>` lists the pages that cover a file.
+- `--list <prefix>` lists every page that references paths under a prefix (before a refactor).
+- `--since <ref>` notes pages whose referenced files changed on a branch. CI adds these notes
+  to pull requests.
+
+## Page history
+
+A page can have a history at `content/history/<page path>.md`, shown at `/<page>/history/`
+and, with every other page's, at [/changelog/](/changelog/). One line per change, newest first:
+
+```md
+- 2026-12-14: The pharmacy page shows each medicine's diagnosis. (92f79dcf)
+```
+
+- `pnpm --filter docs refs --history-draft patients/prescription-link` lists candidate lines from
+  `feat`, `fix`, `perf` and `revert` commits that touched the page's code map
+  (`--after <date>` narrows it). Pick the big ones by hand and rewrite them for a reader.
+- **A big change** is one a reader of the page would notice: something new they can do, a
+  changed workflow, rule or default, something removed, a new requirement for running it.
+  Refactors, tests, wording fixes and internal renames don't count. A security fix gets a plain
+  line at most.
+
+## Code references
+
+| Write | Gives |
+| --- | --- |
+| `<Source path="apps/web/lib/dal.ts" />` | A link to the file on GitHub. Folders end in `/`; never line numbers |
+| `<RepoValues path="…" name="EXPORT" />` | The values of an exported list, read at build time |
+| `<include cwd lang="yaml">../../file.yml#region</include>` | Code quoted from a marked region |
+
+The check fails the build and CI on a reference that no longer resolves.
+
+## Screenshots and pictures
+
+- `<Shot id="<page code>-<NN>-<slug>" where="web" alt="…">capture note</Shot>` shows a dashed
+  placeholder until `public/screens/<id>.jpg` exists. Ids are never renumbered.
+  `pnpm --filter docs shots` checks them.
+- Capture from the local demo only ([Run Firstline locally](/developers/local-development/)),
+  never a live server, and blur staff names and emails.
+- Pictures use `<Illustration>`, built from shared parts in <Source path="apps/docs/illustrations/" />.

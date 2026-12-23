@@ -1,6 +1,36 @@
 ---
 title: "Getting started: triage"
 description: Review new patients on the dashboard, set their status, priority and specialty, and notify the right clinicians.
+keyFiles:
+  - apps/web/components/patient-dashboard/DashboardViewModel.ts
+  - apps/web/app/api/patient/[id]/triage/route.ts
+  - apps/web/components/patient-dashboard/utils/business-rules.ts
+code:
+  - apps/web/app/patient-dashboard/page.tsx
+  - apps/web/components/patient-dashboard/DashboardView.tsx
+  - apps/web/components/patient-dashboard/cells/
+  - apps/web/components/patient-dashboard/filters/
+  - apps/web/components/patient-dashboard/viewModel/
+  - apps/web/components/patient-dashboard/modals/NoSpecialtyDoctorsModal.tsx
+  - apps/web/hooks/useFilterPresets.ts
+  - apps/web/app/create-patient/page.jsx
+  - apps/web/components/create-patient/
+  - apps/web/app/api/patient/route.ts
+  - apps/web/app/api/patient/drafts/
+  - apps/web/app/api/user/send-specialty-notification/route.ts
+  - apps/web/app/api/notifications/specialty-no-doctors/route.ts
+  - apps/web/utils/notifications/triageNotification.ts
+  - apps/web/utils/notifications/specialtyNotification.ts
+  - apps/web/db/schema/patients.ts
+  - apps/web/db/schema/patientDrafts.ts
+  - apps/web/db/migrations/0004_specialty_no_doctors.sql
+  - apps/web/db/migrations/2026_03_02_04_create_patient_drafts_table.sql
+  - apps/mobile/src/screens/patient-dashboard/
+  - apps/mobile/src/components/dashboard-filters/
+  - packages/shared/src/patient/enums.ts
+  - packages/shared/src/patient-dashboard/
+  - packages/shared/src/csv/parse.ts
+  - apps/web/components/patient-dashboard/CLAUDE.md
 ---
 
 As triage staff you see new patients first: you clear them, set how urgent they are, and pick a

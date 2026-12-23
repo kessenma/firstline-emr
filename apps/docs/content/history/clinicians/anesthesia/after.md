@@ -1,0 +1,3 @@
+- 2026-12-20: The Missing list counts a dose of a drug the organization marked as an antibiotic. (6834e2da)
+- 2026-12-20: The web chart shows the finished record and prints it as a paper-style page. (4befd221)
+- 2026-12-19: Backups, restores and the patient export data include the anesthesia record. (262853a2)

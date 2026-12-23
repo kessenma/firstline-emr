@@ -1,0 +1,5 @@
+- 2026-12-12: Admins can open Coolify from the admin dashboard and Server Setup. (0018c677)
+- 2026-12-12: Server Setup shows the running version, an update check and a diagnostic report. (8d17f44b)
+- 2026-12-12: The admin dashboard has a setup checklist, on the web and in the app. (7c4a1485)
+- 2026-12-12: The installer has `--doctor` and `--support-bundle` for when something goes wrong. (620ebc89)
+- 2026-12-12: Admin → Server Setup lists every setting with live checks. (d8852b35)

@@ -1,0 +1,7 @@
+- 2026-12-14: The notifications server keeps automatic sending going in the background. (cd90d984)
+- 2026-12-14: Admins can turn on automatic sending: new and changed patients go to OpenEMR on their own, with pauses and retries. (1c42c4db)
+- 2026-12-14: Prescriptions go through OpenEMR's prescription API. (51bfea58)
+- 2026-12-13: Sends carry visits, vitals, labs and prescription lines. (12aaa477)
+- 2026-12-13: Each sent patient gets a Firstline summary document. (640d70af)
+- 2026-12-13: Notes go as documents, and surgeries go through OpenEMR's own API. (9b158c98)
+- 2026-12-13: Admins can send patients to OpenEMR after a readiness check. (855d3007)

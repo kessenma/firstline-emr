@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/running-your-server/
 // components/adminDashboard/setup-checklist/SetupChecklistViewModel.ts
 "use client";
 import { useMemo, useState } from "react";

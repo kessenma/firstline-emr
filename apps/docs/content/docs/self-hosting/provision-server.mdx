@@ -1,6 +1,10 @@
 ---
 title: Provision a server
 description: Create the Linux server, lock down SSH and set up a firewall before installing anything.
+code:
+  - docker-compose.livekit.yml
+  - apps/livekit-server/config.yaml
+  - scripts/install/install.sh
 ---
 
 Any VPS or dedicated server running a recent **Ubuntu LTS** works. Hetzner Cloud is used below as an

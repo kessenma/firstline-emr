@@ -1,0 +1,6 @@
+- 2026-12-21: The Stanford Emergency Manual ships with the app and opens offline from the record. (0dc1c6d7)
+- 2026-12-20: The phone's record syncs to the server, behind the beta feature switch. (90284972)
+- 2026-12-20: The web chart shows the record, a printable page and the anesthesia assessment. (4befd221)
+- 2026-12-20: The organization chooses which clearance marks a patient needs before surgery. (ee1820fc)
+- 2026-12-19: Admins switch beta features on and off in the admin dashboard. (fd854d7c)
+- 2026-12-19: The anesthesia record starts as an iPhone prototype behind a switch on the phone. (a88f854a)

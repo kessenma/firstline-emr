@@ -1,6 +1,28 @@
 ---
 title: Before surgery (beta)
 description: Write the anesthesia assessment on the web chart, mark the patient Ready, and read the two clearance marks.
+keyFiles:
+  - apps/web/components/patient-chart/anesthesia/AssessmentForm.tsx
+  - apps/web/lib/anesthesia/clearance.ts
+  - apps/web/app/api/anesthesia/clearance/route.ts
+code:
+  - apps/web/components/patient-chart/anesthesia/AnesthesiaSectionView.tsx
+  - apps/web/components/patient-chart/anesthesia/AssessmentCard.tsx
+  - apps/web/components/patient-chart/anesthesia/ClearanceMarks.tsx
+  - apps/web/components/patient-chart/anesthesia/anesthesiaApi.ts
+  - apps/web/app/api/anesthesia/[table]/
+  - apps/web/app/api/anesthesia/clearance-setting/route.ts
+  - apps/web/app/api/patient/[id]/route.ts
+  - apps/web/lib/anesthesia/service.ts
+  - apps/web/lib/org/surgeryClearance.ts
+  - apps/web/db/schema/anesthesia.ts
+  - apps/web/db/migrations/0080_anesthesia_record.sql
+  - apps/web/db/migrations/0081_surgery_clearance.sql
+  - packages/shared/src/anesthesia/webAssessment.ts
+  - packages/shared/src/anesthesia/webClearance.ts
+  - packages/shared/src/anesthesia/webAssessment.test.ts
+  - apps/web/lib/anesthesia/clearance.db.test.ts
+  - docs/features/anesthesia/contract.md
 ---
 
 <BetaNote />

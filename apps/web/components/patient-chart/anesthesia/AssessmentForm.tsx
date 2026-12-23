@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/before/
 // apps/web/components/patient-chart/anesthesia/AssessmentForm.tsx
 // Before: the assessment as a form on the web chart, for a doctor (plan, Screens → Before).
 // Allergies and weight are shown from the chart and never copied into the assessment. Saving

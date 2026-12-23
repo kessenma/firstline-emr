@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/video-calls/
 // apps/web/components/patient-chart/videocall/VideoCallViewModel.tsx
 "use client";
 

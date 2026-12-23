@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/notes/
 // app/api/patient/[id]/notes/doctor-notes/route.ts
 
 export const dynamic = "force-dynamic";

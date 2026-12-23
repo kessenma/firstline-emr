@@ -1,0 +1,3 @@
+- 2026-12-12: A one-command installer deploys Firstline on a new or existing Coolify server. (f9946675)
+- 2026-12-12: The first account on a new server needs a one-time setup code. (f2d91c0c)
+- 2026-12-01: A demo seeder fills a local install with fake patients and messages. (d9f8e68a)

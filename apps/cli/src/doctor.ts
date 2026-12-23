@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/troubleshooting/
 // apps/cli/src/doctor.ts
 // `firstline doctor` (OpenEMR plan, Phase 8 → Commands): read-only checks, one line each, each
 // saying what to do. Order: key file → server reachable → contract → clock → key, scopes, admin →

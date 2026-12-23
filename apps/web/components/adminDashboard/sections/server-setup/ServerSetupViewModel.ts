@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/running-your-server/
 // apps/web/components/adminDashboard/sections/server-setup/ServerSetupViewModel.ts
 "use client";
 import { useMemo, useState } from "react";

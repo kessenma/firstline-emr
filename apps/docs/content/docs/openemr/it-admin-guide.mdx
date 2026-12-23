@@ -1,6 +1,30 @@
 ---
 title: "Setting up OpenEMR exchange: an IT admin's guide"
 description: For whoever runs both servers. What to set up in OpenEMR and in Firstline, one test round trip, where sent records show up in OpenEMR, what to do when a step fails, letting another system read from Firstline, and doing it from the command line.
+keyFiles:
+  - apps/web/lib/fhir/remote/register.ts
+  - apps/web/app/api/admin/data-exchange/connection/_lib/rules.ts
+code:
+  - apps/web/app/api/admin/data-exchange/connection/
+  - apps/web/components/adminDashboard/sections/data-exchange/ConnectionPanel.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/AutoSendCard.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/ApiClientsPanel.tsx
+  - apps/web/lib/fhir/remote/
+  - apps/web/lib/fhir/remote/auth.ts
+  - apps/web/lib/fhir/remote/types.ts
+  - apps/web/lib/fhir/secrets.ts
+  - apps/web/lib/backup/tables.ts
+  - apps/web/db/schema/dataExchange.ts
+  - apps/web/db/migrations/0065_pink_doomsday.sql
+  - apps/web/db/migrations/0076_auto_send_queue.sql
+  - apps/web/db/migrations/0077_fhir_api_clients.sql
+  - apps/notifications-server/autosend.go
+  - apps/cli/src/recipe/
+  - docker-compose.web.yml
+  - scripts/openemr-test/
+  - docs/features/openemr-compatibility/phases/phase-3-connect-pull-send.md
+  - docs/features/openemr-compatibility/phases/phase-6-auto-send.md
+  - docs/features/openemr-compatibility/testing.md
 ---
 
 For whoever runs both Firstline and OpenEMR: each step with both screens, details on the linked

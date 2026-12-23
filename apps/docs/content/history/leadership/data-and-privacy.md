@@ -1,0 +1,6 @@
+- 2026-12-22: A clinician's phone holds only the charts that clinician may open. (93cdefc9)
+- 2026-12-21: Push notices about a patient follow their own detail setting in Privacy Settings. (1ddcf6fd)
+- 2026-12-21: Admins can block screenshots on phones and choose how much push notices say, in Privacy Settings. (56217623)
+- 2026-12-21: Firstline keeps a record of who opens each chart. (73300cfd)
+- 2026-12-14: Other systems an admin registers can read charts over a read-only FHIR API. (9b6ef755)
+- 2026-12-07: Patients agree to the organization's patient agreement on the intake form, and the consent is recorded. (54f54fd9)

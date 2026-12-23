@@ -1,6 +1,27 @@
 ---
 title: Anesthesia record settings (beta)
 description: What an admin sets for the anesthesia record, the clearances needed before surgery, the local anesthetic limit table, the drug list and the templates.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/beta-features/anesthesia/AnesthesiaSettingsViewModel.ts
+  - apps/web/app/api/anesthesia/clearance-setting/route.ts
+code:
+  - apps/web/components/adminDashboard/sections/beta-features/anesthesia/
+  - apps/web/app/api/anesthesia/limit-table/route.ts
+  - apps/web/app/api/anesthesia/drug-list/route.ts
+  - apps/web/app/api/anesthesia/templates/route.ts
+  - apps/web/app/api/anesthesia/clearance/route.ts
+  - apps/web/lib/anesthesia/clearance.ts
+  - apps/web/lib/org/surgeryClearance.ts
+  - apps/web/db/schema/anesthesia.ts
+  - apps/web/db/migrations/0080_anesthesia_record.sql
+  - apps/web/db/migrations/0081_surgery_clearance.sql
+  - packages/shared/src/anesthesia/catalog.ts
+  - packages/shared/src/anesthesia/localAnestheticLimits.ts
+  - packages/shared/src/anesthesia/webClearance.ts
+  - apps/mobile/src/components/admin/sections/betaFeatures/BetaFeaturesView.tsx
+  - apps/mobile/src/utils/anesthesia/limitChoice.ts
+  - docs/features/anesthesia/README.md
+  - docs/features/anesthesia/contract.md
 ---
 
 <BetaNote />

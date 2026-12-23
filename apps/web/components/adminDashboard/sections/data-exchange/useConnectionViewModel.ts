@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/connect/
 // apps/web/components/adminDashboard/sections/data-exchange/useConnectionViewModel.ts
 // State for the OpenEMR panels: the connection and its setup steps, the tests, the sign-in
 // (a pop-up that comes back to /admin), the document category, pull, send and disconnect. Pull

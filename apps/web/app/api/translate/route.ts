@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/services/translation/
 // apps/web/app/api/translate/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";

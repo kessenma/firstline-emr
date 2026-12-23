@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/clinical/
 // apps/web/components/auth/adminDashboard/sections/MedOrderViewModel.tsx
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";

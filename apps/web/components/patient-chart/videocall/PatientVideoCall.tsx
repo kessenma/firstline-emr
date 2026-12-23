@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/video-call/
 // apps/web/components/patient-chart/videocall/PatientVideoCall.tsx
 //
 // The patient's side of a consult. Reached at /call?invite=<token>, which is

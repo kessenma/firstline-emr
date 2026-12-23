@@ -1,6 +1,30 @@
 ---
 title: Medications and prescriptions
 description: Write a prescription, send it to the patient on Telegram, follow what the pharmacy does, and request medicines the clinic doesn't have.
+keyFiles:
+  - apps/web/components/patient-chart/Medications/rx/RXOrderViewModel.ts
+  - apps/web/components/patient-chart/Medications/rx/RxOrderDrawerViewModel.ts
+  - apps/web/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route.ts
+code:
+  - apps/web/components/patient-chart/Medications/
+  - apps/web/app/api/patient/[id]/medications/rx-order/
+  - apps/web/app/api/patient/[id]/medications/med-order/route.ts
+  - apps/web/app/rx-order/
+  - apps/web/app/api/rx-order-qr-code/
+  - apps/web/components/rxQrCode/
+  - apps/web/lib/rx-order-helpers.ts
+  - apps/web/lib/rx-access-policy.ts
+  - apps/web/lib/rx-cancellation.ts
+  - apps/web/lib/rx/
+  - apps/web/lib/telegram-send.ts
+  - apps/web/db/schema/medOrders.ts
+  - apps/web/db/schema/patients.ts
+  - apps/web/db/migrations/2026_08_11_01_rx_orders_updated_at_and_care_team_medication_views.sql
+  - apps/web/db/migrations/2026_08_12_01_rx_order_delivery_and_access.sql
+  - apps/web/db/migrations/2026_08_12_02_rx_order_cancellation.sql
+  - apps/web/db/migrations/0072_publish_rx_order_items.sql
+  - apps/mobile/src/components/patient-chart/medications/
+  - packages/shared/src/medications/
 ---
 
 Only Clinician accounts write and send prescriptions, and each one names the clinician who was signed in

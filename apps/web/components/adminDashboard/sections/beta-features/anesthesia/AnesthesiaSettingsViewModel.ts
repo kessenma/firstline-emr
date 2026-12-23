@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/anesthesia-settings/
 // apps/web/components/adminDashboard/sections/beta-features/anesthesia/AnesthesiaSettingsViewModel.ts
 // What an admin sets for the anesthesia record (plan, Admin): which clearances a patient needs
 // before surgery, which table of local anesthetic limits is used, the drug pick list and the

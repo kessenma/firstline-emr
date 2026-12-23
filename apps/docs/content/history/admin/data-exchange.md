@@ -1,0 +1,8 @@
+- 2026-12-15: Admins create and revoke command-line keys in Data Exchange. (6991a00b)
+- 2026-12-14: Admins register other systems as API clients of the read-only FHIR API. (9b6ef755)
+- 2026-12-14: Automatic sending keeps a connected OpenEMR server up to date after each change. (0bced243)
+- 2026-12-13: Charts can be pulled from a connected OpenEMR server. (d8f41df0)
+- 2026-12-13: Admins can send chosen patients to a connected OpenEMR server. (855d3007)
+- 2026-12-13: Admins connect an OpenEMR server from Data Exchange. (9de22e80)
+- 2026-12-13: Data Exchange exports all charts as FHIR files and imports FHIR files. (ea19f8e5)
+- 2026-12-13: The dashboard gains a Data Exchange section, with long jobs run in steps. (615c9406)

@@ -1,6 +1,16 @@
 ---
 title: OpenEMR compatibility
 description: What working with OpenEMR will mean, what is being built, and what works today.
+code:
+  - apps/web/components/adminDashboard/sections/data-exchange/
+  - apps/web/app/api/admin/data-exchange/
+  - apps/web/app/api/fhir/[[...path]]/route.ts
+  - apps/web/lib/fhir/
+  - apps/web/lib/fhir/support.ts
+  - apps/web/db/schema/dataExchange.ts
+  - apps/cli/
+  - docs/features/openemr-compatibility/README.md
+  - docs/features/openemr-compatibility/log.md
 ---
 
 Some organizations already keep their records in [OpenEMR](https://open-emr.org), or are choosing

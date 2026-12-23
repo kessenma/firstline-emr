@@ -1,6 +1,23 @@
 ---
 title: How it works
 description: The parts of Firstline, how a patient's Telegram message reaches the chart, and how offline sync works.
+code:
+  - apps/web/
+  - apps/mobile/
+  - packages/shared/
+  - apps/notifications-server/
+  - apps/powersync-server/
+  - apps/livekit-server/
+  - apps/translation-service/
+  - apps/object-storage/
+  - apps/auth/
+  - apps/web/db/schema/
+  - apps/web/lib/pg-notification-hub.ts
+  - apps/web/app/api/telegram-thread/
+  - apps/mobile/src/services/powersync/
+  - pnpm-workspace.yaml
+  - docs/SYSTEM_FLOW_DIAGRAM.md
+  - docs/power-sync/README.md
 ---
 
 Firstline is one repository with a Next.js web app and API, an iPhone app, and a few small services.

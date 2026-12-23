@@ -1,6 +1,34 @@
 ---
 title: Missions
 description: Create missions, add staff, choose which mission new patients join, and handle join requests.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/missions/MissionsManagementViewModel.ts
+  - apps/web/components/adminDashboard/sections/mission-requests/MissionRequestsViewModel.ts
+  - apps/web/lib/missions/getActiveIntakeMission.ts
+code:
+  - apps/web/components/adminDashboard/sections/missions/
+  - apps/web/components/adminDashboard/sections/mission-requests/
+  - apps/web/app/api/admin/GET/missions/route.ts
+  - apps/web/app/api/admin/POST/create-mission/route.ts
+  - apps/web/app/api/admin/POST/update-mission/route.ts
+  - apps/web/app/api/admin/POST/delete-mission/route.ts
+  - apps/web/app/api/admin/POST/set-active-intake-mission/route.ts
+  - apps/web/app/api/admin/GET/mission-members/route.ts
+  - apps/web/app/api/admin/POST/assign-mission-members/route.ts
+  - apps/web/app/api/admin/GET/mission-requests/route.ts
+  - apps/web/app/api/admin/POST/review-mission-request/route.ts
+  - apps/web/app/api/missions/
+  - apps/web/db/schema/missions.ts
+  - apps/web/db/schema/missionRequests.ts
+  - apps/web/db/schema/missionAttachments.ts
+  - apps/web/db/migrations/0021_add_mission_requests_and_group_chat.sql
+  - apps/web/db/migrations/2026_02_16_03_mission_attachments_and_urls.sql
+  - apps/web/db/migrations/2026_02_17_07_hospitals_rich_objects.sql
+  - apps/mobile/src/components/admin/sections/missions/
+  - apps/mobile/src/viewModels/admin/useMissionsManagementViewModel.ts
+  - apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx
+  - apps/web/hooks/useMissions.ts
+  - docs/features/mission-scoping-spike.md
 ---
 
 A mission is one trip or clinic, such as a two-week surgical mission in a city. Missions group staff

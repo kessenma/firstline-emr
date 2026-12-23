@@ -1,0 +1,4 @@
+- 2026-12-22: The pages a patient opens say "your clinician". (3c95b74c)
+- 2026-12-13: The intake form asks for height and weight, with a units switch. (ac6928c3)
+- 2026-12-07: The intake form ends with the organization's patient agreement, and the patient's consent is recorded. (54f54fd9)
+- 2026-12-07: Patient pages can use the organization's colors. (1af44ef4)

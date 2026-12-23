@@ -1,6 +1,27 @@
 ---
 title: "Keys: make, pair, revoke"
 description: Make a command-line key in Data exchange, pair a machine with firstline login, choose what it may do, and handle expiry and revoking.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/data-exchange/CliKeysPanel.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/useCliKeysViewModel.ts
+  - apps/web/lib/cli/keys/store.ts
+code:
+  - apps/web/components/adminDashboard/sections/data-exchange/cliKeysDisplay.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/cliKeysApi.ts
+  - apps/web/app/api/admin/data-exchange/cli-keys/
+  - apps/web/app/api/cli/
+  - apps/web/lib/cli/keys/
+  - apps/web/lib/cli/notices.ts
+  - apps/web/lib/cli/serverAddress.ts
+  - apps/web/db/schema/dataExchange.ts
+  - apps/web/db/migrations/0078_cli_keys.sql
+  - apps/web/db/migrations/0079_cli_key_scope_api_clients.sql
+  - packages/shared/src/cli/scopes.ts
+  - packages/shared/src/cli/expiry.ts
+  - apps/cli/src/commands/keys.ts
+  - apps/cli/src/auth.ts
+  - apps/cli/src/config.ts
+  - docs/features/openemr-compatibility/phases/phase-8-cli.md
 ---
 
 The CLI works with a key: one per machine, made by an admin in the web and paired with

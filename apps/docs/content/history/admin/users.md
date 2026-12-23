@@ -1,0 +1,7 @@
+- 2026-12-22: Staff accounts read "Clinician" where they read "Doctor". (b87adac2)
+- 2026-12-21: Approving a denied account again within 7 days puts back its care teams and conversations. (5d6815ed)
+- 2026-12-21: Denying an account signs it out everywhere and takes it off its care teams and conversations. (eae6f7e5)
+- 2026-12-21: Profile update requests can be withdrawn by the sender, or closed by an admin's direct change. (676fac8c)
+- 2026-12-21: Admin views show a person's profile history, page by page. (18d9b429)
+- 2026-12-20: Changes to account type and specialty go through an admin. (19e3a91d)
+- 2026-12-14: Admins can sign a user out of all phones from Existing Users. (a950f3df)

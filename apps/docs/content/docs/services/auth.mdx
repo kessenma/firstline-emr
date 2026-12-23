@@ -1,6 +1,24 @@
 ---
 title: Admin SSO (Zitadel)
 description: What the optional Zitadel stack does in Firstline, and when you need it.
+keyFiles:
+  - apps/auth/entrypoint.sh
+  - apps/web/lib/oidc-provider.ts
+  - apps/web/lib/oidc-signing-key.ts
+code:
+  - docker-compose.auth.yml
+  - .env.auth.example
+  - apps/auth/
+  - docker-compose.analytics.yml
+  - apps/analytics/Dockerfile
+  - apps/web/app/api/oidc/
+  - apps/web/app/oidc/login/page.tsx
+  - apps/web/lib/oidc-config.ts
+  - apps/web/lib/oidc-adapter.ts
+  - apps/web/db/schema/oidc.ts
+  - apps/web/db/migrations/0058_oidc_signing_keys.sql
+  - apps/web/lib/backup/zitadelDump.ts
+  - apps/web/lib/oidc-signing-key.test.ts
 ---
 
 <Callout title="Guide coming">

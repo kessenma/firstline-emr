@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/command-line/
 // apps/cli/src/commands/openemr.ts
 // `firstline openemr status | connect | test | sign-in | pull | readiness | send | recipe`
 // (OpenEMR plan, Phase 8 → Commands, CD11, CD12), plus `disconnect` and `document-category`

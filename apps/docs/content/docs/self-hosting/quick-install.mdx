@@ -1,6 +1,27 @@
 ---
 title: "Quick install"
 description: One command on a server with Coolify, or on a fresh Ubuntu server.
+keyFiles:
+  - scripts/install/install.sh
+  - apps/web/app/setup/page.tsx
+  - apps/web/lib/setup/setupCode.ts
+code:
+  - docker-compose.yaml
+  - scripts/install/test/
+  - apps/site/app/install/page.tsx
+  - apps/site/scripts/copy-installer.mjs
+  - apps/site/nginx.conf
+  - apps/web/app/api/setup/
+  - apps/web/components/adminDashboard/sections/server-setup/
+  - apps/web/app/api/admin/GET/server-setup/route.ts
+  - apps/web/lib/server-config/checks.ts
+  - apps/web/lib/server-config/runtime.ts
+  - packages/shared/src/server-config/registry.ts
+  - packages/shared/src/server-config/status.ts
+  - apps/web/lib/setup/setupCode.test.ts
+  - docs/features/easy-install-plan.md
+  - docs/features/easy-install-testing.md
+  - docs/features/easy-install-env-audit.md
 ---
 
 The installer sets up a complete Firstline server: web app, database, file storage and the

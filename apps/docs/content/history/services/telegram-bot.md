@@ -1,0 +1,4 @@
+- 2026-12-14: The notifications server runs the timer for automatic sending to OpenEMR. (cd90d984)
+- 2026-12-07: Telegram messages to patients carry the organization's name. (8e65cda7)
+- 2026-12-06: The care team is told when a patient writes in. (9ecf4dbd)
+- 2026-12-06: The notifications server can run without the patient bot. (72a6d304)

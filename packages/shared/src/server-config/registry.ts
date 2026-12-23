@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/domains/ https://docs.firstline.care/services/web/
 // packages/shared/src/server-config/registry.ts
 //
 // Every environment variable a Firstline server reads, in one list.

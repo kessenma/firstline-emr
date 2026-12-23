@@ -1,6 +1,29 @@
 ---
 title: Data exchange
 description: The Data Exchange section moves charts in and out of Firstline as FHIR files, connects an OpenEMR server, and lets other systems read over FHIR. What each part is for, and where it's explained.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/data-exchange/DataExchangeView.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/useApiClientsViewModel.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/useCliKeysViewModel.ts
+code:
+  - apps/web/components/adminDashboard/sections/data-exchange/
+  - apps/web/app/api/admin/data-exchange/
+  - apps/web/lib/fhir/jobs/
+  - apps/web/lib/fhir/export/
+  - apps/web/lib/fhir/import/
+  - apps/web/lib/fhir/pull/
+  - apps/web/lib/fhir/send/
+  - apps/web/lib/fhir/autosend/
+  - apps/web/lib/fhir/api/
+  - apps/web/lib/cli/
+  - apps/web/db/schema/dataExchange.ts
+  - apps/web/db/migrations/0062_condemned_mister_fear.sql
+  - apps/web/db/migrations/0076_auto_send_queue.sql
+  - apps/web/db/migrations/0077_fhir_api_clients.sql
+  - apps/web/db/migrations/0078_cli_keys.sql
+  - apps/notifications-server/autosend.go
+  - apps/cli/src/
+  - docs/features/openemr-compatibility/README.md
 ---
 
 **Data Exchange**, under **System Tools**, moves charts in and out as FHIR files, the format

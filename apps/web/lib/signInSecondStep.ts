@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/security-checklist/
 // apps/web/lib/signInSecondStep.ts
 // Which accounts get the second sign-in step (code, passkey or Telegram
 // approval) after the password, on web, phone and admin sign-in.

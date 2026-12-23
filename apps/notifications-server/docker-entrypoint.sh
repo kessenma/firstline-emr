@@ -1,4 +1,5 @@
 #!/bin/sh
+# Docs: https://docs.firstline.care/publishing/push/
 set -e
 
 # Decode and write the APNs key from environment variable

@@ -1,6 +1,20 @@
 ---
 title: Scripts and scheduled jobs
 description: Run firstline from cron or a script. --json output, exit codes that never change meaning, nightly export examples, and what to do when a run waits for a decision (exit 10).
+keyFiles:
+  - apps/cli/src/output.ts
+  - packages/shared/src/cli/exitCodes.ts
+code:
+  - apps/cli/src/jobs.ts
+  - apps/cli/src/running.ts
+  - apps/cli/src/commands/export.ts
+  - apps/cli/src/commands/import.ts
+  - packages/shared/src/cli/contract.ts
+  - packages/shared/src/cli/expiry.ts
+  - apps/web/lib/cli/notices.ts
+  - apps/web/lib/fhir/jobs/service.ts
+  - apps/web/app/api/admin/data-exchange/jobs/[id]/hand-over/route.ts
+  - docs/features/openemr-compatibility/phases/phase-8-cli.md
 ---
 
 Every command runs without a terminal. In a script, read the exit code and, if you need more,

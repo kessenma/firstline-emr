@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/services/video-calls/
 // lib/calls.ts
 // Shared helpers for staff-to-staff calling: room naming, scoped LiveKit token
 // minting, callee reachability evaluation, and the recents query.

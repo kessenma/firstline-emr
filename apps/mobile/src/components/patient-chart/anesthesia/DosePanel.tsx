@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/surgeon-led/
 // apps/mobile/src/components/patient-chart/anesthesia/DosePanel.tsx
 // A dose that was given: drug (from the template's buttons, the drug list, or free text),
 // strength as typed, dose and unit, route, and when (now, or Earlier…).
