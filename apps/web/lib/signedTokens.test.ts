@@ -1,20 +1,24 @@
-// lib/signedTokens.ts: a token signed by this server is read with the algorithm
-// named. Tokens are made here with jsonwebtoken itself, in each algorithm and
-// with the same secret, so the only thing that differs is the algorithm.
+// lib/signedTokens.ts: a token signed by this server is checked with the
+// algorithm named. Tokens are made here with jsonwebtoken itself, in each
+// algorithm and with the same secret, so the only thing that differs is the
+// algorithm.
 
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import jwt from "jsonwebtoken";
-import { SERVER_TOKEN_ALGORITHM, verifyServerToken } from "./signedTokens";
+import { SERVER_TOKEN_ALGORITHM, SERVER_TOKEN_CHECK } from "./signedTokens";
+
+const verifyServerToken = (token: string, secret: string) => jwt.verify(token, secret, SERVER_TOKEN_CHECK);
 
 const SECRET = "a-test-secret-of-some-length";
 
-describe("verifyServerToken", () => {
+describe("a check made with SERVER_TOKEN_CHECK", () => {
   test("a token signed with HS256 and the secret is read", () => {
     const token = jwt.sign({ purpose: "x", n: 1 }, SECRET, { algorithm: "HS256", expiresIn: 60 });
     expect(verifyServerToken(token, SECRET)).toMatchObject({ purpose: "x", n: 1 });
     expect(SERVER_TOKEN_ALGORITHM).toBe("HS256");
+    expect(SERVER_TOKEN_CHECK).toEqual({ algorithms: ["HS256"] });
   });
 
   test("a token signed without naming an algorithm is HS256, so tokens already handed out are still read", () => {
@@ -62,8 +66,8 @@ describe("the photo capture token", () => {
   });
 });
 
-describe("who reads tokens through the helper", () => {
-  test("the prescription gate, the photo capture token and the passkey check name no algorithm of their own", () => {
+describe("who checks tokens this way", () => {
+  test("the prescription gate, the photo capture token and the passkey check pass SERVER_TOKEN_CHECK to every check", () => {
     const webRoot = join(import.meta.dir, "..");
     for (const f of [
       "lib/rx-access-gate.ts",
@@ -71,8 +75,9 @@ describe("who reads tokens through the helper", () => {
       "app/api/auth/webauthn/verify-test/route.ts",
     ]) {
       const source = readFileSync(join(webRoot, f), "utf8");
-      expect(source).toContain("verifyServerToken(");
-      expect(source).not.toContain("jwt.verify(");
+      const checks = source.match(/jwt\.verify\([^;]*;/g) ?? [];
+      expect(checks.length).toBeGreaterThan(0);
+      for (const check of checks) expect(`${f}: ${check}`).toContain("SERVER_TOKEN_CHECK)");
     }
   });
 });

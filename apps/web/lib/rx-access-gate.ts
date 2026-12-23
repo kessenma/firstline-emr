@@ -28,7 +28,7 @@ import {
   type RxOrder,
 } from "@/db/schema";
 import { findPatientByRxOrderUuid } from "@/lib/rx-order-helpers";
-import { SERVER_TOKEN_ALGORITHM, verifyServerToken } from "@/lib/signedTokens";
+import { SERVER_TOKEN_ALGORITHM, SERVER_TOKEN_CHECK } from "@/lib/signedTokens";
 import {
   RX_ACCESS_POLICY,
   applyFailure,
@@ -77,7 +77,10 @@ export async function hasValidAccessCookie(
     const token = cookieStore.get(cookieName(gate, uuid))?.value;
     if (!token) return false;
 
-    const decoded = verifyServerToken(token, JWT_SECRET) as { gate?: string; uuid?: string };
+    const decoded = jwt.verify(token, JWT_SECRET, SERVER_TOKEN_CHECK) as {
+      gate?: string;
+      uuid?: string;
+    };
     // Both claims are checked so a patient cookie cannot be replayed at the
     // pharmacy gate, or one order's cookie at another order.
     return decoded.gate === gate && decoded.uuid === uuid;
