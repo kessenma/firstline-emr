@@ -11,8 +11,8 @@ name: Checks
 # rule names it. Blocking on new high-severity scan results comes later, after the first
 # results are sorted.
 #
-# Each job writes its counts to the run's summary page. No secrets are used, so every job
-# runs from a fork's pull request as well.
+# Each job writes its counts to the run's summary page and to its own log. No secrets are
+# used, so every job runs from a fork's pull request as well.
 
 on:
   push:
@@ -91,7 +91,7 @@ jobs:
             echo "| In \`scripts/migrate-license-keys.ts\` (known, does not fail the job) | $known |"
             echo "| Everywhere else | $other |"
             echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
           if [ "$other" -gt 0 ]; then
             echo "::error::$other type error(s) outside scripts/migrate-license-keys.ts"
@@ -158,7 +158,7 @@ jobs:
             echo "| --- | --- | --- |"
             echo "| $(go env GOVERSION | sed 's/^go//') | $reports | $([ "$rc" -eq 0 ] && echo clean || echo "exit $rc") |"
             echo ""
-          } >> "$GITHUB_STEP_SUMMARY"
+          } | tee -a "$GITHUB_STEP_SUMMARY"
           exit "$rc"
 
   semgrep:
@@ -208,7 +208,8 @@ jobs:
         env:
           RESULTS: ${{ runner.temp }}/semgrep.json
         run: |
-          python3 - >> "$GITHUB_STEP_SUMMARY" <<'PY'
+          set -o pipefail
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import collections, json, os
 
           print("### Semgrep (report only)")
