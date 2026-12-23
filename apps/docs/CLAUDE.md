@@ -95,12 +95,15 @@ code:                # what else a developer would open; folders end in "/"
 - Prefer a folder when the whole folder is the feature (new files are then covered). Aim for 5-25
   entries. Don't list shared infrastructure (`dal.ts`, `db/index.ts`) on every page.
 - Key files: the route, screen or view model a developer should open first. Not JSON, Markdown or
-  migrations (applied migrations are never edited). `pnpm --filter docs refs --write-comments` adds,
+  migrations (applied migrations are never edited), and nothing under `apps/docs/`. `pnpm --filter docs refs --write-comments` adds,
   updates and removes the `// Docs:` comments to match; the check fails when they disagree.
 - History: `content/history/<page path>.md`, shown at `/<page>/history/` (not in the sidebar or
   search) and collected at `/changelog/`. Lines `- YYYY-MM-DD: One plain sentence. (abc1234)`,
   newest first. Only big changes: a feature added or removed, a changed workflow, a new table or
   service. `pnpm --filter docs refs --history-draft <page>` lists candidate feat/fix commits.
+  Lines from before this repo (November 2026) end in `(Fajr EMR)` or `(MedFlow)` instead of a hash:
+  those repos are private, so their hashes would be dead links. Security work is described as what
+  was built, never as the weakness it closed.
 - `pnpm --filter docs refs --pages <file>` names the pages that cover a file.
 
 ## Known noise
