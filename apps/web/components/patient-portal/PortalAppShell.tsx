@@ -15,7 +15,7 @@ import type React from "react"
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { MessageCircle, UserRound } from "lucide-react"
+import { FileText, HeartPulse, MessageCircle, UserRound } from "lucide-react"
 import { LANGUAGE_TAGS, RTL_LANGUAGES, type PatientLanguage } from "@firstline/shared/org"
 import {
   PORTAL_ROUTES,
@@ -64,6 +64,8 @@ export function shownLanguage(info: PortalSessionInfo): PatientLanguage {
 /** The tabs of the signed-in portal. Documents and My health join when their pages exist (Phase 7). */
 const TABS: { href: string; icon: React.ElementType; label: PortalTextKey<"chat"> }[] = [
   { href: PORTAL_ROUTES.pages.home + "/messages", icon: MessageCircle, label: "tabMessages" },
+  { href: PORTAL_ROUTES.pages.home + "/documents", icon: FileText, label: "tabDocuments" },
+  { href: PORTAL_ROUTES.pages.home + "/health", icon: HeartPulse, label: "tabHealth" },
   { href: PORTAL_ROUTES.pages.home + "/me", icon: UserRound, label: "tabMe" },
 ]
 

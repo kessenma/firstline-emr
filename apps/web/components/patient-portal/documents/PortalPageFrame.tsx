@@ -1,23 +1,16 @@
 // apps/web/components/patient-portal/documents/PortalPageFrame.tsx
 //
-// The frame of the Documents, prescription and My health pages: the portal's own page frame
-// (PortalShell: phone-width column over the staff app, the page's language and direction, Help
-// link, patient footer) with the clinic header.
-//
-// Phase 5 builds the signed-in frame (app/portal/(app)/layout.tsx, with the tab bar). Once it
-// is in, this frame only needs to pass its children through: the layout draws the shell.
+// The frame of the Documents, prescription and My health pages. These pages sit under
+// app/portal/(app)/layout.tsx, which draws the portal shell, clinic header and tab bar, so this
+// frame only passes its children through (props kept so the pages don't change).
 "use client"
 
 import type React from "react"
 import Link from "next/link"
 import { ArrowLeft } from "lucide-react"
 import type { PatientLanguage } from "@firstline/shared/org"
-import { ClinicHeader, PortalShell } from "../PortalShell"
 
 export function PortalPageFrame({
-  language,
-  clinic,
-  mission,
   children,
 }: {
   language: PatientLanguage
@@ -25,11 +18,7 @@ export function PortalPageFrame({
   mission: string | null
   children: React.ReactNode
 }) {
-  return (
-    <PortalShell language={language} header={<ClinicHeader clinic={clinic} mission={mission} />}>
-      {children}
-    </PortalShell>
-  )
+  return <>{children}</>
 }
 
 /** A back link at the top of a sub-page; the arrow points the reading direction's way back. */
