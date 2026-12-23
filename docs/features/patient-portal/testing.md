@@ -45,12 +45,15 @@ How to rerun everything: the commands in `agents.md` → Checks, plus each DB su
 - Built-site link check: after `pnpm --filter docs build`, every internal `href="/…"` in
   `apps/docs/out/**/index.html` has its `index.html` and anchor (Phase 11 script, rerun at Phase 13).
 - Shots owed: `pnpm --filter docs shots` lists slots without images; after Phase 11 only
-  `where="telegram"` portal shots may be owed. Count: to be filled by Phase 11.
+  `where="telegram"` portal shots may be owed. 4 portal shots owed: portal-03, portal-04,
+  portal-05 (telegram), portalstaff-03 (ios-sim).
 - In-app help links: `bun test lib/portal/docsLinks.test.ts` in `apps/web`.
 - `docs.md` inventory: every "must change" row done.
 
 ## Human-only
 
+- [ ] Telegram docs shots portal-03, portal-04, portal-05 on the test install; the iPhone badge
+  shot portalstaff-03 on a simulator with synced data.
 - [ ] Real Telegram, test install: `/portal` reply and its button; the doorbell text and "Open my
   portal" button; the pairing Yes/No question; a forwarded sign-in link doesn't sign anyone else
   in; button links show no preview; behaviour inside Telegram's in-app browser (cookie kept

@@ -19,6 +19,15 @@ import { NoticeTextsEditor } from "../../organization/portal/NoticeTextsEditor"
 import { PortalModePicker, SessionLengthFields } from "./PortalSettingFields"
 import { useMissionPortalCardViewModel } from "./MissionPortalCardViewModel"
 
+/** The English privacy statement patients get for a portal or chooser mission, with a stand-in
+ *  for the clinic's name ("Your organization" when the statement starts with it). */
+function patientStatement(mode: "portal" | "chooser"): string {
+  const text = portalText("privacy", mode === "portal" ? "portalIntro" : "chooserInvite", "English")
+  return text.startsWith("{clinic}")
+    ? "Your organization" + text.slice("{clinic}".length).replaceAll("{clinic}", "your organization")
+    : text.replaceAll("{clinic}", "your organization")
+}
+
 function DocsLink({ href, children }: { href: string; children: string }) {
   return (
     <a
@@ -73,7 +82,7 @@ export function MissionPortalCard({ missionId, missionName }: { missionId: strin
           <p className="text-sm text-muted-foreground">
             {form.mode === "telegram"
               ? "Nothing new: patients keep talking with you in their Telegram chat, as today."
-              : `“${portalText("privacy", form.mode === "portal" ? "portalIntro" : "chooserInvite", "English").replaceAll("{clinic}", "your organization")}”`}
+              : `“${patientStatement(form.mode)}”`}
           </p>
           {form.mode !== "telegram" && (
             <p className="text-xs text-muted-foreground">
