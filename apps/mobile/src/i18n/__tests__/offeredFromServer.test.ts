@@ -346,6 +346,55 @@ describe('a patient’s German on the phone', () => {
   });
 });
 
+describe('the build’s own languages (the build constant of the bundle)', () => {
+  const NAME = '__FIRSTLINE_UI_LANGUAGES__';
+  const madeWith = (value: string) => ((globalThis as Json)[NAME] = value);
+  afterEach(() => {
+    delete (globalThis as Json)[NAME];
+  });
+
+  it('a build made for English and German, a server that offers three: Arabic is never offered', async () => {
+    madeWith('en,de');
+    mockPhone.deviceTags = ['ar-JO'];
+    mockPhone.answers.set(A, ALL);
+    // Arabic was chosen under an earlier build that had it.
+    mockPhone.storage.set('ui_language', 'ar');
+    const first = open();
+    await first.profiles.refresh();
+    expect(first.langs.offeredLanguagesNow()).toEqual(['en', 'de']);
+    // The server's own list is stored as sent: the next build may carry Arabic again.
+    expect(cachedProfile(A)?.uiLanguages).toEqual(['en', 'ar', 'de']);
+
+    const next = open();
+    expect(next.langs.startLanguage()).toEqual({ lang: 'en', from: 'default' });
+    expect(next.langs.chooseLanguage('ar')).toBe(false);
+    expect(mockPhone.storage.get('ui_language')).toBe('ar');
+    expect(next.langs.chooseLanguage('de')).toBe(true);
+    expect(next.facade.getLanguage()).toBe('de');
+  });
+
+  it('a build made for English only: English, whatever the marks, the server and the phone say', async () => {
+    madeWith('en');
+    mockPhone.deviceTags = ['ar-JO'];
+    mockPhone.storage.set('ui_language', 'ar');
+    mockPhone.answers.set(A, ALL);
+    const first = open();
+    await first.profiles.refresh();
+    const next = open();
+    expect(next.langs.offeredLanguagesNow()).toEqual(['en']);
+    expect(next.langs.startLanguage()).toEqual({ lang: 'en', from: 'default' });
+    expect(next.langs.chooseLanguage('de')).toBe(false);
+  });
+
+  it('a build made for three and a server that offers three: all three', async () => {
+    madeWith('en,ar,de');
+    mockPhone.answers.set(A, ALL);
+    const first = open();
+    await first.profiles.refresh();
+    expect(first.langs.offeredLanguagesNow()).toEqual(['en', 'ar', 'de']);
+  });
+});
+
 describe('a profile that is broken or hostile', () => {
   it('offers nothing it should not, switches nothing on, and is stored without the bad values', async () => {
     mockPhone.deviceTags = ['ar-JO'];

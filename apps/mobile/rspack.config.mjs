@@ -13,11 +13,26 @@ const require = createRequire(import.meta.url);
 // bundle is built in) offers a language besides English, a loader marks English text for
 // translation just before the normal compile. Unset, which is the default, nothing of the
 // feature is loaded, no rule is added and the bundle is as it was.
+//
+// `uiLanguages` is what the setting named, English first: ['en'] when it is unset.
+const uiLanguages = process.env.UI_LANGUAGES
+  ? require('@firstline/shared/i18n-tools/setting').offeredLanguages(process.env.UI_LANGUAGES)
+  : ['en'];
 const i18nMarker =
-  process.env.UI_LANGUAGES &&
-  require('@firstline/shared/i18n-tools/setting').markerOn(process.env.UI_LANGUAGES)
-    ? require.resolve('@firstline/shared/i18n-tools/automark-loader')
-    : null;
+  uiLanguages.length > 1 ? require.resolve('@firstline/shared/i18n-tools/automark-loader') : null;
+
+// The one build constant of the feature: the bundle's own languages as text, "en" or for
+// example "en,ar,de". The app reads it in src/i18n/buildLanguages.ts to know which of the
+// languages a server offers it was built for; src/i18n/catalogs.ts and LanguagePicker.tsx
+// use it so that an English-only bundle leaves the catalog files and the language row out.
+// Only files that name the constant are changed by it.
+const i18nBuildConstant = {
+  apply(compiler) {
+    new compiler.webpack.DefinePlugin({
+      __FIRSTLINE_UI_LANGUAGES__: JSON.stringify(uiLanguages.join(',')),
+    }).apply(compiler);
+  },
+};
 
 /**
  * Rspack configuration enhanced with Re.Pack defaults for React Native.
@@ -126,6 +141,7 @@ export default Repack.defineRspackConfig({
   },
   plugins: [
     new Repack.RepackPlugin(),
+    i18nBuildConstant,
     new ReanimatedPlugin({
       unstable_disableTransform: true,
     }),
