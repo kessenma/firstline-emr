@@ -1,9 +1,11 @@
 // apps/web/components/auth/adminDashboard/sections/ExistingDoctorsTriageEvacView.tsx
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useMemo, useEffect } from 'react';
 import { Minus, Edit, Search, X, Download, Mail, FileText, Globe, Smartphone } from 'lucide-react';
 import { AlertDialog } from "@/components/ui/alert-dialog";
+import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
 import { RoleIcon } from "@/components/ui/RoleIcon";
 import { Button } from "@/components/ui/button";
 import { Table } from "@/components/ui/Table/Table";
@@ -30,6 +32,7 @@ import { MedicalLicenseModal } from '@/components/adminDashboard/MedicalLicenseM
 import { useSession } from 'next-auth/react';
 import { useQuery } from '@tanstack/react-query';
 import { useToast } from '@/components/hooks/useToast';
+import { isClinician } from "@firstline/shared/user";
 
 
 export default function ExistingDoctorsTriageEvacView() {
@@ -50,6 +53,8 @@ export default function ExistingDoctorsTriageEvacView() {
 
     const [editingUser, setEditingUser] = useState<User | null>(null);
     const [phoneSignOutUser, setPhoneSignOutUser] = useState<User | null>(null);
+    // Denying ends sessions and takes the person off care teams and conversations: ask first.
+    const [denyUser, setDenyUser] = useState<User | null>(null);
     const [isSearchFocused, setIsSearchFocused] = useState(false);
     const [isLogsExpanded, setIsLogsExpanded] = useState(false);
     const [isCallLogsExpanded, setIsCallLogsExpanded] = useState(false);
@@ -197,7 +202,7 @@ export default function ExistingDoctorsTriageEvacView() {
             render: (_: any, user: User) => (
                 <div className="flex items-center gap-1.5">
                     <RoleIcon accountType={user.accountType} className="w-4 h-4 shrink-0" />
-                    <span>{user.accountType}</span>
+                    <span>{accountTypeWord(user.accountType)}</span>
                 </div>
             )
         },
@@ -207,9 +212,10 @@ export default function ExistingDoctorsTriageEvacView() {
             render: (_: any, user: User) => (
                 <div className="flex gap-2">
                     <Button
-                        onClick={() => handleMoveToDenied(user._id?.toString() || '')}
+                        onClick={() => setDenyUser(user)}
                         variant="outline"
                         size="sm"
+                        aria-label={`Deny ${user.firstName ?? ''} ${user.lastName ?? ''}`.trim()}
                     >
                         <Minus className="w-4 h-4" />
                     </Button>
@@ -242,7 +248,7 @@ export default function ExistingDoctorsTriageEvacView() {
                     >
                         <Smartphone className="w-4 h-4" />
                     </Button>
-                    {user?.accountType === 'Doctor' && (
+                    {isClinician(user?.accountType) && (
                         <Button
                             onClick={() => handleViewMedicalLicense(user)}
                             variant="outline"
@@ -262,7 +268,7 @@ export default function ExistingDoctorsTriageEvacView() {
         },
         {
             key: 'doctorSpecialty',
-            header: 'Doctor Specialty',
+            header: 'Clinician Specialty',
             hidden: !isDoctorSpecialtyVisible,
             render: (value: string | undefined) => value || 'N/A'
         },
@@ -330,7 +336,7 @@ export default function ExistingDoctorsTriageEvacView() {
                             variant="ghost"
                             className="w-full sm:w-auto"
                         >
-                            {isDoctorSpecialtyVisible ? 'Hide Doctor Specialty' : 'Show Doctor Specialty'}
+                            {isDoctorSpecialtyVisible ? 'Hide Clinician Specialty' : 'Show Clinician Specialty'}
                         </Button>
                         <Button
                             onClick={exportToCSV}
@@ -448,6 +454,18 @@ export default function ExistingDoctorsTriageEvacView() {
             </Dialog>
 
             {/* Sign out of all phones */}
+            <AlertDialog
+                isOpen={!!denyUser}
+                onClose={() => setDenyUser(null)}
+                title="Deny this account?"
+                description={denyConfirmMessage(`${denyUser?.firstName || ''} ${denyUser?.lastName || ''}`)}
+                actionLabel="Deny"
+                onAction={() => {
+                    const target = denyUser;
+                    setDenyUser(null);
+                    handleMoveToDenied(target?._id?.toString() || (target as any)?.id?.toString() || '');
+                }}
+            />
             <AlertDialog
                 isOpen={!!phoneSignOutUser}
                 onClose={() => setPhoneSignOutUser(null)}

@@ -10,8 +10,13 @@ import QRCode from "qrcode";
 import sharp from "sharp";
 import { db } from "@/db";
 import { patients, rxOrders } from "@/db/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
-import type { CreateRxOrderResponse } from "@firstline/shared/medications";
+import { eq, desc } from "drizzle-orm";
+import {
+  canPrescribe,
+  PRESCRIBING_REFUSED_MESSAGE,
+  type CreateRxOrderResponse,
+} from "@firstline/shared/medications";
+import { prescriberFor } from "@/lib/rx/prescriber";
 import { storableRxLines, writeRxItems } from "@/lib/rx/items";
 import { findLinkableEncounter } from "@/lib/visits/service";
 
@@ -85,13 +90,6 @@ export async function GET(
       .where(eq(rxOrders.patientId, patientId))
       .orderBy(desc(rxOrders.prescribedDate));
 
-    console.log(
-      "[Debug] Found",
-      patientRxOrders.length,
-      "rx orders for patient",
-      patientId,
-    );
-
     return NextResponse.json({ rxOrders: patientRxOrders });
   } catch (error) {
     console.error("[Error] Failed to fetch RX orders:", error);
@@ -118,7 +116,6 @@ export async function POST(
     const params = await props.params;
     const patientId = params.id;
 
-    console.log("[Debug] Creating RX order for patient:", patientId);
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -131,24 +128,23 @@ export async function POST(
     const denied = await denyUnlessChartAccess(session, patientId);
     if (denied) return denied;
 
+    // Doctors write prescriptions (canPrescribe); the prescriber is the
+    // signed-in person, whatever the body says (lib/rx/prescriber.ts).
+    if (!canPrescribe(session)) {
+      return NextResponse.json(
+        { error: PRESCRIBING_REFUSED_MESSAGE, reason: "not-allowed" },
+        { status: 403 },
+      );
+    }
+
     const requestData = await request.json();
     const {
       doctorSpecialty,
-      prescribingDr,
-      drEmail,
-      drId,
       validTill,
       city,
-      validated,
       prescriptions,
       encounterId: rawEncounterId,
     } = requestData;
-
-    console.log("[Debug] RX order data:", {
-      doctorSpecialty,
-      prescribingDr,
-      prescriptions: prescriptions?.length,
-    });
 
     // Empty lines are dropped, as they get no item row (lib/rx/items.ts): a prescription
     // needs at least one line with something in it.
@@ -158,14 +154,6 @@ export async function POST(
     if (!doctorSpecialty || lines.length === 0) {
       return NextResponse.json(
         { error: "Missing required fields" },
-        { status: 400 },
-      );
-    }
-
-    // Validate doctor ID if provided
-    if (drId && !UUID_REGEX.test(drId)) {
-      return NextResponse.json(
-        { error: "Invalid doctor ID format" },
         { status: 400 },
       );
     }
@@ -220,7 +208,6 @@ export async function POST(
     const patientRxUrl = `${baseUrl}/rx-order/patient/${uniqueId}`;
     const pharmacyQrUrl = `${baseUrl}/rx-order/pharmacy/${uniqueId}`;
 
-    console.log("[Debug] Generated URLs with ID:", uniqueId);
 
     // Create prescriptions array with proper structure
     const formattedPrescriptions = lines.map((p: any) => ({
@@ -250,7 +237,8 @@ export async function POST(
     // Convert buffer to base64 for storage
     const compressedQrCodeBase64 = `data:image/png;base64,${compressedQrCodeBuffer.toString("base64")}`;
 
-    console.log("[Debug] QR code generated and compressed");
+
+    const prescriber = await prescriberFor(session);
 
     // Create new RX order in database, with one item row per drug in the same transaction
     const newRxOrder = await db.transaction(async (tx) => {
@@ -260,9 +248,9 @@ export async function POST(
           rxOrderId: uniqueId,
           patientId: patientId,
           doctorSpecialty: doctorSpecialty,
-          prescribingDr: prescribingDr,
-          drEmail: drEmail,
-          drId: drId || sql`NULL`,
+          prescribingDr: prescriber.prescribingDr,
+          drEmail: prescriber.drEmail,
+          drId: prescriber.drId,
           prescribedDate: new Date(),
           validTill: validTill ? new Date(validTill) : new Date(),
           city: city,
@@ -283,7 +271,6 @@ export async function POST(
       return inserted;
     });
 
-    console.log("[Debug] RX order created successfully:", newRxOrder[0].id);
 
     // Return the persisted row, not just its id. The client puts this straight
     // into its list and shares it, so it needs the generated link and QR code.
@@ -298,172 +285,6 @@ export async function POST(
     console.error("[Error] Failed to add RX order:", error);
     return NextResponse.json(
       { error: "Failed to add RX order" },
-      { status: 500 },
-    );
-  }
-}
-
-export async function PATCH(
-  request: NextRequest,
-  props: { params: Promise<{ id: string }> },
-) {
-  try {
-    // Support both NextAuth sessions (web) and JWT tokens (mobile)
-    // Authentication using DAL
-    const session = await verifySessionFromRequest(request);
-
-    if (!session) {
-      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
-    }
-
-    const params = await props.params;
-    const patientId = params.id;
-
-    console.log("[Debug] Updating RX order for patient:", patientId);
-
-    // Validate UUID format
-    if (!UUID_REGEX.test(patientId)) {
-      return NextResponse.json(
-        { error: "Invalid patient ID format" },
-        { status: 400 },
-      );
-    }
-
-    const denied = await denyUnlessChartAccess(session, patientId);
-    if (denied) return denied;
-
-    const { uuid, updatedRxOrder } = await request.json();
-
-    if (!uuid) {
-      return NextResponse.json({ error: "UUID is required" }, { status: 400 });
-    }
-
-    if (!updatedRxOrder || typeof updatedRxOrder !== "object") {
-      return NextResponse.json(
-        { error: "updatedRxOrder is required" },
-        { status: 400 },
-      );
-    }
-
-    console.log("[Debug] Looking for RX order with UUID:", uuid);
-
-    // Find the RX order by UUID in the pharmacyQrUrl
-    const existingRxOrder = await db
-      .select()
-      .from(rxOrders)
-      .where(
-        and(
-          eq(rxOrders.patientId, patientId),
-          sql`${rxOrders.pharmacyQrUrl} LIKE ${"%" + uuid + "%"}`,
-        ),
-      )
-      .limit(1);
-
-    if (!existingRxOrder || existingRxOrder.length === 0) {
-      return NextResponse.json(
-        { error: "RX order not found" },
-        { status: 404 },
-      );
-    }
-
-    console.log("[Debug] Found RX order:", existingRxOrder[0].id);
-
-    // Build update object
-    const updateData: any = {
-      updatedAt: new Date(),
-    };
-
-    // Map all possible fields from updatedRxOrder
-    if (updatedRxOrder.doctorSpecialty !== undefined) {
-      updateData.doctorSpecialty = updatedRxOrder.doctorSpecialty;
-    }
-    if (updatedRxOrder.prescribingDr !== undefined) {
-      updateData.prescribingDr = updatedRxOrder.prescribingDr;
-    }
-    if (updatedRxOrder.drEmail !== undefined) {
-      updateData.drEmail = updatedRxOrder.drEmail;
-    }
-    if (updatedRxOrder.drId !== undefined) {
-      updateData.drId = updatedRxOrder.drId;
-    }
-    if (updatedRxOrder.prescribedDate !== undefined) {
-      updateData.prescribedDate = new Date(updatedRxOrder.prescribedDate);
-    }
-    if (updatedRxOrder.validTill !== undefined) {
-      updateData.validTill = new Date(updatedRxOrder.validTill);
-    }
-    if (updatedRxOrder.city !== undefined) {
-      updateData.city = updatedRxOrder.city;
-    }
-    if (updatedRxOrder.prescriptions !== undefined) {
-      // Same rule as create: empty lines are dropped, and at least one must remain.
-      const lines = storableRxLines(updatedRxOrder.prescriptions);
-      if (lines.length === 0) {
-        return NextResponse.json(
-          { error: "A prescription needs at least one drug" },
-          { status: 400 },
-        );
-      }
-      updateData.prescriptions = lines;
-    }
-    if (updatedRxOrder.encounterId !== undefined) {
-      const encounterLink = await readEncounterLink(
-        patientId,
-        updatedRxOrder.encounterId,
-      );
-      if (!encounterLink.ok) {
-        return NextResponse.json(
-          { error: encounterLink.error },
-          { status: 400 },
-        );
-      }
-      updateData.encounterId = encounterLink.value;
-    }
-    if (updatedRxOrder.patientRxUrl !== undefined) {
-      updateData.patientRxUrl = updatedRxOrder.patientRxUrl;
-    }
-    if (updatedRxOrder.pharmacyQrCode !== undefined) {
-      updateData.pharmacyQrCode = updatedRxOrder.pharmacyQrCode;
-    }
-    if (updatedRxOrder.pharmacyQrUrl !== undefined) {
-      updateData.pharmacyQrUrl = updatedRxOrder.pharmacyQrUrl;
-    }
-    if (updatedRxOrder.rxDispenserName !== undefined) {
-      updateData.rxDispenserName = updatedRxOrder.rxDispenserName;
-    }
-    if (updatedRxOrder.rxDispenserContact !== undefined) {
-      updateData.rxDispenserContact = updatedRxOrder.rxDispenserContact;
-    }
-    if (updatedRxOrder.rxStatus !== undefined) {
-      updateData.rxStatus = updatedRxOrder.rxStatus;
-    }
-    if (updatedRxOrder.submitted !== undefined) {
-      updateData.submitted = updatedRxOrder.submitted;
-    }
-    if (updatedRxOrder.partialRxNotes !== undefined) {
-      updateData.partialRxNotes = updatedRxOrder.partialRxNotes;
-    }
-
-    console.log("[Debug] Updating RX order fields:", Object.keys(updateData));
-
-    // Update the RX order and rewrite its item rows from the JSON in the same transaction
-    const updated = await db.transaction(async (tx) => {
-      const rows = await tx
-        .update(rxOrders)
-        .set(updateData)
-        .where(eq(rxOrders.id, existingRxOrder[0].id))
-        .returning();
-      await writeRxItems(tx, rows[0]);
-      return rows;
-    });
-
-    console.log("[Debug] RX order updated successfully:", updated[0].id);
-
-    return NextResponse.json({ rxOrder: updated[0] });
-  } catch (error) {
-    console.error("[Error] Failed to update RX order:", error);
-    return NextResponse.json(
-      { error: "Failed to update RX order" },
       { status: 500 },
     );
   }

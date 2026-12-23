@@ -219,7 +219,7 @@ export function UnassignedPatientSheet({
                     <Text style={{ fontWeight: '600' }}>
                       {patientData.specialties?.join(', ') || 'a specialty'}
                     </Text>{' '}
-                    with no available doctors. Please reassign.
+                    with no available clinicians. Please reassign.
                   </Text>
                   {canChangeSpecialty && (
                     <TouchableOpacity

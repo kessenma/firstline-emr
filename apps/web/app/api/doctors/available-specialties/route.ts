@@ -2,7 +2,9 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
-import { eq, and, isNotNull, sql } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
+import { CLINICIAN } from "@firstline/shared/user";
+import { personHasSpecialtyList, personHoldsSpecialty, personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET() {
   try {
@@ -13,14 +15,14 @@ export async function GET() {
         email: users.email,
         firstName: users.firstName,
         lastName: users.lastName,
-        doctorSpecialty: users.doctorSpecialty,
+        doctorSpecialty: personSpecialtyNames(),
       })
       .from(users)
       .where(
         and(
-          eq(users.accountType, "Doctor"),
+          eq(users.accountType, CLINICIAN),
           eq(users.authorized, true),
-          isNotNull(users.doctorSpecialty)
+          personHasSpecialtyList()
         )
       );
 
@@ -73,10 +75,10 @@ export async function POST(request: Request) {
       .from(users)
       .where(
         and(
-          eq(users.accountType, "Doctor"),
+          eq(users.accountType, CLINICIAN),
           eq(users.authorized, true),
-          isNotNull(users.doctorSpecialty),
-          sql`${users.doctorSpecialty} @> ARRAY[${specialty}]::text[]`
+          personHasSpecialtyList(),
+          personHoldsSpecialty(specialty)
         )
       );
 

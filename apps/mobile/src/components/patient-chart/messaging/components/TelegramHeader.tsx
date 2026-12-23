@@ -78,6 +78,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
             styles.actionButton,
             { backgroundColor: colors.backgroundSecondary },
           ]}
+          hitSlop={HEADER_SLOP}
           onPress={onTranslateAll}
           disabled={isTranslating}
         >
@@ -93,6 +94,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
             styles.actionButton,
             { backgroundColor: colors.backgroundSecondary },
           ]}
+          hitSlop={HEADER_SLOP}
           onPress={onOpenTranslationInfo}
         >
           {isOfflineTranslation ? (
@@ -108,6 +110,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
             styles.actionButton,
             { backgroundColor: colors.backgroundSecondary },
           ]}
+          hitSlop={HEADER_SLOP}
           onPress={onOpenSettings}
         >
           <Settings size={18} color={colors.text} />
@@ -116,6 +119,9 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
     </View>
   );
 };
+
+/** 36 pt buttons 8 pt apart: 44 × 48 pt touch areas that don't reach the neighbour (UI-16). */
+const HEADER_SLOP = { top: 6, bottom: 6, left: 4, right: 4 };
 
 const styles = StyleSheet.create({
   container: {

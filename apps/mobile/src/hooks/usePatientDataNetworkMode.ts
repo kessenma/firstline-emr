@@ -5,8 +5,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '../db/powerSyncSchema';
-import { getApiUrl } from '../config';
-import { getStoredToken } from '../utils/storage';
+import { alertIfSettingNotSaved, patchUserSettings } from './patchUserSettings';
 import { TokenStorage } from '../services/TokenStorage';
 import { syncNetworkController } from '../services/powersync/SyncNetworkController';
 
@@ -55,52 +54,37 @@ export function usePatientDataNetworkMode(): UsePatientDataNetworkModeReturn {
       userId
     ) {
       autoEnabledRef.current = true;
-      getStoredToken().then(token => {
-        if (!token) return;
-        fetch(getApiUrl(`/user-settings/${userId}`), {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ settings: { mediaCacheEnabled: true } }),
-        }).catch(() => {});
+      // A default nobody chose, so no alert; not saved means it is tried again next time.
+      void patchUserSettings(userId, { mediaCacheEnabled: true }).then(outcome => {
+        if (!outcome.saved) autoEnabledRef.current = false;
       });
     }
   }, [settingsRow, userId]);
 
   const setWifiOnly = useCallback(
     async (value: boolean) => {
+      const before = wifiOnly;
       // 1. Update local override for immediate UI feedback
       setLocalOverride(value);
 
       // 2. Update MMKV for SyncNetworkController (re-evaluates immediately)
       syncNetworkController.setWifiOnlyPreference(value);
 
-      // 3. Persist both values + auto-enable media cache in a single API call
-      try {
-        const token = await getStoredToken();
-        if (!token || !userId) return;
-
-        await fetch(getApiUrl(`/user-settings/${userId}`), {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({
-            settings: {
-              dataSyncWifiOnly: value,
-              mediaCacheWifiOnly: value,
-              mediaCacheEnabled: true,
-            },
-          }),
-        });
-      } catch (err) {
-        console.warn('[PatientDataNetworkMode] Failed to persist:', err);
+      // 3. Persist both values + auto-enable media cache in a single API call. The synced
+      // row decides again at the next start, so a value the server didn't get would flip
+      // back later: put the old one back now and say so.
+      const outcome = await patchUserSettings(userId, {
+        dataSyncWifiOnly: value,
+        mediaCacheWifiOnly: value,
+        mediaCacheEnabled: true,
+      });
+      if (!outcome.saved) {
+        setLocalOverride(before);
+        syncNetworkController.setWifiOnlyPreference(before);
+        alertIfSettingNotSaved(outcome, false);
       }
     },
-    [userId],
+    [userId, wifiOnly],
   );
 
   return {

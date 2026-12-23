@@ -5,7 +5,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ScrollView,
-  KeyboardAvoidingView,
   Platform,
   Alert,
 } from 'react-native';
@@ -33,9 +32,13 @@ import { useAuth } from '../../contexts/AuthContext';
 import { usePasskey } from '../../hooks/usePasskey';
 import { useOptionalToast } from '../../hooks/useToast';
 import { OrgLogo } from '../../components/org/OrgLogo';
+import { FormLayout } from '../../components/form/FormLayout';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStaffDocuments } from '../../hooks/useStaffDocuments';
 import { loadStaffDocuments, rememberAgreed } from '../../services/OrgLegalService';
 import { buildSignupAgreements, toAgreementPlatform } from '../../utils/staffAgreements';
+import { licenseUploadFailureAlert } from '../../utils/signupLicenses';
+import { isClinician } from '@firstline/shared/user';
 
 interface SignupScreenProps {
   onSignupComplete: (user: any) => void;
@@ -63,6 +66,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
   const staffDocuments = useStaffDocuments();
   const { register: registerPasskey, isSupported: passkeySupported } = usePasskey();
   const scrollRef = useRef<ScrollView>(null);
+  const insets = useSafeAreaInsets();
   const pendingUserRef = useRef<any>(null);
 
   // Exit animation (signup success only — nav transitions handled by App.tsx)
@@ -172,13 +176,15 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
 
       // 2. Upload medical licenses (Doctor only)
       if (
-        formData.accountType === 'Doctor' &&
+        isClinician(formData.accountType) &&
         formData.medicalLicenses.length > 0
       ) {
         console.log('[Signup] Uploading medical licenses...');
+        const failedLicenses: string[] = [];
         for (const license of formData.medicalLicenses) {
+          let uploaded = false;
           try {
-            await authService.uploadLicense(
+            uploaded = await authService.uploadLicense(
               { uri: license.uri, name: license.name, type: license.type },
               formData.firstName,
               formData.lastName,
@@ -187,8 +193,17 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
             );
           } catch (uploadErr) {
             console.error('[Signup] License upload failed for', license.specialty, uploadErr);
-            // Continue even if individual uploads fail
           }
+          // Carry on with the others; say which ones didn't arrive before going on.
+          if (!uploaded) failedLicenses.push(license.specialty);
+        }
+        const licenseAlert = licenseUploadFailureAlert(failedLicenses);
+        if (licenseAlert) {
+          await new Promise<void>(resolve =>
+            Alert.alert(licenseAlert[0], licenseAlert[1], [{ text: 'OK', onPress: () => resolve() }], {
+              cancelable: false,
+            }),
+          );
         }
       }
 
@@ -249,7 +264,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
       case 3:
         return <ProfileStep />;
       case 4:
-        return formData.accountType === 'Doctor'
+        return isClinician(formData.accountType)
           ? <LicenseUploadStep />
           : <MissionSelectStep />;
       case 5:
@@ -263,48 +278,52 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
     <Animated.View style={[styles.container, exitAnimatedStyle]}>
       <AnimatedGradientBackground />
 
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backToLogin}
-            onPress={onBackToLogin}
-            activeOpacity={0.7}
-          >
-            <ChevronLeft size={20} color="rgba(255,255,255,0.6)" />
-            <Text style={styles.backToLoginText}>Sign In</Text>
-          </TouchableOpacity>
-          <View style={styles.logoRow}>
-            <OrgLogo style={styles.logoImage} />
-          </View>
-          <View style={{ width: 70 }} />
-        </View>
-
-        <Text style={styles.screenTitle}>Create Account</Text>
-
-        <StepProgressBar />
-
-        {/* Step Content */}
-        <ScrollView
-          ref={scrollRef}
-          style={styles.scrollContent}
+      {/* The shared form layout (UI-9): Next / Back stay above the keyboard and clear of the
+          home indicator / navigation bar; the header clears the status bar. */}
+      <View style={styles.overlay}>
+        <FormLayout
+          scrollRef={scrollRef}
           contentContainerStyle={styles.scrollContentContainer}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+          scrollProps={{ showsVerticalScrollIndicator: false }}
+          // Before sign-in there is no tab bar: only the safe area is below.
+          bottomInset={insets.bottom}
+          background="transparent"
+          footerStyle={styles.footer}
+          header={
+            <>
+              <View style={[styles.header, { paddingTop: insets.top + 8 }]}>
+                <TouchableOpacity
+                  style={styles.backToLogin}
+                  onPress={onBackToLogin}
+                  activeOpacity={0.7}
+                  hitSlop={{ top: 12, bottom: 12, left: 8, right: 8 }}
+                  accessibilityRole="button"
+                >
+                  <ChevronLeft size={20} color="rgba(255,255,255,0.6)" />
+                  <Text style={styles.backToLoginText}>Sign In</Text>
+                </TouchableOpacity>
+                <View style={styles.logoRow}>
+                  <OrgLogo style={styles.logoImage} />
+                </View>
+                <View style={{ width: 70 }} />
+              </View>
+
+              <Text style={styles.screenTitle}>Create Account</Text>
+
+              <StepProgressBar />
+            </>
+          }
+          footer={
+            <StepNavigationBar
+              onSubmit={handleSubmit}
+              onNext={handleNext}
+              onBack={handleBack}
+            />
+          }
         >
           {renderStep()}
-        </ScrollView>
-
-        {/* Navigation Bar */}
-        <StepNavigationBar
-          onSubmit={handleSubmit}
-          onNext={handleNext}
-          onBack={handleBack}
-        />
-      </KeyboardAvoidingView>
+        </FormLayout>
+      </View>
 
       {/* Terms Drawer */}
       <TermsDrawer
@@ -339,7 +358,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingTop: Platform.OS === 'ios' ? 56 : 20,
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
@@ -368,8 +386,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 4,
   },
-  scrollContent: {
-    flex: 1,
+  // StepNavigationBar draws its own line and padding.
+  footer: {
+    borderTopWidth: 0,
+    paddingHorizontal: 0,
+    paddingTop: 0,
+    paddingBottom: 0,
   },
   scrollContentContainer: {
     paddingBottom: 20,

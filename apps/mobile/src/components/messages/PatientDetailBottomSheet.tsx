@@ -18,6 +18,7 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Badge, BadgeVariant } from '../ui/Badge';
 import { BottomSheet } from '../BottomSheet';
 import { noteTypeLabel } from '@firstline/shared/patient';
+import { patientChartRuleRowSql, patientRowsSelect } from '../../db/specialtySql';
 import { usePowerSyncQuery } from '../../hooks/powersync';
 import {
   allergyState,
@@ -102,22 +103,29 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
   const checkChartAccess = useChartAccess();
 
   const patientQuery = usePowerSyncQuery<any>(
-    `SELECT * FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
+    `SELECT ${patientRowsSelect()} FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
     [patientId],
     { enabled: visible && !!patientId },
   );
-  const patientRow = patientQuery.data?.[0];
-  // The chart rule on the live row; the card's specialties when the row
-  // isn't on the device (same fallback as the card's own chart link).
+  // The chart rule on the patient's list row (every patient has one, held chart or not); the
+  // card's specialties when not even that is on the device (same fallback as the card's own
+  // chart link).
+  const listQuery = usePowerSyncQuery<any>(
+    patientChartRuleRowSql(['first_name', 'last_name']),
+    [patientId],
+    { enabled: visible && !!patientId },
+  );
+  const listRow = listQuery.data?.[0];
   const access = useMemo(() => {
-    if (!patientRow && !card) return null;
+    if (!listRow && !card) return null;
     return checkChartAccess({
-      specialties: patientRow
-        ? parseJsonArray(patientRow.specialties)
+      specialties: listRow
+        ? parseJsonArray(listRow.specialties)
         : card?.specialties ?? null,
-      careTeam: patientRow ? parseJsonArray(patientRow.care_team) : null,
+      careTeam: listRow ? parseJsonArray(listRow.care_team) : null,
+      id: patientId,
     } as any);
-  }, [patientRow, card, checkChartAccess]);
+  }, [listRow, card, checkChartAccess, patientId]);
   const canOpenChart = access?.allowed === true;
   // Allergies are rows in patient_list_items (clinical_lists bucket); removed rows never sync.
   const allergyQuery = usePowerSyncQuery<any>(
@@ -269,7 +277,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
           <Text style={[styles.patientName, { color: colors.text }]}>
             {card
               ? getAnonymizedName(card.firstName, card.lastName)
-              : getAnonymizedName(patientRow?.first_name, patientRow?.last_name)}
+              : getAnonymizedName(listRow?.first_name, listRow?.last_name)}
           </Text>
           {cardSummaryLines(card).map((line) => (
             <Text key={line} style={[styles.infoValue, { color: colors.textSecondary }]}>

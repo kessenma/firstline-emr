@@ -16,14 +16,21 @@ import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { readTypedMeasures } from "@firstline/shared/visits";
 import { dashboardRowView, isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
+import { mayDeletePatient, patientDeleteRefusal } from "@/lib/patient/patientDeletion";
+import { getOrgProfile } from "@/lib/org/profile";
 import {
   checkChartAccess,
+  loadCareTeamLeadIds,
   denySpecialtyChange,
   denyUnlessChartAccess,
-  denyWithJoinPrompt,
+  checkWithJoinPrompt,
+  PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
+import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
+import { patientRowWithSpecialties, patientSpecialtyNames } from "@/lib/specialties/read";
+import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -45,10 +52,6 @@ export async function GET(
     const params = await props.params;
     const patientId = params.id;
 
-    console.log(
-      "[Debug] Received request to fetch patient with ID:",
-      patientId,
-    );
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -60,8 +63,11 @@ export async function GET(
 
     // The chart rule (lib/patient/chartAccess.ts). A chart the user can't
     // open answers 403 with the join prompt's text.
-    const denied = await denyWithJoinPrompt(session, patientId);
-    if (denied) return denied;
+    // On success the check says how the chart opened: the reply carries it so a
+    // chart opened through a 24-hour look can say so (and until when).
+    const gate = await checkWithJoinPrompt(session, patientId);
+    if ("denied" in gate) return gate.denied;
+    const access = gate.allowed;
 
     // Fetch patient with coordinator details
     const patient = await db
@@ -91,7 +97,7 @@ export async function GET(
         icd10: patients.icd10,
         hospital: patients.hospital,
         priority: patients.priority,
-        specialties: patients.specialties,
+        specialties: patientSpecialtyNames(),
         status: patients.status,
         baselineAmbu: patients.baselineAmbu,
         pmhx: patients.pmhx,
@@ -132,7 +138,6 @@ export async function GET(
       .limit(1);
 
     if (!patient || patient.length === 0) {
-      console.log("[Debug] No patient found with the provided ID.");
       return NextResponse.json({ error: "Patient Not Found" }, { status: 404 });
     }
 
@@ -149,7 +154,19 @@ export async function GET(
       .from(patientMedia)
       .where(eq(patientMedia.patientId, patientId));
 
-    return NextResponse.json({ patient: { ...patient[0], photos } });
+    // The record of chart access (lib/patient/chartAccessRecord.ts); a failed
+    // write doesn't stop the chart from opening.
+    await recordChartAccess({
+      userId: session.userId,
+      patientId,
+      action: "open",
+      source: requestSource(request),
+    });
+
+    return NextResponse.json({
+      patient: { ...patient[0], photos },
+      chartAccess: { allowed: true, reason: access.reason, lookEndsAt: access.lookEndsAt ?? null },
+    });
   } catch (error) {
     console.error("[Error] Error fetching patient:", error);
     return NextResponse.json(
@@ -175,7 +192,6 @@ export async function PATCH(
     const params = await props.params;
     const patientId = params.id;
 
-    console.log("[Debug] PATCH request received for patient:", patientId);
 
     // Validate UUID format
     if (!UUID_REGEX.test(patientId)) {
@@ -186,10 +202,6 @@ export async function PATCH(
     }
 
     const requestData = await request.json();
-    console.log(
-      "[Debug] Request payload:",
-      JSON.stringify(requestData, null, 2),
-    );
 
     // Dashboard row edits (priority, status, specialty, dashboard note) are
     // open to every staff member, as the list shows those fields to all of
@@ -201,7 +213,12 @@ export async function PATCH(
       const denied = await denyUnlessChartAccess(session, patientId);
       if (denied) return denied;
     } else {
-      rowOnly = (await checkChartAccess(session, patientId)).status === "denied";
+      const check = await checkChartAccess(session, patientId);
+      // No such patient (or, on a demo, another visitor's: lib/demo/spaces.ts).
+      if (check.status === "missing") {
+        return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+      }
+      rowOnly = check.status === "denied";
     }
 
     // Only triage, coordinators and admins change a patient's specialties.
@@ -216,9 +233,6 @@ export async function PATCH(
     const { rxOrderId, updatedRxOrder, ...patientUpdateData } = requestData;
 
     if (rxOrderId && updatedRxOrder) {
-      console.log("[Debug] RX order update detected.");
-      console.log("[Debug] RX Order ID:", rxOrderId);
-      console.log("[Debug] Updated RX Order Data:", updatedRxOrder);
 
       // **Validation for RX Order**
       if (!updatedRxOrder.rxDispenserName && !updatedRxOrder.RxDispenserName) {
@@ -251,7 +265,6 @@ export async function PATCH(
         );
       }
 
-      console.log("[Debug] Found RX order:", existingRxOrder[0].id);
 
       // **Step 2: Prepare the update fields**
       const updateFields: any = {
@@ -286,9 +299,6 @@ export async function PATCH(
 
       // **Step 3: Clear QR codes if submitted**
       if (updatedRxOrder.submitted) {
-        console.log(
-          "[Debug] RX order has been submitted. Removing Pharmacy QR Code and URL.",
-        );
         updateFields.pharmacyQrCode = null;
         updateFields.pharmacyQrUrl = null;
       }
@@ -300,7 +310,6 @@ export async function PATCH(
         .where(eq(rxOrders.id, existingRxOrder[0].id))
         .returning();
 
-      console.log("[Debug] RX order updated successfully:", updated[0].id);
 
       // Fetch updated patient with all details
       const updatedPatient = await db
@@ -325,7 +334,7 @@ export async function PATCH(
           icd10: patients.icd10,
           hospital: patients.hospital,
           priority: patients.priority,
-          specialties: patients.specialties,
+          specialties: patientSpecialtyNames(),
           status: patients.status,
           baselineAmbu: patients.baselineAmbu,
           pmhx: patients.pmhx,
@@ -363,9 +372,6 @@ export async function PATCH(
         { status: 200 },
       );
     } else {
-      console.log(
-        "[Debug] General patient update detected. Updating patient fields.",
-      );
 
       // Check if patient exists
       const existingPatient = await db
@@ -416,7 +422,7 @@ export async function PATCH(
         icd10: "icd10",
         hospital: "hospital",
         priority: "priority",
-        specialties: "specialties",
+        // specialties: written through lib/specialties/assign.ts, see below
         status: "status",
         baselineAmbu: "baselineAmbu",
         // pmhx, pshx, famhx, allergies, currentMeds, prevMeds: list rows, see below
@@ -466,10 +472,6 @@ export async function PATCH(
         updateData.hasSpecialtyWithoutDoctors = false;
       }
 
-      console.log(
-        "[Debug] Fields to update:",
-        JSON.stringify(updateData, null, 2),
-      );
 
       // The six history fields from older clients become list rows (new lines only); the
       // columns are rewritten from the rows, never from the request text.
@@ -480,6 +482,16 @@ export async function PATCH(
       const cleared = await guardClearedMove(request, patientId, existingPatient[0].status, updateData);
       if (cleared.response) return cleared.response;
 
+      // Which specialties the patient may hold (lib/specialties/assign.ts); written below,
+      // before the row's other fields, so the row handed back is the row as stored.
+      const held =
+        patientUpdateData.specialties !== undefined
+          ? await checkPatientSpecialties(db, patientId, patientUpdateData.specialties)
+          : null;
+      if (held && !held.ok) {
+        return NextResponse.json({ error: held.message, code: held.code }, { status: 400 });
+      }
+
       // Perform update
       const updatedPatient = await db.transaction(async (tx) => {
         if (hasLegacyText(legacyFields)) {
@@ -488,17 +500,16 @@ export async function PATCH(
             user: listItemUser(session),
           });
         }
-        return tx
+        if (held?.ok) await writePatientSpecialties(tx, patientId, held.value);
+        const written = await tx
           .update(patients)
           .set(updateData)
           .where(eq(patients.id, patientId))
           .returning();
+        // The specialties as the rows hold them once this statement has written the list.
+        return Promise.all(written.map((row) => patientRowWithSpecialties(tx, row)));
       });
 
-      console.log(
-        "[Debug] Patient updated successfully:",
-        updatedPatient[0].id,
-      );
 
       // Editing a patient records you on their care team (Triage/Coordinator
       // only). Non-fatal — the update above is already committed.
@@ -546,8 +557,6 @@ export async function DELETE(
       );
     }
 
-    console.log("[Debug] DELETE request for patient:", id);
-
     // A patient that is already gone keeps the idempotent 200 below; one the
     // user can't open answers 404.
     const access = await checkChartAccess(session, id);
@@ -570,8 +579,18 @@ export async function DELETE(
 
     if (!existing || existing.length === 0) {
       // Record doesn't exist — treat as success for idempotent PowerSync retries
-      console.log("[Debug] Patient not found (already deleted?):", id);
       return NextResponse.json({ message: "Patient not found" }, { status: 200 });
+    }
+
+    // Deleting for good is for admins, and for the care-team lead when the
+    // organisation allows it (lib/patient/patientDeletion.ts, admin Privacy
+    // Settings); the phone shows this sentence for a refused synced delete.
+    if (!session.isAdmin) {
+      const { leadsDeletePatients } = await getOrgProfile();
+      const leads = leadsDeletePatients ? await loadCareTeamLeadIds(id) : [];
+      if (!mayDeletePatient(session, leads, leadsDeletePatients)) {
+        return NextResponse.json({ error: patientDeleteRefusal(leadsDeletePatients) }, { status: 403 });
+      }
     }
 
     const patient = existing[0];
@@ -609,7 +628,13 @@ export async function DELETE(
     }
 
     await deletePatientRecorded(id);
-    console.log("[Debug] Patient deleted");
+    console.info("[patient-delete] patient", id, "deleted by", session.userId);
+    await recordChartAccess({
+      userId: session.userId,
+      patientId: id,
+      action: "delete",
+      source: requestSource(request),
+    });
 
     return NextResponse.json({
       message: `Patient ${patient.firstName} ${patient.lastName} deleted successfully`,

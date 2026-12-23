@@ -7,6 +7,12 @@ A Firstline install is one Linux server running Docker and Coolify. Coolify depl
 services from the GitHub repository. Each service is its own Docker Compose stack in the repository
 root (`docker-compose.*.yml`), and you add each one to Coolify as a separate resource.
 
+<Illustration
+  name="server-parts"
+  alt="An IT person beside one server holding eight blocks: the web app, database and file storage drawn solid, and five optional services drawn dashed."
+  caption="A minimal install is the web app, PostgreSQL and object storage; the other services are optional."
+/>
+
 <Callout type="info" title="What self-hosting supports today">
   Self-hosted installs support the **web app**, which works in any modern browser. The iPhone app can
   be pointed at another server once offline sync is on (the quick install's `--sync-domain`), and push
@@ -21,7 +27,7 @@ root (`docker-compose.*.yml`), and you add each one to Coolify as a separate res
 | **[Web app](/services/web/)** | The EMR itself: patient charts, messaging, admin dashboard and the API | <Source path="docker-compose.web.yml" /> | Required |
 | **PostgreSQL 17** | Stores all EMR records | Not in a compose file. Create it as a Coolify database, or use an external one | Required |
 | **[Object storage](/services/object-storage/)** (RustFS) | Patient photos, audio notes, documents and backups | <Source path="docker-compose.object-storage.yml" /> | Required. On the server, or an external S3-compatible service |
-| **[Notifications server](/services/telegram-bot/)** | The patient-facing Telegram bot (intake forms, doctor–patient messaging), push notifications, and the timer for [automatic sending to OpenEMR](/openemr/send/#automatic-sending) | <Source path="docker-compose.notifications.yml" /> | Optional |
+| **[Notifications server](/services/telegram-bot/)** | The patient-facing Telegram bot (intake forms, clinician–patient messaging), push notifications, and the timer for [automatic sending to OpenEMR](/openemr/send/#automatic-sending) | <Source path="docker-compose.notifications.yml" /> | Optional |
 | **[Video calls](/services/video-calls/)** (LiveKit) | In-app video calling | <Source path="docker-compose.livekit.yml" /> | Optional |
 | **[Translation](/services/translation/)** | Translates messages between Arabic and English, both directions | <Source path="docker-compose.translation.yml" /> | Optional (needs ~2 GB RAM) |
 | **[Admin SSO](/services/auth/)** (Zitadel) | Single sign-on in front of the admin consoles below | <Source path="docker-compose.auth.yml" /> | Optional |

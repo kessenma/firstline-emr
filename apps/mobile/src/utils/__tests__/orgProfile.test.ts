@@ -7,12 +7,17 @@ import {
   isLogoFallbackUrl,
   logoCacheFileName,
   normalizeServerKey,
+  ORG_PROFILE_FETCH_HEADERS,
+  orgProfileFetchUrl,
   orgProfileStorageKey,
   parseCachedOrgProfile,
   parseDemoInfo,
   parseOrgProfile,
+  blocksScreenshots,
   parseServerServices,
   resolveServerUrl,
+  withBetaFeatures,
+  parseDemoEntry,
 } from '../orgProfile';
 
 const fullProfile = {
@@ -85,6 +90,30 @@ describe('resolveServerUrl', () => {
     );
     expect(resolveServerUrl('https://a.org', 'api/x')).toBe('https://a.org/api/x');
     expect(resolveServerUrl('https://a.org', 'https://cdn.org/l.png')).toBe('https://cdn.org/l.png');
+  });
+});
+
+describe('asking for the profile past the HTTP cache', () => {
+  it('the address changes with the time, so no cache holds an answer for it', () => {
+    expect(orgProfileFetchUrl('https://a.org/', 1000)).toBe('https://a.org/api/org/profile?fresh=1000');
+    expect(orgProfileFetchUrl('https://a.org', 2500.4)).toBe('https://a.org/api/org/profile?fresh=2500');
+    expect(orgProfileFetchUrl('http://localhost:3000', 1)).not.toBe(orgProfileFetchUrl('http://localhost:3000', 2));
+  });
+
+  it('the request says it wants the server\'s own answer', () => {
+    expect(ORG_PROFILE_FETCH_HEADERS).toEqual({ Accept: 'application/json', 'Cache-Control': 'no-cache', Pragma: 'no-cache' });
+  });
+});
+
+describe('withBetaFeatures', () => {
+  it('replaces the list of beta features and keeps the rest of the profile', () => {
+    const profile = parseOrgProfile({ ...fullProfile, betaFeatures: ['anesthesia_record'] })!;
+    const off = withBetaFeatures(profile, []);
+    expect(off.betaFeatures).toEqual([]);
+    expect({ ...off, betaFeatures: profile.betaFeatures }).toEqual(profile);
+    // The profile it was made from is not changed.
+    expect(profile.betaFeatures).toEqual(['anesthesia_record']);
+    expect(withBetaFeatures(off, ['anesthesia_record']).betaFeatures).toEqual(['anesthesia_record']);
   });
 });
 
@@ -241,11 +270,87 @@ describe('demo (docs/features/demo-mode-contract.md, section 1)', () => {
     expect(parseDemoInfo({ roles: [], notice: '   ' })).toEqual({ roles: [], notice: DEMO_NOTICE });
   });
 
+  it("drops the second entry line older servers sent: the notice says the same", () => {
+    expect(parseDemoInfo({ ...demo, entryNote: 'Your demo account is yours alone.' })).toEqual(demo);
+    expect(parseDemoInfo(demo)).toEqual(demo);
+  });
+
+  it("keeps what the entry may ask about, as the server words it, and through the per-server cache", () => {
+    const entry = {
+      kinds: [
+        { role: 'triage', label: 'Triage' },
+        { role: 'doctor', label: 'Clinician', field: 'Orthopedics', specialties: ['Foot & Ankle', 'Spine'] },
+        { role: 'anesthesia', label: 'Clinician', field: 'Anesthesia', beta: true },
+      ],
+      guides: { doctor: 'https://docs.example.org/start/clinician' },
+    };
+    expect(parseDemoInfo({ ...demo, entry })).toEqual({ ...demo, entry });
+    // A role word this version has never heard of is kept: the server words every kind.
+    const newer = { kinds: [{ role: 'pharmacy', label: 'Pharmacist' }], guides: {} };
+    expect(parseDemoEntry(newer)).toEqual(newer);
+    const cached = parseCachedOrgProfile(
+      JSON.stringify({ profile: { ...fullProfile, demo: { ...demo, entry } }, logoFile: null, logoHash: null, fetchedAt: 1 }),
+    );
+    expect(demoInfoOf(cached?.profile)?.entry).toEqual(entry);
+  });
+
+  it('a server from before the entry asked questions has no entry: the two buttons', () => {
+    expect(parseDemoInfo(demo)).toEqual(demo);
+    expect('entry' in (parseDemoInfo(demo) as object)).toBe(false);
+    for (const value of [null, 7, 'x', [], {}, { kinds: 'all' }, { kinds: [] }, { kinds: [null, 7, {}, { role: 'triage' }, { label: 'Triage' }] }]) {
+      expect(parseDemoEntry(value)).toBeUndefined();
+      expect(parseDemoInfo({ ...demo, entry: value })).toEqual(demo);
+    }
+  });
+
+  it('leaves out what is not a kind, lists a word once and keeps texts short', () => {
+    const long = 'x'.repeat(81);
+    expect(
+      parseDemoEntry({
+        kinds: [
+          { role: 'triage', label: ' Triage ' },
+          { role: 'triage', label: 'Triage again' },
+          { role: 'Surgeon', label: 'Clinician' },
+          { role: 'doctor', label: long },
+          { role: 'doctor', label: 'Clinician', field: long, specialties: ['Spine', 'Spine', 7, '', long, ' Hand '], beta: 'yes' },
+          { role: 'mental', label: 'Clinician', field: 'Mental health', specialties: [], beta: true },
+        ],
+        guides: { doctor: 'http://plain.example.org', triage: 'https://docs.example.org/t', 'Not a role': 'https://docs.example.org/x', admin: 7 },
+        extra: 'ignored',
+      }),
+    ).toEqual({
+      kinds: [
+        { role: 'triage', label: 'Triage' },
+        { role: 'doctor', label: 'Clinician', specialties: ['Spine', 'Hand'] },
+        { role: 'mental', label: 'Clinician', field: 'Mental health', beta: true },
+      ],
+      guides: { triage: 'https://docs.example.org/t' },
+    });
+  });
+
   it('survives the per-server cache, and so does "not a demo"', () => {
     const cached = (profile: unknown) =>
       parseCachedOrgProfile(JSON.stringify({ profile, logoFile: null, logoHash: null, fetchedAt: 1 }));
     expect(demoInfoOf(cached({ ...fullProfile, demo })?.profile)).toEqual(demo);
     expect(demoInfoOf(cached(fullProfile)?.profile)).toBeNull();
     expect(demoInfoOf(cached(null)?.profile)).toBeNull();
+  });
+});
+
+describe('screenshot blocking (admin Privacy Settings)', () => {
+  it('keeps the server\'s answer, and through the per-server cache', () => {
+    expect(parseOrgProfile({ ...fullProfile, blockScreenshots: false })?.blockScreenshots).toBe(false);
+    expect(parseOrgProfile({ ...fullProfile, blockScreenshots: true })?.blockScreenshots).toBe(true);
+    const cached = parseCachedOrgProfile(
+      JSON.stringify({ profile: { ...fullProfile, blockScreenshots: false }, logoFile: null, logoHash: null, fetchedAt: 1 }),
+    );
+    expect(blocksScreenshots(cached?.profile)).toBe(false);
+  });
+
+  it('blocks unless the organisation switched it off (older servers, no profile, odd values)', () => {
+    expect(blocksScreenshots(null)).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile(fullProfile))).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile({ ...fullProfile, blockScreenshots: 'no' }))).toBe(true);
+    expect(blocksScreenshots(parseOrgProfile({ ...fullProfile, blockScreenshots: false }))).toBe(false);
   });
 });

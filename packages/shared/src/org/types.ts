@@ -129,6 +129,11 @@ export interface PublicOrgProfile {
    */
   phoneCodeList?: PhoneCodeList;
   /**
+   * Phones keep chart, message, media and patient list screens out of screenshots and screen
+   * recordings (admin Privacy Settings; default on). Absent on older servers: phones block.
+   */
+  blockScreenshots?: boolean;
+  /**
    * Keys of the beta features an admin has switched on (`@firstline/shared/beta-features`).
    * Absent on older servers: every beta feature is then off.
    */
@@ -138,6 +143,11 @@ export interface PublicOrgProfile {
    * null everywhere else, and on older servers: treat missing as "not a demo".
    */
   demo?: DemoInfo | null;
+  /**
+   * The server's data shape number (`DATA_SHAPE` in @firstline/shared/user). An app with a
+   * lower number is refused at sign-in. Absent on older servers: treat missing as 1.
+   */
+  dataShape?: number;
 }
 
 /** The offline code lists the phone app carries (Q93). */

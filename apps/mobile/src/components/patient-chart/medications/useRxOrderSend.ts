@@ -8,7 +8,10 @@
 // has the script.
 
 import { useCallback, useState } from 'react';
-import type { PrescriptionSendFailureReason } from '@firstline/shared/medications';
+import {
+  prescriptionSendFailureFrom,
+  type PrescriptionSendFailureReason,
+} from '@firstline/shared/medications';
 import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
 
@@ -52,13 +55,7 @@ export function useRxOrderSend({ patientId, rxOrderId }: UseRxOrderSendOptions) 
       }
 
       const body = await response.json().catch(() => ({} as any));
-      const reason = body?.reason;
-
-      setFailure(
-        reason === 'no-channel' || reason === 'no-thread' || reason === 'missing-link'
-          ? reason
-          : 'unknown',
-      );
+      setFailure(prescriptionSendFailureFrom(body));
       setSendState('failed');
       return false;
     } catch (err) {

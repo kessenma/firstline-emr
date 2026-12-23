@@ -9,6 +9,7 @@ import { StartCaseView } from '../../components/patient-chart/anesthesia/StartCa
 import { useAnesthesiaLists, useChartFacts, useStaffDirectory } from '../../hooks/useAnesthesiaCase';
 import { startCase } from '../../services/anesthesiaCases';
 import { AnesthesiaScreen, useHideTabBar, useNow } from './anesthesiaScreen';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
 
 const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
   const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
@@ -32,6 +33,8 @@ const StartBody: React.FC<{ patientId: string }> = ({ patientId }) => {
 };
 
 export default function AnesthesiaStartScreen() {
+  // Shows the patient's initials, weight and allergies, like the case list.
+  useSecureScreen();
   const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
   const route = useRoute<RouteProp<PatientStackParamList, 'AnesthesiaStart'>>();
   const { patientId } = route.params;

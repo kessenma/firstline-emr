@@ -7,6 +7,7 @@
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
+import { denyUnlessCallAccess } from "@/lib/video-call-access";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
@@ -34,6 +35,10 @@ export async function PATCH(
         { status: 400 },
       );
     }
+
+    // The call's chart rule (lib/video-call-access.ts).
+    const callDenied = await denyUnlessCallAccess(session, sessionId);
+    if (callDenied) return callDenied;
 
     const body = await request.json().catch(() => null);
     const rawNotes = body?.callNotes;

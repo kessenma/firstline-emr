@@ -9,9 +9,8 @@ import {
   fetchUnassignedSpecialtyPatients,
   fetchBatchUnreadMessages,
 } from "@/lib/api";
-import type { PatientWithMessages } from "./types";
+import type { PatientListPatient, PatientWithMessages } from "./types";
 import type { ServerPatient } from "@/lib/server/patients";
-import type { Patient } from "@/db/schema/patients";
 
 export function usePatientQueries(
   isAuthenticated: boolean,
@@ -27,44 +26,14 @@ export function usePatientQueries(
     useState(false);
   const queryClient = useQueryClient();
 
-  // Memoize the addUnreadMessages function
-  const addUnreadMessages = useCallback(async (data: Patient[]) => {
+  // Unread counts by patient id: the list carries no Telegram chat ids.
+  const addUnreadMessages = useCallback(async (data: PatientListPatient[]) => {
     if (!data?.length) return [];
-
-    // Extract all chat IDs that need unread message counts
-    const chatIds = data
-      .filter((patient) => patient.telegramChatId)
-      .map((patient) => patient.telegramChatId)
-      .filter((id): id is string => !!id); // Type guard to remove undefined/null
-
-    if (chatIds.length === 0) {
-      // No chat IDs to fetch, return patients with 0 unread messages
-      console.log("[usePatientQueries] No patients with Telegram chat IDs");
-      return data.map((patient) => ({
-        ...patient,
-        unreadMessages: 0,
-      })) as PatientWithMessages[];
-    }
-
-    console.log(
-      `[usePatientQueries] 📥 Batching unread messages for ${chatIds.length} patients`,
-    );
-    const startTime = performance.now();
-
-    // BATCH REQUEST - fetch all unread messages in ONE API call
-    const unreadMessagesMap = await fetchBatchUnreadMessages(chatIds);
-
-    const endTime = performance.now();
-    console.log(
-      `[usePatientQueries] ✅ Received unread counts for ${Object.keys(unreadMessagesMap).length} chats in ${(endTime - startTime).toFixed(2)}ms`,
-    );
-
-    // Map the results back to patients
+    const withChat = data.filter((patient) => patient.hasTelegram).map((patient) => patient.id);
+    const unread = withChat.length > 0 ? await fetchBatchUnreadMessages(withChat) : {};
     return data.map((patient) => ({
       ...patient,
-      unreadMessages: patient.telegramChatId
-        ? unreadMessagesMap[patient.telegramChatId] || 0
-        : 0,
+      unreadMessages: unread[patient.id] || 0,
     })) as PatientWithMessages[];
   }, []);
 
@@ -97,10 +66,10 @@ export function usePatientQueries(
     ],
     queryFn: async ({ pageParam }) => {
       const response = showUnassignedSpecialty
-        ? await fetchUnassignedSpecialtyPatients("minimal", pageParam, 20)
+        ? await fetchUnassignedSpecialtyPatients(pageParam, 20)
         : showArchived
-          ? await fetchArchivedPatients("minimal", pageParam, 20)
-          : await fetchPatients("minimal", pageParam, 20, includeDischarged);
+          ? await fetchArchivedPatients(pageParam, 20)
+          : await fetchPatients(pageParam, 20, includeDischarged);
 
       // Add unread messages to the patients
       const patientsWithMessages = await addUnreadMessages(response.data);

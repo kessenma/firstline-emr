@@ -22,7 +22,7 @@ export function TelegramSignInNote({ email, hasPasskey }: { email: string; hasPa
     const headers = { Authorization: `Bearer ${token}` }
     Promise.all([
       fetch("/api/staff-bot/me", { headers }).then((r) => (r.ok ? (r.json() as Promise<StaffBotMe>) : null)),
-      fetch(`/api/auth/2fa/status?email=${encodeURIComponent(email)}`).then((r) => (r.ok ? r.json() : null)),
+      fetch("/api/auth/2fa/status", { headers }).then((r) => (r.ok ? r.json() : null)),
     ])
       .then(([me, status]) => {
         if (cancelled) return

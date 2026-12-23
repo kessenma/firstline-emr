@@ -72,6 +72,9 @@ import { isAdminSectionBlockedInDemo } from '../../utils/demoAdminSections';
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
 import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
+import { useKeyboardOverlap } from '../form/keyboard';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
+import { adminSectionListsPatients } from '../../utils/patientNameScreens';
 
 // Section configurations
 interface SectionConfig {
@@ -88,7 +91,7 @@ const ADMIN_SECTIONS: SectionConfig[] = [
   {
     id: 'createUser',
     title: 'Create New User',
-    subtitle: 'Create Doctor or Triage User',
+    subtitle: 'Create Clinician or Triage User',
     icon: UserPlus,
   },
   {
@@ -101,7 +104,7 @@ const ADMIN_SECTIONS: SectionConfig[] = [
   {
     id: 'existing',
     title: 'Existing Users',
-    subtitle: 'Doctors and Triage',
+    subtitle: 'Clinicians and Triage',
     icon: UserCheck,
   },
   {
@@ -161,13 +164,13 @@ const ADMIN_SECTIONS: SectionConfig[] = [
   {
     id: 'clearTestData',
     title: 'Clear Test Data',
-    subtitle: 'Remove test data (dev only)',
+    subtitle: 'On the web admin',
     icon: Trash2,
   },
   {
     id: 'patientIntake',
-    title: 'Telegram Bot Settings',
-    subtitle: 'Patient intake configuration',
+    title: 'Telegram Intake Messages',
+    subtitle: 'What the patient bot sends new patients',
     icon: BotMessageSquare,
   },
   {
@@ -234,6 +237,13 @@ export default function AdminDashboardView({
   initialOpenSection = null,
 }: AdminDashboardViewProps) {
   const colors = useThemeColors();
+  // The keyboard's overlap with the dashboard: the list ends above it (UI-12).
+  const keyboardFrameRef = useRef<View>(null);
+  const {
+    shown: keyboardShown,
+    overlap: keyboardOverlapHeight,
+    place: placeForKeyboard,
+  } = useKeyboardOverlap(keyboardFrameRef);
   const isDemo = useIsDemo();
   const [searchTerm, setSearchTerm] = useState('');
   const [debouncedSearchTerm, setDebouncedSearchTerm] = useState('');
@@ -242,6 +252,8 @@ export default function AdminDashboardView({
     initialOpenSection,
   );
   const [showHelpModal, setShowHelpModal] = useState(false);
+  // Sections that list patients by name hold the screen protection while open.
+  useSecureScreen(adminSectionListsPatients(openSection));
   const [sectionLoadingStates, _setSectionLoadingStates] = useState<
     Record<string, boolean>
   >({});
@@ -568,7 +580,7 @@ export default function AdminDashboardView({
             <Text
               style={[styles.helpParagraph, { color: colors.textSecondary }]}
             >
-              • Create New User - Create doctor, triage, or evac accounts{'\n'}•
+              • Create New User - Create clinician, triage, or evac accounts{'\n'}•
               New Signups - Review and approve pending user registrations{'\n'}•
               Existing Users - View and manage active users{'\n'}• Denied Users
               - Manage rejected signups{'\n'}• Admin Management - Add or remove
@@ -576,9 +588,9 @@ export default function AdminDashboardView({
               {'\n'}• Notifications - Send system notifications{'\n'}• Medical
               Orders - View medical order history{'\n'}• Statistics - View
               system statistics{'\n'}• Analytics - Access detailed analytics
-              {'\n'}• Telegram Bot - Configure patient intake bot{'\n'}• Image
-              Storage - Manage stored images{'\n'}• Clear Test Data - Remove
-              test data (development only)
+              {'\n'}• Telegram Intake Messages - What the patient bot sends new
+              patients{'\n'}• Media Storage - Browse stored media{'\n'}• Clear
+              Test Data - On the web admin
             </Text>
 
             <Text style={[styles.helpSectionTitle, { color: colors.text }]}>
@@ -607,7 +619,12 @@ export default function AdminDashboardView({
   );
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
+    <View
+      ref={keyboardFrameRef}
+      style={[styles.container, { backgroundColor: colors.background }]}
+      onLayout={placeForKeyboard}
+      collapsable={false}
+    >
       {/* Header */}
       <AdminDashboardHeader
         searchTerm={searchTerm}
@@ -640,6 +657,10 @@ export default function AdminDashboardView({
         renderItem={renderSectionItem}
         keyExtractor={keyExtractor}
         contentContainerStyle={styles.scrollContent}
+        // With the keyboard up the first tap on Create / Reset / Save acts instead of only
+        // closing the keyboard, and a drag closes it (UI-12).
+        keyboardShouldPersistTaps="handled"
+        keyboardDismissMode="on-drag"
         refreshControl={
           <RefreshControl
             refreshing={isRefreshing}
@@ -654,6 +675,8 @@ export default function AdminDashboardView({
         updateCellsBatchingPeriod={50}
         windowSize={10}
       />
+      {/* The list ends above the keyboard, so a section's lower fields can scroll into sight. */}
+      <View style={{ height: keyboardShown ? keyboardOverlapHeight : 0 }} />
 
       {/* Help Modal */}
       {renderHelpModal()}

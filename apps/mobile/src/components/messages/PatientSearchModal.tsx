@@ -22,6 +22,7 @@ import {
 import { Search, X, Filter, MessageSquare, UserPlus } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
+import { patientListRows } from '../../db/specialtySql';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Badge } from '../ui/Badge';
 import {
@@ -37,11 +38,10 @@ import {
 import { DoctorSpecialties } from '../../data/doctorSpecialty';
 import { CountriesList } from '../../data/countries';
 import { PATIENT_STATUS_VALUES, PATIENT_PRIORITY_VALUES } from '../../types/enums';
-import type { Patient } from '../../types/patient';
+import type { PatientListItem as Patient } from '../../types/patient';
 import { PatientChartProvider } from '../patient-chart/PatientChartContext';
 import { PatientChartView } from '../patient-chart/PatientChartView';
 import { usePowerSyncQuery } from '../../hooks/powersync';
-import { TABLES } from '../../db';
 
 interface PatientSearchModalProps {
   visible: boolean;
@@ -82,13 +82,13 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
   const cityQuery = usePowerSyncQuery<{ city: string }>(
     filters.country
       ? `SELECT DISTINCT city
-         FROM ${TABLES.PATIENTS}
+         FROM ${patientListRows()} p
          WHERE city IS NOT NULL
            AND TRIM(city) != ''
            AND country = ?
          ORDER BY city ASC`
       : `SELECT DISTINCT city
-         FROM ${TABLES.PATIENTS}
+         FROM ${patientListRows()} p
          WHERE city IS NOT NULL
            AND TRIM(city) != ''
          ORDER BY city ASC`,
@@ -248,7 +248,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
               {item.priority}
             </Badge>
           ) : null}
-          {item.telegramChatId ? (
+          {item.hasTelegram ? (
             <Badge variant="outline">TG</Badge>
           ) : null}
         </View>

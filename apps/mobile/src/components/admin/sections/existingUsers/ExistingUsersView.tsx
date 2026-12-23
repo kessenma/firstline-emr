@@ -27,8 +27,11 @@ import {
   ConfirmDialog,
 } from '../../shared';
 import type { ExistingUserSummary } from '../../../../types/admin';
+import type { AdminUserChanges } from '../../../../utils/adminUserEdit';
 import { UserDetailsModal } from './UserDetailsModal';
 import { Card, CardContent, Input } from '../../../ui';
+import { denyConfirmMessage } from '../../../../utils/admin/denyConfirm';
+import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
 
 export const ExistingUsersView: React.FC = () => {
   const colors = useThemeColors();
@@ -84,18 +87,22 @@ export const ExistingUsersView: React.FC = () => {
     }
   };
 
-  const handleUpdateUser = async (
-    userId: string,
-    data: Partial<ExistingUserSummary>,
-  ) => {
+  // Throws after the alert, so the form stays open with the admin's edits.
+  const handleUpdateUser = async (userId: string, changes: AdminUserChanges) => {
     try {
-      await updateUser(userId, data);
-      setShowDetailsModal(false);
-      setSelectedUser(null);
-      Alert.alert('Success', 'User updated successfully');
-    } catch {
-      Alert.alert('Error', 'Failed to update user. Please try again.');
+      await updateUser(userId, changes);
+    } catch (err) {
+      Alert.alert(
+        ...failedActionAlert(
+          err,
+          `Couldn't save: ${err instanceof Error ? err.message : 'please try again.'}`,
+        ),
+      );
+      throw err;
     }
+    setShowDetailsModal(false);
+    setSelectedUser(null);
+    Alert.alert('Saved', 'The change shows in the list once it has synced.');
   };
 
   const renderFilterTab = (
@@ -201,8 +208,8 @@ export const ExistingUsersView: React.FC = () => {
       {/* Filter Tabs */}
       <View style={styles.filterContainer}>
         {renderFilterTab('All', 'All', doctorCount + triageCount)}
-        {renderFilterTab('Doctor', 'Doctors', doctorCount)}
-        {renderFilterTab('Triage', 'Triage', triageCount)}
+        {renderFilterTab(CLINICIAN, 'Clinicians', doctorCount)}
+        {renderFilterTab(TRIAGE, 'Triage', triageCount)}
       </View>
 
       {/* User List */}
@@ -263,7 +270,7 @@ export const ExistingUsersView: React.FC = () => {
       <ConfirmDialog
         visible={showDenyDialog}
         title="Move to Denied"
-        message={`Are you sure you want to move ${userToDeny?.firstName} ${userToDeny?.lastName} to denied status? They will need to re-register.`}
+        message={denyConfirmMessage({ name: `${userToDeny?.firstName ?? ''} ${userToDeny?.lastName ?? ''}` })}
         variant="danger"
         confirmLabel="Move to Denied"
         loading={isDenying}

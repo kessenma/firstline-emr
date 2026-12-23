@@ -1,4 +1,5 @@
-// The anesthesia record on phones: its own bucket in the PowerSync sync rules
+// The anesthesia record on phones: anesthesia_record (every case, triage and admins), `chart` (a
+// doctor's charts) and org_reference (the organization's lists) in the PowerSync sync rules
 // (docs/features/anesthesia/contract.md, Sync). Reads the rules as text: a phone gets exactly
 // what these queries select.
 import { describe, expect, test } from "bun:test";
@@ -42,9 +43,12 @@ function dataQueries(text: string): Map<string, string> {
   return out;
 }
 
+// demo_space is server-only: which space a row belongs to decides its bucket, phones never need it
+// (docs/features/demo-per-visitor.md).
 const columnsOf = (table: PgTable) =>
   Object.values(getTableColumns(table))
     .map((c) => c.name)
+    .filter((name) => name !== "demo_space")
     .sort();
 
 const tableByName = new Map<string, PgTable>();
@@ -54,17 +58,27 @@ for (const value of Object.values(schema)) {
   }
 }
 
-describe("the anesthesia record on phones (sync rules)", () => {
-  const text = bucket(BUCKET);
-  const queries = dataQueries(text);
+/** The organization's lists: every approved account gets them (org_reference). */
+const ORG_LISTS = ["drug_list", "case_templates", "la_limit_tables"];
+/** A case's rows: triage and admins in anesthesia_record, doctors per chart in `chart`. */
+const CASE_TABLES = ANESTHESIA_TABLE_ORDER.filter((t) => !ORG_LISTS.includes(t));
 
-  test("the bucket sends the twelve tables of the record and nothing else", () => {
-    expect([...queries.keys()].sort()).toEqual([...ANESTHESIA_TABLE_ORDER].sort());
-    expect(queries.size).toBe(12);
+describe("the anesthesia record on phones (sync rules)", () => {
+  const record = dataQueries(bucket(BUCKET));
+  const org = dataQueries(bucket("org_reference"));
+  const chart = dataQueries(bucket("chart"));
+
+  test("the record's tables: cases in anesthesia_record and chart, the lists in org_reference", () => {
+    expect([...record.keys()].sort()).toEqual([...CASE_TABLES].sort());
+    expect(CASE_TABLES.length).toBe(9);
+    for (const t of CASE_TABLES) expect(`${t}: ${chart.has(t)}`).toBe(`${t}: true`);
+    for (const t of ORG_LISTS) expect(`${t}: ${org.has(t)}`).toBe(`${t}: true`);
   });
 
   test("each query lists exactly the columns of its table", () => {
-    for (const [table, query] of queries) {
+    const all = [...record, ...[...org].filter(([t]) => ORG_LISTS.includes(t)), ...[...chart].filter(([t]) => CASE_TABLES.includes(t as never))];
+    expect(all.length).toBe(21);
+    for (const [table, query] of all) {
       const listed = query
         .slice(0, query.indexOf(" FROM "))
         .split(",")
@@ -77,24 +91,36 @@ describe("the anesthesia record on phones (sync rules)", () => {
   });
 
   test("single-table queries: no JOIN, ORDER BY, LIMIT or subquery", () => {
-    for (const query of queries.values()) {
+    for (const query of record.values()) {
       expect(query).not.toMatch(/\b(JOIN|ORDER BY|LIMIT|GROUP BY)\b/i);
       expect(query.match(/\bSELECT\b/gi)).toBeNull();
-      expect(query).toMatch(/WHERE bucket\.anes_id = 'anesthesia'$/);
+      expect(query).toMatch(/WHERE bucket\.anes_id = 'anesthesia' AND demo_space IS NULL$/);
     }
+    for (const t of CASE_TABLES) expect(chart.get(t)).toMatch(/WHERE patient_id = bucket\.patient_id$/);
+    for (const t of ORG_LISTS) expect(org.get(t)).toMatch(/WHERE bucket\.org_id = 'org'$/);
   });
 
-  test("only approved users get the bucket", () => {
-    const parameters = code(text).split(/\n\s+data:\n/)[0].replace(/\s+/g, " ");
-    expect(parameters).toContain("FROM users WHERE id = request.user_id() AND authorized = true");
+  test("every case goes to triage and admins; the lists to every approved account", () => {
+    const parameters = (name: string) => code(bucket(name)).split(/\n\s+data:\n/)[0].replace(/\s+/g, " ");
+    expect(parameters(BUCKET)).toContain("FROM sync_scope WHERE user_id = request.user_id() AND scope = 'all'");
+    expect(parameters("org_reference")).toContain("FROM users WHERE id = request.user_id() AND authorized = true");
   });
 
   test("struck entries are sent: a correction stays on the record", () => {
-    for (const query of queries.values()) expect(query).not.toContain("entered_in_error");
+    for (const query of record.values()) expect(query).not.toContain("entered_in_error");
+    for (const t of CASE_TABLES) expect(chart.get(t)).not.toContain("entered_in_error");
+  });
+
+  test("a demo visitor gets the organization's lists in demo_org, the same queries", () => {
+    const demoOrg = dataQueries(bucket("demo_org"));
+    for (const t of ORG_LISTS) expect(demoOrg.get(t)).toBe(org.get(t));
   });
 
   test("no other bucket sends these tables, and the switch is not synced", () => {
-    const elsewhere = RULES.replace(text, "");
+    const elsewhere = RULES.replace(bucket(BUCKET), "")
+      .replace(bucket("org_reference"), "")
+      .replace(bucket("chart"), "")
+      .replace(bucket("demo_org"), "");
     for (const table of ANESTHESIA_TABLE_ORDER) {
       expect(elsewhere).not.toMatch(new RegExp(`FROM\\s+${table}\\b`));
     }

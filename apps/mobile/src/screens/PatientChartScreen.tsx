@@ -2,13 +2,18 @@
 // Screen component for patient chart - wraps chart view with context provider
 // Hides tab bar when viewing patient chart for immersive experience
 
-import { useCallback, useId } from 'react';
+import { useCallback, useEffect, useId } from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useRoute, RouteProp, useFocusEffect } from '@react-navigation/native';
 import { useNavigation } from '@react-navigation/native';
 import { PatientChartProvider } from '../components/patient-chart/PatientChartContext';
 import { PatientChartView } from '../components/patient-chart/PatientChartView';
 import { useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
+import { useSecureScreen } from '../hooks/useSecureScreen';
+import { useRecordChartOpen } from '../hooks/useChartOpenRecord';
+import { useChartOnPhone } from '../hooks/useChartOnPhone';
+import { ChartNotOnPhoneNotice } from '../components/patient-chart/ChartNotOnPhoneNotice';
+import { CHART_GONE_NOTICE_MS } from '../utils/chartOnPhone';
 
 type RootStackParamList = {
   PatientChart: { patientId: string; initialTab?: string; returnTo?: string };
@@ -20,10 +25,14 @@ type PatientChartScreenRouteProp = RouteProp<
 >;
 
 export default function PatientChartScreen() {
+  // Android: no screenshots or recents picture of a chart (services/secureScreen.ts).
+  useSecureScreen();
   const navigation = useNavigation();
   const navigationAny = navigation as any;
   const route = useRoute<PatientChartScreenRouteProp>();
   const { patientId, initialTab, returnTo } = route.params;
+  // The record of chart access: this phone opened this chart (sent, or queued offline).
+  useRecordChartOpen(patientId);
   const { hideTabBar, showTabBar } = useTabBarVisibility();
   // This chart's own hold on the tab bar: sheets opened on the chart release only theirs.
   const tabBarKey = `patient-chart:${useId()}`;
@@ -43,14 +52,32 @@ export default function PatientChartScreen() {
     }, [hideTabBar, showTabBar, tabBarKey])
   );
 
-  const handleBack = () => {
+  const handleBack = useCallback(() => {
     if (returnTo) {
       // Navigate back to the originating tab (e.g. Notifications)
       (navigation as any).navigate(returnTo);
-    } else {
+    } else if (navigation.canGoBack()) {
       navigation.goBack();
     }
-  };
+  }, [navigation, returnTo]);
+
+  // The phone holds only the charts this person may open. One that leaves while open (a look
+  // ended, removed from the care team) says so and goes back; one that was just granted shows
+  // that it is on its way (utils/chartOnPhone.ts).
+  const onPhone = useChartOnPhone(patientId);
+  useEffect(() => {
+    if (onPhone !== 'gone') return;
+    const timer = setTimeout(handleBack, CHART_GONE_NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [onPhone, handleBack]);
+
+  if (onPhone === 'gone' || onPhone === 'arriving' || onPhone === 'not-here') {
+    return (
+      <View style={styles.container}>
+        <ChartNotOnPhoneNotice state={onPhone} onBack={handleBack} />
+      </View>
+    );
+  }
 
   return (
     <View style={styles.container}>

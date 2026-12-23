@@ -3,7 +3,8 @@
 // The demo marker table stays on the server and out of every list that could
 // copy it somewhere else (docs/features/demo-mode-plan.md, Data model):
 // phones never sync it, backups never carry it, and deleting patients or
-// users can't remove it.
+// users can't remove it. The same holds for demo_visitors, the visitors' own
+// accounts (docs/features/demo-per-visitor.md), checked at the end.
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -13,6 +14,7 @@ import {
   FULL_MIGRATION_TABLES,
 } from "@firstline/shared/admin";
 import { demoState } from "@/db/schema/demoState";
+import { demoVisitors } from "@/db/schema/demoVisitors";
 import { TABLE_COLUMN_MAPS, TABLE_RESTORE_ORDER } from "@/lib/backup/columnMaps";
 
 const WEB = resolve(import.meta.dir, "../..");
@@ -30,6 +32,8 @@ describe("demo_state", () => {
         "entries_day",
         "entries_today",
         "id",
+        "ip_key",
+        "ip_key_day",
         "last_activity_at",
         "last_reset_at",
         "last_write_at",
@@ -68,5 +72,35 @@ describe("demo_state", () => {
     const route = read("apps/web/app/api/admin/patients/delete/route.ts");
     expect(route).not.toContain(TABLE);
     expect(route).not.toContain("demoState");
+  });
+});
+
+describe("demo_visitors", () => {
+  const VISITORS = "demo_visitors";
+
+  test("holds hashes, never an address or a visitor's id, and no foreign keys", () => {
+    const config = getTableConfig(demoVisitors);
+    expect(config.name).toBe(VISITORS);
+    expect(config.columns.map((c) => c.name).sort()).toEqual(
+      ["created_at", "id", "ip_hash", "key_hash", "last_seen_at", "left_at", "role"].sort(),
+    );
+    expect(config.foreignKeys).toEqual([]);
+  });
+
+  test("is in no backup or restore list", () => {
+    expect([...CLINICAL_BACKUP_TABLES] as string[]).not.toContain(VISITORS);
+    expect([...FULL_MIGRATION_TABLES] as string[]).not.toContain(VISITORS);
+    expect(Object.keys(TABLE_COLUMN_MAPS)).not.toContain(VISITORS);
+    expect(TABLE_RESTORE_ORDER).not.toContain(VISITORS);
+    expect(read("packages/shared/src/admin/types.ts")).not.toContain(VISITORS);
+    // Nor the users column that points at it: a backup never says an account was a visitor's.
+    expect(JSON.stringify(TABLE_COLUMN_MAPS)).not.toContain("demo_visitor_id");
+  });
+
+  test("is not synced to phones, and neither is the users column", () => {
+    const rules = read("apps/powersync-server/config/sync-rules.yaml");
+    expect(rules).not.toContain(VISITORS);
+    expect(rules).not.toContain("demo_visitor_id");
+    expect(read("apps/mobile/src/db/powerSyncSchema.ts")).not.toContain(VISITORS);
   });
 });

@@ -1,4 +1,5 @@
 import type { AccountType } from './types';
+import { isClinician } from '../user/accountTypes';
 
 export enum SignupStep {
   UserType = 0,
@@ -28,7 +29,7 @@ export function getStepsForAccountType(accountType: AccountType | null): SignupS
     SignupStep.TwoFactorSetup,
     SignupStep.Profile,
   ];
-  if (accountType === 'Doctor') {
+  if (isClinician(accountType)) {
     base.push(SignupStep.LicenseUpload);
   }
   base.push(SignupStep.MissionSelection);

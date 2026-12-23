@@ -10,6 +10,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ChartLookBanner } from './ChartLookBanner';
 import {
   User,
   FileText,
@@ -34,6 +35,7 @@ import { PatientChartDashboardView } from './PatientChartDashboardView';
 import { CareTeamSheet } from './CareTeamSheet';
 import { SendPatientSheet } from './SendPatientSheet';
 import { PatientChartBottomBar } from './PatientChartBottomBar';
+import { chartBottomBarHeight } from '../../utils/tabBarLayout';
 import { AnesthesiaChartEntry } from './anesthesia/AnesthesiaChartEntry';
 import { MedicationsView } from './medications';
 import {
@@ -46,6 +48,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
+import { isTriage } from '@firstline/shared/user';
 
 
 /** Skeleton mirroring the SectionSummaryCard layout (icon circle + title line + preview line). */
@@ -142,7 +145,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
 }) => {
   const colors = useThemeColors();
   const { user } = useAuth();
-  const activeColor = user?.accountType === 'Triage'
+  const activeColor = isTriage(user?.accountType)
     ? roleColors.triage.primary
     : roleColors.doctor.primary;
   const { chartView, setChartView } = usePatientChartViewPreference();
@@ -162,9 +165,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   const insets = useSafeAreaInsets();
   const recordNumber = formatMrn(patientInfo?.mrn);
   // Reserve space for the absolute-positioned bottom bar so content isn't obscured
-  const bottomBarHeight = showHeaderActions
-    ? 4 + 2 + 36 + Math.max(insets.bottom, 12)
-    : 0;
+  const bottomBarHeight = showHeaderActions ? chartBottomBarHeight(insets.bottom) : 0;
 
   const [refreshing, setRefreshing] = React.useState(false);
   const [showCareTeamSheet, setShowCareTeamSheet] = React.useState(false);
@@ -273,6 +274,8 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
         </View>
         <View style={styles.headerButton} />
       </View>
+      {/* A chart opened through a 24-hour look says so while the look lasts. */}
+      {patientInfo?.id ? <ChartLookBanner patientId={patientInfo.id} /> : null}
 
       {/* Anesthesia record (Beta): renders nothing unless the organization switched it on. */}
       {patientInfo?.id && onStartAnesthesiaCase && onOpenAnesthesiaCases ? (
@@ -301,7 +304,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               style={[styles.conflictBannerTitle, { color: colors.warningDark }]}
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
-              Multiple doctors claimed lead for this patient
+              Multiple clinicians claimed lead for this patient
             </Text>
             <Text
               style={[styles.conflictBannerSub, { color: colors.warningDark }]}
@@ -410,7 +413,6 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           priority: patientInfo.priority,
           hospital: patientInfo.hospital,
           chiefComplaint: patientInfo.chiefComplaint,
-          diagnosis: patientInfo.diagnosis,
           // Scopes the "Doctors" recipient tab to this patient's mission.
           missionId: patientInfo.missionId,
         } : null}

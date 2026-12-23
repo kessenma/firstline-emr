@@ -1,29 +1,23 @@
 // apps/web/app/api/admin/patients/search/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { getServerSession } from "next-auth";
-import { authOptions } from "@/lib/auth";
+import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
-import { patients, admins } from "@/db/schema";
+import { patients } from "@/db/schema";
 import { eq, ilike, desc, sql, and } from "drizzle-orm";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 
 export const dynamic = "force-dynamic";
 
 export async function GET(request: NextRequest) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await verifySessionFromRequest(request);
 
-    if (!session?.user) {
+    if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Only admins can use this endpoint - check if user exists in admins table
-    const adminUser = await db
-      .select()
-      .from(admins)
-      .where(eq(admins.userId, session.user.id))
-      .limit(1);
-
-    if (adminUser.length === 0) {
+    // Only admins can use this endpoint (read from the database on each call)
+    if (!session.isAdmin) {
       return NextResponse.json(
         { error: "Forbidden - Admin access required" },
         { status: 403 },
@@ -37,6 +31,8 @@ export async function GET(request: NextRequest) {
     const lastName = searchParams.get("lastName");
 
     let results: any[] = [];
+    // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+    const inSpace = demoSpaceFilter(patients.demoSpace, session);
 
     // Search by type
     switch (searchType) {
@@ -55,6 +51,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
+          .where(inSpace)
           .orderBy(desc(patients.createdAt))
           .limit(10);
         break;
@@ -81,7 +78,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
-          .where(sql`${patients.phone}->>'phoneNumber' ILIKE ${`%${query}%`}`)
+          .where(and(inSpace, sql`${patients.phone}->>'phoneNumber' ILIKE ${`%${query}%`}`))
           .orderBy(desc(patients.createdAt))
           .limit(20);
         break;
@@ -120,7 +117,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
-          .where(nameWhere)
+          .where(and(inSpace, nameWhere))
           .orderBy(desc(patients.createdAt))
           .limit(20);
         break;
@@ -147,7 +144,7 @@ export async function GET(request: NextRequest) {
             type: sql<string>`'regular'`,
           })
           .from(patients)
-          .where(eq(patients.id, query))
+          .where(and(inSpace, eq(patients.id, query)))
           .limit(1);
         break;
 

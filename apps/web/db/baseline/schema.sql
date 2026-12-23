@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0081_surgery_clearance
+-- covers-journal-through: 0093_provider_kinds
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -24,7 +24,8 @@ CREATE TYPE "public"."thread_status" AS ENUM('active', 'archived');
 CREATE TYPE "public"."internal_message_type" AS ENUM('text', 'image', 'video', 'file', 'reply', 'forward', 'audio', 'patient-card', 'lead-request', 'call-summary');
 CREATE TYPE "public"."internal_thread_status" AS ENUM('active', 'archived');
 CREATE TYPE "public"."intake_mode" AS ENUM('default', 'custom');
-CREATE TYPE "public"."admin_approval_field" AS ENUM('doctorSpecialty', 'accountType');
+CREATE TYPE "public"."admin_approval_field" AS ENUM('doctorSpecialty', 'accountType', 'providerKind', 'trainingStage');
+CREATE TYPE "public"."profile_request_status" AS ENUM('pending', 'approved', 'denied', 'withdrawn', 'closed');
 CREATE TYPE "public"."request_status" AS ENUM('pending', 'approved', 'denied');
 CREATE TYPE "public"."mission_status" AS ENUM('planned', 'active', 'completed');
 CREATE TYPE "public"."mission_attachment_type" AS ENUM('admin_document', 'member_photo');
@@ -80,6 +81,7 @@ CREATE TABLE "user_follow_up_emails" (
 );
 
 CREATE TABLE "users" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"email" varchar(255) NOT NULL,
 	"first_name" varchar(255) NOT NULL,
@@ -117,14 +119,22 @@ CREATE TABLE "users" (
 	"two_factor_grace_deadline" timestamp with time zone,
 	"token_version" integer DEFAULT 0 NOT NULL,
 	"web_session_version" integer DEFAULT 0 NOT NULL,
+	"provider_kind_id" uuid,
+	"provider_kind_other" varchar(60),
+	"training_stage" varchar(16),
+	"demo_visitor_id" uuid,
 	"last_login" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "users_email_unique" UNIQUE("email")
+	CONSTRAINT "users_email_unique" UNIQUE("email"),
+	CONSTRAINT "users_training_stage_known" CHECK ("users"."training_stage" IS NULL OR "users"."training_stage" IN ('qualified', 'in_training', 'student')),
+	CONSTRAINT "users_training_stage_needs_kind" CHECK ("users"."training_stage" IS NULL OR "users"."provider_kind_id" IS NOT NULL),
+	CONSTRAINT "users_provider_kind_other_needs_kind" CHECK ("users"."provider_kind_other" IS NULL OR "users"."provider_kind_id" IS NOT NULL)
 );
 
 CREATE TABLE "admins" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"demo_space" uuid,
 	"user_id" uuid NOT NULL,
 	"first_name" varchar(255) NOT NULL,
 	"last_name" varchar(255) NOT NULL,
@@ -148,6 +158,7 @@ CREATE TABLE "admin_notifications" (
 );
 
 CREATE TABLE "patient_media" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"url" text NOT NULL,
@@ -158,6 +169,7 @@ CREATE TABLE "patient_media" (
 );
 
 CREATE TABLE "patients" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"first_name" varchar(255),
 	"last_name" varchar(255),
@@ -239,11 +251,13 @@ CREATE TABLE "rx_order_access_attempts" (
 );
 
 CREATE TABLE "rx_orders" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"rx_order_id" varchar(255) NOT NULL,
 	"doctor_specialty" varchar(255),
 	"prescribing_dr" varchar(255) NOT NULL,
+	"prescriber_kind" text,
 	"dr_email" varchar(255) NOT NULL,
 	"dr_id" varchar(255) NOT NULL,
 	"prescribed_date" timestamp with time zone NOT NULL,
@@ -277,8 +291,10 @@ CREATE TABLE "rx_orders" (
 );
 
 CREATE TABLE "note_edits" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"note_id" uuid NOT NULL,
+	"patient_id" uuid,
 	"editor_id" uuid,
 	"editor_name" varchar(255),
 	"editor_account_type" varchar(50),
@@ -289,6 +305,7 @@ CREATE TABLE "note_edits" (
 );
 
 CREATE TABLE "notes" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"email" varchar(255) NOT NULL,
@@ -311,10 +328,12 @@ CREATE TABLE "notes" (
 );
 
 CREATE TABLE "med_orders" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"oid" varchar(255),
 	"doctor_specialty" varchar(255) NOT NULL,
 	"prescribing_dr" varchar(255) NOT NULL,
+	"prescriber_kind" text,
 	"dr_email" varchar(255) NOT NULL,
 	"dr_id" uuid NOT NULL,
 	"order_date" timestamp with time zone DEFAULT now() NOT NULL,
@@ -330,6 +349,7 @@ CREATE TABLE "med_orders" (
 );
 
 CREATE TABLE "user_settings" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"user_id" uuid NOT NULL,
 	"last_view" varchar(500) DEFAULT '/',
@@ -408,6 +428,7 @@ CREATE TABLE "user_notifications" (
 );
 
 CREATE TABLE "patient_follow_ups" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"chat_id" varchar(255) NOT NULL,
 	"telegram_thread_id" uuid NOT NULL,
@@ -418,6 +439,7 @@ CREATE TABLE "patient_follow_ups" (
 );
 
 CREATE TABLE "telegram_thread_participants" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"thread_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -425,6 +447,7 @@ CREATE TABLE "telegram_thread_participants" (
 );
 
 CREATE TABLE "telegram_threads" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"chat_id" varchar(255) NOT NULL,
 	"patient_id" uuid,
@@ -480,6 +503,7 @@ CREATE TABLE "internal_messages" (
 );
 
 CREATE TABLE "telegram_messages" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"thread_id" uuid NOT NULL,
 	"text" text DEFAULT '' NOT NULL,
@@ -571,7 +595,7 @@ CREATE TABLE "user_profile_update_requests" (
 	"field_name" "admin_approval_field" NOT NULL,
 	"current_value" json,
 	"requested_value" json NOT NULL,
-	"status" "request_status" DEFAULT 'pending' NOT NULL,
+	"status" "profile_request_status" DEFAULT 'pending' NOT NULL,
 	"user_email" varchar(255) NOT NULL,
 	"user_name" varchar(500) NOT NULL,
 	"reviewed_by" uuid,
@@ -579,6 +603,7 @@ CREATE TABLE "user_profile_update_requests" (
 	"reviewed_by_name" varchar(500),
 	"reviewed_at" timestamp with time zone,
 	"review_notes" text,
+	"closed_match" boolean,
 	"requested_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
@@ -743,6 +768,7 @@ CREATE TABLE "mission_requests" (
 );
 
 CREATE TABLE "care_team_conflicts" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"conflicting_user_ids" text[] NOT NULL,
@@ -754,6 +780,7 @@ CREATE TABLE "care_team_conflicts" (
 );
 
 CREATE TABLE "patient_care_team" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
@@ -835,6 +862,7 @@ CREATE TABLE "telegram_link_codes" (
 );
 
 CREATE TABLE "video_call_sessions" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"room_name" varchar(128) NOT NULL,
@@ -983,6 +1011,10 @@ CREATE TABLE "organization_profile" (
 	"phone_code_list" varchar(16) DEFAULT 'common' NOT NULL,
 	"mission_file_access" varchar(16) DEFAULT 'open_missions' NOT NULL,
 	"surgery_clearance" varchar(16) DEFAULT 'triage' NOT NULL,
+	"push_detail_level" varchar(20) DEFAULT 'minimal' NOT NULL,
+	"block_screenshots" boolean DEFAULT true NOT NULL,
+	"leads_delete_patients" boolean DEFAULT false NOT NULL,
+	"chart_access_retention_days" integer,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1)
@@ -1376,7 +1408,47 @@ CREATE TABLE "imported_practitioners" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "chart_access_grants" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"reason" text NOT NULL,
+	"granted_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"revoked_at" timestamp with time zone,
+	"revoked_by" uuid,
+	"revoke_reason" text
+);
+
+CREATE TABLE "chart_access_log" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"action" varchar(16) NOT NULL,
+	"source" varchar(8) NOT NULL,
+	"reason" text,
+	"occurred_at" timestamp with time zone NOT NULL,
+	"recorded_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"client_event_id" varchar(64)
+);
+
+CREATE TABLE "patient_access" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"reason" varchar(16) NOT NULL,
+	"look_until" timestamp with time zone,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "sync_scope" (
+	"user_id" uuid PRIMARY KEY NOT NULL,
+	"scope" varchar(8) NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE "patient_list_items" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"kind" "list_item_kind" NOT NULL,
@@ -1400,6 +1472,7 @@ CREATE TABLE "patient_list_items" (
 );
 
 CREATE TABLE "patient_encounters" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"class" "encounter_class" NOT NULL,
@@ -1422,6 +1495,7 @@ CREATE TABLE "patient_encounters" (
 );
 
 CREATE TABLE "patient_observations" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"encounter_id" uuid,
@@ -1450,6 +1524,7 @@ CREATE TABLE "patient_observations" (
 );
 
 CREATE TABLE "rx_order_items" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"rx_order_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1474,10 +1549,23 @@ CREATE TABLE "demo_state" (
 	"last_write_at" timestamp with time zone,
 	"entries_today" integer DEFAULT 0 NOT NULL,
 	"entries_day" date,
+	"ip_key" varchar(64),
+	"ip_key_day" date,
 	CONSTRAINT "demo_state_single_row" CHECK ("demo_state"."id" = 1)
 );
 
+CREATE TABLE "demo_visitors" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"key_hash" varchar(64),
+	"role" varchar(16) NOT NULL,
+	"ip_hash" varchar(32),
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"left_at" timestamp with time zone
+);
+
 CREATE TABLE "anesthesia_assessments" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"case_id" uuid,
@@ -1507,6 +1595,7 @@ CREATE TABLE "anesthesia_assessments" (
 );
 
 CREATE TABLE "case_checklist" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1529,6 +1618,7 @@ CREATE TABLE "case_checklist" (
 );
 
 CREATE TABLE "case_controlled_drugs" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1556,6 +1646,7 @@ CREATE TABLE "case_controlled_drugs" (
 );
 
 CREATE TABLE "case_doses" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1587,6 +1678,7 @@ CREATE TABLE "case_doses" (
 );
 
 CREATE TABLE "case_events" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1609,6 +1701,7 @@ CREATE TABLE "case_events" (
 );
 
 CREATE TABLE "case_fluids" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1632,6 +1725,7 @@ CREATE TABLE "case_fluids" (
 );
 
 CREATE TABLE "case_readings" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1660,6 +1754,7 @@ CREATE TABLE "case_readings" (
 );
 
 CREATE TABLE "case_staff" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"case_id" uuid NOT NULL,
 	"patient_id" uuid NOT NULL,
@@ -1747,6 +1842,7 @@ CREATE TABLE "patient_clearances" (
 );
 
 CREATE TABLE "surgical_cases" (
+	"demo_space" uuid,
 	"id" uuid PRIMARY KEY NOT NULL,
 	"patient_id" uuid NOT NULL,
 	"encounter_id" uuid,
@@ -1775,9 +1871,63 @@ CREATE TABLE "surgical_cases" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE "patient_specialties" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"specialty_id" uuid NOT NULL,
+	"position" integer DEFAULT 0 NOT NULL,
+	"demo_space" uuid
+);
+
+CREATE TABLE "specialties" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"field_id" uuid NOT NULL,
+	"key" text NOT NULL,
+	"name" text NOT NULL,
+	"on_patients" boolean DEFAULT true NOT NULL,
+	"sort" integer DEFAULT 0 NOT NULL,
+	"retired_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "specialties_key_unique" UNIQUE("key")
+);
+
+CREATE TABLE "specialty_fields" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"key" text NOT NULL,
+	"name" text NOT NULL,
+	"beta" boolean DEFAULT false NOT NULL,
+	"in_use" boolean DEFAULT false NOT NULL,
+	"sort" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "specialty_fields_key_unique" UNIQUE("key")
+);
+
+CREATE TABLE "user_specialties" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"specialty_id" uuid NOT NULL,
+	"position" integer DEFAULT 0 NOT NULL,
+	"demo_space" uuid
+);
+
+CREATE TABLE "provider_kinds" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"key" varchar(64) NOT NULL,
+	"name" varchar(120) NOT NULL,
+	"field_id" uuid,
+	"audience" varchar(16) DEFAULT 'both' NOT NULL,
+	"who_group" varchar(32),
+	"sort" integer DEFAULT 0 NOT NULL,
+	"retired_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "provider_kinds_key_unique" UNIQUE("key"),
+	CONSTRAINT "provider_kinds_audience_known" CHECK ("provider_kinds"."audience" IN ('clinician', 'triage', 'both'))
+);
+
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "users" ADD CONSTRAINT "users_provider_kind_id_provider_kinds_id_fk" FOREIGN KEY ("provider_kind_id") REFERENCES "public"."provider_kinds"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "admins" ADD CONSTRAINT "admins_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "admin_notifications" ADD CONSTRAINT "admin_notifications_sender_id_users_id_fk" FOREIGN KEY ("sender_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_media" ADD CONSTRAINT "patient_media_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
@@ -1891,6 +2041,12 @@ ALTER TABLE "fhir_jobs" ADD CONSTRAINT "fhir_jobs_created_by_id_users_id_fk" FOR
 ALTER TABLE "fhir_outbox" ADD CONSTRAINT "fhir_outbox_connection_id_fhir_connections_id_fk" FOREIGN KEY ("connection_id") REFERENCES "public"."fhir_connections"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "fhir_outbox" ADD CONSTRAINT "fhir_outbox_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "imported_practitioners" ADD CONSTRAINT "imported_practitioners_linked_user_id_users_id_fk" FOREIGN KEY ("linked_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "chart_access_grants" ADD CONSTRAINT "chart_access_grants_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "chart_access_grants" ADD CONSTRAINT "chart_access_grants_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "chart_access_grants" ADD CONSTRAINT "chart_access_grants_revoked_by_users_id_fk" FOREIGN KEY ("revoked_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_access" ADD CONSTRAINT "patient_access_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "patient_access" ADD CONSTRAINT "patient_access_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "sync_scope" ADD CONSTRAINT "sync_scope_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "patient_list_items" ADD CONSTRAINT "patient_list_items_recorded_by_id_users_id_fk" FOREIGN KEY ("recorded_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "patient_encounters" ADD CONSTRAINT "patient_encounters_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
@@ -1958,6 +2114,11 @@ ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_mission_id_missions_
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_charting_user_id_users_id_fk" FOREIGN KEY ("charting_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_created_by_id_users_id_fk" FOREIGN KEY ("created_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "surgical_cases" ADD CONSTRAINT "surgical_cases_signed_by_id_users_id_fk" FOREIGN KEY ("signed_by_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "patient_specialties" ADD CONSTRAINT "patient_specialties_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "patient_specialties" ADD CONSTRAINT "patient_specialties_specialty_id_specialties_id_fk" FOREIGN KEY ("specialty_id") REFERENCES "public"."specialties"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "specialties" ADD CONSTRAINT "specialties_field_id_specialty_fields_id_fk" FOREIGN KEY ("field_id") REFERENCES "public"."specialty_fields"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "user_specialties" ADD CONSTRAINT "user_specialties_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "user_specialties" ADD CONSTRAINT "user_specialties_specialty_id_specialties_id_fk" FOREIGN KEY ("specialty_id") REFERENCES "public"."specialties"("id") ON DELETE no action ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -1965,6 +2126,8 @@ CREATE INDEX "users_email_idx" ON "users" USING btree ("email");
 CREATE INDEX "users_account_type_idx" ON "users" USING btree ("account_type");
 CREATE INDEX "users_authorized_idx" ON "users" USING btree ("authorized");
 CREATE INDEX "users_authorized_approval_date_idx" ON "users" USING btree ("authorized","approval_date");
+CREATE INDEX "users_demo_visitor_id_idx" ON "users" USING btree ("demo_visitor_id");
+CREATE INDEX "users_demo_space_idx" ON "users" USING btree ("demo_space") WHERE "users"."demo_space" is not null;
 CREATE INDEX "admins_user_id_idx" ON "admins" USING btree ("user_id");
 CREATE INDEX "admins_email_idx" ON "admins" USING btree ("email");
 CREATE INDEX "admin_notifications_sender_id_idx" ON "admin_notifications" USING btree ("sender_id");
@@ -1983,6 +2146,7 @@ CREATE INDEX "patients_created_at_idx" ON "patients" USING btree ("created_at");
 CREATE INDEX "patients_status_created_at_idx" ON "patients" USING btree ("status","created_at");
 CREATE INDEX "patients_created_by_id_idx" ON "patients" USING btree ("created_by_id");
 CREATE INDEX "patients_updated_at_idx" ON "patients" USING btree ("updated_at");
+CREATE INDEX "patients_demo_space_idx" ON "patients" USING btree ("demo_space") WHERE "patients"."demo_space" is not null;
 CREATE INDEX "rx_order_access_attempts_order_time_idx" ON "rx_order_access_attempts" USING btree ("rx_order_id","created_at");
 CREATE INDEX "rx_order_access_attempts_ip_time_idx" ON "rx_order_access_attempts" USING btree ("ip_hash","created_at");
 CREATE INDEX "rx_orders_patient_id_idx" ON "rx_orders" USING btree ("patient_id");
@@ -2174,6 +2338,15 @@ CREATE INDEX "fhir_outbox_due_idx" ON "fhir_outbox" USING btree ("connection_id"
 CREATE INDEX "fhir_outbox_patient_idx" ON "fhir_outbox" USING btree ("patient_id");
 CREATE UNIQUE INDEX "imported_practitioners_source_unique" ON "imported_practitioners" USING btree ("source_system","source_id");
 CREATE INDEX "imported_practitioners_job_idx" ON "imported_practitioners" USING btree ("created_by_job_id");
+CREATE INDEX "chart_access_grants_patient_idx" ON "chart_access_grants" USING btree ("patient_id","expires_at");
+CREATE INDEX "chart_access_grants_user_idx" ON "chart_access_grants" USING btree ("user_id","expires_at");
+CREATE INDEX "chart_access_log_patient_idx" ON "chart_access_log" USING btree ("patient_id","occurred_at");
+CREATE INDEX "chart_access_log_user_idx" ON "chart_access_log" USING btree ("user_id","occurred_at");
+CREATE INDEX "chart_access_log_occurred_idx" ON "chart_access_log" USING btree ("occurred_at");
+CREATE UNIQUE INDEX "chart_access_log_client_event_idx" ON "chart_access_log" USING btree ("user_id","client_event_id") WHERE "chart_access_log"."client_event_id" IS NOT NULL;
+CREATE UNIQUE INDEX "patient_access_user_patient_idx" ON "patient_access" USING btree ("user_id","patient_id");
+CREATE INDEX "patient_access_patient_idx" ON "patient_access" USING btree ("patient_id");
+CREATE INDEX "patient_access_look_until_idx" ON "patient_access" USING btree ("look_until");
 CREATE INDEX "patient_list_items_patient_kind_idx" ON "patient_list_items" USING btree ("patient_id","kind");
 CREATE INDEX "patient_list_items_updated_at_idx" ON "patient_list_items" USING btree ("updated_at");
 CREATE INDEX "patient_encounters_patient_start_idx" ON "patient_encounters" USING btree ("patient_id","start_at");
@@ -2184,6 +2357,9 @@ CREATE INDEX "patient_observations_updated_at_idx" ON "patient_observations" USI
 CREATE UNIQUE INDEX "rx_order_items_order_position_idx" ON "rx_order_items" USING btree ("rx_order_id","position");
 CREATE INDEX "rx_order_items_patient_idx" ON "rx_order_items" USING btree ("patient_id");
 CREATE INDEX "rx_order_items_updated_at_idx" ON "rx_order_items" USING btree ("updated_at");
+CREATE UNIQUE INDEX "demo_visitors_key_role_idx" ON "demo_visitors" USING btree ("key_hash","role") WHERE "demo_visitors"."key_hash" is not null;
+CREATE INDEX "demo_visitors_ip_created_idx" ON "demo_visitors" USING btree ("ip_hash","created_at");
+CREATE INDEX "demo_visitors_last_seen_idx" ON "demo_visitors" USING btree ("last_seen_at");
 CREATE INDEX "anesthesia_assessments_patient_happened_idx" ON "anesthesia_assessments" USING btree ("patient_id","happened_at");
 CREATE INDEX "anesthesia_assessments_case_idx" ON "anesthesia_assessments" USING btree ("case_id");
 CREATE UNIQUE INDEX "anesthesia_assessments_replaces_idx" ON "anesthesia_assessments" USING btree ("replaces") WHERE "anesthesia_assessments"."replaces" IS NOT NULL;
@@ -2204,3 +2380,10 @@ CREATE INDEX "la_limit_tables_picked_at_idx" ON "la_limit_tables" USING btree ("
 CREATE INDEX "patient_clearances_patient_idx" ON "patient_clearances" USING btree ("patient_id","kind","marked_at");
 CREATE INDEX "surgical_cases_patient_created_idx" ON "surgical_cases" USING btree ("patient_id","created_at");
 CREATE INDEX "surgical_cases_status_idx" ON "surgical_cases" USING btree ("status");
+CREATE UNIQUE INDEX "patient_specialties_pair_idx" ON "patient_specialties" USING btree ("patient_id","specialty_id");
+CREATE INDEX "patient_specialties_specialty_idx" ON "patient_specialties" USING btree ("specialty_id");
+CREATE INDEX "patient_specialties_demo_space_idx" ON "patient_specialties" USING btree ("demo_space") WHERE "patient_specialties"."demo_space" is not null;
+CREATE UNIQUE INDEX "specialties_name_idx" ON "specialties" USING btree (md5(lower(btrim("name", E' \t\r\n'))));
+CREATE INDEX "specialties_field_idx" ON "specialties" USING btree ("field_id");
+CREATE UNIQUE INDEX "user_specialties_pair_idx" ON "user_specialties" USING btree ("user_id","specialty_id");
+CREATE INDEX "user_specialties_specialty_idx" ON "user_specialties" USING btree ("specialty_id");

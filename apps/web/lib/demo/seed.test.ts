@@ -9,11 +9,13 @@ import { getTableName } from "drizzle-orm";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { ANESTHESIA_RECORD_FEATURE, BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
+import { evaluateChartAccess } from "@firstline/shared/care-team";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
 import { KETAMINE_IV_MG_PER_KG } from "./anesthesiaSample";
 import { WIPE_TABLES } from "./resetPlan";
 import {
   DEMO_ADMIN_KEY,
+  DEMO_DOCTOR_KEY,
   DEMO_ORGANIZATION,
   DEMO_REVIEWER_EMAIL,
   SEED_VERSION,
@@ -22,6 +24,7 @@ import {
   writeDemoMarker,
   type SeedTx,
 } from "./seed";
+import { CLINICIAN } from "@firstline/shared/user";
 
 type Row = Record<string, unknown>;
 
@@ -101,6 +104,96 @@ describe("seedDemo", () => {
     );
     expect(result.staff.length).toBe(users.length);
     expect(result.patients).toBe(first.inserted.get("patients")!.length);
+  });
+
+  test("the accounts a visitor enters as: an admin, and a doctor who is not one", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, {
+      password: { mode: "random" },
+      organization: true,
+      anesthesiaRecord: true,
+      reviewerPassword: "a-made-up-reviewer-password",
+    });
+    const users = inserted.get("users")!;
+    const adminUserIds = inserted.get("admins")!.map((a) => a.userId);
+    const account = (key: string) => users.find((u) => u.id === seedId("users", key))!;
+
+    const admin = account(DEMO_ADMIN_KEY);
+    expect(admin.authorized).toBe(true);
+    expect(adminUserIds).toContain(admin.id);
+
+    const doctor = account(DEMO_DOCTOR_KEY);
+    expect(DEMO_DOCTOR_KEY).not.toBe(DEMO_ADMIN_KEY);
+    expect(doctor.accountType).toBe(CLINICIAN);
+    expect(doctor.authorized).toBe(true);
+    expect(adminUserIds).not.toContain(doctor.id);
+    expect(doctor.email).toBe(`${DEMO_DOCTOR_KEY}@demo.firstline.local`);
+
+    // She has charts to open: on the care team of the patient with the sample anesthesia
+    // case, and the lead of at least one other patient.
+    const [sample] = inserted.get("surgical_cases")!;
+    const team = inserted.get("patient_care_team")!.filter((row) => row.userId === doctor.id);
+    expect(team.some((row) => row.patientId === sample.patientId)).toBe(true);
+    expect(team.some((row) => row.isLead === true && row.patientId !== sample.patientId)).toBe(
+      true,
+    );
+    // The sample case stays the surgeon's: the visitor's doctor did not chart or sign it.
+    expect(sample.signedById).not.toBe(doctor.id);
+
+    // The chart of that patient opens for her as it opens on the web and the phone: by the
+    // rule the screens apply to the care team copied on the patient row. Her specialty alone
+    // would not open it.
+    const samplePatient = inserted.get("patients")!.find((p) => p.id === sample.patientId)!;
+    const asDoctor = (patient: Row) =>
+      evaluateChartAccess({
+        accountType: doctor.accountType as string,
+        isAdmin: false,
+        userId: doctor.id as string,
+        userEmail: doctor.email as string,
+        doctorSpecialties: doctor.doctorSpecialty as string[],
+        patient: patient as unknown as Parameters<typeof evaluateChartAccess>[0]["patient"],
+      });
+    expect(asDoctor(samplePatient).reason).toBe("allowed-care-team");
+    expect(asDoctor({ ...samplePatient, careTeam: [] }).allowed).toBe(false);
+  });
+
+  test("the care team copied on each patient row names the people of its care-team rows", async () => {
+    const { tx, inserted } = recordingTx();
+    await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, anesthesiaRecord: true });
+    const users = new Map(inserted.get("users")!.map((u) => [u.id, u]));
+    const rows = inserted.get("patient_care_team")!;
+    const line = (m: Row) => `${m.userId} ${m.role} ${m.isLead}`;
+
+    let copied = 0;
+    for (const patient of inserted.get("patients")!) {
+      const label = `${patient.firstName} ${patient.lastName}`;
+      const copy = patient.careTeam as Row[];
+      const own = rows.filter((r) => r.patientId === patient.id);
+      // What syncCareTeamToPatient would write for these rows: the same members, no more.
+      expect(`${label}: ${copy.map(line).sort()}`).toBe(`${label}: ${own.map(line).sort()}`);
+      for (const member of copy) {
+        const user = users.get(member.userId)!;
+        expect([member.firstName, member.lastName, member.email]).toEqual([
+          user.firstName,
+          user.lastName,
+          user.email,
+        ]);
+        expect(Object.keys(member).sort()).toEqual(
+          ["email", "firstName", "isLead", "lastName", "role", "userId"],
+        );
+      }
+      copied += copy.length;
+    }
+    // Every care-team row is on some patient's copy: none was left out, none belongs nowhere.
+    expect(copied).toBe(rows.length);
+    // The three members beside a lead are there, and the patient with two leads shows both.
+    const copyOf = (first: string) =>
+      (inserted.get("patients")!.find((p) => p.firstName === first)!.careTeam as Row[]).map(
+        (m) => `${String(m.email).split("@")[0]} ${m.role}${m.isLead ? " lead" : ""}`,
+      );
+    expect(copyOf("Mahmoud")).toEqual(["omar surgeon lead", "sara consulting"]);
+    expect(copyOf("Gul")).toEqual(["omar surgeon lead", "huda triage"]);
+    expect(copyOf("Samir")).toEqual(["james surgeon lead", "omar surgeon lead"]);
   });
 
   test("shared mode: one password for every account, and it signs in", async () => {

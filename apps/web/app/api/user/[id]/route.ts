@@ -1,29 +1,68 @@
 // apps/web/app/api/user/[id]/route.ts
 import { type NextRequest, NextResponse } from "next/server";
-import { verifySessionFromRequest } from "@/lib/dal";
+import { sessionEndReason, verifySessionFromRequest } from "@/lib/dal";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/db/connection";
-import { users, userProfileLogs, userSettings } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
+import { users, userProfileLogs, userProfileUpdateRequests, userSettings } from "@/db/schema";
+import { and, eq } from "drizzle-orm";
 import { Languages } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
+import {
+  ADMIN_APPROVAL_REQUIRED,
+  APP_TOO_OLD_CODE,
+  DOCTOR_NEEDS_A_SPECIALTY,
+  LAST_SPECIALTY_MESSAGE,
+  PROVIDER_KIND_NEEDS_ADMIN,
+  SESSION_END_CODES,
+  closedAsAsked,
+  providerKindFieldsAsked,
+  providerKindRequestMet,
+  providerKindRequestValue,
+  removesLastSpecialty,
+  type ProfileLogChange,
+  type StoredAccountType,
+} from "@firstline/shared/user";
+import {
+  checkGender,
+  checkStoredValue,
+  closedLogChange,
+  gatedChangesAllowed,
+  gatedChangesIn,
+  supersededRequestUpdate,
+  type RequestedProfileField,
+} from "@/lib/profile/adminGatedChanges";
+import { demoBlocked } from "@/lib/demo/http";
+import { isAnotherVisitorsAccount, isSeededAccount } from "@/lib/demo/visitorTargets";
+import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
+import {
+  PROVIDER_KIND_WITH,
+  checkProviderKind,
+  heldKindOfRow,
+  providerKindFields,
+  providerKindLogChanges,
+  requestFieldsClosedBy,
+} from "@/lib/providerKinds/statement";
 
 interface UpdateUserData {
   firstName?: string;
   lastName?: string;
-  gender?: "Male" | "Female";
+  gender?: "Male" | "Female" | null;
   dob?: string;
   countries?: string[];
   languages?: string[];
-  doctorSpecialty?: DoctorSpecialtyList[];
-  accountType?: "Doctor" | "Triage" | "Evac";
+  doctorSpecialty?: string[];
+  accountType?: string;
   removeSpecialty?: string;
   userLanguage?: string;
   googleId?: string;
   googleEmail?: string;
   googleImage?: string;
+  // The kind of care provider (its key), the profession in the person's own words, the stage.
+  providerKind?: unknown;
+  providerKindOther?: unknown;
+  trainingStage?: unknown;
 }
 
 /** What GET returns: the profile the web and phone profile screens show. */
@@ -46,9 +85,14 @@ const PROFILE_COLUMNS = {
   approvalDate: true,
   accountConfirmed: true,
   twoFactorStatus: true,
+  // With the kind of care provider (read beside them): what the person stated about themselves.
+  providerKindOther: true,
+  trainingStage: true,
   createdAt: true,
   updatedAt: true,
 } as const;
+/** The same without the specialties, which are read from their own tables. */
+const { doctorSpecialty: _specialties, ...STORED_PROFILE_COLUMNS } = PROFILE_COLUMNS;
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
   const userId = request.nextUrl.pathname.split("/").pop();
@@ -58,7 +102,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   const session = await verifySessionFromRequest(request);
 
   if (!session) {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    // The phone asks this route whether its session still holds: say why it doesn't,
+    // from the presented session's own account (never the id in the URL).
+    const reason = await sessionEndReason(request);
+    return NextResponse.json(
+      reason
+        ? {
+            error: "Unauthorized",
+            code: reason === "too_old" ? APP_TOO_OLD_CODE : SESSION_END_CODES[reason],
+          }
+        : { error: "Unauthorized" },
+      { status: 401 },
+    );
   }
 
   const isOwnProfile = session.userId === userId;
@@ -75,11 +130,13 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // Profile fields only: reset codes, links and tokens stay on the server.
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
-      columns: PROFILE_COLUMNS,
+      columns: STORED_PROFILE_COLUMNS,
+      extras: personSpecialtiesExtra(),
       // The phone re-reads its rights (admin flag included) from this answer.
-      with: { admin: { columns: { userId: true } } },
+      with: { admin: { columns: { userId: true } }, ...PROVIDER_KIND_WITH },
     });
-    if (!existingUser) {
+    // A demo answers another visitor's own account like a missing one.
+    if (!existingUser || (!isOwnProfile && (await isAnotherVisitorsAccount(session.userId, userId)))) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
@@ -88,6 +145,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       safeUser[key] = (existingUser as Record<string, unknown>)[key] ?? null;
     }
     safeUser.isAdmin = !!(existingUser as { admin?: unknown }).admin;
+    // The kind of care provider and stage of training the person stated; all null: not stated.
+    Object.assign(safeUser, providerKindFields(heldKindOfRow(existingUser)));
 
     // Sign image URL if it's a storage path
     if (
@@ -153,15 +212,99 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     googleId,
     googleEmail,
     googleImage,
+    providerKind,
+    providerKindOther,
+    trainingStage,
   }: UpdateUserData = await request.json();
 
   try {
     const existingUser = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
+      extras: personSpecialtiesExtra(),
+      with: PROVIDER_KIND_WITH,
     });
-    if (!existingUser) {
+    // A demo answers another visitor's own account like a missing one.
+    if (!existingUser || (!isOwnProfile && (await isAnotherVisitorsAccount(session.userId, userId)))) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
+
+    // Account type and specialties: an admin changes them; anyone else sends a request
+    // (POST /api/profile-update-requests) that an admin approves. The one exception: a person
+    // may remove their own specialties. Nothing is written when a non-admin's body asks for
+    // anything else, so the other fields don't half-save either.
+    const gated = gatedChangesIn(
+      { accountType, doctorSpecialty, removeSpecialty },
+      existingUser,
+    );
+    if (gated.length > 0 && !gatedChangesAllowed(gated, { isAdmin, isOwnProfile })) {
+      return NextResponse.json(
+        {
+          error:
+            "Account type and specialties are changed by an admin. Send a change request instead.",
+          code: ADMIN_APPROVAL_REQUIRED,
+          fields: gated.map((g) => g.field),
+        },
+        { status: 403 },
+      );
+    }
+    // A kind of care provider and a stage of training: an admin sets them; anyone else sends a
+    // request, as above. A body without the three fields (every build before them) reads
+    // nothing here and changes nothing.
+    const kindSent = { providerKind, providerKindOther, trainingStage };
+    const kindIsSent = providerKind !== undefined || providerKindOther !== undefined || trainingStage !== undefined;
+    const kindAsked = kindIsSent ? providerKindFieldsAsked(kindSent, heldKindOfRow(existingUser)) : [];
+    if (kindAsked.length > 0 && !isAdmin) {
+      return NextResponse.json(
+        { error: PROVIDER_KIND_NEEDS_ADMIN, code: ADMIN_APPROVAL_REQUIRED, fields: kindAsked },
+        { status: 403 },
+      );
+    }
+    // On a demo, seeded staff keep their account type and specialties: a visitor changes only
+    // their own account. Everywhere else this check doesn't run.
+    if (gated.length > 0 && (await isSeededAccount(userId))) return demoBlocked();
+    // The same for their kind of care provider and stage.
+    if (kindAsked.length > 0 && (await isSeededAccount(userId))) return demoBlocked();
+    const gatedValues: Partial<Record<"accountType" | "doctorSpecialty", unknown>> = {};
+    for (const change of gated) {
+      // Specialties: what this person may hold (lib/specialties/assign.ts).
+      const checked =
+        change.field === "doctorSpecialty"
+          ? await checkPersonSpecialties(db, userId as string, change.requested)
+          : checkStoredValue(change.field, change.requested);
+      if (!checked.ok) {
+        return NextResponse.json({ error: checked.message }, { status: 400 });
+      }
+      gatedValues[change.field] = checked.value;
+    }
+    // A Doctor account keeps at least one specialty, for admins too, unless the same save
+    // changes the account type away from Doctor.
+    if (
+      gatedValues.doctorSpecialty !== undefined &&
+      removesLastSpecialty(
+        gatedValues.accountType ?? existingUser.accountType,
+        existingUser.doctorSpecialty,
+        gatedValues.doctorSpecialty,
+      )
+    ) {
+      return NextResponse.json(
+        { error: LAST_SPECIALTY_MESSAGE, code: DOCTOR_NEEDS_A_SPECIALTY },
+        { status: 400 },
+      );
+    }
+
+    // The kind and stage this account may be given (lib/providerKinds/statement.ts).
+    const kind =
+      kindAsked.length > 0
+        ? await checkProviderKind(db, {
+            userId: userId as string,
+            accountType: gatedValues.accountType ?? existingUser.accountType,
+            sent: kindSent,
+          })
+        : null;
+    if (kind && !kind.ok) {
+      return NextResponse.json({ error: kind.message, code: kind.code }, { status: 400 });
+    }
+    const kindChange = kind?.changed ? kind : null;
 
     const changes: Array<{ field: string; oldValue: any; newValue: any }> = [];
 
@@ -184,12 +327,18 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       newValues.lastName = lastName;
     }
     if (gender !== undefined && gender !== existingUser.gender) {
-      changes.push({
-        field: "gender",
-        oldValue: existingUser.gender,
-        newValue: gender,
-      });
-      newValues.gender = gender;
+      const checked = checkGender(gender);
+      if (!checked.ok) {
+        return NextResponse.json({ error: checked.message }, { status: 400 });
+      }
+      if (checked.value !== existingUser.gender) {
+        changes.push({
+          field: "gender",
+          oldValue: existingUser.gender,
+          newValue: checked.value,
+        });
+        newValues.gender = checked.value as "Male" | "Female" | null;
+      }
     }
     if (dob !== undefined) {
       const newDate = dob ? new Date(dob) : null;
@@ -239,57 +388,111 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
         newValues.languages = updated as any;
       }
     }
-    if (doctorSpecialty !== undefined) {
-      const filteredSpecialties = doctorSpecialty.filter((s) =>
-        Object.values(DoctorSpecialtyList).includes(s),
-      );
-      const oldSpecialties = existingUser.doctorSpecialty || [];
-      if (
-        JSON.stringify(filteredSpecialties) !== JSON.stringify(oldSpecialties)
-      ) {
-        changes.push({
-          field: "doctorSpecialty",
-          oldValue: oldSpecialties,
-          newValue: filteredSpecialties,
-        });
-        newValues.doctorSpecialty = filteredSpecialties as any;
-      }
-    }
-    if (removeSpecialty) {
-      const oldSpecialties = existingUser.doctorSpecialty || [];
-      const newSpecialties = oldSpecialties.filter(
-        (s) => s !== removeSpecialty,
-      );
-      if (JSON.stringify(newSpecialties) !== JSON.stringify(oldSpecialties)) {
-        changes.push({
-          field: "doctorSpecialty",
-          oldValue: oldSpecialties,
-          newValue: newSpecialties,
-        });
-        newValues.doctorSpecialty = newSpecialties as any;
-      }
-    }
-    if (accountType !== undefined && accountType !== existingUser.accountType) {
+    for (const change of gated) {
       changes.push({
-        field: "accountType",
-        oldValue: existingUser.accountType,
-        newValue: accountType,
+        field: change.field,
+        oldValue: change.oldValue,
+        newValue: gatedValues[change.field],
       });
-      newValues.accountType = accountType as any;
+      if (change.field === "accountType") {
+        newValues.accountType = gatedValues.accountType as StoredAccountType;
+      }
     }
+    if (kindChange) {
+      changes.push(...providerKindLogChanges(kindChange.held, kindChange.value));
+      Object.assign(newValues, kindChange.columns);
+    }
+    // The open requests an admin's change closes: field by field, the value it now holds, and
+    // whether that is what a request asked for.
+    const closes: Array<{ field: RequestedProfileField; value: unknown; asAsked: (asked: unknown) => boolean }> = [
+      ...gated.map((change) => ({
+        field: change.field,
+        value: gatedValues[change.field],
+        asAsked: (asked: unknown) => closedAsAsked(change.field, asked, gatedValues[change.field]),
+      })),
+      ...(kindChange
+        ? requestFieldsClosedBy(kindChange.held, kindChange.value).map((field) => ({
+            field,
+            value: providerKindRequestValue(field, kindChange.value),
+            asAsked: (asked: unknown) => providerKindRequestMet(field, asked, kindChange.value),
+          }))
+        : []),
+    ];
 
     if (changes.length > 0) {
+      // An admin's direct change of a field closes that person's open request for it.
+      const admin =
+        isAdmin && closes.length > 0
+          ? await db.query.users.findFirst({
+              where: eq(users.id, session.userId),
+              columns: { email: true, firstName: true, lastName: true },
+            })
+          : null;
+
       await db.transaction(async (tx) => {
+        if (gatedValues.doctorSpecialty !== undefined) {
+          await writePersonSpecialties(tx, userId as string, gatedValues.doctorSpecialty as string[]);
+        }
         await tx
           .update(users)
           .set({ ...newValues, updatedAt: new Date() })
           .where(eq(users.id, userId as string));
 
+        const closings: ProfileLogChange[] = [];
+        if (isAdmin) {
+          for (const change of closes) {
+            const value = change.value;
+            const open = await tx
+              .select({
+                id: userProfileUpdateRequests.id,
+                requestedValue: userProfileUpdateRequests.requestedValue,
+              })
+              .from(userProfileUpdateRequests)
+              .where(
+                and(
+                  eq(userProfileUpdateRequests.userId, userId as string),
+                  eq(userProfileUpdateRequests.fieldName, change.field),
+                  eq(userProfileUpdateRequests.status, "pending"),
+                ),
+              );
+            for (const request of open) {
+              const closed = await tx
+                .update(userProfileUpdateRequests)
+                .set(
+                  supersededRequestUpdate({
+                    adminId: session.userId,
+                    admin,
+                    closedMatch: change.asAsked(request.requestedValue),
+                  }),
+                )
+                .where(
+                  and(
+                    eq(userProfileUpdateRequests.id, request.id),
+                    eq(userProfileUpdateRequests.status, "pending"),
+                  ),
+                )
+                .returning({ id: userProfileUpdateRequests.id });
+              if (Array.isArray(closed) && closed.length === 0) continue;
+              closings.push(
+                closedLogChange({
+                  field: change.field,
+                  value,
+                  requestedValue: request.requestedValue,
+                  requestId: request.id,
+                  decision: "superseded",
+                }),
+              );
+            }
+          }
+        }
+
         await tx.insert(userProfileLogs).values({
           userId: userId as string,
           changedBy: session.userId, // Use the authenticated user's ID
-          changes,
-          isAdminAction: isAdmin && !isOwnProfile,
+          changes: [...changes, ...closings],
+          // An admin's change of account type or specialties counts as an admin action even
+          // on their own profile: only admins can make it.
+          isAdminAction: isAdmin && (!isOwnProfile || closes.length > 0),
         });
 
         // No settings mirror to maintain: accountType, countries and languages
@@ -299,6 +502,8 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
 
     const updated = await db.query.users.findFirst({
       where: eq(users.id, userId as string),
+      extras: personSpecialtiesExtra(),
+      with: PROVIDER_KIND_WITH,
     });
     const responseData = {
       id: updated?.id,
@@ -310,6 +515,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
       languages: updated?.languages,
       doctorSpecialty: updated?.doctorSpecialty,
       accountType: updated?.accountType,
+      ...providerKindFields(heldKindOfRow(updated)),
     };
 
     return NextResponse.json(responseData);

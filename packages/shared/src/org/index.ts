@@ -1,5 +1,6 @@
 // packages/shared/src/org/index.ts
 export * from "./types";
+export * from "./privacySettings";
 export * from "./placeholders";
 export * from "./colors";
 export * from "./legal";

@@ -1,11 +1,13 @@
 // app/api/patient/care-team/route.ts
 // CRUD API for patient care team with conflict detection
-// Called by PowerSync upload connector (POST/PATCH/DELETE) and web UI (GET)
+// Called by PowerSync upload connector (POST/PATCH/DELETE) and the web care team
+// modal. Changes to someone else's place: lib/patient/careTeamChanges.ts.
 
 export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { hiddenFromDemoViewer } from "@firstline/shared/demo";
 import { db } from "@/db";
 import {
   patientCareTeam,
@@ -19,7 +21,14 @@ import {
   addUserToPatientTelegramThread,
   removeUserFromPatientTelegramThread,
 } from "@/lib/telegram-thread-sync";
-import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
+import {
+  denyUnlessChartAccess,
+  loadCareTeamLeadIds,
+  loadChartFacts,
+  PATIENT_NOT_FOUND,
+} from "@/lib/patient/chartAccessDb";
+import { careTeamChangeRefusal } from "@/lib/patient/careTeamChanges";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -72,7 +81,14 @@ export async function GET(request: NextRequest) {
         patientCareTeam.assignedAt,
       );
 
-    return NextResponse.json({ careTeam });
+    // A demo shows each visitor the seeded clinic and themselves, not other visitors' own
+    // accounts on a shared patient's team (docs/features/demo-per-visitor.md).
+    const viewer = { id: session.userId, email: session.email };
+    return NextResponse.json({
+      careTeam: careTeam.filter(
+        (m) => !hiddenFromDemoViewer({ userId: m.userId, email: m.userEmail }, viewer),
+      ),
+    });
   } catch (error) {
     console.error("[care-team GET] Error:", error);
     return NextResponse.json(
@@ -82,7 +98,35 @@ export async function GET(request: NextRequest) {
   }
 }
 
+const CARE_TEAM_ROW_NOT_FOUND = () =>
+  NextResponse.json({ error: "Care team record not found" }, { status: 404 });
+
+/**
+ * The active-or-removed row `id` with its patient, or a 404 answer. A body that
+ * names another patient than the row's own is answered the same way.
+ */
+async function loadRowFor(
+  id: unknown,
+  patientId: unknown,
+): Promise<{ row: typeof patientCareTeam.$inferSelect } | { response: NextResponse }> {
+  const notFound = {
+    response: NextResponse.json({ error: "Care team record not found" }, { status: 404 }),
+  };
+  if (typeof id !== "string" || !UUID_REGEX.test(id)) return notFound;
+  const [row] = await db
+    .select()
+    .from(patientCareTeam)
+    .where(eq(patientCareTeam.id, id))
+    .limit(1);
+  if (!row) return notFound;
+  if (patientId !== undefined && patientId !== null && patientId !== row.patientId) return notFound;
+  return { row };
+}
+
 // POST: Create/upsert care team record (called by PowerSync upload connector)
+// Anyone may put themselves on a care team (the phone's join sheet, also
+// offline); adding someone else is for the patient's lead and admins
+// (lib/patient/careTeamChanges.ts).
 export async function POST(request: NextRequest) {
   try {
     const session = await verifySessionFromRequest(request);
@@ -100,6 +144,22 @@ export async function POST(request: NextRequest) {
         { status: 400 },
       );
     }
+
+    if (typeof patientId !== "string" || !UUID_REGEX.test(patientId)) {
+      return NextResponse.json({ error: "Valid patientId is required" }, { status: 400 });
+    }
+    if (!(await loadChartFacts(patientId))) {
+      return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+    }
+    // A demo answers another visitor's own account like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, userId)) {
+      return NextResponse.json({ error: "User not found" }, { status: 404 });
+    }
+    const refusal = careTeamChangeRefusal(session, await loadCareTeamLeadIds(patientId), {
+      kind: "add",
+      userId: String(userId),
+    });
+    if (refusal) return NextResponse.json({ error: refusal }, { status: 403 });
 
     // Convert isLead to boolean (mobile sends 0/1 integers from SQLite)
     const isLeadBool = Boolean(isLead);
@@ -200,7 +260,7 @@ export async function POST(request: NextRequest) {
             await notificationService.send({
               type: "alert",
               message:
-                "Multiple doctors claimed lead for the same patient. Please coordinate to resolve.",
+                "Multiple clinicians claimed lead for the same patient. Please coordinate to resolve.",
               recipientIds: conflictingIds,
               title: "Care Team Conflict",
               patientId,
@@ -217,7 +277,7 @@ export async function POST(request: NextRequest) {
           try {
             await notificationService.sendToAdmins({
               type: "alert",
-              message: `Care team conflict: ${conflictingIds.length} doctors claimed lead for a patient. Resolution needed.`,
+              message: `Care team conflict: ${conflictingIds.length} clinicians claimed lead for a patient. Resolution needed.`,
               title: "Care Team Conflict (Admin)",
               patientId,
               redirectTo: `/patient/${patientId}`,
@@ -285,6 +345,18 @@ export async function PATCH(request: NextRequest) {
       );
     }
 
+    // Own row, the patient's lead, or an admin (lib/patient/careTeamChanges.ts).
+    const found = await loadRowFor(id, body.patientId);
+    if ("response" in found) return found.response;
+    // A demo answers another visitor's place like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, found.row.userId)) return CARE_TEAM_ROW_NOT_FOUND();
+    const refusal = careTeamChangeRefusal(
+      session,
+      await loadCareTeamLeadIds(found.row.patientId),
+      { kind: "change", rowUserId: found.row.userId },
+    );
+    if (refusal) return NextResponse.json({ error: refusal }, { status: 403 });
+
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
     if (isLead !== undefined) updateData.isLead = Boolean(isLead);
     if (role !== undefined) updateData.role = role;
@@ -294,7 +366,7 @@ export async function PATCH(request: NextRequest) {
     const [updated] = await db
       .update(patientCareTeam)
       .set(updateData)
-      .where(eq(patientCareTeam.id, id))
+      .where(eq(patientCareTeam.id, found.row.id))
       .returning();
 
     if (!updated) {
@@ -325,7 +397,7 @@ export async function PATCH(request: NextRequest) {
             status: "resolved",
             resolvedBy: session.userId,
             resolvedAt: new Date(),
-            resolutionNotes: "Resolved automatically when a doctor yielded lead.",
+            resolutionNotes: "Resolved automatically when a clinician yielded lead.",
           })
           .where(
             and(
@@ -371,13 +443,25 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: "id is required" }, { status: 400 });
     }
 
+    // Own row, the patient's lead, or an admin (lib/patient/careTeamChanges.ts).
+    const found = await loadRowFor(id, undefined);
+    if ("response" in found) return found.response;
+    // A demo answers another visitor's place like a missing one.
+    if (await isAnotherVisitorsAccount(session.userId, found.row.userId)) return CARE_TEAM_ROW_NOT_FOUND();
+    const refusal = careTeamChangeRefusal(
+      session,
+      await loadCareTeamLeadIds(found.row.patientId),
+      { kind: "change", rowUserId: found.row.userId },
+    );
+    if (refusal) return NextResponse.json({ error: refusal }, { status: 403 });
+
     const [removed] = await db
       .update(patientCareTeam)
       .set({
         removedAt: new Date(),
         updatedAt: new Date(),
       })
-      .where(eq(patientCareTeam.id, id))
+      .where(eq(patientCareTeam.id, found.row.id))
       .returning();
 
     if (!removed) {

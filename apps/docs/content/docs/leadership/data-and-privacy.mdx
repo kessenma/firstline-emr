@@ -6,6 +6,12 @@ description: Where Firstline keeps patient data, what leaves your server and to 
 Firstline runs on a server your organization controls. Patient records stay there, except for the
 outside services listed below, such as Telegram and Apple.
 
+<Illustration
+  name="data-location"
+  alt="Inside the organization: a staff phone with a locked copy of the records, the database, file storage and the server. Separate lines lead out to four outside services: chat, push notifications, email and another records system."
+  caption="Patient records stay on your server, except what goes to the outside services listed below."
+/>
+
 <Shot id="data-01-telegram-thread" where="web" alt="A patient's Telegram messages in the chart, including a translated Arabic message and a staff reply">
   Patient chart → Telegram messages for Mahmoud Qasem, signed in as omar@demo.firstline.local.
   Show a few Arabic messages with their translations and a staff reply with its name signature.
@@ -25,7 +31,7 @@ outside services listed below, such as Telegram and Apple.
 | Goes to | What | When |
 | --- | --- | --- |
 | **Telegram** | Everything exchanged with patients: messages, photos, videos, voice notes, staff replies with the staff member's name, and Firstline's links (intake form, video calls, prescriptions and their access codes) | Always, if you use the Telegram bot |
-| **Apple push notifications** | The text of staff notifications, which can include a patient's name | When staff use the iPhone app |
+| **Apple push notifications** | Staff notifications. Ones about a patient say only what kind of notice it is, with no patient name or message text, unless an admin sets the [staff bot's](/admin/staff-bot/#settings) **How much a notice says** to **Full** | When staff use the iPhone app |
 | **Telegram (staff bot)** | Short notices to staff who connect Telegram. By default only that something happened, with no names; an admin can choose more detail, up to the full notification text | If you turn on the [staff Telegram bot](/admin/staff-bot/) |
 | **Apple speech recognition** | Voice dictation for notes, on iPhones that can't recognize speech on the phone itself | When staff dictate notes |
 | **Email provider** (Resend) | Staff account emails, such as sign-up and password reset | If your IT person sets up email |
@@ -52,9 +58,21 @@ no built-in analytics, advertising or crash-reporting services.
 ## On staff phones
 
 - The app's data is in an **encrypted database**. The key stays in the phone's secure storage and
-  works only on that phone, while it is unlocked.
-- **Every patient syncs to every staff phone** today, with their notes and prescriptions, not only
-  a person's own patients, so the app works offline. Admins' phones also hold staff accounts and messages.
+  works only on that phone, while it is unlocked. Sign-in tokens are kept there too (the iPhone
+  Keychain, Android's Keystore).
+- **A clinician's phone holds only the charts that clinician may open** (their care team, their
+  specialties, a running 24-hour look), with their notes and prescriptions; a chart leaves the phone
+  when that ends. Triage and admins hold every chart. Every phone holds the patient list (names,
+  status, priority, specialties) so search works offline. Admins' phones also hold staff accounts
+  and messages.
+- The app switcher shows a cover instead of the screen. On Android (built from the repository, not
+  yet published), chart, message and media screens, and screens that list patients by name (the
+  patient list and its search, notifications), can't be screenshotted while they are on screen;
+  other screens, such as the profile, can. iPhones can't block screenshots: after one of
+  those screens, the app shows a short reminder to delete it. Admins can turn this off in
+  **Privacy Settings**.
+- Signing out can also remove the phone's patient data (see [Signing
+  out](/clinicians/mobile-app/#signing-out)). Denying an account signs it out of every phone.
 - Ask staff to use a passcode and to tell an admin straight away if a phone is lost.
 
 ## Consent during video calls

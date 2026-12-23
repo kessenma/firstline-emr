@@ -11,7 +11,8 @@
 // below it — told afterwards, the clinician has already written a note to a
 // colleague and has to rewrite it for a patient.
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useKeyboardOverlap } from '../../form/keyboard';
 import {
   Modal,
   View,
@@ -45,6 +46,10 @@ export const CancelPrescriptionModal: React.FC<CancelPrescriptionModalProps> = (
   onDismiss,
 }) => {
   const colors = useThemeColors();
+  // The card centres itself above the keyboard (measured), so Confirm / Keep stay in reach while
+  // the reason is typed (UI-14).
+  const backdropRef = useRef<View>(null);
+  const { shown: keyboardShown, overlap, place } = useKeyboardOverlap(backdropRef);
   const [reason, setReason] = useState('');
   const reasonRequired = isCancellationReasonRequired(role);
 
@@ -64,7 +69,12 @@ export const CancelPrescriptionModal: React.FC<CancelPrescriptionModalProps> = (
       onRequestClose={onDismiss}
       statusBarTranslucent
     >
-      <View style={styles.backdrop}>
+      <View
+        ref={backdropRef}
+        style={[styles.backdrop, keyboardShown ? { paddingBottom: spacing.base + overlap } : null]}
+        onLayout={place}
+        collapsable={false}
+      >
         <View style={[styles.card, { backgroundColor: colors.surface }]}>
           <View style={styles.titleRow}>
             <Ban size={18} color={colors.error} />

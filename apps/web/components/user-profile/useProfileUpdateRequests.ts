@@ -5,18 +5,25 @@ import { useState, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import type { ProfileUpdateRequest } from '@firstline/shared/admin';
+import { profileRequestPath } from '@firstline/shared/user';
 
 export type { ProfileUpdateRequest };
 
 interface CreateRequestParams {
   fieldName: 'doctorSpecialty' | 'accountType';
-  currentValue: any;
+  /** Ignored by the server (it reads the current value itself); kept for older callers. */
+  currentValue?: any;
   requestedValue: any;
 }
 
-export function useProfileUpdateRequests() {
+/**
+ * The signed-in person's account type / specialty requests (edge audit Phase 6).
+ * `enabled: false` for admins, who change those fields directly.
+ */
+export function useProfileUpdateRequests(options: { enabled?: boolean } = {}) {
   const { data: session } = useSession();
-  const token = (session?.user as any)?.token;
+  // Signed in with the session cookie (web sessions carry no Bearer token).
+  const userId = session?.user?.id;
   const queryClient = useQueryClient();
 
   // Fetch user's profile update requests
@@ -29,9 +36,7 @@ export function useProfileUpdateRequests() {
     queryKey: ['profileUpdateRequests', session?.user?.id],
     queryFn: async () => {
       const res = await fetch('/api/profile-update-requests', {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        credentials: 'same-origin',
       });
       if (!res.ok) {
         const errorData = await res.json();
@@ -39,7 +44,7 @@ export function useProfileUpdateRequests() {
       }
       return res.json();
     },
-    enabled: !!token,
+    enabled: !!userId && options.enabled !== false,
   });
 
   const requests: ProfileUpdateRequest[] = requestsData?.requests || [];
@@ -69,13 +74,12 @@ export function useProfileUpdateRequests() {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(params),
       });
 
       if (!res.ok) {
-        const errorData = await res.json();
+        const errorData = await res.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to create profile update request');
       }
 
@@ -99,6 +103,38 @@ export function useProfileUpdateRequests() {
     [createRequestMutation]
   );
 
+  // Take back an open request (PATCH /api/profile-update-requests/{id} { action: "withdraw" }).
+  const withdrawMutation = useMutation({
+    mutationFn: async (requestId: string) => {
+      const res = await fetch(`/api${profileRequestPath(requestId)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ action: 'withdraw' }),
+      });
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Could not withdraw the request. Try again.');
+      }
+      return res.json();
+    },
+    onSettled: () => {
+      queryClient.invalidateQueries({ queryKey: ['profileUpdateRequests'] });
+    },
+  });
+
+  const withdrawRequest = useCallback(
+    async (requestId: string): Promise<{ success: boolean; error?: string }> => {
+      try {
+        await withdrawMutation.mutateAsync(requestId);
+        return { success: true };
+      } catch (error: any) {
+        return { success: false, error: error.message };
+      }
+    },
+    [withdrawMutation]
+  );
+
   return {
     requests,
     isLoading,
@@ -108,5 +144,7 @@ export function useProfileUpdateRequests() {
     hasPendingRequest,
     createRequest,
     isCreating: createRequestMutation.isPending,
+    withdrawRequest,
+    isWithdrawing: withdrawMutation.isPending,
   };
 }

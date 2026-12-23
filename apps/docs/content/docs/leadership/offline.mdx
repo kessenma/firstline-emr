@@ -7,6 +7,12 @@ Missions often work where the signal is weak. The **iPhone app** keeps working w
 staff keep working from the copy of the records on their phone, and changes sync when the phone is
 back online. The **web app** needs a connection.
 
+<Illustration
+  name="offline-triage"
+  alt="Triage staff register a seated patient on a phone with no connection; the new record waits on the phone until the server can be reached."
+  caption="Staff keep working in the iPhone app without a connection; changes sync when the phone is back online."
+/>
+
 <Shot id="offline-01-offline-toast" where="ios-sim" alt="The iPhone app in airplane mode, showing that changes will be saved on the phone">
   iOS app in the simulator, signed in as huda@demo.firstline.local (Triage), patient dashboard. Turn
   the Mac's network off after the first sync so the **You are offline** message ("Changes will be
@@ -18,15 +24,18 @@ back online. The **web app** needs a connection.
 After the first sync, staff can:
 
 - Browse the patient dashboard, filter and search.
-- Read the whole chart.
+- Read the charts they may open: a clinician's care team, their specialties and any chart with a
+  running 24-hour look; triage and admins every chart. Every phone has the patient list.
 - Add, edit, stop and remove history, allergies and medicines.
 - Set status, priority and specialty, and edit triage notes.
 - Join or leave a patient's care team.
 - Add new patients.
 - Write and edit notes.
+- Take patient photos. They upload once the phone is back online.
 - Translate between Arabic and English and dictate notes, once the language models are on the phone.
 
-Changes are saved on the phone and sync when the connection is back.
+Changes are saved on the phone and sync when the connection is back. If the server refuses one,
+the app's **Data Sync** sheet lists it with the reason.
 
 ## Needs a connection
 
@@ -43,8 +52,10 @@ Changes are saved on the phone and sync when the connection is back.
 
 ## Before a mission
 
-- Sign in and let the app finish its first sync while you have good Wi-Fi. It downloads every
-  patient, so it can take a while.
+- Sign in and let the app finish its first sync while you have good Wi-Fi.
+- A clinician going somewhere without signal joins the care team, or starts a 24-hour look, for the
+  patients they'll need **before** leaving: starting a look needs the server, and a chart arrives on
+  the phone only once access is granted.
 - Staff can choose to sync only on Wi-Fi (**Download Data on WiFi Only** in Settings).
 - Try a day of offline work with your team before you depend on it.
 

@@ -27,16 +27,18 @@ import { switchToServer } from '../services/ServerSwitchService';
 import { DEMO_SERVER_URL, getRecentServers, isServerChosen } from '../config';
 import { hostLabel } from '../utils/serverAddress';
 import { demoInfoOf } from '../utils/orgProfile';
+import { demoStartAfterContinue } from '../utils/demoEntry';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { palette, brandColors } from '../utils/colors';
 import { useAppVersion } from '../hooks/useAppVersion';
 
 /**
- * What comes after choosing a demo server: 'enter' goes straight in, 'account' shows the
- * sign-in form (for someone who has an account on the demo server). Undefined for every
- * other server.
+ * What comes after choosing a demo server: 'panel' shows the sign-in screen's demo panel,
+ * where the entry asks its questions (a demo whose profile has `demo.entry`); 'enter' goes
+ * straight in (a demo from before that); 'account' shows the sign-in form (for someone who
+ * has an account on the demo server). Undefined for every other server.
  */
-export type DemoStart = 'enter' | 'account';
+export type DemoStart = 'panel' | 'enter' | 'account';
 
 interface ServerChoiceScreenProps {
   /** A server was chosen: show the sign-in form (or enter the demo, see DemoStart). */
@@ -106,7 +108,7 @@ export default function ServerChoiceScreen({
     setSwitching(true);
     try {
       const switched = await switchToServer(state.server);
-      if (switched) onChosen(checkedDemo ? (demoStart ?? 'enter') : undefined);
+      if (switched) onChosen(checkedDemo ? (demoStart ?? demoStartAfterContinue(checkedDemo)) : undefined);
     } finally {
       setSwitching(false);
     }

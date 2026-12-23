@@ -12,6 +12,8 @@ import {
 } from "@/db/schema";
 import { eq, and, desc, count, inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
@@ -49,6 +51,9 @@ export async function GET(request: NextRequest) {
     if (userId) {
       userNotificationConditions.push(eq(userNotifications.userId, userId));
     }
+    // A demo leaves other visitors' own accounts out (also when one is asked for by id).
+    const visible = await demoVisitorRowFilter(userNotifications.userId, session.userId);
+    if (visible) userNotificationConditions.push(visible);
 
     // Build where conditions for notifications table (for JOIN)
     const notificationConditions = [];
@@ -136,7 +141,7 @@ export async function GET(request: NextRequest) {
         ? await db
             .select({
               userId: userSettings.userId,
-              doctorSpecialty: users.doctorSpecialty,
+              doctorSpecialty: personSpecialtyNames(),
             })
             .from(userSettings)
             .innerJoin(users, eq(userSettings.userId, users.id))

@@ -3,6 +3,7 @@ import {
   pgTable,
   uuid,
   varchar,
+  text,
   timestamp,
   boolean,
   json,
@@ -10,6 +11,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { patients } from "./patients";
 import { users } from "./users";
+import { demoSpace } from "./demoSpace";
 
 // Medication type
 export type Medication = {
@@ -25,10 +27,15 @@ export type Medication = {
 export const medOrders = pgTable(
   "med_orders",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     oid: varchar("oid", { length: 255 }), // Order ID
     doctorSpecialty: varchar("doctor_specialty", { length: 255 }).notNull(),
     prescribingDr: varchar("prescribing_dr", { length: 255 }).notNull(),
+    // The prescriber's kind of care provider as it read that day; null until a later phase
+    // writes it (see rx_orders.prescriber_kind in ./patients).
+    prescriberKind: text("prescriber_kind"),
     drEmail: varchar("dr_email", { length: 255 }).notNull(),
     drId: uuid("dr_id")
       .notNull()

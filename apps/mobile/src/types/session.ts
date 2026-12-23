@@ -4,10 +4,16 @@
 // sign-in answer (apps/web/lib/mobileSession.ts) and refreshed from GET /api/user/{id}.
 // Tokens never ride on it: they live in TokenStorage.
 
+import type { SessionAccountType } from '@firstline/shared/user';
+
 export interface SessionUser {
   id: string;
   email: string;
-  accountType: 'Doctor' | 'Triage';
+  /**
+   * As the server sent it: a stored account word, or `Unknown` for a stored word this code
+   * does not know. Ask isClinician() / isTriage() (@firstline/shared/user), never compare.
+   */
+  accountType: SessionAccountType;
   firstName: string;
   lastName: string;
   city: string;

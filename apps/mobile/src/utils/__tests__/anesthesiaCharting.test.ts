@@ -109,7 +109,8 @@ describe('who is charting', () => {
 
   test('what the person reads after handing over', () => {
     expect(afterHandoverLine({ userId: 'user-2', name: 'Dr Yusuf Karimi' }, me)).toContain('Dr Yusuf Karimi is charting now. On this phone Dr Yusuf Karimi signs in to continue');
-    expect(afterHandoverLine({ userId: null, name: 'Nurse Rana Aziz' }, me)).toBe('Nurse Rana Aziz is charting now, on this phone.');
+    // A typed name: the case itself says whose name entries carry (anesthesiaChartingAs.test.ts).
+    expect(afterHandoverLine({ userId: null, name: 'Nurse Rana Aziz' }, me)).toBeNull();
   });
 
   test('the latest change of who charts, as the server recorded it', () => {

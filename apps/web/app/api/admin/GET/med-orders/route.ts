@@ -6,6 +6,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { medOrders, users, patients } from "@/db/schema";
 import { eq, desc, count } from "drizzle-orm";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { verifySessionFromRequest } from "@/lib/dal";
 
 export async function GET(request: NextRequest) {
@@ -26,9 +27,12 @@ export async function GET(request: NextRequest) {
     const offset = (page - 1) * limit;
 
     // Get total count of med orders
+    // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+    const inSpace = demoSpaceFilter(medOrders.demoSpace, session);
     const [{ value: totalOrders }] = await db
       .select({ value: count() })
-      .from(medOrders);
+      .from(medOrders)
+      .where(inSpace);
 
     // Fetch med orders with pagination, including doctor and patient info
     const orders = await db
@@ -60,6 +64,7 @@ export async function GET(request: NextRequest) {
       .from(medOrders)
       .leftJoin(users, eq(medOrders.drId, users.id))
       .leftJoin(patients, eq(medOrders.patientId, patients.id))
+      .where(inSpace)
       .orderBy(desc(medOrders.orderDate))
       .limit(limit)
       .offset(offset);

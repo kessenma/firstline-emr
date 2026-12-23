@@ -28,6 +28,15 @@ export const KEEP_TABLES = [
   // first use, not visitor data. The running server keeps it in memory, so
   // wiping it would only make the next restart sign with a different key.
   "oidc_signing_keys",
+  // The specialty catalogue: fields and the specialties under them, the same built-in rows
+  // on every server (db/migrations/specialties.sql). No route writes them. The database adds
+  // an `unsorted` specialty for a name on a person or patient that matches nothing; the reset
+  // forgets those nobody holds (reset.ts).
+  "specialty_fields",
+  "specialties",
+  // The kinds of care provider: built-in rows too (db/migrations/provider_kinds.sql), written
+  // by no route. Seeded staff point at them.
+  "provider_kinds",
 ] as const;
 
 /**
@@ -40,9 +49,17 @@ export const KEEP_TABLES = [
  * database really has.
  */
 export const WIPE_TABLES = [
-  // People and their sign-in records
+  // People and their sign-in records. users, admins and user_settings keep the rows of
+  // visitors' own accounts still in use, and demo_visitors those visitors
+  // (visitorAwareDeletes in lib/demo/visitors.ts); everything else in them goes.
+  "demo_visitors",
   "users",
   "admins",
+  // What each person and patient holds of the specialty catalogue. The database makes these
+  // rows from users.doctor_specialty and patients.specialties; the reset empties them like
+  // every other table and has them made again at the end for the accounts it keeps (reset.ts).
+  "user_specialties",
+  "patient_specialties",
   "user_settings",
   "security_questions",
   "user_follow_up_emails",
@@ -87,6 +104,13 @@ export const WIPE_TABLES = [
   "patient_observations",
   "rx_order_access",
   "rx_order_access_attempts",
+  // Who opened which chart (and 24-hour looks): visitors' opens go with the reset.
+  "chart_access_log",
+  "chart_access_grants",
+  // Which charts each phone holds (db/schema/chartSync.ts): kept current by triggers, so the
+  // seed fills them again. Rows of visitors' copies still in use stay (visitorAwareDeletes).
+  "sync_scope",
+  "patient_access",
   // The anesthesia record and its switch. The seed writes the switch (on, for every visitor) and
   // one sample case again after every reset; what visitors charted or picked goes, so a pretend
   // case leaves nothing for the next visitor.
@@ -254,6 +278,11 @@ export interface DemoStateFacts {
   lastActivityAt: Date | null;
   /** When a request that can change data last passed (null: never). */
   lastWriteAt: Date | null;
+  /**
+   * Visitors' own accounts that are due to go: left, or unused for a day
+   * (lib/demo/visitors.ts). Missing means none.
+   */
+  expiredVisitors?: number;
 }
 
 /**
@@ -261,8 +290,9 @@ export interface DemoStateFacts {
  * - seed_version  the seed in the code differs from the one in the database
  * - written       visitors changed something since the last reset
  * - stale         nothing changed, but the seeded dates are a day old
+ * - visitors      visitors' own accounts are due to go (left, or unused for a day)
  */
-export type ResetReason = "seed_version" | "written" | "stale";
+export type ResetReason = "seed_version" | "written" | "stale" | "visitors";
 
 /** Has a request that can change data passed since the last reset? */
 export function writtenSinceReset(state: DemoStateFacts): boolean {
@@ -286,6 +316,7 @@ export function resetReason(
 ): ResetReason | null {
   if (state.seedVersion !== currentSeedVersion) return "seed_version";
   if (writtenSinceReset(state)) return "written";
+  if ((state.expiredVisitors ?? 0) > 0) return "visitors";
   const resetAt = state.lastResetAt?.getTime() ?? null;
   if (resetAt === null || now.getTime() - resetAt > STALE_AFTER_MS) return "stale";
   return null;

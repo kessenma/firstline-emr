@@ -1,14 +1,21 @@
 // apps/mobile/src/hooks/usePatientChartViewPreference.ts
 // React hook for reading/writing the patient_chart_view user setting.
-// Uses MMKV for immediate cross-component persistence and API for server sync.
+// Uses MMKV for immediate cross-component persistence and API for server sync. The MMKV copy
+// is kept per person (utils/personPreferences.ts): on a shared phone the next person gets
+// their own view, not the last person's.
 
 import { useState, useCallback, useEffect } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '../db/powerSyncSchema';
-import { getApiUrl } from '../config';
-import { getStoredToken } from '../utils/storage';
+import { alertIfSettingNotSaved, patchUserSettings } from './patchUserSettings';
 import { TokenStorage } from '../services/TokenStorage';
 import { storage } from '../utils/mmkv';
+import {
+  readPersonBoolean,
+  readPersonString,
+  removePersonValue,
+  writePersonValue,
+} from '../utils/personPreferences';
 import type { PatientChartViewMode } from '@firstline/shared/user';
 
 export type { PatientChartViewMode };
@@ -19,8 +26,8 @@ const MMKV_KEY = 'patient_chart_view_preference';
 // before the API round-trip completes.
 const MMKV_DIRTY_KEY = 'patient_chart_view_dirty';
 
-function readFromMMKV(): PatientChartViewMode {
-  const stored = storage.getString(MMKV_KEY);
+function readFromMMKV(userId: string | null): PatientChartViewMode {
+  const stored = readPersonString(storage, MMKV_KEY, userId);
   return stored === 'dashboard' ? 'dashboard' : 'tabs';
 }
 
@@ -33,10 +40,10 @@ interface UsePatientChartViewPreferenceReturn {
 }
 
 export function usePatientChartViewPreference(): UsePatientChartViewPreferenceReturn {
-  // Read initial value from MMKV synchronously — shared across all hook instances
-  const [chartView, setChartViewState] = useState<PatientChartViewMode>(readFromMMKV);
-
   const userId = TokenStorage.getUser()?.id ?? null;
+
+  // Read initial value from MMKV synchronously — shared across all hook instances
+  const [chartView, setChartViewState] = useState<PatientChartViewMode>(() => readFromMMKV(userId));
 
   const settingsQuery = usePowerSyncQuery<{
     id: string;
@@ -54,14 +61,14 @@ export function usePatientChartViewPreference(): UsePatientChartViewPreferenceRe
   // otherwise the stale PowerSync value would overwrite their choice.
   useEffect(() => {
     if (!settingsRow) return;
-    const isDirty = storage.getBoolean(MMKV_DIRTY_KEY) === true;
+    const isDirty = readPersonBoolean(storage, MMKV_DIRTY_KEY, userId) === true;
     if (isDirty) {
       // Local write is pending — check if PowerSync now matches it
       const serverValue: PatientChartViewMode =
         settingsRow.patient_chart_view === 'dashboard' ? 'dashboard' : 'tabs';
-      if (serverValue === readFromMMKV()) {
+      if (serverValue === readFromMMKV(userId)) {
         // Server caught up, clear dirty flag
-        storage.remove(MMKV_DIRTY_KEY);
+        removePersonValue(storage, MMKV_DIRTY_KEY, userId);
       }
       return;
     }
@@ -69,36 +76,24 @@ export function usePatientChartViewPreference(): UsePatientChartViewPreferenceRe
     // settings changed on web or another device)
     const serverValue: PatientChartViewMode =
       settingsRow.patient_chart_view === 'dashboard' ? 'dashboard' : 'tabs';
-    const localValue = readFromMMKV();
+    const localValue = readFromMMKV(userId);
     if (serverValue !== localValue) {
-      storage.set(MMKV_KEY, serverValue);
+      writePersonValue(storage, MMKV_KEY, userId, serverValue);
       setChartViewState(serverValue);
     }
-  }, [settingsRow?.patient_chart_view]);
+  }, [settingsRow?.patient_chart_view, userId]);
 
   const setChartView = useCallback(
     async (mode: PatientChartViewMode) => {
       // 1. Write to MMKV for immediate cross-component persistence
-      storage.set(MMKV_KEY, mode);
-      storage.set(MMKV_DIRTY_KEY, true);
+      writePersonValue(storage, MMKV_KEY, userId, mode);
+      writePersonValue(storage, MMKV_DIRTY_KEY, userId, true);
       setChartViewState(mode);
 
-      // 2. Persist to server via API
-      try {
-        const token = await getStoredToken();
-        if (!token || !userId) return;
-
-        await fetch(getApiUrl(`/user-settings/${userId}`), {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ settings: { patientChartView: mode } }),
-        });
-      } catch (err) {
-        console.warn('[PatientChartView] Failed to persist view preference:', err);
-      }
+      // 2. Persist to server via API. Not saved: this phone keeps the choice (the dirty flag
+      // keeps the synced row from overriding it) and says the account didn't get it.
+      const outcome = await patchUserSettings(userId, { patientChartView: mode });
+      alertIfSettingNotSaved(outcome, true);
     },
     [userId],
   );

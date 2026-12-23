@@ -47,6 +47,8 @@ So: the web demo needs a server either way, and we already run one. Option A add
 - The phone app's first screen has a small **Try the demo** link. One tap, one confirmation, and
   you are the demo admin with patients synced.
 - A thin banner everywhere: "Demo. Made-up patients. Resets every night. Don't enter real data."
+  (Since each visitor has their own copy: "Made-up patients. Yours alone, cleared after a day
+  without use.")
 - An admin can open every section. Sections that could harm the server or reach the outside world
   say "Not available in the demo" instead of working.
 - The data goes back to the seed every night, and sooner when nobody is using it.

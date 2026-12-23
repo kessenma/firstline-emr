@@ -14,7 +14,9 @@ jest.mock('../../../hooks/useAnesthesiaLimits', () => ({
 }));
 jest.mock('../../../config', () => ({ getApiUrl: (endpoint: string) => `https://server.test/api${endpoint}` }));
 jest.mock('../../../services/TokenStorage', () => ({ TokenStorage: { getAuthToken: () => 'tok' } }));
-jest.mock('../../../services/OrgProfileService', () => ({ orgProfileStore: { refresh: jest.fn(async () => {}) } }));
+jest.mock('../../../services/OrgProfileService', () => ({
+  orgProfileStore: { betaFeaturesChanged: jest.fn(async () => {}) },
+}));
 jest.mock('../../../utils/anesthesia/ids', () => ({ newRecordId: () => 'id-1' }));
 
 import { useBetaFeaturesViewModel } from '../useBetaFeaturesViewModel';
@@ -94,5 +96,65 @@ describe('saving the limit table from the phone admin', () => {
     const hook = await ready();
     expect(await save(hook, { tableId: 'own', ownRows: [row] })).toBe(true);
     expect(posts.map((p) => p.body)).toEqual([{ id: 'id-1', tableId: 'own', ownRows: [row] }]);
+  });
+});
+
+describe('switching a beta feature from the phone admin', () => {
+  const realFetch = global.fetch;
+  const changed: jest.Mock = jest.requireMock('../../../services/OrgProfileService').orgProfileStore.betaFeaturesChanged;
+  const other = { ...feature, key: 'made_up_feature', title: 'Made-up feature', enabled: true };
+
+  beforeEach(() => {
+    changed.mockClear();
+    changed.mockImplementation(async () => {});
+    mockSynced = { settings: { tableId: null, ownRows: [] }, pickedByName: null, pickedAt: null };
+  });
+  afterEach(() => {
+    global.fetch = realFetch;
+  });
+
+  const serverAnswers = (afterSwitch: () => Response | Promise<Response>) => {
+    global.fetch = jest.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === 'POST' ? afterSwitch() : ok({ features: [feature, other] }),
+    ) as unknown as typeof fetch;
+  };
+  const ready = async () => {
+    const hook = renderHook(() => useBetaFeaturesViewModel());
+    await waitFor(() => expect(hook.result.current.loading).toBe(false));
+    return hook;
+  };
+
+  it('hands the keys the server says are on to this phone\'s copy of the profile, at once', async () => {
+    serverAnswers(() => ok({ features: [{ ...feature, enabled: false }, other] }));
+    const hook = await ready();
+    await act(async () => {
+      await hook.result.current.setEnabled('anesthesia_record', false);
+    });
+    expect(changed).toHaveBeenCalledTimes(1);
+    expect(changed).toHaveBeenCalledWith(['made_up_feature']);
+    expect(hook.result.current.notice).toBe('Anesthesia record is now off for everyone.');
+    expect(hook.result.current.features.find((f) => f.key === 'anesthesia_record')?.enabled).toBe(false);
+  });
+
+  it('a refused switch changes nothing on the phone', async () => {
+    serverAnswers(() => ({ ok: false, status: 403, text: async () => JSON.stringify({ message: 'Only an admin can change this.' }) }) as unknown as Response);
+    const hook = await ready();
+    await act(async () => {
+      await hook.result.current.setEnabled('anesthesia_record', false);
+    });
+    expect(changed).not.toHaveBeenCalled();
+    expect(hook.result.current.notice).toBe('Not changed. Only an admin can change this.');
+  });
+
+  it('trouble updating the copy does not read as "Not changed": the switch was made', async () => {
+    serverAnswers(() => ok({ features: [{ ...feature, enabled: false }, other] }));
+    changed.mockImplementation(async () => {
+      throw new Error('storage is full');
+    });
+    const hook = await ready();
+    await act(async () => {
+      await hook.result.current.setEnabled('anesthesia_record', false);
+    });
+    expect(hook.result.current.notice).toBe('Anesthesia record is now off for everyone.');
   });
 });

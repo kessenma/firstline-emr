@@ -1,4 +1,5 @@
 import type { CareTeamRole } from './types';
+import { isClinician, isTriage } from '../user/accountTypes';
 
 /**
  * Returns the care team roles a user may *choose* when joining a patient.
@@ -9,8 +10,8 @@ import type { CareTeamRole } from './types';
  * See `ensureCareTeamMembership` on the server.
  */
 export function getRolesForAccountType(accountType: string): CareTeamRole[] {
-  if (accountType === 'Doctor') return ['surgeon', 'assistant', 'consulting'];
-  if (accountType === 'Triage') return ['coordinator'];
+  if (isClinician(accountType)) return ['surgeon', 'assistant', 'consulting'];
+  if (isTriage(accountType)) return ['coordinator'];
   return [];
 }
 
@@ -18,7 +19,7 @@ export function getRolesForAccountType(accountType: string): CareTeamRole[] {
  *  for account types that should not be auto-enrolled (Doctors join explicitly
  *  via the chart-access prompt, so editing alone must not add them). */
 export function getAutoEnrolRole(accountType?: string | null): CareTeamRole | null {
-  if (accountType === 'Triage') return 'triage';
+  if (isTriage(accountType)) return 'triage';
   if (accountType === 'Coordinator') return 'coordinator';
   return null;
 }

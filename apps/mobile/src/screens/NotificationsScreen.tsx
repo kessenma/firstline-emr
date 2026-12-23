@@ -10,6 +10,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   useNotificationsViewModel,
   type Notification,
@@ -17,6 +18,7 @@ import {
 import { useUnreadNotificationCount } from '../hooks/useUnreadNotificationCount';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeColors } from '../contexts/ThemeContext';
+import { androidStatusBarInset } from '../utils/statusBarInset';
 import { Card, CardContent } from '../components/ui/Card';
 import { Skeleton } from '../components/ui/Skeleton';
 import { Tabs, TabsList, TabsTrigger } from '../components/ui/Tabs';
@@ -24,6 +26,7 @@ import { getApiUrl, setEnvironment, getEnvironment } from '../config';
 import { storageUtils } from '../utils/storage';
 import { Alert } from 'react-native';
 import { NotificationSheetRouter } from '../components/notification-sheets/NotificationSheetRouter';
+import { useSecureScreen } from '../hooks/useSecureScreen';
 import {
   shouldOpenSheet,
   getNotificationRoute,
@@ -84,9 +87,15 @@ const getNotificationIcon = (type: string) => {
 };
 
 export default function NotificationsScreen() {
+  // Notifications and their patient sheet name patients: screen protection while in view
+  // (utils/patientNameScreens.ts).
+  useSecureScreen();
   const { user } = useAuth();
   const navigation = useNavigation();
   const colors = useThemeColors();
+  // Android draws edge to edge and SafeAreaView is a plain View there: without this the
+  // title sits under the status bar. 0 on iPhone.
+  const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
   const isAdmin = !!user?.isAdmin;
 
   const [activeTab, setActiveTab] = useState<TabValue>('all');
@@ -530,7 +539,9 @@ export default function NotificationsScreen() {
 
   if (isLoading) {
     return (
-      <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+      <SafeAreaView
+        style={[styles.safeArea, { backgroundColor: colors.background, paddingTop: statusBarInset }]}
+      >
         <View style={[styles.container, { backgroundColor: colors.background }]}>
           {renderHeader()}
           <View style={styles.loadingContainer}>
@@ -544,7 +555,9 @@ export default function NotificationsScreen() {
   }
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background, paddingTop: statusBarInset }]}
+    >
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         {renderHeader()}
         {notificationsError ? (

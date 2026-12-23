@@ -79,72 +79,15 @@ COMMENT ON FUNCTION token_org_id() IS 'Extracts the organization ID from the JWT
 COMMENT ON FUNCTION token_has_role(TEXT) IS 'Checks if the user has a specific role or is an Admin';
 COMMENT ON FUNCTION token_user_email() IS 'Extracts the user email from the JWT token';
 
--- VIEW: user_accessible_patients
--- Helper view to resolve lead surgeon + triage user IDs for filtering
-CREATE OR REPLACE VIEW user_accessible_patients AS
-SELECT
-  p.*,
-  (SELECT elem->>'userId'
-   FROM jsonb_array_elements(COALESCE(p.care_team, '[]')::jsonb) AS elem
-   WHERE elem->>'isLead' = 'true' AND elem->>'role' = 'surgeon'
-   LIMIT 1
-  ) AS doctor_id,
-  triage.id AS triaged_by_id
-FROM patients p
-LEFT JOIN users triage ON p.triaged_by->>'email' = triage.email;
-
--- VIEW: user_accessible_notes
--- Helper view to join notes with patients and resolve IDs
-CREATE OR REPLACE VIEW user_accessible_notes AS
-SELECT
-  n.*,
-  (SELECT elem->>'userId'
-   FROM jsonb_array_elements(COALESCE(p.care_team, '[]')::jsonb) AS elem
-   WHERE elem->>'isLead' = 'true' AND elem->>'role' = 'surgeon'
-   LIMIT 1
-  ) AS doctor_id,
-  triage.id AS triaged_by_id,
-  p.coordinator_id
-FROM notes n
-JOIN patients p ON n.patient_id = p.id
-LEFT JOIN users triage ON p.triaged_by->>'email' = triage.email;
 
 -- SCHEMA: powersync_views
--- Create schema and views to map table names for the client
+-- Kept as setup-database.sh's "already set up" marker; it holds no views any more.
 CREATE SCHEMA IF NOT EXISTS powersync_views;
 
--- VIEW: powersync_views.patients
--- Maps user_accessible_patients to 'patients' table for client
-CREATE OR REPLACE VIEW powersync_views.patients AS
-SELECT * FROM user_accessible_patients;
-
--- VIEW: powersync_views.notes
--- Maps user_accessible_notes to 'notes' table for client
-CREATE OR REPLACE VIEW powersync_views.notes AS
-SELECT * FROM user_accessible_notes;
-
--- No care-team views here any more. powersync_views.care_team_patients,
--- user_care_team_conflicts, care_team_rx_orders and care_team_med_orders
--- (dropped by migration 0060_sync_rules_from_tables) were read by sync rules,
--- but a view writes nothing to the WAL, so PowerSync never replicated them and
--- those rules synced no rows. Sync rules must select from tables: see the
--- header of apps/powersync-server/config/sync-rules.yaml.
-
--- VIEW: powersync_views.admin_users
--- Helper view to get admin user IDs without JOIN in parameters
-CREATE OR REPLACE VIEW powersync_views.admin_users AS
-SELECT user_id as admin_id
-FROM admins;
-
--- VIEW: powersync_views.admin_users_details
--- Helper view to get admin user details with JOIN (for data queries)
-CREATE OR REPLACE VIEW powersync_views.admin_users_details AS
-SELECT
-  a.id,
-  a.user_id,
-  a.created_at,
-  u.first_name,
-  u.last_name,
-  u.email
-FROM admins a
-INNER JOIN users u ON a.user_id = u.id;
+-- No views here. The sync rules read tables only: a view writes nothing to the WAL, so
+-- PowerSync never replicates it and a rule reading one syncs no rows (see the header of
+-- apps/powersync-server/config/sync-rules.yaml). The care-team views went with migration
+-- 0060_sync_rules_from_tables; user_accessible_patients / _notes, powersync_views.patients /
+-- .notes / .admin_users / .admin_users_details with 0082_drop_unused_sync_views. The first two
+-- selected every column of patients and notes, so a migration that dropped or retyped one
+-- of those columns failed on PowerSync servers only.

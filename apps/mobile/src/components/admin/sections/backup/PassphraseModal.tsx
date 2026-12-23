@@ -1,5 +1,5 @@
 // apps/mobile/src/components/admin/sections/backup/PassphraseModal.tsx
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -7,11 +7,10 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { Eye, EyeOff, Lock, X } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
+import { useKeyboardOverlap } from '../../../form/keyboard';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from '@firstline/shared/backup';
 
@@ -34,6 +33,8 @@ export default function PassphraseModal({
   onCancel,
 }: PassphraseModalProps) {
   const colors = useThemeColors();
+  const overlayRef = useRef<View>(null);
+  const { shown: keyboardShown, overlap, place } = useKeyboardOverlap(overlayRef);
   const [passphrase, setPassphrase] = useState('');
   const [confirmPassphrase, setConfirmPassphrase] = useState('');
   const [showPassphrase, setShowPassphrase] = useState(false);
@@ -74,9 +75,13 @@ export default function PassphraseModal({
       animationType="fade"
       onRequestClose={handleCancel}
     >
-      <KeyboardAvoidingView
-        style={styles.overlay}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      {/* Centred above the keyboard on both platforms (measured; the old avoiding view did
+          nothing on Android), so the buttons stay in reach (UI-14). */}
+      <View
+        ref={overlayRef}
+        style={[styles.overlay, keyboardShown ? { paddingBottom: overlap } : null]}
+        onLayout={place}
+        collapsable={false}
       >
         <View
           style={[
@@ -208,7 +213,7 @@ export default function PassphraseModal({
             </TouchableOpacity>
           </View>
         </View>
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 }

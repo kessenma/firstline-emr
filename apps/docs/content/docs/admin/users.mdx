@@ -10,67 +10,89 @@ staff, usually the mission lead or a coordinator.
 
 People waiting for approval; admins are notified of each new sign-up.
 
-<Shot id="users-01-new-signups" where="web" alt="New Signups with one pending doctor selected and the mission menu open"
+<Shot id="users-01-new-signups" where="web" alt="New Signups with one pending clinician selected and the mission menu open"
   marks={[
-    { title: 'View License', text: "Opens the doctor's uploaded license files." },
+    { title: 'View License', text: "Opens the clinician's uploaded license files." },
     { title: 'Mission', text: 'Optional: add everyone you approve to a mission.' },
     { title: 'Approve or deny', text: 'Applies to every selected row.' },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → New Signups. Tick
-  nadia's row (pending doctor) and open the "No mission assignment" menu so both missions show.
+  nadia's row (pending clinician) and open the "No mission assignment" menu so both missions show.
   Blur names and emails.
 </Shot>
 
-1. Check a doctor's license with **View License** (triage staff don't upload one).
+1. Check a clinician's license with **View License** (triage staff don't upload one).
 2. Tick the people you're deciding on and, optionally, pick a mission in **No mission assignment**.
 3. Click **Approve Selected** or **Deny Selected**.
 
 - **Approve**: they can sign in at once (the iPhone app gets an "Account Approved!" push; no email).
-- **Deny**: they can't sign in and aren't told. They move to **Denied Doctors & Triage**.
+- **Deny**: they can't sign in and aren't told. They move to **Denied Clinicians & Triage**.
 - Firstline doesn't verify licenses with the issuing body or track expiry dates.
+
+Denying an account, here or under **Existing Clinicians & Triage**, also:
+
+- signs it out of every browser and phone at once, and removes its phones from push;
+- takes it off its care teams (the care-team history stays) and out of patient and staff
+  conversations, and disconnects the staff Telegram bot;
+- adds a line to its profile log naming you and the patients whose care teams it left.
+
+**Re-Approve** lets the person sign in again. Within 7 days of the denial it also puts them back
+on those care teams and conversations (the confirmation before denying says so); after 7 days it
+puts back nothing. Sign-ins and push come back when they sign in.
 
 ## Create an account
 
-**Create New Doctor, Triage, or Evac User** makes an already-approved account for staff you've vetted.
+**Create New Clinician, Triage, or Evac User** makes an already-approved account for staff you've vetted.
 
-1. Pick **Doctor** or **Triage** under **Account Type** (**Evac** is left over and doesn't work).
-2. Fill in **Basic Information**, then specialties (Doctor, up to 2) or **Languages** (Triage).
+1. Pick **Clinician** or **Triage** under **Account Type** (**Evac** is left over and doesn't work).
+2. Fill in **Basic Information**, then specialties (Clinician, up to 2) or **Languages** (Triage).
 3. Click **Create User**, check the details, then **Send Email**.
 
-- The email has a 6-character code, valid for 24 hours, to finish setup; doctors upload a license
+- The email has a 6-character code, valid for 24 hours, to finish setup; clinicians upload a license
   per specialty. Email must be set up by IT, or you'll see **User Created but Email Failed**.
 - **Pending Admin-Created Accounts** lists people who haven't finished; **Send Follow-up** emails a
   new code (the old one stops working).
 
-## Existing Doctors & Triage
+## Existing Clinicians & Triage
 
 Every approved account, with **Search by email**.
 
 | Button | What it does |
 | --- | --- |
-| **−** (minus) | Moves the person to **Denied Doctors & Triage** at once, with no confirmation. They lose access on their next request. |
-| Pencil (**Admin Edit**) | Edit their profile, including account type and specialties. Saves immediately and is recorded as an admin change. |
+| **−** (minus) | Denies the account at once, with no confirmation (see [what denying does](#new-signups)). It moves to **Denied Clinicians & Triage**. |
+| Pencil (**Admin Edit**) | Edit their profile, including account type and specialties. Saves immediately and is recorded in their profile log as an admin change. |
 | Globe (**Assign Mission**) | Adds them to a mission. |
-| Document (**View Medical License**) | Doctors only. |
+| Document (**View Medical License**) | Clinicians only. |
 
 Further down: **Admin-Created Users**, **All User Edit History** (every profile change, old and new
 value) and **Staff Call Logs**.
 
-<Shot id="users-02-admin-edit" where="web" alt="The Admin Edit dialog for a doctor, with the edit history below the profile">
-  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Existing Doctors &
+<Shot id="users-02-admin-edit" where="web" alt="The Admin Edit dialog for a clinician, with the edit history below the profile">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Existing Clinicians &
   Triage, click the pencil on sara's row. Scroll the dialog so the end of the profile and the start
   of the edit history are both visible. Blur names and emails.
 </Shot>
 
-## Denied Doctors & Triage
+## Denied Clinicians & Triage
 
 Accounts you denied or moved out. Tick rows and click **Re-Approve Selected** to let them back in.
 
 ## Profile Update Requests
 
-Staff request specialty or account-type changes from their profile. Each request shows the
-**Current Value** and **Requested Value**: click the green tick or red cross, add optional **Review
-Notes**, and confirm. Approving changes the profile immediately; either way the person is notified.
+Only admins change an account type or add specialties directly; anyone can remove one of their
+own specialties. Everyone else selects **Request a
+change** on their profile, and the request lands here with the **Current Value** and **Requested
+Value**. Click the green tick or red cross, add optional **Review Notes**, and confirm. Approving
+changes the profile immediately; either way the person is notified. A person has at most one open
+request per field: asking again replaces the value they asked for. They can withdraw it, and
+changing that field yourself closes it; these show as **Withdrawn** and **Closed**, counted on
+their own above the list. A closed request also says whether your change was what they asked
+for: **Closed: changed as asked** or **Closed: changed differently** (plain **Closed** for
+requests closed before this was recorded). A Clinician keeps at least one specialty: the last one
+can't be removed, by you or by them, unless the same save changes the account type.
+
+Every change, direct or by request, and every decision with your note goes in the person's profile
+log. Open it with the history button on a request's row.
 
 <Shot id="users-03-profile-request" where="web" alt="A pending specialty change request with the approve dialog open">
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Profile Update Requests.

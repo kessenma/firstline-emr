@@ -1,0 +1,125 @@
+import {
+  classifyUploadStatus,
+  fetchForUpload,
+  serverMessageFrom,
+  SERVER_ERROR_GIVE_UP_MS,
+  throwForFailedAnswer,
+  UploadRefusedError,
+  type ServerErrorClock,
+} from '../uploadOutcome';
+import { UploadRetryError } from '../uploadRoutes';
+import { createUploadRefusalStore, refusalSummary } from '../uploadRefusals';
+
+const answer = (status: number, body = '') => ({ status, text: async () => body });
+
+describe('classifyUploadStatus', () => {
+  it.each([
+    [200, 'done'],
+    [204, 'done'],
+    [0, 'retry'],
+    [401, 'retry'],
+    [408, 'retry'],
+    [429, 'retry'],
+    [500, 'serverError'],
+    [503, 'serverError'],
+    [400, 'refused'],
+    [403, 'refused'],
+    [404, 'refused'],
+    [409, 'refused'],
+  ])('%i → %s', (status, kind) => {
+    expect(classifyUploadStatus(status)).toBe(kind);
+  });
+});
+
+describe('throwForFailedAnswer', () => {
+  it('asks for a retry on 401 and 429, without touching the clock', async () => {
+    const clock: ServerErrorClock = new Map();
+    await expect(throwForFailedAnswer('x', 'k', answer(401), clock)).rejects.toBeInstanceOf(UploadRetryError);
+    await expect(throwForFailedAnswer('x', 'k', answer(429), clock)).rejects.toBeInstanceOf(UploadRetryError);
+    expect(clock.size).toBe(0);
+  });
+
+  it('a retry says which status asked for it', async () => {
+    const clock: ServerErrorClock = new Map();
+    await expect(throwForFailedAnswer('x', 'k', answer(401), clock)).rejects.toMatchObject({ status: 401 });
+    await expect(throwForFailedAnswer('x', 'k', answer(429), clock)).rejects.toMatchObject({ status: 429 });
+    await expect(throwForFailedAnswer('x', 'k', answer(502), clock, 1_000_000)).rejects.toMatchObject({ status: 502 });
+    // A retry with no answer from a server carries none.
+    expect(new UploadRetryError('no answer').status).toBeUndefined();
+  });
+
+  it('retries a 5xx for a while, then counts it as refused', async () => {
+    const clock: ServerErrorClock = new Map();
+    const t0 = 1_000_000;
+    await expect(throwForFailedAnswer('x', 'k', answer(502), clock, t0)).rejects.toBeInstanceOf(UploadRetryError);
+    await expect(
+      throwForFailedAnswer('x', 'k', answer(500), clock, t0 + SERVER_ERROR_GIVE_UP_MS - 1),
+    ).rejects.toBeInstanceOf(UploadRetryError);
+    const late = throwForFailedAnswer('x', 'k', answer(500, '{"error":"Boom"}'), clock, t0 + SERVER_ERROR_GIVE_UP_MS);
+    await expect(late).rejects.toBeInstanceOf(UploadRefusedError);
+    expect(clock.has('k')).toBe(false);
+  });
+
+  it('refuses a 4xx with the server sentence and its status', async () => {
+    const err = await throwForFailedAnswer('x', 'k', answer(403, '{"error":"No access to this chart"}'), new Map()).catch(
+      e => e,
+    );
+    expect(err).toBeInstanceOf(UploadRefusedError);
+    expect(err.status).toBe(403);
+    expect(err.serverMessage).toBe('No access to this chart');
+  });
+});
+
+describe('serverMessageFrom', () => {
+  it('takes error or message, else a plain sentence; never an HTML page', () => {
+    expect(serverMessageFrom('{"message":"Bad"}', 400)).toBe('Bad');
+    expect(serverMessageFrom('<html>oops</html>', 400)).toBe('The server refused it (400).');
+    expect(serverMessageFrom('', 422)).toBe('The server refused it (422).');
+    expect(serverMessageFrom(JSON.stringify({ error: 'y'.repeat(300) }), 400)).toHaveLength(160);
+  });
+});
+
+describe('fetchForUpload', () => {
+  it('turns a request without an answer into a retry', async () => {
+    await expect(
+      fetchForUpload('x', async () => {
+        throw new TypeError('Network request failed');
+      }),
+    ).rejects.toBeInstanceOf(UploadRetryError);
+    await expect(fetchForUpload('x', async () => 'ok')).resolves.toBe('ok');
+  });
+});
+
+describe('upload refusal store', () => {
+  const refusal = (table: string, message: string) => ({
+    table,
+    op: 'PATCH',
+    recordId: 'r',
+    status: 400,
+    message,
+    at: '2026-12-01T00:00:00.000Z',
+  });
+
+  it('lists, tells listeners and clears', () => {
+    const store = createUploadRefusalStore();
+    const seen: number[] = [];
+    const off = store.subscribe(list => seen.push(list.length));
+    store.record(refusal('notes', 'Invalid note'));
+    store.record(refusal('patients', 'Invalid gender'));
+    expect(store.list()).toHaveLength(2);
+    store.dismissAll();
+    off();
+    store.record(refusal('notes', 'x'));
+    expect(seen).toEqual([1, 2, 0]);
+  });
+
+  it('summarises the latest refusal in words', () => {
+    expect(refusalSummary([])).toBeNull();
+    expect(refusalSummary([refusal('notes', 'Invalid note')])).toBe(
+      "A note wasn't saved on the server: Invalid note",
+    );
+    expect(refusalSummary([refusal('notes', 'a'), refusal('patients', 'Invalid gender')])).toBe(
+      "A patient change wasn't saved on the server: Invalid gender (and 1 more)",
+    );
+  });
+});

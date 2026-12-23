@@ -35,7 +35,7 @@ export function NoSpecialtyDoctorsModal({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="No Doctors Available"
+      title="No Clinicians Available"
       size="md"
       footer={
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2 w-full">
@@ -63,7 +63,7 @@ export function NoSpecialtyDoctorsModal({
           <AlertCircle className="h-5 w-5 text-yellow-600 dark:text-yellow-500 shrink-0 mt-0.5" />
           <div className="flex-1">
             <p className="text-sm text-foreground">
-              There are currently no doctors with the{" "}
+              There are currently no clinicians with the{" "}
               <span className="font-semibold">{selectedSpecialty}</span>{" "}
               specialty in the system.
             </p>
@@ -92,7 +92,7 @@ export function NoSpecialtyDoctorsModal({
           {!isLoadingAlternatives && availableSpecialties.length > 0 && (
             <div className="space-y-2">
               <p className="text-sm font-medium text-foreground">
-                Available specialties with doctors:
+                Available specialties with clinicians:
               </p>
               <div className="max-h-64 overflow-y-auto border rounded-md bg-muted/30">
                 <div className="p-2 space-y-1">
@@ -139,7 +139,7 @@ export function NoSpecialtyDoctorsModal({
           {!isLoadingAlternatives && availableSpecialties.length === 0 && (
             <div className="p-4 border rounded-md bg-muted/30">
               <p className="text-sm text-muted-foreground italic text-center">
-                No doctors are currently available in the system with any
+                No clinicians are currently available in the system with any
                 specialty.
               </p>
             </div>

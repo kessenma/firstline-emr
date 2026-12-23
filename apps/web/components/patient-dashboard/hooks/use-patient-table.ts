@@ -5,8 +5,10 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useGlobalContext } from "@/components/globalContext/GlobalContext";
 import translate from "@/utils/translate/translate";
 import { evaluateChartAccess } from "@firstline/shared/care-team";
+import { useMyChartLooks } from "@/components/patient-chart/care-team/useMyChartLooks";
 import type { PatientWithMessages } from "../viewModel/types";
 import type { Patient } from "@/db/schema/patients";
+import { isClinician } from "@firstline/shared/user";
 
 /** Patient whose chart the current user must join a care team to open. */
 export interface BlockedChartAccess {
@@ -29,6 +31,10 @@ export function usePatientTable(
   setLoadingStates?: Dispatch<SetStateAction<Record<string, string | boolean>>>,
 ) {
   const router = useRouter();
+  // A doctor's running 24-hour looks open those charts without the prompt.
+  const myLooks = useMyChartLooks(
+    isClinician(session?.user?.accountType) && !session?.user?.isAdmin,
+  );
   const queryClient = useQueryClient();
   const globalContext = useGlobalContext();
   const [expandedStates, setExpandedStates] = useState<Record<string, boolean>>(
@@ -109,6 +115,7 @@ export function usePatientTable(
       userEmail: session?.user?.email,
       doctorSpecialties: session?.user?.doctorSpecialty,
       patient: { specialties: patientSpecialties, careTeam },
+      hasChartLook: myLooks.hasLook(patientId),
     });
 
     if (!access.allowed) {

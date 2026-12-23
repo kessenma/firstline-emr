@@ -51,6 +51,7 @@ import {
 } from "@firstline/shared/care-team";
 import { hasStatusAndPriority } from "@firstline/shared/patient-dashboard";
 import { UserPlus } from "lucide-react";
+import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 interface PatientMobileActionsProps {
   patient: PatientWithMessages;
@@ -110,11 +111,11 @@ export function PatientMobileActions({
     id: patient.id,
     firstName: patient.firstName,
     lastName: patient.lastName,
-    telegramChatId: patient.telegramChatId,
+    hasTelegram: patient.hasTelegram,
     hasAllFields: !!(
       patient.firstName &&
       patient.lastName &&
-      patient.telegramChatId
+      patient.hasTelegram
     ),
   });
 
@@ -132,14 +133,14 @@ export function PatientMobileActions({
   const hospitalOptions = (patientMission?.hospitals || []).map((h) => typeof h === 'string' ? h : h.name);
 
   // Care team role logic
-  const accountType = isTriage ? "Triage" : isDoctor ? "Doctor" : "";
+  const accountType = isTriage ? TRIAGE : isDoctor ? CLINICIAN : "";
   const availableRoles = getRolesForAccountType(accountType);
   const canJoinTeam = availableRoles.length > 0;
 
   // Create session object for business rules
   const session = {
     user: {
-      accountType: isTriage ? "Triage" : isDoctor ? "Doctor" : "Unknown",
+      accountType: isTriage ? TRIAGE : isDoctor ? CLINICIAN : "Unknown",
     },
   };
 
@@ -490,16 +491,16 @@ export function PatientMobileActions({
             <Button
               variant="orangeOutline"
               size="sm"
-              className={`min-w-[40px] p-1 ${!patient.telegramChatId ? "opacity-50" : ""}`}
+              className={`min-w-[40px] p-1 ${!patient.hasTelegram ? "opacity-50" : ""}`}
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
                 handleChatClick();
               }}
               onMouseDown={(e) => e.stopPropagation()}
-              disabled={!patient.telegramChatId}
+              disabled={!patient.hasTelegram}
             >
-              <MessageSquare className={`mr-1 w-8 h-8 ${!patient.telegramChatId ? "text-muted-foreground" : "text-primary"}`} />
+              <MessageSquare className={`mr-1 w-8 h-8 ${!patient.hasTelegram ? "text-muted-foreground" : "text-primary"}`} />
             </Button>
 
             {/* Specialty Button - triage, coordinators and admins */}
@@ -894,10 +895,10 @@ export function PatientMobileActions({
                     <Stethoscope className="h-5 w-5 text-primary mt-0.5" />
                     <div>
                       <div className="text-sm font-medium text-foreground">
-                        Current Lead Doctor:
+                        Current Lead Clinician:
                       </div>
                       <div className="text-sm text-foreground">
-                        {`${leadSurgeon.firstName || ""} ${leadSurgeon.lastName || ""}`.trim() || "Unknown Doctor"}
+                        {`${leadSurgeon.firstName || ""} ${leadSurgeon.lastName || ""}`.trim() || "Unknown Clinician"}
                       </div>
                     </div>
                   </div>
@@ -908,7 +909,7 @@ export function PatientMobileActions({
                     <Merge className="h-5 w-5 text-primary mt-0.5" />
                     <div>
                       <div className="text-sm font-medium text-foreground">
-                        No Lead Doctor Assigned
+                        No Lead Clinician Assigned
                       </div>
                       <div className="text-sm text-foreground">
                         Select a role to join this patient&apos;s care team.

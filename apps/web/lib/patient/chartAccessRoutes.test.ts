@@ -14,8 +14,14 @@ import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 import type { SQL } from "drizzle-orm";
 import { PgDialect } from "drizzle-orm/pg-core";
-import * as conn from "@/db/connection";
+import { sharedDbStandIn } from "@/lib/testing/routeDb";
+import {
+  mayDeletePatient,
+  PATIENT_DELETE_REFUSED,
+  PATIENT_DELETE_REFUSED_LEADS,
+} from "@/lib/patient/patientDeletion";
 import * as schemaModule from "@/db/schema";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const dialect = new PgDialect();
 
@@ -37,7 +43,7 @@ const users: Record<string, Viewer> = {
     isAuth: true,
     userId: "aaaaaaaa-0000-4000-8000-000000000001",
     email: "team.doctor@example.test",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     isAdmin: false,
     doctorSpecialty: ["Orthopedics"],
   },
@@ -53,7 +59,7 @@ const users: Record<string, Viewer> = {
     isAuth: true,
     userId: "aaaaaaaa-0000-4000-8000-000000000003",
     email: "outside.doctor@example.test",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     isAdmin: false,
     doctorSpecialty: ["Orthopedics"],
   },
@@ -61,13 +67,15 @@ const users: Record<string, Viewer> = {
     isAuth: true,
     userId: "aaaaaaaa-0000-4000-8000-000000000004",
     email: "admin.doctor@example.test",
-    accountType: "Doctor",
+    accountType: CLINICIAN,
     isAdmin: true,
     doctorSpecialty: ["Orthopedics"],
   },
 };
 
 let currentUser: Viewer | null = null;
+/** The organisation profile row (admin Privacy Settings); undefined = defaults. */
+let orgProfileRow: Record<string, unknown> | undefined;
 /** Tables other than the access check's own reads, plus every write. */
 let touched: string[] = [];
 
@@ -90,8 +98,14 @@ function rowsFor(table: unknown, where: unknown): unknown[] {
   if (tableName(table) === "patient_care_team") {
     return text.includes(PATIENT) ? [{ userId: users.teamDoctor.userId }] : [];
   }
+  if (tableName(table) === "chart_access_grants") {
+    return text.includes(PATIENT) ? activeLooks : [];
+  }
   return [];
 }
+
+/** 24-hour looks running on PATIENT (chart_access_grants rows the check reads). */
+let activeLooks: { userId: string; expiresAt: Date }[] = [];
 
 function tableName(table: unknown): string {
   const sym = Object.getOwnPropertySymbols(table ?? {}).find((s) =>
@@ -118,9 +132,10 @@ function selectBuilder() {
   }
   b.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) => {
     try {
-      // The access check reads patients and patient_care_team with the patient
-      // id in the filter; anything else is the route's own work.
-      const own = ["patients", "patient_care_team"].includes(tableName(table));
+      // The access check reads patients, patient_care_team and the running
+      // 24-hour looks with the patient id in the filter; anything else is the
+      // route's own work.
+      const own = ["patients", "patient_care_team", "chart_access_grants"].includes(tableName(table));
       const rows = own ? rowsFor(table, where) : [];
       if (!own) touched.push(`select:${tableName(table)}`);
       return Promise.resolve(rows).then(resolve, reject);
@@ -167,6 +182,8 @@ const queryProxy = new Proxy(
   {
     get: (_t, name) => ({
       findFirst: async () => {
+        // The organisation's settings are not chart work.
+        if (name === "organizationProfile") return orgProfileRow ? { ...orgProfileRow } : undefined;
         touched.push(`query:${String(name)}`);
         return undefined;
       },
@@ -193,31 +210,12 @@ const fakeDb = {
 };
 
 // Patients and other tables are read through the real schema objects, so only
-// the db handle and the session are replaced. bun's mock.module lasts for the
-// whole test run, so the db stand-ins hand over to the real module once this
-// file is done (afterAll): later DB suites in the same run use the real pool.
-const realConn = { db: conn.db, pool: conn.pool, getPool: conn.getPool, testConnection: conn.testConnection };
-let useFakes = true;
-const fakePool = { query: async () => ({ rows: [] }), end: async () => {} };
-
-function switched<T extends object>(fake: object, real: () => T): T {
-  return new Proxy({} as T, {
-    get(_t, prop) {
-      const target = (useFakes ? fake : real()) as Record<string | symbol, unknown>;
-      const v = target[prop];
-      return typeof v === "function" ? (v as Function).bind(target) : v;
-    },
-  });
-}
-
-const dbSwitch = switched(fakeDb, () => realConn.db);
-const poolSwitch = switched(fakePool, () => realConn.pool);
-const connStandIn = {
-  db: dbSwitch,
-  pool: poolSwitch,
-  getPool: () => (useFakes ? fakePool : realConn.getPool()),
-  testConnection: async () => (useFakes ? true : realConn.testConnection()),
-};
+// the db handle and the session are replaced. The db stand-in is the one every
+// route test shares (lib/testing/routeDb.ts); it hands over to the real module
+// once this file is done (afterAll): later DB suites in the same run use the
+// real pool.
+const dbStandIn = sharedDbStandIn(fakeDb);
+const connStandIn = dbStandIn.connStandIn;
 mock.module("@/db", () => ({ ...schemaModule, ...connStandIn }));
 mock.module("@/db/connection", () => connStandIn);
 // A fixed session; other test files run the real session checks, so the
@@ -236,6 +234,8 @@ type Case = {
   body?: unknown;
   /** Status the chart GET answers a refused user (default 404). */
   refused?: number;
+  /** Prescribing: past the chart rule, a nurse is refused by canPrescribe (403 not-allowed). */
+  doctorsOnly?: boolean;
 };
 
 const base = "http://localhost:3456";
@@ -245,7 +245,6 @@ const cases: Case[] = [
   { name: "chart PATCH (chart field)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { diagnosis: "Made-up diagnosis" } },
   { name: "chart PATCH (rx order)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { rxOrderId: SUB, updatedRxOrder: { rxDispenserName: "X" } } },
   { name: "consents GET", module: "@/app/api/patient/[id]/consents/route", method: "GET", path: (p) => `/api/patient/${p}/consents` },
-  { name: "delete DELETE", module: "@/app/api/patient/[id]/delete/route", method: "DELETE", path: (p) => `/api/patient/${p}/delete` },
   { name: "export GET", module: "@/app/api/patient/[id]/export/route", method: "GET", path: (p) => `/api/patient/${p}/export?mode=full` },
   { name: "link code GET", module: "@/app/api/patient/[id]/generate-telegram-link-code/route", method: "GET", path: (p) => `/api/patient/${p}/generate-telegram-link-code` },
   { name: "link code POST", module: "@/app/api/patient/[id]/generate-telegram-link-code/route", method: "POST", path: (p) => `/api/patient/${p}/generate-telegram-link-code`, body: {} },
@@ -253,11 +252,10 @@ const cases: Case[] = [
   { name: "med orders GET", module: "@/app/api/patient/[id]/medications/med-order/route", method: "GET", path: (p) => `/api/patient/${p}/medications/med-order` },
   { name: "med orders POST", module: "@/app/api/patient/[id]/medications/med-order/route", method: "POST", path: (p) => `/api/patient/${p}/medications/med-order`, body: {} },
   { name: "rx orders GET", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "GET", path: (p) => `/api/patient/${p}/medications/rx-order` },
-  { name: "rx orders POST", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order`, body: {} },
-  { name: "rx orders PATCH", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "PATCH", path: (p) => `/api/patient/${p}/medications/rx-order`, body: { uuid: SUB, updatedRxOrder: {} } },
+  { name: "rx orders POST", module: "@/app/api/patient/[id]/medications/rx-order/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order`, body: {}, doctorsOnly: true },
   { name: "rx access log GET", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/access-log/route", method: "GET", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/access-log`, params: (p) => ({ id: p, rxOrderId: SUB }) },
   { name: "rx cancel POST", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/cancel/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/cancel`, params: (p) => ({ id: p, rxOrderId: SUB }), body: {} },
-  { name: "rx send POST", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/send-to-patient`, params: (p) => ({ id: p, rxOrderId: SUB }), body: {} },
+  { name: "rx send POST", module: "@/app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route", method: "POST", path: (p) => `/api/patient/${p}/medications/rx-order/${SUB}/send-to-patient`, params: (p) => ({ id: p, rxOrderId: SUB }), body: {}, doctorsOnly: true },
   { name: "notes GET", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "GET", path: (p) => `/api/patient/${p}/notes/doctor-notes` },
   { name: "notes POST", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "POST", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { note: "Made-up note" } },
   { name: "notes PATCH", module: "@/app/api/patient/[id]/notes/doctor-notes/route", method: "PATCH", path: (p) => `/api/patient/${p}/notes/doctor-notes`, body: { noteId: SUB, note: "Made-up note" } },
@@ -326,7 +324,7 @@ afterAll(() => {
   console.log = realConsole.log;
   console.warn = realConsole.warn;
   console.error = realConsole.error;
-  useFakes = false;
+  dbStandIn.handOver();
   dal.handOver();
 });
 
@@ -349,6 +347,7 @@ describe("patient routes apply the chart access rule", () => {
         expect(touched).toEqual([]);
         if (c.refused === 403) {
           expect(r.body.chartAccess.reason).toBe("specialty-mismatch");
+          expect(r.body.chartAccess.canLook).toBe(true);
           expect(r.body.patient).toEqual({ id: PATIENT, displayName: expect.any(String) });
         } else {
           expect(r.body.error).toBe("Patient Not Found");
@@ -361,6 +360,12 @@ describe("patient routes apply the chart access rule", () => {
           touched = [];
           const r = await call(c, PATIENT);
           expect(r.status).not.toBe(401);
+          if (c.doctorsOnly && who === "nurse") {
+            expect(r.status).toBe(403);
+            expect(r.body.reason).toBe("not-allowed");
+            expect(touched.filter((t) => !t.startsWith("select:"))).toEqual([]);
+            return;
+          }
           expect(r.status).not.toBe(403);
           const passedGate = touched.length > 0 || r.body?.error !== "Patient Not Found";
           expect(passedGate).toBe(true);
@@ -372,6 +377,29 @@ describe("patient routes apply the chart access rule", () => {
         touched = [];
         const r = await call(c, MISSING);
         expect(r.status).toBe(404);
+      });
+
+      test("a 24-hour look lets its holder past the check, and only its holder", async () => {
+        activeLooks = [
+          { userId: users.outsideDoctor.userId, expiresAt: new Date(Date.now() + 3600_000) },
+        ];
+        try {
+          currentUser = users.outsideDoctor;
+          touched = [];
+          const r = await call(c, PATIENT);
+          expect(r.status).not.toBe(401);
+          expect(r.body?.chartAccess?.reason).not.toBe("specialty-mismatch");
+          const passedGate = touched.length > 0 || r.body?.error !== "Patient Not Found";
+          expect(`${c.name}: ${passedGate}`).toBe(`${c.name}: true`);
+          // Somebody else's look opens nothing for this doctor.
+          activeLooks = [{ userId: users.teamDoctor.userId, expiresAt: new Date(Date.now() + 3600_000) }];
+          touched = [];
+          const other = await call(c, PATIENT);
+          expect(other.status).toBe(c.refused ?? 404);
+          expect(touched).toEqual([]);
+        } finally {
+          activeLooks = [];
+        }
       });
     });
   }
@@ -482,6 +510,77 @@ describe("routes that stay open to a doctor outside the team", () => {
       MISSING,
     );
     expect(r.status).toBe(200);
+  });
+});
+
+describe("only admins delete a patient for good", () => {
+  const chartDelete: Case = {
+    name: "chart DELETE",
+    module: "@/app/api/patient/[id]/route",
+    method: "DELETE",
+    path: (p) => `/api/patient/${p}`,
+  };
+
+  for (const who of ["nurse", "teamDoctor"] as const) {
+    test(`${who} (can open the chart): 403 with a sentence, nothing deleted`, async () => {
+      currentUser = users[who];
+      touched = [];
+      const r = await call(chartDelete, PATIENT);
+      expect(r.status).toBe(403);
+      expect(r.body.error).toBe(PATIENT_DELETE_REFUSED);
+      expect(touched.filter((t) => !t.startsWith("select:"))).toEqual([]);
+    });
+  }
+
+  test("an admin deletes the patient", async () => {
+    currentUser = users.adminDoctor;
+    touched = [];
+    const r = await call(chartDelete, PATIENT);
+    expect(r.status).toBe(200);
+    expect(touched).toContain("delete:patients");
+  });
+
+  test("the rule: admins only unless leads are switched on", () => {
+    expect(mayDeletePatient({ userId: "a", isAdmin: true })).toBe(true);
+    expect(mayDeletePatient({ userId: "a", isAdmin: false }, ["a"])).toBe(false);
+    expect(mayDeletePatient({ userId: "a", isAdmin: false }, ["a"], true)).toBe(true);
+    expect(mayDeletePatient({ userId: "a", isAdmin: false }, [], true)).toBe(false);
+  });
+
+  describe("with \"Care team leads may delete patients\" switched on", () => {
+    const setLeads = async (on: boolean | undefined) => {
+      orgProfileRow = on === undefined ? undefined : { id: 1, leadsDeletePatients: on };
+      (await import("@/lib/org/profile")).invalidateOrgProfile();
+    };
+    afterAll(() => setLeads(undefined));
+
+    test("the lead (team doctor) deletes the patient", async () => {
+      await setLeads(true);
+      currentUser = users.teamDoctor;
+      touched = [];
+      const r = await call(chartDelete, PATIENT);
+      expect(r.status).toBe(200);
+      expect(touched).toContain("delete:patients");
+    });
+
+    test("a nurse who isn't the lead is still refused, with the sentence naming leads", async () => {
+      await setLeads(true);
+      currentUser = users.nurse;
+      touched = [];
+      const r = await call(chartDelete, PATIENT);
+      expect(r.status).toBe(403);
+      expect(r.body.error).toBe(PATIENT_DELETE_REFUSED_LEADS);
+      expect(touched.filter((t) => !t.startsWith("select:"))).toEqual([]);
+    });
+
+    test("switched off again: the lead is refused", async () => {
+      await setLeads(false);
+      currentUser = users.teamDoctor;
+      touched = [];
+      const r = await call(chartDelete, PATIENT);
+      expect(r.status).toBe(403);
+      expect(r.body.error).toBe(PATIENT_DELETE_REFUSED);
+    });
   });
 });
 

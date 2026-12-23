@@ -1,4 +1,6 @@
 // lib/profileUpdateHelpers.ts
+import { accountTypeWord } from "@firstline/shared/patient";
+import { PROVIDER_KIND_FIELD_LABELS, checkGatedValue, isProviderKindProfileField } from '@firstline/shared/user';
 
 /**
  * Utility helpers for managing admin-gated profile fields
@@ -18,7 +20,7 @@ export type AdminGatedField = typeof ADMIN_GATED_FIELDS[number];
  * Display names for admin-gated fields
  */
 export const FIELD_DISPLAY_NAMES: Record<AdminGatedField, string> = {
-  doctorSpecialty: 'Doctor Specialty',
+  doctorSpecialty: 'Clinician Specialty',
   accountType: 'Account Type',
 };
 
@@ -36,6 +38,10 @@ export function getFieldDisplayName(fieldName: string): string {
   if (isAdminGatedField(fieldName)) {
     return FIELD_DISPLAY_NAMES[fieldName];
   }
+  // A kind of care provider and a stage of training are requested the same way.
+  if (isProviderKindProfileField(fieldName)) {
+    return PROVIDER_KIND_FIELD_LABELS[fieldName];
+  }
   // Fallback: convert camelCase to Title Case
   return fieldName
     .replace(/([A-Z])/g, ' $1')
@@ -46,9 +52,14 @@ export function getFieldDisplayName(fieldName: string): string {
 /**
  * Format a value for display
  */
-export function formatFieldValue(value: any): string {
+export function formatFieldValue(value: any, fieldName?: string): string {
   if (value === null || value === undefined) {
     return 'None';
+  }
+
+  // An account type reads as its word ("Clinician" for the stored `Doctor`).
+  if (fieldName === 'accountType' && typeof value === 'string') {
+    return accountTypeWord(value);
   }
 
   if (Array.isArray(value)) {
@@ -91,70 +102,15 @@ export function hasValueChanged(currentValue: any, newValue: any): boolean {
 }
 
 /**
- * Validate that a field value is acceptable
+ * Validate that a field value is acceptable: the values the database stores (account types
+ * from the Postgres enum, known specialties), same check as the request route.
  */
 export function validateFieldValue(fieldName: AdminGatedField, value: any): {
   valid: boolean;
   error?: string;
 } {
-  if (value === null || value === undefined) {
-    return {
-      valid: false,
-      error: 'Value cannot be empty',
-    };
-  }
-
-  switch (fieldName) {
-    case 'doctorSpecialty':
-      if (Array.isArray(value)) {
-        if (value.length === 0) {
-          return {
-            valid: false,
-            error: 'Please select at least one specialty',
-          };
-        }
-        if (value.some(v => typeof v !== 'string' || v.trim() === '')) {
-          return {
-            valid: false,
-            error: 'Invalid specialty value',
-          };
-        }
-      } else if (typeof value === 'string') {
-        if (value.trim() === '') {
-          return {
-            valid: false,
-            error: 'Specialty cannot be empty',
-          };
-        }
-      } else {
-        return {
-          valid: false,
-          error: 'Invalid specialty format',
-        };
-      }
-      break;
-
-    case 'accountType':
-      const validTypes = ['Doctor', 'Triage', 'Evac'];
-      if (!validTypes.includes(value)) {
-        return {
-          valid: false,
-          error: `Account type must be one of: ${validTypes.join(', ')}`,
-        };
-      }
-      break;
-
-    default:
-      // For any new fields, basic validation
-      if (typeof value === 'string' && value.trim() === '') {
-        return {
-          valid: false,
-          error: 'Value cannot be empty',
-        };
-      }
-  }
-
-  return { valid: true };
+  const checked = checkGatedValue(fieldName, value);
+  return checked.ok ? { valid: true } : { valid: false, error: checked.message };
 }
 
 /**

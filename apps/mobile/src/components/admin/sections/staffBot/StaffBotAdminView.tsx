@@ -38,6 +38,7 @@ import {
   statsSentence,
   telegramStatusLabel,
 } from '../../../../utils/staffBotAdmin';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 /** A row of choices; the selected one is filled. */
 function Choices<T extends string>({
@@ -139,6 +140,8 @@ export function StaffBotAdminView() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       contentContainerStyle={styles.container}
       refreshControl={<RefreshControl refreshing={vm.isRefreshing} onRefresh={vm.refresh} />}
     >
@@ -244,6 +247,10 @@ export function StaffBotAdminView() {
             onChange={detailLevel => vm.save({ detailLevel })}
           />
           <Text style={[styles.help, muted]}>{LEVEL_TEXT[s.detailLevel].help}</Text>
+          <Text style={[styles.help, muted]}>
+            This is for Telegram only. Phone push about a patient has its own setting in the web
+            admin, under Privacy Settings.
+          </Text>
           <View style={[styles.example, { backgroundColor: colors.surfaceSecondary }]}>
             <Text style={[styles.help, muted]}>Example:</Text>
             <Text style={text}>
@@ -376,7 +383,7 @@ export function StaffBotAdminView() {
               <View style={styles.flex}>
                 <Text style={text}>{p.name || p.email}</Text>
                 <Text style={[styles.help, muted]}>
-                  {p.accountType} · Apple push {p.hasPush ? 'yes' : '—'} ·{' '}
+                  {accountTypeWord(p.accountType)} · Apple push {p.hasPush ? 'yes' : '—'} ·{' '}
                   {telegramStatusLabel(p.telegram)}
                   {p.telegram?.username ? ` (@${p.telegram.username})` : ''}
                 </Text>

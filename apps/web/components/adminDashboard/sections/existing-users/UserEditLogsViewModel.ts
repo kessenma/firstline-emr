@@ -1,17 +1,20 @@
 // apps/web/components/adminDashboard/sections/existing-users/UserEditLogsViewModel.ts
 "use client"
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useMemo } from "react"
 import { useSession } from "next-auth/react"
 import { useToast } from "@/components/hooks/useToast"
 import { useQuery } from "@tanstack/react-query"
 import axios from "axios"
+import {
+    profileLogChangeNote,
+    profileLogFieldLabel,
+    type ProfileLogChange,
+} from "@firstline/shared/user"
 
-interface ProfileChange {
-    field: string
-    oldValue: any
-    newValue: any
-}
+// Entries for account type / specialty requests also carry the decision (Phase 6).
+type ProfileChange = ProfileLogChange
 
 export interface UserProfileLog {
     _id: string
@@ -73,13 +76,13 @@ export function useUserEditLogsViewModel() {
     }
 
     // Format field names for display
-    const formatFieldName = (field: string) => {
-        return field.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase())
-    }
+    const formatFieldName = (field: string) => profileLogFieldLabel(field)
 
-    // Format values for display
-    const formatValue = (value: any) => {
+    // Format values for display. The log keeps the stored values; an account type is shown
+    // by its word.
+    const formatValue = (value: any, field?: string) => {
         if (value === null || value === undefined) return "None"
+        if (field === "accountType" && typeof value === "string") return accountTypeWord(value)
         if (Array.isArray(value)) return value.join(", ") || "None"
         if (typeof value === "object" && value instanceof Date) return new Date(value).toLocaleDateString()
         if (typeof value === "object") return JSON.stringify(value)
@@ -94,6 +97,7 @@ export function useUserEditLogsViewModel() {
         handlePageChange,
         formatFieldName,
         formatValue,
+        changeNote: profileLogChangeNote,
     }
 }
 

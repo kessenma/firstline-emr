@@ -18,13 +18,14 @@ import {
   type SurgicalCaseStatus,
 } from './api';
 import { toMs } from './clock';
+import { isClinician } from '../user/accountTypes';
 
 /** Doctors write the record; triage and other approved accounts read it. */
 export function canWriteAnesthesia(accountType: string | null | undefined): boolean {
-  return accountType === 'Doctor';
+  return isClinician(accountType);
 }
 
-export const READ_ONLY_MESSAGE = 'Only doctors can add to an anesthesia record. This account can read it.';
+export const READ_ONLY_MESSAGE = 'Only clinicians can add to an anesthesia record. This account can read it.';
 export const SIGNED_ENTRY_MESSAGE =
   'This record is signed. A new entry must be marked as an addendum.';
 export const SIGNED_STRIKE_MESSAGE =

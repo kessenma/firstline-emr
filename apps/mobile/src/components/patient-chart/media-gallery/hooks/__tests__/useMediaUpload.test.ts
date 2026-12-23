@@ -12,10 +12,10 @@ jest.mock('@react-native-documents/picker', () => ({
 }));
 
 jest.mock('../../../PatientChartContext', () => {
-  const state = { setPatientPhotos: jest.fn() };
+  const state = { addUploadedPhoto: jest.fn() };
   return {
     __state: state,
-    usePatientChart: () => ({ patientInfo: { id: 'patient-1' }, setPatientPhotos: state.setPatientPhotos }),
+    usePatientChart: () => ({ patientInfo: { id: 'patient-1' }, addUploadedPhoto: state.addUploadedPhoto }),
   };
 });
 
@@ -43,6 +43,8 @@ jest.mock('../../../../../services/OrgProfileService', () => ({
 
 jest.mock('@dr.pogodin/react-native-fs', () => ({
   CachesDirectoryPath: '/caches',
+  DocumentDirectoryPath: '/docs',
+  copyFile: jest.fn(async () => undefined),
   mkdir: jest.fn(async () => undefined),
   exists: jest.fn(async () => false),
   moveFile: jest.fn(async () => undefined),
@@ -59,14 +61,14 @@ import { orgProfileStore } from '../../../../../services/OrgProfileService';
 import { useMediaUpload } from '../useMediaUpload';
 
 const setDemo = (demo: boolean) => (orgProfileStore.isDemo as jest.Mock).mockReturnValue(demo);
-const fsMock = jest.requireMock('@dr.pogodin/react-native-fs') as { moveFile: jest.Mock };
+const fsMock = jest.requireMock('@dr.pogodin/react-native-fs') as { moveFile: jest.Mock; copyFile: jest.Mock };
 
 const powersync = jest.requireMock('../../../../../hooks/powersync').__state as {
   isConnected: boolean;
   execute: jest.Mock;
 };
 const chart = jest.requireMock('../../../PatientChartContext').__state as {
-  setPatientPhotos: jest.Mock;
+  addUploadedPhoto: jest.Mock;
 };
 
 const camera = launchCamera as jest.Mock;
@@ -115,7 +117,7 @@ describe('outside the demo: a photo for the chart', () => {
     });
     expect(upload).toHaveBeenCalledTimes(1);
     expect(upload).toHaveBeenCalledWith('patient-1', SHOT.uri, 'shot.jpg');
-    expect(chart.setPatientPhotos).toHaveBeenCalledTimes(1);
+    expect(chart.addUploadedPhoto).toHaveBeenCalledTimes(1);
     expect(powersync.execute).not.toHaveBeenCalled();
   });
 
@@ -154,7 +156,10 @@ describe('outside the demo: a photo for the chart', () => {
     expect(sql).toContain('INSERT INTO offline_queue');
     expect(params[0]).toMatch(/^queue-patient-photo-/);
     expect(params.slice(1, 4)).toEqual(['upload_patient_photo', 'patient_media', 'patient-1']);
-    expect(JSON.parse(params[4])).toEqual({ localUri: SHOT.uri, fileName: 'shot.jpg' });
+    // A copy in the app's own folder, named after the queue row (the picker's file is temporary)
+    const data = JSON.parse(params[4]);
+    expect(data).toEqual({ file: expect.stringMatching(/^queue-patient-photo-.*\.jpg$/), fileName: 'shot.jpg' });
+    expect(fsMock.copyFile).toHaveBeenCalledWith('/tmp/camera/shot.jpg', `/docs/queued-photos/${data.file}`);
     expect(alert).toHaveBeenCalledWith('Queued', 'Photo will be uploaded when you reconnect.');
   });
 
@@ -206,7 +211,7 @@ describe('in the demo: a photo for the chart stays on the phone', () => {
     expect(upload).not.toHaveBeenCalled();
     expect(fetchMock).not.toHaveBeenCalled();
     expect(powersync.execute).not.toHaveBeenCalled();
-    expect(chart.setPatientPhotos).not.toHaveBeenCalled();
+    expect(chart.addUploadedPhoto).not.toHaveBeenCalled();
   };
 
   beforeEach(() => setDemo(true));

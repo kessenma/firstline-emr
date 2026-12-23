@@ -7,6 +7,12 @@ import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoDecision } from "@/lib/demo/policy";
 import { noteDemoWrite } from "@/lib/demo/activity";
 import { countsAsDemoWrite } from "@/lib/demo/resetPlan";
+import {
+  DEMO_VISITOR_COOKIE,
+  DEMO_VISITOR_COOKIE_MAX_AGE_S,
+  newVisitorKey,
+  parseVisitorKey,
+} from "@/lib/demo/visitorCookie";
 import { demoBlockedBody } from "@firstline/shared/demo";
 import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
@@ -42,7 +48,25 @@ export async function proxy(req: NextRequest) {
   }
   // Let through, and able to change data: the next reset has something to undo.
   if (countsAsDemoWrite(req.method, req.nextUrl.pathname)) noteDemoWrite();
-  return noIndex(await authProxy(req));
+  return noIndex(withDemoVisitorCookie(req, await authProxy(req)));
+}
+
+/**
+ * The demo's sign-in page gives a browser its random visitor id, once: the "demo" sign-in
+ * reads it to find the visitor's own account again (lib/demo/session.ts). httpOnly, so page
+ * scripts never see it. Every other request is left as it is.
+ */
+function withDemoVisitorCookie(req: NextRequest, response: NextResponse): NextResponse {
+  if (req.method !== "GET" || req.nextUrl.pathname !== "/auth/login") return response;
+  if (parseVisitorKey(req.cookies.get(DEMO_VISITOR_COOKIE)?.value)) return response;
+  response.cookies.set(DEMO_VISITOR_COOKIE, newVisitorKey(), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: req.nextUrl.protocol === "https:",
+    path: "/",
+    maxAge: DEMO_VISITOR_COOKIE_MAX_AGE_S,
+  });
+  return response;
 }
 
 function noIndex(response: NextResponse): NextResponse {
@@ -87,7 +111,6 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     "/call",
     "/new-patient/telegram",
     "/telegram-patient",
-    "/api/patient/validate-telegram-access",
     "/api/patient/telegram-intake",
     "/api/telegram-intake-form",
     "/api/patient/new/telegram",

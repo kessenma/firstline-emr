@@ -15,7 +15,9 @@ set -eu
 
 MODE="${1:-on}"
 ADMIN_URL="${POWERSYNC_SETUP_DATABASE_URL:?POWERSYNC_SETUP_DATABASE_URL is not set}"
-PUB="${POWERSYNC_PUBLICATION:-powersync_publication}"
+# PowerSync (1.31) reads only a publication named `powersync` (PUBLICATION_NAME in its
+# WalStream); there is no setting for the name. POWERSYNC_PUBLICATION is ignored.
+PUB=powersync
 VIEWS_SQL="/config/custom-functions/user-functions.sql"
 
 psql_admin() { psql -X -q -v ON_ERROR_STOP=1 "$ADMIN_URL" "$@"; }
@@ -30,10 +32,6 @@ until psql_admin -Atc 'select 1' >/dev/null 2>&1; do
   fi
   sleep 2 # poll interval while Postgres starts
 done
-
-case "$PUB" in
-  *[!a-z0-9_]*) echo "setup-database: the publication name may only use a-z, 0-9 and _" >&2; exit 1 ;;
-esac
 
 if [ "$MODE" = off ]; then
   # PowerSync names its slots powersync_<rules id>_<hash>, whatever slot_name says.

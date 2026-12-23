@@ -7,17 +7,21 @@ import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import type { ProfileUpdateRequest } from '../../types/admin';
+import {
+  closedMatchFrom,
+  requestOutcome,
+  requestsByOutcome,
+  type ProfileRequestOutcome,
+} from '@firstline/shared/user';
+import { accountTypeWord } from '@firstline/shared/patient';
 
-type FilterStatus = 'all' | 'pending' | 'approved' | 'denied';
+type FilterStatus = 'all' | ProfileRequestOutcome;
 
 interface UseProfileUpdateRequestsViewModelReturn {
   // Data
   requests: ProfileUpdateRequest[];
-  requestsByStatus: {
-    pending: ProfileUpdateRequest[];
-    approved: ProfileUpdateRequest[];
-    denied: ProfileUpdateRequest[];
-  };
+  /** Per outcome: withdrawn and closed requests count on their own, not as decisions. */
+  requestsByStatus: Record<ProfileRequestOutcome, ProfileUpdateRequest[]>;
 
   // Filter & Search
   searchTerm: string;
@@ -45,7 +49,7 @@ interface UseProfileUpdateRequestsViewModelReturn {
   handleDelete: (requestId: string) => Promise<void>;
 
   // Helpers
-  formatValue: (value: any) => string;
+  formatValue: (value: any, fieldName?: string) => string;
   getFieldDisplayName: (fieldName: string) => string;
 }
 
@@ -69,6 +73,7 @@ interface ProfileUpdateRequestRow {
   reviewed_by_name: string | null;
   reviewed_at: string | null;
   review_notes: string | null;
+  closed_match: number | string | boolean | null;
   requested_at: string;
   created_at: string;
   updated_at: string;
@@ -94,7 +99,7 @@ function mapRowToProfileUpdateRequest(
     fieldName: row.field_name as 'doctorSpecialty' | 'accountType',
     currentValue: safeParseJson(row.current_value),
     requestedValue: safeParseJson(row.requested_value),
-    status: row.status as 'pending' | 'approved' | 'denied',
+    status: row.status as ProfileUpdateRequest['status'],
     userEmail: row.user_email,
     userName: row.user_name,
     reviewedBy: row.reviewed_by ?? undefined,
@@ -102,6 +107,7 @@ function mapRowToProfileUpdateRequest(
     reviewedByName: row.reviewed_by_name ?? undefined,
     reviewedAt: row.reviewed_at ?? undefined,
     reviewNotes: row.review_notes ?? undefined,
+    closedMatch: closedMatchFrom(row.closed_match),
     requestedAt: row.requested_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -152,7 +158,7 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
 
     // Filter by status
     if (filterStatus !== 'all') {
-      filtered = filtered.filter(req => req.status === filterStatus);
+      filtered = filtered.filter(req => requestOutcome(req) === filterStatus);
     }
 
     // Filter by search term
@@ -169,14 +175,8 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
     return filtered;
   }, [allRequests, filterStatus, searchTerm]);
 
-  // Group requests by status
-  const requestsByStatus = useMemo(() => {
-    return {
-      pending: allRequests.filter(r => r.status === 'pending'),
-      approved: allRequests.filter(r => r.status === 'approved'),
-      denied: allRequests.filter(r => r.status === 'denied'),
-    };
-  }, [allRequests]);
+  // Group requests by outcome (shared with the web admin)
+  const requestsByStatus = useMemo(() => requestsByOutcome(allRequests), [allRequests]);
 
   // Approve request (via API - hybrid approach). The reactive watch picks up
   // the status change once it syncs back from the server.
@@ -290,7 +290,11 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
   );
 
   // Format value for display
-  const formatValue = useCallback((value: any): string => {
+  // An account type reads by its word ("Clinician" for the stored `Doctor`).
+  const formatValue = useCallback((value: any, fieldName?: string): string => {
+    if (fieldName === 'accountType' && typeof value === 'string' && value) {
+      return accountTypeWord(value);
+    }
     if (Array.isArray(value)) {
       return value.join(', ');
     }
@@ -303,7 +307,7 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
   // Get field display name
   const getFieldDisplayName = useCallback((fieldName: string): string => {
     const displayNames: Record<string, string> = {
-      doctorSpecialty: 'Doctor Specialty',
+      doctorSpecialty: 'Clinician Specialty',
       accountType: 'Account Type',
     };
     return displayNames[fieldName] || fieldName;

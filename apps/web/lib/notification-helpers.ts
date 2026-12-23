@@ -1,4 +1,5 @@
 // lib/notification-helpers.ts
+import { accountTypeWord } from "@firstline/shared/patient";
 import { db } from "@/db";
 import {
   notifications,
@@ -417,14 +418,14 @@ export async function notifyAdminsOfNewSignup(newUserData: {
   accountType: string;
 }): Promise<{ notification: Notification; totalCount: number }> {
   // Create notification message
-  const message = `New ${newUserData.accountType} signup: ${newUserData.firstName} ${newUserData.lastName} (${newUserData.email})`;
+  const message = `New ${accountTypeWord(newUserData.accountType)} signup: ${newUserData.firstName} ${newUserData.lastName} (${newUserData.email})`;
 
   // Use unified notification service (handles in-app + push notifications)
   const result = await notificationService.sendToAdmins({
     type: "new_user_signup",
     message,
     title: "New User Signup",
-    subject: `New ${newUserData.accountType} User Registration`,
+    subject: `New ${accountTypeWord(newUserData.accountType)} User Registration`,
     sourceId: newUserData.userId,
     redirectTo: `/admin/new-signups`,
   });

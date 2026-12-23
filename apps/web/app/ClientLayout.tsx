@@ -24,6 +24,7 @@ import { OrgProvider } from "@/components/org/OrgProvider";
 import { StaffAgreementPrompt } from "@/components/org/StaffAgreementPrompt";
 import { DemoBanner } from "@/components/demo/DemoBanner";
 import { DemoMediaSession } from "@/components/demo/DemoMediaSession";
+import { BANNER_CLOSED_BOOT } from "@/components/demo/bannerClose";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 import type { ThemeMode } from "@/lib/theme/bootTheme";
 
@@ -84,6 +85,7 @@ export default function ClientLayout({
     };
     apply(mode);
   } catch(e) {}
+  ${BANNER_CLOSED_BOOT}
 })();`}
         </Script>
       </head>

@@ -2,14 +2,15 @@ import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useSignupContext } from '../SignupContext';
 import { palette } from '../../../utils/colors';
+import { isClinician, isTriage } from '@firstline/shared/user';
 
 export const StepProgressBar: React.FC = () => {
   const { progress, formData } = useSignupContext();
 
   const primaryColor =
-    formData.accountType === 'Doctor'
+    isClinician(formData.accountType)
       ? palette.blue[500]
-      : formData.accountType === 'Triage'
+      : isTriage(formData.accountType)
         ? palette.teal[500]
         : palette.teal[500];
 

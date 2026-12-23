@@ -4,6 +4,7 @@ import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import type { PatientWithMessages } from "../viewModel/types"
 import type { CareTeamRole } from "@firstline/shared/care-team"
 import {Dispatch, SetStateAction} from "react";
+import { type StoredAccountType } from "@firstline/shared/user"
 
 // Export PatientWithMessages so it can be imported from this file
 export type { PatientWithMessages }
@@ -33,6 +34,6 @@ export interface ColorMapping {
     [key: string]: ColorScheme
 }
 
-export  type AccountType = "Doctor" | "Triage" | "Evac"
+export  type AccountType = StoredAccountType | "Evac"
 
 

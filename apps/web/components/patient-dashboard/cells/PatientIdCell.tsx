@@ -72,7 +72,7 @@ export const PatientIdCell: React.FC<PatientIdCellProps> = ({
                 <ExternalLink className="h-4 w-4" />
             </Button>
 
-            {item.telegramChatId && (
+            {item.hasTelegram && (
                 <Button
                     variant="ghost"
                     size="icon"

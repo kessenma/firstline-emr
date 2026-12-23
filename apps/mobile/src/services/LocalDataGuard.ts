@@ -12,6 +12,7 @@ import { Alert, type AlertButton } from 'react-native';
 import NetInfo from '@react-native-community/netinfo';
 import {
   clearLocalDataOwner,
+  countAccountsOnPhone,
   getActiveBaseUrl,
   getLocalDataOwner,
   getRecentServers,
@@ -27,6 +28,7 @@ import {
   type LocalDataDecision,
 } from '../utils/localDataDecision';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
+import { signOutQuestion, type SignOutChoice, type SignOutQuestion } from '../utils/signOutData';
 
 /** What to do with the local database once the person has decided. */
 export type LocalDataOutcome = 'keep' | 'clear' | 'cancel';
@@ -91,14 +93,19 @@ function serverName(server: string): string {
 function ask<T extends string>(
   title: string,
   message: string,
-  buttons: { text: string; value: T; style?: AlertButton['style'] }[],
+  buttons: { text: string; value: T; style?: AlertButton['style']; preferred?: boolean }[],
   dismissValue: T,
 ): Promise<T> {
   return new Promise((resolve) => {
     Alert.alert(
       title,
       message,
-      buttons.map((b) => ({ text: b.text, style: b.style, onPress: () => resolve(b.value) })),
+      buttons.map((b) => ({
+        text: b.text,
+        style: b.style,
+        isPreferred: b.preferred,
+        onPress: () => resolve(b.value),
+      })),
       { cancelable: true, onDismiss: () => resolve(dismissValue) },
     );
   });
@@ -242,4 +249,63 @@ export async function ensureLocalDataBelongsTo(userId: string): Promise<boolean>
   }
   recordLocalDataOwner(server, userId);
   return true;
+}
+
+/** Unsent changes before removing the data at sign-out: send, discard or stay signed in. */
+function askUnsentBeforeRemoval(
+  count: number,
+  canSend: boolean,
+  afterFailedSend: boolean,
+): Promise<LocalDataChoice> {
+  const changes = changesLabel(count);
+  let message: string;
+  if (afterFailedSend) {
+    message = `${changes} still haven't been sent. Try again, or discard them with the data.`;
+  } else if (canSend) {
+    message = `${changes} on this phone haven't been sent yet. Send them before removing the data?`;
+  } else {
+    message =
+      `${changes} on this phone haven't been sent yet, and can't be sent right now. ` +
+      'Connect to the internet and try again, or discard them with the data.';
+  }
+  const buttons: { text: string; value: LocalDataChoice; style?: AlertButton['style'] }[] = [
+    { text: 'Cancel', value: 'cancel', style: 'cancel' },
+    { text: 'Discard', value: 'discard', style: 'destructive' },
+  ];
+  if (canSend) buttons.push({ text: afterFailedSend ? 'Try again' : 'Send now', value: 'send' });
+  return ask(afterFailedSend ? 'Not sent yet' : 'Unsent changes', message, buttons, 'cancel');
+}
+
+/**
+ * The sign-out question (profile screen): sign out and keep this phone's patient data, or
+ * remove it too. Removing comes first when more than one account has used the phone.
+ * Unsent changes are settled before anything happens (sent while still signed in, or
+ * discarded after a second confirmation). Null when the person cancels; pass the answer to
+ * useAuth().logout.
+ */
+export async function askSignOut(
+  choose: (question: SignOutQuestion) => Promise<SignOutChoice> = (q) =>
+    ask<SignOutChoice>(q.title, q.message, q.buttons, 'cancel'),
+): Promise<{ removeLocalData: boolean } | null> {
+  const question = signOutQuestion(countAccountsOnPhone());
+  // The profile screen asks in its sign-out sheet (components/SignOutSheet.tsx, with the
+  // storage picture); anywhere else gets the plain alert.
+  const choice = await choose(question);
+  if (choice === 'cancel') return null;
+  if (choice === 'keep') return { removeLocalData: false };
+
+  let pending = await countPendingChanges();
+  let afterFailedSend = false;
+  while (pending > 0) {
+    const canSend = PowerSyncService.getInstance().isReady() && (await isOnline());
+    const answer = await askUnsentBeforeRemoval(pending, canSend, afterFailedSend);
+    if (answer === 'cancel') return null;
+    if (answer === 'discard') {
+      if (await confirmDiscard(pending)) break;
+      continue;
+    }
+    pending = await sendPendingChanges();
+    afterFailedSend = pending > 0;
+  }
+  return { removeLocalData: true };
 }

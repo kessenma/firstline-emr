@@ -13,6 +13,7 @@ import { useMediaManager } from '../../../hooks/useMediaManager';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { demoUploadNotice } from '../../../services/demoUploads';
 import { buildPatientCardPayload, serializePatientCard } from '@firstline/shared/patient-share';
+import { groupChatTitleWord } from '@firstline/shared/messaging';
 
 /** Safely parse a JSON text column from SQLite */
 function parseJson<T>(value: any, fallback: T): T {
@@ -112,7 +113,7 @@ export function useThreadDetailViewModel({
     if (participantIds.length === 0 || !service) return;
     const placeholders = participantIds.map(() => '?').join(',');
     service.query<any>(
-      `SELECT id, first_name, last_name, email, account_type, image, google_image
+      `SELECT id, first_name, last_name, email, account_type, image
        FROM ${TABLES.USERS}
        WHERE id IN (${placeholders})`,
       participantIds,
@@ -261,7 +262,7 @@ export function useThreadDetailViewModel({
         lastName: p.last_name,
         email: p.email,
         accountType: p.account_type,
-        image: p.image || p.google_image,
+        image: p.image,
       }),
     );
 
@@ -882,7 +883,8 @@ export function useThreadDetailViewModel({
   // ── Helper: thread title ──
   const getThreadTitle = useCallback((): string => {
     if (isInternal) {
-      return threadInfo?.title || thread.title || 'Group Messages';
+      // The stored title stays (isSystemGroup compares it); people read its word.
+      return groupChatTitleWord(threadInfo?.title || thread.title) || 'Group Messages';
     }
     return thread.participants?.join(', ') || 'Patient Messages';
   }, [isInternal, thread.title, thread.participants, threadInfo?.title]);

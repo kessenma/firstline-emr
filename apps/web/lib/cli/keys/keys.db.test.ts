@@ -16,6 +16,7 @@ import * as schema from "@/db/schema";
 import { makeTestKey, signAssertion, type TestKey } from "@/lib/fhir/api/auth/testKeys";
 import type { TokenResponse } from "@firstline/shared/cli";
 import type { AdminNotice, Notifier } from "../notices";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const url = process.env.CLI_KEYS_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
@@ -44,7 +45,7 @@ describe.skipIf(!url)("command-line keys on a scratch database", () => {
     const email = `zz-cli-${tag}-${randomUUID().slice(0, 6)}@example.org`;
     const [u] = await db
       .insert(schema.users)
-      .values({ email, firstName: "Zz", lastName: `Cli ${tag}`, accountType: "Doctor", authorized: true })
+      .values({ email, firstName: "Zz", lastName: `Cli ${tag}`, accountType: CLINICIAN, authorized: true })
       .returning({ id: schema.users.id });
     await db.insert(schema.admins).values({ userId: u.id, firstName: "Zz", lastName: `Cli ${tag}`, email });
     return { userId: u.id, name: `Zz Cli ${tag}` };

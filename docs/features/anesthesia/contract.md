@@ -650,7 +650,7 @@ whether the hand mark is offered now.
 ### Setting the status
 
 The routes that store a patient's status ask before a patient who is not cleared becomes
-"Pre-Op / Cleared": `PATCH /api/patient/{id}`, `PATCH /api/patient`, `PATCH /api/patient/assign`,
+"Pre-Op / Cleared": `PATCH /api/patient/{id}`,
 and for a new patient `POST /api/patient` and `POST /api/patient/drafts/publish`. Any other
 status change, and a move back to cleared from a later status, is not asked about.
 
@@ -725,12 +725,42 @@ policy only decides whether a request reaches its route. The route's own rules s
 on a demo too **only a Doctor account writes the record**, and only an admin picks the limit
 table.
 
-Open, 20 Dec 2026: the one account a visitor enters as (`DEMO_ROLES` in `lib/demo/info.ts`,
-the seeded admin) is a triage account with admin rights. So today a visitor reads and prints
-the sample case and picks the limit table, and is refused with "Only doctors can add to an
-anesthesia record" when starting a case or writing an assessment. A Doctor account on the same
-demo server charts and signs. Which account a visitor gets is a decision about the whole demo,
-not made here.
+A visitor picks who they enter as, from closed lists on the server (`DEMO_ROLES` and `DEMO_KINDS`
+in `lib/demo/info.ts`; decided by Kyle, 20 and 22 Dec 2026). With a role alone:
+
+| Role | Account (`lib/demo/seed.ts`) | With the anesthesia record |
+| --- | --- | --- |
+| `admin`, the default | `DEMO_ADMIN_KEY`: a triage account with admin rights | Reads and prints the sample case and picks the limit table. Refused with "Only clinicians can add to an anesthesia record" when starting a case or writing an assessment |
+| `doctor` | `DEMO_DOCTOR_KEY`: an approved Doctor account that is not an admin. She leads one patient, shares a specialty with others and has a care-team row on the sample case's patient | Writes an assessment (and so sets "Anesthesia: ready"), starts a case, charts and signs, on the charts a doctor may open. Cannot pick the limit table or open an admin page |
+
+- A role alone is one word of that list: `POST /api/demo/session` takes
+  `{ "role": "doctor" }` and the web card's **Enter as a doctor** sends the same word through
+  `signIn("demo", { role })`. No id, e-mail or account type in a request picks the account; any
+  other value answers 400 (`That role is not offered in the demo`), and a request without a
+  role enters as the admin, as before.
+- Since 22 Dec 2026 a request may instead carry the entry's choices
+  ([demo contract](../demo-mode-contract.md), section 2): the kind of account, admin rights yes
+  or no, and for orthopedics one specialty. What the record allows follows the account as
+  always: a clinician writes, with or without admin rights; whoever has admin rights picks the
+  limit table; a triage account reads and prints. A visitor can switch their own admin rights
+  later (`POST /api/demo/me`).
+- `/api/org/profile` lists both in `demo.roles`. A client shows a second entry only when
+  `doctor` is listed.
+- The entry changes who is signed in and nothing else. The policy below reads the method and
+  the address, never the session, so every blocked route is blocked for every kind of account;
+  the clinician's writes land in tables the reset wipes; and an entry without admin rights never
+  signs anyone in with them: they are taken off the visitor's account first, and the entry is
+  refused if they are still there (`demoAccountProblem` in `lib/demo/session.ts`).
+- The phone app offers the doctor too: a second button on the demo panel of its sign-in screen,
+  shown when the profile's `demo.roles` lists `doctor`, calls `authService.demoSession('doctor')`.
+  "Try the demo" and "Enter the demo" send no role and come in as the admin, as before.
+- The doctor opens charts by the usual rule: her specialty, or the care team. She is on the care
+  team of the sample case's patient, so that chart and the sample case open for her directly.
+  The chart screens (web and phone) read the care team copied onto the patient row; the seed
+  writes that copy from the same list as its `patient_care_team` rows, for every seeded patient
+  (`seed.test.ts` compares the two). This came with seed version `2026-12-20.2`: a demo server
+  running an older seed resets to it when the next visitor enters after the deploy, or at the
+  nightly reset, whichever is first.
 
 On the web the Beta features section shows the anesthesia switch on and locked, with the line
 `ALWAYS_ON_IN_DEMO_NOTE` (`Always on in the demo.`). The clearance setting is shown without its

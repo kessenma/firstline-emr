@@ -29,7 +29,7 @@ export interface DemoBlockedSection {
 export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSection>> = {
   "create-user": {
     description:
-      "Create an account for a doctor or triage nurse and email them a link to finish signing up.",
+      "Create an account for a clinician or triage nurse and email them a link to finish signing up.",
     blockedRoutes: ["/api/admin/POST/create-user", "/api/admin-signup/send-follow-up"],
   },
   "admin-management": {

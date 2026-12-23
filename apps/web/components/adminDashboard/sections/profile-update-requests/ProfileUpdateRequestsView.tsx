@@ -14,13 +14,19 @@ import {
   Mail,
   Calendar,
   ArrowRight,
-  FileText
+  FileText,
+  History,
+  MinusCircle,
+  Undo2,
 } from 'lucide-react';
+import { UserProfileLogViewer } from '@/components/user-profile/UserProfileLogViewer';
+import { UserProfileProvider } from '@/components/user-profile/UserProfileContext';
 import { Button } from "@/components/ui/button";
 import { Table } from "@/components/ui/Table/Table";
 import { TableColumn } from "@/components/ui/Table/types";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { REQUEST_OUTCOME_LABELS, requestOutcome, requestStatusLabel } from "@firstline/shared/user";
 import {
   Dialog,
   DialogContent,
@@ -66,6 +72,8 @@ export default function ProfileUpdateRequestsView() {
   const [reviewNotes, setReviewNotes] = useState('');
   const [isReviewDialogOpen, setIsReviewDialogOpen] = useState(false);
   const [reviewAction, setReviewAction] = useState<'approve' | 'deny' | null>(null);
+  // The person's profile log (every account type / specialty change and decision), per row.
+  const [historyFor, setHistoryFor] = useState<ProfileUpdateRequest | null>(null);
 
   const openReviewDialog = (request: ProfileUpdateRequest, action: 'approve' | 'deny') => {
     setSelectedRequest(request);
@@ -92,16 +100,26 @@ export default function ProfileUpdateRequestsView() {
     closeReviewDialog();
   };
 
-  const getStatusBadge = (status: string) => {
-    switch (status) {
+  // Withdrawn (by the sender) and closed (by an admin's direct change) are statuses of their own;
+  // a closed one says whether the change matched what was asked, when known.
+  const getStatusBadge = (
+    status: string,
+    request?: { reviewNotes?: string | null; closedMatch?: boolean | null },
+  ) => {
+    const outcome = requestOutcome({ status, reviewNotes: request?.reviewNotes ?? null });
+    switch (outcome) {
       case 'pending':
         return <Badge className="bg-amber-500 hover:bg-amber-600"><Clock className="w-3 h-3 mr-1" />Pending</Badge>;
       case 'approved':
         return <Badge className="bg-green-500 hover:bg-green-600"><CheckCircle className="w-3 h-3 mr-1" />Approved</Badge>;
-      case 'denied':
+      case 'declined':
         return <Badge className="bg-red-500 hover:bg-red-600"><XCircle className="w-3 h-3 mr-1" />Denied</Badge>;
       default:
-        return <Badge>{status}</Badge>;
+        return (
+          <Badge variant="outline">
+            {requestStatusLabel({ status, reviewNotes: request?.reviewNotes ?? null, closedMatch: request?.closedMatch })}
+          </Badge>
+        );
     }
   };
 
@@ -126,21 +144,21 @@ export default function ProfileUpdateRequestsView() {
     {
       key: 'currentValue',
       header: 'Current Value',
-      render: (value: any) => (
-        <span className="text-sm">{formatValue(value)}</span>
+      render: (value: any, request: ProfileUpdateRequest) => (
+        <span className="text-sm">{formatValue(value, request.fieldName)}</span>
       ),
     },
     {
       key: 'requestedValue',
       header: 'Requested Value',
-      render: (value: any) => (
-        <span className="text-sm font-semibold text-primary">{formatValue(value)}</span>
+      render: (value: any, request: ProfileUpdateRequest) => (
+        <span className="text-sm font-semibold text-primary">{formatValue(value, request.fieldName)}</span>
       ),
     },
     {
       key: 'status',
       header: 'Status',
-      render: (value: string) => getStatusBadge(value),
+      render: (value: string, request: ProfileUpdateRequest) => getStatusBadge(value, request),
     },
     {
       key: 'requestedAt',
@@ -154,6 +172,15 @@ export default function ProfileUpdateRequestsView() {
       header: 'Actions',
       render: (_: any, request: ProfileUpdateRequest) => (
         <div className="flex space-x-2">
+          <Button
+            onClick={() => setHistoryFor(request)}
+            variant="outline"
+            size="sm"
+            title="Profile log"
+            aria-label={`Profile log of ${request.userName}`}
+          >
+            <History className="w-4 h-4" />
+          </Button>
           {request.status === 'pending' && (
             <>
               <Button
@@ -200,7 +227,7 @@ export default function ProfileUpdateRequestsView() {
           <h2 className="text-2xl font-bold text-foreground">Profile Update Requests</h2>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
           <div className="bg-amber-50 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 rounded-lg p-4">
             <div className="flex items-center justify-between">
               <div>
@@ -223,9 +250,27 @@ export default function ProfileUpdateRequestsView() {
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm text-muted-foreground">Denied</p>
-                <p className="text-2xl font-bold text-red-600">{requestsByStatus.denied.length}</p>
+                <p className="text-2xl font-bold text-red-600">{requestsByStatus.declined.length}</p>
               </div>
               <XCircle className="w-8 h-8 text-red-500" />
+            </div>
+          </div>
+          <div className="bg-muted/40 border border-border rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Withdrawn</p>
+                <p className="text-2xl font-bold text-foreground" data-testid="requests-withdrawn">{requestsByStatus.withdrawn.length}</p>
+              </div>
+              <Undo2 className="w-8 h-8 text-muted-foreground" />
+            </div>
+          </div>
+          <div className="bg-muted/40 border border-border rounded-lg p-4">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm text-muted-foreground">Closed by a direct change</p>
+                <p className="text-2xl font-bold text-foreground" data-testid="requests-closed">{requestsByStatus.closed.length}</p>
+              </div>
+              <MinusCircle className="w-8 h-8 text-muted-foreground" />
             </div>
           </div>
         </div>
@@ -262,7 +307,9 @@ export default function ProfileUpdateRequestsView() {
               <SelectItem value="all">All Requests</SelectItem>
               <SelectItem value="pending">Pending Only</SelectItem>
               <SelectItem value="approved">Approved</SelectItem>
-              <SelectItem value="denied">Denied</SelectItem>
+              <SelectItem value="declined">Denied</SelectItem>
+              <SelectItem value="withdrawn">Withdrawn</SelectItem>
+              <SelectItem value="closed">Closed by a direct change</SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -291,7 +338,7 @@ export default function ProfileUpdateRequestsView() {
             <p className="text-lg font-medium">No profile update requests found</p>
             <p className="text-sm text-muted-foreground mt-1">
               {filterStatus !== 'all'
-                ? `No ${filterStatus} requests at this time.`
+                ? `No ${REQUEST_OUTCOME_LABELS[filterStatus].toLowerCase()} requests at this time.`
                 : 'There are no profile update requests to display.'}
             </p>
           </div>
@@ -300,7 +347,7 @@ export default function ProfileUpdateRequestsView() {
 
       {/* Review Dialog */}
       <Dialog open={isReviewDialogOpen} onOpenChange={closeReviewDialog}>
-        <DialogContent className="sm:max-w-[600px]">
+        <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {reviewAction === 'approve' ? (
@@ -347,17 +394,22 @@ export default function ProfileUpdateRequestsView() {
                 <div className="flex items-center gap-4">
                   <div className="flex-1">
                     <p className="text-xs text-muted-foreground mb-1">Current:</p>
-                    <p className="text-sm font-medium">{formatValue(selectedRequest.currentValue)}</p>
+                    <p className="text-sm font-medium">{formatValue(selectedRequest.currentValue, selectedRequest.fieldName)}</p>
                   </div>
                   <ArrowRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                   <div className="flex-1">
                     <p className="text-xs text-muted-foreground mb-1">Requested:</p>
                     <p className="text-sm font-medium text-primary">
-                      {formatValue(selectedRequest.requestedValue)}
+                      {formatValue(selectedRequest.requestedValue, selectedRequest.fieldName)}
                     </p>
                   </div>
                 </div>
               </div>
+
+              {/* What changed on this profile before */}
+              <UserProfileProvider>
+                <UserProfileLogViewer userId={selectedRequest.userId} />
+              </UserProfileProvider>
 
               {/* Review Notes */}
               <div className="space-y-2">
@@ -417,6 +469,26 @@ export default function ProfileUpdateRequestsView() {
               {isProcessing ? 'Processing...' : `Confirm ${reviewAction === 'approve' ? 'Approval' : 'Denial'}`}
             </Button>
           </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Profile log */}
+      <Dialog open={historyFor !== null} onOpenChange={(open) => !open && setHistoryFor(null)}>
+        <DialogContent className="sm:max-w-[700px] max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <History className="w-5 h-5" />
+              Profile log: {historyFor?.userName}
+            </DialogTitle>
+            <DialogDescription>
+              Every change to this person's profile, including approved and declined requests.
+            </DialogDescription>
+          </DialogHeader>
+          {historyFor && (
+            <UserProfileProvider>
+              <UserProfileLogViewer userId={historyFor.userId} defaultOpen />
+            </UserProfileProvider>
+          )}
         </DialogContent>
       </Dialog>
     </div>

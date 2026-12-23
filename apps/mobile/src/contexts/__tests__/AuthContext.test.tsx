@@ -5,7 +5,10 @@ import React from 'react';
 import { Alert, AppState } from 'react-native';
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { AuthProvider, useAuth } from '../AuthContext';
+import { CLINICIAN } from '@firstline/shared/user';
 import { sessionEvents } from '../../services/sessionEvents';
+import { appTooOld } from '../../services/appTooOld';
+import { orgProfileStore } from '../../services/OrgProfileService';
 
 jest.mock('@react-native-community/netinfo', () => ({
   __esModule: true,
@@ -56,6 +59,7 @@ jest.mock('../../hooks/useTranslationModelWifiOnly', () => ({
 }));
 jest.mock('../../services/LocalDataGuard', () => ({
   ensureLocalDataBelongsTo: jest.fn(async () => true),
+  clearLocalData: jest.fn(async () => {}),
 }));
 jest.mock('../../services/AuthService', () => ({
   authService: {
@@ -66,10 +70,13 @@ jest.mock('../../services/AuthService', () => ({
   },
 }));
 jest.mock('../../services/TokenStorage', () => ({
-  TokenStorage: { setUser: jest.fn(), clearAll: jest.fn() },
+  TokenStorage: { setUser: jest.fn(), clearAll: jest.fn(), load: jest.fn(async () => {}) },
 }));
 jest.mock('../../services/PushNotificationService', () => ({
-  pushNotificationService: { initialize: jest.fn(async () => {}) },
+  pushNotificationService: {
+    initialize: jest.fn(async () => {}),
+    unregisterDeviceToken: jest.fn(async () => true),
+  },
 }));
 jest.mock('../../services/sessionRights', () => ({ fetchServerUser: jest.fn() }));
 
@@ -77,6 +84,8 @@ const { __service: powerSync } = jest.requireMock('../../services/powersync/Powe
 const { authService } = jest.requireMock('../../services/AuthService');
 const { TokenStorage } = jest.requireMock('../../services/TokenStorage');
 const { fetchServerUser } = jest.requireMock('../../services/sessionRights');
+const { pushNotificationService } = jest.requireMock('../../services/PushNotificationService');
+const { clearLocalData } = jest.requireMock('../../services/LocalDataGuard');
 const { syncNetworkController } = jest.requireMock(
   '../../services/powersync/SyncNetworkController',
 );
@@ -87,7 +96,7 @@ const approved = {
   email: 'doc@example.org',
   firstName: 'Dana',
   lastName: 'Haddad',
-  accountType: 'Doctor' as const,
+  accountType: CLINICIAN,
   city: '',
   countries: [],
   languages: [],
@@ -232,6 +241,65 @@ describe('sign-out', () => {
     unsubscribe();
   });
 
+  it('removes this phone from push before the tokens are cleared, and keeps the data', async () => {
+    const order: string[] = [];
+    pushNotificationService.unregisterDeviceToken.mockImplementationOnce(async () => {
+      order.push('push');
+      return true;
+    });
+    authService.logout.mockImplementationOnce(async () => {
+      order.push('tokens');
+    });
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout();
+    });
+    expect(order).toEqual(['push', 'tokens']);
+    expect(clearLocalData).not.toHaveBeenCalled();
+  });
+
+  it('signs out even when push removal fails', async () => {
+    pushNotificationService.unregisterDeviceToken.mockRejectedValueOnce(new Error('offline'));
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout();
+    });
+    expect(authService.logout).toHaveBeenCalledTimes(1);
+    expect(result.current.user).toBeNull();
+  });
+
+  it('removes the local data after closing the database when asked to', async () => {
+    const order: string[] = [];
+    powerSync.closeForSignOut.mockImplementationOnce(async () => {
+      order.push('close');
+    });
+    clearLocalData.mockImplementationOnce(async () => {
+      order.push('clear');
+    });
+    const { result } = await renderAuth();
+    await act(async () => {
+      await result.current.login(approved);
+      await result.current.logout({ removeLocalData: true });
+    });
+    expect(order).toEqual(['close', 'clear']);
+    expect(result.current.user).toBeNull();
+  });
+
+  it('reads the stored tokens before restoring the session', async () => {
+    const order: string[] = [];
+    TokenStorage.load.mockImplementationOnce(async () => {
+      order.push('load');
+    });
+    authService.restoreSession.mockImplementationOnce(async () => {
+      order.push('restore');
+      return { success: false, error: 'No stored session' };
+    });
+    await renderAuth();
+    expect(order).toEqual(['load', 'restore']);
+  });
+
   it('does not start a sync that was scheduled before signing out', async () => {
     hasCompletedDataOnboarding.mockReturnValue(true);
     const { result } = await renderAuth();
@@ -263,7 +331,7 @@ describe('rights from the server', () => {
     authService.restoreSession.mockResolvedValue({ success: true, user: approved });
     fetchServerUser.mockResolvedValue({
       status: 200,
-      body: { id: approved.id, isAdmin: false, accountType: 'Doctor', authorized: true },
+      body: { id: approved.id, isAdmin: false, accountType: CLINICIAN, authorized: true },
     });
     const { result } = await renderAuth();
 
@@ -281,8 +349,152 @@ describe('rights from the server', () => {
     await waitFor(() => expect(result.current.user).toBeNull());
     expect(authService.logout).toHaveBeenCalledTimes(1);
     expect(signedOut).toHaveBeenCalledTimes(1);
-    expect(Alert.alert).toHaveBeenCalledWith('Signed out', expect.any(String));
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'Your session has ended. Sign in again to continue.',
+    );
     unsubscribe();
+  });
+
+  it('says why when the server names the reason', async () => {
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({
+      status: 401,
+      body: { error: 'Unauthorized', code: 'SIGNED_OUT_ELSEWHERE' },
+    });
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'You were signed out because your password changed or you signed out on all devices. ' +
+        'Sign in again to continue.',
+    );
+  });
+
+  it('an app too old for the server: signed out once, no alert, and the server is remembered', async () => {
+    appTooOld.clear();
+    const signedOut = jest.fn();
+    const unsubscribe = sessionEvents.onSignedOut(signedOut);
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({
+      status: 401,
+      body: { error: 'This app is too old for this server. Update the app.', code: 'APP_TOO_OLD' },
+    });
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(authService.logout).toHaveBeenCalledTimes(1);
+    expect(signedOut).toHaveBeenCalledTimes(1);
+    // The full screen says it (App.tsx reads this), so no alert sits on top of it.
+    expect(Alert.alert).not.toHaveBeenCalled();
+    expect(appTooOld.getSnapshot()).toBe('https://org.example.org');
+    // Local data is treated as for any session the server ended: closed, not removed.
+    expect(powerSync.closeForSignOut).toHaveBeenCalledTimes(1);
+    expect(clearLocalData).not.toHaveBeenCalled();
+    // Signed out: nothing asks the server again.
+    expect(fetchServerUser).toHaveBeenCalledTimes(1);
+    unsubscribe();
+    appTooOld.clear();
+  });
+
+  it('any other ended session leaves the "too old" screen alone', async () => {
+    appTooOld.clear();
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({ status: 401, body: { error: 'Unauthorized', code: 'SESSION_EXPIRED' } });
+    const { result } = await renderAuth();
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(appTooOld.getSnapshot()).toBeNull();
+    expect(Alert.alert).toHaveBeenCalledTimes(1);
+  });
+
+  describe("the server's profile states a higher data shape number than the app's", () => {
+    const state = (dataShape?: number) => ({
+      serverKey: 'https://org.example.org',
+      profile: { displayName: 'Example Clinic', ...(dataShape ? { dataShape } : {}) },
+      logoUri: null,
+    });
+    let tellProfileChanged: () => void = () => {};
+    let snapshot: ReturnType<typeof state>;
+
+    beforeEach(() => {
+      snapshot = state(1);
+      jest.spyOn(orgProfileStore, 'getSnapshot').mockImplementation(() => snapshot as never);
+      jest.spyOn(orgProfileStore, 'subscribe').mockImplementation((listener: () => void) => {
+        tellProfileChanged = listener;
+        return () => {};
+      });
+    });
+
+    it('asks the server about the session once, however often the profile is read again', async () => {
+      let now = 1_000_000_000;
+      jest.spyOn(Date, 'now').mockImplementation(() => now);
+      const { result } = await renderAuth();
+      await act(async () => {
+        await result.current.login(approved);
+      });
+      expect(fetchServerUser).not.toHaveBeenCalled();
+
+      // The same number, a profile without the number: nothing is asked.
+      await act(async () => tellProfileChanged());
+      snapshot = state();
+      await act(async () => tellProfileChanged());
+      expect(fetchServerUser).not.toHaveBeenCalled();
+
+      // The server was updated while this session was open. It still answers this session
+      // (in this test), so the session stays: the profile alone ends nothing.
+      now += 60_000;
+      snapshot = state(2);
+      await act(async () => tellProfileChanged());
+      expect(fetchServerUser).toHaveBeenCalledTimes(1);
+      await act(async () => tellProfileChanged());
+      await act(async () => tellProfileChanged());
+      expect(fetchServerUser).toHaveBeenCalledTimes(1);
+      expect(result.current.user).not.toBeNull();
+      expect(Alert.alert).not.toHaveBeenCalled();
+    });
+
+    it('and the session ends when the server answers that the app is too old', async () => {
+      appTooOld.clear();
+      const { result } = await renderAuth();
+      await act(async () => {
+        await result.current.login(approved);
+      });
+      fetchServerUser.mockResolvedValue({ status: 401, body: { error: 'x', code: 'APP_TOO_OLD' } });
+      snapshot = state(2);
+      await act(async () => tellProfileChanged());
+      await waitFor(() => expect(result.current.user).toBeNull());
+      expect(fetchServerUser).toHaveBeenCalledTimes(1);
+      expect(authService.logout).toHaveBeenCalledTimes(1);
+      expect(Alert.alert).not.toHaveBeenCalled();
+      expect(appTooOld.getSnapshot()).toBe('https://org.example.org');
+      appTooOld.clear();
+    });
+
+    it('a pending account is not asked (the route answers 401 to them)', async () => {
+      snapshot = state(2);
+      const { result } = await renderAuth();
+      await act(async () => {
+        await result.current.login(pending);
+      });
+      await act(async () => tellProfileChanged());
+      expect(fetchServerUser).not.toHaveBeenCalled();
+    });
+  });
+
+  it('says the account is no longer approved when the server answers authorized: false', async () => {
+    authService.restoreSession.mockResolvedValue({ success: true, user: approved });
+    fetchServerUser.mockResolvedValue({
+      status: 200,
+      body: { id: approved.id, authorized: false },
+    });
+    const { result } = await renderAuth();
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(Alert.alert).toHaveBeenCalledWith(
+      'Signed out',
+      'Your account is no longer approved. Ask an admin if you think this is a mistake.',
+    );
   });
 
   it('keeps the user when the server cannot be reached', async () => {
@@ -355,7 +567,7 @@ describe('rights from the server', () => {
       await result.current.updateUser({ ...approved, accountType: 'Triage' });
     });
     await act(async () => {
-      answer({ status: 200, body: { id: approved.id, accountType: 'Doctor', isAdmin: true } });
+      answer({ status: 200, body: { id: approved.id, accountType: CLINICIAN, isAdmin: true } });
     });
     expect(result.current.user?.accountType).toBe('Triage');
   });

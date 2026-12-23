@@ -134,3 +134,28 @@ export function renderStaffBotCoalesced(
 
 /** The button under a notice. */
 export const STAFF_BOT_BUTTON_LABEL = "Open";
+
+/**
+ * Notice kinds whose Apple push follows the organisation's push detail level
+ * (admin Privacy Settings, `@firstline/shared/org` PushDetailLevel; the staff
+ * bot's Telegram notices have their own): the ones about a patient. Below
+ * "full", their push says only what the minimal/standard Telegram text says,
+ * never the patient's name or the message itself.
+ */
+export const PUSH_FOLLOWS_DETAIL_LEVEL: ReadonlySet<string> = new Set([
+  "patient_message",
+  "patient_action",
+  "patient_update",
+  "specialty_no_doctors",
+  "notification",
+]);
+
+export const PUSH_OPEN_APP_BODY = "Open Firstline to see it.";
+
+/** Title and body of an Apple push at the organisation's push detail level. */
+export function pushNoticeContent(input: StaffBotNoticeInput): { title: string; body: string } {
+  if (input.level === "full" || !PUSH_FOLLOWS_DETAIL_LEVEL.has(input.key)) {
+    return { title: input.title, body: input.body };
+  }
+  return { title: renderStaffBotNotice(input), body: PUSH_OPEN_APP_BODY };
+}

@@ -51,7 +51,6 @@ interface SendablePatient {
   missionId?: string | null;
   hospital?: string;
   chiefComplaint?: string;
-  diagnosis?: string;
 }
 
 export interface SendPatientSheetProps {

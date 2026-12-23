@@ -1,12 +1,7 @@
 import { storage } from './mmkv';
+import { TokenStorage } from '../services/TokenStorage';
 
 export { storage };
-
-/**
- * The one key the API session token lives under (TokenStorage writes it, with its expiry
- * check on read). "Signed in" is decided from this key alone.
- */
-const AUTH_TOKEN_KEY = 'auth_token';
 
 /**
  * Older builds also kept a token under `authToken`: sometimes the API token, sometimes the
@@ -24,11 +19,12 @@ function withoutTokenFields(user: any): any {
 }
 
 /**
- * Get the stored authentication token (for API calls)
+ * Get the stored authentication token (for API calls). The token lives in TokenStorage
+ * (secure store, expiry checked on read); "signed in" is decided from it alone.
  */
 export async function getStoredToken(): Promise<string | null> {
   try {
-    return storage.getString(AUTH_TOKEN_KEY) || null;
+    return TokenStorage.getAuthToken();
   } catch (error) {
     console.error('[Storage] Error getting token:', error);
     return null;
@@ -70,7 +66,7 @@ export const storageUtils = {
     storage.remove(LEGACY_TOKEN_KEY);
   },
   getToken: () => {
-    return storage.getString(AUTH_TOKEN_KEY) || null;
+    return TokenStorage.getAuthToken();
   },
   get: (key: string) => {
     try {

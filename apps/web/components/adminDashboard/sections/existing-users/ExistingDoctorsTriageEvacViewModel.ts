@@ -5,13 +5,15 @@ import { useState, useMemo, useCallback, useEffect } from 'react';
 import { useQueryClient, useQuery, useMutation } from '@tanstack/react-query';
 import { useSession } from 'next-auth/react';
 import { useToast } from '@/components/hooks/useToast';
+import { existingUsersCsv, usersFromExistingUsersAnswer } from '@/lib/admin/existingUsersCsv';
+import { type StoredAccountType } from '@firstline/shared/user';
 
 export interface User {
     _id: string;
     firstName: string;
     lastName: string;
     email: string;
-    accountType: 'Doctor' | 'Triage' | 'Evac';
+    accountType: StoredAccountType | 'Evac';
     doctorSpecialty?: string;
     countries?: string[];
     approvalDate?: string;
@@ -237,7 +239,8 @@ export function useExistingDoctorsAndTriageViewModel() {
 
     const exportToCSV = useCallback(async () => {
         try {
-            const response = await fetch('/api/admin/user/retrieve-all', {
+            // The same list the section shows (GET /api/admin/GET/existing-users).
+            const response = await fetch('/api/admin/GET/existing-users', {
                 method: 'GET',
                 headers: {
                     'Content-Type': 'application/json',
@@ -245,21 +248,9 @@ export function useExistingDoctorsAndTriageViewModel() {
                 },
             });
 
-            if (!response.ok) throw new Error(`Error fetching users: ${response.statusText}`);
+            if (!response.ok) throw new Error(`Error fetching users: ${response.status}`);
 
-            const authorizedUsers: User[] = await response.json();
-
-            if (!Array.isArray(authorizedUsers)) throw new Error('Invalid data format received from the server.');
-
-            const headers = ['Name', 'Email', 'User Type', 'Approval Date', 'Doctor Specialty', 'Country'];
-            const csvContent = [
-                headers.join(','),
-                ...authorizedUsers.map((user: User) =>
-                    [`${user.firstName} ${user.lastName}`, user.email, user.accountType, user.approvalDate || 'N/A', user.doctorSpecialty || 'N/A', user.countries?.join(', ') || 'N/A']
-                        .map((value) => `"${value.replace(/"/g, '""')}"`)
-                        .join(',')
-                ),
-            ].join('\n');
+            const csvContent = existingUsersCsv(usersFromExistingUsersAnswer(await response.json()));
 
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);

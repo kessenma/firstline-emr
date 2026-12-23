@@ -18,7 +18,7 @@ scripts/openemr-test/powersync/down.sh [--keep-data]
 | State dir (Postgres data, PowerSync config, logs, `web.env`) | `${TMPDIR:-/tmp}/fl-powersync-stack` | `PS_STATE_DIR` |
 | Postgres of its own: `initdb`, `wal_level=logical`, listens on 127.0.0.1 only, no password for local `postgres` | port 5496 | `PS_PG_PORT`, `PG_BIN` |
 | App database: baseline + migrations (`check-migrations.ts --apply`), made-up seed (`seed-demo.ts`); ICD-10 lists only with `PS_LOAD_CODES=1` | `fl_ps` | `PS_DB`, `PS_SEED=0` |
-| `apps/powersync-server/custom-functions/user-functions.sql` (the `powersync_views` schema) and `CREATE PUBLICATION powersync_publication FOR ALL TABLES` | | |
+| `apps/powersync-server/custom-functions/user-functions.sql` (the `powersync_views` schema) and `CREATE PUBLICATION powersync FOR ALL TABLES` | | |
 | Role `fl_ps_repl` (LOGIN REPLICATION, SELECT on public and powersync_views) with a new random password on every run, never printed; PowerSync refuses a URI without a password | | |
 | Storage database for PowerSync | `fl_ps_storage` | |
 | Container `journeyapps/powersync-service` (the version pinned in `apps/powersync-server/Dockerfile`), `--entrypoint node … start -r unified`, `POWERSYNC_CONFIG_PATH=/config/config.yaml`, this checkout's `sync-rules.yaml`, published on 127.0.0.1 | `fl-p5-powersync`, port 6096 | `PS_CONTAINER`, `PS_PORT`, `PS_IMAGE` |

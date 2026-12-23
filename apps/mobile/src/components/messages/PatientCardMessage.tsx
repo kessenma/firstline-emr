@@ -12,9 +12,9 @@ import { User, ExternalLink } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { parsePatientCard } from '@firstline/shared/patient-share';
+import { patientChartRuleRowSql } from '../../db/specialtySql';
 import { useChartAccess } from '../../hooks/useChartAccess';
 import { PowerSyncService } from '../../services/powersync/PowerSyncService';
-import { TABLES } from '../../db/powerSyncSchema';
 import { RequestChartAccessSheet } from '../patient-chart/RequestChartAccessSheet';
 
 /** PowerSync stores JSON arrays as text; some rows already arrive parsed. */
@@ -106,7 +106,8 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
 
     try {
       const rows = await PowerSyncService.getInstance().query<any>(
-        `SELECT specialties, care_team FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
+        // The list row: every patient has one, held chart or not.
+        patientChartRuleRowSql(),
         [patientId],
       );
       const row = rows?.[0];
@@ -118,7 +119,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
       console.warn('[PatientCardMessage] access lookup failed, using card payload', err);
     }
 
-    const access = checkChartAccess({ specialties, careTeam } as any);
+    const access = checkChartAccess({ specialties, careTeam, id: patientId } as any);
     if (!access.allowed) {
       setBlockedAccess({ patientId, message: access.message });
       return;

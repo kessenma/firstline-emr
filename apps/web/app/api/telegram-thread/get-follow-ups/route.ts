@@ -7,6 +7,8 @@ import { getServerSession } from "next-auth";
 import { db } from "@/db";
 import { patientFollowUps, telegramThreads, patients } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { isTriage } from "@firstline/shared/user";
 
 /**
  * GET /api/telegram-thread/get-follow-ups
@@ -42,6 +44,8 @@ export async function GET(req: NextRequest) {
   // First try to authenticate with the API key
   const authHeader = req.headers.get("authorization");
   const isValidApiKey = await validateApiKey(authHeader);
+  // The signed-in caller, when it isn't the service key (on a demo, its own space only).
+  let viewer: { demoSpace?: string | null } | null = null;
 
   // If API key validation fails, check if the user is authenticated
   if (!isValidApiKey) {
@@ -49,9 +53,9 @@ export async function GET(req: NextRequest) {
     const session = await verifySessionFromRequest(req);
 
     // Check if any valid authentication method is present with Triage role
-    const hasValidSession = session && session.accountType === "Triage";
+    const hasValidSession = session && isTriage(session.accountType);
     const hasValidMobileUser =
-      session && session.userId && session.accountType === "Triage";
+      session && session.userId && isTriage(session.accountType);
 
     if (!hasValidSession && !hasValidMobileUser) {
       console.warn(
@@ -60,6 +64,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
+    viewer = session;
     if (hasValidSession) {
       console.log("[get-follow-ups] Authenticated via session:", session.userId);
     } else if (hasValidMobileUser) {
@@ -92,6 +97,7 @@ export async function GET(req: NextRequest) {
         eq(patientFollowUps.telegramThreadId, telegramThreads.id),
       )
       .leftJoin(patients, eq(telegramThreads.patientId, patients.id))
+      .where(demoSpaceFilter(patientFollowUps.demoSpace, viewer))
       .orderBy(desc(patientFollowUps.createdAt));
 
     // Format the response to match the expected structure

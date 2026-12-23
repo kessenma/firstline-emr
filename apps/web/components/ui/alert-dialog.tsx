@@ -26,7 +26,7 @@ export function AlertDialog({ isOpen, onClose, title, description, actionLabel, 
                     <DialogTitle>{title}</DialogTitle>
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
-                <DialogFooter>
+                <DialogFooter className="gap-2">
                     <Button variant="secondary" onClick={onClose}>
                         Cancel
                     </Button>

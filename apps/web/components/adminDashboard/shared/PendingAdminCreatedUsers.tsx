@@ -1,5 +1,6 @@
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -7,13 +8,14 @@ import { Badge } from '@/components/ui/badge';
 import { Loader2, Users, Mail, Calendar, ChevronDown, ChevronUp, MailQuestion, FileQuestion, UserCog } from 'lucide-react';
 import { useToast } from '@/components/hooks/useToast';
 import { useSession } from 'next-auth/react';
+import { type StoredAccountType } from "@firstline/shared/user";
 
 interface PendingUser {
   _id: string;
   firstName: string;
   lastName: string;
   email: string;
-  accountType: 'Doctor' | 'Triage' | 'Evac';
+  accountType: StoredAccountType | 'Evac';
   doctorSpecialty?: string;
   emailSentDate?: string;
   confirmationTokenExpiry?: Date;
@@ -183,7 +185,7 @@ export function PendingAdminCreatedUsers({ onUserUpdate }: PendingAdminCreatedUs
                       <h4 className="font-medium">
                         {user.firstName} {user.lastName}
                       </h4>
-                      <Badge variant="outline">{user.accountType}</Badge>
+                      <Badge variant="outline">{accountTypeWord(user.accountType)}</Badge>
                       {user.doctorSpecialty && (
                         <Badge variant="secondary">{user.doctorSpecialty}</Badge>
                       )}

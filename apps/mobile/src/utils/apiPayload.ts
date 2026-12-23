@@ -10,6 +10,7 @@ import { decodeJsonText } from '@firstline/shared/patient-utils';
  */
 export const JSON_TEXT_COLUMNS: Record<string, readonly string[]> = {
   patients: ['phone', 'specialties', 'care_team', 'triaged_by'],
+  patient_list: ['specialties', 'care_team', 'triaged_by'],
   notes: ['content'],
 };
 
@@ -29,6 +30,11 @@ export function toApiPayload(table: string, data: any): any {
       jsonColumns.includes(key) && typeof value === 'string'
         ? decodeJsonText(value)
         : value;
+  }
+  // The doctor-notes route reads the author as `authorID` (the web's name); servers before
+  // the fix read nothing else, so a phone note reached them without an author.
+  if (table === 'notes' && 'author_id' in data) {
+    converted.authorID = data.author_id;
   }
   return converted;
 }

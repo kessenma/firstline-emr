@@ -60,14 +60,14 @@ export async function sendSpecialtyNotification({
         if (totalCount > 0) {
             setToast({
                 title: "Notifications Sent",
-                description: `Notifications sent to ${totalCount} doctors for ${specialty}`,
+                description: `Notifications sent to ${totalCount} clinicians for ${specialty}`,
                 variant: "success",
             })
             return true
         } else {
             setToast({
                 title: "No Recipients Found",
-                description: `No doctors found with specialty ${specialty} who speak ${patientLanguage}.`,
+                description: `No clinicians found with specialty ${specialty} who speak ${patientLanguage}.`,
                 variant: "default",
             })
             return false
@@ -76,7 +76,7 @@ export async function sendSpecialtyNotification({
         console.error("Error sending specialty notification:", error)
 
         // Check if we have a specific error message from the API
-        const errorMessage = error.response?.data?.error || "Could not notify doctors with this specialty."
+        const errorMessage = error.response?.data?.error || "Could not notify clinicians with this specialty."
 
         setToast({
             title: "Notification Failed",

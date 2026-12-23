@@ -1,6 +1,7 @@
 import React, { createContext, useState, useContext, useCallback, useMemo, useEffect } from 'react';
 import { getFinalStep } from '@firstline/shared/signup';
 import type { AccountType, Gender, TotpCredentialData, MedicalLicenseBase, PasskeyCredential } from '@firstline/shared/signup';
+import { CLINICIAN, TRIAGE } from '@firstline/shared/user';
 
 /** Web-specific medical license includes File object for upload */
 export interface WebMedicalLicense extends MedicalLicenseBase {
@@ -125,9 +126,9 @@ export const SignupProvider: React.FC<{ children: React.ReactNode }> = ({ childr
 
     const totalQuestions = useMemo(() => {
         switch (accountType) {
-            case 'Doctor':
+            case CLINICIAN:
                 return 13; // 1 (user type) + 3 (email/password) + 1 (2FA setup) + 6 (doctor fields) + 1 (terms) + 1 (license)
-            case 'Triage':
+            case TRIAGE:
                 return 11; // 1 (user type) + 3 (email/password) + 1 (2FA setup) + 5 (triage fields) + 1 (terms)
             default:
                 return 4;

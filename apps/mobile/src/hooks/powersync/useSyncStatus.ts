@@ -108,13 +108,10 @@ export function useSyncStatus(
   // Subscribe to the service's status fan-out, replacing the setInterval polling
   // this hook used to do.
   //
-  // Deliberately NOT service.addEventListener('onSyncStatusChange', ...): that
-  // registry is a single-slot map — registering overwrites the previous handler,
-  // and removeEventListener clears the slot for everyone. This hook is mounted
-  // concurrently by SyncStatusSheet, ConnectionStatusOverlay,
-  // useSyncDownloadBridge and useConnectionToasts, so through that registry only
-  // the last mount would receive events and the first unmount would silence the
-  // rest. The polling this replaced was what hid that.
+  // Not service.addEventListener('onSyncStatusChange', ...): this hook is mounted
+  // concurrently by SyncStatusSheet, ConnectionStatusOverlay, useSyncDownloadBridge and
+  // useConnectionToasts, and that registry was single-slot until ST-17. The fan-out
+  // below does the same job now; kept as it is.
   //
   // And deliberately NOT db.registerListener() either, even though it is properly
   // multi-listener: resetDatabase() swaps in a brand-new PowerSyncDatabase without
@@ -206,9 +203,8 @@ export function useSyncStatus(
     setPriorityStatusEntries(NO_PRIORITY_ENTRIES);
   }, [isInitialized]);
 
-  // Service-level error events still come through the service registry. 'onError'
-  // has only this one registration site, so the single-slot limitation above does
-  // not bite here.
+  // Service-level error events come through the service registry; every instance of this
+  // hook gets them (ST-17: it used to be one slot, the last instance mounted won).
   useEffect(() => {
     if (!isInitialized) return;
 
@@ -217,11 +213,7 @@ export function useSyncStatus(
       callbacksRef.current.onSyncError?.(error);
     };
 
-    service.addEventListener('onError', handleError);
-
-    return () => {
-      service.removeEventListener('onError');
-    };
+    return service.addEventListener('onError', handleError);
   }, [service, isInitialized]);
 
   // Connecting timeout: after 30s of not connecting, give up and show "offline"

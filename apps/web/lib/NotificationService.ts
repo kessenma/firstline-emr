@@ -11,6 +11,9 @@ import {
 } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { deliverExternal, type NotificationCategory } from "./delivery";
+import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
+import { personSpecialtyNames } from "@/lib/specialties/read";
+import { recipientsInPatientsSpace } from "@/lib/demo/notificationSpace";
 
 // Notification types from the schema
 export type NotificationType =
@@ -25,7 +28,7 @@ export type NotificationType =
   | "specialty_no_doctors"
   | "missed_call";
 
-export type AccountType = "Doctor" | "Triage";
+export type AccountType = StoredAccountType;
 
 // Defined next to the preference filter that interprets it.
 export type { NotificationCategory };
@@ -123,7 +126,6 @@ class NotificationService {
     const {
       type,
       message,
-      recipientIds,
       title,
       subject,
       patientId,
@@ -133,6 +135,9 @@ class NotificationService {
       pushData,
       external = true,
     } = options;
+    // On a demo, a notification about a patient goes only to the accounts of that patient's
+    // space (lib/demo/notificationSpace.ts). Any other server: the list as it was given.
+    const recipientIds = await recipientsInPatientsSpace(options.recipientIds, patientId);
 
     if (recipientIds.length === 0) {
       console.log("📭 No recipients for notification, skipping");
@@ -313,10 +318,10 @@ class NotificationService {
     const doctorUsers = await db
       .select({
         id: users.id,
-        doctorSpecialty: users.doctorSpecialty,
+        doctorSpecialty: personSpecialtyNames(),
       })
       .from(users)
-      .where(and(eq(users.accountType, "Doctor"), eq(users.authorized, true)));
+      .where(and(eq(users.accountType, CLINICIAN), eq(users.authorized, true)));
 
     // Filter by specialty (doctorSpecialty is an array)
     const matchingDoctors = doctorUsers.filter((doctor) => {

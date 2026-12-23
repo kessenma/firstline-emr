@@ -10,10 +10,10 @@ import { BRAND_NAME } from "@firstline/shared/constants";
 import { verifySessionFromRequest } from "@/lib/dal";
 import {
   passkeyRegistrationSecret,
-  readPasskeyRegistrationToken,
   registrationAccess,
   signRegistrationChallenge,
 } from "@/lib/passkeyRegistration";
+import { readSecondStepSetupToken } from "@/lib/secondStepSetup";
 import {
   REGISTRATION_COOKIE,
   activePasskeysOf,
@@ -71,7 +71,7 @@ export async function POST(request: NextRequest) {
     const access = await registrationAccess({
       targetUserId,
       sessionUserId: session?.userId ?? null,
-      tokenUserId: readPasskeyRegistrationToken(registrationToken, secret),
+      tokenUserId: readSecondStepSetupToken(registrationToken, secret),
       hasActivePasskey: async (id) => (await activePasskeysOf(id)).length > 0,
     });
 

@@ -9,11 +9,13 @@
 // new key, migrateToCipherDb never removed the legacy unencrypted database, and
 // the user-facing "Reset Local Data" button left all data in place.
 //
-// We sweep BOTH directories deliberately. Library is where op-sqlite puts the
+// We sweep BOTH directories deliberately (plus Android's databases folder, where
+// op-sqlite puts it there). Library is where op-sqlite puts the iOS
 // file today, Documents is where older builds of this app expected it, and the
 // default is op-sqlite's to change across the major-version upgrades this app
 // goes through. Deleting a path that does not exist is free; missing one is not.
 
+import { Platform } from 'react-native';
 import {
   DocumentDirectoryPath,
   LibraryDirectoryPath,
@@ -31,7 +33,21 @@ export const LEGACY_DB_NAME = 'fajr-emr.db';
 // Deleting the main file alone leaves a -wal that SQLite will happily replay.
 const SQLITE_SUFFIXES = ['', '-wal', '-shm'] as const;
 
-const SEARCH_DIRS = [LibraryDirectoryPath, DocumentDirectoryPath];
+/**
+ * Android: op-sqlite opens databases in Context.getDatabasePath()'s folder, `databases`
+ * beside the app's `files` folder (DocumentDirectoryPath). Neither iOS folder exists there,
+ * so without this every clear on Android deleted nothing.
+ */
+export function androidDatabasesDir(documentDir: string | undefined): string | null {
+  const match = /^(.*)\/files\/?$/.exec(documentDir ?? '');
+  return match ? `${match[1]}/databases` : null;
+}
+
+const SEARCH_DIRS = [
+  LibraryDirectoryPath,
+  DocumentDirectoryPath,
+  Platform.OS === 'android' ? androidDatabasesDir(DocumentDirectoryPath) : null,
+].filter((dir): dir is string => typeof dir === 'string' && dir.length > 0);
 
 /** Every path a given database could occupy, across both directories. */
 export function dbFilePaths(dbName: string): string[] {

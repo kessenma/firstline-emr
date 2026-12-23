@@ -3,13 +3,14 @@
 // The body a phone gets when it is signed in: the long-lived API token, the
 // short-lived sync token and the account. POST /api/auth/mobile-login answers
 // with it after a password or passkey sign-in, and POST /api/demo/session
-// answers with it for the seeded demo admin
+// answers with it for the seeded account a demo visitor enters as
 // (docs/features/demo-mode-contract.md, section 2). One function builds it,
 // so the two can't drift.
 
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
 import { signSessionToken } from "@/lib/sessionToken";
+import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 
 /** The columns of a `users` row (with its admin and settings rows) this reads. */
 export interface MobileSessionAccount {
@@ -32,12 +33,14 @@ export interface MobileSessionAccount {
   settings?: { id: string } | null;
 }
 
-export type MobileAccountType = "Doctor" | "Triage" | "Evac";
+export type MobileAccountType = SessionAccountType;
 
+/**
+ * The account type the phone is told. A stored word this code does not know is given as
+ * "Unknown", never as triage (sessionAccountType in @firstline/shared/user).
+ */
 export function mobileAccountType(accountType: string | null | undefined): MobileAccountType {
-  return accountType === "Doctor" || accountType === "Triage" || accountType === "Evac"
-    ? accountType
-    : "Triage";
+  return sessionAccountType(accountType);
 }
 
 /**

@@ -31,6 +31,7 @@ import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
 import { anesthesiaSampleCase } from "./anesthesiaSample";
+import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
 import {
@@ -49,11 +50,20 @@ import {
   type LabKey,
   type ObservationInput,
 } from "@firstline/shared/visits";
+import { type StoredAccountType, type TrainingStage, CLINICIAN, isClinician, TRIAGE } from "@firstline/shared/user";
 
 export const DEMO_DOMAIN = "demo.firstline.local";
 
 /** The seeded admin a visitor becomes when they enter the demo as "admin". */
 export const DEMO_ADMIN_KEY = "amira";
+
+/**
+ * The seeded doctor a visitor becomes when they enter the demo as "doctor": an approved Doctor
+ * account that is not an admin. She leads one patient, shares a specialty with others, and is
+ * on the care team of the patient who has the sample anesthesia case, so that chart opens for
+ * her without a question.
+ */
+export const DEMO_DOCTOR_KEY = "sara";
 
 /** The private account for app-store reviewers (see SeedDemoOptions.reviewerPassword). */
 export const DEMO_REVIEWER_EMAIL = `reviewer@${DEMO_DOMAIN}`;
@@ -76,7 +86,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-20.1";
+export const SEED_VERSION = "2026-12-22.1";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -121,7 +131,7 @@ export interface SeedDemoResult {
   staff: Array<{
     key: string;
     email: string;
-    accountType: "Doctor" | "Triage";
+    accountType: StoredAccountType;
     admin: boolean;
     authorized: boolean | null;
   }>;
@@ -223,8 +233,11 @@ export async function seedDemo(
       key: string;
       firstName: string;
       lastName: string;
-      accountType: "Doctor" | "Triage";
+      accountType: StoredAccountType;
       specialties?: string[];
+      // The kind of care provider and stage the person stated (a built-in key of
+      // lib/providerKinds/builtin.ts); left out: not stated.
+      kind?: [key: string, stage: TrainingStage];
       gender: "Male" | "Female";
       languages: string[];
       admin?: boolean;
@@ -236,7 +249,7 @@ export async function seedDemo(
         key: "amira",
         firstName: "Amira",
         lastName: "Haddad",
-        accountType: "Triage",
+        accountType: TRIAGE,
         gender: "Female",
         languages: ["Arabic", "English"],
         admin: true,
@@ -247,8 +260,9 @@ export async function seedDemo(
         key: "omar",
         firstName: "Omar",
         lastName: "Khalil",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.TRAUMA, S.HAND],
+        kind: ["doctor", "qualified"],
         gender: "Male",
         languages: ["Arabic", "English"],
         admin: true,
@@ -259,8 +273,9 @@ export async function seedDemo(
         key: "sara",
         firstName: "Sara",
         lastName: "Nasser",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.FOOT_AND_ANKLE],
+        kind: ["doctor", "qualified"],
         gender: "Female",
         languages: ["Arabic", "English", "French"],
         authorized: true,
@@ -270,8 +285,9 @@ export async function seedDemo(
         key: "youssef",
         firstName: "Youssef",
         lastName: "Darwish",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.SPINE],
+        kind: ["doctor", "qualified"],
         gender: "Male",
         languages: ["Arabic", "English"],
         authorized: true,
@@ -281,8 +297,9 @@ export async function seedDemo(
         key: "lina",
         firstName: "Lina",
         lastName: "Mansour",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.PEDIATRICS],
+        kind: ["doctor", "in_training"],
         gender: "Female",
         languages: ["Arabic", "English"],
         authorized: true,
@@ -292,8 +309,9 @@ export async function seedDemo(
         key: "james",
         firstName: "James",
         lastName: "Whitfield",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.TOTAL_JOINTS_ARTHROPLASTY, S.SPORTS_ARTHROSCOPY],
+        kind: ["doctor", "qualified"],
         gender: "Male",
         languages: ["English"],
         authorized: true,
@@ -303,7 +321,8 @@ export async function seedDemo(
         key: "huda",
         firstName: "Huda",
         lastName: "Saleh",
-        accountType: "Triage",
+        accountType: TRIAGE,
+        kind: ["nurse", "qualified"],
         gender: "Female",
         languages: ["Arabic", "English", "Farsi"],
         authorized: true,
@@ -313,7 +332,7 @@ export async function seedDemo(
         key: "karim",
         firstName: "Karim",
         lastName: "Aziz",
-        accountType: "Triage",
+        accountType: TRIAGE,
         gender: "Male",
         languages: ["Arabic", "English", "Pashto"],
         authorized: true,
@@ -324,8 +343,9 @@ export async function seedDemo(
         key: "nadia",
         firstName: "Nadia",
         lastName: "Fares",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.ONCOLOGY],
+        kind: ["doctor", "student"],
         gender: "Female",
         languages: ["Arabic", "English"],
         authorized: null,
@@ -334,7 +354,7 @@ export async function seedDemo(
         key: "tom",
         firstName: "Tom",
         lastName: "Becker",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.SPORTS_ARTHROSCOPY],
         gender: "Male",
         languages: ["English", "German"],
@@ -354,6 +374,8 @@ export async function seedDemo(
           accountType: s.accountType,
           password: await passwordHash(),
           doctorSpecialty: s.specialties ?? [],
+          providerKindId: s.kind ? builtinProviderKindId(s.kind[0]) : null,
+          trainingStage: s.kind ? s.kind[1] : null,
           languages: s.languages,
           countries: ["Jordan"],
           gender: s.gender,
@@ -389,7 +411,7 @@ export async function seedDemo(
           email: DEMO_REVIEWER_EMAIL,
           firstName: "App",
           lastName: "Reviewer",
-          accountType: "Triage",
+          accountType: TRIAGE,
           password: await bcrypt.hash(options.reviewerPassword, 10),
           doctorSpecialty: [],
           languages: ["English"],
@@ -760,6 +782,37 @@ export async function seedDemo(
       },
     ];
 
+    // Care-team members beside each patient's lead, and one patient with two lead surgeons
+    // (admin conflict queue). Listed before the patients are written because a patient row
+    // carries a copy of its care team (patients.care_team, which the chart screens and the
+    // phone read): the copy and the patient_care_team rows below are built from this one list
+    // and the leads, so they name the same people (on a server, syncCareTeamToPatient keeps
+    // them so).
+    type CareTeamRole = NonNullable<typeof t.patientCareTeam.$inferInsert.role>;
+    const extraCareTeam: Array<{
+      patient: string; // first name
+      user: string; // staff key
+      role: CareTeamRole;
+      isLead: boolean;
+      assignedBy: string; // staff key
+    }> = [
+      { patient: "Mahmoud", user: "sara", role: "consulting", isLead: false, assignedBy: "omar" },
+      { patient: "Gul", user: "huda", role: "triage", isLead: false, assignedBy: "huda" },
+      { patient: "Samir", user: "omar", role: "surgeon", isLead: true, assignedBy: "omar" },
+    ];
+    const careTeamCopy = (p: PatientSeed) =>
+      [
+        ...(p.lead ? [{ user: p.lead, role: "surgeon" as CareTeamRole, isLead: true }] : []),
+        ...extraCareTeam.filter((m) => m.patient === p.firstName),
+      ].map((m) => ({
+        userId: staff[m.user].id,
+        firstName: staff[m.user].firstName,
+        lastName: staff[m.user].lastName,
+        email: staff[m.user].email,
+        role: m.role,
+        isLead: m.isLead,
+      }));
+
     const patients: Array<typeof t.patients.$inferSelect> = [];
     let chat = 900000100;
     for (const [i, p] of patientSeed.entries()) {
@@ -863,18 +916,7 @@ export async function seedDemo(
                   email: staff.huda.email,
                 }
               : undefined,
-          careTeam: p.lead
-            ? [
-                {
-                  userId: staff[p.lead].id,
-                  firstName: staff[p.lead].firstName,
-                  lastName: staff[p.lead].lastName,
-                  email: staff[p.lead].email,
-                  role: "surgeon",
-                  isLead: true,
-                },
-              ]
-            : [],
+          careTeam: careTeamCopy(p),
           createdById: p.telegram ? null : staff.huda.id,
           createdAt: created,
           updatedAt: created,
@@ -898,33 +940,17 @@ export async function seedDemo(
     const byName = (first: string) =>
       patients.find((p) => p.firstName === first)!;
 
-    // Extra care-team members, and one patient with two lead surgeons (admin conflict queue).
-    await db.insert(t.patientCareTeam).values([
-      {
-        id: id("patient_care_team", `${byName("Mahmoud").id}:${staff.sara.id}`),
-        patientId: byName("Mahmoud").id,
-        userId: staff.sara.id,
-        role: "consulting",
-        isLead: false,
-        assignedBy: staff.omar.id,
-      },
-      {
-        id: id("patient_care_team", `${byName("Gul").id}:${staff.huda.id}`),
-        patientId: byName("Gul").id,
-        userId: staff.huda.id,
-        role: "triage",
-        isLead: false,
-        assignedBy: staff.huda.id,
-      },
-      {
-        id: id("patient_care_team", `${byName("Samir").id}:${staff.omar.id}`),
-        patientId: byName("Samir").id,
-        userId: staff.omar.id,
-        role: "surgeon",
-        isLead: true,
-        assignedBy: staff.omar.id,
-      },
-    ]);
+    // The care-team rows of the members listed above (extraCareTeam), with the ids they always had.
+    await db.insert(t.patientCareTeam).values(
+      extraCareTeam.map((m) => ({
+        id: id("patient_care_team", `${byName(m.patient).id}:${staff[m.user].id}`),
+        patientId: byName(m.patient).id,
+        userId: staff[m.user].id,
+        role: m.role,
+        isLead: m.isLead,
+        assignedBy: staff[m.assignedBy].id,
+      })),
+    );
     await db.insert(t.careTeamConflicts).values({
       id: id("care_team_conflicts", byName("Samir").id),
       patientId: byName("Samir").id,
@@ -1048,9 +1074,9 @@ export async function seedDemo(
           authorId: author.id,
           authorName: name(n.author),
           attendingPhysicianId:
-            author.accountType === "Doctor" ? author.id : null,
+            isClinician(author.accountType) ? author.id : null,
           attendingPhysicianName:
-            author.accountType === "Doctor" ? name(n.author) : null,
+            isClinician(author.accountType) ? name(n.author) : null,
           lastEditorId: author.id,
           lastEditorName: name(n.author),
           lastEditorAccountType: author.accountType,
@@ -1066,7 +1092,7 @@ export async function seedDemo(
           editorName: name(n.author),
           editorAccountType: author.accountType,
           editorCareTeamRole:
-            author.accountType === "Doctor" ? "surgeon" : "triage",
+            isClinician(author.accountType) ? "surgeon" : "triage",
           editType,
           contentSnapshot: n.note.content,
           createdAt: new Date((n.note.date as Date).getTime() + k * 600_000),

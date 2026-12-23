@@ -3,7 +3,11 @@
 // strength as typed, dose and unit, route, and when (now, or Earlier…).
 //
 // It records and adds up (plan D9, F22):
-// - The dose field always starts empty. No placeholder, button or hint suggests a number.
+// - The dose field always starts empty. No placeholder, button or hint suggests a number. A
+//   correction ("Strike and chart the right one") opens with the struck entry's drug and route
+//   chosen, and still no number.
+// - The number belongs to the drug it was typed under: typed before a drug was chosen it stays
+//   when the drug is picked, and changing from one drug to another empties it (doseForm.ts).
 // - It shows the running total for the drug and, when the chart has a weight, the typed dose
 //   divided by that weight.
 // - The unit is saved as chosen. Milligrams and micrograms are never converted.
@@ -13,6 +17,8 @@
 // was given with epinephrine, lets the dose be entered as a volume and a strength (showing the
 // working, the one conversion the app makes), and shows the share of the table's limit. A dose
 // that passes the limit asks "Save anyway?" once and then saves. Nothing is ever refused.
+// A local anesthetic the chosen table has no row for gets no check, and the form and the
+// read-back say so in a sentence (limitGaps.ts) instead of saying nothing.
 //
 // With `readBack` (the watcher's screen, plan D4) the dose is first shown large with
 // "Read it back", and is saved only on Confirm.
@@ -36,11 +42,20 @@ import {
 } from '@firstline/shared/anesthesia';
 import { BUILT_IN_LISTS, drugIn, templateDrugsIn, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
 import { weightKgText } from '../../../utils/anesthesia/chartFacts';
-import { dosesCounted, replacedDose } from '../../../utils/anesthesia/doseForm';
+import {
+  dosesCounted,
+  draftAfterPick,
+  draftAfterTyping,
+  draftForCorrection,
+  draftHasDrug,
+  replacedDose,
+} from '../../../utils/anesthesia/doseForm';
+import { doseNotCheckedLine } from '../../../utils/anesthesia/limitGaps';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
-import { doseDraftFor, doseDraftTyped, emptyDoseDraft, readDose, type DoseDraft } from '@firstline/shared/anesthesia';
+import { doseDraftFor, emptyDoseDraft, readDose, type DoseDraft } from '@firstline/shared/anesthesia';
 import {
   CHECK_NOT_ADVICE,
+  checkLimits,
   overLimitQuestion,
   previewCheck,
   rowFor,
@@ -87,6 +102,8 @@ export const DosePanel: React.FC<{
   const doses = useMemo(() => dosesCounted(record.doses, replacesId), [record.doses, replacesId]);
   const replaced = replacedDose(record.doses, replacesId);
   const [draft, setDraft] = useState<DoseDraft>(() => {
+    // A correction starts on the struck entry's drug and route. Never on its number.
+    if (replaced) return draftForCorrection(replaced, (key) => drugIn(lists, key));
     const def = drugIn(lists, initialDrugKey);
     return def ? doseDraftFor(def) : emptyDoseDraft();
   });
@@ -115,6 +132,8 @@ export const DosePanel: React.FC<{
   const hasDrug = drugName !== '';
   const weightKg = facts.weight?.kg ?? null;
   const limitRow = hasDrug ? rowFor(limitTable, { drug: drugName, drugKey: draft.drugKey }) : null;
+  // A local anesthetic the table in use has no row for: no check, and the form says so.
+  const notChecked = hasDrug ? doseNotCheckedLine(limitTable, { drug: drugName, drugKey: draft.drugKey }) : null;
   const local = limitRow
     ? { withEpinephrine, byVolume, volume: byVolume ? volumeDose(volume, strength, strengthUnit) : null }
     : undefined;
@@ -154,9 +173,18 @@ export const DosePanel: React.FC<{
     const picked = drugIn(lists, key);
     if (!picked) return;
     setError(null);
-    // A new drug starts a new form: its usual unit and route, and an empty dose.
-    setDraft(doseDraftFor(picked));
-    resetLocal();
+    const next = draftAfterPick(draft, picked);
+    if (next === draft) return;
+    setDraft(next);
+    // Another drug starts a new form: the epinephrine and volume entries were the other drug's.
+    if (draftHasDrug(draft)) resetLocal();
+  };
+
+  const typeDrug = (name: string) => {
+    setError(null);
+    const next = draftAfterTyping(draft, name);
+    setDraft(next);
+    if (draft.drugKey !== null || !draftHasDrug(next)) resetLocal();
   };
 
   const commit = async (value: DoseValue, atMs: number) => {
@@ -214,6 +242,7 @@ export const DosePanel: React.FC<{
 
   if (pending) {
     const detail = doseDetail(pending.value);
+    const pendingNotChecked = doseNotCheckedLine(limitTable, pending.value);
     return (
       // Back from here only returns to the dose form, with everything typed still there.
       <Panel title="Read it back" onClose={() => setPending(null)} backOnlyStepsBack testID="anesthesia-read-back">
@@ -224,6 +253,11 @@ export const DosePanel: React.FC<{
           {detail ? <Text style={[styles.readBackSub, { color: colors.text }]}>{detail}</Text> : null}
           <Text style={[styles.readBackSub, { color: colors.textSecondary }]}>{`at ${formatClock(isoAt(pending.atMs))}`}</Text>
         </View>
+        {pendingNotChecked ? (
+          <Text style={[styles.readBackNote, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-read-back-not-checked">
+            {pendingNotChecked}
+          </Text>
+        ) : null}
         <Text style={[styles.readBackHelp, { color: colors.text }]}>
           Read it back aloud. Confirm once the person who called it agrees.
         </Text>
@@ -290,10 +324,7 @@ export const DosePanel: React.FC<{
         <TextInput
           style={input}
           value={draft.drugKey ? '' : draft.drug}
-          onChangeText={(t) => {
-            setError(null);
-            setDraft((d) => doseDraftTyped(t, d));
-          }}
+          onChangeText={typeDrug}
           placeholder="Or type a drug"
           placeholderTextColor={colors.textSecondary}
           accessibilityLabel="Or type a drug"
@@ -450,6 +481,16 @@ export const DosePanel: React.FC<{
                 wording={typedDose ? 'with this dose' : 'given'}
                 onInfo={() => setShowInfo(true)}
                 testID="anesthesia-dose-limit-check"
+              />
+            </View>
+          ) : notChecked ? (
+            // The same block, so it names the table and has its info button: no numbers, one sentence.
+            <View style={styles.limit}>
+              <LimitCheckBlock
+                check={checkLimits(limitTable, [], weightKg)}
+                notChecked={[notChecked]}
+                onInfo={() => setShowInfo(true)}
+                testID="anesthesia-dose-not-checked"
               />
             </View>
           ) : null}
@@ -644,6 +685,15 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.xl,
     lineHeight: Math.round(typography.fontSize.xl * 1.25),
     textAlign: 'center',
+  },
+  readBackNote: {
+    fontSize: typography.fontSize.lg,
+    lineHeight: Math.round(typography.fontSize.lg * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    marginTop: spacing.base,
   },
   readBackHelp: {
     fontSize: typography.fontSize.lg,

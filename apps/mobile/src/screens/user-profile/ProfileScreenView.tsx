@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  ScrollView,
   SafeAreaView,
   TouchableOpacity,
   TextInput,
@@ -73,10 +72,27 @@ import { TABLES } from '../../db';
 import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
+import { DemoAccountBox } from '../../components/demo/DemoAccountBox';
+import { DemoLeaveButton } from '../../components/demo/DemoLeaveButton';
+import { FormFooter, FormLayout } from '../../components/form/FormLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useDeviceType } from '../../hooks/useDeviceType';
-import { bottomTabBarHeight } from '../../utils/tabBarLayout';
+import { androidStatusBarInset } from '../../utils/statusBarInset';
+import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { demoUploadNotice } from '../../services/demoUploads';
+import { Button } from '../../components/ui/Button';
+import { ProfileChangeRequestSheet } from './components/ProfileChangeRequestSheet';
+import {
+  pendingLine,
+  removeSpecialtyPrompt,
+  specialtyRemoval,
+  withdrawPrompt,
+} from '../../utils/profileChangeRequests';
+import { ProfileLogSection } from './components/ProfileLogSection';
+import { isClinician, STORED_ACCOUNT_TYPES, type AdminGatedProfileField } from '@firstline/shared/user';
+import { sameAccountKind } from '../../utils/accountKind';
+import { askSignOut } from '../../services/LocalDataGuard';
+import { useSignOutSheet } from '../../components/SignOutSheet';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -84,11 +100,14 @@ export default function ProfileScreenView() {
   const isDemo = useIsDemo();
   const { downloads, isAnyDownloading, totalProgress, downloadCount } = useDownloadProgress();
   const styles = createStyles(theme);
-  // The tab bar floats over the screen: the last rows and the edit footer sit above it.
   const insets = useSafeAreaInsets();
-  const { isTablet } = useDeviceType();
-  const tabBarSpace = bottomTabBarHeight(insets.bottom, isTablet);
+  // Android draws edge to edge and SafeAreaView is a plain View there: without this the
+  // title sits under the status bar. 0 on iPhone.
+  const statusBarInset = androidStatusBarInset(Platform.OS, insets.top);
+  const bottomChrome = useBottomChromeInset({ insideSafeAreaView: true });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // Sign-out question with this phone's storage picture (components/SignOutSheet.tsx).
+  const signOutSheet = useSignOutSheet();
 
   // Sheet visibility states
   const [isPasskeySheetOpen, setIsPasskeySheetOpen] = useState(false);
@@ -109,6 +128,8 @@ export default function ProfileScreenView() {
   const [isSyncSheetOpen, setIsSyncSheetOpen] = useState(false);
   const [is2faExpanded, setIs2faExpanded] = useState(false);
   const [feedbackPrefill, setFeedbackPrefill] = useState<FeedbackPrefill | undefined>();
+  // Account type / specialties change request sheet (non-admins), by field; null = closed.
+  const [requestField, setRequestField] = useState<AdminGatedProfileField | null>(null);
 
   const {
     profile,
@@ -125,7 +146,14 @@ export default function ProfileScreenView() {
     removeSpecialty,
     removeLanguage,
     removeCountry,
+    isAdmin,
+    pendingRequests,
+    submitChangeRequest,
+    withdrawRequest,
+    removeOwnSpecialty,
+    logRefreshKey,
   } = useProfileViewModel(user?.id || '');
+  const [busyAction, setBusyAction] = useState<string | null>(null);
 
   // Missions data from PowerSync (offline) — query user's missions column directly
   const userMissionsQuery = usePowerSyncQuery<{ missions: string | null }>(
@@ -176,26 +204,18 @@ export default function ProfileScreenView() {
 
   // Define handleLogout BEFORE the conditional returns so it's always available
   const handleLogout = async () => {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
-      {
-        text: 'Cancel',
-        style: 'cancel',
-      },
-      {
-        text: 'Logout',
-        style: 'destructive',
-        onPress: async () => {
-          try {
-            console.log('🚪 Logging out...');
-            // The one sign-out: App.tsx follows it (sessionEvents.onSignedOut).
-            await logout();
-          } catch (err) {
-            console.error('❌ Logout error:', err);
-            Alert.alert('Error', 'Failed to logout. Please try again.');
-          }
-        },
-      },
-    ]);
+    // Sign out, keeping or removing this phone's patient data (LocalDataGuard asks, and
+    // settles unsent changes first when the data goes).
+    const answer = await askSignOut(signOutSheet.choose);
+    if (!answer) return;
+    try {
+      console.log('🚪 Logging out...', answer.removeLocalData ? '(removing local data)' : '');
+      // The one sign-out: App.tsx follows it (sessionEvents.onSignedOut).
+      await logout(answer);
+    } catch (err) {
+      console.error('❌ Logout error:', err);
+      Alert.alert('Error', 'Failed to logout. Please try again.');
+    }
   };
 
   // Handle language selection
@@ -224,13 +244,16 @@ export default function ProfileScreenView() {
   // Loading state
   if (isLoading) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <View style={styles.header}>
             <Text style={styles.title}>Profile</Text>
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
+              hitSlop={HEADER_ICON_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
             >
               <Settings size={24} color={theme.colors.text} strokeWidth={2} />
             </TouchableOpacity>
@@ -249,6 +272,9 @@ export default function ProfileScreenView() {
             <Text style={styles.loadingText}>Loading profile...</Text>
           </View>
         </View>
+        {signOutSheet.sheet}
+        {/* The gear works while the profile loads too: Settings needs nothing from it. */}
+        <SettingsSheet visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </SafeAreaView>
     );
   }
@@ -256,13 +282,16 @@ export default function ProfileScreenView() {
   // Error state (nothing loaded). A failed save keeps the form and shows an alert instead.
   if (error && !profile) {
     return (
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <View style={styles.header}>
             <Text style={styles.title}>Profile</Text>
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
+              hitSlop={HEADER_ICON_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
             >
               <Settings size={24} color={theme.colors.text} strokeWidth={2} />
             </TouchableOpacity>
@@ -287,6 +316,10 @@ export default function ProfileScreenView() {
             </TouchableOpacity>
           </View>
         </View>
+        {signOutSheet.sheet}
+        {/* The gear works when the profile could not be loaded (no connection at launch):
+            Settings needs nothing from it, and it holds "Start here" and the server choice. */}
+        <SettingsSheet visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </SafeAreaView>
     );
   }
@@ -379,13 +412,86 @@ export default function ProfileScreenView() {
     </View>
   );
 
+  // Non-admins: account type and specialties are read-only, with "Request a change" and the
+  // open request's value (edge audit Phase 6). Admins edit them in the form.
+  const confirmWithdraw = (field: AdminGatedProfileField) => {
+    const prompt = withdrawPrompt(pendingRequests[field]);
+    Alert.alert(prompt.title, prompt.message, [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Withdraw',
+        style: 'destructive',
+        onPress: async () => {
+          setBusyAction(`withdraw-${field}`);
+          const result = await withdrawRequest(field);
+          setBusyAction(null);
+          if (!result.ok) Alert.alert('Could not withdraw', result.message);
+        },
+      },
+    ]);
+  };
+
+  // Removing one of your own specialties needs no admin (adding one back does).
+  const confirmRemoveSpecialty = (specialty: string) => {
+    const prompt = removeSpecialtyPrompt(specialty);
+    Alert.alert(prompt.title, prompt.message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          setBusyAction(`remove-${specialty}`);
+          const result = await removeOwnSpecialty(specialty);
+          setBusyAction(null);
+          if (!result.ok) Alert.alert('Could not remove', result.message);
+        },
+      },
+    ]);
+  };
+
+  const renderRequestRow = (field: AdminGatedProfileField) => {
+    const waiting = pendingLine(pendingRequests[field]);
+    return (
+      <View style={styles.requestRow}>
+        {waiting ? (
+          <Text style={styles.requestPending} testID={`profile-pending-${field}`}>
+            {waiting}
+          </Text>
+        ) : null}
+        <View style={styles.requestButtons}>
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => setRequestField(field)}
+            style={styles.requestButton}
+            testID={`profile-request-${field}`}
+          >
+            Request a change
+          </Button>
+          {waiting ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => confirmWithdraw(field)}
+              disabled={busyAction !== null}
+              style={styles.requestButton}
+              testID={`profile-withdraw-${field}`}
+            >
+              {busyAction === `withdraw-${field}` ? 'Withdrawing…' : 'Withdraw request'}
+            </Button>
+          ) : null}
+        </View>
+      </View>
+    );
+  };
+
   const renderAccountTypePicker = () => (
     <View style={styles.fieldContainer}>
       <Text style={styles.fieldLabel}>Account Type</Text>
-      {isEditing && user?.isAdmin ? (
+      {isEditing && isAdmin ? (
         <View style={styles.pickerContainer}>
-          {(['Doctor', 'Triage'] as const).map(type => {
-            const isSelected = formData.accountType === type;
+          {STORED_ACCOUNT_TYPES.map(type => {
+            const isSelected = sameAccountKind(formData.accountType, type);
 
             return (
               <TouchableOpacity
@@ -407,7 +513,7 @@ export default function ProfileScreenView() {
                     isSelected && styles.pickerOptionTextSelected,
                   ]}
                 >
-                  {type}
+                  {accountTypeWord(type)}
                 </Text>
               </TouchableOpacity>
             );
@@ -416,9 +522,10 @@ export default function ProfileScreenView() {
       ) : (
         <View style={styles.fieldValueRow}>
           <RoleIcon accountType={formData.accountType} size={16} />
-          <Text style={styles.fieldValue}>{formData.accountType}</Text>
+          <Text style={styles.fieldValue}>{accountTypeWord(formData.accountType)}</Text>
         </View>
       )}
+      {!isAdmin && renderRequestRow('accountType')}
     </View>
   );
 
@@ -427,6 +534,11 @@ export default function ProfileScreenView() {
     items: string[],
     onRemove?: (item: string) => void,
     onAdd?: () => void,
+    footer?: React.ReactNode,
+    /** Show the remove mark outside edit mode too (a person's own specialties). */
+    removeAlways = false,
+    /** A Doctor's last specialty: no remove mark, this short hint under the list instead. */
+    keepHint: string | null = null,
   ) => (
     <View style={styles.fieldContainer}>
       <View style={styles.fieldLabelRow}>
@@ -445,10 +557,14 @@ export default function ProfileScreenView() {
         {items.map((item, index) => (
           <View key={index} style={styles.chip}>
             <Text style={styles.chipText}>{item}</Text>
-            {isEditing && onRemove && (
+            {(isEditing || removeAlways) && onRemove && !keepHint && (
               <TouchableOpacity
                 onPress={() => onRemove(item)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                disabled={busyAction !== null}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${item}`}
+                testID={`chip-remove-${item}`}
               >
                 <Text style={styles.chipRemove}>×</Text>
               </TouchableOpacity>
@@ -459,6 +575,10 @@ export default function ProfileScreenView() {
           <Text style={styles.emptyChipText}>None selected</Text>
         )}
       </View>
+      {keepHint && (isEditing || removeAlways) && onRemove && (
+        <Text style={styles.lastSpecialtyHint} testID="last-specialty-hint">{keepHint}</Text>
+      )}
+      {footer}
     </View>
   );
 
@@ -466,18 +586,23 @@ export default function ProfileScreenView() {
     // Calendar date as stored: new Date(...) in local time is a day early west of UTC.
     formatDob(date) || 'Not specified';
 
-  const isDoctor = formData.accountType === 'Doctor';
+  const isDoctor = isClinician(formData.accountType);
   const hasProfileImage = !!formData.image;
 
   return (
-    <SafeAreaView style={styles.safeArea}>
+    <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
           <Text style={styles.title}>Profile</Text>
           <View style={styles.headerRight}>
             {!isEditing && (
-              <TouchableOpacity onPress={handleEditPress}>
+              <TouchableOpacity
+                onPress={handleEditPress}
+                hitSlop={{ top: 12, bottom: 12, left: 8, right: 4 }}
+                accessibilityRole="button"
+                testID="profile-edit"
+              >
                 <Text style={styles.editButton}>Edit</Text>
               </TouchableOpacity>
             )}
@@ -486,6 +611,9 @@ export default function ProfileScreenView() {
                 <TouchableOpacity
                   onPress={() => setIsModelDownloadsSheetOpen(true)}
                   style={styles.settingsButton}
+                  hitSlop={HEADER_ICON_SLOP}
+                  accessibilityRole="button"
+                  accessibilityLabel="AI model downloads"
                 >
                   <Download size={22} color={theme.colors.text} strokeWidth={2} />
                 </TouchableOpacity>
@@ -505,6 +633,9 @@ export default function ProfileScreenView() {
             <TouchableOpacity
               onPress={() => setIsSyncSheetOpen(true)}
               style={styles.settingsButton}
+              hitSlop={HEADER_ICON_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Sync status"
             >
               {isSyncActive ? (
                 <Animated.View style={syncIconStyle}>
@@ -517,6 +648,9 @@ export default function ProfileScreenView() {
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
+              hitSlop={HEADER_ICON_SLOP}
+              accessibilityRole="button"
+              accessibilityLabel="Settings"
             >
               <Settings size={24} color={theme.colors.text} strokeWidth={2} />
             </TouchableOpacity>
@@ -524,12 +658,26 @@ export default function ProfileScreenView() {
         </View>
 
         {/* Content */}
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={{
-            paddingBottom: tabBarSpace + (isEditing ? EDIT_FOOTER_SPACE : theme.spacing.lg),
-          }}
-          showsVerticalScrollIndicator={false}
+        {/* The shared form layout: while editing, Save / Cancel stay in a footer above the tab
+            bar (or the keyboard) instead of at the end of this long screen. */}
+        <FormLayout
+          // This screen sits in React Native's own SafeAreaView (it pads the bottom on iPhone).
+          bottomInset={bottomChrome}
+          contentContainerStyle={{ paddingBottom: theme.spacing.lg }}
+          scrollProps={{ showsVerticalScrollIndicator: false }}
+          testID="profile-scroll"
+          footer={
+            isEditing ? (
+              <FormFooter
+                onCancel={handleCancelPress}
+                onSubmit={handleSavePress}
+                submitLabel="Save Changes"
+                submitting={isSaving}
+                cancelTestID="profile-cancel"
+                submitTestID="profile-save"
+              />
+            ) : undefined
+          }
         >
           {/* Logout Button */}
           <View style={styles.logoutContainer}>
@@ -539,6 +687,8 @@ export default function ProfileScreenView() {
             >
               <Text style={styles.logoutButtonTopText}>Logout</Text>
             </TouchableOpacity>
+            {/* On a demo whose banner was closed: the banner's "Leave the demo". */}
+            <DemoLeaveButton />
           </View>
 
           {/* Active Downloads Section */}
@@ -613,7 +763,7 @@ export default function ProfileScreenView() {
               </View>
             </TouchableOpacity>
             <Text style={styles.userName}>
-              {formData.accountType === 'Doctor' ? 'Dr. ' : ''}
+              {isClinician(formData.accountType) ? 'Dr. ' : ''}
               {formData.firstName} {formData.lastName}
             </Text>
             <Text style={styles.userEmail}>{formData.email}</Text>
@@ -664,6 +814,8 @@ export default function ProfileScreenView() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Professional Details</Text>
             <View style={styles.sectionContent}>
+              {/* On a demo, for a visitor's own account: what it is, and its admin rights. */}
+              <DemoAccountBox />
               {renderAccountTypePicker()}
 
               {renderChipListWithAdd(
@@ -680,15 +832,33 @@ export default function ProfileScreenView() {
                 isEditing ? () => setIsCountryPickerOpen(true) : undefined,
               )}
 
-              {isDoctor &&
+              {isDoctor && isAdmin &&
                 renderChipListWithAdd(
                   'Specialties',
                   formData.doctorSpecialty || [],
                   isEditing ? removeSpecialty : undefined,
                   isEditing ? () => setIsSpecialtyPickerOpen(true) : undefined,
+                  undefined,
+                  false,
+                  specialtyRemoval(formData.accountType, formData.doctorSpecialty).hint,
+                )}
+              {/* A Triage account keeps its specialties (admins switch people between the two),
+                  so they stay listed and removable while there are any. */}
+              {(isDoctor || (profile.doctorSpecialty?.length ?? 0) > 0) && !isAdmin &&
+                renderChipListWithAdd(
+                  'Specialties',
+                  profile.doctorSpecialty || [],
+                  confirmRemoveSpecialty,
+                  undefined,
+                  renderRequestRow('doctorSpecialty'),
+                  true,
+                  specialtyRemoval(profile.accountType, profile.doctorSpecialty).hint,
                 )}
             </View>
           </View>
+
+          {/* History of profile changes: collapsed, paged */}
+          <ProfileLogSection userId={user?.id || ''} refreshKey={logRefreshKey} />
 
           {/* My Missions */}
           {shouldShowMissionsSection && (
@@ -996,36 +1166,7 @@ export default function ProfileScreenView() {
             </View>
           </View>
 
-        </ScrollView>
-
-        {/* Save / Cancel stay in reach above the tab bar while editing: at the end of this
-            long screen they were below the fold, and Cancel sat under the tab bar. */}
-        {isEditing && (
-          <View style={[styles.editFooter, { bottom: tabBarSpace }]}>
-            <TouchableOpacity
-              style={[styles.actionButton, styles.editFooterButton]}
-              onPress={handleCancelPress}
-              disabled={isSaving}
-              accessibilityRole="button"
-            >
-              <Text style={styles.actionButtonText}>Cancel</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.actionButton, styles.saveButton, styles.editFooterButton]}
-              onPress={handleSavePress}
-              disabled={isSaving}
-              accessibilityRole="button"
-            >
-              {isSaving ? (
-                <ActivityIndicator color={theme.colors.textInverse} />
-              ) : (
-                <Text style={[styles.actionButtonText, styles.saveButtonText]}>
-                  Save Changes
-                </Text>
-              )}
-            </TouchableOpacity>
-          </View>
-        )}
+        </FormLayout>
 
         {/* Settings Sheet */}
         <SettingsSheet
@@ -1097,6 +1238,19 @@ export default function ProfileScreenView() {
           onClose={() => setIsCountryPickerOpen(false)}
           selectedCountries={formData.countries || []}
           onSelectionChange={handleCountrySelectionChange}
+        />
+
+        {/* Account type / specialties change request (non-admins) */}
+        <ProfileChangeRequestSheet
+          field={requestField}
+          onClose={() => setRequestField(null)}
+          currentValue={
+            requestField === 'doctorSpecialty'
+              ? profile?.doctorSpecialty ?? []
+              : profile?.accountType
+          }
+          pending={requestField ? pendingRequests[requestField] : null}
+          onSubmit={submitChangeRequest}
         />
 
         {/* Specialty Picker Sheet */}
@@ -1173,12 +1327,13 @@ export default function ProfileScreenView() {
           }}
         />
       </View>
+      {signOutSheet.sheet}
     </SafeAreaView>
   );
 }
 
-/** Room under the scrolled content for the edit footer (two 48 pt buttons plus padding). */
-const EDIT_FOOTER_SPACE = 96;
+/** Header icons are 30 pt with 12 pt between them: 42 × 48 pt to touch (UI-16). */
+const HEADER_ICON_SLOP = { top: 9, bottom: 9, left: 6, right: 6 };
 
 const createStyles = (theme: Theme) =>
   StyleSheet.create({
@@ -1382,6 +1537,25 @@ const createStyles = (theme: Theme) =>
       alignItems: 'center',
       gap: theme.spacing.sm,
     },
+    requestRow: {
+      marginTop: theme.spacing.sm,
+      gap: theme.spacing.xs,
+      alignItems: 'flex-start',
+    },
+    requestPending: {
+      fontSize: theme.typography.fontSize.sm,
+      lineHeight: Math.round(theme.typography.fontSize.sm * 1.25),
+      color: theme.colors.textSecondary,
+    },
+    requestButton: {
+      alignSelf: 'flex-start',
+    },
+    requestButtons: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: theme.spacing.sm,
+    },
+
     input: {
       fontSize: theme.typography.fontSize.md,
       color: theme.colors.text,
@@ -1450,6 +1624,12 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.textTertiary,
       fontStyle: 'italic',
     },
+    lastSpecialtyHint: {
+      marginTop: theme.spacing.xs,
+      fontSize: theme.typography.fontSize.sm,
+      lineHeight: Math.round(theme.typography.fontSize.sm * 1.25),
+      color: theme.colors.textSecondary,
+    },
     addChipButton: {
       padding: theme.spacing.xs,
       borderRadius: theme.borderRadius.full,
@@ -1485,23 +1665,6 @@ const createStyles = (theme: Theme) =>
       fontSize: theme.typography.fontSize.sm,
       color: theme.colors.textSecondary,
       marginTop: theme.spacing.xs,
-    },
-    editFooter: {
-      position: 'absolute',
-      left: 0,
-      right: 0,
-      flexDirection: 'row',
-      gap: theme.spacing.md,
-      paddingHorizontal: theme.spacing.lg,
-      paddingTop: theme.spacing.md,
-      backgroundColor: theme.colors.background,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: theme.colors.border,
-    },
-    editFooterButton: {
-      flex: 1,
-      minHeight: 48,
-      justifyContent: 'center',
     },
     actionButton: {
       backgroundColor: theme.colors.surface,

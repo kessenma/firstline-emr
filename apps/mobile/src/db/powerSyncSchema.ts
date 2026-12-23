@@ -9,7 +9,10 @@ import { anesthesiaLocalTables, anesthesiaSyncedTables } from './anesthesiaSchem
  * Core Tables - Synced from PostgreSQL
  */
 
-// Users table - Healthcare providers and staff
+// Users table - Healthcare providers and staff. Exactly the columns the sync rules send
+// (user_data, global and staff_directory list the same ones; uploadRoutes.test.ts checks).
+// No password, Google, licence, language, gender or birth-date columns: no rule sends
+// them, so they were always empty here (DB-8).
 const users = new Table(
   {
     id: column.text, // UUID primary key
@@ -17,23 +20,13 @@ const users = new Table(
     first_name: column.text,
     last_name: column.text,
     account_type: column.text, // 'Doctor' | 'Triage'
-    password: column.text,
     doctor_specialty: column.text, // JSON array as text
-    languages: column.text, // JSON array as text
     countries: column.text, // JSON array as text
     missions: column.text, // JSON array of mission UUIDs as text
-    gender: column.text, // 'Male' | 'Female' | 'Other' | 'Prefer Not to Say'
-    dob: column.text, // ISO timestamp
     image: column.text,
-    medical_license: column.text,
-    medical_licenses: column.text, // JSON object as text
     authorized: column.integer, // boolean as 0/1
     approval_date: column.text, // ISO timestamp
     denial_date: column.text, // ISO timestamp
-    google_id: column.text,
-    google_email: column.text,
-    google_image: column.text,
-    last_login: column.text, // ISO timestamp
     created_at: column.text, // ISO timestamp
     updated_at: column.text, // ISO timestamp
   },
@@ -55,7 +48,6 @@ const patients = new Table(
     phone: column.text, // JSON object as text
     email: column.text,
     telegram_chat_id: column.text,
-    telegram_access_hash: column.text,
     bmi: column.text,
     dob: column.text, // ISO timestamp
     gender: column.text, // 'Male' | 'Female' | 'Other' | 'Prefer Not to Say'
@@ -110,6 +102,47 @@ const patients = new Table(
       created_at_idx: ['created_at'],
       mission_id_idx: ['mission_id'],
       created_by_id_idx: ['created_by_id'],
+    },
+  },
+);
+
+// The patient list (sync rule `org_reference`, `FROM patients AS patient_list`): the list
+// columns of EVERY patient, for every approved account, so the dashboard, search and patient
+// cards work offline. The chart itself (every column) is in `patients`, which holds only the
+// charts this person may open (sync rule `chart`; triage and admins: all). List screens read
+// both through patientListRowsSql() (@firstline/shared/patient-dashboard): the `patients` row
+// when the phone holds the chart (it carries local edits), else this one. Dashboard edits of a
+// patient whose chart isn't on the phone are written here and uploaded like a patient update
+// (uploadRoutes.ts). Columns: PATIENT_LIST_COLUMNS plus has_telegram.
+const patient_list = new Table(
+  {
+    id: column.text,
+    first_name: column.text,
+    last_name: column.text,
+    status: column.text,
+    priority: column.text,
+    hospital: column.text,
+    specialties: column.text, // JSON array as text
+    mission_id: column.text,
+    care_team: column.text, // JSON array as text
+    dashboard_notes: column.text,
+    chief_complaint: column.text,
+    triaged_by: column.text, // JSON object as text
+    has_specialty_without_doctors: column.integer,
+    coordinator_id: column.text,
+    city: column.text,
+    country: column.text,
+    language: column.text,
+    gender_preference: column.text,
+    created_at: column.text,
+    updated_at: column.text,
+    has_telegram: column.integer, // 1 when the patient has a Telegram chat (the id stays with the chart)
+  },
+  {
+    indexes: {
+      status_idx: ['status'],
+      created_at_idx: ['created_at'],
+      mission_id_idx: ['mission_id'],
     },
   },
 );
@@ -837,7 +870,7 @@ const user_profile_update_requests = new Table(
     field_name: column.text, // 'doctorSpecialty' | 'accountType'
     current_value: column.text, // JSON as text
     requested_value: column.text, // JSON as text
-    status: column.text, // 'pending' | 'approved' | 'denied'
+    status: column.text, // 'pending' | 'approved' | 'denied' | 'withdrawn' | 'closed'
     user_email: column.text,
     user_name: column.text,
     reviewed_by: column.text, // UUID (nullable)
@@ -845,6 +878,9 @@ const user_profile_update_requests = new Table(
     reviewed_by_name: column.text, // nullable
     reviewed_at: column.text, // ISO timestamp (nullable)
     review_notes: column.text, // nullable
+    // Closed requests: 1 = the admin's direct change set what was asked, 0 = something else,
+    // null = not known (Postgres boolean, synced as an integer).
+    closed_match: column.integer,
     requested_at: column.text, // ISO timestamp
     created_at: column.text, // ISO timestamp
     updated_at: column.text, // ISO timestamp
@@ -1055,6 +1091,7 @@ export const powerSyncSchema = new Schema({
   // Core synced tables
   users,
   patients,
+  patient_list,
   notes,
   internal_message_threads,
   internal_message_thread_participants,
@@ -1120,6 +1157,7 @@ export type PowerSyncTableName = keyof typeof powerSyncSchema.tables;
 export const TABLES = {
   USERS: 'users',
   PATIENTS: 'patients',
+  PATIENT_LIST: 'patient_list',
   NOTES: 'notes',
   INTERNAL_MESSAGE_THREADS: 'internal_message_threads',
   INTERNAL_MESSAGE_THREAD_PARTICIPANTS: 'internal_message_thread_participants',

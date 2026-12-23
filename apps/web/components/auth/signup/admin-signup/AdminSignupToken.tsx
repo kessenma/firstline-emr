@@ -1,5 +1,6 @@
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { HTMLAttributes, InputHTMLAttributes } from "react";
 import { useRouter } from "next/navigation";
@@ -530,7 +531,7 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
               </Label>
               <div className="p-3 bg-muted/50 rounded-md border">
                 <span className="text-sm font-medium capitalize">
-                  {userData?.accountType || "Not specified"}
+                  {accountTypeWord(userData?.accountType) || "Not specified"}
                 </span>
                 <p className="mt-1 text-xs text-muted-foreground">
                   Account type is set by your administrator and cannot be changed.
@@ -547,7 +548,7 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
               >
                 <Label htmlFor="doctorSpecialty" className="flex gap-2 items-center">
                   <Shield className="w-4 h-4" />
-                  Doctor Specialt{userData.doctorSpecialty.length > 1 ? 'ies' : 'y'}
+                  Clinician Specialt{userData.doctorSpecialty.length > 1 ? 'ies' : 'y'}
                 </Label>
                 <div className="p-3 bg-muted/50 rounded-md border">
                   <div className="flex flex-wrap gap-2">

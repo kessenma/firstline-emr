@@ -1,5 +1,7 @@
 // apps/mobile/src/screens/user-profile/components/TotpManagementSheet.tsx
-// Bottom sheet for managing TOTP authenticator app
+// Bottom sheet for managing TOTP authenticator app. Every request carries this
+// phone's session token and acts on the signed-in account
+// (utils/authenticatorRequests.ts).
 
 import React, { useEffect, useState, useCallback } from 'react';
 import {
@@ -19,6 +21,14 @@ import { CopyButton } from '../../../components/ui/CopyButton';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { API_CONFIG } from '../../../config';
+import { TokenStorage } from '../../../services/TokenStorage';
+import {
+  AUTHENTICATOR_PATHS,
+  authenticatorErrorMessage,
+  authenticatorHeaders,
+  authenticatorUrl,
+  removeAuthenticator,
+} from '../../../utils/authenticatorRequests';
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_DIGITS, TOTP_PERIOD, TOTP_MANUAL_SETUP_STEPS } from '@firstline/shared/2fa';
 
 interface TotpManagementSheetProps {
@@ -51,20 +61,31 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
   const [testCode, setTestCode] = useState('');
   const [testLoading, setTestLoading] = useState(false);
   const [testResult, setTestResult] = useState<'success' | 'fail' | null>(null);
+  const [testError, setTestError] = useState<string | null>(null);
+
+  // Remove state: confirmed with a current code or the password
+  const [isRemoving, setIsRemoving] = useState(false);
+  const [removeWith, setRemoveWith] = useState<'code' | 'password'>('code');
+  const [removeValue, setRemoveValue] = useState('');
+  const [removeLoading, setRemoveLoading] = useState(false);
+  const [removeError, setRemoveError] = useState<string | null>(null);
+
+  const apiUrl = (path: string) => authenticatorUrl(API_CONFIG.current.BASE_URL, path);
+  const headers = () => authenticatorHeaders(TokenStorage.getAuthToken());
 
   const checkStatus = useCallback(async () => {
     try {
-      const res = await fetch(
-        `${API_CONFIG.current.BASE_URL}/api/auth/2fa/status?email=${encodeURIComponent(userEmail)}`,
-      );
+      const res = await fetch(authenticatorUrl(API_CONFIG.current.BASE_URL, AUTHENTICATOR_PATHS.status), {
+        headers: authenticatorHeaders(TokenStorage.getAuthToken()),
+      });
       const data = await res.json();
-      setHasTotp(data.hasTotp ?? false);
+      if (res.ok) setHasTotp(data.hasTotp ?? false);
     } catch {
       // ignore
     } finally {
       setIsLoading(false);
     }
-  }, [userEmail]);
+  }, []);
 
   useEffect(() => {
     if (visible) {
@@ -78,15 +99,15 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
     setSetupError(null);
 
     try {
-      const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/setup`, {
+      const res = await fetch(apiUrl(AUTHENTICATOR_PATHS.setup), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headers(),
         body: JSON.stringify({ email: userEmail }),
       });
 
-      const data = await res.json();
-      if (!res.ok) {
-        setSetupError(data.error || 'Failed to start setup');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data) {
+        setSetupError(authenticatorErrorMessage(res.status, data, 'Failed to start setup'));
         return;
       }
 
@@ -109,15 +130,15 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
     setSetupError(null);
 
     try {
-      const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/verify-setup`, {
+      const res = await fetch(apiUrl(AUTHENTICATOR_PATHS.verifySetup), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: headers(),
         body: JSON.stringify({ code: totpCode, setupToken }),
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.verified) {
-        setSetupError(data.error || 'Invalid code');
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data?.verified) {
+        setSetupError(authenticatorErrorMessage(res.status, data, 'Invalid code'));
         setSetupLoading(false);
         return;
       }
@@ -134,6 +155,12 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
     }
   };
 
+  const closeRemove = () => {
+    setIsRemoving(false);
+    setRemoveValue('');
+    setRemoveError(null);
+  };
+
   const handleDelete = () => {
     Alert.alert(
       'Remove Authenticator',
@@ -141,30 +168,59 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Remove',
+          text: 'Continue',
           style: 'destructive',
           onPress: () => {
-            // TODO: Add DELETE /api/auth/totp endpoint
-            setHasTotp(false);
+            // Confirmed with a code or the password in the sheet below
+            setIsTesting(false);
+            setRemoveWith('code');
+            setRemoveValue('');
+            setRemoveError(null);
+            setIsRemoving(true);
           },
         },
       ],
     );
   };
 
+  const removeDisabled = removeLoading || (removeWith === 'code' ? removeValue.length !== 6 : !removeValue);
+
+  const confirmRemove = async () => {
+    if (!removeValue) return;
+    setRemoveLoading(true);
+    setRemoveError(null);
+    const result = await removeAuthenticator(
+      API_CONFIG.current.BASE_URL,
+      TokenStorage.getAuthToken(),
+      removeWith === 'code' ? { code: removeValue } : { password: removeValue },
+    );
+    setRemoveLoading(false);
+    if (!result.ok) {
+      setRemoveError(result.message);
+      return;
+    }
+    closeRemove();
+    setHasTotp(false);
+  };
+
   const handleTestCode = async () => {
     if (testCode.length !== 6) return;
     setTestLoading(true);
     setTestResult(null);
+    setTestError(null);
 
     try {
-      const res = await fetch(`${API_CONFIG.current.BASE_URL}/api/auth/totp/test`, {
+      const res = await fetch(apiUrl(AUTHENTICATOR_PATHS.test), {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: userEmail, code: testCode }),
+        headers: headers(),
+        body: JSON.stringify({ code: testCode }),
       });
-      const data = await res.json();
-      setTestResult(data.valid ? 'success' : 'fail');
+      const data = await res.json().catch(() => null);
+      if (!res.ok) {
+        setTestError(authenticatorErrorMessage(res.status, data, 'Could not test the code. Try again.'));
+        return;
+      }
+      setTestResult(data?.valid ? 'success' : 'fail');
     } catch {
       setTestResult('fail');
     } finally {
@@ -179,13 +235,15 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
       onClose={() => {
         setIsSettingUp(false);
         setIsTesting(false);
+        closeRemove();
+        setTestError(null);
         setTestCode('');
         setTestResult(null);
         setTotpCode('');
         onClose();
       }}
       title="Authenticator App"
-      snapPoint={isSettingUp || isTesting ? 75 : 50}
+      snapPoint={isSettingUp || isTesting || isRemoving ? 75 : 50}
       showHandle
       showCloseButton
     >
@@ -355,11 +413,83 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
               </TouchableOpacity>
             </View>
 
+            {isRemoving && (
+              <View style={[styles.testSection, { backgroundColor: colors.backgroundSecondary, borderColor: colors.border }]}>
+                <Text style={[styles.testTitle, { color: colors.text }]}>Remove Authenticator</Text>
+                <Text style={[styles.testDescription, { color: colors.textSecondary }]}>
+                  {removeWith === 'code'
+                    ? 'Enter a code from your authenticator app to confirm.'
+                    : 'Enter your password to confirm.'}
+                </Text>
+                {removeWith === 'code' ? (
+                  <TextInput
+                    style={[styles.codeInput, { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text }]}
+                    placeholder="000000"
+                    placeholderTextColor={colors.textTertiary}
+                    value={removeValue}
+                    onChangeText={(text) => { setRemoveValue(text.replace(/\D/g, '').slice(0, 6)); setRemoveError(null); }}
+                    keyboardType="number-pad"
+                    maxLength={6}
+                    autoComplete="one-time-code"
+                    accessibilityLabel="Code from your authenticator app"
+                    onSubmitEditing={() => { if (removeValue.length === 6) confirmRemove(); }}
+                  />
+                ) : (
+                  <TextInput
+                    style={[styles.passwordInput, { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text }]}
+                    placeholder="Password"
+                    placeholderTextColor={colors.textTertiary}
+                    value={removeValue}
+                    onChangeText={(text) => { setRemoveValue(text); setRemoveError(null); }}
+                    secureTextEntry
+                    autoCapitalize="none"
+                    autoComplete="current-password"
+                    accessibilityLabel="Your password"
+                    onSubmitEditing={() => { if (removeValue) confirmRemove(); }}
+                  />
+                )}
+                <TouchableOpacity
+                  onPress={() => { setRemoveWith(removeWith === 'code' ? 'password' : 'code'); setRemoveValue(''); setRemoveError(null); }}
+                  accessibilityRole="button"
+                >
+                  <Text style={[styles.switchProofText, { color: colors.primary }]}>
+                    {removeWith === 'code' ? 'Use your password instead' : 'Use a code instead'}
+                  </Text>
+                </TouchableOpacity>
+
+                {removeError && <Text style={[styles.errorText, { color: colors.error }]}>{removeError}</Text>}
+
+                <View style={styles.buttonRow}>
+                  <TouchableOpacity
+                    style={[styles.cancelButton, { borderColor: colors.border }]}
+                    onPress={closeRemove}
+                  >
+                    <Text style={[styles.cancelText, { color: colors.textSecondary }]}>Cancel</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={[
+                      styles.verifyButton,
+                      { backgroundColor: colors.error },
+                      removeDisabled && styles.dimmed,
+                    ]}
+                    onPress={confirmRemove}
+                    disabled={removeDisabled}
+                  >
+                    {removeLoading ? (
+                      <ActivityIndicator color={colors.surface} size="small" />
+                    ) : (
+                      <Text style={[styles.verifyText, { color: colors.surface }]}>Remove</Text>
+                    )}
+                  </TouchableOpacity>
+                </View>
+              </View>
+            )}
+
             {/* Test Authenticator */}
-            {!isTesting ? (
+            {isRemoving ? null : !isTesting ? (
               <TouchableOpacity
                 style={[styles.testButton, { borderColor: colors.border }]}
-                onPress={() => { setIsTesting(true); setTestResult(null); setTestCode(''); }}
+                onPress={() => { setIsTesting(true); setTestResult(null); setTestError(null); setTestCode(''); }}
               >
                 <FlaskConical size={16} color={colors.primary} />
                 <Text style={[styles.testButtonText, { color: colors.primary }]}>Test Authenticator</Text>
@@ -395,6 +525,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                     <Text style={[styles.testResultText, { color: colors.primary }]}>Code is valid — your authenticator is working.</Text>
                   </View>
                 )}
+                {testError && <Text style={[styles.errorText, { color: colors.error }]}>{testError}</Text>}
                 {testResult === 'fail' && (
                   <View style={[styles.testResultRow, { backgroundColor: colors.error + '15' }]}>
                     <Text style={[styles.testResultText, { color: colors.error }]}>Invalid code. Check your authenticator app and try again.</Text>
@@ -556,6 +687,21 @@ const styles = StyleSheet.create({
     letterSpacing: 8,
     fontFamily: 'Courier',
     marginBottom: spacing.md,
+  },
+  dimmed: {
+    opacity: 0.5,
+  },
+  passwordInput: {
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: spacing.md,
+    fontSize: typography.fontSize.base,
+    marginBottom: spacing.sm,
+  },
+  switchProofText: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+    marginBottom: spacing.sm,
   },
   errorText: {
     fontSize: 12,

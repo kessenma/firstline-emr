@@ -5,6 +5,7 @@
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { CLINICIAN } from "@firstline/shared/user";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-password-change-0123456789";
 process.env.NEXTAUTH_SECRET = "test-nextauth-secret-for-password-change-0123";
@@ -87,7 +88,7 @@ mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefine
 mock.module("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));
 mock.module("next-auth/next", () => ({
   getServerSession: async () =>
-    webSessionUser ? { user: { id: webSessionUser, email: "", accountType: "Doctor" } } : null,
+    webSessionUser ? { user: { id: webSessionUser, email: "", accountType: CLINICIAN } } : null,
 }));
 mock.module("@/lib/auth", () => ({ authOptions: {} }));
 
@@ -123,7 +124,7 @@ beforeAll(async () => {
 
 beforeEach(() => {
   const common = {
-    authorized: true, tokenVersion: 0, webSessionVersion: 0, accountType: "Doctor",
+    authorized: true, tokenVersion: 0, webSessionVersion: 0, accountType: CLINICIAN,
     doctorSpecialty: [], admin: null, password: oldHash,
   };
   state.users = [

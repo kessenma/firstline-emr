@@ -55,8 +55,10 @@ export type AdminSectionId =
   | 'staff-bot'
   | 'medical-orders'
   | 'care-team-conflicts'
+  | 'chart-access-record'
   | 'telegram-bot-settings'
   | 'organization-profile'
+  | 'privacy-settings'
   | 'legal-documents'
   | 'beta-features'
   | 'missions-management'
@@ -83,10 +85,10 @@ export interface AdminSectionMeta {
 
 export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // User Management
-  { id: 'create-user', title: 'Create New Doctor, Triage, or Evac User', subtitle: 'Create Doctor or Triage User', category: 'userManagement' },
+  { id: 'create-user', title: 'Create New Clinician, Triage, or Evac User', subtitle: 'Create Clinician or Triage User', category: 'userManagement' },
   { id: 'new-signups', title: 'New Signups', subtitle: 'Pending user approvals', category: 'userManagement' },
-  { id: 'existing-users', title: 'Existing Doctors & Triage', subtitle: 'Doctors and Triage', category: 'userManagement' },
-  { id: 'denied-users', title: 'Denied Doctors & Triage', subtitle: 'Rejected signups', category: 'userManagement' },
+  { id: 'existing-users', title: 'Existing Clinicians & Triage', subtitle: 'Clinicians and Triage', category: 'userManagement' },
+  { id: 'denied-users', title: 'Denied Clinicians & Triage', subtitle: 'Rejected signups', category: 'userManagement' },
   { id: 'profile-update-requests', title: 'Profile Update Requests', subtitle: 'Review profile change requests', category: 'userManagement' },
   { id: 'admin-management', title: 'Admin Management', subtitle: 'Manage admin users', category: 'userManagement' },
   { id: 'password-reset', title: 'Password Reset', subtitle: 'Reset user passwords', category: 'userManagement' },
@@ -98,12 +100,14 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // Clinical Operations
   { id: 'medical-orders', title: 'Medical Orders', subtitle: 'View and manage orders', category: 'clinicalOperations' },
   { id: 'care-team-conflicts', title: 'Care Team Conflicts', subtitle: 'Resolve duplicate lead assignments', category: 'clinicalOperations' },
+  { id: 'chart-access-record', title: 'Chart Access Record', subtitle: 'Who opened which chart, and 24-hour looks', category: 'clinicalOperations' },
 
   // Patient Intake
   { id: 'telegram-bot-settings', title: 'Telegram Bot Settings', subtitle: 'Patient intake configuration', category: 'patientIntake' },
 
   // Organization
   { id: 'organization-profile', title: 'Organization Profile', subtitle: 'Name, contact details, logo and colors', category: 'organization' },
+  { id: 'privacy-settings', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
   { id: 'legal-documents', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
   { id: 'beta-features', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },
 
@@ -261,6 +265,6 @@ export const STORAGE_GROUP_ORDER: StorageCategoryGroup[] = [
 // ── Profile Update Request Field Labels ──
 
 export const PROFILE_UPDATE_FIELD_LABELS: Record<string, string> = {
-  doctorSpecialty: 'Doctor Specialty',
+  doctorSpecialty: 'Clinician Specialty',
   accountType: 'Account Type',
 };

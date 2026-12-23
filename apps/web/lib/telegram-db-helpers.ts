@@ -328,14 +328,13 @@ export async function addMessageToThread(
       isTranslated: message.isTranslated || false,
     }).onConflictDoNothing();
 
-    // 2. Backward compat: keep JSON array updated for web clients
-    const currentMessages = (thread.messages as TelegramMessage[]) || [];
-    const updatedMessages = [...currentMessages, message];
-
+    // 2. Backward compat: keep JSON array updated for web clients (the chart reads it).
+    // Appended in one statement: reading the array and writing it back lost messages
+    // that arrived at the same moment (a photo album, a reply crossing a patient message).
     const [updated] = await db
       .update(telegramThreads)
       .set({
-        messages: updatedMessages as any,
+        messages: sql`(coalesce(${telegramThreads.messages}::jsonb, '[]'::jsonb) || jsonb_build_array(${JSON.stringify(message)}::jsonb))::json`,
         updatedAt: new Date(),
       })
       .where(eq(telegramThreads.chatId, chatId))
@@ -346,6 +345,52 @@ export async function addMessageToThread(
     console.error("[addMessageToThread] Error:", error);
     throw error;
   }
+}
+
+export interface MessageTranslationUpdate {
+  id: string;
+  translatedText?: string;
+  isTranslated?: boolean;
+  showTranslated?: boolean;
+}
+
+/**
+ * Store translations on messages of a thread's JSON list (what the web chart reads).
+ *
+ * Reads and writes the list under a row lock, so a message saved meanwhile
+ * (addMessageToThread) is not overwritten by the older copy of the list.
+ * Returns false when the thread doesn't exist.
+ */
+export async function applyMessageTranslations(
+  chatId: string,
+  translations: MessageTranslationUpdate[],
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [thread] = await tx
+      .select({ messages: telegramThreads.messages })
+      .from(telegramThreads)
+      .where(eq(telegramThreads.chatId, chatId))
+      .for("update");
+    if (!thread) return false;
+
+    const byId = new Map(translations.map((t) => [t.id, t]));
+    const messages = ((thread.messages || []) as TelegramMessage[]).map((msg) => {
+      const t = byId.get(msg.id);
+      if (!t) return msg;
+      return {
+        ...msg,
+        translatedText: t.translatedText,
+        isTranslated: t.isTranslated,
+        showTranslated: t.showTranslated,
+      };
+    });
+
+    await tx
+      .update(telegramThreads)
+      .set({ messages: messages as any, updatedAt: new Date() })
+      .where(eq(telegramThreads.chatId, chatId));
+    return true;
+  });
 }
 
 /**

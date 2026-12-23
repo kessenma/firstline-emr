@@ -202,11 +202,11 @@ export function SpecialtyDropdown({
               <div className="flex items-center justify-center gap-4 pt-2 text-xs text-muted-foreground">
                 <div className="flex items-center gap-1.5">
                   <div className="h-2 w-2 rounded-full bg-green-500" />
-                  <span>Doctors Available</span>
+                  <span>Clinicians Available</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <div className="h-2 w-2 rounded-full bg-orange-500" />
-                  <span>No Doctors</span>
+                  <span>No Clinicians</span>
                 </div>
               </div>
             )}
@@ -255,8 +255,8 @@ export function SpecialtyDropdown({
                           )}
                           title={
                             hasDoctors
-                              ? "Doctors available"
-                              : "No doctors available"
+                              ? "Clinicians available"
+                              : "No clinicians available"
                           }
                         />
                       )}

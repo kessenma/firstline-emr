@@ -1,5 +1,7 @@
 // ─── Patient Status ─────────────────────────────────────────────────────────
 
+import { CLINICIAN, TRIAGE } from '../user/accountTypes';
+
 export type PatientStatus =
   | 'Pre-Op / Not Cleared'
   | 'Pre-Op / Cleared'
@@ -138,23 +140,56 @@ export const DEFAULT_GENDER: Gender | undefined = undefined;
 // ─── Account Type ───────────────────────────────────────────────────────────
 
 export type AccountType =
-  | 'Doctor'
-  | 'Triage'
+  | typeof CLINICIAN
+  | typeof TRIAGE
   | 'Admin'
   | 'Nurse'
   | 'Coordinator';
 
 export const ACCOUNT_TYPE_VALUES: readonly AccountType[] = [
-  'Doctor',
-  'Triage',
+  CLINICIAN,
+  TRIAGE,
   'Admin',
   'Nurse',
   'Coordinator',
 ] as const;
 
+/**
+ * The word people read for a stored account type. This map is the one place where a stored
+ * account type becomes a word (plan docs/features/specialties-and-demo-entry, D9): screens and
+ * server texts call accountTypeWord() and do not spell the word for an account's type
+ * themselves.
+ *
+ * The stored value `Doctor` is read as "Clinician". Only the word changes: the stored values,
+ * routes, request and response fields and export values keep `Doctor`
+ * (accountTypeWords.test.ts holds them).
+ */
+export const ACCOUNT_TYPE_WORDS: Readonly<Record<AccountType | 'Evac', string>> = {
+  [CLINICIAN]: 'Clinician',
+  [TRIAGE]: 'Triage',
+  Admin: 'Admin',
+  Nurse: 'Nurse',
+  Coordinator: 'Coordinator',
+  Evac: 'Evac',
+};
+
+/**
+ * A stored account type as people read it: "Doctor" reads "Clinician", the others read as
+ * stored. A value this map does not know is shown as it is; nothing is ever hidden.
+ */
+export function accountTypeWord(stored: string | null | undefined): string {
+  if (!stored) return '';
+  const words: Readonly<Record<string, string>> = ACCOUNT_TYPE_WORDS;
+  if (words[stored]) return words[stored];
+  // Some screens hold the value in lower case ("doctor", "triage").
+  const titled = stored.charAt(0).toUpperCase() + stored.slice(1).toLowerCase();
+  return words[titled] ?? stored;
+}
+
+/** The formal name, where a screen has room for it ("Triage Nurse", "Administrator"). */
 export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
-  'Doctor': 'Doctor',
-  'Triage': 'Triage Nurse',
+  [CLINICIAN]: ACCOUNT_TYPE_WORDS[CLINICIAN],
+  [TRIAGE]: 'Triage Nurse',
   'Admin': 'Administrator',
   'Nurse': 'Nurse',
   'Coordinator': 'Coordinator',
@@ -172,16 +207,16 @@ export const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
  * the account switcher cannot drift apart.
  */
 export const ACCOUNT_TYPE_ICONS: Record<AccountType, string> = {
-  'Doctor': 'Stethoscope',
-  'Triage': 'Users',
+  [CLINICIAN]: 'Stethoscope',
+  [TRIAGE]: 'Users',
   'Admin': 'ShieldCheck',
   'Nurse': 'HeartPulse',
   'Coordinator': 'ClipboardList',
 } as const;
 
 export const ACCOUNT_TYPE_PERMISSIONS: Record<AccountType, string[]> = {
-  'Doctor': ['read_patients', 'write_patients', 'read_notes', 'write_notes'],
-  'Triage': ['read_patients', 'write_patients', 'triage_patients'],
+  [CLINICIAN]: ['read_patients', 'write_patients', 'read_notes', 'write_notes'],
+  [TRIAGE]: ['read_patients', 'write_patients', 'triage_patients'],
   'Admin': ['*'],
   'Nurse': ['read_patients', 'write_notes', 'update_vitals'],
   'Coordinator': ['read_patients', 'write_patients', 'coordination'],
@@ -196,4 +231,4 @@ export function hasPermission(accountType: AccountType, permission: string): boo
   return permissions.includes('*') || permissions.includes(permission);
 }
 
-export const DEFAULT_ACCOUNT_TYPE: AccountType = 'Triage';
+export const DEFAULT_ACCOUNT_TYPE: AccountType = TRIAGE;

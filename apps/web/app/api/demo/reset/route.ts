@@ -5,7 +5,8 @@
 // nightly scheduled task with "Authorization: Bearer <FIRSTLINE_SERVICE_KEY>".
 // Clients never call it.
 //
-//   200 { ok: true, reset: true }                    reset, or first seed
+//   200 { ok: true, reset: true }                    reset, or first seed (a reset also says
+//                                                    visitorsKept: visitors' own accounts kept)
 //   200 { ok: true, reset: false, reason: "locked" } another reset is running
 //   200 { ok: true, reset: false, reason: "clean" }  nothing to undo: nothing written
 //   401                                              wrong or missing key
@@ -40,7 +41,11 @@ export async function POST(request: NextRequest) {
             ? "[demo] empty database seeded; this server is now a demo"
             : "[demo] data reset to the seed",
         );
-        return NextResponse.json({ ok: true, reset: true });
+        return NextResponse.json({
+          ok: true,
+          reset: true,
+          ...(result.visitorsKept !== undefined ? { visitorsKept: result.visitorsKept } : {}),
+        });
       case "locked":
         return NextResponse.json({ ok: true, reset: false, reason: "locked" });
       case "clean":

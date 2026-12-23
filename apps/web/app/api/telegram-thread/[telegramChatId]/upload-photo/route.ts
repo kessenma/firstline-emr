@@ -1,6 +1,7 @@
 // apps/web/app/api/telegram-thread/[telegramChatId]/upload-photo/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
@@ -46,6 +47,9 @@ export async function POST(
     }
 
     const { telegramChatId } = await context.params;
+
+    const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
+    if (threadDenied) return threadDenied;
 
     console.log("[upload-photo] Upload request for chat ID:", telegramChatId);
 

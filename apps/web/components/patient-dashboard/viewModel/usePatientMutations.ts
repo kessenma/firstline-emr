@@ -11,6 +11,7 @@ import type { Patient } from "@/db/schema/patients"
 import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import type { PatientWithMessages, SpecialtyChangeParams, StatusChangeParams, LoadingStates } from "./types"
 import { ROLE_LABELS, type CareTeamRole } from "@firstline/shared/care-team"
+import { isTriage } from "@firstline/shared/user"
 
 const getPatientId = (patient: any) => {
     return patient.id?.toString() || ""
@@ -85,7 +86,7 @@ export function usePatientMutations(
     )
 
     const handleStatusChange = useCallback(
-        async (value: Patient["status"], row: Patient, index?: number) => {
+        async (value: Patient["status"], row: PatientWithMessages, index?: number) => {
             const patientId = getPatientId(row)
             console.log("🔴 handleStatusChange called:", { value, patientId, index })
 
@@ -97,7 +98,7 @@ export function usePatientMutations(
             if (value === "Pre-Op / Not Cleared") {
                 newTriagedBy = {}
             } else if (value === "Pre-Op / Cleared") {
-                if (session?.user?.accountType !== "Triage" && session?.user?.accountType !== "Evac") {
+                if (!isTriage(session?.user?.accountType) && session?.user?.accountType !== "Evac") {
                     triggerToast("You do not have the correct permissions to triage patients")
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
@@ -108,8 +109,8 @@ export function usePatientMutations(
                     email: session?.user?.email,
                 }
             } else if (value === "Peri-Op / In Surgery") {
-                if (session?.user?.accountType === "Triage" || session?.user?.accountType === "Evac") {
-                    triggerToast("You must be a doctor to take this patient.")
+                if (isTriage(session?.user?.accountType) || session?.user?.accountType === "Evac") {
+                    triggerToast("You must be a clinician to take this patient.")
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
                 }
@@ -203,43 +204,10 @@ export function usePatientMutations(
         [statusMutation, sortedAndFilteredRows],
     )
 
-    const handleDoctorNoteSave = useCallback(
-        async (patientId: string, noteContent: string, publish: boolean) => {
-            try {
-                const response = await axios.patch(`/api/patient/${patientId}/doctor-note`, {
-                    note: noteContent,
-                    isDraft: !publish, // if not publishing, then it's a draft
-                })
-                if (response.status === 200) {
-                    setToast({
-                        title: publish ? "Note Published" : "Draft Saved",
-                        description: publish ? "Doctor note published successfully." : "Doctor note saved as draft successfully.",
-                        variant: "success",
-                    })
-                } else {
-                    setToast({
-                        title: "Error",
-                        description: "Failed to update doctor note.",
-                        variant: "error",
-                    })
-                }
-            } catch (error) {
-                console.error("Error saving doctor note:", error)
-                setToast({
-                    title: "Error",
-                    description: "An error occurred while saving the doctor note.",
-                    variant: "destructive",
-                })
-            }
-        },
-        [setToast],
-    )
-
     return {
         handleSpecialtyChange, // Only export the simple specialty change function
         handleStatusChange,
         handleTakeCase,
         handleArchive,
-        handleDoctorNoteSave,
     }
 }

@@ -6,8 +6,16 @@ import React, { useState, useCallback } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { ShieldCheck, Smartphone, Fingerprint, Loader2, Check } from "lucide-react";
-import { PASSKEY_REGISTRATION_STORAGE_KEY, usePasskey } from "@/hooks/usePasskey";
+import { SECOND_STEP_SETUP_STORAGE_KEY, usePasskey } from "@/hooks/usePasskey";
 import Image from "next/image";
+
+/**
+ * Signed in (setup checklist): the session cookie proves the account. Sent
+ * here by sign-in: the setup token sign-in stored after the password.
+ */
+function storedSetupToken(): string | undefined {
+  return sessionStorage.getItem(SECOND_STEP_SETUP_STORAGE_KEY) ?? undefined;
+}
 
 export default function Setup2FAPage() {
   const { isSupported: passkeySupported, register: registerPasskey } = usePasskey();
@@ -36,7 +44,7 @@ export default function Setup2FAPage() {
       const res = await fetch("/api/auth/totp/setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, registrationToken: storedSetupToken() }),
       });
 
       const data = await res.json();
@@ -62,12 +70,12 @@ export default function Setup2FAPage() {
     setTotpError(null);
 
     try {
-      // For existing users, we need to store via the authenticated endpoint
-      // The verify-setup endpoint with setupToken handles this
+      // Stored on the account named in setupToken, with the same proof as
+      // the setup step (session cookie or the stored setup token)
       const res = await fetch("/api/auth/totp/verify-setup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ code: totpCode, setupToken }),
+        body: JSON.stringify({ code: totpCode, setupToken, registrationToken: storedSetupToken() }),
       });
 
       const data = await res.json();
@@ -89,13 +97,9 @@ export default function Setup2FAPage() {
     if (!email) return;
     setPasskeyLoading(true);
     try {
-      // Signed in (setup checklist): the session cookie proves the account.
-      // Sent here by sign-in: the token sign-in stored after the password.
-      const registrationToken =
-        sessionStorage.getItem(PASSKEY_REGISTRATION_STORAGE_KEY) ?? undefined;
-      const result = await registerPasskey(email, { registrationToken });
+      const result = await registerPasskey(email, { registrationToken: storedSetupToken() });
       if (result?.verified) {
-        sessionStorage.removeItem(PASSKEY_REGISTRATION_STORAGE_KEY);
+        sessionStorage.removeItem(SECOND_STEP_SETUP_STORAGE_KEY);
         setPasskeyRegistered(true);
       }
     } catch {
@@ -106,6 +110,7 @@ export default function Setup2FAPage() {
   }, [email, registerPasskey]);
 
   const handleContinue = () => {
+    sessionStorage.removeItem(SECOND_STEP_SETUP_STORAGE_KEY);
     window.location.href = "/home";
   };
 
@@ -130,7 +135,7 @@ export default function Setup2FAPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="doctor@example.com"
+                placeholder="name@example.com"
                 className="block w-full px-3 py-2 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-ring focus:border-primary sm:text-sm"
               />
             </div>

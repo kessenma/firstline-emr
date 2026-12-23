@@ -3,8 +3,10 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
-import { sql } from "drizzle-orm";
+import { and, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoVisitorFilter } from "@/lib/demo/visitorTargets";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(request: NextRequest) {
   try {
@@ -33,10 +35,11 @@ export async function GET(request: NextRequest) {
         lastName: users.lastName,
         email: users.email,
         accountType: users.accountType,
-        doctorSpecialty: users.doctorSpecialty,
+        doctorSpecialty: personSpecialtyNames(),
       })
       .from(users)
-      .where(sql`${users.missions} @> ARRAY[${missionId}]`);
+      // A demo shows each visitor the seeded clinic, not other visitors' own accounts.
+      .where(and(sql`${users.missions} @> ARRAY[${missionId}]`, await demoVisitorFilter(session.userId)));
 
     return NextResponse.json({ members }, { status: 200 });
   } catch (error) {

@@ -6,6 +6,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
 import * as realWebauthn from "@simplewebauthn/server";
+import { CLINICIAN } from "@firstline/shared/user";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-passkey-register-0123456789";
 process.env.NEXTAUTH_SECRET = "test-nextauth-secret-for-passkey-register-01";
@@ -138,8 +139,8 @@ beforeAll(async () => {
   verify = (req) => v.POST(new NextRequest(req));
   const { signSessionToken } = await import("@/lib/sessionToken");
   bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test` }, 0);
-  const { signPasskeyRegistrationToken } = await import("@/lib/passkeyRegistration");
-  registrationTokenFor = (id) => signPasskeyRegistrationToken(id)!;
+  const { signSecondStepSetupToken } = await import("@/lib/secondStepSetup");
+  registrationTokenFor = (id) => signSecondStepSetupToken(id)!;
 });
 
 afterAll(() => {
@@ -147,7 +148,7 @@ afterAll(() => {
 });
 
 beforeEach(() => {
-  const common = { authorized: true, tokenVersion: 0, accountType: "Doctor", doctorSpecialty: [], admin: null };
+  const common = { authorized: true, tokenVersion: 0, accountType: CLINICIAN, doctorSpecialty: [], admin: null };
   state.users = [
     { ...common, id: NOOR, email: "noor@example.test", firstName: "Noor", lastName: "Test" },
     { ...common, id: SAMI, email: "sami@example.test", firstName: "Sami", lastName: "Test" },

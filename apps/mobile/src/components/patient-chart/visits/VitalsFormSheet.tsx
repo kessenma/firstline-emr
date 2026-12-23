@@ -9,9 +9,10 @@
 // sheet's children: the Portal detaches React context (chart CLAUDE.md, BottomSheet). Mount it
 // next to VisitsView, never inside another sheet.
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { VITAL_SIGNS, type VitalSignKey } from '@firstline/shared/visits';
 import { BottomSheet, BottomSheetTextInput } from '../../BottomSheet';
+import { FormFooter, FormLayout } from '../../form/FormLayout';
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { MeasureEntryField } from '../../units/MeasureEntryField';
@@ -71,10 +72,24 @@ export const VitalsFormSheet: React.FC = () => {
       snapPoint={90}
       showHandle
       showCloseButton
+      // The form brings its own scroll view and footer (FormLayout, UI-11).
+      rawContent
       // Save sits at the bottom of the form: keep the tab bar from drawing over it.
       hideTabBarWhileOpen
     >
-      <View style={styles.body}>
+      <FormLayout
+        contentContainerStyle={styles.body}
+        error={form.error}
+        footer={
+          <FormFooter
+            onCancel={vm.closeForm}
+            onSubmit={() => void vm.submitForm()}
+            submitLabel={form.mode === 'add' ? 'Save vitals' : 'Save'}
+            submitting={form.saving}
+            submitTestID="vitals-save"
+          />
+        }
+      >
         {vm.targetText ? (
           <Text style={[styles.target, { color: colors.text }]} testID="vitals-target">
             {vm.targetText}
@@ -163,41 +178,10 @@ export const VitalsFormSheet: React.FC = () => {
           </Text>
         ))}
 
-        {form.error && (
-          <Text style={[styles.error, { color: isDark ? colors.error : colors.errorDark }]} accessibilityRole="alert">
-            {form.error}
-          </Text>
-        )}
-
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.footerButton, styles.outline, { borderColor: colors.border }]}
-            onPress={vm.closeForm}
-            disabled={form.saving}
-            accessibilityRole="button"
-          >
-            <Text style={[styles.footerText, { color: colors.text }]}>Cancel</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.footerButton, { backgroundColor: colors.primary }]}
-            onPress={() => void vm.submitForm()}
-            disabled={form.saving}
-            accessibilityRole="button"
-            testID="vitals-save"
-          >
-            {form.saving ? (
-              <ActivityIndicator size="small" color={colors.textInverse} />
-            ) : (
-              <Text style={[styles.footerText, { color: colors.textInverse }]}>
-                {form.mode === 'add' ? 'Save vitals' : 'Save'}
-              </Text>
-            )}
-          </TouchableOpacity>
-        </View>
         <Text style={[styles.help, { color: colors.textSecondary }]}>
           Saved on this phone first; it reaches the server when the phone is online.
         </Text>
-      </View>
+      </FormLayout>
     </BottomSheet>
   );
 };
@@ -205,6 +189,7 @@ export const VitalsFormSheet: React.FC = () => {
 const styles = StyleSheet.create({
   body: {
     gap: spacing.md,
+    padding: spacing.lg,
   },
   target: {
     fontSize: typography.fontSize.base,
@@ -251,29 +236,5 @@ const styles = StyleSheet.create({
   },
   warning: {
     fontSize: typography.fontSize.base,
-  },
-  error: {
-    fontSize: typography.fontSize.base,
-  },
-  footer: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-    justifyContent: 'flex-end',
-  },
-  footerButton: {
-    minHeight: 44,
-    minWidth: 96,
-    paddingHorizontal: spacing.base,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  outline: {
-    borderWidth: 1,
-  },
-  footerText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
   },
 });

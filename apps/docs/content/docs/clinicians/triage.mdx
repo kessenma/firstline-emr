@@ -1,10 +1,16 @@
 ---
 title: "Getting started: triage"
-description: Review new patients on the dashboard, set their status, priority and specialty, and notify the right doctors.
+description: Review new patients on the dashboard, set their status, priority and specialty, and notify the right clinicians.
 ---
 
 As triage staff you see new patients first: you clear them, set how urgent they are, and pick a
-specialty. Picking the specialty is what notifies the doctors.
+specialty. Picking the specialty is what notifies the clinicians.
+
+<Illustration
+  name="triage-board"
+  alt="Triage staff place a new patient card into the top of three priority rows; a bell links the board to a clinician holding a phone."
+  caption="Triage staff set each new patient's priority and specialty; the specialty notifies the clinicians."
+/>
 
 ## The patient dashboard
 
@@ -51,10 +57,10 @@ column (Male, Female, Other or Prefer not to say); a row without it is flagged b
 
 <Shot id="triage-02-triage-row" where="web" alt="A dashboard row with Status, Priority, Specialty and Additional Notes being set"
   marks={[
-    { title: 'Status', text: 'Set Pre-Op / Cleared when the patient is ready for a doctor.' },
+    { title: 'Status', text: 'Set Pre-Op / Cleared when the patient is ready for a clinician.' },
     { title: 'Priority', text: 'Routine, Moderate, Urgent or Emergency.' },
-    { title: 'Specialty', text: 'Unlocks once status and priority are set. Picking one notifies doctors.' },
-    { title: 'Additional Notes', text: 'A short note for the doctors. It shows as Triage Notes in the chart.' },
+    { title: 'Specialty', text: 'Unlocks once status and priority are set. Picking one notifies clinicians.' },
+    { title: 'Additional Notes', text: 'A short note for the clinicians. It shows as Triage Notes in the chart.' },
   ]}>
   Signed in as huda@demo.firstline.local. On Yusuf Saad's row, set Status to Pre-Op / Cleared and
   open the Priority dropdown. Before that, hover the Specialty cell to capture the tooltip "Select
@@ -63,10 +69,10 @@ column (Male, Female, Other or Prefer not to say); a row without it is flagged b
 
 1. **Read and ask.** Read the chief complaint, open the chart or chat, and
    [message the patient](/clinicians/messaging/) if needed.
-2. **Status.** Set **Pre-Op / Cleared** when the patient is ready for a doctor.
+2. **Status.** Set **Pre-Op / Cleared** when the patient is ready for a clinician.
 3. **Priority.** Choose how urgent the patient is (list below).
-4. **Additional Notes.** Write what the doctor should know and save; saving replaces the previous
-   note. Doctors see it as **Triage Notes** in the chart's [Notes](/clinicians/notes/).
+4. **Additional Notes.** Write what the clinician should know and save; saving replaces the previous
+   note. Clinicians see it as **Triage Notes** in the chart's [Notes](/clinicians/notes/).
 5. **Specialty.** Pick one. It stays locked until the status is past **Pre-Op / Not Cleared** and a
    priority is chosen.
 
@@ -78,21 +84,21 @@ Statuses:
 
 <RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" quiet />
 
-A doctor joining as **Surgeon (Lead)** moves the patient to **Peri-Op / In Surgery**;
+A clinician joining as **Surgeon (Lead)** moves the patient to **Peri-Op / In Surgery**;
 **Post-Op / Discharged** patients move to the **Discharged** view.
 
 ## What picking a specialty does
 
-- **If an approved doctor has that specialty**, it's saved and those doctors are notified (web and
-  iPhone push). Only doctors whose profile lists the **patient's country** are notified, so fill in
+- **If an approved clinician has that specialty**, it's saved and those clinicians are notified (web and
+  iPhone push). Only clinicians whose profile lists the **patient's country** are notified, so fill in
   **Country** under the chart's Patient Info.
-- **If none does**, **No Doctors Available** opens. Pick another specialty, or **Proceed Anyway**:
+- **If none does**, **No Clinicians Available** opens. Pick another specialty, or **Proceed Anyway**:
   the specialty is saved, the triage team is notified, and the patient shows under **Unassigned Specialty Only** until a
-  doctor is available or you change it.
+  clinician is available or you change it.
 
-<Shot id="triage-03-no-doctors" where="web" alt="The No Doctors Available dialog offering other specialties or Proceed Anyway">
+<Shot id="triage-03-no-doctors" where="web" alt="The No Clinicians Available dialog offering other specialties or Proceed Anyway">
   Signed in as huda@demo.firstline.local. On Mariam Haddad's row, set Status to Pre-Op / Cleared and
-  Priority to Routine, then choose Orthopedic Oncology as the specialty (its only doctor, Nadia, is
+  Priority to Routine, then choose Orthopedic Oncology as the specialty (its only clinician, Nadia, is
   still pending approval). Capture the dialog with the alternative specialties listed.
 </Shot>
 
@@ -105,14 +111,14 @@ The specialties today are all orthopedic:
 - The first time you set a patient's status, priority or specialty, you join their care team as
   **Triage**. **Triaged By** shows your name once you clear them.
 - You can join a cleared patient's team as **Coordinator** with **Join Team**.
-- Doctors join care teams themselves.
+- Clinicians join care teams themselves.
 - A red **conflicts** badge by the filter button lists patients with two leads; an admin picks the
   lead (see [Clinical operations](/admin/clinical/)).
 
 ## Notifications
 
 The bell in the bottom menu shows your unread count; the iPhone app also sends push notifications.
-As triage you get new patient registrations, patients added by staff, specialties with no doctors, and admin
+As triage you get new patient registrations, patients added by staff, specialties with no clinicians, and admin
 announcements.
 
 <Shot id="triage-04-notifications" where="web" alt="The notifications page with new patient registrations from Telegram">
@@ -125,5 +131,5 @@ announcements.
 
 - [The patient chart](/clinicians/patient-chart/)
 - [Messaging patients](/clinicians/messaging/)
-- [Getting started: doctors](/clinicians/doctor/)
+- [Getting started: clinicians](/clinicians/doctor/)
 - [How patients reach you](/leadership/how-patients-reach-you/)

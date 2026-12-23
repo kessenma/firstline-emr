@@ -6,8 +6,8 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { Save, ClipboardPlus, UserCheck } from 'lucide-react-native';
-import { BottomSheet, BottomSheetScrollView, BottomSheetKeyboardSpacer } from '../../BottomSheet';
-import { Button, buttonContentColor } from '../../ui/Button';
+import { BottomSheet } from '../../BottomSheet';
+import { FormFooter, FormLayout } from '../../form/FormLayout';
 import { Tabs, TabsList, TabsTrigger } from '../../ui/Tabs';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing } from '../../../utils/theme';
@@ -162,9 +162,6 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
     }
   }, [vm.templateType, vm.procedureNote, vm.subjectiveNote, vm.blankNote]);
 
-  // The Button draws the disabled look; the icon and label take its content color.
-  const publishDisabled = !isFormValid || vm.publishing;
-  const publishColor = buttonContentColor('default', colors, publishDisabled);
 
   // Has any content at all (for auto-save — don't save empty forms)
   const hasContent = useMemo(() => {
@@ -291,13 +288,23 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
           </View>
         </View>
 
-        {/* Form Content */}
-        <BottomSheetScrollView
-          ref={scrollViewRef}
-          style={styles.scrollView}
+        {/* Form content in the shared form layout: Publish stays in the footer above the
+            keyboard instead of after the last field (UI-10). */}
+        <FormLayout
+          scrollRef={scrollViewRef}
           contentContainerStyle={styles.scrollContent}
-          keyboardShouldPersistTaps="handled"
-          showsVerticalScrollIndicator={false}
+          scrollProps={{ showsVerticalScrollIndicator: false }}
+          testID="note-form"
+          footer={
+            <FormFooter
+              onSubmit={handlePublish}
+              submitLabel="Publish"
+              submitting={vm.publishing}
+              submitDisabled={!isFormValid}
+              submitIcon={(color) => <ClipboardPlus size={16} color={color} />}
+              submitTestID="note-publish"
+            />
+          }
         >
           <VisitPickerField
             encounters={encounters}
@@ -332,27 +339,7 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
             />
           )}
 
-          {/* Publish button — full width, auto-save handles drafting */}
-          <View style={styles.actionRow}>
-            <Button
-              variant="default"
-              onPress={handlePublish}
-              style={styles.actionButton}
-              disabled={publishDisabled}
-              size="sm"
-            >
-              {vm.publishing ? (
-                <ActivityIndicator size={16} color={publishColor} />
-              ) : (
-                <>
-                  <ClipboardPlus size={16} color={publishColor} style={{ marginRight: 6 }} />
-                  <Text style={[styles.publishButtonText, { color: publishColor }]}>Publish</Text>
-                </>
-              )}
-            </Button>
-          </View>
-          <BottomSheetKeyboardSpacer />
-        </BottomSheetScrollView>
+        </FormLayout>
 
       </View>
     </BottomSheet>
@@ -382,30 +369,15 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '500',
   },
-  actionButton: {
-    flex: 1,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    marginTop: spacing.md,
-  },
   headerSaveIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 4,
     marginLeft: 8,
   },
-  publishButtonText: {
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  scrollView: {
-    flex: 1,
-  },
   scrollContent: {
     paddingHorizontal: spacing.md,
     paddingTop: spacing.md,
-    paddingBottom: spacing.xl,
+    paddingBottom: spacing.lg,
   },
 });

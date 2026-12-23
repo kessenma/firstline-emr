@@ -9,6 +9,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { demoBlockedResponse } from "@/lib/demo/http";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 /**
  * POST /api/upload-license
@@ -119,7 +120,7 @@ export async function POST(req: NextRequest) {
             isAdminCreated: users.isAdminCreated,
             createdAt: users.createdAt,
             lastLogin: users.lastLogin,
-            doctorSpecialty: users.doctorSpecialty,
+            doctorSpecialty: personSpecialtyNames(),
             medicalLicenses: users.medicalLicenses,
           })
           .from(users)

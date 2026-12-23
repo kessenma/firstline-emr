@@ -42,17 +42,23 @@ import LoginScreen from './src/screens/LoginScreen';
 import ServerChoiceScreen, { type DemoStart } from './src/screens/ServerChoiceScreen';
 import { AppLinkHost } from './src/components/AppLinkHost';
 import { sessionEvents } from './src/services/sessionEvents';
+import AppTooOldScreen from './src/screens/AppTooOldScreen';
+import { useAppTooOld } from './src/hooks/useDataShape';
+import { appTooOld } from './src/services/appTooOld';
 import SignupScreen from './src/screens/signup/SignupScreen';
 import WaitingRoomScreen from './src/screens/WaitingRoomScreen';
 import { ToastProvider } from './src/hooks/useToast';
 import { initGoLinks } from './src/services/GoLinkService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
+import { useScreenshotBlockingSetting } from './src/hooks/useScreenshotBlockingSetting';
 import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
 import { DemoFrame } from './src/components/demo/DemoFrame';
 import { installDemoUploadGuard } from './src/services/demoUploads';
 import { installDemoMediaCleanup } from './src/services/demoMedia';
 import { installCallDirectoryCleanup } from './src/stores/useCallDirectoryStore';
+import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
+import { PrivacyCover } from './src/components/PrivacyCover';
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -127,6 +133,9 @@ installDemoMediaCleanup();
 // the local data is cleared for someone else.
 installCallDirectoryCleanup();
 
+// Media and messages held in memory: emptied on sign-out and when the local data is cleared.
+installMemoryCacheCleanup();
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -144,6 +153,8 @@ export default function App() {
   // The organization of the server the app points at (name, logo): fetched on
   // start, refreshed on foreground.
   useOrgProfileSync();
+  // The organisation's "block screenshots" setting, for chart, message and media screens.
+  useScreenshotBlockingSetting();
 
   // Initialize ExecuTorch after the component mounts (bridge is ready)
   useEffect(() => {
@@ -212,6 +223,8 @@ export default function App() {
               </ToastProvider>
             </ThemeProvider>
           </SafeAreaProvider>
+          {/* Last, over everything: the app switcher shows this instead of a chart. */}
+          <PrivacyCover />
         </GestureHandlerRootView>
       </QueryClientProvider>
     </ErrorBoundary>
@@ -224,6 +237,7 @@ export default function App() {
  */
 function SessionGate({ rootBg }: { rootBg: string }) {
   const { user, isRestoring, logout, markApproved } = useAuth();
+  const tooOldForServer = useAppTooOld();
 
   // The signed-in screens are shown. Set once a restored session is read, or when the
   // sign-in screen has finished its exit animation; cleared on sign-out.
@@ -340,6 +354,8 @@ function SessionGate({ rootBg }: { rootBg: string }) {
   }, []);
 
   const handleServerChosen = useCallback((start?: DemoStart) => {
+    // What the last server said about this app's age does not stand for the next one.
+    appTooOld.clear();
     setDemoStart(start ?? null);
     setServerChosen(true);
     setServerChoice((prev) => ({ open: false, initialServer: null, key: prev.key + 1 }));
@@ -420,6 +436,12 @@ function SessionGate({ rootBg }: { rootBg: string }) {
             onCancel={serverChosen ? closeServerChoice : undefined}
           />
         );
+      }
+
+      // This app is too old for the chosen server: one full screen in place of the sign-in
+      // form, so nothing signs in or asks again (utils/dataShape.ts).
+      if (!signedIn && tooOldForServer) {
+        return <AppTooOldScreen onChangeServer={() => openServerChoice()} />;
       }
 
       if (!signedIn) {

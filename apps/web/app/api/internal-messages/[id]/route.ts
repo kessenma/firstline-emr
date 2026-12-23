@@ -1,3 +1,4 @@
+import { groupChatTitleWord } from "@firstline/shared/messaging";
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import {
@@ -217,7 +218,7 @@ export async function POST(
           category: "internal_message",
           message: `${sender}: ${preview}`,
           recipientIds: otherParticipants,
-          title: thread.title || "New Message",
+          title: groupChatTitleWord(thread.title) || "New Message",
           redirectTo: `/messages/${thread.id}`,
           sourceId: thread.id,
           senderId: session.userId,

@@ -1,182 +1,148 @@
 // apps/web/components/user-profile/UserProfileLogViewer.tsx
 "use client"
 
-import { useState, useEffect, useCallback } from "react"
+// A person's profile history (own profile, or an admin looking at someone's): collapsed by
+// default, since it can get long. The first open loads the newest entries, "Show more" the
+// older ones (GET /api/user-profile-logs/{userId}?limit=&cursor=). Lines come from
+// @firstline/shared/user, the same as the phone's.
+
+import { useCallback, useEffect, useRef, useState } from "react"
+import { useSession } from "next-auth/react"
 import { Card, CardContent, CardTitle } from "@/components/ui/card"
-import { Pagination } from "@/components/ui/pagination"
-import { useToast } from "@/components/hooks/useToast"
-import { formatDistanceToNow } from "date-fns"
+import { Button } from "@/components/ui/button"
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion"
-import { History } from "lucide-react"
-import { useUserProfile } from "./UserProfileContext"
+import { History, Loader2 } from "lucide-react"
+import { useOptionalUserProfile } from "./UserProfileContext"
 import { cn } from "@/lib/utils"
-
-interface ProfileChange {
-    field: string
-    oldValue: any
-    newValue: any
-}
-
-interface UserProfileLog {
-    id: string
-    userId: string
-    changedBy: string
-    changedAt: Date
-    changes: ProfileChange[]
-    isAdminAction: boolean
-}
-
-interface PaginationData {
-    total: number
-    page: number
-    limit: number
-    totalPages: number
-}
+import {
+    appendLogPage,
+    formatLogTime,
+    parseLogPage,
+    profileLogLines,
+    profileLogPath,
+    type ProfileLogEntry,
+} from "@firstline/shared/user"
 
 interface UserProfileLogViewerProps {
     userId?: string // Optional - if provided, only show logs for this user
     className?: string
+    /** Start expanded (e.g. inside a dialog that exists only to show the log). */
+    defaultOpen?: boolean
 }
 
-export function UserProfileLogViewer({ userId, className }: UserProfileLogViewerProps) {
-    const [logs, setLogs] = useState<UserProfileLog[]>([])
-    const { setToast } = useToast()
-    const [pagination, setPagination] = useState<PaginationData>({
-        total: 0,
-        page: 1,
-        limit: 10,
-        totalPages: 0,
-    })
+export function UserProfileLogViewer({ userId, className, defaultOpen = false }: UserProfileLogViewerProps) {
+    const { data: session } = useSession()
+    const viewerId = session?.user?.id ?? null
+    const lastUpdate = useOptionalUserProfile()?.lastUpdate
+    const [open, setOpen] = useState(defaultOpen)
+    const [entries, setEntries] = useState<ProfileLogEntry[]>([])
+    const [nextCursor, setNextCursor] = useState<string | null>(null)
+    const [loaded, setLoaded] = useState(false)
     const [isLoading, setIsLoading] = useState(false)
-    const { toast } = useToast()
-    const { lastUpdate } = useUserProfile()
+    const [error, setError] = useState<string | null>(null)
+    const loadingRef = useRef(false)
 
-    const fetchLogs = useCallback(async (page: number) => {
-        if (!userId) return
-
-        setIsLoading(true)
-        try {
-            const url = `/api/user-profile-logs/${userId}?page=${page}&limit=${pagination.limit}`
-
-            const response = await fetch(url)
-
-            if (!response.ok) {
-                throw new Error("Failed to fetch logs")
+    const load = useCallback(
+        async (cursor: string | null) => {
+            if (!userId || loadingRef.current) return
+            loadingRef.current = true
+            setIsLoading(true)
+            setError(null)
+            try {
+                const response = await fetch(`/api${profileLogPath(userId, cursor)}`, { credentials: "same-origin" })
+                if (!response.ok) throw new Error(String(response.status))
+                const page = parseLogPage(await response.json())
+                setEntries((shown) => (cursor ? appendLogPage(shown, page) : page.logs))
+                setNextCursor(page.nextCursor)
+                setLoaded(true)
+            } catch {
+                setError("Could not load the history. Try again.")
+            } finally {
+                loadingRef.current = false
+                setIsLoading(false)
             }
+        },
+        [userId],
+    )
 
-            const data = await response.json()
-            setLogs(data.logs)
-            // Ensure page is a number to prevent infinite loops if API returns string
-            setPagination({
-                ...data.pagination,
-                page: Number(data.pagination.page),
-                limit: Number(data.pagination.limit),
-                total: Number(data.pagination.total),
-                totalPages: Number(data.pagination.totalPages)
-            })
-        } catch (error) {
-            console.error("Error fetching logs:", error)
-            setToast({
-                title: "Error",
-                description: "Failed to load profile logs",
-                variant: "destructive",
-            })
-        } finally {
-            setIsLoading(false)
-        }
-    }, [userId, pagination.limit, setToast])
-
-    // Debug logging to identify why effect is running
+    // Something on the page changed the profile: start over (now if open, else on next open).
+    const seenUpdate = useRef(lastUpdate)
     useEffect(() => {
-        if (userId) {
-            // console.log("UserProfileLogViewer: fetching logs", { userId, page: pagination.page, lastUpdate })
-            fetchLogs(pagination.page)
-        }
-    }, [userId, pagination.page, lastUpdate, fetchLogs])
+        if (seenUpdate.current === lastUpdate) return
+        seenUpdate.current = lastUpdate
+        setLoaded(false)
+        setEntries([])
+        setNextCursor(null)
+    }, [lastUpdate])
 
-    const handlePageChange = (page: number) => {
-        setPagination((prev) => ({ ...prev, page }))
-    }
-
-    // Format field names for display
-    const formatFieldName = (field: string) => {
-        return field.replace(/([A-Z])/g, " $1").replace(/^./, (str) => str.toUpperCase())
-    }
-
-    // Format values for display
-    const formatValue = (value: any) => {
-        if (value === null || value === undefined) return "None"
-        if (Array.isArray(value)) return value.join(", ") || "None"
-        if (typeof value === "object" && value instanceof Date) return new Date(value).toLocaleDateString()
-        if (typeof value === "object") return JSON.stringify(value)
-        return String(value)
-    }
+    useEffect(() => {
+        if (open && !loaded && !error) void load(null)
+    }, [open, loaded, error, load])
 
     if (!userId) {
         return null
     }
 
+    const rows = entries
+        .map((e) => ({ id: e.id, when: formatLogTime(e.changedAt), lines: profileLogLines(e, { viewerId }) }))
+        .filter((r) => r.lines.length > 0)
+
     return (
         <Card className={cn("w-full max-w-3xl mx-auto", className)} backgroundColor="card" shadowSize="lg">
-            <Accordion type="single" collapsible>
+            <Accordion
+                type="single"
+                collapsible
+                value={open ? "logs" : ""}
+                onValueChange={(v) => setOpen(v === "logs")}
+            >
                 <AccordionItem value="logs" className="border-none">
-                    <AccordionTrigger className="px-6 py-4">
+                    <AccordionTrigger className="px-6 py-4" data-testid="profile-log-toggle">
                         <div className="flex items-center gap-2 transition-colors border border-border p-2 rounded-2xl hover:bg-accent hover:text-accent-foreground">
                             <History className="h-5 w-5 text-primary"/>
-                            <CardTitle className="text-xl text-foreground">Profile Change History</CardTitle>
+                            <CardTitle className="text-xl text-foreground">Profile history</CardTitle>
                         </div>
                     </AccordionTrigger>
                     <AccordionContent>
                         <CardContent>
-                            {isLoading ? (
-                                <div className="flex justify-center p-4">Loading...</div>
-                            ) : logs.length === 0 ? (
-                                <div className="text-center p-4 text-muted-foreground">No profile changes found</div>
-                            ) : (
-                                <div className="space-y-6">
-                                    {logs.map((log) => (
-                                        <div key={log.id} className="border border-border rounded-lg p-4 bg-card">
-                                            <div className="flex justify-between items-center mb-2">
-                                                <div>
-                                                    <span className="font-medium">{log.isAdminAction ? "Admin action" : "User update"}</span>
-                                                    <span className="text-muted-foreground ml-2">
-                            {formatDistanceToNow(new Date(log.changedAt), { addSuffix: true })}
-                          </span>
-                                                </div>
-                                            </div>
-
-                                            <div className="mt-3">
-                                                <table className="w-full text-sm">
-                                                    <thead>
-                                                    <tr className="border-b border-border">
-                                                        <th className="text-left py-2">Field</th>
-                                                        <th className="text-left py-2">Old Value</th>
-                                                        <th className="text-left py-2">New Value</th>
-                                                    </tr>
-                                                    </thead>
-                                                    <tbody>
-                                                    {log.changes.map((change, index) => (
-                                                        <tr key={index} className="border-b border-border">
-                                                            <td className="py-2">{formatFieldName(change.field)}</td>
-                                                            <td className="py-2">{formatValue(change.oldValue)}</td>
-                                                            <td className="py-2">{formatValue(change.newValue)}</td>
-                                                        </tr>
-                                                    ))}
-                                                    </tbody>
-                                                </table>
-                                            </div>
-                                        </div>
-                                    ))}
-
-                                    {pagination.totalPages > 1 && (
-                                        <Pagination
-                                            currentPage={pagination.page}
-                                            totalPages={pagination.totalPages}
-                                            onPageChange={handlePageChange}
-                                        />
-                                    )}
-                                </div>
-                            )}
+                            <div className="flex flex-col gap-3" data-testid="profile-log-body">
+                                {rows.map((row) => (
+                                    <div key={row.id} className="border-t border-border pt-3 first:border-t-0 first:pt-0">
+                                        <div className="text-xs text-muted-foreground">{row.when}</div>
+                                        {row.lines.map((line, i) => (
+                                            <p key={i} className="text-sm text-foreground">{line}</p>
+                                        ))}
+                                    </div>
+                                ))}
+                                {loaded && rows.length === 0 && !error && (
+                                    <p className="text-sm text-muted-foreground">No changes yet.</p>
+                                )}
+                                {error && (
+                                    <div className="flex flex-col items-start gap-2">
+                                        <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
+                                        <Button type="button" variant="outline" size="sm" onClick={() => void load(loaded ? nextCursor : null)}>
+                                            Try again
+                                        </Button>
+                                    </div>
+                                )}
+                                {isLoading && (
+                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <Loader2 className="h-4 w-4 animate-spin" /> Loading…
+                                    </div>
+                                )}
+                                {!isLoading && !error && nextCursor && (
+                                    <div>
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            onClick={() => void load(nextCursor)}
+                                            data-testid="profile-log-more"
+                                        >
+                                            Show more
+                                        </Button>
+                                    </div>
+                                )}
+                            </div>
                         </CardContent>
                     </AccordionContent>
                 </AccordionItem>

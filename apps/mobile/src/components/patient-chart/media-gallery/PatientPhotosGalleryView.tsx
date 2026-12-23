@@ -27,6 +27,8 @@ import { DemoMediaTile, type DemoAwareMediaItem } from '../../demo/DemoMediaLabe
 import { useIsDemo } from '../../../hooks/useOrgProfile';
 import { usePatientPhotosViewModel } from './hooks/usePatientPhotosViewModel';
 import { useMediaUpload, type UploadingItem } from './hooks/useMediaUpload';
+import { useQueuedPatientPhotos } from './hooks/useQueuedPatientPhotos';
+import { usePatientChart } from '../PatientChartContext';
 
 type PatientMediaFilter = 'all' | 'images' | 'documents';
 
@@ -63,6 +65,7 @@ export const PatientPhotosGalleryView: React.FC<PatientPhotosGalleryViewProps> =
     cancelUpload,
     retryUpload,
   } = useMediaUpload();
+  const queued = useQueuedPatientPhotos(usePatientChart().patientInfo?.id || '');
 
   // Demo server only: "Use a sample" next to the camera, and the demo label on the photos
   // the visitor tried. On every other server neither exists and the grid is drawn as before.
@@ -119,6 +122,26 @@ export const PatientPhotosGalleryView: React.FC<PatientPhotosGalleryViewProps> =
         </TabsList>
       </Tabs>
       {renderUploadHeader()}
+      {/* Photos taken offline for this patient (ST-9) */}
+      {queued.waiting && (
+        <Text style={[styles.queuedText, { color: colors.textSecondary }]}>{queued.waiting}</Text>
+      )}
+      {queued.refused && (
+        <View style={[styles.queuedRefused, { borderColor: colors.error }]} accessibilityRole="alert">
+          <AlertCircle size={16} color={colors.error} />
+          <Text style={[styles.queuedText, styles.queuedRefusedText, { color: colors.text }]}>
+            {queued.refused}
+          </Text>
+          <TouchableOpacity
+            onPress={() => void queued.discardRefused()}
+            hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+            accessibilityRole="button"
+            accessibilityLabel="Discard the photos that couldn't be uploaded"
+          >
+            <Text style={[styles.queuedText, { color: colors.error }]}>Discard</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </>
   );
 
@@ -241,6 +264,24 @@ const UploadItemRow: React.FC<{
 };
 
 const styles = StyleSheet.create({
+  queuedText: {
+    fontSize: typography.fontSize.sm,
+    lineHeight: Math.round(typography.fontSize.sm * 1.25),
+    marginTop: spacing.sm,
+  },
+  queuedRefused: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    borderWidth: 1,
+    borderRadius: borderRadius.md,
+    padding: spacing.sm,
+    marginTop: spacing.sm,
+  },
+  queuedRefusedText: {
+    flex: 1,
+    marginTop: 0,
+  },
   container: {
     flex: 1,
   },

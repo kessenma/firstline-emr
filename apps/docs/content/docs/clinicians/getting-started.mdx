@@ -1,21 +1,21 @@
 ---
 title: Create your account
-description: Sign up as a doctor or triage staff member, wait for an admin to approve you, then sign in.
+description: Sign up as a clinician or triage staff member, wait for an admin to approve you, then sign in.
 ---
 
-Every doctor and triage staff member has their own account. You sign up once, an admin approves
+Every clinician and triage staff member has their own account. You sign up once, an admin approves
 you, and then you can sign in on the web or the iPhone app.
 
 <Callout title="Before you start">
   - Your organization's Firstline web address (ask your admin).
   - An authenticator app, such as Microsoft Authenticator, Google Authenticator or Authy.
-  - Doctors: your medical license as a PDF, PNG or JPG (up to 10 MB) for each specialty you pick.
+  - Clinicians: your medical license as a PDF, PNG or JPG (up to 10 MB) for each specialty you pick.
 </Callout>
 
 ## Sign up on the web
 
-<Shot id="start-01-choose-role" where="web" alt="The sign-up page with the Doctor role selected and the reminder to have a medical license ready">
-  Signed out, open http://localhost:3000 and select "Sign up here" (or go to /auth). Click Doctor so
+<Shot id="start-01-choose-role" where="web" alt="The sign-up page with the Clinician role selected and the reminder to have a medical license ready">
+  Signed out, open http://localhost:3000 and select "Sign up here" (or go to /auth). Click Clinician so
   the "Please have your medical license ready" reminder shows.
 </Shot>
 
@@ -23,7 +23,7 @@ you, and then you can sign in on the web or the iPhone app.
 <Step>
 ### Choose your role
 
-Open your Firstline web address, select **Sign up here** and pick **Doctor** or **Triage**.
+Open your Firstline web address, select **Sign up here** and pick **Clinician** or **Triage**.
 </Step>
 <Step>
 ### Email and password
@@ -41,11 +41,11 @@ and select **Verify Code**. You can then add a passkey (Face ID, Touch ID or a f
 ### Your profile
 
 Fill in your name, **Date of Birth**, **Languages** and the countries you'll consult patients in.
-Doctors also pick **Gender** and up to two specialties. Choose countries carefully: Firstline only
-notifies doctors whose countries include the patient's country.
+Clinicians also pick **Gender** and up to two specialties. Choose countries carefully: Firstline only
+notifies clinicians whose countries include the patient's country.
 </Step>
 <Step>
-### Medical licenses (doctors only)
+### Medical licenses (clinicians only)
 
 Upload one license for each specialty. An admin checks them before approving you.
 </Step>
@@ -59,7 +59,7 @@ Tick the missions you'll work on, or skip; an admin reviews each request. Submit
 
 <Shot id="start-02-two-factor" where="web" alt="The Set Up Two-Factor Authentication step with a QR code and the 6-digit code box">
   Continue the sign-up from start-01 with a throwaway email (for example
-  newdoctor@demo.firstline.local), then select Set Up Authenticator. The QR code, "Or add manually"
+  newclinician@demo.firstline.local), then select Set Up Authenticator. The QR code, "Or add manually"
   box and Verification Code field must be visible. Blur the QR code and the secret key.
 </Shot>
 
@@ -67,7 +67,12 @@ Today the specialties are all orthopedic (others are on the [Roadmap](/about/roa
 
 <RepoValues path="packages/shared/src/constants/doctor-specialties.ts" name="DoctorSpecialtyList" quiet />
 
-To change your specialties or account type later, ask from your profile; an admin approves it.
+To change your specialties or account type later, select **Request a change** on your profile (web
+or app). It shows **Requested: … Waiting for an admin.** until an admin approves or declines it;
+**Withdraw request** takes it back. To drop one of your specialties, select the remove mark next
+to it (no admin needed; adding it back is a request). A clinician keeps at least one specialty, so
+the last one has no remove mark. **Profile history** at the bottom of your
+profile lists every change. Admins change their own directly.
 
 ## Sign up on the iPhone app
 
@@ -84,7 +89,7 @@ profile under **Use the iPhone app**: each opens the app with the address filled
   Approved!**.
 
 <Shot id="start-03-waiting-room" where="ios-sim" alt="The iPhone waiting room showing Pending Review and the notification settings card">
-  iOS simulator, signed in as nadia@demo.firstline.local (Doctor, pending approval). The waiting room
+  iOS simulator, signed in as nadia@demo.firstline.local (Clinician, pending approval). The waiting room
   shows "Your account is pending approval", the Pending Review card and "What happens next?".
 </Shot>
 
@@ -106,18 +111,22 @@ profile under **Use the iPhone app**: each opens the app with the address filled
   bottom.
 </Shot>
 
-Manage passkeys and your authenticator app later in **Profile** → **Manage 2FA**. To change your
-password while signed in, use **Profile** → **Change password** (web) or **Profile** → **Security** →
-**Change password** (app): it signs you out of your other browsers and phones, and the one you used
-stays signed in. The web app only works online; the iPhone app also works offline.
+Manage passkeys and your authenticator app later in **Profile** → **Manage 2FA** (web and app).
+Adding one needs you signed in, except during sign-up or right after a password sign-in that asks
+you to set one up. Removing the authenticator app asks for a current code or your password.
+
+To change your password while signed in, use **Profile** → **Change password** (web) or
+**Profile** → **Security** → **Change password** (app): it signs you out of your other browsers and
+phones, and the one you used stays signed in. The web app only works online; the iPhone app also
+works offline.
 
 ## Where to go next
 
 <Cards>
   <Card title="Triage staff" href="/clinicians/triage/">
-    Review new patients, set status, priority and specialty, and notify the right doctors.
+    Review new patients, set status, priority and specialty, and notify the right clinicians.
   </Card>
-  <Card title="Doctors" href="/clinicians/doctor/">
+  <Card title="Clinicians" href="/clinicians/doctor/">
     Find patients in your specialty and join their care team.
   </Card>
   <Card title="The patient chart" href="/clinicians/patient-chart/">

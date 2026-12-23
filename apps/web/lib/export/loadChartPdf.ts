@@ -10,11 +10,16 @@ import type { db as appDb } from "@/db";
 import { medOrders, notes, patients, rxOrders, surgicalCases, telegramThreads } from "@/db/schema";
 import { getCaseRecord, type AnesthesiaDbOrTx } from "@/lib/anesthesia/service";
 import type { CaseRecordResponse } from "@firstline/shared/anesthesia";
+import { patientRowColumns } from "@/lib/specialties/read";
 
 type Db = Pick<typeof appDb, "select">;
 
 export async function loadChartPdfRows(db: Db, patientId: string) {
-  const [patient] = await db.select().from(patients).where(eq(patients.id, patientId)).limit(1);
+  const [patient] = await db
+    .select(patientRowColumns())
+    .from(patients)
+    .where(eq(patients.id, patientId))
+    .limit(1);
   if (!patient) return null;
 
   const [patientMedOrders, patientRxOrders, finishedNotes] = await Promise.all([

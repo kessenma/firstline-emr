@@ -11,8 +11,8 @@ import { launchCamera, launchImageLibrary } from 'react-native-image-picker';
 import { pick, isErrorWithCode, errorCodes } from '@react-native-documents/picker';
 import { usePatientChart } from '../../PatientChartContext';
 import { usePowerSync, useSyncConnection } from '../../../../hooks/powersync';
-import { TABLES } from '../../../../db/powerSyncSchema';
 import { uploadPatientPhoto } from '../../../../services/PatientMediaService';
+import { queuePatientPhoto } from '../../../../services/patientPhotoQueue';
 import { demoUploadNotice, uploadsBlockedInDemo } from '../../../../services/demoUploads';
 import { keepDemoMedia } from '../../../../services/demoMedia';
 import {
@@ -47,7 +47,7 @@ interface UseMediaUploadReturn {
 }
 
 export function useMediaUpload(): UseMediaUploadReturn {
-  const { patientInfo, setPatientPhotos } = usePatientChart();
+  const { patientInfo, addUploadedPhoto } = usePatientChart();
   const { service } = usePowerSync();
   const { isConnected } = useSyncConnection();
 
@@ -75,23 +75,10 @@ export function useMediaUpload(): UseMediaUploadReturn {
         prev.map(i => (i.id === item.id ? { ...i, status: 'uploading' as const, progress: 25 } : i)),
       );
 
-      // Offline: queue for later
+      // Offline: keep a copy and queue it; the app sends it once online (ST-9)
       if (!isConnected) {
         try {
-          const queueId = `queue-patient-photo-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-          await service.execute(
-            `INSERT INTO ${TABLES.OFFLINE_QUEUE} (id, operation, table_name, record_id, data, retry_count, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?)`,
-            [
-              queueId,
-              'upload_patient_photo',
-              'patient_media',
-              patientId,
-              JSON.stringify({ localUri: item.localUri, fileName: item.fileName }),
-              0,
-              new Date().toISOString(),
-            ],
-          );
+          await queuePatientPhoto(service, patientId, item.localUri, item.fileName);
 
           setUploadingItems(prev =>
             prev.map(i =>
@@ -124,11 +111,13 @@ export function useMediaUpload(): UseMediaUploadReturn {
           prev.map(i => (i.id === item.id ? { ...i, status: 'complete' as const, progress: 100 } : i)),
         );
 
-        // Add to local photos for immediate display
-        setPatientPhotos(prev => [
-          ...prev,
-          { url: result.filePath, uploadedAt: new Date() },
-        ]);
+        // Shown with the synced photos until the sync brings this row back (ST-8)
+        addUploadedPhoto({
+          id: result.mediaId,
+          url: result.filePath,
+          uploadedAt: new Date(),
+          type: item.fileName.toLowerCase().endsWith('.pdf') ? 'pdf' : 'image',
+        });
 
         // Remove completed item after brief delay
         setTimeout(() => {
@@ -147,7 +136,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
         );
       }
     },
-    [patientId, isConnected, service, setPatientPhotos],
+    [patientId, isConnected, service, addUploadedPhoto],
   );
 
   const handleFilesSelected = useCallback(

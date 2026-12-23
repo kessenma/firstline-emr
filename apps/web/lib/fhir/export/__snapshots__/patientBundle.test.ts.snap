@@ -1647,8 +1647,8 @@ exports[`patient Bundle of a chart with every kind of record snapshot 1`] = `
             "attachment": {
               "contentType": "text/plain",
               "creation": "2026-12-12T10:00:00.000Z",
-              "data": "UGF0aWVudCBjYWxsIHRyYW5zY3JpcHQKRGF0ZTogMjAyNi0xMi0xMiAxMDowMCBVVEMKQXV0aG9yOiBEciBPbWFyIE5hc3NlcgpNYWNoaW5lIHRyYW5zY3JpcHQgb2YgYSB2aWRlbyBjYWxsLiBOb3QgcmV2aWV3ZWQgYnkgYSBjbGluaWNpYW4uCgpDYWxsClN0YXJ0ZWQ6IDIwMjYtMTItMTIgMDk6MzAgVVRDCkxlbmd0aDogNDowNQpMYW5ndWFnZXM6IGRvY3RvciBlbi1VUywgcGF0aWVudCBhci1KTwpUcmFuc2NyaWJlZDogYWZ0ZXIgdGhlIGNhbGwKU3BlZWNoIGVuZ2luZTogd2hpc3Blci1zbWFsbC1xNQoKVHJhbnNjcmlwdApbMDowMV0gRG9jdG9yOiBHb29kLiBBbnkgZmV2ZXI/ClswOjA0XSBQYXRpZW50OiDYsdis2YTZiiDYo9mB2LbZhCDYp9mE2YrZiNmFCg==",
-              "size": 376,
+              "data": "UGF0aWVudCBjYWxsIHRyYW5zY3JpcHQKRGF0ZTogMjAyNi0xMi0xMiAxMDowMCBVVEMKQXV0aG9yOiBEciBPbWFyIE5hc3NlcgpNYWNoaW5lIHRyYW5zY3JpcHQgb2YgYSB2aWRlbyBjYWxsLiBOb3QgcmV2aWV3ZWQgYnkgYSBjbGluaWNpYW4uCgpDYWxsClN0YXJ0ZWQ6IDIwMjYtMTItMTIgMDk6MzAgVVRDCkxlbmd0aDogNDowNQpMYW5ndWFnZXM6IGNsaW5pY2lhbiBlbi1VUywgcGF0aWVudCBhci1KTwpUcmFuc2NyaWJlZDogYWZ0ZXIgdGhlIGNhbGwKU3BlZWNoIGVuZ2luZTogd2hpc3Blci1zbWFsbC1xNQoKVHJhbnNjcmlwdApbMDowMV0gQ2xpbmljaWFuOiBHb29kLiBBbnkgZmV2ZXI/ClswOjA0XSBQYXRpZW50OiDYsdis2YTZiiDYo9mB2LbZhCDYp9mE2YrZiNmFCg==",
+              "size": 382,
               "title": "Patient call transcript 2026-12-12",
             },
           },

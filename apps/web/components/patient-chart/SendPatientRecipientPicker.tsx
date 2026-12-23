@@ -12,6 +12,7 @@ import {
   type RecipientTabId,
   type RecipientUser,
 } from "@firstline/shared/patient-share";
+import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 interface Props {
   /** The patient being shared — drives the specialty tab's label and filter. */
@@ -60,13 +61,13 @@ export function SendPatientRecipientPicker({
     if (query.trim()) params.set("q", query.trim());
     // Narrow server-side where we can; the shared predicates then apply the
     // exact same rule client-side, so both platforms agree.
-    if (tab === "triage") params.set("accountType", "Triage");
+    if (tab === "triage") params.set("accountType", TRIAGE);
     if (tab === "doctors") {
-      params.set("accountType", "Doctor");
+      params.set("accountType", CLINICIAN);
       if (missionId) params.set("missionId", missionId);
     }
     if (tab === "specialty") {
-      params.set("accountType", "Doctor");
+      params.set("accountType", CLINICIAN);
       if (specialty) params.set("specialty", specialty);
     }
 

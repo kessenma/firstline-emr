@@ -11,7 +11,9 @@ import {
   TextInput,
   ActivityIndicator,
   useWindowDimensions,
+  Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Search, X, AlertCircle, RotateCcw, SlidersHorizontal, CloudDownload, CloudUpload, Globe, Info } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
 import { MobilePatientDashboardTable } from '../../components/MobilePatientDashboardTable';
@@ -27,6 +29,8 @@ import {
   shadows,
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
+import { androidStatusBarInset } from '../../utils/statusBarInset';
+import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { palette } from '../../utils/colors';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
 
@@ -41,9 +45,14 @@ import { useSyncStatus } from '../../hooks/powersync';
 import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
 import { DashboardHelpSheet } from './DashboardHelpSheet';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 export const PatientDashboardScreenView: React.FC = () => {
   const colors = useThemeColors();
+  // Android draws edge to edge and SafeAreaView is a plain View there: without this the
+  // title sits under the status bar. 0 on iPhone.
+  const statusBarInset = androidStatusBarInset(Platform.OS, useSafeAreaInsets().top);
+  const bottomInset = useBottomChromeInset({ insideSafeAreaView: true });
   const { user } = useAuth();
   const navigation = useNavigation();
   const { isTablet } = useDeviceType();
@@ -137,7 +146,7 @@ export const PatientDashboardScreenView: React.FC = () => {
   };
 
   const handleOpenChat = (patient: PatientWithMessages) => {
-    if (!patient.telegramChatId) return;
+    if (!patient.hasTelegram) return;
     // Deep-links straight into the chart, so it needs the same gate.
     guardChart(patient, 'messaging');
   };
@@ -169,7 +178,9 @@ export const PatientDashboardScreenView: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]}>
+    <SafeAreaView
+      style={[styles.safeArea, { backgroundColor: colors.background, paddingTop: statusBarInset }]}
+    >
       <View style={[styles.container, { backgroundColor: colors.background }]}>
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: colors.border }]}>
@@ -191,7 +202,7 @@ export const PatientDashboardScreenView: React.FC = () => {
                 style={[styles.subtitle, { color: colors.textSecondary }]}
                 maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
-                {user?.accountType || 'Medical'} Portal
+                {accountTypeWord(user?.accountType) || 'Medical'} Portal
               </Text>
             </View>
             <View style={styles.headerButtons}>
@@ -295,6 +306,9 @@ export const PatientDashboardScreenView: React.FC = () => {
               <TouchableOpacity
                 onPress={() => handleSearchChange('')}
                 style={styles.searchClear}
+                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                accessibilityRole="button"
+                accessibilityLabel="Clear search"
               >
                 <X size={16} color={colors.textSecondary} />
               </TouchableOpacity>
@@ -372,6 +386,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             onRowClick={handlePatientPress}
             activePatientId={activePatientId}
             isLoading={isLoading}
+            bottomInset={bottomInset}
             renderActions={patient => (
               <PatientMobileActions
                 patient={patient}

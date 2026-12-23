@@ -19,7 +19,7 @@ import {
   Mic,
 } from 'lucide-react-native';
 import { BottomSheet } from './BottomSheet';
-import { Button } from './ui/Button';
+import { FormFooter, FormLayout } from './form/FormLayout';
 import { NetworkModeSwitch } from './ui/NetworkModeSwitch';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { useDataSizeEstimate, formatBytes } from '../hooks/useDataSizeEstimate';
@@ -198,8 +198,22 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
       snapPoint={90}
       showHandle={true}
       showCloseButton={false}
+      // The form brings its own scroll view and footer (FormLayout).
+      rawContent
     >
-      <View style={styles.container}>
+      {/* Continue stays in the footer instead of after every switch (UI-15): sync starts only
+          once it is tapped. */}
+      <FormLayout
+        contentContainerStyle={styles.container}
+        footer={
+          <FormFooter
+            onSubmit={handleContinue}
+            submitLabel="Continue"
+            submitting={isSaving}
+            submitTestID="data-preferences-continue"
+          />
+        }
+      >
         {/* Intro */}
         <Text style={[styles.intro, { color: colors.textSecondary }]}>
           This app syncs medical data for offline use. Configure how data is
@@ -357,16 +371,7 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
           You can change these settings anytime from your profile.
         </Text>
 
-        {/* Continue Button */}
-        <Button
-          variant="default"
-          onPress={handleContinue}
-          disabled={isSaving}
-          style={{ marginTop: spacing.md }}
-        >
-          {isSaving ? <ActivityIndicator color="#fff" size="small" /> : 'Continue'}
-        </Button>
-      </View>
+      </FormLayout>
     </BottomSheet>
   );
 };
@@ -374,6 +379,7 @@ export const DataSettingsOnboardingSheet: React.FC<DataSettingsOnboardingSheetPr
 const styles = StyleSheet.create({
   container: {
     gap: spacing.md,
+    padding: spacing.lg,
   },
   intro: {
     fontSize: typography.fontSize.sm,

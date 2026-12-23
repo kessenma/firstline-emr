@@ -1,6 +1,7 @@
 // apps/web/app/api/telegram-thread/realtime/route.ts
 
 import { NextRequest } from "next/server";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { pgNotificationHub } from "@/lib/pg-notification-hub";
 
@@ -40,6 +41,9 @@ export async function GET(request: NextRequest) {
   if (!chatId) {
     return new Response("chatId is required", { status: 400 });
   }
+
+  const threadDenied = await denyUnlessThreadAccess(session, chatId);
+  if (threadDenied) return threadDenied;
 
   console.log("[realtime] New SSE connection", {
     userId: session.userId,

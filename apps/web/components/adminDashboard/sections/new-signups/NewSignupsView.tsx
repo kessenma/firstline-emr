@@ -1,6 +1,7 @@
 // apps/web/components/auth/adminDashboard/sections/NewSignupsView.tsx
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect } from "react";
 import {
   UserRoundCheck,
@@ -27,7 +28,10 @@ import {
 import { useNewSignupsViewModel, User } from "./NewSignupsViewModel";
 import { MedicalLicenseModal } from "@/components/adminDashboard/MedicalLicenseModal";
 import { SessionExpiredModal } from "@/components/adminDashboard/SessionExpiredModal";
+import { AlertDialog } from "@/components/ui/alert-dialog";
+import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
 import { motion } from "framer-motion";
+import { isClinician } from "@firstline/shared/user";
 
 interface NewSignupsViewProps {
   isDialog?: boolean;
@@ -55,6 +59,8 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
   } = useNewSignupsViewModel();
 
   const [isMobile, setIsMobile] = useState(false);
+  // Denying takes people off care teams and conversations: ask first, saying so.
+  const [confirmDeny, setConfirmDeny] = useState(false);
 
   useEffect(() => {
     const checkMobile = () => {
@@ -131,10 +137,10 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
       render: (value: any, user: User) => `${user.firstName} ${user.lastName}`,
     },
     { key: "email", header: "Email" },
-    { key: "accountType", header: "User Type" },
+    { key: "accountType", header: "User Type", render: (value: string) => accountTypeWord(value) },
     {
       key: "doctorSpecialty",
-      header: "Doctor Specialty",
+      header: "Clinician Specialty",
       hidden: !isDoctorSpecialtyVisible,
     },
     {
@@ -146,7 +152,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
       key: "medicalLicense",
       header: "Medical License",
       render: (value: any, user: User) => {
-        if (user.accountType !== "Doctor") {
+        if (!isClinician(user.accountType)) {
           return <span className="text-muted-foreground">N/A</span>;
         }
         return (
@@ -212,7 +218,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
                     accountType={user.accountType}
                     className="h-4 w-4 flex-shrink-0"
                   />
-                  <span className="font-medium">{user.accountType}</span>
+                  <span className="font-medium">{accountTypeWord(user.accountType)}</span>
                 </div>
 
                 {user.doctorSpecialty && (
@@ -228,7 +234,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
                 )}
               </div>
 
-              {user.accountType === "Doctor" && (
+              {isClinician(user.accountType) && (
                 <Button
                   variant="outline"
                   size="sm"
@@ -247,6 +253,17 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
 
   return (
     <div className="bg-background space-y-4">
+      <AlertDialog
+        isOpen={confirmDeny}
+        onClose={() => setConfirmDeny(false)}
+        title="Deny the selected accounts?"
+        description={denyConfirmMessage(null, selectedUsers.length)}
+        actionLabel="Deny"
+        onAction={() => {
+          setConfirmDeny(false);
+          handleBulkAction("deny-users");
+        }}
+      />
       <SessionExpiredModal
         isOpen={isSessionExpired}
         onClose={() => setIsSessionExpired(false)}
@@ -281,7 +298,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
         </div>
 
         <Button
-          onClick={() => handleBulkAction("deny-users")}
+          onClick={() => setConfirmDeny(true)}
           variant="outline"
           disabled={selectedUsers.length === 0}
           className="w-full sm:w-auto"
@@ -321,8 +338,8 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
                 size="sm"
               >
                 {isDoctorSpecialtyVisible
-                  ? "Hide Doctor Specialty"
-                  : "Show Doctor Specialty"}
+                  ? "Hide Clinician Specialty"
+                  : "Show Clinician Specialty"}
               </Button>
             </div>
             <InfiniteScroll

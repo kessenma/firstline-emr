@@ -44,6 +44,10 @@ const ANESTHESIA_LIST = 'admins change it through /api/anesthesia; the phone rea
 export const UPLOAD_ROUTES = {
   // Mapped through the standard handler
   patients: { kind: 'route', endpoint: '/patient' },
+  // The patient list row of a chart this phone doesn't hold (schema note on `patient_list`):
+  // dashboard edits (status, priority, notes) upload as PATCH /patient/{id}, which accepts
+  // those fields from every staff member. The phone never creates or deletes list rows.
+  patient_list: { kind: 'route', endpoint: '/patient' },
   users: { kind: 'route', endpoint: '/user' },
 
   // Own handlers
@@ -139,9 +143,13 @@ export function uploadRouteFor(table: string): UploadRoute | undefined {
  * Every route a batch touches must therefore be safe to call twice.
  */
 export class UploadRetryError extends Error {
-  constructor(message: string) {
+  /** The HTTP status that asked for the retry, when a server answered. */
+  readonly status?: number;
+
+  constructor(message: string, status?: number) {
     super(message);
     this.name = 'UploadRetryError';
+    this.status = status;
   }
 }
 

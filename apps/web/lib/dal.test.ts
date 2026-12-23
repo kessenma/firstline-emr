@@ -4,6 +4,7 @@
 // same account read, on API routes and in server components.
 import { afterEach, beforeAll, describe, expect, mock, setSystemTime, test } from "bun:test";
 import jwt from "jsonwebtoken";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const SECRET = "test-jwt-secret-for-dal-0123456789";
 process.env.JWT_SECRET = SECRET;
@@ -11,7 +12,7 @@ process.env.JWT_SECRET = SECRET;
 const account = {
   id: "33333333-3333-4333-8333-333333333333",
   authorized: true as boolean | null,
-  accountType: "Doctor",
+  accountType: CLINICIAN,
   doctorSpecialty: [] as string[],
   tokenVersion: 0,
   admin: { id: "adm-1" } as { id: string } | null,
@@ -63,7 +64,7 @@ afterEach(() => {
   account.tokenVersion = 0;
   account.authorized = true;
   account.admin = { id: "adm-1" };
-  account.accountType = "Doctor";
+  account.accountType = CLINICIAN;
   account.doctorSpecialty = [];
   webSession = null;
   setSystemTime();
@@ -119,10 +120,65 @@ describe("Bearer session tokens on API routes", () => {
   });
 });
 
+describe("the data shape number on API routes", () => {
+  afterEach(async () => (await import("./dataShape")).forceServerDataShapeForTests(null));
+  const force = async (n: number) => (await import("./dataShape")).forceServerDataShapeForTests(n);
+  const sessionToken = (extra: Record<string, unknown> = {}) =>
+    jwt.sign({ id: account.id, email: "nour@example.test", purpose: "api_session", tv: 0, ...extra }, SECRET, {
+      expiresIn: "30d",
+    });
+
+  test("while the server's number is 1 a token without a number, with 1 or with junk opens a session as before", async () => {
+    const { NOT_A_DATA_SHAPE } = await import("./testing/dataShapeValues");
+    const dal = await import("./dal");
+    for (const token of [sessionToken(), sessionToken({ ds: 1 }), ...NOT_A_DATA_SHAPE.map((ds) => sessionToken({ ds }))]) {
+      expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
+      expect(await dal.sessionEndReason(withBearer(token))).toBeNull();
+    }
+  });
+
+  test("with the server at 2 those tokens open nothing, and the reason is too_old; a token with 2 opens a session", async () => {
+    const { NOT_A_DATA_SHAPE } = await import("./testing/dataShapeValues");
+    const dal = await import("./dal");
+    const signedAtOne = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    await force(2);
+    accountReads = 0;
+    for (const token of [signedAtOne, sessionToken(), sessionToken({ ds: 1 }), ...NOT_A_DATA_SHAPE.map((ds) => sessionToken({ ds }))]) {
+      expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+      expect(await dal.sessionEndReason(withBearer(token))).toBe("too_old");
+    }
+    // Refused before the account is looked at.
+    expect(accountReads).toBe(0);
+    expect((await verifySessionFromRequest(withBearer(sessionToken({ ds: 2 }))))?.userId).toBe(account.id);
+    const fresh = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    expect((await verifySessionFromRequest(withBearer(fresh)))?.userId).toBe(account.id);
+    expect(await dal.sessionEndReason(withBearer(fresh))).toBeNull();
+  });
+
+  test("with the server at 2 a token that is no session token at all is still just expired", async () => {
+    const dal = await import("./dal");
+    await force(2);
+    expect(await dal.sessionEndReason(withBearer("not-a-token"))).toBe("expired");
+    const challenge = jwt.sign({ id: account.id, purpose: "2fa_login" }, SECRET, { expiresIn: "5m" });
+    expect(await dal.sessionEndReason(withBearer(challenge))).toBe("expired");
+    expect(await dal.sessionEndReason(new Request("http://localhost/api/user/x"))).toBe("expired");
+  });
+
+  test("the browser's session cookie is not asked for a number: it opens a session with the server at 2", async () => {
+    const dal = await import("./dal");
+    await force(2);
+    webSession = { user: { id: account.id, email: "nour@example.test" } };
+    expect((await verifySessionFromRequest(new Request("http://localhost/api/admin/GET/stats")))?.userId).toBe(account.id);
+    expect(await dal.sessionEndReason(new Request("http://localhost/api/user/x"))).toBeNull();
+    // A cookie session with an old Bearer token beside it: the cookie decides.
+    expect((await verifySessionFromRequest(withBearer(sessionToken({ ds: 1 }))))?.userId).toBe(account.id);
+  });
+});
+
 describe("rights come from the database on every request, not from the token", () => {
   const adminToken = () =>
     signSessionToken(
-      { id: account.id, email: "nour@example.test", isAdmin: true, accountType: "Doctor", doctorSpecialty: ["Spine"] },
+      { id: account.id, email: "nour@example.test", isAdmin: true, accountType: CLINICIAN, doctorSpecialty: ["Spine"] },
       0,
     );
   const post = (path: string, token: string, body: unknown) =>
@@ -183,7 +239,7 @@ describe("web sessions: rights come from the database, not the session cookie", 
         id: account.id,
         email: "rana@example.test",
         isAdmin,
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         doctorSpecialty: ["Spine"],
         firstName: "Rana",
         lastName: "Haddad",
@@ -286,5 +342,15 @@ describe("web sessions: rights come from the database, not the session cookie", 
     const dal = await import("./dal");
     expect(await dal.verifySession({ noRedirect: true })).toBeNull();
     expect(await redirectOf(() => dal.verifySession())).toBe("redirect:/auth/login");
+  });
+
+  test("why a session ended: a cookie for a denied account is not_approved; a good one none", async () => {
+    const dal = await import("./dal");
+    signInWithCookie(false);
+    expect(await dal.sessionEndReason(plain("/api/user/x"))).toBeNull();
+    account.authorized = false;
+    expect(await dal.sessionEndReason(plain("/api/user/x"))).toBe("not_approved");
+    webSession = null;
+    expect(await dal.sessionEndReason(plain("/api/user/x"))).toBe("expired");
   });
 });

@@ -6,8 +6,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { Alert } from 'react-native';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '../db/powerSyncSchema';
-import { getApiUrl } from '../config';
-import { getStoredToken } from '../utils/storage';
+import { alertIfSettingNotSaved, patchUserSettings } from './patchUserSettings';
 import { TokenStorage } from '../services/TokenStorage';
 
 interface NotificationPreferences {
@@ -43,6 +42,8 @@ const DEFAULTS: NotificationPreferences = {
 
 export function useNotificationPreferences(): UseNotificationPreferencesReturn {
   const [localOverrides, setLocalOverrides] = useState<Record<string, any>>({});
+  const overridesRef = useRef(localOverrides);
+  overridesRef.current = localOverrides;
   const timezoneCheckedRef = useRef(false);
 
   const userId = TokenStorage.getUser()?.id ?? null;
@@ -177,22 +178,22 @@ export function useNotificationPreferences(): UseNotificationPreferencesReturn {
   const updatePrefs = useCallback(
     async (fields: Record<string, any>) => {
       // Optimistic local update
+      const before = overridesRef.current;
       setLocalOverrides(prev => ({ ...prev, ...fields }));
 
-      try {
-        const token = await getStoredToken();
-        if (!token || !userId) return;
-
-        await fetch(getApiUrl(`/user-settings/${userId}`), {
-          method: 'PATCH',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${token}`,
-          },
-          body: JSON.stringify({ settings: fields }),
+      // The server sends (or holds) the notifications, so a value it never got means
+      // nothing: put the old one back and say so.
+      const outcome = await patchUserSettings(userId, fields);
+      if (!outcome.saved) {
+        setLocalOverrides(prev => {
+          const next = { ...prev };
+          for (const key of Object.keys(fields)) {
+            if (key in before) next[key] = before[key];
+            else delete next[key];
+          }
+          return next;
         });
-      } catch (err) {
-        console.warn('[NotificationPreferences] Failed to persist:', err);
+        alertIfSettingNotSaved(outcome, false);
       }
     },
     [userId],

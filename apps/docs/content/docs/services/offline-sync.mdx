@@ -7,6 +7,12 @@ Offline sync copies records from PostgreSQL into an **encrypted database on each
 sends changes made offline back when the phone reconnects. It's what lets the iPhone app work without
 a connection. It uses [PowerSync](https://www.powersync.com).
 
+<Illustration
+  name="offline-sync"
+  alt="An iPhone with a locked local database and a queue of changes. Changes go up to the web app and into the main database; the sync service copies records back down to the phone."
+  caption="The sync service copies records to each iPhone, and the phone sends back changes made offline once it reconnects."
+/>
+
 <Callout type="info" title="Off until you turn it on">
   The [quick install](/self-hosting/quick-install/) includes offline sync, switched off: it needs a
   third address and about 400 MB of memory. Turn it on as below before staff use the iPhone app with
@@ -34,8 +40,8 @@ On every start the `powersync` service prepares PostgreSQL itself
 
 - a role that may only read the app's tables and replicate (`powersync_replication`, with its own
   generated password),
-- the publication PowerSync reads (`powersync_publication`) and the `powersync_views` schema used by
-  the sync rules,
+- the publication PowerSync reads (`powersync`, FOR ALL TABLES: PowerSync reads only that name)
+  and the `powersync_views` schema,
 - a separate database for PowerSync's own working data (`powersync_storage`).
 
 PostgreSQL in the quick install always runs with `wal_level=logical`, which costs nothing while sync
@@ -49,9 +55,16 @@ give its `powersync` service the domain `https://sync.emr.example.org:6061` in C
 variables listed at the top of that file, and set `PUBLIC_POWERSYNC_URL` on the web app. PostgreSQL
 must already run with `wal_level=logical`. With `POWERSYNC_SETUP_DATABASE_URL` set, the service
 prepares the same database pieces as in the quick install on every start. Without it you set them up
-yourself: a replication role, the publication and
+yourself: a replication role, a publication named `powersync` (PowerSync reads no other name) and
 <Source path="apps/powersync-server/custom-functions/user-functions.sql" />
 (<Source path="scripts/configure-postgresql-for-powersync.sh" /> helps).
+
+To check the publication, or create it if it's missing:
+
+```sql
+SELECT pubname FROM pg_publication;
+CREATE PUBLICATION powersync FOR ALL TABLES;
+```
 
 ## What's in the repository
 
@@ -64,15 +77,32 @@ yourself: a replication role, the publication and
 
 The start script reads only these variables: `DATABASE_URL`, `JWT_SECRET` (must match the web app's),
 `POWERSYNC_PORT` (default `6061`), `POWERSYNC_LOG_LEVEL`, `POWERSYNC_SLOT_NAME`,
-`POWERSYNC_PUBLICATION` and `POWERSYNC_SYNC_RULES_PATH`; when the service prepares the database
+`POWERSYNC_MAX_BUCKETS` (default `5000`, below) and `POWERSYNC_SYNC_RULES_PATH`; when the service prepares the database
 itself also `POWERSYNC_SETUP_DATABASE_URL`, `POWERSYNC_STORAGE_URL` and `PUBLIC_POWERSYNC_URL` (in the
 quick install sync stays off while it's empty). Other variables in `.env.powersync.example` aren't
 used.
 
+## Which charts each phone holds
+
+- **Clinicians:** the charts they may open: patients on their care team, patients in their
+  specialties, any chart with a 24-hour look they started (while it runs), and the charts of
+  anesthesia cases they're named on. A chart arrives within seconds of a care team join or a new
+  look, and leaves the phone when the look ends or they leave the care team.
+- **Triage and admins:** every chart.
+- **Everyone:** the patient list (names, status, priority, specialties, no contact details or
+  clinical record), so lists and search work offline.
+
+The database keeps track of who may open what
+(<Source path="apps/web/db/migrations/chart_sync_scope.sql" />). Each chart on a clinician's phone
+counts as one PowerSync "bucket". PowerSync's own limit is 1000 per phone; the start script raises
+it to **5000** (`POWERSYNC_MAX_BUCKETS`). If a clinician's specialties cover more patients than that,
+set `POWERSYNC_MAX_BUCKETS` higher on the `powersync` service and redeploy it; until then that
+clinician's phone stops syncing with an error. Nothing else needs setting.
+
 ## Worth knowing before you plan for it
 
-- **Every staff phone receives every patient, clinical note and prescription** for now. What each
-  person sees is decided in the app. See [Working offline](/leadership/offline/).
+- What each person may open is decided by the same rule on the server, the web and the phone. See
+  [Working offline](/leadership/offline/).
 - PowerSync keeps its working data in a database of its own (`powersync_storage`) on the same
   PostgreSQL when `POWERSYNC_STORAGE_URL` is set, as the quick install does; otherwise **inside the
   app database**.
@@ -80,6 +110,25 @@ used.
   phone downloads everything again** only when the sync rules change, or when the replication slot
   or PowerSync's working data is removed.
 - The on-device database is encrypted, with its key kept in the iPhone's Keychain.
+
+## Optional: compact the sync storage
+
+PowerSync keeps every change it has sent, so what a **new** phone downloads grows a little each time
+synced rows are rewritten or deleted. Compacting folds those old changes together; phones already in
+sync notice nothing. A clinic's server rarely needs it. Our public demo, which rewrites its made-up
+patients every night, runs it nightly at 03:20 UTC, after its reset.
+
+The sync image carries a script for it
+(<Source path="apps/powersync-server/compact.sh" />). It logs what is stored before and after,
+and a second run at the same time does nothing. To run it once, or from the host's cron:
+
+```bash
+docker compose exec -T powersync sh /compact.sh
+```
+
+On Coolify, add a scheduled task to the sync resource instead: container `powersync`, command
+`sh /compact.sh`, frequency `20 3 * * *` (or any quiet hour). Its runs and their output show under
+the task.
 
 ## Related
 

@@ -12,9 +12,9 @@
 // (routing.ts). Nothing outside this folder should import
 // pushNotificationService (boundary.test.ts). See docs/features/staff-bot-plan.md.
 
-import { inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { userSettings } from "@/db/schema";
+import { userSettings, users } from "@/db/schema";
 import { pushNotificationService } from "../pushNotifications";
 import { effectiveMode, getStaffBotSettings } from "../staff-bot/settings";
 import {
@@ -23,8 +23,12 @@ import {
   type NotificationCategory,
 } from "./preferences";
 import { routeChannels } from "./routing";
+import { getOrgProfile } from "../org/profile";
 import { enqueueStaffBotNotice, linkedUserIds, usersWithPushDevice } from "./staffBot";
-import type { StaffBotQuietHoursBehavior } from "@firstline/shared/staff-bot";
+import {
+  pushNoticeContent,
+  type StaffBotQuietHoursBehavior,
+} from "@firstline/shared/staff-bot";
 
 export { filterByPreferences, classifyByPreferences } from "./preferences";
 export type { NotificationCategory, DeliveryPreferences } from "./preferences";
@@ -93,6 +97,16 @@ export async function loadDeliveryPreferences(
     .where(inArray(userSettings.userId, userIds));
 }
 
+/** The ids among `ids` whose account is approved (authorized = true). */
+async function approvedUserIds(ids: string[]): Promise<string[]> {
+  const rows = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(and(inArray(users.id, ids), eq(users.authorized, true)));
+  const ok = new Set(rows.map((r) => r.id));
+  return ids.filter((id) => ok.has(id));
+}
+
 /**
  * Tell `userIds` about something outside the app, on whichever channels they
  * can be reached.
@@ -105,7 +119,17 @@ export async function deliverExternal(
   const { userIds, title, body, data, category, respectPreferences = true } = options;
   const none: DeliverExternalResult = { pushUserIds: [], botUserIds: [] };
 
-  const uniqueIds = Array.from(new Set(userIds.filter(Boolean)));
+  const asked = Array.from(new Set(userIds.filter(Boolean)));
+  if (asked.length === 0) return none;
+
+  // 0. Approved accounts only: a denied or not yet reviewed account hears nothing.
+  let uniqueIds: string[];
+  try {
+    uniqueIds = await approvedUserIds(asked);
+  } catch (error) {
+    console.error("❌ Failed to check recipients' accounts:", error);
+    return none;
+  }
   if (uniqueIds.length === 0) return none;
 
   // 1. Each person's toggles and quiet hours.
@@ -186,10 +210,20 @@ export async function deliverExternal(
   }
 
   if (route.push.length > 0) {
-    // pushNotificationService logs and swallows its own errors.
-    await pushNotificationService.sendNotificationToUsers(route.push, {
+    // Patient notices say only as much as the organisation's push detail level
+    // allows (admin Privacy Settings; default minimal: no patient name, no
+    // message text). getOrgProfile never throws and falls back to minimal.
+    const { pushDetailLevel } = await getOrgProfile();
+    const pushed = pushNoticeContent({
+      key: options.kind ?? (data?.type as string | undefined) ?? category ?? "notification",
+      level: pushDetailLevel,
       title,
       body,
+    });
+    // pushNotificationService logs and swallows its own errors.
+    await pushNotificationService.sendNotificationToUsers(route.push, {
+      title: pushed.title,
+      body: pushed.body,
       data: data ?? {},
     });
   }

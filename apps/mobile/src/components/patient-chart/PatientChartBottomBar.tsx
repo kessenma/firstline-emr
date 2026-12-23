@@ -34,6 +34,9 @@ export interface PatientChartBottomBarProps {
   onBack?: () => void;
 }
 
+/** Touch room above and below a 36 pt bar button: 48 pt in all, inside the bar's own padding. */
+const BAR_BUTTON_SLOP = { top: 6, bottom: 6, left: 0, right: 0 };
+
 const BarButton: React.FC<{
   onPress: () => void;
   disabled?: boolean;
@@ -56,6 +59,8 @@ const BarButton: React.FC<{
       }}
       disabled={disabled}
       style={styles.button}
+      // The buttons are drawn 36 pt tall; the touch area reaches the bar's edges (48 pt, UI-16).
+      hitSlop={BAR_BUTTON_SLOP}
       activeOpacity={0.8}
     >
       <Animated.View style={animatedStyle}>{children}</Animated.View>

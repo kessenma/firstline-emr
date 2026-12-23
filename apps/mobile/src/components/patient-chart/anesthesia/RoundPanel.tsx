@@ -8,6 +8,10 @@
 //
 // The pad stays fixed at the bottom so it never scrolls out of reach; the fields sit above it,
 // two to a row (one to a row at large text sizes).
+//
+// Why a round did not save shows right above the fields, and the body scrolls there when it
+// appears (as on the dose and fluid forms): on a small phone or with many monitors the end of
+// the body, where it used to be, is out of sight behind the pad.
 import React, { useMemo, useRef, useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
@@ -53,6 +57,8 @@ export const RoundPanel: React.FC<{
   const scrollRef = useRef<ScrollView>(null);
   const fieldsTop = useRef(0);
   const fieldTops = useRef<Partial<Record<RoundNumberKey, number>>>({});
+  /** Where the reason for a refused save shows: brought into sight when it appears. */
+  const refusal = useRef<View>(null);
   const activate = (key: RoundNumberKey) => {
     setActiveKey(key);
     const top = fieldTops.current[key];
@@ -92,6 +98,8 @@ export const RoundPanel: React.FC<{
       title="Round"
       onClose={onClose}
       scrollRef={scrollRef}
+      typingRef={refusal}
+      typingError={error}
       testID="anesthesia-round-panel"
       footer={
         <>
@@ -109,6 +117,10 @@ export const RoundPanel: React.FC<{
         </>
       }
     >
+      {/* Why it did not save, right above the fields: the body scrolls here when it appears. */}
+      <View ref={refusal} collapsable={false}>
+        <Notes lines={error ? [error] : []} tone="error" testID="anesthesia-round-refused" />
+      </View>
       <View style={styles.fields} onLayout={(e) => (fieldsTop.current = e.nativeEvent.layout.y)}>
         {fields.map((f) => {
           const isActive = f.key === activeField.key;
@@ -165,7 +177,6 @@ export const RoundPanel: React.FC<{
       {warnings.length > 0 ? (
         <Text style={[styles.stillSaves, { color: colors.textSecondary }]}>The round saves as typed.</Text>
       ) : null}
-      <Notes lines={error ? [error] : []} tone="error" />
 
       <TimeChoice minutesAgo={minutesAgo} onChange={setMinutesAgo} nowMs={nowMs} />
     </Panel>

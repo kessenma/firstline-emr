@@ -5,8 +5,9 @@ import NetInfo from '@react-native-community/netinfo';
 import { PowerSyncService } from './PowerSyncService';
 import { apiClient } from '../api';
 import { TABLES } from '../../db/powerSyncSchema';
+import { type StoredAccountType } from '@firstline/shared/user';
 
-export type AccountType = 'Doctor' | 'Triage';
+export type AccountType = StoredAccountType;
 
 /**
  * offline_queue is shared: staff messages, Telegram messages, media, translations and patient

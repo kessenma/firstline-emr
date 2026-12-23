@@ -9,7 +9,6 @@ replication:
       uri: postgresql://{{PG_USER}}:{{PG_PASSWORD}}@{{PG_HOST}}:{{PG_PORT}}/{{DB}}
       sslmode: disable
       slot_name: powersync_slot
-      publication_name: powersync_publication
 
 # Bucket storage in its own database on the same Postgres.
 storage:
@@ -21,6 +20,13 @@ port: 6061
 
 sync_rules:
   path: /config/sync-rules.yaml
+
+# Each chart a doctor may open is one bucket (sync-rules.yaml, `chart`): the same limit as
+# entrypoint.sh's default (POWERSYNC_MAX_BUCKETS).
+api:
+  parameters:
+    max_buckets_per_connection: 5000
+    max_parameter_query_results: 5000
 
 # The web app signs PowerSync tokens with JWT_SECRET (HS256, kid firstline-emr-key):
 # `k` is the base64url of that secret, as in entrypoint.sh.

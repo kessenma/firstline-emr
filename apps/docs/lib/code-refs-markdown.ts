@@ -66,6 +66,12 @@ export function codeRefsToMarkdown(markdown: string) {
         },
       )
       .replace(/<\/?Shots>/g, "")
+      // Illustrations: the alt text and the caption.
+      .replace(/<Illustration\b([\s\S]*?)\/>/g, (_m, attrs: string) => {
+        const alt = attr(attrs, "alt");
+        const caption = attr(attrs, "caption");
+        return alt ? `*[Illustration: ${alt}]*${caption ? ` ${caption}` : ""}` : "";
+      })
       // Beta marks (components/beta.tsx): the note with its link, and the badge as a word.
       .replace(
         /<BetaNote\s*\/>/g,

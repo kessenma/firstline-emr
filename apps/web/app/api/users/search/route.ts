@@ -3,6 +3,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { and, or, ilike, eq, ne } from "drizzle-orm";
+import { notAnotherVisitor } from "@/lib/demo/visitorLists";
 
 export async function GET(req: NextRequest) {
   const session = await verifySessionFromRequest(req);
@@ -35,6 +36,8 @@ export async function GET(req: NextRequest) {
         and(
           eq(users.authorized, true),
           ne(users.id, session.userId),
+          // A demo shows each visitor the seeded clinic, not other visitors' own accounts.
+          notAnotherVisitor(session.userId),
           or(
             ilike(users.email, searchPattern),
             ilike(users.firstName, searchPattern),

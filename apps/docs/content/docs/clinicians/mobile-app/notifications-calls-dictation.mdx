@@ -16,13 +16,15 @@ If your organization's server can't send push to the app, the app doesn't ask fo
 permission. You may be able to get your notices in [Telegram](/clinicians/telegram-notices/) instead
 (**Settings** → **Telegram notices**).
 
-Pushes can show a patient's name on your lock screen and pass through Apple's push service. To hide
-them, set the iPhone's **Show Previews** to **When Unlocked**.
+Pushes about a patient say only what kind of notice it is and "Open Firstline to see it." They
+name no patient and quote no message unless your admin chose **Full** detail for staff notices.
+Pushes pass through Apple's push service. To keep them off the lock screen, set the iPhone's
+**Show Previews** to **When Unlocked**.
 
 <Shot id="mobile-04-push-lock-screen" where="device" alt="A Firstline notification on the iPhone lock screen">
   Real iPhone signed in to a demo server that can send push (local demo with Gorush and APNs
   configured), as huda@demo.firstline.local (Triage). Trigger a New Patient Registration by
-  submitting the demo intake form. Capture the lock-screen banner with previews on, demo name only.
+  submitting the demo intake form. Capture the lock-screen banner with previews on, at the default Minimal detail level (no patient name).
 </Shot>
 
 ## Calling a colleague
@@ -47,7 +49,7 @@ procedure note's fields; needs the **Smart Note Extraction** model, about 900 MB
 can't recognize speech on the device, iOS sends the audio to Apple. Read the text before you
 publish.
 
-<Shot id="mobile-06-dictation" where="device" alt="The Voice Dictation sheet in Guided mode, with text appearing as the doctor speaks">
+<Shot id="mobile-06-dictation" where="device" alt="The Voice Dictation sheet in Guided mode, with text appearing as the clinician speaks">
   Real iPhone (needs the microphone), signed in to the local demo as omar@demo.firstline.local.
   Mahmoud Qasem's chart, Notes, a Procedure draft, tap Dictate. Speak a short made-up procedure
   description in Guided mode and capture the sheet with the text and the mode tabs.

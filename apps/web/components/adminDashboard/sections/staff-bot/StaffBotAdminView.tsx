@@ -3,6 +3,7 @@
 // Admin dashboard: the staff Telegram bot. Status, settings, who can be
 // reached, and a delivery log. The bot token is set in the server's
 // environment only; here it shows as a hint (first and last two characters).
+import { accountTypeWord } from "@firstline/shared/patient";
 import { AlertTriangle, CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { renderStaffBotNotice } from "@firstline/shared/staff-bot";
 import type {
@@ -231,6 +232,13 @@ export default function StaffBotAdminView() {
             </SelectContent>
           </Select>
           <p className="text-sm text-muted-foreground">{LEVEL_TEXT[s.detailLevel].help}</p>
+          <p className="text-sm text-muted-foreground">
+            This is for Telegram only. Phone push about a patient has its own setting in{" "}
+            <a className="underline" href="/admin?section=privacy-settings">
+              Privacy Settings
+            </a>
+            .
+          </p>
           <div className="rounded-md bg-muted px-3 py-2 text-sm">
             <span className="text-muted-foreground">Example: </span>
             <span className="whitespace-pre-line">
@@ -397,7 +405,7 @@ export default function StaffBotAdminView() {
                     <div>{p.name || p.email}</div>
                     <div className="text-xs text-muted-foreground">{p.email}</div>
                   </td>
-                  <td className="py-2 pr-4">{p.accountType}</td>
+                  <td className="py-2 pr-4">{accountTypeWord(p.accountType)}</td>
                   <td className="py-2 pr-4">{p.hasPush ? "Yes" : "—"}</td>
                   <td className="py-2 pr-4">
                     {!p.telegram

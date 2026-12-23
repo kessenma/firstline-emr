@@ -2,6 +2,7 @@
 
 'use client'
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React from 'react'
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -85,10 +86,10 @@ export default function ForgotPasswordView() {
                             {[
                                 { label: "Name", value: `${selectedUser.firstName} ${selectedUser.lastName}` },
                                 { label: "Email", value: selectedUser.email },
-                                { label: "Account Type", value: selectedUser.accountType },
+                                { label: "Account Type", value: accountTypeWord(selectedUser.accountType) },
                                 { label: "Country", value: selectedUser.country },
                                 { label: "Language", value: selectedUser.language },
-                                { label: "Doctor Specialty", value: selectedUser.doctorSpecialty || 'N/A' },
+                                { label: "Clinician Specialty", value: selectedUser.doctorSpecialty || 'N/A' },
                                 { label: "Approval Date", value: selectedUser.approvalDate ? new Date(selectedUser.approvalDate).toLocaleDateString() : 'N/A' },
                                 { label: "# of Password Resets", value: (selectedUser.passwordResetCount ?? 0).toString() },
                             ].map((item, index) => (

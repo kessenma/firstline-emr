@@ -34,7 +34,6 @@ export interface PatientSearchResult {
   createdAt: string;
   hasTelegram: boolean;
   chiefComplaint: string | null;
-  diagnosis: string | null;
 }
 
 interface PatientSearchDialogProps {

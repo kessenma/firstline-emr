@@ -7,6 +7,7 @@ import { adminApi } from '../../utils/admin/adminApi';
 import type { ExistingUserSummary } from '../../types/admin';
 import { usePowerSyncPagedList } from '../../hooks/powersync';
 import { useSelection } from '../../hooks/useSelection';
+import { userRowsSelect } from '../../db/specialtySql';
 
 export interface DeniedUser extends ExistingUserSummary {
   denialDate?: string | Date;
@@ -50,8 +51,7 @@ interface UseDeniedUsersViewModelResult {
 
 const DENIED_COUNT_SQL =
   'SELECT COUNT(*) as count FROM users WHERE authorized = 0 AND denial_date IS NOT NULL';
-const DENIED_USERS_SQL =
-  'SELECT * FROM users WHERE authorized = 0 AND denial_date IS NOT NULL ORDER BY denial_date DESC LIMIT ?';
+const DENIED_USERS_SQL = `SELECT ${userRowsSelect()} FROM users WHERE authorized = 0 AND denial_date IS NOT NULL ORDER BY denial_date DESC LIMIT ?`;
 
 // Database row type from PowerSync
 interface DeniedUserRow {
@@ -60,10 +60,8 @@ interface DeniedUserRow {
   last_name: string;
   email: string;
   account_type: string;
-  city: string | null;
   countries: string | null;
   doctor_specialty: string | null;
-  medical_license: string | null;
   created_at: string;
   authorized: number;
   approval_date: string | null;

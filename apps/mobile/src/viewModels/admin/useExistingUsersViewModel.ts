@@ -5,9 +5,16 @@
 import { useState, useCallback, useMemo } from 'react';
 import { adminApi } from '../../utils/admin/adminApi';
 import type { ExistingUserSummary } from '../../types/admin';
+import type { AdminUserChanges } from '../../utils/adminUserEdit';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
+import { TokenStorage } from '../../services/TokenStorage';
+import { hiddenFromDemoViewer } from '@firstline/shared/demo';
+import { userRowsSelect } from '../../db/specialtySql';
+import { isClinician, isTriage, type StoredAccountType } from '@firstline/shared/user';
+import { sameAccountKind } from '../../utils/accountKind';
 
-export type AccountTypeFilter = 'All' | 'Doctor' | 'Triage';
+/** 'All', or the stored word of the kind of account to show. */
+export type AccountTypeFilter = 'All' | StoredAccountType;
 
 interface UseExistingUsersViewModelReturn {
   // Data
@@ -33,7 +40,7 @@ interface UseExistingUsersViewModelReturn {
   moveUserToDenied: (userId: string) => Promise<void>;
   updateUser: (
     userId: string,
-    data: Partial<ExistingUserSummary>,
+    changes: AdminUserChanges,
   ) => Promise<void>;
 
   // Computed
@@ -43,8 +50,7 @@ interface UseExistingUsersViewModelReturn {
 
 // SQLite 3.30+ supports NULLS LAST — keep the ordering identical to the
 // previous one-shot query.
-const AUTHORIZED_USERS_SQL =
-  'SELECT * FROM users WHERE authorized = 1 ORDER BY approval_date DESC NULLS LAST';
+const AUTHORIZED_USERS_SQL = `SELECT ${userRowsSelect()} FROM users WHERE authorized = 1 ORDER BY approval_date DESC NULLS LAST`;
 
 const NOT_READY_MESSAGE =
   'Offline sync not available. Please ensure you are logged in as an admin.';
@@ -55,10 +61,8 @@ interface AuthorizedUserRow {
   last_name: string;
   email: string;
   account_type: string;
-  city: string | null;
   countries: string | null;
   doctor_specialty: string | null;
-  medical_license: string | null;
   created_at: string;
   authorized: number | null;
   approval_date: string | null;
@@ -67,8 +71,6 @@ interface AuthorizedUserRow {
 // Extra columns kept for the details modal even though they are not part of
 // the shared AdminUserSummary type.
 type ExistingUserRecord = ExistingUserSummary & {
-  city?: string;
-  medicalLicense?: string;
   createdAt?: string;
 };
 
@@ -90,11 +92,9 @@ function mapRowToExistingUser(row: AuthorizedUserRow): ExistingUserRecord {
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
-    accountType: row.account_type as 'Doctor' | 'Triage',
-    city: row.city ?? undefined,
+    accountType: row.account_type as StoredAccountType,
     countries: safeParseArray(row.countries),
     doctorSpecialty: safeParseArray(row.doctor_specialty),
-    medicalLicense: row.medical_license ?? undefined,
     createdAt: row.created_at,
     authorized: row.authorized === 1,
     approvalDate: row.approval_date ?? undefined,
@@ -116,10 +116,14 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     { enabled: isInitialized },
   );
 
-  const users = useMemo<ExistingUserSummary[]>(
-    () => (usersQuery.data ?? []).map(mapRowToExistingUser),
-    [usersQuery.data],
-  );
+  // A demo leaves other visitors' own accounts out (docs/features/demo-per-visitor.md);
+  // everywhere else nothing is left out.
+  const users = useMemo<ExistingUserSummary[]>(() => {
+    const viewer = TokenStorage.getUser();
+    return (usersQuery.data ?? [])
+      .map(mapRowToExistingUser)
+      .filter((u) => !hiddenFromDemoViewer(u, viewer));
+  }, [usersQuery.data]);
 
   const error = useMemo<Error | null>(
     () => (isInitialized ? usersQuery.error : new Error(NOT_READY_MESSAGE)),
@@ -139,11 +143,13 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     }
   }, []);
 
-  // Update user (via API - hybrid approach)
-  // TODO: Replace with adminApi.updateUser when update endpoint is added.
-  // The reactive watch will pick up the change once it syncs back.
+  // Update user: PATCH /api/user/{id} with the changed names only. Throws when the server
+  // refuses, so the screen shows the failure. The reactive watch picks up the change once it
+  // syncs back.
   const updateUser = useCallback(
-    async (_userId: string, _data: Partial<ExistingUserSummary>) => {},
+    async (userId: string, changes: AdminUserChanges) => {
+      await adminApi.updateUser(userId, changes);
+    },
     [],
   );
 
@@ -154,7 +160,7 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     // Filter by account type
     if (accountTypeFilter !== 'All') {
       filtered = filtered.filter(
-        user => user.accountType === accountTypeFilter,
+        user => sameAccountKind(user.accountType, accountTypeFilter),
       );
     }
 
@@ -179,12 +185,12 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
 
   // Computed counts
   const doctorCount = useMemo(
-    () => users.filter(u => u.accountType === 'Doctor').length,
+    () => users.filter(u => isClinician(u.accountType)).length,
     [users],
   );
 
   const triageCount = useMemo(
-    () => users.filter(u => u.accountType === 'Triage').length,
+    () => users.filter(u => isTriage(u.accountType)).length,
     [users],
   );
 

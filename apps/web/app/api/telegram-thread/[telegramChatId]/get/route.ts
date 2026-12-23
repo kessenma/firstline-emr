@@ -1,6 +1,7 @@
 // apps/web/app/api/telegram-thread/[telegramChatId]/get/route.ts
 
 import { NextRequest, NextResponse } from "next/server";
+import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { clearPatientMessageNotice } from "@/lib/notifications/patientMessageNotices";
 import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
@@ -47,6 +48,11 @@ export async function GET(
 
   const params = await props.params;
   const { telegramChatId } = params;
+
+  // Participants, the chart's readers, any staff for an unlinked chat
+  // (lib/telegram-thread-access.ts); anyone else gets the missing-thread 404.
+  const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
+  if (threadDenied) return threadDenied;
 
   console.log("[get-thread] GET request for chat ID:", telegramChatId);
 

@@ -8,6 +8,7 @@ import {
   json,
   index,
   pgEnum,
+  boolean,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
 
@@ -18,10 +19,25 @@ export const requestStatusEnum = pgEnum("request_status", [
   "denied",
 ]);
 
-// Enum for field types that require admin approval
+// Statuses of a profile update request: the request_status values plus withdrawn (its sender
+// took it back) and closed (an admin's direct change of the field closed it). Its own type, so
+// mission requests (request_status) keep their three values. Same list as
+// PROFILE_REQUEST_STATUSES in @firstline/shared/user (a test compares them).
+export const profileRequestStatusEnum = pgEnum("profile_request_status", [
+  "pending",
+  "approved",
+  "denied",
+  "withdrawn",
+  "closed",
+]);
+
+// Enum for field types that require admin approval. The last two are a person's kind of care
+// provider and stage of training (PROVIDER_KIND_PROFILE_FIELDS in @firstline/shared/user).
 export const adminApprovalFieldEnum = pgEnum("admin_approval_field", [
   "doctorSpecialty",
   "accountType",
+  "providerKind",
+  "trainingStage",
 ]);
 
 // User Profile Update Requests table
@@ -41,7 +57,7 @@ export const userProfileUpdateRequests = pgTable(
     requestedValue: json("requested_value").$type<any>().notNull(),
 
     // Request status
-    status: requestStatusEnum("status").default("pending").notNull(),
+    status: profileRequestStatusEnum("status").default("pending").notNull(),
 
     // User information at time of request
     userEmail: varchar("user_email", { length: 255 }).notNull(),
@@ -53,6 +69,10 @@ export const userProfileUpdateRequests = pgTable(
     reviewedByName: varchar("reviewed_by_name", { length: 500 }),
     reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
     reviewNotes: text("review_notes"),
+
+    // Closed requests only (an admin's direct change of the field closed it): whether that
+    // change set what was asked (true) or something else (false). Null when not known.
+    closedMatch: boolean("closed_match"),
 
     // Timestamps
     requestedAt: timestamp("requested_at", { withTimezone: true }).defaultNow().notNull(),

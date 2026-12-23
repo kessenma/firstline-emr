@@ -7,11 +7,10 @@ import { adminApi } from '../../utils/admin/adminApi';
 import type { ExistingUserSummary } from '../../types/admin';
 import { usePowerSyncPagedList } from '../../hooks/powersync';
 import { useSelection } from '../../hooks/useSelection';
+import { userRowsSelect } from '../../db/specialtySql';
 
 export interface NewSignupUser extends ExistingUserSummary {
   // Additional fields specific to new signups
-  city?: string;
-  medicalLicense?: string;
   createdAt?: string;
 }
 
@@ -56,8 +55,7 @@ interface UseNewSignupsViewModelResult {
 // Match web API logic: new signups have authorized = NULL or authorized = 0 (false)
 const PENDING_COUNT_SQL =
   'SELECT COUNT(*) as count FROM users WHERE authorized IS NULL OR authorized = 0';
-const PENDING_USERS_SQL =
-  'SELECT * FROM users WHERE (authorized IS NULL OR authorized = 0) ORDER BY created_at DESC LIMIT ?';
+const PENDING_USERS_SQL = `SELECT ${userRowsSelect()} FROM users WHERE (authorized IS NULL OR authorized = 0) ORDER BY created_at DESC LIMIT ?`;
 
 interface PendingUserRow {
   id: string;
@@ -65,10 +63,8 @@ interface PendingUserRow {
   last_name: string;
   email: string;
   account_type: string;
-  city: string | null;
   countries: string | null;
   doctor_specialty: string | null;
-  medical_license: string | null;
   created_at: string;
   authorized: number | null;
 }
@@ -92,10 +88,8 @@ function mapRowToNewSignupUser(row: PendingUserRow): NewSignupUser {
     lastName: row.last_name,
     email: row.email,
     accountType: row.account_type as 'doctor' | 'triage' | 'coordinator',
-    city: row.city ?? undefined,
     countries: safeParseArray(row.countries),
     doctorSpecialty: safeParseArray(row.doctor_specialty),
-    medicalLicense: row.medical_license ?? undefined,
     createdAt: row.created_at,
     authorized: row.authorized === 1,
   };

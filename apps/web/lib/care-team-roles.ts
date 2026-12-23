@@ -1,5 +1,7 @@
 // Shared care team role utilities
 
+import { isClinician, isTriage } from "@firstline/shared/user";
+
 export type CareTeamRole = "surgeon" | "assistant" | "consulting" | "triage" | "coordinator";
 
 export const CARE_TEAM_ROLES: CareTeamRole[] = [
@@ -19,7 +21,7 @@ export const ROLE_LABELS: Record<CareTeamRole, string> = {
 };
 
 export const ROLE_DESCRIPTIONS: Record<CareTeamRole, string> = {
-  surgeon: "You will be assigned as lead doctor for this patient",
+  surgeon: "You will be assigned as lead clinician for this patient",
   assistant: "Assist the lead surgeon on this case",
   consulting: "Provide consulting expertise for this case",
   triage: "Manage triage and patient flow",
@@ -40,8 +42,8 @@ export const ROLE_BADGE_COLORS: Record<CareTeamRole, string> = {
  * Triage users can be triage/coordinator.
  */
 export function getRolesForAccountType(accountType: string): CareTeamRole[] {
-  if (accountType === "Doctor") return ["surgeon", "assistant", "consulting"];
-  if (accountType === "Triage") return ["triage", "coordinator"];
+  if (isClinician(accountType)) return ["surgeon", "assistant", "consulting"];
+  if (isTriage(accountType)) return ["triage", "coordinator"];
   return [];
 }
 

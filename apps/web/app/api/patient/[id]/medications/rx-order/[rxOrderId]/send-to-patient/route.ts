@@ -22,7 +22,9 @@ import {
 import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
 import {
   buildPrescriptionTelegramPayload,
+  canPrescribe,
   isPrescriptionCancelled,
+  PRESCRIBING_REFUSED_MESSAGE,
 } from "@firstline/shared/medications";
 import {
   generateAccessCode,
@@ -47,6 +49,14 @@ export async function POST(
 
     const denied = await denyUnlessChartAccess(session, patientId);
     if (denied) return denied;
+
+    // Doctors send prescriptions (canPrescribe in @firstline/shared/medications).
+    if (!canPrescribe(session)) {
+      return NextResponse.json(
+        { error: PRESCRIBING_REFUSED_MESSAGE, reason: "not-allowed" },
+        { status: 403 },
+      );
+    }
 
     const [rxOrder] = await db
       .select()

@@ -72,6 +72,7 @@ export type {
 
 export {
   describePrescriptionSendFailure,
+  prescriptionSendFailureFrom,
   describePrescriptionCancelFailure,
   prescriptionCancelToast,
   prescriptionSendToast,
@@ -99,3 +100,9 @@ export type {
   PatientRxTranslationKey,
   PatientRxTranslations,
 } from './patient-rx-translations';
+
+export {
+  canPrescribe,
+  PRESCRIBER_ACCOUNT_TYPES,
+  PRESCRIBING_REFUSED_MESSAGE,
+} from './prescribing';

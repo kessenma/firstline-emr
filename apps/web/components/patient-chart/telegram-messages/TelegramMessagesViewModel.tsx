@@ -2,12 +2,11 @@
 
 "use client";
 
-import { useState, useCallback, useEffect, useMemo } from "react";
+import { useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useMediaHandling } from "./view-model/useMediaHandling";
 import { useMessageHandling } from "./view-model/useMessageHandling";
 import { useMessageLoading } from "./view-model/useMessageLoading";
 import { useRealtimeMessages } from "./view-model/useRealtimeMessages";
-import httpPollingService from "./view-model/http-polling-service";
 import type { TelegramMessage } from "./view-model/types";
 import messageCache from "./view-model/messageCache";
 import { useDemo } from "@/components/demo/useDemo";
@@ -16,6 +15,11 @@ import { demoChatScope } from "@/lib/demo/tryMedia";
 import { withDemoMessages } from "./view-model/demoChatMessages";
 
 export type { TelegramMessage } from "./view-model/types";
+
+/** How often the thread is read while the live stream is down. */
+const POLL_MS = 15_000;
+/** How long to wait before trying the live stream again. */
+const RETRY_REALTIME_MS = 60_000;
 
 const useTelegramMessagesViewModel = (
   initialPatientId: string,
@@ -114,34 +118,23 @@ const useTelegramMessagesViewModel = (
     },
   });
 
-  // Fallback to HTTP polling if real-time is disabled or fails
+  // When the live stream has given up (after its own reconnect attempts), read the thread
+  // through the same route the chat loads from, every POLL_MS, and try the stream again
+  // after RETRY_REALTIME_MS. (It used to poll /api/messages/{chatId}, which doesn't exist,
+  // so new patient messages stopped appearing until the page was reloaded.)
+  const loadMessagesRef = useRef(loadMessages);
+  loadMessagesRef.current = loadMessages;
   useEffect(() => {
-    if (!enabled) return;
-    if (!useRealtime && telegramChatId) {
-      console.log("[TelegramMessagesViewModel] Using HTTP polling fallback");
-      const handler = (incoming: TelegramMessage) => {
-        const telegramMessage: TelegramMessage = {
-          _id: incoming._id?.toString() || `${Date.now()}-${Math.random()}`,
-          text: incoming.text || "",
-          sender: incoming.sender || "unknown",
-          timestamp:
-            incoming.timestamp instanceof Date
-              ? incoming.timestamp
-              : new Date(incoming.timestamp),
-          isSelf: incoming.isSelf ?? incoming.sender === "user",
-          type: incoming.type || "text",
-          mediaUrl: incoming.mediaUrl,
-        };
-        setMessages((prev) => {
-          const exists = prev.some((m) => m._id === telegramMessage._id);
-          return exists ? prev : [...prev, telegramMessage];
-        });
-      };
-      httpPollingService.subscribeToMessages(telegramChatId, handler);
-      return () => {
-        httpPollingService.unsubscribeFromMessages(telegramChatId);
-      };
-    }
+    if (!enabled || useRealtime || !telegramChatId) return;
+    const poll = setInterval(() => {
+      messageCache.invalidateMessages(telegramChatId);
+      loadMessagesRef.current(true);
+    }, POLL_MS);
+    const retry = setTimeout(() => setUseRealtime(true), RETRY_REALTIME_MS);
+    return () => {
+      clearInterval(poll);
+      clearTimeout(retry);
+    };
   }, [enabled, telegramChatId, useRealtime]);
 
   // Function to detect if text contains Arabic characters

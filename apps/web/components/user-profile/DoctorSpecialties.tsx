@@ -6,6 +6,7 @@ import { Plus, Trash2 } from "lucide-react"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { DoctorSpecialties as DoctorSpecialtiesList, type DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import ReadOnlyField from "@/components/form/ReadOnlyField"
+import { LAST_SPECIALTY_HINT, canRemoveSpecialty } from "@firstline/shared/user"
 
 interface DoctorSpecialtiesProps {
     specialties: DoctorSpecialtyList[]
@@ -13,6 +14,14 @@ interface DoctorSpecialtiesProps {
     handleSpecialtyChange: (index: number, value: DoctorSpecialtyList) => void
     handleRemoveSpecialty: (index: number) => void
     handleAddSpecialty: () => void
+    /** Shown under the list (the "Request a change" button for non-admins). */
+    footer?: React.ReactNode
+    /** Read-only list with a remove button per specialty (a person's own: no admin needed). */
+    onRemoveOwn?: (specialty: string) => void
+    /** Disables the remove buttons while one runs. */
+    removeBusy?: boolean
+    /** The account's type: a Doctor's last specialty has no remove button (a short hint instead). */
+    accountType?: string | null
 }
 
 export function DoctorSpecialties({
@@ -21,7 +30,12 @@ export function DoctorSpecialties({
                                       handleSpecialtyChange,
                                       handleRemoveSpecialty,
                                       handleAddSpecialty,
+                                      footer,
+                                      onRemoveOwn,
+                                      removeBusy = false,
+                                      accountType = null,
                                   }: DoctorSpecialtiesProps) {
+    const mayRemove = canRemoveSpecialty(accountType, specialties)
     return (
         <div className="mt-4">
             <Label>Specialties</Label>
@@ -52,13 +66,29 @@ export function DoctorSpecialties({
                     </div>
                 ))
                 : specialties.map((specialty, index) => (
-                    <ReadOnlyField
-                        key={index}
-                        fieldName={`doctorSpecialty${index + 1}`}
-                        fieldLabel={`Specialty ${index + 1}`}
-                        value={specialty || "N/A"}
-                        className="mt-2"
-                    />
+                    <div key={index} className="flex items-center gap-2">
+                        <ReadOnlyField
+                            fieldName={`doctorSpecialty${index + 1}`}
+                            fieldLabel={`Specialty ${index + 1}`}
+                            value={specialty || "N/A"}
+                            className="mt-2"
+                        />
+                        {onRemoveOwn && specialty && mayRemove && (
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={removeBusy}
+                                onClick={() => onRemoveOwn(specialty)}
+                                aria-label={`Remove ${specialty}`}
+                                data-testid={`remove-specialty-${index}`}
+                                className="mt-2 text-red-700 dark:text-red-400"
+                            >
+                                <Trash2 className="h-4 w-4" />
+                                <span>Remove</span>
+                            </Button>
+                        )}
+                    </div>
                 ))}
             {isEditing && specialties.length < 2 && (
                 <Button type="button" variant="ghost" className="mt-2 flex items-center space-x-2" onClick={handleAddSpecialty}>
@@ -66,6 +96,15 @@ export function DoctorSpecialties({
                     <span>Add Specialty</span>
                 </Button>
             )}
+            {!isEditing && onRemoveOwn && !mayRemove && specialties.length > 0 && (
+                <p className="mt-1 text-xs text-muted-foreground" data-testid="last-specialty-hint">
+                    {LAST_SPECIALTY_HINT}
+                </p>
+            )}
+            {!isEditing && specialties.length === 0 && (
+                <p className="mt-2 text-sm text-muted-foreground">None</p>
+            )}
+            {footer}
         </div>
     )
 }

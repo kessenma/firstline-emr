@@ -10,6 +10,7 @@ import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Glob } from "bun";
+import { countsAsDemoWrite } from "./resetPlan";
 import {
   DEMO_BLOCKED_WRAPPERS,
   DEMO_RULES,
@@ -273,6 +274,7 @@ describe("demoDecision", () => {
     expect(demoDecision("POST", "/api/auth/signup")).toBe("block");
     expect(demoDecision("POST", "/api/auth/forgot-password/reset-password")).toBe("block");
     expect(demoDecision("POST", "/api/auth/totp/setup")).toBe("block");
+    expect(demoDecision("DELETE", "/api/auth/totp")).toBe("block");
     expect(demoDecision("POST", "/api/auth/webauthn/register/verify")).toBe("block");
     expect(demoDecision("DELETE", "/api/auth/webauthn/passkeys/abc")).toBe("block");
     expect(demoDecision("GET", "/api/auth/webauthn/passkeys")).toBe("allow");
@@ -414,6 +416,57 @@ describe("the anesthesia record on a demo", () => {
   });
 });
 
+describe("whoever the visitor entered as", () => {
+  // A visitor enters as the demo admin or as the demo doctor (DEMO_ROLES in ./info). The
+  // policy must give both the same answers: it is asked before any session is read.
+  test("the policy cannot know: it takes a method and an address, and imports nothing", () => {
+    expect(demoDecision.length).toBe(2);
+    expect(demoRuleFor.length).toBe(1);
+    const source = readFileSync(join(webRoot, "lib/demo/policy.ts"), "utf8");
+    const code = source.split("\n").filter((line) => !line.trim().startsWith("//"));
+    expect(code.filter((line) => /^\s*import\b|\brequire\(/.test(line))).toEqual([]);
+  });
+
+  test("both ways in are one address each, whatever role is asked for", () => {
+    expect(demoDecision("POST", "/api/demo/session")).toBe("allow");
+    expect(demoDecision("POST", "/api/auth/callback/demo")).toBe("allow");
+  });
+
+  test("the visitor check answers, and is not a write the reset has to undo", () => {
+    expect(demoDecision("POST", "/api/demo/visitor")).toBe("allow");
+    expect(demoRuleFor("/api/demo/visitor")?.write).toBe("allow");
+    expect(countsAsDemoWrite("POST", "/api/demo/visitor")).toBe(false);
+  });
+
+  test("a visitor's own admin rights: the request reaches its route, which decides whose they are", () => {
+    expect(demoDecision("POST", "/api/demo/me")).toBe("allow");
+    expect(demoRuleFor("/api/demo/me")?.write).toBe("allow");
+    // The visitor's own account outlives the reset, so this is not a write the reset undoes.
+    expect(countsAsDemoWrite("POST", "/api/demo/me")).toBe(false);
+  });
+
+  test("admin rights don't open what the demo blocks: the routes that give them to others stay blocked", () => {
+    for (const path of [
+      "/api/admin/POST/admin-mgmt-add",
+      "/api/admin/POST/admin-mgmt-remove",
+      "/api/admin/management",
+      "/api/admin/POST/create-user",
+      "/api/admin/POST/deny-existing-users",
+      "/api/admin/POST/sign-out-phones",
+    ]) {
+      expect(`${path}: ${demoDecision("POST", path)}`).toBe(`${path}: block`);
+    }
+  });
+
+  test("what only a Doctor account may do is open to every visitor already, or blocked", () => {
+    // Writing the anesthesia record: real, the reset undoes it.
+    expect(demoDecision("POST", "/api/anesthesia/assessments")).toBe("allow");
+    expect(demoDecision("POST", "/api/anesthesia/cases")).toBe("allow");
+    // A doctor's license is a stored file.
+    expect(demoDecision("POST", "/api/upload-license")).toBe("block");
+  });
+});
+
 describe("OpenEMR compatibility on a demo", () => {
   test("data exchange: views answer, changes and outside servers don't", () => {
     for (const path of [
@@ -431,6 +484,8 @@ describe("OpenEMR compatibility on a demo", () => {
     for (const [method, path] of [
       ["POST", "/api/admin/data-exchange/jobs"],
       ["POST", "/api/admin/data-exchange/jobs/abc/step"],
+      // Finds any patient on the server, for a new job (which a demo never starts).
+      ["GET", "/api/admin/data-exchange/lookup"],
       ["GET", "/api/admin/data-exchange/jobs/abc/files/Patient"],
       ["POST", "/api/admin/data-exchange/connection"],
       ["DELETE", "/api/admin/data-exchange/connection"],

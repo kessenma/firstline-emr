@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { db } from "@/db";
 import { patients, patientCareTeam } from "@/db/schema";
 import { eq, and, isNull, sql } from "drizzle-orm";
@@ -11,6 +12,7 @@ import { PatientStatusList } from "@/data/patientStatus.enum";
 import { isLeadRole, CARE_TEAM_ROLES, type CareTeamRole } from "@firstline/shared/care-team";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
 import { addUserToPatientTelegramThread } from "@/lib/telegram-thread-sync";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -59,7 +61,6 @@ export async function POST(
 
     const isLead = isLeadRole(role);
 
-    console.log("[Debug] User joining care team for patient:", patientId, "role:", role, "isLead:", isLead);
 
     // Get the user information
     const userId = session.userId;
@@ -74,27 +75,27 @@ export async function POST(
           status: PatientStatusList.PERI_OP_IN_SURGERY,
           updatedAt: new Date(),
         })
-        .where(eq(patients.id, patientId))
+        // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+        .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
         .returning();
 
       if (!updatedPatient || updatedPatient.length === 0) {
         return NextResponse.json({ error: "Patient not found" }, { status: 404 });
       }
 
-      console.log("[Debug] Patient status updated to Peri-Op / In Surgery:", updatedPatient[0].id);
     } else {
       // Verify patient exists without modifying it
       updatedPatient = await db
         .select()
         .from(patients)
-        .where(eq(patients.id, patientId))
+        // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+        .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
         .limit(1);
 
       if (!updatedPatient || updatedPatient.length === 0) {
         return NextResponse.json({ error: "Patient not found" }, { status: 404 });
       }
 
-      console.log("[Debug] Non-lead role, patient record unchanged:", updatedPatient[0].id);
     }
 
     // Insert or update care team record
@@ -137,13 +138,12 @@ export async function POST(
           });
       }
 
-      console.log("[Debug] Care team record upserted for user:", userId, "role:", role);
 
       // Sync care team JSON to patient record
       await syncCareTeamToPatient(patientId);
     } catch (careTeamError) {
       // Log but don't fail the operation
-      console.error("[Debug] Care team upsert failed (non-fatal):", careTeamError);
+      console.error("[take-case] Care team upsert failed (non-fatal):", careTeamError);
     }
 
     // Sync user to patient's telegram thread (all roles, not just lead)
@@ -156,7 +156,7 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      patient: updatedPatient[0],
+      patient: await patientRowWithSpecialties(db, updatedPatient[0]),
       role,
       isLead,
       threadAssigned,

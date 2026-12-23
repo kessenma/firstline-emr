@@ -88,6 +88,31 @@ Use a different bot from the patient-facing one.
 - **The Deploy workflow.** Your fork includes `.github/workflows/deploy.yml`, which deploys Firstline's
   own servers. It skips itself in forks that don't set its `DEPLOY_HOST` variable, so you can leave it
   alone.
+- **Sync rules.** When an update changes
+  <Source path="apps/powersync-server/config/sync-rules.yaml" />, phones download the changed data
+  again on their next sync after the sync service is redeployed. Nobody is signed out, but plan it
+  for when staff are on Wi-Fi.
+
+### Notes for the December 2026 update
+
+- **Sync rules changed.** Phones download patients, notes and the staff lists again once, and
+  chart photos now sync to every approved user.
+- **Migration 0082** drops six database views that nothing reads (no data). The deploy check
+  applies it on its own.
+- **PowerSync publication.** PowerSync reads only a publication named `powersync`, so the setting
+  for another name (`POWERSYNC_PUBLICATION`, `publication_name`) is gone. The sync service creates
+  `powersync` when it prepares the database. If you prepared PostgreSQL yourself, check it exists
+  (see [Service: offline sync](/services/offline-sync/#separate-resources)).
+
+### Notes for the chart access update (December 2026)
+
+- **Clinicians' phones keep only their charts.** Migration 0088 adds two tables the sync service reads
+  (who may open which chart), kept up to date by the database; the deploy check applies it on its
+  own. Redeploy the sync service after the web app: every phone downloads again once, and clinicians'
+  phones then drop the charts they may not open. Triage and admins keep everything.
+- **New optional setting** `POWERSYNC_MAX_BUCKETS` on the sync service (default 5000: charts one
+  clinician's phone may hold). See [Service: offline sync](/services/offline-sync/#which-charts-each-phone-holds).
+- **Shared patient cards** in staff chat no longer carry the diagnosis; older cards show without it.
 
 ## Related
 

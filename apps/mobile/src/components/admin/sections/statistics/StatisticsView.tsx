@@ -114,7 +114,7 @@ export function StatisticsView() {
     if (!userCounts) return null;
 
     return {
-      labels: ['Doctors', 'Triage'],
+      labels: ['Clinicians', 'Triage'],
       datasets: [
         {
           data: [
@@ -239,7 +239,7 @@ export function StatisticsView() {
           strokeWidth: 2,
         },
       ],
-      legend: ['Doctors', 'Patients'],
+      legend: ['Clinicians', 'Patients'],
     };
   }, [doctorSpecialties, patientSpecialties]);
 
@@ -281,6 +281,8 @@ export function StatisticsView() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
+      keyboardDismissMode="on-drag"
       style={[styles.container, { backgroundColor: colors.background }]}
       contentContainerStyle={styles.contentContainer}
       refreshControl={
@@ -414,7 +416,7 @@ export function StatisticsView() {
         <View style={[styles.chartCard, { backgroundColor: colors.surface }]}>
           <View style={styles.chartHeader}>
             <Text style={[styles.chartTitle, { color: colors.text }]}>
-              Top 5 Doctor Specialties
+              Top 5 Clinician Specialties
             </Text>
           </View>
           <PieChart
@@ -432,7 +434,7 @@ export function StatisticsView() {
 
       {/* Specialty Spread Comparison (Collapsible) */}
       <CollapsibleSection
-        title="Doctor vs Patient Specialty Comparison"
+        title="Clinician vs Patient Specialty Comparison"
         subtitle="Comparison of available specialties"
         icon={Activity}
         isExpanded={expandedSections.comparison}
@@ -460,7 +462,7 @@ export function StatisticsView() {
             <View style={styles.legendContainer}>
               <View style={styles.legendItem}>
                 <View style={[styles.legendDot, { backgroundColor: '#3B82F6' }]} />
-                <Text style={[styles.legendText, { color: colors.text }]}>Doctors</Text>
+                <Text style={[styles.legendText, { color: colors.text }]}>Clinicians</Text>
               </View>
               <View style={styles.legendItem}>
                 <View style={[styles.legendDot, { backgroundColor: '#10B981' }]} />
@@ -477,8 +479,8 @@ export function StatisticsView() {
 
       {/* Doctor Specialty Spread (Collapsible) */}
       <CollapsibleSection
-        title="Doctor Specialty Spread"
-        subtitle="Distribution of doctor specialties"
+        title="Clinician Specialty Spread"
+        subtitle="Distribution of clinician specialties"
         icon={Stethoscope}
         isExpanded={expandedSections.doctorSpread}
         onToggle={() => toggleSection('doctorSpread')}
@@ -512,7 +514,7 @@ export function StatisticsView() {
           </View>
         ) : (
           <Text style={[styles.noDataText, { color: colors.textSecondary }]}>
-            No doctor specialty data available
+            No clinician specialty data available
           </Text>
         )}
       </CollapsibleSection>

@@ -8,6 +8,7 @@
     "build": "node scripts/code-refs.mjs && next build",
     "refs": "node scripts/code-refs.mjs",
     "shots": "node scripts/shots.mjs",
+    "illustrations": "node illustrations/build.mjs",
     "start": "serve out -l 3100",
     "check-types": "next typegen && tsc --noEmit"
   },

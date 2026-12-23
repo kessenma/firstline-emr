@@ -31,6 +31,7 @@ import { FilterPillRow } from "./FilterPillRow";
 import { MissionFilterSection } from "./MissionFilterSection";
 import type { PatientWithMessages } from "../viewModel/types";
 import { useMissions } from "@/hooks/useMissions";
+import { isClinician, isTriage } from "@firstline/shared/user";
 
 interface FilterSheetProps {
   open: boolean;
@@ -96,7 +97,7 @@ export function FilterSheet({
   const showCareTeamSection = shouldShowCareTeamScope(accountType);
 
   const visibleScopes = CARE_TEAM_SCOPES.filter(
-    (s) => !s.doctorOnly || accountType === "Doctor",
+    (s) => !s.doctorOnly || isClinician(accountType),
   );
 
   return (
@@ -274,7 +275,7 @@ export function FilterSheet({
                     />
                   </label>
 
-                  {accountType === "Triage" && (
+                  {isTriage(accountType) && (
                     <label className="flex items-center justify-between cursor-pointer">
                       <span className="text-sm text-foreground">
                         Conflicts Only

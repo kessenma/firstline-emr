@@ -7,7 +7,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { careTeamConflicts, patients, users } from "@/db/schema";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 
 export async function GET(request: NextRequest) {
   try {
@@ -34,7 +35,13 @@ export async function GET(request: NextRequest) {
       })
       .from(careTeamConflicts)
       .leftJoin(patients, eq(careTeamConflicts.patientId, patients.id))
-      .where(eq(careTeamConflicts.status, status as "unresolved" | "resolved"))
+      .where(
+        and(
+          eq(careTeamConflicts.status, status as "unresolved" | "resolved"),
+          // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+          demoSpaceFilter(careTeamConflicts.demoSpace, session),
+        ),
+      )
       .orderBy(sql`${careTeamConflicts.createdAt} DESC`);
 
     // Enrich with conflicting user names
