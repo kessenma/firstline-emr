@@ -3,11 +3,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
-import { db } from "@/db";
-import { telegramThreads } from "@/db/schema";
-import { eq } from "drizzle-orm";
-import type { TelegramMessage } from "@/db/schema/telegramThreads";
+import { applyMessageTranslations } from "@/lib/telegram-db-helpers";
 
 /**
  * PATCH /api/telegram-thread/[telegramChatId]/update-translations
@@ -70,40 +66,15 @@ export async function PATCH(
       `[update-translations] Updating ${translations.length} message(s)`,
     );
 
-    // Fetch the current thread
-    const thread = await getTelegramThreadByChatId(telegramChatId);
+    // Under a row lock, so a message saved meanwhile isn't dropped from the list.
+    const found = await applyMessageTranslations(telegramChatId, translations);
 
-    if (!thread) {
+    if (!found) {
       console.error(
         `[update-translations] Thread not found for Chat ID: ${telegramChatId}`,
       );
       return NextResponse.json({ error: "Thread not found" }, { status: 404 });
     }
-
-    // Update messages with translations
-    const messages = (thread.messages || []) as TelegramMessage[];
-    const translationMap = new Map(
-      translations.map((t: any) => [t.id, t]),
-    );
-
-    const updatedMessages = messages.map((msg) => {
-      const translation = translationMap.get(msg.id);
-      if (translation) {
-        return {
-          ...msg,
-          translatedText: translation.translatedText,
-          isTranslated: translation.isTranslated,
-          showTranslated: translation.showTranslated,
-        };
-      }
-      return msg;
-    });
-
-    // Save updated messages to database
-    await db
-      .update(telegramThreads)
-      .set({ messages: updatedMessages, updatedAt: new Date() })
-      .where(eq(telegramThreads.chatId, telegramChatId));
 
     console.log(
       `[update-translations] Successfully updated translations for chat ${telegramChatId}`,
