@@ -82,7 +82,7 @@ export interface PortalVisit {
 
 /** The intake form (health questions). */
 export interface PortalIntake {
-  /** When the care team first sent the form; null when it never did. */
+  /** When the patient first got a link to the form (from the bot or the portal); null when never. */
   sentAt: string | null;
   /** When the patient last sent answers; null when never. */
   submittedAt: string | null;
