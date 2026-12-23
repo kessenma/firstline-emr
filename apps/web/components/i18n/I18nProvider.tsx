@@ -10,12 +10,18 @@
 //
 // The page carries only the language code. The catalog comes from the store: on the server
 // it was loaded for this request already, in the browser its script ran before the app.
+//
+// Parts built on Radix (select, tabs, radio group, scroll area, menus, slider ...) do not read
+// the page's `dir`: they ask Radix's own DirectionProvider, so it is given the same direction
+// here. A part that must stay left to right in every language sets `dir="ltr"` itself.
 "use client";
 
 import { createContext, useContext, type ReactNode } from "react";
+import { DirectionProvider } from "@radix-ui/react-direction";
 import { createI18n, setActiveI18n, type I18n, type UiLanguage } from "@firstline/shared/i18n";
 import { I18nContext } from "@firstline/shared/i18n/auto";
 import { keptCatalog } from "@/lib/i18n/catalogStore";
+import { RTL_CSS } from "@/lib/i18n/rtlCss";
 import type { I18nBoot } from "@/lib/i18n/languages";
 
 const BootContext = createContext<I18nBoot | null>(null);
@@ -41,7 +47,13 @@ export function I18nProvider({ boot, children }: { boot: I18nBoot; children: Rea
   const i18n = translatorFor(boot.lang);
   return (
     <BootContext.Provider value={boot}>
-      <I18nContext.Provider value={i18n}>{children}</I18nContext.Provider>
+      <I18nContext.Provider value={i18n}>
+        {/* Inert on a left-to-right page: every rule starts at an element that says dir="rtl". */}
+        <style href="fl-i18n-rtl" precedence="medium">
+          {RTL_CSS}
+        </style>
+        <DirectionProvider dir={boot.dir}>{children}</DirectionProvider>
+      </I18nContext.Provider>
     </BootContext.Provider>
   );
 }
