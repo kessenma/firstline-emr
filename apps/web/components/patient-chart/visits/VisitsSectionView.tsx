@@ -37,6 +37,8 @@ import { VisitFormView } from "./VisitFormView";
 import { UndoBanner, undoUntil } from "./UndoBanner";
 import { LabsFormView, VitalsFormView } from "./MeasureFormView";
 import { MeasureValue } from "@/components/units/MeasureValue";
+import { ClinicalRow } from "@/components/i18n/ClinicalRow";
+import { Clinical } from "@firstline/shared/i18n/react";
 import { MeasureEntryField } from "@/components/units/MeasureEntryField";
 import {
   CLASS_LABELS,
@@ -50,9 +52,9 @@ import {
   sortVitals,
   unitLabel,
   visitBmi,
-  visitSummaryLine,
+  visitCountsLine,
   vitalKeyOf,
-  vitalsSummary,
+  vitalsSummaryParts,
 } from "./visitsHelpers";
 
 type RxWithVisit = RxOrder & { encounterId?: string | null };
@@ -85,7 +87,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
           <div className="flex flex-wrap items-center gap-2">
             <span className="w-32 text-sm font-medium">{obs.text}</span>
             {key === "blood_pressure" ? (
-              <>
+              <ClinicalRow className="flex flex-wrap items-center gap-2">
                 <div className="w-24">
                   <Input aria-label="Systolic" inputMode="decimal" value={d.systolic} autoFocus onChange={(e) => vm.setEditDraft({ ...d, systolic: e.target.value })} />
                 </div>
@@ -94,7 +96,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
                   <Input aria-label="Diastolic" inputMode="decimal" value={d.diastolic} onChange={(e) => vm.setEditDraft({ ...d, diastolic: e.target.value })} />
                 </div>
                 <span className="text-sm text-muted-foreground">mmHg</span>
-              </>
+              </ClinicalRow>
             ) : isMeasureVital(key) ? (
               <MeasureEntryField
                 id={`edit-${obs.id}`}
@@ -105,7 +107,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
                 onChange={(next) => vm.setEditDraft({ ...d, ...next, previous: next.previous })}
               />
             ) : (
-              <>
+              <ClinicalRow className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <div className={obs.valueText != null && obs.valueNum == null ? "min-w-[12rem] flex-1" : "w-28"}>
                   <Input aria-label={`${obs.text} value`} value={d.value} autoFocus onChange={(e) => vm.setEditDraft({ ...d, value: e.target.value })} />
                 </div>
@@ -127,7 +129,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
                 ) : (
                   obs.unit && <span className="text-sm text-muted-foreground">{unitLabel(obs.unit)}</span>
                 )}
-              </>
+              </ClinicalRow>
             )}
           </div>
           {vm.formError && (
@@ -156,7 +158,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
           {isMeasureVital(vitalKeyOf(obs)) && obs.valueNum != null ? (
             <MeasureValue value={obs.valueNum} unit={obs.unit} system={vm.unitSystem} fallback={formatObservationValue(obs)} />
           ) : (
-            formatObservationValue(obs)
+            <Clinical>{formatObservationValue(obs)}</Clinical>
           )}
         </span>
         {flag && (
@@ -303,7 +305,9 @@ function VisitDetail({
             {bmi != null && (
               <li className="flex flex-wrap items-baseline gap-x-3 px-3 py-1">
                 <span className="w-32 text-sm text-muted-foreground">BMI</span>
-                <span className="font-medium">{`${formatNumber(bmi)} kg/m²`}</span>
+                <span className="font-medium">
+                  <Clinical>{`${formatNumber(bmi)} kg/m²`}</Clinical>
+                </span>
                 <span className="text-xs text-muted-foreground">worked out from this visit&apos;s height and weight</span>
               </li>
             )}
@@ -362,9 +366,11 @@ function VisitDetail({
                   {[rx.prescribedDate ? formatVisitDate(new Date(rx.prescribedDate).toISOString(), false) : null, rx.prescribingDr].filter(Boolean).join(" · ")}
                 </span>
                 <span>
-                  {(rx.prescriptions ?? [])
-                    .map((p) => [p.medication, p.dosage, p.frequency].filter(Boolean).join(" "))
-                    .join("; ")}
+                  <Clinical>
+                    {(rx.prescriptions ?? [])
+                      .map((p) => [p.medication, p.dosage, p.frequency].filter(Boolean).join(" "))
+                      .join("; ")}
+                  </Clinical>
                 </span>
               </li>
             ))}
@@ -387,7 +393,7 @@ function VisitRow({
   rxCount: number;
 }) {
   const rows = vm.observationsBy.get(visit.id) ?? [];
-  const summary = vitalsSummary(rows, vm.unitSystem);
+  const vitals = vitalsSummaryParts(rows, vm.unitSystem);
   const labCount = rows.filter((r) => r.category === "laboratory").length;
   const open = vm.openVisitId === visit.id;
   const headingId = `visit-${visit.id}`;
@@ -419,7 +425,21 @@ function VisitRow({
             {visit.reasonText && <span className="break-words text-sm text-foreground">{visit.reasonText}</span>}
           </div>
           <span className="text-sm text-muted-foreground">
-            {visitSummaryLine({ recordedBy: visit.recordedByName, vitals: summary, labCount, noteCount, rxCount })}
+            {visit.recordedByName ? (
+              <>
+                <bdi>{visit.recordedByName}</bdi>
+                {" · "}
+              </>
+            ) : null}
+            {vitals.map((part) => (
+              <React.Fragment key={part.key}>
+                {`${part.label} `}
+                <Clinical>{part.value}</Clinical>
+                {" · "}
+              </React.Fragment>
+            ))}
+            {vitals.length === 0 ? "No vitals · " : null}
+            {visitCountsLine({ labCount, noteCount, rxCount })}
           </span>
         </div>
       </button>
@@ -569,9 +589,14 @@ export function VisitsSectionView() {
           <DialogHeader>
             <DialogTitle>{`Remove ${vm.pendingRemoveObs?.text ?? "this result"}?`}</DialogTitle>
             <DialogDescription>
-              {vm.pendingRemoveObs
-                ? `${formatObservationValue(vm.pendingRemoveObs, vm.unitSystem)} will be marked as entered in error and leave the chart. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes.`
-                : ""}
+              {vm.pendingRemoveObs ? (
+                <>
+                  <Clinical>{formatObservationValue(vm.pendingRemoveObs, vm.unitSystem)}</Clinical>
+                  {` will be marked as entered in error and leave the chart. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes.`}
+                </>
+              ) : (
+                ""
+              )}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">

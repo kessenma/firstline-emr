@@ -1,6 +1,7 @@
 // apps/web/components/patient-chart/Medications/previous/PreviousMedicationsView.tsx
 
 import React, { useState, useEffect, useCallback } from "react";
+import { Clinical } from "@firstline/shared/i18n/react";
 import {
   AlertTriangle,
   Ban,
@@ -203,7 +204,7 @@ export default function PreviousMedicationsView({
               {isRxOrder(item) && (
                 <p>
                   <strong>Valid Till:</strong>{" "}
-                  {formatMedicationDateOnly(item.validTill)}
+                  <Clinical>{formatMedicationDateOnly(item.validTill)}</Clinical>
                 </p>
               )}
               <h4 className="mt-2 font-bold">
@@ -219,16 +220,16 @@ export default function PreviousMedicationsView({
                       className="mt-2 p-2 bg-muted rounded-sm"
                     >
                       <p>
-                        <strong>Diagnosis:</strong> {med.diagnosis}
+                        <strong>Diagnosis:</strong> <bdi>{med.diagnosis}</bdi>
                       </p>
                       <p>
-                        <strong>Medication:</strong> {med.medication}
+                        <strong>Medication:</strong> <Clinical>{med.medication}</Clinical>
                       </p>
                       <p>
-                        <strong>Dosage:</strong> {med.dosage}
+                        <strong>Dosage:</strong> <Clinical>{med.dosage}</Clinical>
                       </p>
                       <p>
-                        <strong>Frequency:</strong> {med.frequency}
+                        <strong>Frequency:</strong> <bdi>{med.frequency}</bdi>
                       </p>
                     </motion.div>
                   ))
@@ -242,19 +243,19 @@ export default function PreviousMedicationsView({
                       className="mt-2 p-2 bg-background rounded-sm"
                     >
                       <p>
-                        <strong>Diagnosis:</strong> {med.diagnosis}
+                        <strong>Diagnosis:</strong> <bdi>{med.diagnosis}</bdi>
                       </p>
                       <p>
-                        <strong>Medication:</strong> {med.medication}
+                        <strong>Medication:</strong> <Clinical>{med.medication}</Clinical>
                       </p>
                       <p>
-                        <strong>Dosage:</strong> {med.dosage}
+                        <strong>Dosage:</strong> <Clinical>{med.dosage}</Clinical>
                       </p>
                       <p>
-                        <strong>Frequency:</strong> {med.frequency}
+                        <strong>Frequency:</strong> <bdi>{med.frequency}</bdi>
                       </p>
                       <p>
-                        <strong>Quantity:</strong> {med.quantity}
+                        <strong>Quantity:</strong> <Clinical>{med.quantity}</Clinical>
                       </p>
                     </motion.div>
                     ),

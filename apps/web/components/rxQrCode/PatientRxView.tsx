@@ -16,6 +16,8 @@ import {
     type PatientRxTranslationKey,
 } from '@firstline/shared/medications';
 import { formatDob } from "@firstline/shared/patient-utils";
+import { DirectionProvider } from "@radix-ui/react-direction";
+import { Clinical } from "@firstline/shared/i18n/react";
 import { Languages, normalizeLanguage, offeredLanguagesList } from '@firstline/shared/constants/languages';
 import {
     Card,
@@ -118,6 +120,9 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
     }
 
     return (
+        // The menu, the accordion and the dialog follow this page's direction: the patient's
+        // language, not the language of whoever is signed in on this browser.
+        <DirectionProvider dir={dir}>
         <Card
             dir={dir}
             className={cn(
@@ -224,6 +229,10 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
                         <div className="space-y-4">
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
+                            {/* The table's width must not widen the card: the page sits in a
+                                scroll area that grows with its widest child, and on a phone the
+                                card then ran off the screen. The table scrolls inside this box. */}
+                            <div style={{ contain: 'inline-size' }}>
                             <Table
                                 data={prescriptions}
                                 columns={prescriptionColumns({
@@ -240,6 +249,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                 hoverBackgroundColor="hover:bg-accent/50"
                                 hoverTextColor="hover:text-foreground"
                             />
+                            </div>
                         </div>
 
                         <Accordion
@@ -259,19 +269,19 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('name')}</h5>
-                                                    <p>{rxOrder.patientName || t('notSpecified')}</p>
+                                                    <p>{rxOrder.patientName ? <bdi>{rxOrder.patientName}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('dateOfBirth')}</h5>
-                                                    <p>{formatDob(rxOrder.patientDob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }) || t('notSpecified')}</p>
+                                                    <p>{rxOrder.patientDob ? <Clinical>{formatDob(rxOrder.patientDob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' })}</Clinical> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('country')}</h5>
-                                                    <p>{rxOrder.patientCountry || t('notSpecified')}</p>
+                                                    <p>{rxOrder.patientCountry ? <bdi>{rxOrder.patientCountry}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('city')}</h5>
-                                                    <p>{rxOrder.patientCity || t('notSpecified')}</p>
+                                                    <p>{rxOrder.patientCity ? <bdi>{rxOrder.patientCity}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                             </div>
                                         </div>
@@ -280,23 +290,23 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                             <div className="grid grid-cols-2 gap-2">
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('doctorSpecialty')}</h5>
-                                                    <p>{rxOrder.doctorSpecialty || t('notSpecified')}</p>
+                                                    <p>{rxOrder.doctorSpecialty ? <bdi>{rxOrder.doctorSpecialty}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('prescribingDoctor')}</h5>
-                                                    <p>{rxOrder.prescribingDr || t('notSpecified')}</p>
+                                                    <p>{rxOrder.prescribingDr ? <bdi>{rxOrder.prescribingDr}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('prescribedDate')}</h5>
-                                                    <p>{rxOrder.prescribedDate ? new Date(rxOrder.prescribedDate).toLocaleDateString() : t('notSpecified')}</p>
+                                                    <p>{rxOrder.prescribedDate ? <Clinical>{new Date(rxOrder.prescribedDate).toLocaleDateString()}</Clinical> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('validTill')}</h5>
-                                                    <p>{rxOrder.validTill ? new Date(rxOrder.validTill).toLocaleDateString() : t('notSpecified')}</p>
+                                                    <p>{rxOrder.validTill ? <Clinical>{new Date(rxOrder.validTill).toLocaleDateString()}</Clinical> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('city')}</h5>
-                                                    <p>{rxOrder.city || t('notSpecified')}</p>
+                                                    <p>{rxOrder.city ? <bdi>{rxOrder.city}</bdi> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('rxStatus')}</h5>
@@ -320,6 +330,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                 )}
             </CardContent>
         </Card>
+        </DirectionProvider>
     );
 };
 

@@ -1,6 +1,7 @@
 // Docs: https://docs.firstline.care/clinicians/exporting/
 import React from 'react';
 import { formatDob } from '@firstline/shared/patient-utils';
+import { Clinical } from "@firstline/shared/i18n/react";
 import { OrgLogo } from '@/components/org/OrgLogo';
 import { useOrg } from '@/components/org/OrgProvider';
 import { formatMrn, isNoKnownAllergies, type ListItemKind, type ListItemRow } from '@firstline/shared/clinical';
@@ -129,16 +130,16 @@ const RxOrderBlock: React.FC<{ rx: any; anon: boolean; visitTag?: string | null;
   <div className={nested ? 'flex flex-col gap-0.5' : 'border border-border rounded p-2'}>
     <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
       {!anon && rx.prescribingDr && <span>Prescribing Dr: {rx.prescribingDr}</span>}
-      {rx.prescribedDate && <span>Date: {new Date(rx.prescribedDate).toLocaleDateString()}</span>}
-      {rx.validTill && <span>Valid Till: {new Date(rx.validTill).toLocaleDateString()}</span>}
+      {rx.prescribedDate && <span>Date: <Clinical>{new Date(rx.prescribedDate).toLocaleDateString()}</Clinical></span>}
+      {rx.validTill && <span>Valid Till: <Clinical>{new Date(rx.validTill).toLocaleDateString()}</Clinical></span>}
     </div>
     {visitTag && <div className="text-xs text-muted-foreground">{visitTag}</div>}
     <ul className="list-disc list-inside text-sm">
       {(rx.prescriptions || []).map((p: any, idx: number) => (
         <li key={`${rx.id || rx._id || rx.rxOrderId}-${idx}`}>
-          <span className="font-medium">{p.medication}</span>
-          {p.dosage ? ` — ${p.dosage}` : ''}
-          {p.frequency ? ` — ${p.frequency}` : ''}
+          <span className="font-medium"><Clinical>{p.medication}</Clinical></span>
+          {p.dosage ? <>{' — '}<Clinical>{p.dosage}</Clinical></> : ''}
+          {p.frequency ? <>{' — '}<bdi>{p.frequency}</bdi></> : ''}
           {p.diagnosis ? ` (${p.diagnosis})` : ''}
         </li>
       ))}
@@ -170,15 +171,15 @@ const VisitBlock: React.FC<{ visit: ExportVisit; rx?: any[]; anon: boolean }> = 
               {visit.vitals.map((v, i) => (
                 <li key={i}>
                   <span className="text-muted-foreground">{`${v.label}: `}</span>
-                  <span className="font-medium">{v.value}</span>
-                  {v.entered ? <span className="text-muted-foreground">{` (entered as ${v.entered})`}</span> : null}
+                  <span className="font-medium"><Clinical>{v.value}</Clinical></span>
+                  {v.entered ? <span className="text-muted-foreground">{' (entered as '}<Clinical>{v.entered}</Clinical>{')'}</span> : null}
                   {v.flag ? ' (outside the usual range)' : ''}
                 </li>
               ))}
               {visit.bmi != null && (
                 <li>
                   <span className="text-muted-foreground">BMI (worked out): </span>
-                  <span className="font-medium">{`${formatNumber(visit.bmi)} kg/m²`}</span>
+                  <span className="font-medium"><Clinical>{`${formatNumber(visit.bmi)} kg/m²`}</Clinical></span>
                 </li>
               )}
             </ul>
@@ -270,7 +271,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
       {/* Header */}
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{headerTitle}</h1>
-        {recordNumber && <div className="text-sm">{`Record no. ${recordNumber}`}</div>}
+        {recordNumber && <div className="text-sm">{'Record no. '}<Clinical>{recordNumber}</Clinical></div>}
         <div className="text-sm text-muted-foreground">Export date: {new Date(exportDateISO).toLocaleString()}</div>
       </div>
 
@@ -407,9 +408,9 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
                 <ul className="list-disc list-inside text-sm">
                   {(order.medications || []).map((m: any, idx: number) => (
                     <li key={`${order.id || order._id}-${idx}`}>
-                      <span className="font-medium">{m.medication}</span>
-                      {m.dosage ? ` — ${m.dosage}` : ''}
-                      {m.frequency ? ` — ${m.frequency}` : ''}
+                      <span className="font-medium"><Clinical>{m.medication}</Clinical></span>
+                      {m.dosage ? <>{' — '}<Clinical>{m.dosage}</Clinical></> : ''}
+                      {m.frequency ? <>{' — '}<bdi>{m.frequency}</bdi></> : ''}
                       {m.diagnosis ? ` (${m.diagnosis})` : ''}
                     </li>
                   ))}

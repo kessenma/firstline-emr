@@ -10,6 +10,7 @@
 "use client";
 
 import React from "react";
+import { Clinical } from "@firstline/shared/i18n/react";
 import { CHECKLIST_CREDIT, type CaseView, type EntryLine } from "@firstline/shared/anesthesia";
 import { AssessmentCard } from "./AssessmentCard";
 import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
@@ -36,9 +37,13 @@ function Entry({ line }: { line: EntryLine }) {
       data-entry-struck={line.struck ? "yes" : "no"}
     >
       <div className="flex min-w-0 gap-3">
-        <span className="w-28 shrink-0 text-sm font-medium tabular-nums text-foreground">{line.time}</span>
+        <span className="w-28 shrink-0 text-sm font-medium tabular-nums text-foreground">
+          <Clinical>{line.time}</Clinical>
+        </span>
         <div className="flex min-w-0 flex-col">
-          <span className={`text-sm ${line.struck ? "text-muted-foreground line-through" : "text-foreground"}`}>{line.text}</span>
+          <span className={`text-sm ${line.struck ? "text-muted-foreground line-through" : "text-foreground"}`}>
+            <Clinical>{line.text}</Clinical>
+          </span>
           <span className={label}>
             {line.by}
             {line.addendum ? " · added after the record was signed" : ""}
@@ -50,7 +55,13 @@ function Entry({ line }: { line: EntryLine }) {
         <div className="flex min-w-0 flex-col rounded-md border border-border bg-muted/50 px-3 py-2" data-entry-replacement>
           <span className={label}>{line.struckNote ?? "Struck through"}</span>
           {line.replacedBy ? (
-            <span className="text-sm text-foreground">{`Replaced by: ${line.replacedBy.time} ${line.replacedBy.text} (${line.replacedBy.by})`}</span>
+            <span className="text-sm text-foreground">
+              {"Replaced by: "}
+              <Clinical>{`${line.replacedBy.time} ${line.replacedBy.text}`}</Clinical>
+              {" ("}
+              <bdi>{line.replacedBy.by}</bdi>
+              {")"}
+            </span>
           ) : (
             <span className="text-sm text-foreground">Not replaced.</span>
           )}
@@ -132,7 +143,9 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
           <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3" data-case-page-events>
             {view.page.events.map((e, i) => (
               <li key={i} className="text-sm text-foreground">
-                <span className="font-medium tabular-nums">{`${e.time}  ${e.mark}  `}</span>
+                <span className="font-medium tabular-nums">
+                  <Clinical>{`${e.time}  ${e.mark}  `}</Clinical>
+                </span>
                 <span>{e.label}</span>
               </li>
             ))}
@@ -164,7 +177,9 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
               {view.totals.drugs.map((t) => (
                 <li key={t.id} className="flex justify-between gap-4 text-sm text-foreground">
                   <span>{`${t.label}${t.routes.length > 0 ? ` (${t.routes.join(", ")})` : ""}`}</span>
-                  <span className="font-semibold tabular-nums">{t.total}</span>
+                  <span className="font-semibold tabular-nums">
+                    <Clinical>{t.total}</Clinical>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -174,7 +189,9 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
               {view.totals.fluids.map((t) => (
                 <li key={t.id} className="flex justify-between gap-4 text-sm text-foreground">
                   <span>{t.label}</span>
-                  <span className="font-semibold tabular-nums">{t.total}</span>
+                  <span className="font-semibold tabular-nums">
+                    <Clinical>{t.total}</Clinical>
+                  </span>
                 </li>
               ))}
             </ul>
@@ -230,11 +247,15 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
               <tbody>
                 {view.controlledDrugs.map((c) => (
                   <tr key={c.id} className={`border-b border-border last:border-b-0 ${c.struck ? "text-muted-foreground line-through" : ""}`}>
-                    <td className="py-1 pr-3 tabular-nums">{c.time}</td>
-                    <td className="py-1 pr-3">{c.drug}</td>
-                    <td className="py-1 pr-3">{c.drawnUp || "not recorded"}</td>
-                    <td className="py-1 pr-3">{c.given || "none charted"}</td>
-                    <td className="py-1 pr-3">{c.wasted || "not recorded"}</td>
+                    <td className="py-1 pr-3 tabular-nums">
+                      <Clinical>{c.time}</Clinical>
+                    </td>
+                    <td className="py-1 pr-3">
+                      <Clinical>{c.drug}</Clinical>
+                    </td>
+                    <td className="py-1 pr-3">{c.drawnUp ? <Clinical>{c.drawnUp}</Clinical> : "not recorded"}</td>
+                    <td className="py-1 pr-3">{c.given ? <Clinical>{c.given}</Clinical> : "none charted"}</td>
+                    <td className="py-1 pr-3">{c.wasted ? <Clinical>{c.wasted}</Clinical> : "not recorded"}</td>
                     <td className="py-1 pr-3">{c.witness || "not recorded"}</td>
                     <td className="py-1">{c.by}</td>
                   </tr>

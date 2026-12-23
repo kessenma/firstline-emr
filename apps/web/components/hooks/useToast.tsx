@@ -1,6 +1,7 @@
 // apps/web/components/hooks/useToast.ts
 import React, { createContext, useContext, useState, useCallback } from "react";
 import * as ToastPrimitives from "@radix-ui/react-toast";
+import { useDirection } from "@radix-ui/react-direction";
 import { X } from "lucide-react";
 import { cn } from "@/utils/classNames";
 import { createApiWrapper } from "@/utils/apiWrapper";
@@ -48,9 +49,11 @@ export const useToastState = () => {
 
 export const ToastComponent: React.FC = () => {
   const { toast, setToast } = useToast();
+  // The toast sits at the end of the line, so it is swiped away towards that side.
+  const swipeDirection = useDirection() === "rtl" ? "left" : "right";
 
   return (
-    <ToastPrimitives.Provider>
+    <ToastPrimitives.Provider swipeDirection={swipeDirection}>
       {toast && (
         <ToastPrimitives.Root
           className={cn(

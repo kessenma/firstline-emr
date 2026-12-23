@@ -389,8 +389,8 @@ transform(source, filename, opts?) ->
 
 - Server: `requestI18n()` reads the `fl_lang` cookie, then `Accept-Language`, then the default.
   The root layout sets `<html lang dir>` from it.
-- Browser: one cached script per language (`/i18n/<lang>.<hash>.js`) loads the catalog before
-  the app starts. The page itself carries only the language code (F25).
+- Browser: one cached script per language (`/api/i18n/<lang>.<hash>.js`) loads the catalog
+  before the app starts. The page itself carries only the language code (F25).
 - CSS: `apps/web/lib/i18n/logicalCss.cjs` runs after Tailwind in `apps/web/postcss.config.js`,
   only when `UI_LANGUAGES` lists more than English. It keeps `left: 50%` centring and keyframes
   physical. A class `physical` (or the attribute `data-physical`) on an element opts its own
@@ -428,6 +428,30 @@ transform(source, filename, opts?) ->
   profile is read as before. The table of inputs: `testing.md` → Phase 2.
 - A new language is added to the server's list and to the app's own list of codes. A server
   that offers a code an app does not know is read by that app as not offering it.
+
+- **(2, web direction)** Radix parts (select, tabs, radio group, scroll area, menus, slider)
+  do not read the page's `dir`. `I18nProvider` wraps the app in Radix's `DirectionProvider`
+  with the page's direction. A page that has its own direction (the patient's prescription
+  page) wraps itself the same way.
+- **(2)** The value rule as built. Text: `<Clinical>` around every value with its unit, drug
+  name, dose, record number, code, phone number and date written with digits. A row of fields
+  that together are one value (systolic / diastolic, number and unit menu, country code and
+  number): `ClinicalRow` (`apps/web/components/i18n/ClinicalRow.tsx`), which also gives Radix
+  parts inside it left to right. Text a person typed that stands beside a label: `<bdi>`.
+  `apps/web/lib/i18n/clinicalValues.test.ts` fails on a value drawn outside these; what it
+  cannot see is written at its top.
+- **(2)** `apps/web/lib/i18n/rtlCss.ts` holds the few rules a right-to-left page needs on top
+  of the CSS step. `I18nProvider` adds them to the page, so they exist only while languages
+  are offered, and every rule starts at an element that says `dir="rtl"`.
+  - A block takes the direction of its first letter (`unicode-bidi: plaintext`). English shown
+    for lack of a translation then reads as on the English screen. Elements with a `dir` of
+    their own and `<bdi>` are left out.
+  - Icons that point (arrows, chevrons, send, external link, log in and out, undo) are flipped
+    by their lucide class name. Icons that are things do not flip. `data-no-flip` on an icon,
+    or `dir="ltr"` above it, keeps it as drawn.
+  - Slide-in panels, toasts, the switch and the moving arrow on the home cards go the other way.
+- **(2)** Held left to right whole: the anesthesia page grid and print sheet, the phone number
+  field.
 
 ## Phone specifics
 

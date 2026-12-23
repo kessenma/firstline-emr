@@ -23,6 +23,8 @@ import {
 } from "./visitsHelpers";
 import { DAY_VISIT, type MeasureForm } from "./VisitsSectionViewModel";
 import { MeasureEntryField } from "@/components/units/MeasureEntryField";
+import { ClinicalRow } from "@/components/i18n/ClinicalRow";
+import { Clinical } from "@firstline/shared/i18n/react";
 
 interface CommonProps {
   choosable: EncounterSummary[];
@@ -198,7 +200,7 @@ export function VitalsFormView({
         ))}
         <div className="flex flex-col gap-1">
           <Label htmlFor="vitals-systolic">{bp.label}</Label>
-          <div className="flex items-center gap-2">
+          <ClinicalRow className="flex items-center gap-2">
             <div className="w-24">
               <Input
                 id="vitals-systolic"
@@ -221,7 +223,7 @@ export function VitalsFormView({
               />
             </div>
             <span className="text-sm text-muted-foreground">mmHg</span>
-          </div>
+          </ClinicalRow>
         </div>
         {SINGLE_VITALS.slice(3).map((key) => (
           <VitalField key={key} vkey={key} draft={draft} setDraft={setDraft} />
@@ -231,7 +233,9 @@ export function VitalsFormView({
           <span className="flex h-9 items-center text-sm" aria-live="polite">
             {bmi != null ? (
               <>
-                <span className="font-medium">{`${formatNumber(bmi)} kg/m²`}</span>
+                <span className="font-medium">
+                  <Clinical>{`${formatNumber(bmi)} kg/m²`}</Clinical>
+                </span>
                 <span className="ml-2 text-muted-foreground">worked out from height and weight</span>
               </>
             ) : (
@@ -285,12 +289,12 @@ function VitalField({
   return (
     <div className="flex flex-col gap-1">
       <Label htmlFor={id}>{def.label}</Label>
-      <div className="flex items-center gap-2">
+      <ClinicalRow className="flex items-center gap-2">
         <div className="w-28">
           <Input id={id} inputMode="decimal" value={field.value} onChange={(e) => set({ value: e.target.value })} />
         </div>
         <UnitSelect id={`${id}-unit`} value={field.unit} units={def.units} onChange={(unit) => set({ unit })} label={def.label} />
-      </div>
+      </ClinicalRow>
     </div>
   );
 }
@@ -326,7 +330,7 @@ export function LabsFormView({
           return (
             <div key={lab.key} className="flex flex-col gap-1">
               <Label htmlFor={id}>{lab.label}</Label>
-              <div className="flex items-center gap-2">
+              <ClinicalRow className="flex items-center gap-2">
                 <div className={lab.valueKind === "text" ? "min-w-0 flex-1" : "w-28"}>
                   <Input
                     id={id}
@@ -349,7 +353,7 @@ export function LabsFormView({
                     </div>
                   </>
                 )}
-              </div>
+              </ClinicalRow>
             </div>
           );
         })}
