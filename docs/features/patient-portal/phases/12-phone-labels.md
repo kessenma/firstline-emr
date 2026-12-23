@@ -17,17 +17,17 @@ Read: README → "What released phone apps see", F4; `firstline-mobile-verify` s
 
 ## Checklist
 
-- [ ] Read `GET /api/patient/{id}/channel` with `apiClient` when the chat opens and on foreground
+- [x] Read `GET /api/patient/{id}/channel` with `apiClient` when the chat opens and on foreground
   (branch on `status`: 0 = offline → show nothing new).
-- [ ] Badge "Portal" / "Telegram" in the chat header; hint under the composer for portal patients
+- [x] Badge "Portal" / "Telegram" in the chat header; hint under the composer for portal patients
   ("Goes to the patient's portal. Telegram only tells them something is new."); banner when
   notices can't reach the patient.
-- [ ] Nothing else changes: sending stays on the same routes.
-- [ ] Older servers (no route → 404): show nothing new.
+- [x] Nothing else changes: sending stays on the same routes.
+- [x] Older servers (no route → 404): show nothing new.
 
 ## Docs (same package; rules: `docs.md`)
 
-- [ ] `apps/docs/content/docs/clinicians/portal-patients.mdx`: one line, the badge and hint also show in the iPhone
+- [x] `apps/docs/content/docs/clinicians/portal-patients.mdx`: one line, the badge and hint also show in the iPhone
   app (from the build that has them). Shot slot `portalstaff-03-…` (ios-sim).
 
 ## Done when

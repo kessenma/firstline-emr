@@ -120,3 +120,15 @@ Next:       lead: check `SERVICE_KNOCKS` in resetPlan.ts (used instead of POSTS_
             whose test demands read-only routes), merge.
 Watch out:  `bot.ts` (texts) and `bot/callback.ts` are also touched by Phase 5: small merges.
             `closedLoop.test.ts` mocks the queue itself; deliver.test's queue mock lasts all run.
+
+## 2026-12-23 · phase 12 (phone labels) · worker pp-p12-phone (thread 8377)
+Did:        Phone chat reads /api/patient/{id}/channel (open, foreground, new messages,
+            reconnect): Portal/Telegram badge, composer hint, notices banner, "sent on Telegram" on
+            the sender line. utils/patientChannel.ts + hooks/usePatientChannel.ts, 25 new tests.
+            Docs line + shot slot portalstaff-03 on clinicians/portal-patients.
+State:      branch `pp-p12-phone` pushed. Postgres 5531, dev server 3531 stopped; simulator released.
+Next:       simulator look: stopped on the disk rule (14.5 GB free) after sign-in, before a chart.
+Watch out:  charts on the phone need synced rows: a local look needs a sync service (Docker, not
+            allowed here) or rows written into the phone's own database. The 1.0.134 base .app in
+            scratch lacks SecureScreen (handled in JS); Data Preferences' Continue shows only after
+            the sheet's expand button.
