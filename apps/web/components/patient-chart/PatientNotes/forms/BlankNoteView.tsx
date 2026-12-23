@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { BlankNote } from '../CombinedNotesViewModel';
 import {TextFormField} from "../../../ui/TextFormField";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import {ScrollArea} from "../../../ui/scroll-area";
 
 interface BlankNoteViewProps {
@@ -39,7 +40,7 @@ export const BlankNoteView: React.FC<BlankNoteViewProps> = ({ note, onChange }) 
                 className='mt-4 pl-4'
                 fieldName="dateTime"
                 fieldLabel="Date & Time"
-                value={`${formattedDate} ${formattedTime}`}
+                value={clinicalDateOr(`${formattedDate} ${formattedTime}`, currentDateTime, "dateTime")}
                 readOnly={true}
             />
             <TextFormField

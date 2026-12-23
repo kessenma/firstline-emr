@@ -112,7 +112,7 @@ export function missingList(input: {
       out.push({
         key: `round_gap:${gap.fromMs}`,
         text: t('No round for {length} ({from} to {to})', {
-          length: formatMinutes(gap.toMs - gap.fromMs),
+          length: formatMinutes(gap.toMs - gap.fromMs, i18n),
           from: formatClock(isoAt(gap.fromMs)),
           to: formatClock(isoAt(gap.toMs)),
         }),

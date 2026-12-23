@@ -123,6 +123,8 @@ ra1a4337c00,patient,yes,Submitting...,,جارٍ الإرسال...,Web › Telegr
 r018534c35e,patient,yes,Not available,,غير متوفر,Web › Telegram patient › Intake form › Form ui › Patient id accordion — apps/web/components/telegram-patient/container/intake-form/view/form-ui/PatientIdAccordion.tsx,Safety: medication.,machine,,,
 rb004aa1868,clinical,yes,{ticked} of {all} ticked,,تم تأشير {ticked} من {all},Both apps › Anesthesia › Checklist — packages/shared/src/anesthesia/checklist.ts,"Keep as written: {all}; {ticked}. Safety: anesthesia.",machine,,,
 r51e16be473,clinical,yes,"{at}, typed {typed}",,{at}، أُدخل في {typed},Both apps › Anesthesia › Clock — packages/shared/src/anesthesia/clock.ts,"Keep as written: {at}; {typed}. Safety: anesthesia.",machine,,,
+r8107b2059d,clinical,yes,{hours} h {minutes} min,,{hours} س {minutes} د,Both apps › Anesthesia › Clock — packages/shared/src/anesthesia/clock.ts,"Keep as written: {hours} e.g. 3; {minutes} e.g. 3. Safety: anesthesia.",machine,,,
+ref729ada0d,clinical,yes,{minutes} min,,{minutes} د,Both apps › Anesthesia › Clock — packages/shared/src/anesthesia/clock.ts,Keep as written: {minutes} e.g. 3. Safety: anesthesia.,machine,,,
 r0e0a4c4190,clinical,yes,Note: {text},,ملاحظة: {text},Both apps › Anesthesia › Grid — packages/shared/src/anesthesia/grid.ts,Keep as written: {text}. Safety: anesthesia.,machine,,,
 r3c51a446de,clinical,yes,Temp (°C),,الحرارة (°C),Both apps › Anesthesia › Grid — packages/shared/src/anesthesia/grid.ts,Do not translate: °C. Safety: anesthesia.,machine,,,
 r2fa70d809e,clinical,yes,Voice (Y/N),,الصوت (Y/N),Both apps › Anesthesia › Grid — packages/shared/src/anesthesia/grid.ts,Safety: anesthesia.,machine,,,
