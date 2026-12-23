@@ -5,7 +5,7 @@ import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { db } from "@/db";
 import { missionAttachments } from "@/db/schema/missionAttachments";
 import { storageService } from "@/lib/storage";
-import { uploadBody } from "@/lib/storage/fileRules";
+import { UPLOAD_TAKES, checkUploadedFile, uploadBody } from "@/lib/storage/fileRules";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
@@ -17,6 +17,7 @@ const ALLOWED_TYPES = [
 ];
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
 const TOO_LARGE = "File size too large. Maximum size is 10MB.";
+const WRONG_TYPE = "Invalid file type. Only PDF, PNG, and JPG files are allowed.";
 
 export async function POST(
   request: NextRequest,
@@ -59,7 +60,7 @@ export async function POST(
 
     if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
-        { message: "Invalid file type. Only PDF, PNG, and JPG files are allowed." },
+        { message: WRONG_TYPE },
         { status: 400 },
       );
     }
@@ -71,13 +72,19 @@ export async function POST(
       );
     }
 
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.photoOrPdf);
+    if (!checked.ok) {
+      return NextResponse.json({ message: WRONG_TYPE }, { status: 400 });
+    }
+
     const sanitizedMissionId = missionId.replace(/[^a-zA-Z0-9-]/g, "");
     const basePath = `missions/${sanitizedMissionId}`;
 
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type,
+      contentType: checked.contentType,
       basePath,
       metadata: {
         missionId,

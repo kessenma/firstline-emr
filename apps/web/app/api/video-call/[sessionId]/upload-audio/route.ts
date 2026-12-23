@@ -21,7 +21,13 @@ import { db } from "@/db";
 import { videoCallSessions } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage/storage-service";
-import { UPLOAD_TOO_LARGE_STATUS, uploadBody, uploadLimit } from "@/lib/storage/fileRules";
+import {
+  UPLOAD_TAKES,
+  UPLOAD_TOO_LARGE_STATUS,
+  checkUploadedFile,
+  uploadBody,
+  uploadLimit,
+} from "@/lib/storage/fileRules";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 const UUID_REGEX =
@@ -86,6 +92,12 @@ export async function POST(
         { status: UPLOAD_TOO_LARGE_STATUS },
       );
     }
+
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.audio);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.message }, { status: checked.status });
+    }
     if (speaker !== "doctor" && speaker !== "patient") {
       return NextResponse.json(
         { error: "speaker must be doctor or patient" },
@@ -96,7 +108,7 @@ export async function POST(
     const result = await storageService.upload({
       file,
       fileName: `${speaker}.m4a`,
-      contentType: file.type || "audio/mp4",
+      contentType: checked.contentType,
       basePath: `call-audio/${sessionId}`,
       metadata: {
         speaker,

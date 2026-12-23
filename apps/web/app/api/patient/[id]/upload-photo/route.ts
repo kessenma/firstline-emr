@@ -7,7 +7,13 @@ import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { storageService } from "@/lib/storage";
-import { UPLOAD_TOO_LARGE_STATUS, uploadBody, uploadLimit } from "@/lib/storage/fileRules";
+import {
+  UPLOAD_TAKES,
+  UPLOAD_TOO_LARGE_STATUS,
+  checkUploadedFile,
+  uploadBody,
+  uploadLimit,
+} from "@/lib/storage/fileRules";
 import { db } from "@/db";
 import { patients, patientMedia, PATIENT_MEDIA_SOURCE } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -110,6 +116,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.photoOrPdf);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.message }, { status: checked.status });
+    }
+
     console.log("[upload-photo] File received:", file.name, "size:", file.size);
 
     // Build base path for patient media
@@ -127,7 +139,7 @@ export async function POST(req: NextRequest) {
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type || "image/jpeg",
+      contentType: checked.contentType,
       basePath,
       metadata: {
         patientId,
@@ -145,7 +157,7 @@ export async function POST(req: NextRequest) {
       .values({
         patientId: patientId,
         url: result.filePath,
-        contentType: file.type || "image/jpeg",
+        contentType: checked.contentType,
         source: PATIENT_MEDIA_SOURCE.UPLOAD,
         uploadedAt: new Date(),
       })

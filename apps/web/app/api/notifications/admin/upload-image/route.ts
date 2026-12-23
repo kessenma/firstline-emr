@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
-import { uploadBody } from "@/lib/storage/fileRules";
+import { UPLOAD_TAKES, checkUploadedFile, uploadBody } from "@/lib/storage/fileRules";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 export const dynamic = "force-dynamic";
@@ -16,6 +16,7 @@ const ALLOWED_TYPES = [
 ];
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB
 const TOO_LARGE = "File too large. Maximum size is 10MB";
+const WRONG_TYPE = "Invalid file type. Allowed: PNG, JPG, WebP";
 
 export async function POST(request: NextRequest) {
   const demoBlock = await demoBlockForUpload(request);
@@ -51,7 +52,7 @@ export async function POST(request: NextRequest) {
 
     if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
-        { error: "Invalid file type. Allowed: PNG, JPG, WebP" },
+        { error: WRONG_TYPE },
         { status: 400 },
       );
     }
@@ -63,12 +64,18 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.photo);
+    if (!checked.ok) {
+      return NextResponse.json({ error: WRONG_TYPE }, { status: 400 });
+    }
+
     const basePath = "admin-notifications";
 
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type,
+      contentType: checked.contentType,
       basePath,
       metadata: {
         uploadedBy: session.userId,

@@ -4,7 +4,10 @@ import {
   DOWNLOAD_ONLY_TYPE,
   SHOWN_IN_PLACE_TYPES,
   UPLOAD_MAX_DEFAULT_MB,
+  UPLOAD_TAKES,
   UPLOAD_TOO_LARGE_STATUS,
+  checkUploadedFile,
+  looksLikeText,
   mediaTypeOf,
   servedFileType,
   sniffFile,
@@ -47,7 +50,7 @@ describe("sniffFile", () => {
     ["QuickTime without a brand box", bytes("00 00 00 08", "'wide'", "00 00 10 00", "'mdat'"), "mov"],
     ["Ogg", bytes("'OggS'", "00 02 00 00 00 00 00 00"), "ogg"],
     ["WebM", pad(bytes("1a 45 df a3 9f 42 86 81 01 42 f7 81 01 42 f2 81 04 42 f3 81 08 42 82 84", "'webm'")), "webm"],
-    ["Matroska that is not WebM", pad(bytes("1a 45 df a3 a3 42 86 81 01 42 82 88", "'matroska'")), null],
+    ["Matroska that is not WebM", pad(bytes("1a 45 df a3 a3 42 86 81 01 42 82 88", "'matroska'")), "mkv"],
     ["zip (new Office files)", bytes("'PK'", "03 04 14 00 00 00 00 00"), "zip"],
     ["old Office container", bytes("d0 cf 11 e0 a1 b1 1a e1 00 00"), "ole"],
     ["a web page", PAGE, null],
@@ -55,7 +58,8 @@ describe("sniffFile", () => {
     ["plain text", bytes("'name,value'", "0a", "'Zz made-up,1'"), null],
     ["text that begins like a tag name", bytes("'ID3 is the tag of an MP3 file'"), null],
     ["UTF-16 text", bytes("ff fe 41 00 42 00 43 00"), null],
-    ["AVI (a RIFF file that is neither WebP nor WAV)", bytes("'RIFF'", "00 10 00 00", "'AVI LIST'"), null],
+    ["AVI", bytes("'RIFF'", "00 10 00 00", "'AVI LIST'"), "avi"],
+    ["a RIFF file that is none of WebP, WAV and AVI", bytes("'RIFF'", "00 10 00 00", "'ACONanih'"), null],
     ["nothing", new Uint8Array(0), null],
     ["zeros", new Uint8Array(64), null],
   ];
@@ -299,5 +303,158 @@ describe("uploadBody", () => {
   test("a request without a body", async () => {
     const result = await uploadBody(new Request("http://localhost/upload", { method: "POST" }), limit);
     expect(result.ok).toBe(true);
+  });
+});
+
+describe("checkUploadedFile", () => {
+  /** A made-up upload: these first bytes, this name, this stated type. */
+  const upload = (start: Uint8Array, name: string, type: string) => new File([start], name, { type });
+  const JPEG = bytes("ff d8 ff e0 00 10", "'JFIF'");
+  const PNG = bytes("89", "'PNG'", "0d 0a 1a 0a 00 00 00 0d", "'IHDR'");
+  const PDF = bytes("'%PDF-1.4'", "0a");
+  const WAV = bytes("'RIFF'", "46 77 01 00", "'WAVEfmt '");
+  const ZIP = bytes("'PK'", "03 04 14 00 00 00 00 00");
+  const OLE = bytes("d0 cf 11 e0 a1 b1 1a e1 00 00");
+  const WORD = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+  const stored = async (file: File, takes: readonly ("image" | "pdf" | "audio" | "video" | "office" | "text")[]) => {
+    const checked = await checkUploadedFile(file, takes);
+    return checked.ok ? checked.contentType : `refused ${checked.status}`;
+  };
+
+  test("the stored type is the one found in the file, not the one stated", async () => {
+    expect(await stored(upload(JPEG, "photo.jpg", "image/jpeg"), UPLOAD_TAKES.photo)).toBe("image/jpeg");
+    // What a phone sends for any picture from its library: a .jpg name and image/jpeg.
+    expect(await stored(upload(PNG, "photo_1.jpg", "image/jpeg"), UPLOAD_TAKES.photo)).toBe("image/png");
+    expect(await stored(upload(iso("heic"), "photo_1.jpg", "image/jpeg"), UPLOAD_TAKES.photo)).toBe("image/heic");
+    expect(await stored(upload(JPEG, "photo", ""), UPLOAD_TAKES.photo)).toBe("image/jpeg");
+    expect(await stored(upload(JPEG, "page.html", "text/html"), UPLOAD_TAKES.photo)).toBe("image/jpeg");
+  });
+
+  test("a chart file is a photo or a PDF, whichever its content is", async () => {
+    expect(await stored(upload(PDF, "scan.pdf", "application/pdf"), UPLOAD_TAKES.photoOrPdf)).toBe("application/pdf");
+    expect(await stored(upload(PDF, "Scan", "image/jpeg"), UPLOAD_TAKES.photoOrPdf)).toBe("application/pdf");
+    expect(await stored(upload(JPEG, "photo.pdf", "application/pdf"), UPLOAD_TAKES.photoOrPdf)).toBe("image/jpeg");
+  });
+
+  test("content that is none of the kinds a route takes is refused", async () => {
+    const refused = "refused 400";
+    for (const [name, type] of [["page.png", "image/png"], ["page.jpg", "image/jpeg"], ["page.html", "text/html"], ["page", ""]]) {
+      expect(await stored(upload(PAGE, name, type), UPLOAD_TAKES.photo)).toBe(refused);
+      expect(await stored(upload(PAGE, name, type), UPLOAD_TAKES.photoOrPdf)).toBe(refused);
+      expect(await stored(upload(PAGE, name, type), UPLOAD_TAKES.audio)).toBe(refused);
+      expect(await stored(upload(PAGE, name, type), UPLOAD_TAKES.photoOrVideo)).toBe(refused);
+    }
+    expect(await stored(upload(DRAWING, "drawing.svg", "image/svg+xml"), UPLOAD_TAKES.photo)).toBe(refused);
+    expect(await stored(upload(PDF, "photo.jpg", "image/jpeg"), UPLOAD_TAKES.photo)).toBe(refused);
+    expect(await stored(upload(WAV, "note.jpg", "image/jpeg"), UPLOAD_TAKES.photo)).toBe(refused);
+    expect(await stored(upload(JPEG, "note.wav", "audio/wav"), UPLOAD_TAKES.audio)).toBe(refused);
+    expect(await stored(upload(ZIP, "photo.jpg", "image/jpeg"), UPLOAD_TAKES.photoOrPdf)).toBe(refused);
+    expect(await stored(upload(new Uint8Array(64).fill(7), "photo.jpg", "image/jpeg"), UPLOAD_TAKES.photo)).toBe(refused);
+  });
+
+  test("the refusal says what the route takes", async () => {
+    const checked = await checkUploadedFile(upload(PAGE, "page.png", "image/png"), UPLOAD_TAKES.photoOrPdf);
+    expect(checked).toEqual({
+      ok: false,
+      status: 400,
+      message: "This file can't be stored here: its content is not a photo (JPEG, PNG, GIF, WebP or HEIC) or a PDF.",
+    });
+  });
+
+  test("an empty file is refused", async () => {
+    expect(await checkUploadedFile(upload(new Uint8Array(0), "photo.jpg", "image/jpeg"), UPLOAD_TAKES.photo)).toEqual({
+      ok: false,
+      status: 400,
+      message: "The file is empty.",
+    });
+  });
+
+  test("voice notes: every recording format, stored as sound", async () => {
+    expect(await stored(upload(WAV, "audio.wav", "audio/wav"), UPLOAD_TAKES.audio)).toBe("audio/wav");
+    expect(await stored(upload(iso("M4A "), "doctor.m4a", "audio/mp4"), UPLOAD_TAKES.audio)).toBe("audio/mp4");
+    // A browser's recorder writes an MP4 or WebM container and may call it video.
+    expect(await stored(upload(iso("isom"), "audio_message.wav", "audio/mp4"), UPLOAD_TAKES.audio)).toBe("audio/mp4");
+    expect(await stored(upload(iso("isom"), "recording.mp4", "video/mp4"), UPLOAD_TAKES.audio)).toBe("audio/mp4");
+    expect(await stored(upload(bytes("'OggS'", "00 02"), "voice.ogg", ""), UPLOAD_TAKES.audio)).toBe("audio/ogg");
+    // The stated type is not what makes it sound.
+    expect(await stored(upload(WAV, "note.bin", "application/octet-stream"), UPLOAD_TAKES.audio)).toBe("audio/wav");
+  });
+
+  test("feedback: a picture or a video; a container is video unless stated as sound", async () => {
+    expect(await stored(upload(iso("isom"), "clip.mp4", "video/mp4"), UPLOAD_TAKES.photoOrVideo)).toBe("video/mp4");
+    expect(await stored(upload(iso("qt  "), "clip.mov", "video/quicktime"), UPLOAD_TAKES.photoOrVideo)).toBe("video/quicktime");
+    expect(await stored(upload(iso("isom"), "attachment_1.jpg", "image/jpeg"), UPLOAD_TAKES.photoOrVideo)).toBe("video/mp4");
+    expect(await stored(upload(PNG, "shot.png", "image/png"), UPLOAD_TAKES.photoOrVideo)).toBe("image/png");
+    expect(await stored(upload(WAV, "note.wav", "audio/wav"), UPLOAD_TAKES.photoOrVideo)).toBe("refused 400");
+  });
+
+  test("staff documents: PDF, Word and Excel by container and name, text and CSV by name", async () => {
+    const takes = UPLOAD_TAKES.document;
+    expect(await stored(upload(PDF, "letter.pdf", "application/pdf"), takes)).toBe("application/pdf");
+    expect(await stored(upload(ZIP, "letter.docx", WORD), takes)).toBe(WORD);
+    expect(await stored(upload(ZIP, "sheet.XLSX", ""), takes)).toBe(
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    );
+    expect(await stored(upload(OLE, "old.doc", "application/msword"), takes)).toBe("application/msword");
+    expect(await stored(upload(OLE, "old.xls", ""), takes)).toBe("application/vnd.ms-excel");
+    expect(await stored(upload(bytes("'Made-up note'", "0a"), "notes.txt", "text/plain"), takes)).toBe("text/plain; charset=utf-8");
+    expect(await stored(upload(bytes("'name,value'", "0a"), "list.csv", "application/vnd.ms-excel"), takes)).toBe("text/csv; charset=utf-8");
+
+    // The container has to be the one the name stands for.
+    expect(await stored(upload(OLE, "letter.docx", WORD), takes)).toBe("refused 400");
+    expect(await stored(upload(ZIP, "old.doc", "application/msword"), takes)).toBe("refused 400");
+    expect(await stored(upload(ZIP, "bundle.zip", "application/zip"), takes)).toBe("refused 400");
+    // Text is stored as text only under a text name; a web page is text, and stays text.
+    expect(await stored(upload(PAGE, "page.html", "text/html"), takes)).toBe("refused 400");
+    expect(await stored(upload(PAGE, "page.txt", "text/html"), takes)).toBe("text/plain; charset=utf-8");
+    expect(await stored(upload(new Uint8Array(64).fill(7), "notes.txt", "text/plain"), takes)).toBe("refused 400");
+    expect(await stored(upload(JPEG, "photo.jpg", "image/jpeg"), takes)).toBe("refused 400");
+  });
+
+  test("every stored picture, sound, video and PDF type is one a browser may be shown", async () => {
+    const samples: [Uint8Array, string, readonly ("image" | "pdf" | "audio" | "video")[]][] = [
+      [JPEG, "a", UPLOAD_TAKES.photo],
+      [PNG, "a", UPLOAD_TAKES.photo],
+      [iso("heic"), "a", UPLOAD_TAKES.photo],
+      [PDF, "a", UPLOAD_TAKES.photoOrPdf],
+      [WAV, "a", UPLOAD_TAKES.audio],
+      [iso("isom"), "a", UPLOAD_TAKES.audio],
+      [iso("isom"), "a", UPLOAD_TAKES.photoOrVideo],
+    ];
+    for (const [start, name, takes] of samples) {
+      const checked = await checkUploadedFile(upload(start, name, ""), takes);
+      expect(checked.ok).toBe(true);
+      if (checked.ok) expect(SHOWN_IN_PLACE_TYPES.has(checked.contentType)).toBe(true);
+    }
+  });
+
+  test("only the first bytes of the file are read", async () => {
+    const asked: [number, number][] = [];
+    const file = {
+      name: "photo.jpg",
+      type: "image/jpeg",
+      size: 30 * 1024 * 1024,
+      slice(start: number, end: number) {
+        asked.push([start, end]);
+        return { arrayBuffer: async () => pad(JPEG, end - start).buffer as ArrayBuffer };
+      },
+    };
+    expect((await checkUploadedFile(file, UPLOAD_TAKES.photo)).ok).toBe(true);
+    expect(asked).toEqual([[0, 4096]]);
+  });
+});
+
+describe("looksLikeText", () => {
+  test("text, with tabs and line ends", () => {
+    expect(looksLikeText(bytes("'name,value'", "0d 0a 09", "'Zz made-up,1'"))).toBe(true);
+    expect(looksLikeText(new TextEncoder().encode("Zoë's note: مرحبا"))).toBe(true);
+    expect(looksLikeText(bytes("ff fe 41 00 42 00"))).toBe(true);
+  });
+
+  test("anything with a zero byte or a control character is not text", () => {
+    expect(looksLikeText(bytes("'abc'", "00", "'def'"))).toBe(false);
+    expect(looksLikeText(bytes("'abc'", "1b", "'[0m'"))).toBe(false);
+    expect(looksLikeText(bytes("ff d8 ff e0 00 10"))).toBe(false);
   });
 });

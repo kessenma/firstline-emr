@@ -5,7 +5,13 @@ import { denyUnlessInternalMember } from "@/lib/internal-messages-helpers";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
-import { UPLOAD_TOO_LARGE_STATUS, uploadBody, uploadLimit } from "@/lib/storage/fileRules";
+import {
+  UPLOAD_TAKES,
+  UPLOAD_TOO_LARGE_STATUS,
+  checkUploadedFile,
+  uploadBody,
+  uploadLimit,
+} from "@/lib/storage/fileRules";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
@@ -86,6 +92,12 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.audio);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.message }, { status: checked.status });
+    }
+
     // Build sender info from session
     const { firstName, lastName, accountType } = session;
     const senderInfo = `${accountType}-${firstName}-${lastName}`
@@ -110,7 +122,7 @@ export async function POST(req: NextRequest) {
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type || "audio/ogg",
+      contentType: checked.contentType,
       basePath,
       metadata: {
         duration,

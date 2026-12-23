@@ -3,13 +3,14 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { storageService } from "@/lib/storage";
-import { uploadBody } from "@/lib/storage/fileRules";
+import { UPLOAD_TAKES, checkUploadedFile, uploadBody } from "@/lib/storage/fileRules";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
 const TOO_LARGE = "File size too large. Maximum size is 10MB.";
+const WRONG_TYPE = "Invalid file type. Only PNG, JPG, and WebP images are allowed.";
 
 export async function POST(
   request: NextRequest,
@@ -52,7 +53,7 @@ export async function POST(
 
     if (!ALLOWED_TYPES.includes(file.type)) {
       return NextResponse.json(
-        { message: "Invalid file type. Only PNG, JPG, and WebP images are allowed." },
+        { message: WRONG_TYPE },
         { status: 400 },
       );
     }
@@ -64,6 +65,12 @@ export async function POST(
       );
     }
 
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.photo);
+    if (!checked.ok) {
+      return NextResponse.json({ message: WRONG_TYPE }, { status: 400 });
+    }
+
     const sanitizedMissionId = missionId.replace(/[^a-zA-Z0-9-]/g, "");
     const sanitizedHospitalName = hospitalName.replace(/[^a-zA-Z0-9-_ ]/g, "").replace(/\s+/g, "_");
     const basePath = `missions/${sanitizedMissionId}/hospitals/${sanitizedHospitalName}`;
@@ -71,7 +78,7 @@ export async function POST(
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type,
+      contentType: checked.contentType,
       basePath,
       metadata: {
         missionId,

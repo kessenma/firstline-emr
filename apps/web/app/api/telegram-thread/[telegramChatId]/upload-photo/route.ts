@@ -5,7 +5,13 @@ import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
-import { UPLOAD_TOO_LARGE_STATUS, uploadBody, uploadLimit } from "@/lib/storage/fileRules";
+import {
+  UPLOAD_TAKES,
+  UPLOAD_TOO_LARGE_STATUS,
+  checkUploadedFile,
+  uploadBody,
+  uploadLimit,
+} from "@/lib/storage/fileRules";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
@@ -84,6 +90,12 @@ export async function POST(
       );
     }
 
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.photo);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.message }, { status: checked.status });
+    }
+
     console.log("[upload-photo] File received:", file.type, "Size:", file.size);
 
     // Sanitize chat ID for use in file path
@@ -104,7 +116,7 @@ export async function POST(
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type || "image/jpeg",
+      contentType: checked.contentType,
       basePath,
       signedUrlExpiry: 3600, // 1 hour
     });

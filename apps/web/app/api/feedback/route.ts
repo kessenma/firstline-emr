@@ -7,7 +7,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
-import { uploadBody } from "@/lib/storage/fileRules";
+import { UPLOAD_TAKES, checkUploadedFile, uploadBody } from "@/lib/storage/fileRules";
 import { db } from "@/db";
 import { userFeedback, users } from "@/db/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
@@ -162,15 +162,29 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // Each attachment is a picture or a video by its content. Checked for all
+    // of them before any is stored; the type found is the one stored.
+    const contentTypes: string[] = [];
+    for (const file of files) {
+      const checked = await checkUploadedFile(file, UPLOAD_TAKES.photoOrVideo);
+      if (!checked.ok) {
+        return NextResponse.json(
+          { error: `File "${file.name}" can't be attached. ${checked.message}` },
+          { status: checked.status },
+        );
+      }
+      contentTypes.push(checked.contentType);
+    }
+
     // Upload attachments to object storage
     const attachments: FeedbackAttachment[] = [];
     const basePath = `feedback/${session.userId}`;
 
-    for (const file of files) {
+    for (const [index, file] of files.entries()) {
       const result = await storageService.upload({
         file,
         fileName: file.name,
-        contentType: file.type || "application/octet-stream",
+        contentType: contentTypes[index],
         basePath,
         metadata: {
           userId: session.userId,

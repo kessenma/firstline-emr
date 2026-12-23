@@ -1,16 +1,20 @@
 // apps/web/lib/storage/fileRules.ts
 //
-// What a file is, told from its first bytes, and how large an upload may be.
+// What a file is, told from its first bytes, and what an upload may be.
 //
 //  1. A file's type is read from its content. `sniffFile` knows the first
 //     bytes of the pictures, sound, video and documents Firstline stores, and
 //     `servedFileType` turns that into the content type a stored file is
 //     served with (lib/storage/fileResponse.ts). The type a client states for
-//     a file (`file.type`, the name's extension) is never served as it is.
+//     a file (`file.type`, the name's extension) is never stored or served as
+//     it is.
 //  2. Every upload route reads its request body up to a size limit and no
 //     further (`uploadBody`). The limits are generous defaults an organization
 //     can raise or lower (`UPLOAD_MAX_PHOTO_MB`, `UPLOAD_MAX_AUDIO_MB`,
 //     `UPLOAD_MAX_DOCUMENT_MB`; registry: packages/shared/src/server-config).
+//  3. Every upload route says which kinds of file it takes and stores the type
+//     found in the content (`checkUploadedFile`). A file whose content is not
+//     one of those kinds is refused.
 //
 // No storage or database imports, so everything here is unit-tested.
 
@@ -30,7 +34,7 @@ export type FileFormat =
   | "pdf"
   | "wav" | "mp3" | "aac" | "flac" | "caf" | "amr" | "aiff" | "m4a"
   | "ogg" | "webm" | "mp4" | "3gp"
-  | "mov"
+  | "mov" | "mkv" | "avi"
   | "zip" | "ole";
 
 const IMAGE_TYPES: Partial<Record<FileFormat, string>> = {
@@ -67,6 +71,8 @@ const EITHER_TYPES: Partial<Record<FileFormat, [string, string]>> = {
 
 const VIDEO_ONLY_TYPES: Partial<Record<FileFormat, string>> = {
   mov: "video/quicktime",
+  mkv: "video/x-matroska",
+  avi: "video/x-msvideo",
 };
 
 const PDF_TYPE = "application/pdf";
@@ -155,6 +161,7 @@ export function sniffFile(start: Uint8Array): FileFormat | null {
   if (ascii(b, 0, "RIFF") || ascii(b, 0, "RF64")) {
     if (ascii(b, 8, "WEBP")) return ascii(b, 0, "RIFF") ? "webp" : null;
     if (ascii(b, 8, "WAVE")) return "wav";
+    if (ascii(b, 8, "AVI ")) return "avi";
     return null;
   }
   if (ascii(b, 0, "%PDF-")) return "pdf";
@@ -165,9 +172,9 @@ export function sniffFile(start: Uint8Array): FileFormat | null {
   if (["moov", "mdat", "wide"].some((box) => ascii(b, 4, box)) && b[0] === 0) return "mov";
   if (ascii(b, 0, "OggS")) return "ogg";
   if (startsWith(b, [0x1a, 0x45, 0xdf, 0xa3])) {
-    // Matroska family: only the WebM kind is known here. Its name sits in the header.
+    // The Matroska family. A WebM file names itself in the header.
     const header = String.fromCharCode(...b.subarray(0, Math.min(b.length, 64)));
-    return header.includes("webm") ? "webm" : null;
+    return header.includes("webm") ? "webm" : "mkv";
   }
   if (ascii(b, 0, "fLaC")) return "flac";
   if (ascii(b, 0, "caff")) return "caf";
@@ -429,4 +436,143 @@ async function dropRest(
   } catch {
     // The sender went away: nothing left to answer.
   }
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// What an upload may hold
+// ─────────────────────────────────────────────────────────────────────────
+
+export type FileFamily = "image" | "pdf" | "audio" | "video" | "office" | "text";
+
+function familyOf(format: FileFormat, prefer: "audio" | "video"): FileFamily | null {
+  if (format === "pdf") return "pdf";
+  if (IMAGE_TYPES[format]) return "image";
+  if (AUDIO_ONLY_TYPES[format]) return "audio";
+  if (VIDEO_ONLY_TYPES[format]) return "video";
+  if (EITHER_TYPES[format]) return prefer;
+  return null;
+}
+
+/** True when these bytes read as plain text: no zero byte, no control characters. */
+export function looksLikeText(start: Uint8Array): boolean {
+  // UTF-16 text (with its byte-order mark) is full of zero bytes by design.
+  if (startsWith(start, [0xff, 0xfe]) || startsWith(start, [0xfe, 0xff])) return true;
+  for (const byte of start) {
+    if (byte === 0x09 || byte === 0x0a || byte === 0x0c || byte === 0x0d) continue;
+    if (byte < 0x20 || byte === 0x7f) return false;
+  }
+  return true;
+}
+
+/** Office documents staff attach to a conversation: extension, container, stored type. */
+const OFFICE_TYPES: Record<string, { container: "zip" | "ole"; type: string }> = {
+  docx: {
+    container: "zip",
+    type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  },
+  xlsx: {
+    container: "zip",
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  },
+  doc: { container: "ole", type: "application/msword" },
+  xls: { container: "ole", type: "application/vnd.ms-excel" },
+};
+
+const TEXT_TYPES: Record<string, string> = {
+  txt: "text/plain; charset=utf-8",
+  csv: "text/csv; charset=utf-8",
+};
+
+const FAMILY_WORDS: Record<FileFamily, string> = {
+  image: "a photo (JPEG, PNG, GIF, WebP or HEIC)",
+  pdf: "a PDF",
+  audio: "an audio recording",
+  video: "a video (MP4, MOV or WebM)",
+  office: "a Word or Excel file",
+  text: "a text or CSV file",
+};
+
+/** What the upload routes take. A route names one of these; none takes "anything". */
+export const UPLOAD_TAKES = {
+  /** A photo for a patient chat, a staff conversation, a profile, an announcement. */
+  photo: ["image"],
+  /** A chart file, a licence, a mission sheet: a photo or a scan. */
+  photoOrPdf: ["image", "pdf"],
+  /** A voice note or the audio of a call. */
+  audio: ["audio"],
+  /** A file attached to a staff conversation: the kinds its Attach button offers. */
+  document: ["pdf", "office", "text"],
+  /** A feedback attachment. */
+  photoOrVideo: ["image", "video"],
+} as const satisfies Record<string, readonly FileFamily[]>;
+
+function listWords(takes: readonly FileFamily[]): string {
+  const words = takes.map((family) => FAMILY_WORDS[family]);
+  if (words.length <= 1) return words.join("");
+  return `${words.slice(0, -1).join(", ")} or ${words[words.length - 1]}`;
+}
+
+export type CheckedUpload =
+  | { ok: true; contentType: string; family: FileFamily }
+  | { ok: false; status: 400; message: string };
+
+/** The part of a browser `File` the check reads (a test can pass a plain object). */
+export interface UploadedFile {
+  name: string;
+  type: string;
+  size: number;
+  slice(start: number, end: number): { arrayBuffer(): Promise<ArrayBuffer> };
+}
+
+/**
+ * Check an uploaded file against the kinds the route takes.
+ *
+ * The answer's `contentType` comes from the file's first bytes and is what the
+ * route stores. What the client stated counts only where the bytes leave a
+ * choice (an MP4 or WebM container on a route that takes both sound and
+ * video). A file whose content is none of `takes` is refused, whatever its
+ * name and stated type say.
+ */
+export async function checkUploadedFile(
+  file: UploadedFile,
+  takes: readonly FileFamily[],
+): Promise<CheckedUpload> {
+  const refused: CheckedUpload = {
+    ok: false,
+    status: 400,
+    message: `This file can't be stored here: its content is not ${listWords(takes)}.`,
+  };
+  if (file.size === 0) return { ok: false, status: 400, message: "The file is empty." };
+
+  const start = new Uint8Array(await file.slice(0, FILE_START_BYTES).arrayBuffer());
+  const format = sniffFile(start);
+  const stated = (file.type || "").toLowerCase();
+  const prefer: "audio" | "video" =
+    takes.includes("audio") && !takes.includes("video")
+      ? "audio"
+      : takes.includes("video") && !takes.includes("audio")
+        ? "video"
+        : stated.startsWith("audio/")
+          ? "audio"
+          : "video";
+
+  if (format) {
+    const family = familyOf(format, prefer);
+    const contentType = mediaTypeOf(format, prefer);
+    if (family && contentType) {
+      return takes.includes(family) ? { ok: true, contentType, family } : refused;
+    }
+    // A zip or an old Office container: only a document with a matching name.
+    const office = OFFICE_TYPES[extensionOf(file.name)];
+    if (takes.includes("office") && office && office.container === format) {
+      return { ok: true, contentType: office.type, family: "office" };
+    }
+    return refused;
+  }
+
+  const text = TEXT_TYPES[extensionOf(file.name)];
+  if (takes.includes("text") && text && looksLikeText(start)) {
+    return { ok: true, contentType: text, family: "text" };
+  }
+  return refused;
 }
