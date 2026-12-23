@@ -11,6 +11,7 @@ import {
   KEPT_ADMIN_REASON,
   TEST_ACCOUNTS_REMOVE_PATH,
   TEST_ACCOUNTS_ROTATE_PATH,
+  TEST_ACCOUNTS_STATUS_PATH,
   TEST_ACCOUNT_SETS,
   type TestAccountSetView,
   type TestAccountsCreateResponse,
@@ -253,6 +254,59 @@ describe("firstline test-accounts create", () => {
       expect(io.stderr()).toContain(shown);
       expect(io.stderr()).not.toContain("Couldn't reach");
     }
+  });
+});
+
+describe("firstline test-accounts status", () => {
+  const on = {
+    server: "https://test.emr.example.org",
+    on: true,
+    address: "https://test.emr.example.org",
+    sets: { total: 3, mine: 1, kept: 1, expired: 1, stale: 2 },
+    accounts: { total: 7, limit: 200, kept: 2, keptLimit: 20 },
+    staleAfterDays: 14,
+    oldestUnusedKept: { label: "bot", since: "2026-11-20T12:00:00.000Z" },
+    warnings: ["3 patient records here were made by accounts that are neither test accounts nor the seed's. If any belongs to a real person, remove the test accounts and switch them off."],
+  };
+
+  test("on: the address compared, the counts, the oldest kept set and the warning; exit 0", async () => {
+    fl.fake.on(`GET ${TEST_ACCOUNTS_STATUS_PATH}`, authed(() => json(on)));
+    const io = newIo();
+    expect(await run(["test-accounts", "status"], io.io)).toBe(ExitCode.Ok);
+    for (const text of [
+      "Test accounts are switched on on https://test.emr.example.org.",
+      "The address the server compares the setting with: https://test.emr.example.org",
+      "Sets: 3 (yours 1, kept 1, expired 1)",
+      "Accounts: 7 of 200; kept 2 of 20",
+      "Unused for 14 days or more: 2 sets (firstline test-accounts list --stale 14d)",
+      "The kept set unused for longest: bot, nothing since 2026-11-20T12:00:00.000Z",
+      "Warning: 3 patient records here",
+    ]) {
+      expect(io.stdout()).toContain(text);
+    }
+    const asJson = newIo();
+    expect(await run(["test-accounts", "status", "--json"], asJson.io)).toBe(ExitCode.Ok);
+    expect((JSON.parse(asJson.stdout()) as CliResult).data).toEqual(on);
+  });
+
+  test("off: says what can and can't be told from outside, and where an admin looks; exit 6", async () => {
+    // The server's own not-found page, as a server without the routes answers.
+    fl.fake.on(`GET ${TEST_ACCOUNTS_STATUS_PATH}`, () => new Response("<!DOCTYPE html><html><body>404</body></html>", { status: 404, headers: { "content-type": "text/html; charset=utf-8" } }));
+    const io = newIo();
+    expect(await run(["test-accounts", "status"], io.io)).toBe(ExitCode.NotSetUp);
+    expect(io.stdout()).toContain("Off, as far as can be told from outside");
+    expect(io.stdout()).toContain("ALLOW_TEST_ACCOUNTS_ON");
+    expect(io.stdout()).toContain("Server Setup, under Checks");
+    const asJson = newIo();
+    expect(await run(["test-accounts", "status", "--json"], asJson.io)).toBe(ExitCode.NotSetUp);
+    expect((JSON.parse(asJson.stdout()) as CliResult).data).toEqual({ on: false });
+  });
+
+  test("a key that may not ask is refused as everywhere else, not reported as off", async () => {
+    fl.fake.on(`GET ${TEST_ACCOUNTS_STATUS_PATH}`, authed(() => json({ error: "This key lacks the api-clients scope." }, 403)));
+    const io = newIo();
+    expect(await run(["test-accounts", "status"], io.io)).toBe(ExitCode.KeyRefused);
+    expect(io.stdout()).not.toContain("Off, as far");
   });
 });
 

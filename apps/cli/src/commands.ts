@@ -465,6 +465,19 @@ export const COMMANDS: readonly CommandSpec[] = [
     notes: [...TEST_ACCOUNT_NOTES, ...KEPT_NOTES],
   },
   {
+    path: ["test-accounts", "status"],
+    summary: "Say whether test accounts are switched on on the server, and how many there are",
+    args: [],
+    options: [],
+    scope: "api-clients",
+    notes: [
+      ...TEST_ACCOUNT_NOTES,
+      "On: the address the server compares, counts of sets, kept and unused ones, and any warning.",
+      "Off (exit 6): all that can be told from outside is that the server answers as if it had no test accounts.",
+      "An admin sees why in the dashboard: Server Setup, under Checks, when the setting is there but not in effect.",
+    ],
+  },
+  {
     path: ["test-accounts", "list"],
     summary: "List the sets of test accounts on the server: who made each, when it ends, when it was last used",
     args: [],

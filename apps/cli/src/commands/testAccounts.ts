@@ -16,6 +16,7 @@ import {
   TEST_ACCOUNTS_PATH,
   TEST_ACCOUNTS_REMOVE_PATH,
   TEST_ACCOUNTS_ROTATE_PATH,
+  TEST_ACCOUNTS_STATUS_PATH,
   TEST_ACCOUNT_EMAIL_DOMAIN,
   TEST_ACCOUNT_KINDS,
   TEST_ACCOUNT_LIMITS,
@@ -37,6 +38,7 @@ import {
   type TestAccountsRemoveResponse,
   type TestAccountsRotateRequest,
   type TestAccountsRotateResponse,
+  type TestAccountsStatusResponse,
 } from "@firstline/shared/test-accounts";
 import { chmodSync, closeSync, existsSync, openSync, writeSync } from "node:fs";
 import { openSession, type Session } from "../auth";
@@ -283,6 +285,46 @@ async function confirmOthers(ctx: CommandContext, s: Session, body: TestAccounts
   return typed === "others";
 }
 
+/** What `status` says when the server answers as if it had no test accounts. */
+export const STATUS_OFF_LINES: readonly string[] = [
+  "Off, as far as can be told from outside: the server answers as if it had no test accounts.",
+  "Either the setting ALLOW_TEST_ACCOUNTS_ON is not there, or it does not name the server's own address,",
+  "or this is a demo server, or the server is older than the feature.",
+  "An admin sees which in the dashboard: Server Setup, under Checks.",
+];
+
+export function statusLines(status: TestAccountsStatusResponse): string[] {
+  const oldest = status.oldestUnusedKept;
+  return [
+    `Test accounts are switched on on ${status.server}.`,
+    `The address the server compares the setting with: ${status.address}`,
+    `Sets: ${status.sets.total} (yours ${status.sets.mine}, kept ${status.sets.kept}, expired ${status.sets.expired})`,
+    `Accounts: ${status.accounts.total} of ${status.accounts.limit}; kept ${status.accounts.kept} of ${status.accounts.keptLimit}`,
+    `Unused for ${status.staleAfterDays} days or more: ${status.sets.stale} ${status.sets.stale === 1 ? "set" : "sets"}${status.sets.stale ? ` (firstline test-accounts list --stale ${status.staleAfterDays}d)` : ""}`,
+    oldest ? `The kept set unused for longest: ${oldest.label}, nothing since ${oldest.since}` : "No kept set.",
+    ...status.warnings.map((warning) => `Warning: ${warning}`),
+  ];
+}
+
+/**
+ * `status`: is the switch on, as far as this key may know. On: counts and warnings (exit 0).
+ * Off: the server answers like one without the feature, and that is all that can be said
+ * (exit 6, like every other test-accounts command there).
+ */
+async function status(ctx: CommandContext): Promise<ExitCodeValue> {
+  const s = await openSession(ctx);
+  let answer: TestAccountsStatusResponse;
+  try {
+    answer = await call<TestAccountsStatusResponse>(s, TEST_ACCOUNTS_STATUS_PATH);
+  } catch (err) {
+    if (!(err instanceof CliError) || err.exitCode !== ExitCode.NotSetUp) throw err;
+    for (const l of STATUS_OFF_LINES) ctx.out.line(l);
+    return ctx.out.finish(ExitCode.NotSetUp, { data: { on: false } });
+  }
+  for (const l of statusLines(answer)) ctx.out.line(l);
+  return ctx.out.finish(ExitCode.Ok, { data: answer });
+}
+
 /**
  * `rotate`: new passwords for a set. Like create, the passwords go to --out when given and are
  * otherwise shown once.
@@ -388,6 +430,7 @@ async function remove(ctx: CommandContext): Promise<ExitCodeValue> {
 export const TEST_ACCOUNT_HANDLERS: Record<string, Handler> = {
   "test-accounts create": (parsed, io) => runCommand(parsed, io, create),
   "test-accounts list": (parsed, io) => runCommand(parsed, io, list),
+  "test-accounts status": (parsed, io) => runCommand(parsed, io, status),
   "test-accounts rotate": (parsed, io) => runCommand(parsed, io, rotate),
   "test-accounts remove": (parsed, io) => runCommand(parsed, io, remove),
 };
