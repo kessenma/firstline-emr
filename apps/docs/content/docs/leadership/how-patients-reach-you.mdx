@@ -13,7 +13,8 @@ code:
 ---
 
 Patients reach your team through **Telegram**. Your organization runs its own Telegram bot. Patients
-don't install a Firstline app or create an account.
+don't install a Firstline app or create an account. A mission can also use a
+[patient portal](#the-patient-portal), which patients open from Telegram.
 
 <Illustration
   name="patient-messages"
@@ -60,7 +61,26 @@ fill it in for a family member.
 - Everything the patient sends afterwards (text, photos, videos, voice notes) shows up in their chart
   under their Telegram messages.
 - Staff reply from the chart. Video call invitations and prescription links also go to the patient
-  through the same Telegram chat.
+  through the same Telegram chat, or through the portal for missions that use it (below).
+
+## The patient portal
+
+A mission can use a patient portal instead of the Telegram chat. An admin switches it per mission;
+until then nothing changes. New patients still arrive as above, through the bot and the intake
+form. After that, for patients of a portal mission:
+
+- They read and answer their messages in a web page on your own server, opened from Telegram. They
+  also find their prescriptions, visit summaries and health questions there, see their allergies,
+  medicines and problems, and can correct some of their own details.
+- Telegram only tells them that something is new, never what. Messages stay on your server; see
+  [Data and privacy](/leadership/data-and-privacy/#the-patient-portal).
+- They sign in with Telegram: a one-time link from the bot, or a yes in the bot when they use
+  another phone or computer. There is no password.
+- Staff keep working in the same chart; a badge shows where each reply goes.
+
+A mission can also let each patient choose between the Telegram chat and the portal. Admins set it
+up on the [Patient portal](/admin/patient-portal/) page; patients' guide:
+[Opening your portal](/patients/portal/).
 
 ## Patients registered in person
 

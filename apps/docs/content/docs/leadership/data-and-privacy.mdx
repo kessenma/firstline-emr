@@ -41,7 +41,8 @@ outside services listed below, such as Telegram and Apple.
 
 | Goes to | What | When |
 | --- | --- | --- |
-| **Telegram** | Everything exchanged with patients: messages, photos, videos, voice notes, staff replies with the staff member's name, and Firstline's links (intake form, video calls, prescriptions and their access codes) | Always, if you use the Telegram bot |
+| **Telegram**, for patients on the Telegram chat | Everything exchanged with patients: messages, photos, videos, voice notes, staff replies with the staff member's name, and Firstline's links (intake form, video calls, prescriptions and their access codes) | Always, for patients whose mission uses the Telegram chat (every mission, until an admin changes it) |
+| **Telegram**, for patients on the [patient portal](#the-patient-portal) | Only the short notice that something is new (in words an admin picks, with at most the organization's name), sign-in links, and the bot's fixed texts: the welcome and intake link, registration messages, the invite to the portal, the sign-in question with the browser's name (such as **Chrome · Windows**), and the reply when the patient writes in Telegram anyway. Anything the patient still sends in Telegram passes through Telegram | For patients whose mission uses the portal |
 | **Apple push notifications** | Staff notifications. Ones about a patient say only what kind of notice it is, with no patient name or message text, unless an admin sets the [staff bot's](/admin/staff-bot/#settings) **How much a notice says** to **Full** | When staff use the iPhone app |
 | **Telegram (staff bot)** | Short notices to staff who connect Telegram. By default only that something happened, with no names; an admin can choose more detail, up to the full notification text | If you turn on the [staff Telegram bot](/admin/staff-bot/) |
 | **Apple speech recognition** | Voice dictation for notes, on iPhones that can't recognize speech on the phone itself | When staff dictate notes |
@@ -51,11 +52,6 @@ outside services listed below, such as Telegram and Apple.
 
 Telegram keeps the chats on its servers; bot chats aren't end-to-end encrypted. Deleting a patient
 in Firstline doesn't remove the chat from their Telegram.
-
-**Notes shared with a patient** (if your organization turns this on) are read in the patient
-portal, on your own server. They are never sent through Telegram. The notice to the note's author
-names the kind of note, its date and who shared it, never the note's text; it goes through the
-staff bot only as that author's notice settings allow.
 
 These optional services run **on your own server**, so their data stays there:
 
@@ -70,6 +66,35 @@ no built-in analytics, advertising or crash-reporting services.
   Today the iPhone app connects to Firstline's own servers, so staff on a self-hosted install use the
   web app. See [The iPhone app with your server](/self-hosting/mobile-app/).
 </Callout>
+
+## The patient portal
+
+A mission can use the [patient portal](/admin/patient-portal/) instead of the Telegram chat
+(nothing changes until an admin switches one). For its patients:
+
+- **Messages, photos and voice notes stay with your organization**: in the same database and
+  object storage as every other message, and on staff phones the same way. Staff read them in the
+  chart as before. So do the prescriptions and visit summaries the patient reads in the portal.
+- Patients reach the portal at your server's own address (`/portal`) over HTTPS. Telegram doesn't
+  see what is written there.
+- **It isn't end-to-end encrypted**: your server can read portal messages, as it can every message
+  in Firstline.
+- Patients sign in through Telegram only. For each sign-in the server keeps the browser's name,
+  when it was last used and when it ends; sign-ins end after the mission's session length.
+- Messages sent before a mission switched stay in the chart and in the patient's Telegram.
+- **Notes shared with a patient** (if your organization turns this on) are read in the portal
+  too, never sent through Telegram. The notice to the note's author names the kind of note, its
+  date and who shared it, never the note's text; it goes through the staff bot only as that
+  author's notice settings allow.
+
+## The chart change record
+
+Every change to a patient's details and to the rows of their lists (allergies, medicines, problems
+and the rest) is recorded: who made it (a staff member, the patient in the portal, or an import),
+through what (web, phone, portal, import), when, and each field before and after. Staff see it under
+**History** in the web chart ([History of changes](/clinicians/patient-chart/#history-of-changes)).
+The record stays on your server, its entries are never edited, it goes into backups and it is
+deleted with the patient. It isn't sent to phones, exports or other systems.
 
 ## On staff phones
 

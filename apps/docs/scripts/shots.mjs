@@ -21,7 +21,10 @@ const attr = (attrs, name) => {
 
 const shots = [];
 for (const file of walk(contentDir)) {
-  const text = readFileSync(file, 'utf8').replace(/^```[\s\S]*?^```/gm, '');
+  // Code fences and inline code that quote the slot syntax are examples, not slots.
+  const text = readFileSync(file, 'utf8')
+    .replace(/^```[\s\S]*?^```/gm, '')
+    .replace(/`[^`\n]*<Shot\b[^`\n]*`/g, '');
   for (const m of text.matchAll(/<Shot\b([\s\S]*?)(?:\/>|>([\s\S]*?)<\/Shot>)/g)) {
     const a = m[1];
     const id = attr(a, 'id');
