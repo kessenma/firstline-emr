@@ -123,6 +123,7 @@ parseMessage  placeholdersOf  plainPlaceholdersOf  hasIcuChoice   // for the too
 <T>…children…</T>               // rich text; children are the message. Props message, values,
                                 // components and context are filled in by the marker
 <Clinical>…</Clinical>          // never translated, own direction
+<Clinical oneLine>…</Clinical>  // the same, and kept whole when the line wraps (web only)
 ```
 
 - `@firstline/shared/i18n/auto` exports `__t` (gives text), `__tx` (gives what React draws:
@@ -169,6 +170,9 @@ the phone) by the package that owns the area.
   phone the text's own direction (`writingDirection: 'auto'`).
 - Clinical values: `<Clinical>` → `<bdi translate="no" dir="ltr">` on the web; on the phone
   the text is wrapped in LRI … PDI when the screen is right to left **(0A)**.
+  `oneLine` (package 3, web seen) keeps a short value with its unit on one line on the web
+  (`white-space: nowrap` on the same element). The phone ignores it. Without the prop the
+  element is what it was. Not for long values: they would run out of a narrow screen.
 - Tests that compare text in Arabic strip these marks with `stripIsolates()` from the facade.
 
 ## Catalogs and files

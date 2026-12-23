@@ -155,7 +155,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="w-32 text-sm text-muted-foreground">{obs.text}</span>
+        <span className="w-32 text-sm text-muted-foreground">{shown(obs.text)}</span>
         <span className={`font-medium ${flag ? "text-amber-600" : "text-foreground"}`}>
           {isMeasureVital(vitalKeyOf(obs)) && obs.valueNum != null ? (
             <MeasureValue value={obs.valueNum} unit={obs.unit} system={vm.unitSystem} fallback={formatObservationValue(obs)} />
@@ -436,7 +436,7 @@ function VisitRow({
             {vitals.map((part) => (
               <React.Fragment key={part.key}>
                 {`${part.label} `}
-                <Clinical>{part.value}</Clinical>
+                <Clinical oneLine>{part.value}</Clinical>
                 {" · "}
               </React.Fragment>
             ))}
