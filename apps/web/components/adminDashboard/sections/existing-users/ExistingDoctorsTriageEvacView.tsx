@@ -1,6 +1,7 @@
 // apps/web/components/auth/adminDashboard/sections/ExistingDoctorsTriageEvacView.tsx
 'use client';
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import { accountTypeLabel } from "@/lib/i18n/labels";
 import { t } from "@firstline/shared/i18n";
@@ -266,7 +267,7 @@ export default function ExistingDoctorsTriageEvacView() {
         {
             key: 'approvalDate',
             header: 'Approval Date',
-            render: (value: string | undefined) => value ? new Date(value).toLocaleDateString() : 'N/A'
+            render: (value: string | undefined) => value ? clinicalDateOr(new Date(value).toLocaleDateString(), new Date(value)) : 'N/A'
         },
         {
             key: 'doctorSpecialty',

@@ -17,7 +17,8 @@ import { useMissions } from "@/hooks/useMissions";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { CountriesList } from "@/data/countries.enum";
 import { GENDER_VALUES } from "@firstline/shared/patient";
-import { ENTRY_MAX_LENGTH, KIND_COPY, MAX_ENTRIES, formListsDateError, hasListContent } from "@firstline/shared/clinical";
+import { ENTRY_MAX_LENGTH, MAX_ENTRIES, formListsDateError, hasListContent } from "@firstline/shared/clinical";
+import { addAnotherLabel, shown, shownKindCopy } from "@/lib/i18n/labels";
 import { ListEntriesInput } from "./ListEntriesInput";
 import {
   draftListPayload,
@@ -494,14 +495,14 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
         {HISTORY_LISTS.map(({ field, kind, testName, detail }) => (
           <div key={field} className="flex flex-col gap-2">
             <Label htmlFor={`${testName}-0`} className="text-sm text-primary">
-              {KIND_COPY[kind].title}
+              {shownKindCopy(kind).title}
             </Label>
             <ListEntriesInput
               name={testName}
               values={form.watch(field)}
               onChange={(next) => form.setValue(field, next)}
-              placeholder={KIND_COPY[kind].textPlaceholder}
-              addLabel={`Add another ${KIND_COPY[kind].noun}`}
+              placeholder={shownKindCopy(kind).textPlaceholder}
+              addLabel={addAnotherLabel(kind)}
               removeLabel="Remove"
               maxLength={ENTRY_MAX_LENGTH}
               maxEntries={MAX_ENTRIES}
@@ -511,9 +512,9 @@ export function CreatePatientForm({ draftId }: CreatePatientFormProps) {
                   ? {
                       values: form.watch(detail.field),
                       onChange: (next) => form.setValue(detail.field, next),
-                      label: detail.label,
+                      label: shown(detail.label),
                       type: detail.type,
-                      placeholder: detail.placeholder,
+                      placeholder: shown(detail.placeholder) ?? undefined,
                       maxLength: ENTRY_MAX_LENGTH,
                     }
                   : undefined

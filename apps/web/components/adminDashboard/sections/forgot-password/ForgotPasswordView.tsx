@@ -2,6 +2,7 @@
 
 'use client'
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import React from 'react'
 import { Button } from "@/components/ui/button"
@@ -90,7 +91,7 @@ export default function ForgotPasswordView() {
                                 { label: "Country", value: selectedUser.country },
                                 { label: "Language", value: selectedUser.language },
                                 { label: "Clinician Specialty", value: selectedUser.doctorSpecialty || 'N/A' },
-                                { label: "Approval Date", value: selectedUser.approvalDate ? new Date(selectedUser.approvalDate).toLocaleDateString() : 'N/A' },
+                                { label: "Approval Date", value: selectedUser.approvalDate ? clinicalDateOr(new Date(selectedUser.approvalDate).toLocaleDateString(), new Date(selectedUser.approvalDate)) : 'N/A' },
                                 { label: "# of Password Resets", value: (selectedUser.passwordResetCount ?? 0).toString() },
                             ].map((item, index) => (
                                 <div key={index} className="space-y-1">
@@ -111,7 +112,7 @@ export default function ForgotPasswordView() {
                                 </div>
                                 <div className="text-sm">
                                     <span className="font-medium">Expires on:</span>{' '}
-                                    {new Date(selectedUser.resetLinkExpiration!).toLocaleString()}
+                                    {clinicalDateOr(new Date(selectedUser.resetLinkExpiration!).toLocaleString(), new Date(selectedUser.resetLinkExpiration!), "dateTime")}
                                 </div>
                                 {isLinkExpired() && (
                                     <div className="text-sm text-destructive font-medium">

@@ -13,7 +13,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ComposeMessageDialog } from "./staff";
 import { CallLauncher } from "@/components/calls";
-import { threadPreviewText } from "@/lib/messages/threadPreview";
+import { NO_MESSAGES_PREVIEW, threadPreviewText } from "@/lib/messages/threadPreview";
+import { t as tr } from "@firstline/shared/i18n";
 
 // Memoized thread item component
 const ThreadItem = React.memo(
@@ -31,7 +32,9 @@ const ThreadItem = React.memo(
       thread.type === "internal"
         ? groupChatTitleWord(thread.displayTitle || thread.title)
         : thread.participants.join(", ");
-    const lastMessage = threadPreviewText(thread.messages);
+    // A thread with no message yet says so in the reader's language; a message is drawn as written.
+    const latest = threadPreviewText(thread.messages);
+    const lastMessage = latest === NO_MESSAGES_PREVIEW ? tr("No messages yet...") : latest;
     const isGroupChat = thread.isGroupChat;
     const isArchived = thread.status === "archived";
 
@@ -168,7 +171,7 @@ export function MessagesView() {
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="w-full mb-4">
             <TabsTrigger value="staff" className="flex-1">
-              Staff
+              {tr("Staff")}
               {!loading && staffThreads.length > 0 && (
                 <Badge variant="secondary" className="ml-2">
                   {staffThreads.reduce((sum: number, t: any) => sum + t.unreadCount, 0) ||
@@ -177,7 +180,7 @@ export function MessagesView() {
               )}
             </TabsTrigger>
             <TabsTrigger value="patient" className="flex-1">
-              Patient
+              {tr("Patient")}
               {!loading && telegramThreads.length > 0 && (
                 <Badge variant="secondary" className="ml-2">
                   {telegramThreads.reduce((sum, t) => sum + t.unreadCount, 0) ||

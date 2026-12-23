@@ -1,4 +1,5 @@
 "use client";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 // Server Setup: the running version and newer commits on its branch
 // (docs/features/admin-first-class-plan.md, phase 2).
 import { useState } from "react";
@@ -111,7 +112,7 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
       )}
       {version.checkedAt && (
         <p className="text-xs text-muted-foreground">
-          Checked {new Date(version.checkedAt).toLocaleString()} against {version.repo}. Only the repository, branch and commit are sent to
+          Checked {clinicalDateOr(new Date(version.checkedAt).toLocaleString(), new Date(version.checkedAt), "dateTime")} against {version.repo}. Only the repository, branch and commit are sent to
           GitHub.
         </p>
       )}

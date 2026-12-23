@@ -2,6 +2,7 @@
 
 'use client';
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import { accountTypeLabel } from "@/lib/i18n/labels";
 import React, { useEffect } from 'react';
@@ -56,7 +57,7 @@ export default function DeniedDoctorsTriageEvacView() {
             key: 'denialDate',
             header: 'Denial Date',
             width: 'w-1/4',
-            render: (value: string) => (value ? new Date(value).toLocaleDateString() : 'N/A')
+            render: (value: string) => (value ? clinicalDateOr(new Date(value).toLocaleDateString(), new Date(value)) : 'N/A')
         },
         {
             key: 'actions',

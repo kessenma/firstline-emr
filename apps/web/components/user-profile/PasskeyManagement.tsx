@@ -1,6 +1,7 @@
 // apps/web/components/user-profile/PasskeyManagement.tsx
 "use client"
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useState } from "react"
 import { Button } from "@/components/ui/button"
 import { Fingerprint, Plus, Trash2, AlertCircle, Loader2, ScanFace, Key } from "lucide-react"
@@ -42,11 +43,12 @@ function getDeviceIcon(deviceType: string | null | undefined, deviceName: string
 function formatDate(date: Date | string | null) {
     if (!date) return "Never"
     const d = new Date(date)
-    return d.toLocaleDateString(undefined, {
+    const english = d.toLocaleDateString(undefined, {
         year: "numeric",
         month: "short",
         day: "numeric",
     })
+    return clinicalDateOr(english, d)
 }
 
 export function PasskeyManagement({

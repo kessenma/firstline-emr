@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/organization/LegalDocumentsView.tsx
 "use client"
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useState } from "react"
 import { AlertTriangle, ArrowDown, ArrowLeft, ArrowUp, Eye, Loader2, Plus, Trash2 } from "lucide-react"
 import {
@@ -109,7 +110,7 @@ function StatusBadges({ row, englishPublished }: { row: LegalDocumentSummary; en
       {row.status === "published" && (
         <Badge variant="success">
           Published v{row.currentVersion}
-          {row.effectiveAt ? ` · ${new Date(row.effectiveAt).toLocaleDateString()}` : ""}
+          {row.effectiveAt ? ` · ${clinicalDateOr(new Date(row.effectiveAt).toLocaleDateString(), new Date(row.effectiveAt))}` : ""}
         </Badge>
       )}
       {row.draftChanged && <Badge variant="outline">Draft edited since publishing</Badge>}
@@ -273,7 +274,7 @@ function LegalDocumentEditor({
             A native speaker checked this translation.
             {d.translationChecked && d.translationCheckedAt && (
               <span className="block text-xs text-muted-foreground">
-                Marked {new Date(d.translationCheckedAt).toLocaleDateString()}
+                Marked {clinicalDateOr(new Date(d.translationCheckedAt).toLocaleDateString(), new Date(d.translationCheckedAt))}
                 {d.translationCheckedBy ? ` by ${d.translationCheckedBy}` : ""}.
               </span>
             )}
@@ -304,7 +305,7 @@ function LegalDocumentEditor({
           Publish…
         </Button>
         <span className="text-xs text-muted-foreground">
-          {vm.dirty ? "Unsaved changes." : d.updatedAt ? `Draft saved ${new Date(d.updatedAt).toLocaleString()}${d.updatedBy ? ` by ${d.updatedBy}` : ""}.` : ""}
+          {vm.dirty ? "Unsaved changes." : d.updatedAt ? `Draft saved ${clinicalDateOr(new Date(d.updatedAt).toLocaleString(), new Date(d.updatedAt), "dateTime")}${d.updatedBy ? ` by ${d.updatedBy}` : ""}.` : ""}
         </span>
       </div>
 
@@ -324,8 +325,8 @@ function LegalDocumentEditor({
                     <strong>v{v.version}</strong>
                     {v.id === d.currentVersionId && <Badge variant="success" className="ml-2">In use</Badge>}
                     <span className="ml-2 text-muted-foreground">
-                      effective {new Date(v.effectiveAt).toLocaleDateString()}, published{" "}
-                      {new Date(v.publishedAt).toLocaleString()}
+                      effective {clinicalDateOr(new Date(v.effectiveAt).toLocaleDateString(), new Date(v.effectiveAt))}, published{" "}
+                      {clinicalDateOr(new Date(v.publishedAt).toLocaleString(), new Date(v.publishedAt), "dateTime")}
                       {v.publishedBy ? ` by ${v.publishedBy}` : ""}
                       {" · "}
                       {v.agreements} {kind.startsWith("patient") ? "patient" : "staff"} agreement{v.agreements === 1 ? "" : "s"}
@@ -393,7 +394,7 @@ function LegalDocumentEditor({
             <DialogTitle>Someone else edited this draft</DialogTitle>
             <DialogDescription>
               {vm.conflict?.updatedBy ?? "Another admin"} saved it at{" "}
-              {vm.conflict ? new Date(vm.conflict.updatedAt).toLocaleString() : ""}. Saving now replaces their changes.
+              {vm.conflict ? clinicalDateOr(new Date(vm.conflict.updatedAt).toLocaleString(), new Date(vm.conflict.updatedAt), "dateTime") : ""}. Saving now replaces their changes.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

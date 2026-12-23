@@ -2,7 +2,7 @@
 
 import { accountTypeWord } from "@firstline/shared/patient";
 import { accountTypeLabel } from "@/lib/i18n/labels";
-import { t } from "@firstline/shared/i18n";
+import { clinicalDateOr, t } from "@firstline/shared/i18n";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -140,13 +140,14 @@ export function AdminCreatedUsers({
 
   const formatDate = (dateString?: string) => {
     if (!dateString) return 'N/A';
-    return new Date(dateString).toLocaleDateString('en-US', {
+    const english = new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
     });
+    return clinicalDateOr(english, new Date(dateString), "dateTime");
   };
 
   const columns: TableColumn<AdminCreatedUser>[] = [

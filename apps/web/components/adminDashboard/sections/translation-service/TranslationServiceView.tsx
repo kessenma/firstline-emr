@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
@@ -967,7 +968,7 @@ const TranslationServiceView: React.FC<Props> = () => {
                 <div className="space-y-2">
                   <Label>Last Health Check</Label>
                   <div className="px-3 py-2 text-sm bg-muted rounded-md font-mono">
-                    {new Date(healthData.timestamp).toLocaleString()}
+                    {clinicalDateOr(new Date(healthData.timestamp).toLocaleString(), new Date(healthData.timestamp), "dateTime")}
                   </div>
                 </div>
               )}

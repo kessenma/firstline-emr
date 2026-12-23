@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React from "react";
 import {
   Card,
@@ -64,7 +65,7 @@ const ReplicationTab: React.FC<ReplicationTabProps> = ({
                       Last Activity:
                     </span>
                     <span className="text-sm text-muted-foreground">
-                      {new Date(healthData.touched_at).toLocaleString()}
+                      {clinicalDateOr(new Date(healthData.touched_at).toLocaleString(), new Date(healthData.touched_at), "dateTime")}
                     </span>
                   </div>
                 </div>

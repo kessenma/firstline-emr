@@ -252,6 +252,15 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("planned", { context: "mission" }),
   msg("active", { context: "mission" }),
   msg("completed", { context: "mission" }),
+  // the create-patient page (app/create-patient/page.jsx, a file the text tool does not
+  // read) and the two extra fields of its history lists (CreatePatientForm, HISTORY_LISTS)
+  msg("Create New Patient"),
+  msg("Single Patient"),
+  msg("Bulk Upload"),
+  msg("Drafts"),
+  msg("Date (optional)"),
+  msg("Relation (optional)"),
+  msg("Relation, e.g. Mother"),
   // the button of a setup checklist step, as the server names it (lib/admin/setupChecklist.ts)
   msg("How to"),
   msg("Open"),
@@ -317,6 +326,19 @@ export const REMOVE_ITEM_TITLES: Record<ListItemKind, MessageDescriptor> = {
 /** The title of the box that asks before a chart list entry is removed. */
 export function removeItemTitle(kind: ListItemKind): string {
   return t(REMOVE_ITEM_TITLES[kind]);
+}
+
+/** "Add another problem": one whole sentence per kind, so that each language can agree its words. */
+export const ADD_ANOTHER_LABELS: Record<ListItemKind, MessageDescriptor> = {
+  problem: msg("Add another problem"),
+  surgery: msg("Add another surgery"),
+  family_history: msg("Add another family history"),
+  allergy: msg("Add another allergy"),
+  medication: msg("Add another medicine"),
+};
+
+export function addAnotherLabel(kind: ListItemKind): string {
+  return t(ADD_ANOTHER_LABELS[kind]);
 }
 
 const kindCopies = new Map<string, KindCopy>();

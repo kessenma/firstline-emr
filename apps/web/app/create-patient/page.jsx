@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { CreatePatientForm } from "@/components/create-patient/CreatePatientForm";
 import { BulkPatientUploadCSV } from "@/components/create-patient/BulkPatientUploadCSV";
 import { GridPattern } from "@/components/ui/grid-pattern";
+import { shown } from "@/lib/i18n/labels";
 import { FileText, Trash2, Loader2 } from "lucide-react";
 
 function DraftsList({ onResume }) {
@@ -124,7 +125,8 @@ export default function CreatePatientPage() {
         className="absolute inset-0 h-full w-full fill-primary/5 stroke-primary/10 [mask-image:radial-gradient(900px_circle_at_center,white,transparent)]"
       />
       <div className={`relative z-10 p-6 pt-16 mx-auto ${mode === "bulk" ? "max-w-6xl" : "max-w-2xl"}`}>
-        <h1 className="text-2xl font-bold mb-6 text-center">Create New Patient</h1>
+        {/* This file is .jsx: the text tool does not read it, so its words are marked in lib/i18n/labels.ts. */}
+        <h1 className="text-2xl font-bold mb-6 text-center">{shown("Create New Patient")}</h1>
 
         {/* Mode Toggle */}
         <div className="flex justify-center mb-8">
@@ -139,7 +141,7 @@ export default function CreatePatientPage() {
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                {m === "single" ? "Single Patient" : m === "bulk" ? "Bulk Upload" : "Drafts"}
+                {shown(m === "single" ? "Single Patient" : m === "bulk" ? "Bulk Upload" : "Drafts")}
               </button>
             ))}
           </div>

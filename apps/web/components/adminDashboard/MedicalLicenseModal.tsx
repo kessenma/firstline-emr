@@ -1,3 +1,4 @@
+import { clinicalDateOr } from "@firstline/shared/i18n";
 // apps/web/components/adminDashboard/MedicalLicenseModal.tsx
 import React, { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -174,7 +175,7 @@ export const MedicalLicenseModal: React.FC<MedicalLicenseModalProps> = ({
                                             <h3 className="text-xl font-medium">{currentLicense.specialty} License</h3>
                                             {currentLicense.uploadedAt && (
                                                 <span className="text-sm text-muted-foreground">
-                                                    Uploaded: {new Date(currentLicense.uploadedAt).toLocaleDateString()}
+                                                    Uploaded: {clinicalDateOr(new Date(currentLicense.uploadedAt).toLocaleDateString(), new Date(currentLicense.uploadedAt))}
                                                 </span>
                                             )}
                                         </div>
