@@ -13,3 +13,13 @@ Next:       lead publishes board `patient-portal-round2`, then dispatches the fi
 Watch out:  `/portal` must not be a bare prefix in `proxy.ts` (it would open `/portal-prototype`);
             send-photo always calls Telegram's own address (record it in-process, Phase 0);
             6-digit pairing codes can look like link codes (D23).
+
+## 2026-12-23 · phase 1 contract · worker (thread 8377)
+Did:        Eleven tables, migration 0094 (+ `patient_portal.sql`: trigger, settings row), baseline,
+            `@firstline/shared/patient-portal`, `channelForPatient`, reset and backup lists. Applied
+            on a main-built seeded copy: every existing row's xmin, ctid, hash, updated_at equal.
+State:      branch `pp-p1-contract`, pushed; nothing running (scratch Postgres 5522 stopped).
+Next:       lead merges alone, reruns every check on `patient-portal`, dispatches wave 2.
+Watch out:  restore matches rows on `id`, so the three tables keyed by mission, patient or scope
+            got an `id` primary key; `actor_user_id` set null on account removal is an UPDATE the
+            append-only trigger lets through; 5 of 16 seeded patients have no chat (`none`).

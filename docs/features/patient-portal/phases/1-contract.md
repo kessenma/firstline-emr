@@ -26,33 +26,33 @@ reference of the `firstline-web-verify` skill.
 
 ## Checklist
 
-- [ ] Tables exactly as `contract.md` → Tables. Every table has a primary key. FKs to `patients`
+- [x] Tables exactly as `contract.md` → Tables. Every table has a primary key. FKs to `patients`
   and `missions` cascade; `updated_by`/`actor_user_id` set null.
-- [ ] `chart_changes`: a trigger that refuses UPDATE (write it the way migration 0084's
+- [x] `chart_changes`: a trigger that refuses UPDATE (write it the way migration 0084's
   chart-access trigger is written, in the same generated migration's SQL with
   `--> statement-breakpoint`). DELETE stays possible (patient cascade, demo reset).
-- [ ] `portal_settings` gets its one row from the migration (`'org'`, mode `telegram`, 30, 12,
+- [x] `portal_settings` gets its one row from the migration (`'org'`, mode `telegram`, 30, 12,
   `notice_choice` `plain`). Header: `-- gate: allow-auto-apply — inserts the default settings row
   into a new table` only if the deploy gate refuses the INSERT; read
   `apps/web/scripts/check-migrations.ts` first.
-- [ ] `pnpm db:generate` (dummy `DATABASE_URL`), read the SQL (strip anything not this feature's),
+- [x] `pnpm db:generate` (dummy `DATABASE_URL`), read the SQL (strip anything not this feature's),
   `pnpm db:check`, `pnpm db:baseline`, `pnpm db:baseline:check`.
-- [ ] Apply on a database `main` built and seeded: `check-migrations.ts --apply`; then prove no
+- [x] Apply on a database `main` built and seeded: `check-migrations.ts --apply`; then prove no
   synced table changed: `xmin` and `updated_at` of every row in `patients`, `missions`,
   `telegram_messages`, `telegram_threads`, `patient_list_items` equal before and after; the
   `powersync` publication untouched (`FOR ALL TABLES`, so the new tables are in it; each has a
   primary key).
-- [ ] Shared: `decideChannel` with a table test of every row of README → "Which channel";
+- [x] Shared: `decideChannel` with a table test of every row of README → "Which channel";
   `normalizePairingCode` (Western and Arabic-Indic digits, spaces, `/start pp_` prefix, refuses
   anything else); `checkNoticeText` and `fillNoticeText`; `SESSION_BOUNDS` clamp helper;
   `PORTAL_TIMINGS`. The three boilerplate notice texts in all 8 languages, English reviewed, the
   others marked unreviewed.
-- [ ] No beta key (D19). `channelForPatient` answers `telegram` for every patient of a freshly
+- [x] No beta key (D19). `channelForPatient` answers `telegram` for every patient of a freshly
   migrated database (no mission settings rows, org default `telegram`): a DB test proves it.
-- [ ] Backup round trip for the five backed-up tables (the skill's `SERVER_ONLY_BACKUP_TABLES`
+- [x] Backup round trip for the five backed-up tables (the skill's `SERVER_ONLY_BACKUP_TABLES`
   recipe: `generateServerBackup` with `backupTablesFor("full_migration")`, restore into a fresh
   copy, compare with `psql -Atc`).
-- [ ] `resetPlan.test.ts` and `policy.test.ts` pass.
+- [x] `resetPlan.test.ts` and `policy.test.ts` pass.
 
 ## Done when
 
