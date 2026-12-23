@@ -102,13 +102,19 @@ export async function makeAccounts(stack: Stack, tag: string, roles: readonly Ro
 }
 
 /**
- * After a scenario: its accounts stop counting as staff, so the staff list a later scenario's
- * phones download does not grow with every run. Best effort.
+ * After a scenario: its patients are deleted (the admin's own route) and its accounts stop
+ * counting as staff, so what a later scenario's phones download does not grow with every run.
+ * Best effort.
  */
-export async function retireAccounts(stack: Stack, set: AccountSet): Promise<void> {
+export async function retireAccounts(stack: Stack, set: AccountSet, patientIds: readonly string[] = []): Promise<void> {
   const ids = Object.values(set.accounts).map((a) => a!.id);
   if (ids.length === 0) return;
   const seedAdmin = await mobileLogin(stack, SEED_ADMIN_EMAIL, SEED_PASSWORD);
   if (!seedAdmin.token) return;
+  for (const id of patientIds) {
+    await fetch(`${stack.apiBase}/api/admin/patients/delete?id=${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${seedAdmin.token}` } })
+      .then((res) => res.arrayBuffer())
+      .catch(() => undefined);
+  }
   await post(stack, '/admin/POST/deny-existing-users', { userIds: ids }, seedAdmin.token).catch(() => undefined);
 }

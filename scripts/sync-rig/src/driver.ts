@@ -84,6 +84,8 @@ export interface PhoneDriver {
   /** Settings → switch account type. */
   switchType(): Promise<Record<string, unknown>>;
   status(): Promise<PhoneStatus>;
+  /** `updated_at` of the phone's copy of its own settings row; the rig's catch-up mark. */
+  mark(): Promise<string | null>;
   /** The phone's tables, queue and what the person was told. */
   read(options?: { tables?: boolean }): Promise<PhoneRead>;
   /** The database file's content while nobody is signed in. */

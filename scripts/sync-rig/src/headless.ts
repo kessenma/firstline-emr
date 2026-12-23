@@ -136,6 +136,10 @@ export class HeadlessPhone implements PhoneDriver {
     return this.call<Record<string, unknown>>('switchType');
   }
 
+  async mark(): Promise<string | null> {
+    return (await this.call<{ value: string | null }>('mark')).value;
+  }
+
   status(): Promise<PhoneStatus> {
     return this.call('status');
   }

@@ -6,13 +6,15 @@
 //   bun rig.ts show 17                     print a seed's scenario (no stack needed)
 //   bun rig.ts cases [name…]               the named regression scenarios in cases/
 //   bun rig.ts smoke                       the fixed small set (cases + a few seeds)
+//   bun rig.ts breaks                      break the rig's phones or rules on purpose; each must be caught
 //
 // Options: --stack <n> (default 1)  --out <dir>  --steps <n>  --phones <n>  --keep always|onFail|never
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import type { Violation } from './src/invariants';
 import { runScenario, type RunResult } from './src/runner';
 import { generateScenario, scenarioText, type Scenario } from './src/scenario';
-import { closePg, RIG_DIR, stackFor, waitForStack } from './src/stack';
+import { closePg, keepRoutesWarm, RIG_DIR, setSyncRules, stackFor, waitForStack, warmRoutes } from './src/stack';
 
 interface CaseFile extends Scenario {
   /** Invariants this case is known to break today (a finding). Empty or absent: it must pass. */
@@ -49,39 +51,82 @@ function parseSeeds(text: string): number[] {
   return out;
 }
 
-function line(result: RunResult, expected: string[] = []): string {
+/** Findings already written down (findings.json): a failure with one of these causes is not news. */
+interface Finding {
+  id: string;
+  title: string;
+  /** Regular expressions over a violation's cause. */
+  causes: string[];
+}
+const findingsFile = join(RIG_DIR, 'findings.json');
+const findings: Finding[] = existsSync(findingsFile) ? JSON.parse(readFileSync(findingsFile, 'utf8')) : [];
+const causeOf = (x: Violation): string => x.cause ?? x.invariant;
+const findingOf = (x: Violation): string | null =>
+  findings.find((f) => f.causes.some((c) => new RegExp(c).test(causeOf(x))))?.id ?? null;
+
+function line(result: RunResult, matches: boolean): string {
   const s = result.stats;
   const head = `${result.name.padEnd(28)} ${String(s.steps).padStart(3)} steps ${String(s.applied).padStart(3)}/${String(s.writes).padEnd(3)} writes ${String(s.requests).padStart(4)} requests ${(s.ms / 1000).toFixed(1).padStart(6)} s`;
-  if (result.ok) return `ok    ${head}`;
-  const broken = [...new Set(result.violations.map((x) => x.invariant))].sort();
-  const known = expected.length > 0 && broken.every((b) => expected.includes(b));
-  return `${known ? 'known' : 'FAIL '} ${head}  ${broken.join('; ')}`;
+  if (result.ok) return `${matches ? 'ok   ' : 'FAIL '} ${head}`;
+  const broken = [...new Set(result.violations.map((x) => findingOf(x) ?? x.invariant))].sort();
+  return `${matches ? 'known' : 'FAIL '} ${head}  ${broken.join('; ')}`;
 }
 
-/** Does the outcome match what the case file says? */
-function asExpected(result: RunResult, expected: string[] | undefined): boolean {
+/**
+ * Is the outcome what was expected? A case says which invariants it breaks today (none: it
+ * must pass). A seeded scenario must pass, or fail only in ways findings.json already lists.
+ */
+function asExpected(result: RunResult, expected: string[] | undefined, isCase: boolean): boolean {
+  if (!isCase) return result.violations.every((x) => findingOf(x) !== null);
   const broken = [...new Set(result.violations.map((x) => x.invariant))].sort();
   const want = [...(expected ?? [])].sort();
   return broken.length === want.length && broken.every((b, i) => b === want[i]);
 }
 
-async function runAll(list: { scenario: Scenario; expect?: string[]; phoneEnv?: Record<string, string> }[], label: string): Promise<number> {
+async function runAll(list: { scenario: Scenario; expect?: string[]; phoneEnv?: Record<string, string>; isCase?: boolean }[], label: string): Promise<number> {
   mkdirSync(outDir, { recursive: true });
   await waitForStack(stack);
+  await warmRoutes(stack);
+  const stopWarming = keepRoutesWarm(stack);
   const results: { result: RunResult; expect?: string[]; matches: boolean }[] = [];
   const t0 = Date.now();
+  const minFreeGb = Number(process.env.RIG_MIN_FREE_GB ?? 6);
   for (const item of list) {
-    const result = await runScenario(item.scenario, { stack, outDir, keep, phoneEnv: item.phoneEnv });
-    const matches = asExpected(result, item.expect);
+    // A shared machine: stop before the disk is full rather than in the middle of a scenario.
+    const fs = statfsSync(outDir);
+    const freeGb = (Number(fs.bavail) * Number(fs.bsize)) / 1e9;
+    if (freeGb < minFreeGb) {
+      console.log(`Stopped: ${freeGb.toFixed(1)} GB free on disk, under RIG_MIN_FREE_GB=${minFreeGb}. ${list.length - results.length} scenario(s) not run.`);
+      break;
+    }
+    const result = await runScenario(item.scenario, { stack, outDir, keep, phoneEnv: item.phoneEnv, settleMs: Number(process.env.RIG_SETTLE_MS ?? 45000) });
+    const matches = asExpected(result, item.expect, item.isCase === true);
     results.push({ result, expect: item.expect, matches });
-    console.log(line(result, item.expect));
+    console.log(line(result, matches));
     if (!matches) {
-      for (const x of result.violations) console.log(`        ${x.invariant}: ${x.what}`);
+      for (const x of result.violations) console.log(`        ${findingOf(x) ?? 'NEW'} ${x.invariant}: ${x.what}`);
       if (result.ok && item.expect?.length) console.log(`        expected to break ${item.expect.join('; ')} and did not (fixed?)`);
       if (!result.ok) console.log(`        kept: ${result.dir}`);
     }
   }
   const bad = results.filter((r) => !r.matches).length;
+  // Failures by cause, not by seed.
+  const causes = new Map<string, { finding: string | null; scenarios: Set<string>; n: number }>();
+  for (const r of results) {
+    for (const x of r.result.violations) {
+      const c = causes.get(causeOf(x)) ?? { finding: findingOf(x), scenarios: new Set<string>(), n: 0 };
+      c.n += 1;
+      c.scenarios.add(r.result.name);
+      causes.set(causeOf(x), c);
+    }
+  }
+  const byCause = [...causes].sort((a, b) => b[1].scenarios.size - a[1].scenarios.size).map(([cause, c]) => ({
+    cause, finding: c.finding, scenarios: c.scenarios.size, violations: c.n, names: [...c.scenarios].slice(0, 40),
+  }));
+  if (byCause.length) {
+    console.log('\nBy cause:');
+    for (const c of byCause) console.log(`  ${String(c.scenarios).padStart(3)} scenario(s)  ${(c.finding ?? 'NEW').padEnd(4)} ${c.cause}`);
+  }
   const summary = {
     label,
     at: new Date().toISOString(),
@@ -89,17 +134,22 @@ async function runAll(list: { scenario: Scenario; expect?: string[]; phoneEnv?: 
     asExpected: results.length - bad,
     notAsExpected: bad,
     seconds: Math.round((Date.now() - t0) / 1000),
+    passed: results.filter((r) => r.result.ok).length,
     steps: results.reduce((n, r) => n + r.result.stats.steps, 0),
+    writes: results.reduce((n, r) => n + r.result.stats.applied, 0),
+    requests: results.reduce((n, r) => n + r.result.stats.requests, 0),
+    byCause,
     results: results.map((r) => ({ name: r.result.name, seed: r.result.seed, ok: r.result.ok, matches: r.matches, expect: r.expect ?? [], stats: r.result.stats, violations: r.result.violations })),
   };
   const file = join(outDir, `summary-${label}-${Date.now()}.json`);
   writeFileSync(file, JSON.stringify(summary, null, 1));
-  console.log(`\n${results.length} scenario(s), ${results.length - bad} as expected, ${bad} not; ${summary.seconds} s. Summary: ${file}`);
+  console.log(`\n${results.length} scenario(s): ${summary.passed} passed, ${results.length - bad - summary.passed} failed only in ways already written down, ${bad} not as expected; ${summary.seconds} s. Summary: ${file}`);
+  stopWarming();
   await closePg();
   return bad === 0 ? 0 : 1;
 }
 
-function loadCases(names: string[]): { scenario: Scenario; expect?: string[]; phoneEnv?: Record<string, string> }[] {
+function loadCases(names: string[]): { scenario: Scenario; expect?: string[]; phoneEnv?: Record<string, string>; isCase?: boolean }[] {
   const dir = join(RIG_DIR, 'cases');
   const files = names.length
     ? names.map((n) => (existsSync(n) ? n : join(dir, n.endsWith('.json') ? n : `${n}.json`)))
@@ -107,7 +157,7 @@ function loadCases(names: string[]): { scenario: Scenario; expect?: string[]; ph
   return files.map((file) => {
     const c = JSON.parse(readFileSync(file, 'utf8')) as CaseFile;
     const { expect, phoneEnv, ...scenario } = c;
-    return { scenario: scenario as Scenario, expect, phoneEnv };
+    return { scenario: scenario as Scenario, expect, phoneEnv, isCase: true };
   });
 }
 
@@ -137,6 +187,42 @@ switch (command) {
   case 'cases':
     code = await runAll(loadCases(positional), 'cases');
     break;
+  case 'breaks': {
+    // Each file in breaks/ is a scenario that passes as it is and must break one named
+    // invariant once the break is switched on.
+    const dir = join(RIG_DIR, 'breaks');
+    const wanted = positional;
+    mkdirSync(outDir, { recursive: true });
+    await waitForStack(stack);
+    await warmRoutes(stack);
+    const stopWarming = keepRoutesWarm(stack);
+    const rows: string[] = [];
+    for (const file of readdirSync(dir).filter((f) => f.endsWith('.json')).sort()) {
+      const { break: name, caughtBy, ...scenario } = JSON.parse(readFileSync(join(dir, file), 'utf8')) as Scenario & { break: string; caughtBy: string };
+      if (wanted.length && !wanted.includes(name)) continue;
+      const plain = await runScenario({ ...scenario, name: `${name}-off` }, { stack, outDir, keep });
+      let broken: RunResult;
+      if (name === 'widen-bucket') {
+        await setSyncRules(stack, 'widened');
+        try {
+          broken = await runScenario({ ...scenario, name: `${name}-on` }, { stack, outDir, keep });
+        } finally {
+          await setSyncRules(stack, 'checkout');
+        }
+      } else {
+        broken = await runScenario({ ...scenario, name: `${name}-on` }, { stack, outDir, keep, phoneEnv: { RIG_BREAK: name } });
+      }
+      const caught = [...new Set(broken.violations.map((x) => x.invariant))].sort();
+      const good = plain.ok && caught.includes(caughtBy);
+      if (!good) code = 1;
+      rows.push(`${good ? 'ok   ' : 'FAIL '} ${name.padEnd(14)} without the break: ${plain.ok ? 'passes' : `fails (${plain.violations.map((x) => x.invariant).join('; ')})`}; with it: ${caught.length ? `caught by ${caught.join('; ')}` : 'NOT caught'}`);
+      console.log(rows[rows.length - 1]);
+      for (const x of broken.violations) console.log(`        ${x.invariant}: ${x.what}`);
+    }
+    stopWarming();
+    await closePg();
+    break;
+  }
   case 'smoke': {
     const seeds = parseSeeds(flag('seeds', process.env.RIG_SMOKE_SEEDS ?? '1-3'));
     const smoke = existsSync(join(RIG_DIR, 'cases')) ? loadCases([]) : [];

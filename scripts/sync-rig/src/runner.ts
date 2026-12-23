@@ -13,7 +13,7 @@ import type { HttpLog } from './phone/net';
 import type { WriteResult } from './phone/writes';
 import type { ApiOp, Role, Scenario, Step, WriteOp } from './scenario';
 import { WebUser } from './server';
-import { syncServiceNetwork, type Stack } from './stack';
+import { pg, syncServiceNetwork, type Stack } from './stack';
 
 export interface JournalEntry {
   n: number;
@@ -71,6 +71,8 @@ export interface RunContext {
   web: Map<Role, WebUser>;
   journal: JournalEntry[];
   ids: Map<string, string>;
+  /** Accounts the admin denied during the scenario (and did not approve again). */
+  deniedUsers: Set<string>;
   /** A brand-new phone signed in as this account, or null when the account cannot sign in. */
   fresh: (role: Role) => Promise<PhoneDriver | null>;
   log: (line: string) => void;
@@ -160,20 +162,23 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
     return read;
   };
 
-  const freshPhones = new Map<Role, PhoneDriver | null>();
-  const fresh = async (role: Role): Promise<PhoneDriver | null> => {
-    if (freshPhones.has(role)) return freshPhones.get(role)!;
-    const driver = new HeadlessPhone(`fresh-${role}`, join(dir, `fresh-${role}`), stack);
-    await driver.start();
-    const res = await driver.signIn(account(role));
-    if (res.status !== 'ok') {
-      await driver.dispose(false);
-      freshPhones.set(role, null);
-      return null;
+  const freshPhones = new Map<Role, Promise<PhoneDriver | null>>();
+  const fresh = (role: Role): Promise<PhoneDriver | null> => {
+    let made = freshPhones.get(role);
+    if (!made) {
+      made = (async () => {
+        const driver = new HeadlessPhone(`fresh-${role}`, join(dir, `fresh-${role}`), stack);
+        await driver.start();
+        const res = await driver.signIn(account(role));
+        if (res.status === 'ok') return driver;
+        await driver.dispose(false);
+        return null;
+      })();
+      freshPhones.set(role, made);
     }
-    freshPhones.set(role, driver);
-    return driver;
+    return made;
   };
+  const deniedUsers = new Set<string>();
 
   /** Wait until every phone that can settle has an empty upload queue and an idle stream. */
   const settle = async (label: string): Promise<Record<number, PhoneStatus>> => {
@@ -195,17 +200,74 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
       await sleep(250);
     }
     if (calm < 3) log(`settle (${label}): not calm after ${settleMs} ms`);
+    await catchUpAll();
     return last;
+  };
+
+  // Steps run one after the other, each against phones that have caught up with the server,
+  // so a scenario gives the same verdict every time. RIG_RACE=1 leaves both waits out: steps
+  // then race the sync stream and the uploads, which finds other things and replays less well.
+  const racing = process.env.RIG_RACE === '1';
+  let serviceCut = false;
+  const canSync = (slot: PhoneSlot, st: PhoneStatus) =>
+    slot.alive && !!st.signedIn && !!st.authorized && st.dbOpen && !webDown && !serviceCut && slot.net.api === 'up' && slot.net.sync === 'up';
+
+  /** Wait until this phone's uploads are through (or stuck on an error the app reports). */
+  const drainUploads = async (slot: PhoneSlot, ms = 15_000): Promise<void> => {
+    if (racing || !slot.alive) return;
+    const deadline = Date.now() + ms;
+    while (Date.now() < deadline) {
+      const st = await slot.driver.status();
+      if (!canSync(slot, st) || (st.pending === 0 && !st.uploading)) return;
+      await sleep(120);
+    }
+  };
+
+  /**
+   * Wait until this phone holds everything the server has now: the rig stamps the account's
+   * own settings row and waits for the stamp to arrive (a checkpoint carries every earlier
+   * change with it). A phone that is offline or still has unsent changes is left alone: its
+   * picture of the server does not move.
+   */
+  const catchUp = async (slot: PhoneSlot, ms = 15_000): Promise<void> => {
+    if (racing || !slot.alive || !slot.role || deniedUsers.has(account(slot.role).id)) return;
+    const st = await slot.driver.status();
+    if (!canSync(slot, st) || st.pending !== 0) return;
+    const rows = await pg<{ ms: string }>(
+      stack,
+      `update user_settings set updated_at = date_trunc('milliseconds', clock_timestamp()) where user_id = $1
+       returning (extract(epoch from updated_at) * 1000)::bigint::text as ms`,
+      [account(slot.role).id],
+    );
+    if (!rows[0]) return;
+    const want = Number(rows[0].ms);
+    const deadline = Date.now() + ms;
+    while (Date.now() < deadline) {
+      const have = await slot.driver.mark();
+      if (have && Date.parse(have.replace(' ', 'T')) === want) return;
+      await sleep(100);
+    }
+    log(`phone${slot.i} did not catch up within ${ms} ms`);
+  };
+  const catchUpAll = async () => {
+    for (const slot of slots) await catchUp(slot);
   };
 
   const violations: Violation[] = [];
   let n = 0;
   try {
+    log(`accounts ready (${Date.now() - t0} ms)`);
     for (const role of web.keys()) await web.get(role)!.login();
+    // The phones start side by side (each is its own process); the journal keeps their order.
+    const signedIn = await Promise.all(
+      slots.map(async (slot) => {
+        await slot.driver.start();
+        slot.alive = true;
+        return slot.driver.signIn(account(slot.role!));
+      }),
+    );
     for (const slot of slots) {
-      await slot.driver.start();
-      slot.alive = true;
-      const res = await slot.driver.signIn(account(slot.role!));
+      const res = signedIn[slot.i];
       log(`phone${slot.i} signs in as ${slot.role}: ${res.status}`);
       journal.push({ n: n++, at: Date.now(), step: { do: 'signIn', phone: slot.i, as: slot.role! }, actor: `phone:${slot.i}`, role: slot.role, userId: account(slot.role!).id, result: res });
     }
@@ -227,7 +289,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             const op = resolve(step.op);
             if (op.kind === 'patient.create') op.specialty = specialtyName(op.specialty);
             entry.op = op;
+            await catchUp(slot);
             entry.write = await slot.driver.write(op);
+            await drainUploads(slot);
             break;
           }
           case 'api': {
@@ -242,6 +306,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
                 entry.result = 'skipped: the app is not running or nobody is signed in';
                 break;
               }
+              await catchUp(slot);
               entry.api = await slot.driver.api(op, ctxBase);
             } else {
               const as = step.as ?? 'admin';
@@ -255,6 +320,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
               entry.api = await web.get(as)!.run(op, ctxBase);
             }
             // The waiting room asks the server on a timer; here, right after the approval.
+            const answered = entry.api && entry.api.status >= 200 && entry.api.status < 300;
+            if (answered && op.kind === 'admin.deny') deniedUsers.add(account(op.who).id);
+            if (answered && op.kind === 'admin.reapprove') deniedUsers.delete(account(op.who).id);
             if (op.kind === 'admin.approve' || op.kind === 'admin.reapprove') {
               for (const slot of slots) if (slot.alive && slot.role === op.who) await slot.driver.refreshSession();
             }
@@ -266,6 +334,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             if (step.api) slot.net.api = step.api;
             if (step.sync) slot.net.sync = step.sync;
             await applyNet(slot);
+            // Back online: this phone sends its queue before the next step (the seed's order).
+            if (slot.net.api === 'up' && slot.net.sync === 'up') await drainUploads(slot);
             break;
           }
           case 'fault': {
@@ -290,6 +360,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             entry.result = await slot.driver.start();
             slot.alive = true;
             await applyNet(slot);
+            await sleep(300);
+            await drainUploads(slot);
             break;
           }
           case 'signOut': {
@@ -338,6 +410,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
           }
           case 'syncService':
             await syncServiceNetwork(stack, step.state);
+            serviceCut = step.state === 'cut';
             break;
           case 'webApi':
             webDown = step.state === 'down';
@@ -360,6 +433,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
 
     // The end state: everything reachable again, then settled.
     await syncServiceNetwork(stack, 'back');
+    serviceCut = false;
     webDown = false;
     for (const slot of slots) {
       if (!slot.alive) {
@@ -370,9 +444,11 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
       await applyNet(slot);
     }
     await settle('end');
+    log(`steps done and settled (${Date.now() - t0} ms)`);
 
-    const ctx: RunContext = { scenario, stack, set, slots, web, journal, ids, fresh, log, settleMs };
+    const ctx: RunContext = { scenario, stack, set, slots, web, journal, ids, deniedUsers, fresh, log, settleMs };
     violations.push(...(await checkInvariants(ctx)));
+    log(`invariants checked (${Date.now() - t0} ms)`);
   } catch (error) {
     const message = error instanceof Error ? `${error.message}` : String(error);
     log(`run failed: ${message}`);
@@ -387,9 +463,10 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
     );
     const failed = violations.length > 0;
     const keepFiles = options.keep === 'always' || (options.keep !== 'never' && failed);
-    for (const driver of freshPhones.values()) await driver?.dispose(false).catch(() => undefined);
+    for (const made of freshPhones.values()) await made.then((driver) => driver?.dispose(false)).catch(() => undefined);
     for (const slot of slots) await slot.driver.dispose(keepFiles).catch(() => undefined);
-    await retireAccounts(stack, set).catch(() => undefined);
+    const patientIds = [...ids].filter(([symbol]) => symbol.startsWith('$p')).map(([, id]) => id);
+    await retireAccounts(stack, set, patientIds).catch(() => undefined);
   }
 
   const writes = journal.filter((j) => j.write);

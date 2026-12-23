@@ -24,6 +24,8 @@ export interface Violation {
   /** Which invariant ("1 old-equals-fresh" …) or "rig" for a failure of the rig itself. */
   invariant: string;
   what: string;
+  /** A short label that is the same for every seed that fails this way (for grouping). */
+  cause?: string;
   detail?: unknown;
 }
 
@@ -108,6 +110,7 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
 
   // --- 1. An old phone equals a fresh phone -------------------------------------------------
   const freshTables = new Map<Role, Tables>();
+  await Promise.all(ends.map((end) => (end.slot.role && end.read.dbOpen && end.read.authorized ? ctx.fresh(end.slot.role) : null)));
   for (const end of ends) {
     const role = end.slot.role;
     if (!role || !end.read.dbOpen || !end.read.authorized) continue;
@@ -130,6 +133,7 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
       v.push({
         invariant: '1 old-equals-fresh',
         what: `phone${end.slot.i} (${role}) differs from a new phone of the same account in ${diff.length} row(s)`,
+        cause: `1 old-equals-fresh | ${[...new Set(diff.map((d) => `${d.split('/')[0]}: ${d.split(': ')[1].replace(/ in .*/, '')}`))].sort().join('; ')}`,
         detail: diff.slice(0, 12),
       });
     }
@@ -163,13 +167,33 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     const rows = await pg(stack, `select * from "${w.table}" where id::text = $1`, [w.id]);
     return rows[0] ?? null;
   };
-  const onServer = async (w: LocalWrite): Promise<string | null> => {
+  // Joins of a care team after a given step, by patient and person: a later join re-opens
+  // the row a leave closed.
+  const joins = journal.flatMap((j) => {
+    const applied = j.write?.applied || (j.api && j.api.status >= 200 && j.api.status < 300);
+    const kind = j.op?.kind;
+    if (!applied || (kind !== 'team.join' && kind !== 'api.team.join')) return [];
+    return [{ n: j.n, key: `${(j.op as { patientId: string }).patientId}:${j.userId}` }];
+  });
+  const onServer = async (w: LocalWrite, j: JournalEntry): Promise<string | null> => {
     if (w.patientId && deletedPatients.has(w.patientId)) return null; // the chart was deleted later
     const row = await serverRow(w);
     if (w.kind === 'delete') {
-      return !row || row.removed_at || row.status === 'entered_in_error' ? null : 'the row is still on the server';
+      if (!row || row.removed_at || row.status === 'entered_in_error') return null;
+      if (w.table === 'patient_care_team') {
+        if (joins.some((x) => x.n > j.n && x.key === `${w.patientId}:${j.userId}`)) return null;
+        // The server puts whoever edits a chart on its care team: the person's own later edit
+        // of this chart undoes their leave.
+        const touchedLater = journal.some(
+          (x) => x.n > j.n && x.userId === j.userId && x.op && JSON.stringify(x.op).includes(String(w.patientId)) && (x.write?.applied || (x.api?.status ?? 0) >= 200),
+        );
+        if (touchedLater) return null;
+      }
+      return 'the row is still on the server';
     }
     if (deleted.has(`${w.table}:${w.id}`)) return null; // someone deleted the row later
+    // An account the admin denied later is taken off its care teams by the server.
+    if (!row && w.table === 'patient_care_team' && ctx.deniedUsers.has(String(w.cols.user_id ?? j.userId))) return null;
     if (!row) return 'the row is not on the server';
     for (const [col, value] of Object.entries(w.cols)) {
       const have = canon(row[col]);
@@ -184,7 +208,7 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
   const missing = async (): Promise<{ j: JournalEntry; w: LocalWrite; why: string; fate: string }[]> => {
     const out: { j: JournalEntry; w: LocalWrite; why: string; fate: string }[] = [];
     for (const { j, w } of allWrites) {
-      const why = await onServer(w);
+      const why = await onServer(w, j);
       if (!why) continue;
       let fate = 'vanished';
       if (j.actor.startsWith('phone:')) {
@@ -209,9 +233,17 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
   }
   for (const g of gone) {
     if (g.fate === 'vanished') {
+      // The last answer this phone got for a request that carried the row's id.
+      let answer = g.j.api ? `the API answered ${g.j.api.status}` : 'no request carried its id';
+      if (g.j.actor.startsWith('phone:') && !g.j.api) {
+        const sent = slots[Number(g.j.actor.slice(6))].http.filter((h) => h.ids.includes(g.w.id) && !h.offline && h.status !== 0);
+        const last = sent[sent.length - 1];
+        if (last) answer = `last answer ${last.status}${last.injected ? ' (made by the rig)' : ''}`;
+      }
       v.push({
         invariant: '2 nothing-vanished',
-        what: `${g.j.actor} ${g.j.op?.kind}: ${g.w.kind} of ${g.w.table} was not kept, and nobody was told (${g.why})`,
+        what: `${g.j.actor} ${g.j.op?.kind}: ${g.w.kind} of ${g.w.table} was not kept, and nobody was told (${g.why}; ${answer})`,
+        cause: `2 nothing-vanished | ${g.j.op?.kind} | ${g.why.replace(/^\w+ on the server/, 'a column on the server')} | ${answer.replace(/ \(made by the rig\)/, '')}`,
         detail: { step: g.j.n, table: g.w.table, id: g.w.id, columns: Object.keys(g.w.cols), api: g.j.api?.status },
       });
     }
@@ -225,6 +257,7 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
       v.push({
         invariant: '8 queue-drains',
         what: `phone${slot.i} (${slot.role}) is online and signed in but still holds ${read.queue!.length} unsent change(s); the first is ${head.op} ${head.table}`,
+        cause: `8 queue-drains | ${head.op} ${head.table}`,
         detail: { uploadError: read.uploadError, queue: read.queue!.slice(0, 6).map((q) => `${q.op} ${q.table}/${q.id}`) },
       });
     }
@@ -388,7 +421,7 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     }
   }
   for (const [key, e] of errors) {
-    v.push({ invariant: '7 no-server-errors', what: `${key} (${e.n} time(s), from ${[...e.who].join(', ')})` });
+    v.push({ invariant: '7 no-server-errors', what: `${key} (${e.n} time(s), from ${[...e.who].join(', ')})`, cause: `7 no-server-errors | ${key}` });
   }
 
   return v;

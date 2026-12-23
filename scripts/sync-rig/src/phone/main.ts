@@ -28,6 +28,19 @@ const sessionEnded = await import(`${MOBILE}/utils/sessionEnded.ts`);
 const { uploadRefusalStore } = await import(`${MOBILE}/services/powersync/uploadRefusals.ts`);
 const { offlineAccountSwitcher } = await import(`${MOBILE}/services/powersync/OfflineAccountSwitcherService.ts`);
 
+// On-purpose breaks (README, "Does the rig notice?"). Test-only: each changes one of the
+// app's objects in this process's memory, never a file, and only when RIG_BREAK names it.
+const BREAK = process.env.RIG_BREAK ?? '';
+if (BREAK === 'drop-refusal') {
+  // A refused upload is dropped and the sync sheet is told nothing.
+  uploadRefusalStore.record = () => undefined;
+}
+if (BREAK === 'skip-table') {
+  // One table falls out of the upload map: its changes are logged and skipped.
+  const routes = await import(`${MOBILE}/services/powersync/uploadRoutes.ts`);
+  (routes.UPLOAD_ROUTES as Record<string, unknown>).notes = { kind: 'serverWrittenOnly', reason: 'rig break: skip-table' };
+}
+
 const SYNCED_TABLES: string[] = (powerSyncSchema.tables as any[])
   .filter((table) => !table.localOnly)
   .map((table) => table.name as string)
@@ -335,7 +348,7 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
     if (!user) return { skipped: 'nobody is signed in' };
     const next = user.accountType === 'Doctor' ? 'Triage' : 'Doctor';
     try {
-      const result = await offlineAccountSwitcher.switchAccountType(user, next);
+      const result = await offlineAccountSwitcher.switchAccountType(user.id, user.accountType, next, user);
       if (result?.success && result.updatedUser) {
         user = { ...user, ...result.updatedUser };
         TokenStorage.setUser(user);
@@ -344,6 +357,14 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
     } catch (error) {
       return { success: false, error: error instanceof Error ? error.message : String(error), to: next };
     }
+  },
+
+  /** The phone's copy of its own settings row's `updated_at` (the rig's catch-up mark). */
+  async mark() {
+    const db = service().getDatabase();
+    if (!db || !user) return { value: null };
+    const rows = await db.getAll('SELECT updated_at FROM user_settings WHERE user_id = ? LIMIT 1', [user.id]);
+    return { value: rows[0]?.updated_at ?? null };
   },
 
   async status() {

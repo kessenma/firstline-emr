@@ -3,7 +3,7 @@
 // started by scripts/openemr-test/powersync/up.sh (run.sh sets its ports and names). This
 // file only finds it, reads its database, and cuts the sync service off the network.
 import { SQL } from 'bun';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 export interface Stack {
@@ -75,6 +75,38 @@ export async function syncServiceNetwork(stack: Stack, state: 'cut' | 'back'): P
   }
 }
 
+const WIDE_BUCKET = `
+  # RIG BREAK (widen-bucket): every note to every phone. Never in the repo's sync rules.
+  rig_break_wide:
+    data:
+      - SELECT * FROM notes
+`;
+
+/**
+ * The widen-bucket break: add a bucket that sends every note to every phone to the stack's
+ * own copy of the sync rules (up.sh copies them into the state folder), or put the
+ * checkout's rules back; then restart the stack's sync container and wait for the new rules.
+ */
+export async function setSyncRules(stack: Stack, mode: 'widened' | 'checkout'): Promise<void> {
+  const source = readFileSync(join(REPO_ROOT, 'apps/powersync-server/config/sync-rules.yaml'), 'utf8');
+  const target = join(stack.stateDir, 'psconf', 'sync-rules.yaml');
+  if (!existsSync(target)) throw new Error(`no sync rules copy at ${target}: is this a stack made by run.sh?`);
+  writeFileSync(target, mode === 'widened' ? `${source.trimEnd()}\n${WIDE_BUCKET}` : source);
+  const since = new Date().toISOString();
+  const res = await docker(['restart', stack.container]);
+  if (res.code !== 0) throw new Error(`docker restart failed: ${res.out}`);
+  await waitForStack(stack);
+  // The service copies every table again for new rules; phones get them when that is done.
+  const deadline = Date.now() + 180_000;
+  while (Date.now() < deadline) {
+    const logs = await docker(['logs', '--since', since, stack.container]);
+    if (/sync rules? .*(error|invalid)/i.test(logs.out)) throw new Error(`the sync service refused the rules: ${logs.out.slice(-400)}`);
+    if (/Activated new replication stream/i.test(logs.out)) break;
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  await new Promise((r) => setTimeout(r, 5000));
+}
+
 export async function waitForStack(stack: Stack, timeoutMs = 120_000): Promise<void> {
   const deadline = Date.now() + timeoutMs;
   let last = '';
@@ -90,6 +122,46 @@ export async function waitForStack(stack: Stack, timeoutMs = 120_000): Promise<v
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error(`The stack on ${stack.apiBase} / ${stack.syncBase} did not answer: ${last}`);
+}
+
+// Every route a scenario can reach. A `next dev` server compiles a route on its first request
+// and drops it again after a minute without one; on a busy machine each compile takes many
+// seconds and a scenario then waits on compiles instead of on sync. A request without a
+// session (answered 401 or 405) is enough to keep a route compiled.
+const ZERO = '00000000-0000-4000-8000-000000000000';
+const ROUTES = [
+  '/health', '/auth/mobile-login', '/auth/signup', '/auth/refresh-powersync', `/user/${ZERO}`, '/user/check-authorization',
+  '/patient', `/patient/${ZERO}`, `/patient/${ZERO}/notes/doctor-notes`, `/patient/${ZERO}/list-items`,
+  `/patient/${ZERO}/list-items/${ZERO}`, `/patient/${ZERO}/encounters`, `/patient/${ZERO}/encounters/${ZERO}`,
+  `/patient/${ZERO}/observations`, `/patient/${ZERO}/observations/${ZERO}`, '/patient/care-team',
+  `/patient/${ZERO}/chart-look`, `/patient/${ZERO}/medications/med-order`, `/patient/${ZERO}/medications/rx-order`,
+  `/patient/${ZERO}/generate-telegram-link-code`, '/internal-messages/direct', `/internal-messages/${ZERO}`,
+  `/user-settings/${ZERO}`, '/admin/POST/approve-users', '/admin/POST/deny-existing-users', '/admin/POST/re-approve-users',
+  '/admin/POST/sign-out-phones', '/admin/POST/admin-mgmt-add', '/admin/patients/delete',
+];
+
+/** One request per route, a few at a time. Answers are not looked at. */
+export async function warmRoutes(stack: Stack): Promise<void> {
+  for (let i = 0; i < ROUTES.length; i += 6) {
+    await Promise.all(
+      ROUTES.slice(i, i + 6).map((path) =>
+        fetch(`${stack.apiBase}/api${path}`, { signal: AbortSignal.timeout(120_000) })
+          .then((res) => res.arrayBuffer())
+          .catch(() => undefined),
+      ),
+    );
+  }
+}
+
+/** Keep the routes compiled until the returned function is called. */
+export function keepRoutesWarm(stack: Stack, everyMs = 20_000): () => void {
+  let busy = false;
+  const timer = setInterval(() => {
+    if (busy) return;
+    busy = true;
+    void warmRoutes(stack).finally(() => (busy = false));
+  }, everyMs);
+  return () => clearInterval(timer);
 }
 
 export function stackExists(stack: Stack): boolean {
