@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Linking,
   Alert,
 } from 'react-native';
 import {
@@ -47,6 +46,7 @@ import {
 } from '@firstline/shared/media';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
+import { openServerLink } from '../../../utils/serverLinks';
 
 interface MissionMember {
   id: string;
@@ -121,9 +121,9 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
   }, [visible, mission?.id, fetchMembers]);
 
   const handleOpenUrl = (url: string) => {
-    Linking.openURL(url).catch(() =>
-      Alert.alert('Error', 'Could not open link'),
-    );
+    openServerLink(url).then((opened) => {
+      if (!opened) Alert.alert('Error', 'Could not open link');
+    });
   };
 
   const askToJoin = async () => {
@@ -158,7 +158,9 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
   const openFile = (filePath: string) =>
     openMissionFile(filePath, {
       getSignedUrl: (key) => getSignedUrl(key),
-      openUrl: (url) => Linking.openURL(url),
+      openUrl: async (url) => {
+        if (!(await openServerLink(url))) throw new Error('The file link was not opened');
+      },
       isOutsider,
     });
 
