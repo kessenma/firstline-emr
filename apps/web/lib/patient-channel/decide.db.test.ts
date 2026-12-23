@@ -35,8 +35,7 @@ describe.skipIf(!url)("channelForPatient on a migrated, seeded database", () => 
        on conflict (id) do update set default_mode = 'telegram'`,
     );
     await pool.end();
-    const { getPool } = await import("@/db/connection");
-    await getPool().end();
+    // The app's shared pool stays open: other DB test files in the same run still use it.
   });
 
   test("the migration's defaults: one organization row, Telegram; no mission rows", async () => {
