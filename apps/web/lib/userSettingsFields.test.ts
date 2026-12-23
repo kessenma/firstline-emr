@@ -11,6 +11,7 @@ import { getTableColumns } from "drizzle-orm";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
+import { CLINICIAN } from "@firstline/shared/user";
 import { USER_SETTINGS_FIELDS, preferenceFieldsOf } from "./userSettingsFields";
 
 /** Columns the route does not write, and why. */
@@ -115,7 +116,7 @@ describe("PATCH /api/user-settings/{id}", () => {
           createdAt: "2020-01-01T00:00:00Z",
           name: "Someone Else",
           email: "else@example.test",
-          accountType: "Doctor",
+          accountType: CLINICIAN,
           doctorSpecialty: ["Spine"],
           madeUp: 1,
         },
