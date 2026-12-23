@@ -212,15 +212,15 @@ request.
 
 ### Phase 2: the mapping
 
-- [ ] Write the HIPAA technical safeguards table: one row per item of 164.312 (access control
+- [x] Write the HIPAA technical safeguards table: one row per item of 164.312 (access control
       with its four parts, audit controls, integrity, authentication, transmission security),
       three columns (D7), each "Firstline does" cell with a file path.
-- [ ] Add the short "your organization" list for 164.308 and 164.310.
-- [ ] Add a short "choosing where to host" note: what to ask a hosting company (a signed
+- [x] Add the short "your organization" list for 164.308 and 164.310.
+- [x] Add a short "choosing where to host" note: what to ask a hosting company (a signed
       business associate agreement in the US, a data processing agreement and server location in
       the EU). Firstline doesn't host records itself (Q2).
 - [ ] The same for GDPR Articles 25 and 32, right after (Q1).
-- [ ] Re-check every row of **What exists today** against `main`.
+- [x] Re-check every row of **What exists today** against `main`.
 
 **Done when:** every row has a path or says "not built", and Kyle has read it.
 
@@ -291,7 +291,22 @@ Board: `compliance` on the survey page.
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| | None open | |
+| Q16 | May a note from one agent start a turn in another thread? | No: read at the next turn |
+| Q17 | Merge the route checks branch (`fix/route-checks`) when it is checked? | It waits for Kyle's read |
+| Q18 | The sign-in test tool routes: who may use them? | Administrators only, with the sign-in limit on tries |
+| Q19 | Security questions on the invitation form: remove them? | Remove them and empty the stored answers |
+| Q20 | How long should a sign-in last? | A server setting, starting at 12 hours and 30 minutes idle in the browser, 30 days on the phone |
+| Q21 | Row-by-row result sheets: publish now or after the fixes? | After; totals only until then |
+| Q22 | A question about the Android build settings file | Nothing changes until Kyle answers |
+| Q23 | A phone logging change: build it on a branch now? | Branch now, merged with the next phone build |
+| Q24 | Plain http to a server on a private network in release builds? | No: https only in release builds |
+| Q25 | iPhone note dictation: may it fall back to Apple's servers? | On-device only |
+| Q26 | A device pass for the phone check on an emulator? | Yes, when the Mac has at least 35 GB free |
+| Q27 | Should a server backup require a passphrase? | Required |
+| Q28 | Where does the disk-encryption guidance for hosts go? | A paragraph in the provision page plus a checklist line |
+| Q29 | Which docs page is right about the iPhone app and self-hosted servers? | Correct the data and privacy page |
+| Q30 | Record reads of chart parts before the mapping is published? | Yes, fix first |
+| Q31 | List the daily update check on the page about what leaves the server? | Yes, one line, with the switch that turns it off |
 
 ## Rules for agents working on this
 
@@ -312,8 +327,8 @@ Board: `compliance` on the survey page.
 | --- | --- |
 | 0 Wording | On `main` and live (23 Dec 2026): the site says self-hosted, links to what leaves the server, and serves `security.txt` with the private report link. Still to do: the `security@` mailbox and its line in `security.txt` and `SECURITY.md` |
 | 1 Baseline scans | first look done on `main` at `445e2682` (20 Dec 2026): code, dependency and secret scans run and sorted. To run again after the merges (Q12), with ZAP on the test install and MobSF on the phone builds. CI workflow not started |
-| 2 Mapping | not started |
-| 3 Self-assessment | not started |
+| 2 Mapping | Drafts written and checked on 23 Dec 2026 at `bf9d19c3`, in `docs/features/compliance/`: HIPAA 164.312 with the 164.308 and 164.310 list and a hosting note, GDPR (more articles than 25 and 32), and the table of what exists today re-checked. Kyle has not read them yet |
+| 3 Self-assessment | Running since 23 Dec 2026 at `bf9d19c3`. In: the web sheet for V6 to V10 (69 requirements) and the phone sheet (MASVS 2.1.0, MAS-L1 and MAS-P, read from code). Row-by-row sheets are held back until the open items are fixed (Q21); totals follow in `docs/security/` |
 | 4 Fixes | not started |
 | 5 Publish | not started |
 | 6 Later | optional |
