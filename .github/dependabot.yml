@@ -1,0 +1,100 @@
+# Dependency updates, grouped so they arrive as a few pull requests a week instead of one
+# branch per package.
+#
+# For each ecosystem below, once a week:
+#   - minor and patch updates come together in one pull request;
+#   - security fixes that are minor or patch updates come together in another.
+# Major updates still come one by one: each needs its change notes read.
+#
+# Not listed (no update pull requests are opened for them): Docker base images, the
+# Android Gradle build and the iOS pods.
+
+version: 2
+
+updates:
+  # The pnpm workspace: one lockfile at the root covers every app and package.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      npm-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+      npm-security:
+        applies-to: security-updates
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: gomod
+    directory: /apps/notifications-server
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      go-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+      go-security:
+        applies-to: security-updates
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: uv
+    directory: /apps/translation-service
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      python-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+      python-security:
+        applies-to: security-updates
+        update-types:
+          - minor
+          - patch
+
+  # The phone app's build tools (fastlane, CocoaPods).
+  - package-ecosystem: bundler
+    directory: /apps/mobile
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      ruby-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+      ruby-security:
+        applies-to: security-updates
+        update-types:
+          - minor
+          - patch
+
+  # The workflows name each action by commit, with its tag in a comment. This keeps
+  # those commits current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns:
+          - "*"
