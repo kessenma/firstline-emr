@@ -239,6 +239,13 @@ export function validateUuid(
 }
 
 /**
+ * The chat id a demo visitor's copy of a patient carries in place of a Telegram one: "demo-" and
+ * 16 hex characters (lib/demo/spaces.ts, CHAT_ID_COLUMNS). Only a demo server holds such ids, and
+ * a demo sends nothing to Telegram; the routes below take them so staff can write to their copy.
+ */
+export const DEMO_COPY_CHAT_ID = /^demo-[0-9a-f]{16}$/;
+
+/**
  * Validates a Telegram chat ID and returns a detailed result
  * @param chatId - The chat ID to validate
  * @returns Validation result with error message if invalid
@@ -251,7 +258,7 @@ export function validateTelegramChatId(chatId: string): ValidationResult {
     };
   }
 
-  if (!isValidTelegramChatId(chatId)) {
+  if (!isValidTelegramChatId(chatId) && !DEMO_COPY_CHAT_ID.test(chatId)) {
     return {
       valid: false,
       error: "Invalid Telegram chat ID format",
