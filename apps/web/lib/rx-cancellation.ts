@@ -21,7 +21,7 @@ import {
 import { notificationService } from "@/lib/NotificationService";
 import { getCareTeamRecipients } from "@/lib/server/careTeamRecipients";
 import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
-import { sendTelegramText } from "@/lib/telegram-send";
+import { deliverToPatient } from "@/lib/patient-channel/deliver";
 import { resolveSenderIdentity } from "@/lib/telegram-sender-identity";
 import { getOrgDisplayName } from "@/lib/org/profile";
 
@@ -150,12 +150,15 @@ async function tellPatient({
       ? await resolveSenderIdentity(actor)
       : { senderName: await getOrgDisplayName(), senderId: null };
 
-    await sendTelegramText({
+    await deliverToPatient({
       chatId,
-      text: payload.text,
-      senderName: identity.senderName,
-      senderId: identity.senderId,
-      signatureMode: payload.signatureMode,
+      patientId: patient.id,
+      sender: { name: identity.senderName, id: identity.senderId },
+      delivery: {
+        kind: "text",
+        text: payload.text,
+        signatureMode: payload.signatureMode,
+      },
     });
 
     return true;
