@@ -85,7 +85,7 @@ This table is the core of the plan. Every public sentence about compliance must 
 | F6 | Web sessions set no lifetime of their own (`session: { strategy: "jwt" }`), phone tokens last 30 days (`AUTH_TOKEN_EXPIRY`), and there is no sign-out after inactivity | `apps/web/lib/auth.ts`, `apps/web/lib/jwt-config.ts` | "Automatic logoff" is not covered today. Confirm the web lifetime in Phase 1 |
 | F7 | Two-step sign-in is optional until `REQUIRE_2FA_LOGIN` is set | `self-hosting/security-checklist.mdx` | Already disclosed. The mapping says so plainly, and Q9 asks about the default |
 | F8 | Every patient syncs to every staff phone | `leadership/data-and-privacy.mdx` | Already disclosed. It goes in the mapping under access control |
-| F9 | On `main` since 23 Dec 2026: the site wording, `security.txt`, the three patient form fixes (`fix-intake-form`) and two plan documents. Not there yet: two-factor recovery (being ported on `feat/2fa-recovery-port`), the dependency updates (`chore/dependency-updates`) and `feat/demo-intake-form` (built before the demo was reworked; not picked) | `git branch -r --no-merged origin/main` | The scans run again once the dependency updates and two-factor recovery are on `main` (D3, Q12) |
+| F9 | On `main` since 23 Dec 2026: the site wording, `security.txt`, the three patient form fixes (`fix-intake-form`), two plan documents, and the npm dependency updates (`chore/dependency-updates`: Next.js 16.5.2 and 12 other direct packages, plus lockfile refreshes). Not there yet: two-factor recovery (ported on `feat/2fa-recovery-port`, waits for Kyle, Q37) and `feat/demo-intake-form` (built before the demo was reworked; not picked) | `git branch -r --no-merged origin/main` | The scans run again now that the dependency updates are on `main` (D3, Q12) |
 | F10 | ASVS 5.0.0 (30 May 2025) keeps Levels 1 to 3. MASVS 2 dropped its levels; the testing guide now has profiles MAS-L1, MAS-L2 and MAS-R | owasp.org, mas.owasp.org | Say "ASVS 5.0 Level 1" and "MAS-L1 profile", never "MASVS L1" |
 | F11 | The SRA Tool is for small and medium healthcare providers, and is a Windows app or a workbook | healthit.gov | It suits Firstline's customers, not Firstline (Options) |
 | F12 | A stricter HIPAA Security Rule was proposed on 6 Jan 2025 and is not final. Reports give July 2027 as the target. It would make two-step sign-in and encryption at rest mandatory | Federal Register notice; target date from secondary reports, check before quoting | Map against today's rule, and note per row what the proposal would change |
@@ -312,6 +312,9 @@ Board: `compliance` on the survey page.
 | Q34 | Patient files in the browser cache for an hour: keep? | Keep for images and audio, written down as a choice |
 | Q35 | Time limits for updates in `SECURITY.md`? | 7, 30 and 90 days by seriousness |
 | Q36 | Should the server refuse `ws://` and `http://` service addresses in production? | Refuse |
+| Q37 | Merge the two-factor recovery port? | It waits for Kyle |
+| Q38 | Should the web image install from a lockfile? | Yes, on a branch, tried on the test install first |
+| Q39 | What replaces the operator's command for a two-step reset? | The command stays as the last resort for now |
 
 ## Rules for agents working on this
 
@@ -338,8 +341,9 @@ Board: `compliance` on the survey page.
 | 5 Publish | not started |
 | 6 Later | optional |
 
-**Next task:** review and merge the dependency update branch and the two-factor recovery port
-when their workers report; set up the `security@` mailbox; then run the scans again.
+**Next task:** run the scans again on `main` with the dependency updates in; read the
+two-factor recovery port; read the fix branches as their workers report; set up the
+`security@` mailbox.
 
 ## Sources
 

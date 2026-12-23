@@ -61,6 +61,12 @@ The currently running version keeps serving traffic while the new one builds, so
 top of** your idle usage. If the server runs out of memory, the build fails, and other services can be
 killed.
 
+<Illustration
+  name="memory-headroom"
+  alt="A server's memory as one bar: Coolify, the web app, the database, file storage and the bot each take a share, the build of a new web app version takes a large extra share on top, and a dashed swap file extends the bar."
+  caption="Building a new version needs memory on top of the running services; swap helps small servers get through it."
+/>
+
 ### Suggested sizes
 
 | Profile | Runs on the server | Idle RAM | RAM while rebuilding the web app | Suggested server |
