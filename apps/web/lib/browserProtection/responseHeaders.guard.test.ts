@@ -113,5 +113,7 @@ describe("one place", () => {
   test("proxy.ts puts them on its one way out", () => {
     const proxy = files.find(({ file }) => file === "proxy.ts")!.source;
     expect(proxy).toMatch(/export async function proxy\(req: NextRequest\) \{\s*return withProtectionHeaders\(req, await answer\(req\)\);\s*\}/);
+    // and asks the request-origin rule before anything else
+    expect(proxy).toMatch(/async function answer\(req: NextRequest\): Promise<NextResponse> \{\s*const refused = crossSiteRefusal\(req\);\s*if \(refused\) return refused;/);
   });
 });

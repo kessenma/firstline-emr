@@ -1,9 +1,11 @@
 // apps/web/proxy.headers.test.ts
-// Every answer that leaves the proxy carries the browser protection headers.
+// Every answer that leaves the proxy carries the browser protection headers, and a changing
+// request that carries a cookie is accepted only from this server's own pages.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
 import { encode } from "next-auth/jwt";
 import { proxy } from "./proxy";
+import { CROSS_SITE_CODE } from "./lib/browserProtection/requestOrigin";
 import { FRAME_CONTENT_POLICY, HSTS_VALUE } from "./lib/browserProtection/responseHeaders";
 
 const SECRET = "proxy-test-secret-not-real";
@@ -162,6 +164,79 @@ describe("Strict-Transport-Security", () => {
       expect(header("content-security-policy")).toBe(FRAME_CONTENT_POLICY);
     } finally {
       delete process.env.SEND_HSTS;
+    }
+  });
+});
+
+describe("request-origin check in the proxy", () => {
+  const CHANGING = ["POST", "PUT", "PATCH", "DELETE"] as const;
+  const PATHS = ["/api/patient/x1", "/api/user-settings", "/api/auth/callback/credentials", "/api/telegram-intake-form/x1"];
+
+  test("session cookie and another site: 403 with the code, before the route", async () => {
+    for (const method of CHANGING) {
+      for (const path of PATHS) {
+        for (const origin of ["https://other.example", "https://files.emr.test", "http://emr.test", "null"]) {
+          const { res, passes, header } = await send(path, { method, cookie: sessionCookie, origin });
+          const label = `${method} ${path} from ${origin}`;
+          expect(`${label}: ${res.status} ${passes}`).toBe(`${label}: 403 false`);
+          expect((await res.json()).code).toBe(CROSS_SITE_CODE);
+          expectEveryAnswerHeaders(header);
+          expect(header("cache-control")).toBe("no-store");
+        }
+      }
+    }
+  });
+
+  test("no Origin but a fetch word that names another site: refused", async () => {
+    for (const site of ["cross-site", "same-site"]) {
+      const { res } = await send("/api/patient/x1", { method: "PATCH", cookie: sessionCookie, site });
+      expect(res.status).toBe(403);
+    }
+  });
+
+  test("the app's own pages go through", async () => {
+    for (const method of CHANGING) {
+      for (const path of PATHS) {
+        const { passes } = await send(path, { method, cookie: sessionCookie, origin: OWN });
+        expect(`${method} ${path}: ${passes}`).toBe(`${method} ${path}: true`);
+      }
+    }
+    const sameOriginFetch = await send("/api/patient/x1", { method: "PATCH", cookie: sessionCookie, site: "same-origin" });
+    expect(sameOriginFetch.passes).toBe(true);
+  });
+
+  test("the address the browser used counts even when it is not the configured one", async () => {
+    process.env.NEXTAUTH_URL = "https://another-name.test";
+    try {
+      const { passes } = await send("/api/patient/x1", { method: "PATCH", cookie: sessionCookie, origin: OWN });
+      expect(passes).toBe(true);
+    } finally {
+      process.env.NEXTAUTH_URL = OWN;
+    }
+  });
+
+  test("a Bearer token without a cookie is not checked (phone app, command line, service keys)", async () => {
+    for (const method of CHANGING) {
+      for (const origin of [undefined, "https://other.example", "null"]) {
+        const { passes } = await send("/api/patient/x1", { method, bearer: "made-up-token", origin });
+        expect(`${method} ${origin}: ${passes}`).toBe(`${method} ${origin}: true`);
+      }
+    }
+    const serviceKey = await send("/api/telegram-thread/save-message", { method: "POST", bearer: "made-up-key" });
+    expect(serviceKey.passes).toBe(true);
+  });
+
+  test("neither Origin nor a fetch word: let through (scripts, older browsers)", async () => {
+    for (const method of CHANGING) {
+      const { passes } = await send("/api/patient/x1", { method, cookie: sessionCookie });
+      expect(`${method}: ${passes}`).toBe(`${method}: true`);
+    }
+  });
+
+  test("reads are never refused", async () => {
+    for (const method of ["GET", "HEAD", "OPTIONS"]) {
+      const { passes } = await send("/api/patient/x1", { method, cookie: sessionCookie, origin: "https://other.example" });
+      expect(`${method}: ${passes}`).toBe(`${method}: true`);
     }
   });
 });

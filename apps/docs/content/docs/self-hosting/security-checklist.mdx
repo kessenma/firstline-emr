@@ -7,6 +7,7 @@ code:
   - apps/web/lib/featureFlags.ts
   - apps/web/lib/totp.ts
   - apps/web/lib/browserProtection/responseHeaders.ts
+  - apps/web/lib/browserProtection/requestOrigin.ts
   - apps/web/lib/fhir/secrets.ts
   - apps/web/app/api/admin/data-exchange/connection/_lib/guard.ts
   - apps/web/app/api/fhir/[[...path]]/route.ts
@@ -126,14 +127,18 @@ Encourage staff to add a passkey or authenticator app in their profile even befo
 ## Browsers and the reverse proxy
 
 The web app tells browsers how to treat its pages itself: no setting is needed, and a reverse
-proxy doesn't have to add headers. One thing depends on the proxy in front of it (Coolify's Caddy
-does it without any change):
+proxy doesn't have to add headers. Two things depend on the proxy in front of it (Coolify's Caddy
+does both without any change):
 
 - **It reports https.** The app sends `Strict-Transport-Security` (one year, this host name only)
   when the proxy forwards `X-Forwarded-Proto: https`. A browser that has seen it uses https for
   that address from then on. An address reached over plain http, for example on a private
   network, never gets the header. To switch it off on an https address, set `SEND_HSTS=false` on
   the web app.
+- **It passes the host name on.** Saving anything from a browser is refused (403, "came from
+  another site") unless the request's `Origin` matches the `Host` or `X-Forwarded-Host` header
+  the app receives, or `NEXTAUTH_URL`. If staff can sign in but nothing saves, check
+  `NEXTAUTH_URL` and the proxy's host header; the web app's log names both hosts once.
 
 The app's built files (`/_next/static/…`) and the answers to file uploads don't carry these
 headers. Add `X-Content-Type-Options: nosniff` for them at the proxy if a scanner asks for it.

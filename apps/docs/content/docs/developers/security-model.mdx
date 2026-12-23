@@ -5,11 +5,13 @@ keyFiles:
   - apps/web/proxy.ts
   - apps/web/lib/dal.ts
   - apps/web/lib/browserProtection/responseHeaders.ts
+  - apps/web/lib/browserProtection/requestOrigin.ts
 code:
   - SECURITY.md
   - apps/web/proxy.ts
   - apps/web/lib/dal.ts
   - apps/web/lib/browserProtection/
+  - apps/web/lib/demo/uploadGate.ts
   - apps/web/lib/sessionToken.ts
   - apps/web/lib/patient/chartAccess.ts
   - packages/shared/src/care-team/
@@ -46,9 +48,9 @@ on a private network: see the [security checklist](/self-hosting/security-checkl
 
 ## Three checks on a request
 
-1. **<Source path="apps/web/proxy.ts" />** runs first on almost every request: the [demo
-   policy](/developers/demo-mode/) on a demo server, then redirects for pages without a session.
-   It is a first filter only: API requests pass on to their handler.
+1. **<Source path="apps/web/proxy.ts" />** runs first on almost every request: the request-origin
+   check (below), the [demo policy](/developers/demo-mode/) on a demo server, then redirects for
+   pages without a session. It is a first filter only: API requests pass on to their handler.
 2. **The handler asks the DAL** (<Source path="apps/web/lib/dal.ts" />) who is calling. Admin
    rights, account type and approval are read from the database on every request, never from the
    token or the body.
@@ -57,9 +59,16 @@ on a private network: see the [security checklist](/self-hosting/security-checkl
 
 ## What browsers are told
 
-One thing happens in the proxy for every answer that passes it, and nowhere else
+Two things happen in the proxy for every request it sees, and nowhere else
 (<Source path="apps/web/lib/browserProtection/" />):
 
+- **Request-origin check.** A request that changes something (`POST`, `PUT`, `PATCH`, `DELETE`)
+  and carries a cookie is answered 403 (`code: "cross_site_request"`) unless its `Origin` header
+  names this server: the host the request was sent to, or `NEXTAUTH_URL`. Without a usable
+  `Origin`, `Sec-Fetch-Site` decides. Requests without a cookie (the iPhone app, the command line,
+  service keys) are not checked, and neither is a request that carries neither header (scripts,
+  old browsers). The file upload routes skip the proxy, so they get the same check from
+  <Source path="apps/web/lib/demo/uploadGate.ts" />, the call every upload handler starts with.
 - **Protection headers on the answer.** `X-Content-Type-Options`, `Referrer-Policy`,
   `Permissions-Policy` and `X-Frame-Options: SAMEORIGIN` on everything;
   `Strict-Transport-Security` when the request arrived over https; `Cache-Control: no-store` on
@@ -85,6 +94,8 @@ the upload routes do not pass the proxy and get none of these headers from it.
 - Log ids, not people. See [Audit records and logs](/developers/audit-and-logging/).
 - Adding an address to the proxy's no-session list is a security decision: say why in a comment
   next to it, as the existing entries do, and make the route check its own caller.
+- Change data only on `POST`, `PUT`, `PATCH` or `DELETE`: the request-origin check does not look
+  at `GET`.
 - Don't set the protection headers in a route. A route that needs its own cache rule goes on the
   keep list in <Source path="apps/web/lib/browserProtection/responseHeaders.ts" />.
 
