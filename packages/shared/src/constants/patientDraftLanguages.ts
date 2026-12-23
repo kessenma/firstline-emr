@@ -13,7 +13,8 @@
 //   - on a server: the environment, read at each call. Nothing else can switch a draft on.
 //   - in a browser, on a phone, in a test: what `setPatientDraftLanguages()` was last given.
 //     The web's root layout hands the server's list to the browser (OrgProvider); the phone
-//     does not learn it yet, so drafts stay off there.
+//     takes it from the organization profile it fetched or has cached (OrgProfileService),
+//     so with no profile, or one without the field, drafts stay off there.
 //
 // This file imports nothing, so both language lists can use it.
 
