@@ -1,0 +1,2 @@
+- 2026-12-21: Choosing who leads after a care-team conflict is for admins and the patient's leads. (1ec13dc6)
+- 2026-12-20: The phone's Telegram bot section becomes Telegram Intake Messages and edits the same texts as the web's Patient Intake. (dfb81ab6)

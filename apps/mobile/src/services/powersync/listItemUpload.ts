@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/mobile-app/lists-and-adding-patients/
 // apps/mobile/src/services/powersync/listItemUpload.ts
 // Upload of local patient_list_items writes (problems, surgeries, family history, allergies,
 // medicines) to the list-item routes. Pure apart from the injected `fetch` and logger, so it

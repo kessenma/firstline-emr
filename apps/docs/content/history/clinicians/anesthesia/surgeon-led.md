@@ -1,0 +1,3 @@
+- 2026-12-20: A surgeon-led case with nobody separate watching reads "No separate person watching" on the phone and the web. (6834e2da)
+- 2026-12-20: After a handover, the case screen says whose name new entries carry. (9ba6bf18)
+- 2026-12-19: The prototype has the surgeon-led start, the watcher's screen with read-back, and Call for help. (a88f854a)

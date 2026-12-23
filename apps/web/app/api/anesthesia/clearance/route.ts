@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/before/
 // app/api/anesthesia/clearance/route.ts
 // The two clearances of one patient (plan D16): "Triage: cleared" and "Anesthesia: ready".
 //

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/prescription-link/
 // app/rx-order/patient/[id]/page.tsx
 'use client';
 

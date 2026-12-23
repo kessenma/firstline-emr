@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/exporting/
 // lib/export/chartPdf.ts
 //
 // What GET /api/patient/{id}/export sends for the printable chart (Full or Anonymous PDF).

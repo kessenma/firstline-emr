@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/access-control/
 import type { CareTeamRole } from './types';
 import { isClinician, isTriage } from '../user/accountTypes';
 

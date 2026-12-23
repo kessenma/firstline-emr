@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/notes/
 // apps/web/components/patient-chart/PatientNotes/CombinedNotesViewModel.ts
 import { useState, useEffect, useCallback } from "react";
 import { useSession } from "next-auth/react";

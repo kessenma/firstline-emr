@@ -1,4 +1,5 @@
 #!/bin/sh
+# Docs: https://docs.firstline.care/services/auth/
 # Entrypoint script for Zitadel that parses DATABASE_URL
 # This allows using the same DATABASE_URL format as the web app
 

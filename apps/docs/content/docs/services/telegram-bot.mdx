@@ -1,6 +1,21 @@
 ---
 title: "Service: Telegram bot and push"
 description: The notifications server, which runs your patient Telegram bot, sends push notifications to the iPhone app, and keeps automatic sending to OpenEMR going.
+keyFiles:
+  - apps/notifications-server/main.go
+  - apps/notifications-server/handlers.go
+code:
+  - docker-compose.notifications.yml
+  - apps/notifications-server/
+  - apps/notifications-server/config.go
+  - apps/notifications-server/api.go
+  - apps/notifications-server/autosend.go
+  - apps/web/app/api/telegram-thread/
+  - apps/web/app/api/data-exchange/internal/auto-send/tick/route.ts
+  - apps/web/lib/fhir/autosend/tick.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/AutoSendCard.tsx
+  - apps/notifications-server/health_test.go
+  - apps/notifications-server/README.md
 ---
 
 The notifications server is a small Go program with three jobs:

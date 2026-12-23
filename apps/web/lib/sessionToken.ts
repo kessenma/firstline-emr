@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/auth-and-sessions/
 // apps/web/lib/sessionToken.ts
 // API session tokens: the 30-day Bearer token the phone app (and the web
 // session's `user.token`) sends to API routes.

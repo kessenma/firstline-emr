@@ -1,0 +1,3 @@
+- 2026-12-14: Media routes check chart access for each file. (00f0ff6d)
+- 2026-12-14: The web app streams proxied media from storage. (4eac6cb0)
+- 2026-12-12: RustFS is part of the starter compose file. (400e5165)

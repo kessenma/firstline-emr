@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/telegram-notices/
 // apps/web/lib/staff-bot/linking.ts
 // Connecting a staff account to Telegram (D6 in docs/features/staff-bot-plan.md):
 //

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/demo-mode/
 // apps/web/lib/demo/config.ts
 //
 // Is this server a demo? The only place that reads the DEMO_MODE switch and

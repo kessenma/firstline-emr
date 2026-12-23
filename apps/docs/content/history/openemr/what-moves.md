@@ -1,0 +1,4 @@
+- 2026-12-14: Prescriptions go to OpenEMR through its prescription API. (51bfea58)
+- 2026-12-13: PDFs and images from OpenEMR become patient files. (14edc9db)
+- 2026-12-13: Visits, vitals, labs, prescriptions and notes join the table. (3aa997af)
+- 2026-12-13: The table of what moves starts with the clinical lists. (944e2f9c)

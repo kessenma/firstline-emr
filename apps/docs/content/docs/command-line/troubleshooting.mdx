@@ -1,6 +1,21 @@
 ---
 title: When something fails
 description: What firstline's error messages mean and what to do, from pairing and key problems to files, missions and an unreachable server.
+keyFiles:
+  - apps/cli/src/doctor.ts
+  - apps/cli/src/http.ts
+code:
+  - apps/cli/src/config.ts
+  - apps/cli/src/files.ts
+  - apps/cli/src/running.ts
+  - apps/cli/src/version.ts
+  - apps/web/app/api/cli/info/route.ts
+  - apps/web/app/api/cli/token/route.ts
+  - apps/web/lib/cli/readiness.ts
+  - apps/web/lib/cli/info.ts
+  - apps/web/lib/cli/keys/store.ts
+  - packages/shared/src/cli/exitCodes.ts
+  - docs/features/openemr-compatibility/phases/phase-8-cli.md
 ---
 
 Start with `firstline doctor`. It checks this machine, the key, the clock and the server's

@@ -85,9 +85,14 @@ export function codeRefsToMarkdown(markdown: string) {
       .replace(/[ \t]*<Beta\s*\/>/g, ` (${BETA_LABEL})`)
       .replace(/\n{3,}/g, "\n\n");
 
-  // Leave fenced code blocks (examples of the syntax) untouched.
+  // Leave code (fenced blocks and inline spans: examples of the syntax) untouched.
+  const convertOutsideInlineCode = (text: string) => {
+    const spans: string[] = [];
+    const masked = text.replace(/`[^`\n]+`/g, (m) => `\u0000${spans.push(m) - 1}\u0000`);
+    return convert(masked).replace(/\u0000(\d+)\u0000/g, (_m, i: string) => spans[Number(i)]);
+  };
   return markdown
     .split(/(^(?:`{3,}|~{3,})[^\n]*\n[\s\S]*?^(?:`{3,}|~{3,})[ \t]*$)/m)
-    .map((part, i) => (i % 2 === 1 ? part : convert(part)))
+    .map((part, i) => (i % 2 === 1 ? part : convertOutsideInlineCode(part)))
     .join("");
 }

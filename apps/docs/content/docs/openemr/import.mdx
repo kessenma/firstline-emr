@@ -1,6 +1,34 @@
 ---
 title: Import patients
 description: Bring patients in from a FHIR file, such as OpenEMR's bulk export, with a preview, a report and an undo.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/data-exchange/ImportPanel.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/DataExchangeViewModel.ts
+  - apps/web/lib/fhir/import/plan.ts
+code:
+  - apps/web/components/adminDashboard/sections/data-exchange/parts.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/MissionSelect.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/PeoplePanel.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/dataExchangeApi.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/jobDisplay.ts
+  - apps/web/app/api/admin/data-exchange/jobs/
+  - apps/web/app/api/admin/data-exchange/connection/pull/route.ts
+  - apps/web/app/api/admin/data-exchange/practitioners/route.ts
+  - apps/web/lib/fhir/import/
+  - apps/web/lib/fhir/pull/
+  - apps/web/lib/fhir/jobs/service.ts
+  - apps/web/lib/fhir/remote/export.ts
+  - apps/web/lib/fhir/practitioner.ts
+  - apps/web/db/schema/dataExchange.ts
+  - apps/web/db/migrations/0064_milky_ozymandias.sql
+  - apps/web/db/migrations/0070_visits_as_rows.sql
+  - apps/web/lib/fhir/__fixtures__/openemr-8.6.0/
+  - apps/web/lib/fhir/__fixtures__/openemr-7.0.x/
+  - apps/cli/src/commands/import.ts
+  - scripts/openemr-test/
+  - docs/features/openemr-compatibility/phases/phase-2-file-exchange.md
+  - docs/features/openemr-compatibility/phases/phase-3-connect-pull-send.md
+  - docs/features/openemr-compatibility/fhir-mapping.md
 ---
 
 An admin can import patients from a FHIR file, such as OpenEMR's bulk export, or

@@ -1,6 +1,22 @@
 ---
 title: "Service: web app"
 description: The Firstline web app and API, how to deploy it in Coolify, and the settings it needs.
+keyFiles:
+  - apps/web/Dockerfile
+  - packages/shared/src/server-config/registry.ts
+  - apps/web/app/api/health/route.ts
+code:
+  - docker-compose.web.yml
+  - docker-compose.yaml
+  - apps/web/scripts/check-migrations.ts
+  - apps/web/package.json
+  - apps/web/lib/featureFlags.ts
+  - apps/web/lib/jwt-config.ts
+  - apps/web/lib/demo/config.ts
+  - apps/web/lib/storage/storage-index.ts
+  - apps/web/components/adminDashboard/sections/image-storage/
+  - apps/web/lib/server-config/registry.test.ts
+  - docs/features/easy-install-env-audit.md
 ---
 
 The web app is Firstline itself: the patient dashboard and charts, messaging, prescriptions, the

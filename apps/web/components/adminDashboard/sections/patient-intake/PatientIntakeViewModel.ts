@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/clinical/
 // apps/web/components/adminDashboard/sections/patient-intake/PatientIntakeViewModel.ts
 "use client"
 import { useSession } from "next-auth/react"

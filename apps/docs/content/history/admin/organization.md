@@ -1,0 +1,8 @@
+- 2026-12-14: Admins choose who opens a mission's files in Organization Profile. (187485e7)
+- 2026-12-14: Admins get a one-time reminder to add the code list notices to their own staff terms. (7c49ab25)
+- 2026-12-14: A Phones setting picks the offline code list phones use for problems. (dd2f652e)
+- 2026-12-07: Patient pages can use the organization's colors. (1af44ef4)
+- 2026-12-07: The intake form shows the patient agreement, and the patient's consent is recorded. (54f54fd9)
+- 2026-12-07: Sign-up and the login page show the organization's published staff terms and privacy policy, and each acceptance is recorded with its version. (1f2a0a35)
+- 2026-12-07: The dashboard gains Organization Profile and Legal Documents sections. (eed2ffe0)
+- 2026-12-06: Firstline stores an organization profile, legal documents with versions, patient consents and staff agreements. (14341776)

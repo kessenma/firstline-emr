@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/send/
 // apps/web/components/adminDashboard/sections/data-exchange/useAutoSendViewModel.ts
 // State for the automatic sending card (Phase 6, P6-C): status (polled while the page is in
 // front), the scope with its confirm step, the Q112 question and its run's progress,

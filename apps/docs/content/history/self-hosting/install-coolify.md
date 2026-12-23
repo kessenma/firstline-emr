@@ -1,0 +1,2 @@
+- 2026-12-12: The quick installer can install Coolify on a fresh server, at a stated version. (18dcd245)
+- 2026-12-12: The installer works with Coolify 4.7. (ad4eb88b)

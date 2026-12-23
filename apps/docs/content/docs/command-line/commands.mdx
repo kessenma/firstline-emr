@@ -1,6 +1,27 @@
 ---
 title: Commands
 description: Every firstline command except the OpenEMR ones, grouped by what they do, with examples and the rules they all share.
+keyFiles:
+  - apps/cli/src/commands.ts
+  - apps/cli/src/help.ts
+code:
+  - apps/cli/src/commands/
+  - apps/cli/src/args.ts
+  - apps/cli/src/jobs.ts
+  - apps/cli/src/files.ts
+  - apps/cli/src/zip.ts
+  - apps/cli/src/lookup.ts
+  - apps/cli/src/running.ts
+  - apps/cli/src/config.ts
+  - apps/web/lib/cli/routes.ts
+  - apps/web/lib/cli/words.ts
+  - apps/web/app/api/admin/data-exchange/jobs/
+  - apps/web/app/api/admin/data-exchange/patients/[ref]/bundle/route.ts
+  - apps/web/app/api/admin/data-exchange/lookup/route.ts
+  - apps/web/lib/fhir/jobs/types.ts
+  - packages/shared/src/cli/contract.ts
+  - packages/shared/src/cli/types.ts
+  - docs/features/openemr-compatibility/phases/phase-8-cli.md
 ---
 
 `firstline --help` lists every command; `firstline <command> --help` lists its options and which

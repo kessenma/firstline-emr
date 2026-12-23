@@ -1,0 +1,4 @@
+- 2026-12-14: The organization chooses which offline code list its phones carry. (dd2f652e)
+- 2026-12-13: Problems get an ICD-10 code on the phone, also offline. (d7886412)
+- 2026-12-13: List rows sync to the phone, and rows added on the phone upload to the server. (82088e81)
+- 2026-12-13: Adding a patient on the phone, by form or CSV, sends history, allergies and medicines as list rows. (d070836e)

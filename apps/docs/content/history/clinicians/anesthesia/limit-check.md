@@ -1,0 +1,5 @@
+- 2026-12-20: The admin's choice of limit table is saved only after a confirm that shows its source. (a605c520)
+- 2026-12-20: Admins choose the limit table under Beta features. (633af0c0)
+- 2026-12-20: A correction leaves the replaced dose out of the form's sums. (aff684c5)
+- 2026-12-20: A drug the check does not cover says so on the dose form. (3a521a1b)
+- 2026-12-19: The record checks local anesthetic doses against the chosen published table. (83aa75cc)

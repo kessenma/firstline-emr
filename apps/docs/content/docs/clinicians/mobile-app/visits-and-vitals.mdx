@@ -1,6 +1,24 @@
 ---
 title: Visits and vitals on the iPhone
 description: See a patient's visits, vitals and lab results in the iPhone app, and add vitals, also offline.
+keyFiles:
+  - apps/mobile/src/components/patient-chart/visits/useVisitsViewModel.ts
+  - apps/mobile/src/services/powersync/visitUpload.ts
+code:
+  - apps/mobile/src/components/patient-chart/visits/
+  - apps/mobile/src/hooks/usePatientEncounters.ts
+  - apps/mobile/src/hooks/usePatientObservations.ts
+  - apps/mobile/src/services/powersync/uploadRoutes.ts
+  - apps/mobile/src/components/units/
+  - apps/mobile/src/hooks/useUnitSystem.ts
+  - apps/web/app/api/patient/[id]/encounters/
+  - apps/web/app/api/patient/[id]/observations/
+  - apps/web/lib/visits/
+  - apps/web/db/schema/encounters.ts
+  - apps/web/db/migrations/0070_visits_as_rows.sql
+  - apps/web/db/migrations/0071_units_preference.sql
+  - packages/shared/src/visits/
+  - docs/features/openemr-compatibility/phases/phase-4-visits.md
 ---
 
 The iPhone app shows the same visits as the

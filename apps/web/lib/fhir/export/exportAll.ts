@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/export/
 // lib/fhir/export/exportAll.ts
 //
 // Export-all as a job step (D7): every chart as NDJSON, one file per FHIR resource type, written

@@ -44,6 +44,8 @@ export * from "./demoVisitors";
 export * from "./anesthesia";
 export * from "./specialties";
 export * from "./providerKinds";
+export * from "./patientPortal";
+export * from "./chartChanges";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";

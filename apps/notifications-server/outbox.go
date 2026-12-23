@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/services/staff-bot/
 package main
 
 import (

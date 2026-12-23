@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/keys/
 // apps/web/components/adminDashboard/sections/data-exchange/CliKeysPanel.tsx
 // "Command-line keys" in Data exchange (OpenEMR plan, Phase 8 → Admin screen): keys that let the
 // `firstline` command act as the admin who made them, from a terminal or a scheduled job. New

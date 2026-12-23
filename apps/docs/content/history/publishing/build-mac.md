@@ -1,0 +1,4 @@
+- 2026-12-11: The app opens invite links from the public connect page. (c2e0cf85)
+- 2026-12-09: The iPhone app ships as a new app with the bundle ID care.firstline. (9e0907e8)
+- 2026-12-06: The app registers the firstline:// link scheme. (218b7162)
+- 2026-12-02: The app uses the UIScene life cycle, so it launches on iOS 27. (be8cdc7c)

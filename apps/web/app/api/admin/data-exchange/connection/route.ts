@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/connect/
 // app/api/admin/data-exchange/connection/route.ts
 // The OpenEMR connection (lib/fhir/remote/api.ts). GET: the connection and its status. POST: step
 // 1, check the address, register Firstline's two clients, make the pull key (201; 409 if one is

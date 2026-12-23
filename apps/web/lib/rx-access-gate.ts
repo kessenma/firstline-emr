@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/prescription-link/
 // apps/web/lib/rx-access-gate.ts
 //
 // The server side of the two prescription access gates: the patient's 6-digit

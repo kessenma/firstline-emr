@@ -1,4 +1,5 @@
 #!/bin/sh
+# Docs: https://docs.firstline.care/services/video-calls/
 set -eu
 
 # config.yaml is committed as a template so the repo carries no credentials and

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/notifications/
 // apps/web/components/adminDashboard/sections/notifications/AdminNotificationsViewModel.tsx
 'use client';
 

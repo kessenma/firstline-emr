@@ -1,0 +1,3 @@
+- 2026-12-20: Doctors write the anesthesia assessment on the web chart and mark the patient Ready. (4befd221)
+- 2026-12-20: A chart shows "Triage: cleared" and "Anesthesia: ready" apart, and the organization chooses which of them a patient needs before Pre-Op / Cleared. (ee1820fc)
+- 2026-12-19: The server stores the anesthesia record through its own routes. (0f41306e)

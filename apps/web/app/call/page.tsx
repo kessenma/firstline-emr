@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/video-call/
 // app/call/page.tsx
 //
 // Patient-facing join page. Public route (see proxy.ts) — the invite token in

@@ -1,0 +1,7 @@
+- 2026-12-22: The demo entry asks whether the visitor wants admin rights and which kind of account. (26b54ea2)
+- 2026-12-21: Each demo visitor gets an account of their own. (9be1d1c1)
+- 2026-12-20: Demo visitors can enter as a clinician as well as an admin. (78bdc8cd)
+- 2026-12-20: The anesthesia record carries a Beta mark, and the demo has it switched on. (c6fdc806)
+- 2026-12-20: The phone's admin dashboard gains a Beta Features section. (d83d74e8)
+- 2026-12-19: The admin dashboard gains a Beta Features section with a switch per feature. (fd854d7c)
+- 2026-12-19: Beta feature switches are stored per organization. (749e5560)

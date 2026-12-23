@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/for-pharmacists/
 // apps/web/components/rxQrCode/PharmacyView.tsx
 
 'use client';

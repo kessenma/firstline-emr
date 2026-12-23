@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/exporting/ https://docs.firstline.care/openemr/export/
 // app/api/patient/[id]/export/fhir/route.ts
 //
 // GET /api/patient/{id}/export/fhir → the chart as a FHIR R4 `collection` Bundle (download).

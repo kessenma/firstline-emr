@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/access-control/
 // apps/web/lib/patient/chartAccessDb.ts
 //
 // Database lookups and route helpers for the chart access rule

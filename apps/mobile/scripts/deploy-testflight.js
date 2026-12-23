@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+// Docs: https://docs.firstline.care/publishing/build-mac/
 /**
  * Deploy to TestFlight via Fastlane rock_beta lane.
  *
