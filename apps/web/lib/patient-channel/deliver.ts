@@ -14,7 +14,9 @@
 // - Portal (Phase 4): no Bot API call of any kind. The message is stored with the same text the
 //   Telegram path would have stored (signature rules included), noted `staff_portal`, and the
 //   patient's doorbell is queued (lib/portal/notices/queue.ts). The patient reads it in the
-//   portal; Telegram only rings the bell (Phase 6).
+//   portal; Telegram only rings the bell (Phase 6). A prescription is the one send that differs:
+//   one card that opens it in the portal (lib/portal/messages/prescriptionCard.ts) instead of
+//   the Telegram link and access code.
 //
 // The choice is made here, nowhere else (lib/portal/portalBoundary.test.ts).
 
@@ -34,6 +36,7 @@ import { decideChannel, type PatientChannel, type PortalMode } from "@firstline/
 import { modeFromFacts, readChannelFacts } from "@/lib/patient-channel/decide";
 import { recordMessageVia } from "@/lib/portal/messageVia";
 import { queueDoorbell } from "@/lib/portal/notices/queue";
+import { prescriptionCardMessage } from "@/lib/portal/messages/prescriptionCard";
 import { errorSummary } from "@/lib/errorSummary";
 
 export type PatientDelivery =
@@ -47,7 +50,16 @@ export type PatientDelivery =
     }
   // mediaUrl: the signed URL the route gets; the stored copy drops the query string.
   | { kind: "photo"; mediaUrl: string; caption?: string }
-  | { kind: "audio"; mediaUrl: string; caption?: string };
+  | { kind: "audio"; mediaUrl: string; caption?: string }
+  // A prescription: Telegram patients get `telegram` exactly as a text delivery (the link, the
+  // access code, the signature); portal patients get one card that opens the prescription in
+  // their portal, in `language` (the patient's stored language), and neither link nor code.
+  | {
+      kind: "prescription";
+      rxOrderId: string;
+      language: string | null;
+      telegram: { text: string; signatureMode?: SignatureMode; followUps?: string[] };
+    };
 
 export interface DeliverInput {
   /** The thread's chat id. */
@@ -166,6 +178,10 @@ async function deliverByTelegram(input: DeliverInput): Promise<TelegramDelivery>
   if (delivery.kind === "photo" || delivery.kind === "audio") {
     return deliverMediaByTelegram(input, delivery);
   }
+  if (delivery.kind === "prescription") {
+    // The legacy link + code flow, unchanged: the same text delivery the route always made.
+    return deliverByTelegram({ ...input, delivery: { kind: "text", ...delivery.telegram } });
+  }
   const { telegramResponse, savedMessage, savedMessages } = await sendTelegramText({
     chatId: input.chatId,
     text: delivery.text,
@@ -189,6 +205,18 @@ async function deliverByPortal(input: DeliverInput, patientId: string): Promise<
   const messages: TelegramMessage[] = [];
   if (delivery.kind === "photo" || delivery.kind === "audio") {
     messages.push(mediaMessage(delivery, signedCaption(delivery.kind, delivery.caption, sender.name), sender));
+  } else if (delivery.kind === "prescription") {
+    // One card, no link and no access code (the code is still made and stored by the route,
+    // for the pharmacy page; the portal shows the QR to the signed-in patient instead).
+    messages.push(
+      prescriptionCardMessage({
+        id: randomUUID(),
+        timestamp: new Date(),
+        rxOrderId: delivery.rxOrderId,
+        language: delivery.language,
+        sender,
+      }),
+    );
   } else {
     const { primaryText, followUpSignature } = resolveMessageSignature({
       text: delivery.text,

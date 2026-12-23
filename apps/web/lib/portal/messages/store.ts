@@ -32,6 +32,7 @@ import {
   toPortalMessage,
   type StoredChatMessage,
 } from "./shape";
+import { storedCardOf, type StoredPrescriptionCard } from "./prescriptionCard";
 
 interface Row {
   id: string;
@@ -58,22 +59,31 @@ function shapeOptions() {
   return { bucket: process.env.OBJECT_STORAGE_BUCKET, ownOrigins: ownOrigins() };
 }
 
-/** Staff texts sent translated keep the writer's own words in the thread's JSON list only. */
-async function originalsOf(chatId: string, ids: string[]): Promise<Map<string, string>> {
+/**
+ * What staff texts keep in the thread's JSON list only: the writer's own words of a text sent
+ * translated, and the card of a prescription sent to a portal patient (prescriptionCard.ts).
+ */
+async function extrasOf(
+  chatId: string,
+  ids: string[],
+): Promise<Map<string, { original: string | null; card: StoredPrescriptionCard | null }>> {
   if (ids.length === 0) return new Map();
-  const { rows } = await getPool().query<{ id: string; original: string }>(
-    `select e->>'id' as id, e->>'originalMessage' as original
+  // `portalCard`: PORTAL_CARD_KEY.
+  const { rows } = await getPool().query<{ id: string; original: string | null; card_kind: string | null; card_id: string | null }>(
+    `select e->>'id' as id, e->>'originalMessage' as original,
+            e->'portalCard'->>'kind' as card_kind, e->'portalCard'->>'id' as card_id
        from telegram_threads t, json_array_elements(coalesce(t.messages, '[]'::json)) e
-      where t.chat_id = $1 and e->>'id' = any($2::text[]) and e->>'originalMessage' is not null`,
+      where t.chat_id = $1 and e->>'id' = any($2::text[])
+        and (e->>'originalMessage' is not null or e->'portalCard' is not null)`,
     [chatId, ids],
   );
-  return new Map(rows.map((r) => [r.id, r.original]));
+  return new Map(rows.map((r) => [r.id, { original: r.original, card: storedCardOf(r.card_kind, r.card_id) }]));
 }
 
 async function shapeRows(chatId: string, all: Row[]): Promise<PortalMessage[]> {
   const rows = all.filter((r) => !isSignatureOnly({ sender: r.sender, type: r.type, text: r.text ?? "" }));
   const staffTexts = rows.filter((r) => r.sender !== PATIENT_SENDER && r.type === "text").map((r) => r.id);
-  const originals = await originalsOf(chatId, staffTexts);
+  const extras = await extrasOf(chatId, staffTexts);
   const opts = shapeOptions();
   return rows.map((r) =>
     toPortalMessage(
@@ -84,8 +94,9 @@ async function shapeRows(chatId: string, all: Row[]): Promise<PortalMessage[]> {
         type: r.type,
         text: r.text ?? "",
         mediaUrl: r.media_url,
-        originalMessage: originals.get(r.id) ?? null,
+        originalMessage: extras.get(r.id)?.original ?? null,
         via: (r.via as MessageVia | null) ?? null,
+        card: extras.get(r.id)?.card ?? null,
       } satisfies StoredChatMessage,
       opts,
     ),

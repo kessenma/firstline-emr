@@ -158,3 +158,13 @@ Next:       lead applies the handed-over lines (seed, spaces, policy, reset, the
             DEMO_PORTAL_TEST_DATABASE_URL=<scratch> bun test lib/demo/portalEntry.db.test.ts.
 Watch out:  a fresh demo couldn't bootstrap (portal_settings' built-in row counted as data); the
             agent browser restarts on slow next-dev pages, so drive flows by script, look by cookie.
+
+## 2026-12-23 · prescriptions as a card · worker pp-rx-card (thread 8377)
+Did:        portal patients get one prescription card (deliverToPatient "prescription" kind; line in
+            the patient's language, English for staff, `portalCard` on the JSON entry, Open to
+            Documents); devices signed out from another device read their own text.
+State:      branch pp-rx-card pushed (3 commits + this entry). Scratch Postgres 5590 and dev server
+            3590 stopped.
+Next:       lead merges; the Phase 0 recorder files are byte-for-byte equal before and after.
+Watch out:  the signed-out page tells "signed out elsewhere" from the cookie: the device that
+            signed out has it cleared, so no new end reason was needed.
