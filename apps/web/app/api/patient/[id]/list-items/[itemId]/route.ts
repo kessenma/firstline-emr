@@ -47,7 +47,7 @@ export async function PATCH(request: NextRequest, props: Params) {
       return NextResponse.json({ error: "Invalid request", details: parsed.errors }, { status: 400 });
     }
 
-    const item = await updateListItem(db, patientId, itemId, parsed.value);
+    const item = await updateListItem(db, patientId, itemId, parsed.value, access.actor);
     if (!item) return notFound();
 
     await recordPatientEditor({
@@ -69,7 +69,7 @@ export async function DELETE(request: NextRequest, props: Params) {
     if (!access.ok) return access.response;
     if (!UUID_REGEX.test(itemId)) return notFound();
 
-    const item = await removeListItem(db, patientId, itemId);
+    const item = await removeListItem(db, patientId, itemId, access.actor);
     if (!item) return notFound();
 
     await recordPatientEditor({

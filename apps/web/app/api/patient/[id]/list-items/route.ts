@@ -52,6 +52,7 @@ export async function POST(request: NextRequest, props: { params: Promise<{ id: 
     const items = await createListItems(db, patientId, parsed.value.items, {
       source: "clinician",
       user: access.user,
+      actor: access.actor,
     });
 
     await recordPatientEditor({

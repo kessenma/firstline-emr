@@ -14,6 +14,8 @@ import { deletePatientRecorded } from "@/lib/fhir/api/deletions";
 import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clinical/bridge";
 import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
+import { staffActor } from "@/lib/patient/chartChanges";
+import { applyPatientDetails } from "@/lib/patient/patientDetails";
 import { readTypedMeasures } from "@firstline/shared/visits";
 import { dashboardRowView, isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
 import { mayDeletePatient, patientDeleteRefusal } from "@/lib/patient/patientDeletion";
@@ -492,20 +494,19 @@ export async function PATCH(
         return NextResponse.json({ error: held.message, code: held.code }, { status: 400 });
       }
 
-      // Perform update
+      // Perform update. The row's columns are written by the one patient-details write
+      // (lib/patient/patientDetails.ts), which also records the details that changed.
+      const actor = staffActor(session, request);
       const updatedPatient = await db.transaction(async (tx) => {
         if (hasLegacyText(legacyFields)) {
           await applyLegacyText(tx, patientId, legacyFields, {
             source: "legacy_app",
             user: listItemUser(session),
+            actor,
           });
         }
         if (held?.ok) await writePatientSpecialties(tx, patientId, held.value);
-        const written = await tx
-          .update(patients)
-          .set(updateData)
-          .where(eq(patients.id, patientId))
-          .returning();
+        const written = await applyPatientDetails(tx, patientId, updateData, actor);
         // The specialties as the rows hold them once this statement has written the list.
         return Promise.all(written.map((row) => patientRowWithSpecialties(tx, row)));
       });

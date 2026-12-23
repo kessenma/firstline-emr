@@ -11,6 +11,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { db as appDb } from "@/db";
 import {
+  chartChanges,
   externalIdentifiers,
   importedPractitioners,
   notes,
@@ -360,15 +361,25 @@ export async function undoImportJob(
       const s = patientState.get(l.localId);
       return s && !s.edited && !patientsWithKeptItems.has(l.localId);
     });
+    const candidateIds = candidates.map((l) => l.localId);
+    // The chart change record's own rows for what an import added (via `import`) are not
+    // records made here: they go with the patient. A staff or patient change keeps it.
+    const importChanges = candidateIds.length
+      ? await tx
+          .select({ id: chartChanges.id })
+          .from(chartChanges)
+          .where(and(inArray(chartChanges.patientId, candidateIds), eq(chartChanges.via, "import")))
+      : [];
     const busy = await patientsWithOtherRecords(
       tx,
-      candidates.map((l) => l.localId),
+      candidateIds,
       new Map<string, Set<string>>([
         ["patient_list_items", new Set(removeItems.keys())],
         ["patient_encounters", new Set(visitsToRemove.keys())],
         ["patient_observations", new Set(removeVisitRecords.get("Observation")?.keys() ?? [])],
         ["notes", new Set(removeVisitRecords.get("DocumentReference")?.keys() ?? [])],
         ["patient_media", new Set(removeFiles.keys())],
+        ["chart_changes", new Set(importChanges.map((r) => r.id))],
       ]),
     );
     const removePatients = new Set<string>();

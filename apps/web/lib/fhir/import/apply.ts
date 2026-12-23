@@ -18,6 +18,7 @@ import {
   type ClinicalTx,
   type DbOrTx,
 } from "@/lib/clinical/listItems";
+import { IMPORT_ACTOR } from "@/lib/patient/chartChanges";
 import type { ListItemInput } from "@firstline/shared/clinical";
 import type { PatientFileStore } from "./fileStore";
 import {
@@ -398,6 +399,7 @@ export async function applyWrites(
               const created = await createListItems(sp, patientId, items, {
                 source: "import",
                 user: { id: null, name: key === "\u0000" ? null : key },
+                actor: IMPORT_ACTOR,
               });
               result.items += created.length;
             }

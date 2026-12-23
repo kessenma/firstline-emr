@@ -15,6 +15,8 @@ import { validateCreateListItems, type ListItemInput } from "@firstline/shared/c
 import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clinical/bridge";
 import { applyLegacyText, createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
+import { staffActor } from "@/lib/patient/chartChanges";
+import { recordPatientDetailsChange } from "@/lib/patient/patientDetails";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 import { decodeJsonText, parsePatientPhone } from "@firstline/shared/patient-utils";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
@@ -224,12 +226,24 @@ export async function POST(request: NextRequest) {
     }
     const legacyFields = oldAppLegacyFields(pickLegacyFields(payload));
     const recorder = listItemUser(session);
+    const actor = staffActor(session, request);
 
     // Create new patient (onConflictDoUpdate makes PowerSync retries idempotent). The history
     // columns are never set from the request: rows are created for new lines and the columns
     // rewritten from the rows, in the same transaction.
     const { id: _excludeId, ...upsertFields } = patientData;
     const newPatient = await db.transaction(async (tx) => {
+      // A patient already stored under the client's id (a retried upload): the upsert below
+      // rewrites its details, and the change record keeps what changed.
+      const [existing] =
+        typeof patientData.id === "string"
+          ? await tx
+              .select()
+              .from(patients)
+              .where(eq(patients.id, patientData.id))
+              .for("update")
+              .limit(1)
+          : [];
       const [row] = await tx
         .insert(patients)
         .values(patientData)
@@ -238,12 +252,13 @@ export async function POST(request: NextRequest) {
           set: upsertFields,
         })
         .returning();
+      await recordPatientDetailsChange(tx, row.id, existing, row, actor);
       if (held?.ok) await writePatientSpecialties(tx, row.id, held.value);
       if (listItems.length > 0) {
-        await createListItems(tx, row.id, listItems, { source: "clinician", user: recorder });
+        await createListItems(tx, row.id, listItems, { source: "clinician", user: recorder, actor });
       }
       if (hasLegacyText(legacyFields)) {
-        await applyLegacyText(tx, row.id, legacyFields, { source: "legacy_app", user: recorder });
+        await applyLegacyText(tx, row.id, legacyFields, { source: "legacy_app", user: recorder, actor });
       }
       if (listItems.length === 0 && !hasLegacyText(legacyFields)) return [row];
       return tx.select().from(patients).where(eq(patients.id, row.id)).limit(1);

@@ -9,6 +9,8 @@ import { draftTextToListItems, validateCreateListItems } from "@firstline/shared
 import { pickLegacyFields, type LegacyFields } from "@/lib/clinical/bridge";
 import { createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
+import { staffActor } from "@/lib/patient/chartChanges";
+import { recordPatientDetailsChange } from "@/lib/patient/patientDetails";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
@@ -129,7 +131,16 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const actor = staffActor(session, request);
     const newPatient = await db.transaction(async (tx) => {
+      // A patient already stored under this id (a publish sent twice): the upsert below
+      // rewrites its details, and the change record keeps what changed.
+      const [existing] = await tx
+        .select()
+        .from(patients)
+        .where(eq(patients.id, patientData.id))
+        .for("update")
+        .limit(1);
       const [row] = await tx
         .insert(patients)
         .values(patientData)
@@ -138,6 +149,7 @@ export async function POST(request: NextRequest) {
           set: patientData,
         })
         .returning();
+      await recordPatientDetailsChange(tx, row.id, existing, row, actor);
       if (held?.ok) await writePatientSpecialties(tx, row.id, held.value);
 
       let result = row;
@@ -145,6 +157,7 @@ export async function POST(request: NextRequest) {
         await createListItems(tx, row.id, items, {
           source: "clinician",
           user: listItemUser(session),
+          actor,
         });
         [result] = await tx.select().from(patients).where(eq(patients.id, row.id)).limit(1);
       }

@@ -9,6 +9,11 @@
 //
 // Writes are always quiet: they never send notifications or touch the care team (callers decide
 // on side effects), so the Phase 2 import can call them directly (D8).
+//
+// Every write takes the actor (staff on the web or the phone, the patient, an import) and records
+// each real change to a row in the chart change record (lib/patient/chartChanges.ts, patient
+// portal D13) in the same transaction: one row per item created, edited or removed, none when a
+// request changes nothing (a retry, the same values again).
 
 import { and, asc, eq, inArray, ne } from "drizzle-orm";
 import type { db as appDb } from "@/db";
@@ -29,6 +34,12 @@ import {
 } from "@firstline/shared/clinical";
 import { planLegacyItems, type LegacyFields } from "./bridge";
 import { recordFromSnapshot, snapshotPatient } from "@/lib/fhir/api/deletions";
+import {
+  diffFields,
+  recordChartChange,
+  resolveChartActor,
+  type ChartActor,
+} from "@/lib/patient/chartChanges";
 
 type AppDb = typeof appDb;
 /** A transaction handle from `db.transaction`. */
@@ -45,6 +56,46 @@ export interface ListItemUser {
 export interface ListItemWriteOptions {
   source: ListItemSource;
   user?: ListItemUser | null;
+  /** Who the chart change record names for each row this write creates or changes. */
+  actor: ChartActor;
+}
+
+/** The fields of a list row the chart change record compares (never ids or times). */
+export const RECORDED_ITEM_FIELDS = [
+  "text",
+  "status",
+  "codeSystem",
+  "code",
+  "codeDisplay",
+  "startDate",
+  "endDate",
+  "note",
+  "relation",
+  "reaction",
+  "severity",
+  "doseText",
+] as const satisfies readonly (keyof PatientListItem)[];
+
+/** One "create" row per new list row: every field it was created with. */
+async function recordCreated(
+  tx: ClinicalTx,
+  patientId: string,
+  rows: readonly PatientListItem[],
+  actor: ChartActor,
+): Promise<void> {
+  if (rows.length === 0) return;
+  const who = await resolveChartActor(tx, actor);
+  for (const row of rows) {
+    await recordChartChange(tx, {
+      patientId,
+      actor: who,
+      target: "list_item",
+      targetId: row.id,
+      itemKind: row.kind,
+      action: "create",
+      changes: diffFields<PatientListItem>(null, row, RECORDED_ITEM_FIELDS),
+    });
+  }
 }
 
 export type ClinicalListErrorCode = "patient_not_found" | "id_conflict" | "allergy_conflict";
@@ -247,18 +298,20 @@ async function adoptColumnText(
 }
 
 /**
- * Adding a real allergy makes an active "no known allergies" row untrue: mark it inactive.
+ * Adding a real allergy makes an active "no known allergies" row untrue: mark it inactive, and
+ * record that change under the same actor as the allergy.
  */
 async function retireNoKnownAllergies(
   tx: ClinicalTx,
   patientId: string,
   added: readonly { kind: ListItemKind; status: string; code?: string | null; codeSystem?: string | null }[],
+  actor: ChartActor,
 ): Promise<void> {
   const realAllergy = added.some(
     (i) => i.kind === "allergy" && i.status === "active" && !isNoKnownAllergies(i),
   );
   if (!realAllergy) return;
-  await tx
+  const retired = await tx
     .update(patientListItems)
     .set({ status: "inactive", updatedAt: new Date() })
     .where(
@@ -269,7 +322,21 @@ async function retireNoKnownAllergies(
         eq(patientListItems.code, NO_KNOWN_ALLERGIES.code),
         eq(patientListItems.codeSystem, NO_KNOWN_ALLERGIES.codeSystem),
       ),
-    );
+    )
+    .returning({ id: patientListItems.id, kind: patientListItems.kind });
+  if (retired.length === 0) return;
+  const who = await resolveChartActor(tx, actor);
+  for (const row of retired) {
+    await recordChartChange(tx, {
+      patientId,
+      actor: who,
+      target: "list_item",
+      targetId: row.id,
+      itemKind: row.kind,
+      action: "update",
+      changes: [{ field: "status", before: "active", after: "inactive" }],
+    });
+  }
 }
 
 /** Rewrites the given old columns from the rows; writes the patient only when text changed. */
@@ -406,7 +473,8 @@ export async function createListItems(
       opts.source,
       user,
     );
-    await retireNoKnownAllergies(tx, patientId, created);
+    await recordCreated(tx, patientId, created, opts.actor);
+    await retireNoKnownAllergies(tx, patientId, created, opts.actor);
     // Answer in request order (Postgres returns a multi-row insert in VALUES order).
     const rowFor = new Map<ListItemInput, PatientListItem>();
     fresh.forEach((item, k) => rowFor.set(item, created[k]));
@@ -428,13 +496,16 @@ export type ListItemChanges = Omit<UpdateListItemRequest, "status"> & { status?:
 
 /**
  * Edits an item (changes already validated with `validateUpdateListItem` for its kind).
- * Returns null when the item isn't this patient's.
+ * Returns null when the item isn't this patient's. Records the fields that changed (action
+ * `remove` when this made the item entered in error); an edit that changes nothing records
+ * nothing.
  */
 export async function updateListItem(
   handle: DbOrTx,
   patientId: string,
   itemId: string,
   changes: ListItemChanges,
+  actor: ChartActor,
 ): Promise<ListItemRow | null> {
   return writeFrame(handle, patientId, async (tx) => {
     const [row] = await tx
@@ -498,8 +569,18 @@ export async function updateListItem(
       .set(set)
       .where(eq(patientListItems.id, itemId))
       .returning();
+    const removed = updated.status === "entered_in_error" && row.status !== "entered_in_error";
+    await recordChartChange(tx, {
+      patientId,
+      actor,
+      target: "list_item",
+      targetId: updated.id,
+      itemKind: updated.kind,
+      action: removed ? "remove" : "update",
+      changes: diffFields<PatientListItem>(row, updated, RECORDED_ITEM_FIELDS),
+    });
     if (row.status !== "active" && updated.status === "active") {
-      await retireNoKnownAllergies(tx, patientId, [updated]);
+      await retireNoKnownAllergies(tx, patientId, [updated], actor);
     }
     return toListItemRow(updated);
   });
@@ -507,14 +588,15 @@ export async function updateListItem(
 
 /**
  * Removes an item: status `entered_in_error`, never a hard delete (D10). Returns null when the
- * item isn't this patient's; removing twice is harmless.
+ * item isn't this patient's; removing twice is harmless (and records nothing the second time).
  */
 export async function removeListItem(
   handle: DbOrTx,
   patientId: string,
   itemId: string,
+  actor: ChartActor,
 ): Promise<ListItemRow | null> {
-  return updateListItem(handle, patientId, itemId, { status: "entered_in_error" });
+  return updateListItem(handle, patientId, itemId, { status: "entered_in_error" }, actor);
 }
 
 /**
@@ -535,7 +617,8 @@ export async function applyLegacyText(
     if (planned.length === 0) return [];
     const user = await resolveUser(tx, opts.user);
     const created = await insertRows(tx, patientId, planned, opts.source, user);
-    await retireNoKnownAllergies(tx, patientId, created);
+    await recordCreated(tx, patientId, created, opts.actor);
+    await retireNoKnownAllergies(tx, patientId, created, opts.actor);
     return created.map(toListItemRow);
   });
 }

@@ -8,6 +8,8 @@ import { isValidUuid } from "@/lib/validation";
 import { intakeFormAlreadySent, intakeFormPatientView } from "@/lib/intakeFormView";
 import { validateIntakeToken, getPatientById } from "@/lib/telegram-db-helpers";
 import { createListItems } from "@/lib/clinical/listItems";
+import { patientActor } from "@/lib/patient/chartChanges";
+import { applyPatientDetails } from "@/lib/patient/patientDetails";
 import { toPatientLanguage } from "@firstline/shared/org";
 import { validateCreateListItems } from "@firstline/shared/clinical";
 import { intakeListItems, readIntakeListAnswers } from "./intakeListItems";
@@ -288,18 +290,22 @@ export async function POST(
     // The old allergies / current_meds columns are never written here: the list
     // service refreshes them as summaries of the rows.
     const listAnswers = readIntakeListAnswers(formData);
+    // The patient wrote these through the web intake form: the change record names them
+    // (lib/patient/chartChanges.ts), as it will for the portal.
+    const actor = patientActor("web");
     const updatedPatient = await db.transaction(async (tx) => {
-      const [updated] = await tx
-        .update(patients)
-        .set({
+      const [updated] = await applyPatientDetails(
+        tx,
+        patientId,
+        {
           ...pickIntakeFields(formData),
           ...measures.value,
           ...missionTag,
           hasSubmittedInfo: true,
           updatedAt: new Date(),
-        })
-        .where(eq(patients.id, patientId))
-        .returning({ id: patients.id });
+        },
+        actor,
+      );
       if (!updated) return null;
 
       const existing = await tx
@@ -321,7 +327,7 @@ export async function POST(
       if (items.length > 0) {
         const checked = validateCreateListItems({ items });
         if (!checked.ok) throw new Error(`intake list items: ${checked.errors.join("; ")}`);
-        await createListItems(tx, patientId, checked.value.items, { source: "patient", user: null });
+        await createListItems(tx, patientId, checked.value.items, { source: "patient", user: null, actor });
       }
 
       const [fresh] = await tx.select().from(patients).where(eq(patients.id, patientId));

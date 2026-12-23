@@ -7,12 +7,14 @@
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest, type UserSession } from "@/lib/dal";
 import { checkChartAccess, PATIENT_NOT_FOUND } from "@/lib/patient/chartAccessDb";
+import { staffActor, type ChartActor } from "@/lib/patient/chartChanges";
 import type { ListItemUser } from "./listItems";
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type PatientAccess =
-  | { ok: true; session: UserSession; user: ListItemUser }
+  /** `actor`: who the chart change record names for writes made with this request. */
+  | { ok: true; session: UserSession; user: ListItemUser; actor: ChartActor }
   | { ok: false; response: NextResponse };
 
 /** Who to record on rows written for this session. The name is looked up when the token lacks it. */
@@ -39,5 +41,5 @@ export async function checkPatientAccess(
   if (check.status !== "allowed") {
     return { ok: false, response: NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 }) };
   }
-  return { ok: true, session, user: listItemUser(session) };
+  return { ok: true, session, user: listItemUser(session), actor: staffActor(session, request) };
 }

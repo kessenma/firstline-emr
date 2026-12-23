@@ -338,9 +338,13 @@ describe.skipIf(!url)("FHIR import on a scratch database", () => {
       const edited = importedItems.find(
         (i) => i.patientId === amira.id && i.kind === "problem",
       )!;
-      await listItems.updateListItem(db as never, amira.id, edited.id, {
-        note: "Edited in Firstline (made-up)",
-      });
+      await listItems.updateListItem(
+        db as never,
+        amira.id,
+        edited.id,
+        { note: "Edited in Firstline (made-up)" },
+        { actor: "staff", via: "web", userId: null, name: "Made-up Clinician" },
+      );
       const third = await newJob(
         await upload("export.zip", makeZip(fixtureFiles(folder))),
       );
