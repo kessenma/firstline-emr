@@ -283,7 +283,15 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     ] as const) {
       const rows = await pg<{ id: string; patient_id: string }>(stack,
         `select id::text, patient_id::text from ${table} where patient_id = any($1::uuid[]) ${where}`, [ourPatients]);
-      const extra = rows.filter((r) => !known.has(r.id));
+      let extra = rows.filter((r) => !known.has(r.id));
+      if (table === 'patient_encounters' && extra.length) {
+        // A vital whose visit the server refused is filed in a visit the server makes
+        // (visitUpload.ts): such a visit holds a vital of this scenario.
+        const filed = await pg<{ encounter_id: string }>(stack,
+          `select distinct encounter_id::text from patient_observations where id::text = any($1::text[]) and encounter_id is not null`, [[...known]]);
+        const holdsOurs = new Set(filed.map((r) => r.encounter_id));
+        extra = extra.filter((r) => !holdsOurs.has(r.id));
+      }
       if (extra.length) {
         v.push({
           invariant: '3 no-duplicates',
@@ -380,12 +388,15 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
       .filter((j) => j.actor === `phone:${slot.i}` && j.write?.applied && j.op?.kind === 'patient.create')
       .map((j) => (j.op as { id: string }).id);
     for (const id of made) {
-      const created = slot.http.find((h) => h.method === 'POST' && route(h.path) === '/api/patient' && h.ids.includes(id) && ((h.status >= 200 && h.status < 300) || (h.realStatus ?? 0) === 200 || (h.realStatus ?? 0) === 201));
+      // The first time the patient itself was sent and answered. (A patient the server then
+      // refuses is said in the sync sheet; its rows get 404 afterwards, which is the right order.)
+      const created = slot.http.find((h) => h.method === 'POST' && route(h.path) === '/api/patient' && h.ids.includes(id) && !h.offline && (h.status !== 0 || h.lost));
       const early = slot.http.filter((h) => h.path.includes(`/patient/${id}/`) && !h.offline && !h.injected && (!created || h.at < created.at));
       if (early.length) {
         v.push({
           invariant: '6 parents-first',
-          what: `phone${slot.i} sent ${early.length} request(s) for rows of a patient before the patient itself was on the server`,
+          what: `phone${slot.i} sent ${early.length} request(s) for rows of a patient before it sent the patient`,
+          cause: `6 parents-first | ${[...new Set(early.map((h) => `${h.method} ${route(h.path)}`))].sort().join('; ')}`,
           detail: early.slice(0, 4).map((h) => `${h.method} ${route(h.path)} -> ${h.status}`),
         });
       }

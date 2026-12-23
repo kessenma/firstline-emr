@@ -8,7 +8,7 @@ import { makeAccounts, retireAccounts, type Account, type AccountSet } from './a
 import type { ApiResult } from './apiOps';
 import type { PhoneDriver, PhoneRead, PhoneStatus } from './driver';
 import { HeadlessPhone } from './headless';
-import { checkInvariants, type Violation } from './invariants';
+import { checkInvariants, leftOnDisk, type Violation } from './invariants';
 import type { HttpLog } from './phone/net';
 import type { WriteResult } from './phone/writes';
 import type { ApiOp, Role, Scenario, Step, WriteOp } from './scenario';
@@ -60,6 +60,10 @@ export interface RunResult {
   ok: boolean;
   violations: Violation[];
   stats: { steps: number; writes: number; applied: number; apiCalls: number; requests: number; phones: number; ms: number };
+  /** Phones on which nobody is signed in at the end, and what their database file still holds. */
+  left: { phone: number; lastRole: Role | null; why: string; charts: number; rows: number }[];
+  /** What was done, by kind: "write note.create": [asked, done]; "fault status 400": [n, n]. */
+  did: Record<string, [number, number]>;
   dir: string;
 }
 
@@ -254,6 +258,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
   };
 
   const violations: Violation[] = [];
+  const left: RunResult['left'] = [];
   let n = 0;
   try {
     log(`accounts ready (${Date.now() - t0} ms)`);
@@ -449,6 +454,19 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
     const ctx: RunContext = { scenario, stack, set, slots, web, journal, ids, deniedUsers, fresh, log, settleMs };
     violations.push(...(await checkInvariants(ctx)));
     log(`invariants checked (${Date.now() - t0} ms)`);
+    // Not judged, only written down: what stays in the file of a phone nobody is signed in on.
+    for (const slot of slots) {
+      const st = await slot.driver.status();
+      if (st.signedIn) continue;
+      const lastSignIn = [...journal].reverse().find((j) => j.actor === `phone:${slot.i}` && j.role);
+      const role = lastSignIn?.role ?? null;
+      const why = role && deniedUsers.has(account(role).id) ? 'denied by the admin' : slot.role === null ? 'signed out by the person' : 'session ended by the server';
+      const disk = await leftOnDisk(slot.driver);
+      if (disk) {
+        left.push({ phone: slot.i, lastRole: role, why, ...disk });
+        log(`phone${slot.i}: nobody signed in (${why}); the file holds ${disk.charts} chart(s), ${disk.rows} row(s)`);
+      }
+    }
   } catch (error) {
     const message = error instanceof Error ? `${error.message}` : String(error);
     log(`run failed: ${message}`);
@@ -470,6 +488,23 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
   }
 
   const writes = journal.filter((j) => j.write);
+  const did: Record<string, [number, number]> = {};
+  const count = (key: string, done: boolean) => {
+    did[key] ??= [0, 0];
+    did[key][0] += 1;
+    if (done) did[key][1] += 1;
+  };
+  for (const j of journal.slice(slots.length)) {
+    const s = j.step;
+    if (s.do === 'write') count(`write ${s.op.kind}`, j.write?.applied === true);
+    else if (s.do === 'api') count(`api ${s.op.kind}`, !!j.api && j.api.status >= 200 && j.api.status < 300);
+    else if (s.do === 'fault') count(`fault ${s.kind}${s.status ? ` ${s.status}` : ''}`, true);
+    else if (s.do === 'net') count(`net ${s.api === 'down' || s.sync === 'down' ? 'offline' : 'online'}`, true);
+    else if (s.do === 'syncService' || s.do === 'webApi') count(`${s.do} ${s.state}`, true);
+    else if (s.do === 'signOut') count(`signOut${s.unsent ? ` (${s.unsent})` : ''}`, (j.result as any)?.status === 'ok');
+    else if (s.do === 'signIn') count('signIn', ['ok', 'pending'].includes((j.result as any)?.status));
+    else count(s.do, !j.error);
+  }
   const result: RunResult = {
     name: scenario.name,
     seed: scenario.seed,
@@ -484,6 +519,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
       phones: slots.length,
       ms: Date.now() - t0,
     },
+    did,
+    left,
     dir,
   };
   writeFileSync(join(dir, 'result.json'), JSON.stringify(result, null, 2));

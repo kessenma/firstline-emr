@@ -127,6 +127,14 @@ async function runAll(list: { scenario: Scenario; expect?: string[]; phoneEnv?: 
     console.log('\nBy cause:');
     for (const c of byCause) console.log(`  ${String(c.scenarios).padStart(3)} scenario(s)  ${(c.finding ?? 'NEW').padEnd(4)} ${c.cause}`);
   }
+  const did: Record<string, [number, number]> = {};
+  for (const r of results) {
+    for (const [key, [asked, done]] of Object.entries(r.result.did)) {
+      did[key] ??= [0, 0];
+      did[key][0] += asked;
+      did[key][1] += done;
+    }
+  }
   const summary = {
     label,
     at: new Date().toISOString(),
@@ -139,6 +147,8 @@ async function runAll(list: { scenario: Scenario; expect?: string[]; phoneEnv?: 
     writes: results.reduce((n, r) => n + r.result.stats.applied, 0),
     requests: results.reduce((n, r) => n + r.result.stats.requests, 0),
     byCause,
+    left: results.flatMap((r) => r.result.left.map((l) => ({ scenario: r.result.name, ...l }))),
+    did: Object.fromEntries(Object.entries(did).sort()),
     results: results.map((r) => ({ name: r.result.name, seed: r.result.seed, ok: r.result.ok, matches: r.matches, expect: r.expect ?? [], stats: r.result.stats, violations: r.result.violations })),
   };
   const file = join(outDir, `summary-${label}-${Date.now()}.json`);

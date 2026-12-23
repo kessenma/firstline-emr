@@ -14,13 +14,22 @@ scripts/sync-rig/run.sh                    # the fixed small set: cases + 3 shor
 scripts/sync-rig/run.sh run --seeds 1-50   # random scenarios, one per seed
 scripts/sync-rig/run.sh replay 17          # one seed again (--times 2: twice)
 scripts/sync-rig/run.sh cases              # the named regression scenarios (cases/)
+scripts/sync-rig/run.sh breaks             # break the rig on purpose; each break must be caught
 scripts/sync-rig/run.sh down               # stop the stack; prints what is left to remove
 bun scripts/sync-rig/rig.ts show 17        # print a seed's scenario; needs no stack
 ```
 
 `run.sh` starts a stack of its own with `scripts/openemr-test/powersync/up.sh` and a web dev
-server from this checkout, then runs `rig.ts`. Exit code 0: every scenario ended as expected
-(a case may expect a known finding, see "Cases").
+server from this checkout, then runs `rig.ts`. Each scenario prints one line:
+
+| Line starts with | Means |
+|---|---|
+| `ok` | every invariant held |
+| `known` | it failed only in ways already written down (`findings.json`, or a case's `expect`) |
+| `FAIL` | something new: the violations follow, marked `NEW`, and the run's folder is kept |
+
+Exit code 0: no `FAIL` line. After the lines comes "By cause": failures grouped by what broke,
+not by seed, and a summary file with the same in JSON.
 
 | Setting | Default | What |
 |---|---|---|
@@ -81,7 +90,19 @@ server. Rows are named by symbols (`$p1`); the runner gives each a fresh id per 
 Accounts (all made in `src/accounts.ts`, nowhere else): an admin, a triage account, doctors A
 and C (one specialty), doctor B (another), one account still waiting for approval, one that is
 denied mid-run. Three to six of them are phones; the admin, triage and doctor B also act on
-the web.
+the web. They sign up through the web app's own routes with made-up names and generated
+passwords that are kept in memory and never printed; the stack's seeded admin approves them.
+
+When `firstline test-accounts` is on main, `makeAccounts` becomes one call of
+`firstline test-accounts create --set sync-rig --label <tag> --out <file>` plus one more
+clinician for the account that is denied mid-run, and `retireAccounts` becomes
+`firstline test-accounts remove --label <tag>`. Nothing else in the rig makes an account.
+
+Steps run one after the other. Before a phone's step the rig waits until that phone holds what
+the server has (it stamps the account's own settings row and waits for the stamp), and after a
+write it waits for the upload. That is what makes a seed give the same verdict twice.
+`RIG_RACE=1` leaves both waits out: steps then race the stream and the uploads. That finds
+other things and replays less well.
 
 | Step | What happens |
 |---|---|
@@ -157,9 +178,29 @@ A simulator or Android driver runs the same scenarios and is judged by the same 
 breaks that invariant and is reported when it stops ("fixed?"). `run.sh` with no arguments
 runs every case plus three short seeds.
 
+`findings.json` lists the causes already written down, as patterns over a violation's cause
+line. Remove an entry when its bug is fixed: the seeds that hit it then fail as `NEW` until
+they pass.
+
 ## Does the rig notice? Three on-purpose breaks
 
-See "Breaks" in `docs/testing/sync-rig.md` for the commands and what each printed.
+```
+scripts/sync-rig/run.sh breaks                 # all three
+scripts/sync-rig/run.sh breaks skip-table      # one
+```
+
+Each file in `breaks/` is a small scenario. It runs twice: as it is (it must pass) and with
+the break switched on (the named invariant must catch it).
+
+| Break | What is broken, and where | Caught by |
+|---|---|---|
+| `drop-refusal` | The phone process replaces the app's `uploadRefusalStore.record` with nothing, so a refused upload is dropped without a word (`RIG_BREAK` in `src/phone/main.ts`) | 2 nothing-vanished |
+| `skip-table` | The phone process marks `notes` in the app's `UPLOAD_ROUTES` as not uploaded, so a note is skipped | 2 nothing-vanished |
+| `widen-bucket` | The stack's own copy of the sync rules (`<state>/stack<n>/psconf/sync-rules.yaml`) gets a bucket that sends every note to every phone; the sync container restarts, and the checkout's rules are put back afterwards | 4 access |
+
+The switches change objects in the rig's phone process and a file in the stack's state folder.
+No file of the app or of `apps/powersync-server` changes. What a run printed is in
+`docs/testing/sync-rig.md`.
 
 ## Layout
 
@@ -176,4 +217,6 @@ src/stack.ts      ports, the database, the sync container's network
 src/driver.ts     the phone interface;  src/headless.ts  the headless driver
 src/phone/        the headless phone process (preload, shim, network, writes, main)
 cases/            named regression scenarios
+breaks/           the on-purpose breaks
+findings.json     causes already written down
 ```
