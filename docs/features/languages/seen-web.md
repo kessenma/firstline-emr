@@ -436,3 +436,168 @@ the page is scrolled to a form. English was not compared for this.
 - A stored date of birth is shown as the calendar day it is, in every language (`dobShown`).
 - Still English: the admin pages, the profile pages, the date pickers, the date field of a new
   note. See `testing.md` → Dates the web formats itself.
+
+## Prescriptions, print, admin, the rest (`lang-p4-web-rest`)
+
+Seen on a scratch stack with seeded data, signed in as the seeded doctor and the seeded admin,
+Arabic and German at 1280 and 390. Pictures and their readings are outside the repo. All
+drafts are machine drafts; nobody who reads Arabic or German as a first language has looked.
+
+### Share in the language
+
+Arabic at 1280, letters on screen that are Arabic. The rest is data: names, drugs, doses,
+what a person typed, specialty names from the database. The German count is too low to be
+used: a German sentence cut around a bold word, or a label with a colon, counts as English.
+
+| Screen | Before | After |
+|---|---|---|
+| Medications section | 67% | 71% |
+| New medicine request | 70% | 76% |
+| Previous prescriptions | 50% | 63% |
+| Prescription drawer | 58% | 71% |
+| Cancel box | not measured | 100% |
+| Export box | 95% | 100% |
+| Printed chart | 39% | 62% |
+| Admin home (titles, groups, checklist) | 20% | 98% |
+| Admin: create user | not measured | 98% |
+| Admin: new sign-ups, existing, denied users | not measured | 79%, 75%, 77% |
+| Admin: missions, join requests, profile requests | not measured | 79%, 96%, 73% |
+| Create patient | not measured | 66% |
+| Messages, notifications, own profile | not measured | 87%, 62%, 77% |
+
+The tool's `status`: 529 places left for a hand mark before, 510 after (admin dashboard 196
+to 192, chart 41 to 29). Most of this package's texts were lists of constants and lines made
+in `packages/shared`, which that count does not hold. Texts: 5,270 to 5,435 English; rows
+5,448 to 5,633 Arabic, 5,284 to 5,453 German.
+
+### Prescriptions
+
+- The lines made in `packages/shared/src/medications` and `messaging` take the reader's
+  translator as last argument and give English without one, as the anesthesia builders do.
+  The web passes its reader. The phone passes none and reads English as before.
+- Who cancelled is one sentence per canceller, not "Cancelled" + "by" + a role. Failed
+  attempts are a plural. A patient's reason code is shown as the sentence the patient was
+  offered.
+- Never translated or reordered: drug, dose, frequency as typed, diagnosis as typed, record
+  number, the order's number, the typed reason. A typed reason is held in its own direction
+  (`<bdi>`), so its full stop stays at its end in Arabic.
+- The date of birth in the drawer and the typed date field can no longer be read with day and
+  month the wrong way: `10 Jan 1992`; the typed field is held left to right like a phone
+  number.
+- Saved and cancelled from the Arabic screen, a medicine request sent from the German screen:
+  the stored rows hold the English keys and the text as typed (`cancelled_by_role` `doctor`,
+  `Every 12 hours for 7 days`, `2 g IV`). Rows are in the package's report.
+
+Staff side against the patient's tables (`patient-rx-translations.ts`, not changed), same
+English on both sides: 36 equal, 4 different.
+
+| English | Patient table | Staff row | Note |
+|---|---|---|---|
+| Doctor Specialty (ar) | `تخصص الطبيب` | `تخصص مقدّم الرعاية الصحية` | The glossary says "clinician" for staff; the patient reads "doctor". Same person, two words |
+| Last name (ar) | `اسم العائلة` | `اسم العائلة` and, in one older row, `العائلة اسم` | The older row has its two words the wrong way round. Not this package's row |
+| Country (ar, de) | `البلد`, `Land` | the same, and one row that reads `country` | The second row is a key shown in small letters, not a contradiction |
+| The prescriber | `الطبيب` (4 times) | `واصف الدواء` (glossary, marked unsure) | A patient reads "the doctor", staff read "the prescriber" |
+
+German uses `Rezept`, `stornieren`, `storniert` on both sides.
+
+### The printed chart and the export box
+
+The plan decides: print follows the web (README F23, D16). So the printed chart and the
+export box are marked. The anesthesia sheet stays English (D15) and was not touched.
+
+- The printed part carries its own language and direction: the print frame has none.
+- Lab values, drugs and doses are held left to right. 22 values checked in the Arabic print.
+- Still English in print: the sender word `patient` on a Telegram message and
+  `No preference` (stored values drawn as they are), specialty names and everything typed.
+
+### The admin dashboard
+
+- Section titles and group names are lists of constants: drawn through the label function.
+  Search finds a section by its English or its translated title.
+- Table headers (`header: "Email"`, 84 texts) are marked in `lib/i18n/tableHeaders.ts` and
+  drawn by the two table headers. A column keeps its English header: the CSV export, keys and
+  the short form of a folded column read it. A test fails when a table gains a header that is
+  not marked.
+- The setup checklist's sentences are marked where they are made
+  (`lib/admin/setupChecklist.ts`) and written for the reader the route names: the web's
+  language cookie. A request without it is answered in English as before.
+  **The phone** would get its language by sending the same cookie (`fl_lang=<language>`) with
+  the two checklist requests. Nothing else changes. The phone was not changed.
+- Stored words drawn through label functions, never changed: account type, a mission's
+  status, an account type's short description.
+- One Arabic row is not taken by the tool: in "Close port 8000 in your firewall" it reads
+  `8000 in` as a measure in inches. The row stays English. The draft is in the report.
+
+Not marked: the IT sections (legal documents, data exchange, backups, storage, staff bot,
+translation service, templates). They stay English. The admin dashboard still has 192 places
+for a hand mark, most of them there.
+
+### Create patient, messages, notifications, dates
+
+- Notifications at 390 was wider than the screen in every language (English 414, Arabic 439,
+  German 465 of 390). Cause: the tab strip could not become narrower than its three tabs and
+  pushed the page. The strip may now shrink and scrolls inside itself; the tabs are tighter
+  below 640. Now 390 in all three. From 640 up nothing changes.
+- 35 dates under the admin and profile pages and the new-note forms go through
+  `clinicalDateOr`. Left: one date written into a file, and 62 places in other shapes (date
+  pickers, relative times, dates with their own options). They stay English.
+- Create patient: title, tabs, the history lists' words. The page file is `.jsx`, which the
+  text tool does not read, so its four texts are marked in `labels.ts`.
+- **Still English on create patient:** the stored choices (Male, Female, Other, Prefer not to
+  say, Yes, No, the language names). Drafts exist. They need label functions on the selects
+  and a read-back of what is stored. Not done.
+- Messages: the two tab names and the line of a thread with no message.
+
+### Small things from the earlier packages
+
+| Thing | What was found | Done |
+|---|---|---|
+| `Remove this {noun}?` | Already one sentence per kind since the last package | Nothing left |
+| Lengths of time in the anesthesia record (`10 min`, `8 h 03 min`) | One helper, `formatMinutes`, now takes the reader. German keeps `min` and `h`. Arabic draft: `8 س 03 د` | Done. Numbers keep their order |
+| `Y` / `N` in the voice row | The grid's stored letters | Left. A clinical record |
+| The new-note date field | Read-only clock. No code reads its value; the note's date is set on the server | Routed |
+| Home at 390: icon touches its title | The same in English on the base build: the row's spacing class gives no space | Left. Not a language fault; one class would fix it for all |
+| Home at 390: header over the greeting. A piece of the brand name over the anesthesia header at 1280 | The top bar is fixed and see-through in every language; scrolled content shows under it | Left. A design choice for the owner |
+| Latin comma in `23 ديسمبر 2026, 04:34` and in joined lists | Made by the date facade, a lead file | Left |
+
+### Text that runs over
+
+- Admin missions at 390 in German: the `Einsatz erstellen` button touches the heading and
+  runs about 4 px over the card. English was not compared.
+- Missions table in Arabic: the first draft for "planned" broke over two lines in its badge;
+  changed through the tool to `مخطَّطة`.
+
+### English is unchanged
+
+Two production builds with `UI_LANGUAGES` unset, base `96dda27f` against this branch, the
+same walk at 1280 and 390: sign-in, shell, home, patient list, create patient, messages,
+profile, notifications, eight admin screens, nine chart sections, six prescription screens,
+the export box, the printed chart full and anonymous.
+
+| Check | Result |
+|---|---|
+| Text of each screen (70 dumps) | 58 equal. 12 differ only in a new `<bdi>` around the same words: lab values in print, the typed reason |
+| Pictures (70) | 59 equal pixel for pixel. Notifications at 390 differs as wanted. 4 print pictures differ in the minute of the export time. 2 sign-up pictures differ in a moving loader. 1 differs in the scroll bar, 1 in the floating bar caught while fading, 2 with no pixel over the threshold |
+| Tests that read English | pass unchanged |
+
+### For a native reader first
+
+1. The cancellation sentences and the cancel box: a patient's safety hangs on them.
+2. `واصف الدواء` for "prescriber" (the glossary marks it unsure) against `الطبيب` on the
+   patient's page.
+3. `8 س 03 د` for a length of time in the anesthesia record.
+4. The printed chart's labels: `مقدّم الرعاية الصحية المعالج`, `Verantwortliche behandelnde
+   Person`, `Kurznotiz`, `Familienanamnese`.
+5. The setup checklist's long sentences and the 84 table headers (short words without
+   context: `Read`, `Queued`, `Source`, `Method`).
+6. German forms with a slash (`Patientin/Patient`, `Ärztin/Arzt`) in narrow table headers.
+
+### Questions for the owner
+
+- Should a patient's page and the staff's screens use the same word for the prescriber in
+  Arabic?
+- May `min` and `h` be written with Arabic letters in a clinical record, or should the unit
+  signs stay Latin as `mg` and `ml` do?
+- Is a printed chart for another hospital wanted in English even when the screen reads in
+  Arabic or German? Today print follows the screen.
+- The see-through fixed top bar lies over scrolled content in every language. Wanted?

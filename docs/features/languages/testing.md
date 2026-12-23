@@ -1541,3 +1541,64 @@ byte for byte (hand marks change the built code, so the screens were compared in
 
 Not done as a step. Done on the way: the names of the built-in lab tests, the export box,
 `Dr. {name}` on a prescription. What is left is in `seen-web.md` and in the package's report.
+
+### Phase 4
+
+#### Prescriptions, print, admin, the rest (`lang-p4-web-rest`, 2026-12-23)
+
+Base `96dda27f`. Pictures and what was read on them: `pictures-p4-web-rest/READINGS.md`
+(outside the repo). What a reader still finds wrong: `seen-web.md` → Prescriptions, print,
+admin, the rest.
+
+**1. Tests**
+
+| Check | Base | Now |
+|---|---|---|
+| Web suite (`bun test`, whole) | 3,246 pass, 631 skip, 0 fail | 3,263 pass, 631 skip, 0 fail |
+| Shared tests | 1,041 pass | 1,061 pass |
+| Web types | 1 old error (`scripts/migrate-license-keys.ts`) | the same 1 |
+| Shared types | 0 errors | 0 errors |
+| Stored-value guard | passes; its scan prints 7 findings | passes; the same 7; no new exception |
+| Phone types | 0 errors | 0 errors |
+| Phone jest, folders that import what changed (anesthesia, medication, messages, i18n) | not run on base | 40 suites, 553 tests pass |
+| Tool `check` | 5,270 texts; ar 5,448, de 5,284 rows | 5,435 texts; ar 5,633, de 5,453 rows |
+| Tool `status`, places left for a hand mark | 529 | 510 |
+
+The rest of the phone suite was not run. No existing test case was changed. New tests:
+`medications/reader.test.ts`, `messaging/channels.test.ts`, `anesthesia/clock.duration.test.ts`,
+`ExportPatientChartView.languages.test.ts`, `lib/i18n/tableHeaders.test.ts`,
+`lib/admin/setupChecklist.languages.test.ts`, and new cases in `lib/i18n/labels.test.ts`.
+
+**2. Stored values, read back from the database**
+
+| Done on screen | Read back |
+|---|---|
+| Arabic: a prescription saved, then cancelled with a typed reason | `prescriptions` holds the drug, dose and frequency as typed; `cancelled_by_role` is `doctor`; the reason is the typed text; `valid_till` is a date |
+| German: a medicine request sent | `medications` holds diagnosis, drug, `2 g IV`, `Every 8 hours`, `9 vials` as typed |
+
+No translated word was found in a stored row.
+
+**3. English, unchanged**
+
+Two production builds with `UI_LANGUAGES` unset, base against branch, 35 screens at 1280 and
+at 390.
+
+| Check | Result |
+|---|---|
+| Text of each screen (70 dumps) | 58 equal; 12 differ only in a new `<bdi>` around the same words |
+| Pictures (70) | 59 equal pixel for pixel; 11 differ: notifications at 390 (the fix), 4 by the minute of the export time, 2 by a moving loader, 1 by a scroll bar, 1 by the floating bar caught while fading, 2 with no pixel over the threshold |
+
+Not compared: the built files byte for byte (hand marks change the built code), the pages a
+patient opens, the admin sections for IT.
+
+**4. Seen in a browser**
+
+Arabic and German at 1280 and 390: the medications section, the two forms, previous
+prescriptions, the drawer, the cancel box, a cancelled prescription, the export box, the
+printed chart, the admin home and seven day-to-day sections, create patient, messages,
+notifications, the profile page, the anesthesia case, a new note. Not every picture was read;
+`READINGS.md` says which.
+
+Not seen: a prescription sent on Telegram (the scratch stack has no bot), the pharmacy's
+page, a patient's cancellation, the bulk upload and drafts tabs of create patient, the admin
+sections for IT, dark mode.

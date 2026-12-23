@@ -252,6 +252,11 @@ Nothing on this list has been seen on a simulator or a device yet.
 | Error text from an older server without codes | Shown as sent (English) | 5 |
 | Push to a person whose language is unknown to the server | English until Phase 5 stores the choice | 5 |
 | Two requests in different languages at the same moment | Language is per request, never a server-wide value (ran: 60 mixed requests, 0 wrong) | 0 |
+| Setup checklist asked for without the language cookie (the phone today) | English, as before. With `fl_lang` the sentences come in that language | 4 |
+| A table column's header in another language | Drawn translated. The column keeps its English header: the CSV export and the keys read it | 4 |
+| A chart printed from an Arabic or German screen | Follows the screen. The printed part carries its own direction. The anesthesia sheet is English (D15) | 4 |
+| A prescription saved or cancelled from an Arabic or German screen | Stored keys and typed text unchanged (read back from the database) | 4 |
+| A length of time in the anesthesia record | One helper. English when no reader is named; numbers keep their order | 4 |
 | **Tests and docs** | | |
 | A test finds a button by English text | Unchanged: tests run in English (D17) | 0 |
 | Wording guards | Keep reading the source. Translations of guarded words follow the glossary | 0 |
