@@ -6,8 +6,11 @@
 #   - security fixes that are minor or patch updates come together in another.
 # Major updates still come one by one: each needs its change notes read.
 #
-# Not listed (no update pull requests are opened for them): Docker base images, the
-# Android Gradle build and the iOS pods.
+# A new version is proposed once it has been out for seven days (cooldown), the same wait
+# pnpm-workspace.yaml sets for installs. Security fixes are not held back by it.
+#
+# Not listed, so they get no weekly update pull requests: Docker base images, the Android
+# Gradle build and the iOS pods.
 
 version: 2
 
@@ -17,6 +20,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -35,6 +40,8 @@ updates:
     directory: /apps/notifications-server
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -53,6 +60,8 @@ updates:
     directory: /apps/translation-service
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -72,6 +81,8 @@ updates:
     directory: /apps/mobile
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "chore(deps)"
     groups:
@@ -92,6 +103,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    cooldown:
+      default-days: 7
     commit-message:
       prefix: "ci(deps)"
     groups:
