@@ -2,8 +2,8 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
-# Wait three days (in minutes) before installing a newly published version, so a bad
+# Wait seven days (in minutes) before installing a newly published version, so a bad
 # release has time to be noticed and pulled first. Read by pnpm 10.16 and later; the
 # pnpm this repo pins (8.15.4, see "packageManager" in package.json) skips the line,
 # so it starts to apply when that version moves up.
-minimumReleaseAge: 4320
+minimumReleaseAge: 10080
