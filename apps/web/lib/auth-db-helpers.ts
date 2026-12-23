@@ -264,9 +264,9 @@ export async function isUserAdmin(userId: string): Promise<boolean> {
 
 /**
  * What the admin routes answer about an admin: the fields of the admin's own
- * record, and of the person only name, address, kind of account and
- * specialties. Each field is named here; a new column of either table is not
- * answered until it is added to this list.
+ * record, and of the person only name, address and specialties. Each field is
+ * named here; a new column of either table is not answered until it is added
+ * to this list.
  */
 export interface AdminListEntry {
   id: string;
@@ -281,7 +281,6 @@ export interface AdminListEntry {
     firstName: string;
     lastName: string;
     email: string;
-    accountType: User["accountType"];
     doctorSpecialty: string[];
   } | null;
 }
@@ -316,7 +315,6 @@ interface AdminListRow extends AdminRecordView {
   personFirstName: string | null;
   personLastName: string | null;
   personEmail: string | null;
-  personAccountType: User["accountType"] | null;
   personSpecialties: string[] | null;
 }
 
@@ -332,7 +330,6 @@ export function adminListEntry(row: AdminListRow): AdminListEntry {
             firstName: row.personFirstName ?? "",
             lastName: row.personLastName ?? "",
             email: row.personEmail ?? "",
-            accountType: row.personAccountType as User["accountType"],
             doctorSpecialty: row.personSpecialties ?? [],
           },
   };
@@ -346,7 +343,6 @@ export async function getAllAdmins(): Promise<AdminListEntry[]> {
       personFirstName: users.firstName,
       personLastName: users.lastName,
       personEmail: users.email,
-      personAccountType: users.accountType,
       personSpecialties: personSpecialtyNames(),
     })
     .from(admins)

@@ -66,7 +66,6 @@ function adminListRow(): Record<string, unknown> {
     personFirstName: "Pat",
     personLastName: "Person",
     personEmail: "pat@example.test",
-    personAccountType: "Triage",
     personSpecialties: [],
   };
 }
@@ -159,7 +158,7 @@ describe("what the admin's account routes answer about a person", () => {
     expect(heldBackColumns.length).toBeGreaterThan(5);
   });
 
-  test("the admin list names its fields: the admin record, and of the person name, address, kind and specialties", async () => {
+  test("the admin list names its fields: the admin record, and of the person name, address and specialties", async () => {
     const r = await call("/api/admin/management", "GET");
     expect(r.status).toBe(200);
     expect(r.body.admins).toHaveLength(1);
@@ -172,7 +171,6 @@ describe("what the admin's account routes answer about a person", () => {
       firstName: "Pat",
       lastName: "Person",
       email: "pat@example.test",
-      accountType: "Triage",
       doctorSpecialty: [],
     });
     expectNothingHeldBack(r);
