@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/patient-chart/
 // lib/clinical/listItems.ts
 // The one place that reads and writes patient_list_items and keeps the six old text columns on
 // `patients` as summaries of them (OpenEMR compatibility plan, D2 and D5).

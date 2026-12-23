@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/users/
 // apps/web/components/auth/adminDashboard/sections/NewSignupsViewModel.tsx
 "use client";
 

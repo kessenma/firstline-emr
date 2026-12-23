@@ -1,6 +1,16 @@
 ---
 title: What running Firstline takes
 description: The people, server and accounts your organization needs to run Firstline.
+code:
+  - docker-compose.yaml
+  - docker-compose.web.yml
+  - packages/shared/src/server-config/
+  - apps/notifications-server/
+  - apps/powersync-server/
+  - apps/auth/
+  - apps/livekit-server/
+  - apps/translation-service/
+  - apps/object-storage/
 ---
 
 Firstline runs on one server that your organization controls. Running it takes a few people with
@@ -45,9 +55,9 @@ optional:
 - **A Telegram bot** for your organization, created in Telegram through
   [@BotFather](https://t.me/BotFather). Patients will see its name.
 - **An email-sending account** (Resend) if you want account emails such as password resets.
-- **Apple**: staff need an Apple Account to install the iPhone app from the App Store, where it's
-  listed as **Fajr Mission EMR**. The app and its push notifications use Firstline's own Apple
-  setup, and connecting them to your server isn't supported yet. See
+- **Apple**: staff need an Apple Account to install the iPhone app (testers get it through
+  TestFlight). Its push notifications use Firstline's own Apple setup, so they don't reach staff
+  from your server. See
   [The iPhone app with your server](/self-hosting/mobile-app/).
 
 ## Backups

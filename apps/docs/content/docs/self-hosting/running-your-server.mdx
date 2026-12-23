@@ -1,6 +1,29 @@
 ---
 title: Running your server
 description: Day-to-day care of a Firstline server. Updating, checking its health, getting help and fixing common problems.
+keyFiles:
+  - apps/web/components/adminDashboard/setup-checklist/SetupChecklistViewModel.ts
+  - apps/web/components/adminDashboard/sections/server-setup/ServerSetupViewModel.ts
+  - apps/web/lib/server-config/report.ts
+code:
+  - apps/web/components/adminDashboard/setup-checklist/
+  - apps/web/components/adminDashboard/sections/server-setup/
+  - apps/web/components/adminDashboard/coolify/
+  - apps/web/app/api/admin/GET/setup-checklist/route.ts
+  - apps/web/app/api/admin/POST/setup-checklist/route.ts
+  - apps/web/app/api/admin/GET/server-report/route.ts
+  - apps/web/app/api/admin/GET/server-setup/route.ts
+  - apps/web/app/api/admin/GET/server-links/route.ts
+  - apps/web/lib/server-config/
+  - apps/web/lib/admin/setupChecklist.ts
+  - apps/web/db/schema/adminSetupChecklist.ts
+  - apps/web/db/migrations/0052_admin_setup_checklist.sql
+  - packages/shared/src/admin/setupChecklist.ts
+  - packages/shared/src/server-config/coolify.ts
+  - apps/mobile/src/components/admin/setupChecklist/SetupChecklistCard.tsx
+  - apps/mobile/src/viewModels/admin/useSetupChecklistViewModel.ts
+  - scripts/install/install.sh
+  - docs/features/admin-first-class-plan.md
 ---
 
 This page is for whoever looks after the server once Firstline is installed. Most of it happens in

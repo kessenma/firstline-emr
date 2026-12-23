@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/mobile-app/lists-and-adding-patients/
 // apps/mobile/src/components/patient-chart/clinical-lists/useClinicalListsViewModel.ts
 // State and actions for the chart's "History, Allergies & Medicines" block: the five lists,
 // the add/edit sheet, mark inactive / active, remove and "no known allergies". Every write is

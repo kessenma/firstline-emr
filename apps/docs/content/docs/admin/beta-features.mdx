@@ -1,10 +1,35 @@
 ---
 title: Beta features
 description: What Beta means in Firstline, how an admin switches a beta feature on or off, and which features are Beta today.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/beta-features/BetaFeaturesViewModel.ts
+  - apps/web/lib/betaFeatures.ts
+code:
+  - apps/web/components/adminDashboard/sections/beta-features/BetaFeaturesView.tsx
+  - apps/web/components/adminDashboard/sections/beta-features/BetaFeatureRow.tsx
+  - apps/web/app/api/admin/GET/beta-features/route.ts
+  - apps/web/app/api/admin/POST/beta-features/route.ts
+  - packages/shared/src/beta-features/
+  - apps/web/db/schema/anesthesia.ts
+  - apps/web/db/migrations/0080_anesthesia_record.sql
+  - apps/mobile/src/components/admin/sections/betaFeatures/
+  - apps/mobile/src/viewModels/admin/useBetaFeaturesViewModel.ts
+  - apps/mobile/src/utils/admin/betaFeaturesApi.ts
+  - apps/web/app/api/demo/session/route.ts
+  - apps/web/components/demo/EnterDemoCard.tsx
+  - apps/web/lib/demo/policy.ts
+  - apps/mobile/src/components/demo/DemoDoctorEntry.tsx
+  - docs/features/demo-mode-contract.md
 ---
 
 Some features are built but still marked **Beta**. This page explains what that means and how to
 switch one on. Other pages link here instead of repeating it.
+
+<Illustration
+  name="beta-switch"
+  alt="An admin at a laptop moves one switch for a feature, which can be moved back; the feature then shows in the web app and in the iPhone app."
+  caption="A beta feature stays off until an admin switches it on for the whole organization, and it can be switched off again."
+/>
 
 ## What Beta means
 

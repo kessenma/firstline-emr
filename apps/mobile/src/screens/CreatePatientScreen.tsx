@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/mobile-app/lists-and-adding-patients/
 import React, { useState, useCallback } from 'react';
 import {
   View,

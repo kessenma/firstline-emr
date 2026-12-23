@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/for-patients/
 // apps/web/app/telegram-patient/[token]/page.tsx
 "use client";
 

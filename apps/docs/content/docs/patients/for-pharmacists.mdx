@@ -1,10 +1,34 @@
 ---
 title: For pharmacists
 description: How a pharmacist opens a Firstline prescription, checks the patient, and records what was dispensed.
+keyFiles:
+  - apps/web/app/rx-order/pharmacy/[uuid]/page.tsx
+  - apps/web/components/rxQrCode/PharmacyView.tsx
+  - apps/web/app/api/rx-order-qr-code/pharmacy/[uuid]/route.ts
+code:
+  - apps/web/app/rx-order/layout.tsx
+  - apps/web/app/api/rx-order-qr-code/pharmacy/
+  - apps/web/components/rxQrCode/PharmacyIdentityGate.tsx
+  - apps/web/components/rxQrCode/prescriptionTable.ts
+  - apps/web/db/schema/patients.ts
+  - apps/web/db/migrations/2026_08_12_01_rx_order_delivery_and_access.sql
+  - apps/web/db/migrations/2026_08_12_02_rx_order_cancellation.sql
+  - apps/web/lib/rx-access-gate.ts
+  - apps/web/lib/rx-access-policy.ts
+  - apps/web/lib/rx-cancellation.ts
+  - apps/web/lib/rx-order-helpers.ts
+  - packages/shared/src/medications/patient-rx-translations.ts
+  - packages/shared/src/medications/cancellation.ts
 ---
 
 The patient shows you a QR code on their phone. You scan it, check who the patient is, and record
 what you gave them. You don't need an account.
+
+<Illustration
+  name="pharmacy-check"
+  alt="A patient's phone shows a QR code; the pharmacist scans it, enters the patient's last name and date of birth, and ticks one status on their own phone."
+  caption="Scan the patient's QR code, check their last name and date of birth, then record what you gave."
+/>
 
 ## Open the prescription
 

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/import/
 // lib/fhir/import/plan.ts
 //
 // The import's decisions, without any database call: mapped resources + facts read from the

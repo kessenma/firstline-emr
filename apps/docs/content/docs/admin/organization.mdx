@@ -1,6 +1,36 @@
 ---
 title: Organization and legal documents
 description: Set your organization's name, logo and colors, and manage the terms, privacy policy and patient agreement people see.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/organization/OrganizationProfileViewModel.ts
+  - apps/web/components/adminDashboard/sections/organization/LegalDocumentsViewModel.ts
+  - apps/web/app/api/admin/POST/legal-documents/route.ts
+code:
+  - apps/web/components/adminDashboard/sections/organization/
+  - apps/web/components/adminDashboard/code-list-notices/
+  - apps/web/app/api/admin/GET/org-profile/route.ts
+  - apps/web/app/api/admin/POST/org-profile/route.ts
+  - apps/web/app/api/admin/POST/org-logo/route.ts
+  - apps/web/app/api/admin/GET/legal-documents/route.ts
+  - apps/web/app/api/admin/GET/code-list-notices/route.ts
+  - apps/web/app/api/admin/POST/code-list-notices/route.ts
+  - apps/web/app/api/org/
+  - apps/web/app/api/user/agreements/route.ts
+  - apps/web/app/api/patient/[id]/consents/route.ts
+  - apps/web/app/auth/user-terms-of-service/page.tsx
+  - apps/web/app/auth/user-privacy-policy/page.tsx
+  - apps/web/app/patient-privacy/page.tsx
+  - apps/web/lib/org/
+  - apps/web/db/schema/organization.ts
+  - apps/web/db/migrations/0050_organization_identity.sql
+  - apps/web/db/migrations/0074_phone_code_list.sql
+  - apps/web/db/migrations/0075_code_list_notices_dismissed.sql
+  - packages/shared/src/org/
+  - packages/shared/src/legal-content/
+  - apps/mobile/src/services/OrgProfileService.ts
+  - apps/web/db/migrations/0059_mission_file_access.sql
+  - apps/mobile/src/utils/icd10Codes.ts
+  - docs/features/organization-identity-plan.md
 ---
 
 Each Firstline server belongs to one organization. Two sections in the **Organization** category
@@ -8,6 +38,12 @@ set what patients and staff see: **Organization Profile** and **Legal Documents*
 
 Who should use them: an admin who can speak for the organization. Have someone who knows your local
 rules read the legal documents before you publish them.
+
+<Illustration
+  name="org-identity"
+  alt="An organization profile with a mark, a name and two colors, linked to the places it shows: patient pages, chat messages, emails, the browser tab and exported charts."
+  caption="The name and logo set here show on patient pages, in the browser tab and on exported charts."
+/>
 
 ## Organization Profile
 

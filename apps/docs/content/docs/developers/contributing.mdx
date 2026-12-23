@@ -1,0 +1,83 @@
+---
+title: Contributing
+description: House rules for commits and pull requests, keeping secrets and patient data out of the repository, and reporting a security problem privately.
+code:
+  - commitlint.config.js
+  - .gitleaks.toml
+  - .gitignore
+  - SECURITY.md
+  - LICENSE
+  - NOTICE
+  - AGENTS.md
+  - CLAUDE.md
+  - apps/docs/scripts/code-refs.mjs
+  - docs/features/staff-bot-claude-md-changes.md
+  - docs/features/anesthesia/claude-md-changes.md
+---
+
+Issues and pull requests are welcome. These are the rules people and coding agents most often
+miss. Most of them aren't enforced by a machine yet, so they rely on you.
+
+## Before you start
+
+- Read the area's `CLAUDE.md` guide (listed in <Source path="CLAUDE.md" />) and follow the
+  patterns it describes rather than adding a new one.
+- Use **pnpm** from the repository root. Don't add npm or yarn lockfiles.
+- Work on a branch, and keep one change per pull request where you can.
+
+## Commits
+
+- [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): what changed`,
+  for example `fix(mobile): a long word fits the wizard's buttons`. Common scopes are the app or
+  area: `web`, `mobile`, `docs`, `shared`, `demo`.
+- Write the subject as a plain sentence a reader of the history understands.
+- The config is <Source path="commitlint.config.js" />, but no git hook or CI job runs it yet.
+  Check a message yourself with `echo "<message>" | pnpm exec commitlint`.
+- `feat` and `fix` commits feed the docs' page histories, so their subjects matter
+  ([Writing these docs](/developers/writing-docs/#page-history)).
+
+## Pull requests
+
+- Say what changed and how you checked it: which tests you ran, what you tried in the local
+  demo.
+- Run the tests for the areas you touched. CI runs them too, and blocks nothing yet
+  ([Testing](/developers/testing/)).
+- Schema changes include the generated migration and the regenerated baseline
+  ([Database schema and migrations](/developers/database-and-migrations/)).
+- If your change alters something a docs page describes, update the page in the same pull
+  request. If you moved or renamed files, run `node apps/docs/scripts/code-refs.mjs`: CI fails
+  on a broken docs reference ([Writing these docs](/developers/writing-docs/)).
+- If you change a pattern an area guide describes, update that `CLAUDE.md` too. For a bigger
+  change to a guide, write the proposed wording as a note first, like
+  <Source path="docs/features/staff-bot-claude-md-changes.md" />.
+
+## Secrets and patient data
+
+- No credentials in the repository. Real values live in gitignored `.env` files; the committed
+  `*.example` files hold placeholders only.
+- Scan for secrets with [gitleaks](https://github.com/gitleaks/gitleaks) before you push. The
+  repository's <Source path=".gitleaks.toml" /> allowlists known false positives. No CI job runs
+  it yet.
+- Never commit real patient data, real staff names, phone numbers or chat ids: not in seed data,
+  fixtures, tests, logs or screenshots. Use made-up data from the local demo.
+
+## Security problems
+
+<Callout type="warn" title="Report privately">
+  Don't open a public issue or pull request for a security vulnerability. Report it through
+  GitHub Security Advisories, as <Source path="SECURITY.md" /> describes.
+</Callout>
+
+The repository is public. Don't describe an unfixed weakness in a commit message, issue, pull
+request, code comment or docs page. A fix can land with a plain subject that says what it
+changes, without explaining how to exploit what it fixed.
+
+## License
+
+Firstline is under the Apache License 2.0 (<Source path="LICENSE" />, attribution in
+<Source path="NOTICE" />). Contributions are accepted under the same license, per section 5.
+
+## Related
+
+- [Developers: start here](/developers/)
+- [Run Firstline locally](/developers/local-development/)

@@ -1,6 +1,34 @@
 ---
 title: Notifications and announcements
 description: Send announcements to staff, read the notification logs, and check that push notifications reach phones.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/notifications/AdminNotificationsViewModel.tsx
+  - apps/web/app/api/admin/POST/notifications/route.ts
+  - apps/web/components/adminDashboard/sections/notifications/AdminPushDevicesViewModel.ts
+code:
+  - apps/web/components/adminDashboard/sections/notifications/
+  - apps/web/app/messages/admin-notifications/page.tsx
+  - apps/web/app/api/admin/GET/admin-notifications/route.ts
+  - apps/web/app/api/admin/GET/central-notifications/route.ts
+  - apps/web/app/api/admin/GET/user-notifications/route.ts
+  - apps/web/app/api/admin/push-devices/
+  - apps/web/app/api/admin/notifications/validate-apns/route.ts
+  - apps/web/app/api/notifications/admin/route.ts
+  - apps/web/lib/pushDevicesService.ts
+  - apps/web/lib/pushNotifications.ts
+  - apps/web/lib/delivery/
+  - apps/web/lib/quietHours.ts
+  - apps/web/utils/notifications/createNotification.ts
+  - apps/web/db/schema/adminNotifications.ts
+  - apps/web/db/schema/notifications.ts
+  - apps/web/db/schema/pushDevices.ts
+  - apps/web/db/schema/userSettings.ts
+  - apps/web/db/migrations/2026_01_11_01_create_push_devices_table.sql
+  - apps/web/components/user-profile/NotificationSettings.tsx
+  - apps/mobile/src/components/admin/sections/notifications/
+  - apps/mobile/src/viewModels/admin/useNotificationsViewModel.ts
+  - apps/notifications-server/push.go
+  - apps/web/components/adminDashboard/sections/notifications/PUSH_DEVICES_ARCHITECTURE.md
 ---
 
 The **Notifications** section has six panels: one to send an announcement to staff, three logs and

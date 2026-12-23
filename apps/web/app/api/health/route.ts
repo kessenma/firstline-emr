@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/services/web/
 // apps/web/app/api/health/route.ts
 // Liveness for installers, Coolify and uptime checks: 200 when the app can
 // reach its database, 503 when it can't. Public and deliberately bare — no

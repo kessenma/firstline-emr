@@ -1,0 +1,2 @@
+- 2026-12-15: An import that finds possible duplicates ends with exit 10 and waits in Data exchange for an admin. (dd70696a)
+- 2026-12-15: Every command has --json and --quiet, and exit codes keep their meaning. (dad544ee)

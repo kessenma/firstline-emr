@@ -1,0 +1,6 @@
+- 2026-12-20: Saving the limit table on the phone asks for a confirm that names the table and its source. (a605c520)
+- 2026-12-20: A drug the organization marks as an antibiotic on its own list counts for the antibiotic reminder. (6834e2da)
+- 2026-12-20: The phone's Beta Features section includes the choice of limit table. (d83d74e8)
+- 2026-12-20: Admins set the clearances needed before surgery, the limit table, the drug list and the templates. (633af0c0)
+- 2026-12-20: Surgery can need two clearances, as the organization sets. (ee1820fc)
+- 2026-12-19: Firstline stores the anesthesia record, its settings and the beta feature switches. (749e5560)

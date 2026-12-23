@@ -1,0 +1,17 @@
+{
+  "title": "Contributors and developers",
+  "pages": [
+    "index",
+    "local-development",
+    "contributing",
+    "database-and-migrations",
+    "offline-sync",
+    "security-model",
+    "auth-and-sessions",
+    "access-control",
+    "audit-and-logging",
+    "demo-mode",
+    "testing",
+    "writing-docs"
+  ]
+}

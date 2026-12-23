@@ -1,6 +1,10 @@
 ---
 title: Provision a server
 description: Create the Linux server, lock down SSH and set up a firewall before installing anything.
+code:
+  - docker-compose.livekit.yml
+  - apps/livekit-server/config.yaml
+  - scripts/install/install.sh
 ---
 
 Any VPS or dedicated server running a recent **Ubuntu LTS** works. Hetzner Cloud is used below as an
@@ -8,6 +12,12 @@ example because that's where Firstline's own production server runs, but the ste
 provider.
 
 Size the server using [Requirements](/self-hosting/requirements/).
+
+<Illustration
+  name="provider-firewall"
+  alt="Browser traffic and an IT person's SSH connection with a key pass through three openings in a firewall wall at the hosting provider, in front of the server."
+  caption="Your hosting provider's firewall sits in front of the server and lets through SSH, HTTP and HTTPS."
+/>
 
 <Steps>
 <Step>

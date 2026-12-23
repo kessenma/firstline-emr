@@ -1,6 +1,29 @@
 ---
 title: Connect an OpenEMR server
 description: What to turn on in OpenEMR, the three connection steps, the key and the sign-in, versions, and the network rules.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/data-exchange/ConnectionPanel.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/useConnectionViewModel.ts
+  - apps/web/app/api/admin/data-exchange/connection/route.ts
+code:
+  - apps/web/components/adminDashboard/sections/data-exchange/OwnCaField.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/PinnedCertField.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/connectionDisplay.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/connectionApi.ts
+  - apps/web/app/api/admin/data-exchange/connection/
+  - apps/web/app/api/admin/data-exchange/connection/_lib/service.ts
+  - apps/web/lib/fhir/remote/
+  - apps/web/lib/fhir/remote/connection.ts
+  - apps/web/lib/fhir/remote/urlRules.ts
+  - apps/web/lib/fhir/remote/pinnedCert.ts
+  - apps/web/lib/fhir/remote/caCert.ts
+  - apps/web/lib/fhir/secrets.ts
+  - apps/web/db/schema/dataExchange.ts
+  - apps/web/db/migrations/0065_pink_doomsday.sql
+  - apps/web/db/migrations/0067_absurd_liz_osborn.sql
+  - apps/web/db/migrations/0069_pin_openemr_certificate.sql
+  - apps/cli/src/commands/openemr.ts
+  - docs/features/openemr-compatibility/phases/phase-3-connect-pull-send.md
 ---
 
 An admin can connect **one** OpenEMR server to Firstline. Firstline can then
@@ -9,6 +32,12 @@ An admin can connect **one** OpenEMR server to Firstline. Firstline can then
 December 2026.
 For a walk through both servers with screenshots of each step, see the
 [IT admin's guide](/openemr/it-admin-guide/).
+
+<Illustration
+  name="openemr-connection"
+  alt="Firstline's server keeps its key and the OpenEMR sign-in in a locked store. OpenEMR holds two clients: one for pulling, with only a copy of the public key, and one for sending, signed in by a person. Patients are pulled one way and sent the other, each over a locked connection."
+  caption="Firstline keeps the pull key and the OpenEMR sign-in encrypted; OpenEMR holds two clients, one for pulling and one for sending."
+/>
 
 ## Before you start
 

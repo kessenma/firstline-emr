@@ -1,6 +1,28 @@
 ---
 title: Backups and restore
 description: What Firstline's built-in backup covers, what it doesn't, and the extra backups to keep off the server.
+keyFiles:
+  - apps/web/lib/backup/backupGenerator.ts
+  - apps/web/lib/backup/restoreService.ts
+  - apps/web/components/adminDashboard/sections/database-backups/DatabaseBackupsViewModel.ts
+code:
+  - apps/web/lib/backup/
+  - apps/web/app/api/admin/GET/backups/
+  - apps/web/app/api/admin/POST/backups/
+  - apps/web/app/api/setup/restore/route.ts
+  - apps/web/app/api/admin/GET/auth-migration/status/route.ts
+  - apps/web/components/adminDashboard/sections/database-backups/
+  - apps/web/components/verify-auth/VerifyAuthPanel.tsx
+  - apps/web/lib/fhir/autosend/pauses.ts
+  - apps/web/lib/storage/storage-service.ts
+  - apps/web/db/schema/backups.ts
+  - apps/web/db/migrations/0061_backup_file_size_bigint.sql
+  - apps/mobile/src/viewModels/admin/useBackupViewModel.ts
+  - packages/shared/src/admin/types.ts
+  - apps/auth/backup-zitadel.sh
+  - apps/auth/restore-zitadel.sh
+  - apps/web/lib/backup/restoreService.test.ts
+  - docs/features/database-backup-and-restore/
 ---
 
 Firstline has a built-in backup in the admin dashboard. It exports **database records** to a file. It
@@ -16,6 +38,12 @@ doesn't copy media files and it doesn't run on a schedule, so plan your own back
   Tools → Database Backups. Show the Create Server Backup card and the backup list below it (create
   one Clinical Backup first so the list isn't empty). Blur creator names and emails in the list.
 </Shot>
+
+<Illustration
+  name="backup-copies"
+  alt="On the server, the database's records become an encrypted backup file saved in file storage next to the media files. Three copies leave the server for a filing cabinet elsewhere: the backup file, the media files and a database dump."
+  caption="The built-in backup holds records, not media files, and sits in the same file storage; keep copies off the server too."
+/>
 
 ## What the built-in backup covers
 

@@ -1,0 +1,1 @@
+- 2026-12-12: The installer installs Docker from Docker's official packages when the server has none. (18dcd245)

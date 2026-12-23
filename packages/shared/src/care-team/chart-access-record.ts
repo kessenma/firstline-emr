@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/audit-and-logging/
 // packages/shared/src/care-team/chart-access-record.ts
 //
 // The record of chart access: who opened which patient's chart, when, from where, and why

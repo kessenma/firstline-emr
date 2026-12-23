@@ -1,6 +1,31 @@
 ---
 title: Getting care through Telegram
 description: How patients reach the care team on Telegram, fill in the patient form and send messages, photos and voice notes.
+keyFiles:
+  - apps/web/app/telegram-patient/[token]/page.tsx
+  - apps/web/components/telegram-patient/container/intake-form/view-model/NewPatientFormTelegramViewModel.tsx
+  - apps/web/app/api/telegram-intake-form/[token]/route.ts
+code:
+  - apps/web/app/telegram-patient/
+  - apps/web/components/telegram-patient/
+  - apps/web/app/api/telegram-intake-form/
+  - apps/web/app/api/telegram-thread/new-thread/route.ts
+  - apps/web/app/api/telegram-thread/[telegramChatId]/
+  - apps/web/app/api/telegram-thread/link-patient/route.ts
+  - apps/web/app/api/patient/[id]/generate-telegram-link-code/route.ts
+  - apps/web/db/schema/patientIntake.ts
+  - apps/web/db/schema/telegramThreads.ts
+  - apps/web/db/schema/telegramMessages.ts
+  - apps/web/db/schema/telegramLinkCodes.ts
+  - apps/web/db/migrations/2026_02_11_01_create_telegram_messages_table.sql
+  - apps/web/db/migrations/0032_lying_kate_bishop.sql
+  - apps/web/lib/zod/new-patient-form-telegram.ts
+  - apps/web/lib/telegram-send.ts
+  - apps/web/utils/telegram/
+  - apps/web/components/patient-chart/telegram-messages/TelegramLinkCodeCard.tsx
+  - apps/web/components/adminDashboard/sections/patient-intake/default-telegram-prompts.ts
+  - apps/notifications-server/main.go
+  - apps/notifications-server/handlers.go
 ---
 
 You talk to the care team through the mission's Telegram bot. You only need Telegram.

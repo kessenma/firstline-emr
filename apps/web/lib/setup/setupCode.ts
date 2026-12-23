@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/quick-install/
 // apps/web/lib/setup/setupCode.ts
 // One-time setup code for a brand-new server.
 //

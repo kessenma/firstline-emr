@@ -1,11 +1,42 @@
 ---
 title: Telegram notices
 description: Get your Firstline notices in Telegram when the app is closed.
+keyFiles:
+  - apps/web/components/user-profile/StaffBotCard.tsx
+  - apps/web/lib/staff-bot/linking.ts
+code:
+  - apps/notifications-server/staffbot.go
+  - apps/web/app/api/staff-bot/
+  - apps/web/lib/staff-bot/
+  - apps/web/lib/delivery/
+  - apps/web/lib/confirmations/
+  - apps/web/lib/quietHours.ts
+  - apps/web/lib/notifications/patientMessageNotices.ts
+  - apps/web/components/user-profile/NotificationSettings.tsx
+  - apps/web/components/auth/TelegramApproval.tsx
+  - apps/web/app/api/auth/2fa/telegram/
+  - apps/web/db/schema/staffBot.ts
+  - apps/web/db/migrations/0048_staff_bot.sql
+  - apps/web/db/migrations/0049_staff_bot_delete_on_read.sql
+  - apps/web/db/migrations/0051_staff_confirmations.sql
+  - apps/notifications-server/outbox.go
+  - apps/mobile/src/components/StaffBotCard.tsx
+  - apps/mobile/src/hooks/useStaffBot.ts
+  - apps/mobile/src/services/StaffBotService.ts
+  - packages/shared/src/staff-bot/
+  - docs/features/staff-bot-plan.md
+  - docs/features/staff-bot-testing.md
 ---
 
 If your organization has switched it on, Firstline can send your notices to Telegram: a short
 message with an **Open** button. It's useful when the app can't send notifications to your phone,
 which is the case on most self-hosted servers.
+
+<Illustration
+  name="telegram-notices"
+  alt="A clinician's phone shows a short notice from the server with an Open button; opening it shows the details in Firstline, which may ask them to sign in."
+  caption="The notice says only that something happened; Open shows the details in Firstline."
+/>
 
 You only see this option if your admin has turned it on.
 

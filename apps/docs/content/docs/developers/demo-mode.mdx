@@ -1,0 +1,92 @@
+---
+title: "Demo mode: rules for code that runs on the demo server"
+description: How the code knows it is on the public demo, and what a new route, table or sender needs so the demo keeps working.
+keyFiles:
+  - apps/web/lib/demo/config.ts
+  - apps/web/lib/demo/policy.ts
+code:
+  - apps/web/lib/demo/
+  - packages/shared/src/demo/
+  - apps/web/components/demo/
+  - apps/web/proxy.ts
+  - apps/web/db/schema/demoState.ts
+  - apps/web/db/schema/demoVisitors.ts
+  - apps/web/scripts/seed-demo.ts
+  - apps/web/lib/telegramBoundary.test.ts
+  - apps/mobile/src/services/DemoService.ts
+  - apps/mobile/src/services/demoMedia.ts
+  - apps/mobile/src/services/demoVisitor.ts
+  - apps/mobile/src/services/demoUploads.ts
+---
+
+One public server runs as a demo with made-up patients, so anyone can tap **Try the demo** on the
+web or in the iPhone app and look around (what visitors see: [Beta features on the public
+demo](/admin/beta-features/#on-the-public-demo)). The same code runs on every organization's
+server, where it is meant to do nothing. The binding rules are in the root
+<Source path="CLAUDE.md" /> under "Demo server"; this page explains them.
+
+<Illustration
+  name="demo-request-rules"
+  alt="A request from the web or the phone meets one table of rules. It is allowed and stored until the next reset, blocked, or answered as if it worked with nothing stored."
+  caption="On the demo server, one table of rules allows, blocks or simulates each request."
+/>
+
+## Is this server a demo?
+
+A server is a demo only with **both** `DEMO_MODE=true` and the row in `demo_state`. Ask
+`await isDemo()` (<Source path="apps/web/lib/demo/config.ts" />) and nothing else: no hostname or
+`NODE_ENV` checks. Without the switch it answers `false` at once, with no database call.
+
+Clients learn it from the `demo` field of `/api/org/profile`: `useDemo()` on the web
+(<Source path="apps/web/components/demo/useDemo.ts" />), the organization profile on the phone.
+
+## How a request is handled
+
+- <Source path="apps/web/proxy.ts" /> checks each request against one table,
+  <Source path="apps/web/lib/demo/policy.ts" />: **allow** (real, undone by the next reset),
+  **block** (403 with the body clients know, `isDemoBlocked` in
+  <Source path="packages/shared/src/demo/" />) or **simulate** (success, nothing stored).
+- Under `/api/admin`, writes are blocked unless a rule allows them.
+- Upload routes skip the proxy (it would cut large bodies), so each calls `demoBlockForUpload()`
+  first (<Source path="apps/web/lib/demo/uploadGate.ts" />).
+- Email, Telegram, push and file storage refuse or stay silent on a demo inside their sender.
+
+## Your change, and what it needs
+
+| You add | Also do | Test that fails otherwise |
+| --- | --- | --- |
+| A route under `/api/admin`, or any route that stores a file | A rule in `policy.ts` | `policy.test.ts` |
+| An upload route | Exclude it in the proxy matcher, call `demoBlockForUpload()` first | `proxy.uploads.test.ts`, `uploadGate.test.ts` |
+| An admin section whose routes are blocked | An entry in `adminSections.ts`, so the dashboard shows a note | `adminSections.test.ts` checks the routes it names are blocked |
+| A table | `WIPE_TABLES` or `KEEP_TABLES` in `resetPlan.ts` | `resetPlan.test.ts` |
+| Seed data | Ids from `id("<table>", "<key>")` in `seed.ts`, bump `SEED_VERSION` | |
+| A POST that only reads | `POSTS_THAT_ONLY_READ` in `resetPlan.ts`, or each visit forces a reset | |
+| Something that leaves the server | Send through the existing sender | <Source path="apps/web/lib/telegramBoundary.test.ts" /> (Telegram) |
+| A route that saves a message from JSON | Ask `messageCarriesMedia()` first (<Source path="apps/web/lib/demo/mediaMessages.ts" />) | |
+
+Patient photos and voice notes are tried on the device and never sent on a demo (web:
+<Source path="apps/web/components/demo/demoMedia.ts" />; phone:
+<Source path="apps/mobile/src/services/demoMedia.ts" />). The senders' own guards are tested in
+`senders.test.ts`.
+
+## Each visitor's own copy
+
+Each visitor gets their own accounts and their own copy of the patients, called a space
+(<Source path="apps/web/lib/demo/spaces.ts" />). The session carries `demoSpace`, and the chart rule
+answers a chart from another space as missing ([Access control](/developers/access-control/)). A
+new table that belongs to a chart goes into `SPACE_TABLES` with its `demo_space` column
+(`docs/features/demo-per-visitor.md`). Every space is null on an organization's server.
+
+The reset (<Source path="apps/web/lib/demo/reset.ts" />) empties the wiped tables, seeds again with
+the same ids, and keeps spaces still in use.
+
+## Trying it locally
+
+`pnpm --filter web db:seed-demo` fills an empty local database and writes the `demo_state` row.
+That alone changes nothing. Start the web app with `DEMO_MODE=true` to run it as a demo, and
+without it to check that nothing changed. More checks: `docs/features/demo-mode-testing.md`.
+
+## Design notes
+
+`docs/features/demo-mode-plan.md` (decisions), `docs/features/demo-mode-contract.md` (what clients
+rely on; change it first), `docs/features/demo-per-visitor.md`, `docs/features/demo-mode-sync-steps.md`.

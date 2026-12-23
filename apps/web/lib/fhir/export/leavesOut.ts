@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/what-moves/
 // lib/fhir/export/leavesOut.ts
 // What a FHIR chart export leaves out, in words for the export dialog. No imports: the client
 // dialog loads this without pulling in the mappers.

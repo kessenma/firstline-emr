@@ -1,6 +1,30 @@
 ---
 title: After surgery (beta)
 description: Hand over to recovery, read the Summary and the Missing list, log controlled drugs, sign the record, and read or print it on the web.
+keyFiles:
+  - apps/mobile/src/components/patient-chart/anesthesia/AfterView.tsx
+  - apps/web/components/patient-chart/anesthesia/CaseRecordView.tsx
+  - apps/web/components/patient-chart/anesthesia/AnesthesiaPrintSheet.tsx
+code:
+  - apps/mobile/src/components/patient-chart/anesthesia/SummaryView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/ControlledDrugPanel.tsx
+  - apps/mobile/src/utils/anesthesia/after.ts
+  - apps/mobile/src/utils/anesthesia/controlledDrugs.ts
+  - apps/mobile/src/services/anesthesiaCases.ts
+  - apps/web/components/patient-chart/anesthesia/AnesthesiaSectionView.tsx
+  - apps/web/components/patient-chart/anesthesia/AnesthesiaCaseView.tsx
+  - apps/web/components/patient-chart/anesthesia/AnesthesiaPageGrid.tsx
+  - apps/web/app/api/anesthesia/cases/
+  - apps/web/lib/anesthesia/export.ts
+  - apps/web/lib/anesthesia/pageLayout.ts
+  - apps/web/lib/anesthesia/service.ts
+  - apps/web/db/schema/anesthesia.ts
+  - packages/shared/src/anesthesia/summary.ts
+  - packages/shared/src/anesthesia/missing.ts
+  - packages/shared/src/anesthesia/totals.ts
+  - packages/shared/src/anesthesia/webRecord.ts
+  - apps/mobile/src/utils/__tests__/anesthesiaAfter.test.ts
+  - docs/features/anesthesia/contract.md
 ---
 
 <BetaNote />

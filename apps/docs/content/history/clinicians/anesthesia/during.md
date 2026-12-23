@@ -1,0 +1,6 @@
+- 2026-12-22: The emergency manual button sits in the chart's info tab. (6e1d5f93)
+- 2026-12-21: The Stanford Emergency Manual opens offline from the record. (0dc1c6d7)
+- 2026-12-20: After a handover, the case screen says whose name new entries carry. (9ba6bf18)
+- 2026-12-20: A correction opens on the struck drug with the dose left empty. (3a521a1b)
+- 2026-12-20: Cases sit on the synced tables, so charting goes on offline and uploads later. (90284972)
+- 2026-12-19: The record starts as an iPhone prototype with rounds, doses, fluids, steps and the checklist pauses. (a88f854a)

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/database-and-migrations/ https://docs.firstline.care/self-hosting/updating/
 // scripts/check-migrations.ts
 //
 // Migration gate. Two modes:

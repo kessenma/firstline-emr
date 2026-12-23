@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/local-development/
 /**
  * Fill an EMPTY local database with made-up demo data: staff in every role,
  * patients across every status and priority, notes, prescriptions, Telegram

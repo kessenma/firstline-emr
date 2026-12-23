@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/backups/
 // apps/web/lib/backup/backupGenerator.ts
 // Server-side backup generator: queries PostgreSQL tables and packages as backup JSON.
 

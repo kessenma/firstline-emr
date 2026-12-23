@@ -1,10 +1,38 @@
 ---
 title: Create your account
 description: Sign up as a clinician or triage staff member, wait for an admin to approve you, then sign in.
+code:
+  - apps/web/components/auth/signup/
+  - apps/web/app/api/auth/signup/
+  - apps/web/app/auth/
+  - apps/web/components/auth/LoginForm.tsx
+  - apps/web/app/api/upload-license/route.ts
+  - apps/web/app/api/admin/POST/approve-users/route.ts
+  - apps/web/lib/auth.ts
+  - apps/web/lib/signInSecondStep.ts
+  - apps/web/app/api/auth/totp/
+  - apps/web/app/api/auth/webauthn/
+  - apps/web/components/user-profile/
+  - apps/web/app/api/profile-update-requests/
+  - apps/web/db/schema/users.ts
+  - apps/web/db/schema/userProfileUpdateRequests.ts
+  - apps/web/db/migrations/0087_profile_request_statuses.sql
+  - apps/mobile/src/screens/signup/
+  - apps/mobile/src/screens/LoginScreen.tsx
+  - apps/mobile/src/screens/WaitingRoomScreen.tsx
+  - packages/shared/src/signup/
+  - packages/shared/src/constants/doctor-specialties.ts
+  - docs/2fa/ARCHITECTURE.md
 ---
 
 Every clinician and triage staff member has their own account. You sign up once, an admin approves
 you, and then you can sign in on the web or the iPhone app.
+
+<Illustration
+  name="account-approval"
+  alt="A new staff member signs up on a phone with an authenticator code and a license; after a wait, an admin at a laptop approves, and the account then opens in a browser and in the iPhone app."
+  caption="An admin checks your sign-up, including your licenses, before you can sign in."
+/>
 
 <Callout title="Before you start">
   - Your organization's Firstline web address (ask your admin).

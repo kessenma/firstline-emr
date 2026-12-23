@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/limit-check/
 // apps/mobile/src/components/patient-chart/anesthesia/LimitCheck.tsx
 // The local anesthetic limit check as it shows on screen (plan board Q18): the block on the dose
 // form, the now view and the summary, and the info sheet behind its info button.

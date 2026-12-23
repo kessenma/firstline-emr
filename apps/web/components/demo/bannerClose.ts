@@ -71,6 +71,26 @@ export function forgetClosed(storage: KeyStore | null | undefined): void {
   }
 }
 
+/**
+ * The header's demo mark (DemoHeaderMark): shows the banner again for this visitor. Another
+ * visitor's mark kept in this browser stays as it is.
+ */
+export function reopenFor(storage: KeyStore | null | undefined, mark: string): void {
+  try {
+    if (storage?.getItem(BANNER_CLOSED_KEY) === mark) storage.removeItem(BANNER_CLOSED_KEY);
+  } catch {
+    // Nothing kept, or nothing to do.
+  }
+}
+
+/**
+ * The small "Demo" mark in the header: on a demo only, and only while the banner is out of
+ * sight for the person signed in, so a page still says it is a demo.
+ */
+export function showsDemoMark(input: { demo: boolean; look: BannerLook }): boolean {
+  return input.demo && input.look === "hidden";
+}
+
 /** The boot script's line (ClientLayout): sets BANNER_CLOSED_ATTRIBUTE before the first paint. */
 export const BANNER_CLOSED_BOOT = `try { if (window.localStorage.getItem(${JSON.stringify(
   BANNER_CLOSED_KEY,

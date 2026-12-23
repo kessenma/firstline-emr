@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/for-patients/
 // apps/web/app/api/telegram-intake-form/[token]/route.ts
 
 import { type NextRequest, NextResponse } from "next/server";

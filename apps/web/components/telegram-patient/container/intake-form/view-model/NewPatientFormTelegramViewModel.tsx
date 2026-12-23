@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/for-patients/
 // apps/web/components/telegram-patient/container/intake-form/view-model/NewPatientFormTelegramViewModel.tsx
 "use client"
 

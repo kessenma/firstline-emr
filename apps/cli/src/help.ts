@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/commands/
 // apps/cli/src/help.ts
 // Help text, rendered from the command table only (CD17): `firstline --help` lists every
 // command, `firstline <command> --help` every option of that command plus the global ones.

@@ -1,0 +1,114 @@
+---
+title: Sign-in, sessions and two-factor internals
+description: How web and phone sessions work, which change ends which session, and how the second sign-in step fits in.
+keyFiles:
+  - apps/web/lib/auth.ts
+  - apps/web/lib/sessionToken.ts
+code:
+  - apps/web/lib/auth.ts
+  - apps/web/lib/dal.ts
+  - apps/web/lib/webSessions.ts
+  - apps/web/lib/webSessionCookie.ts
+  - apps/web/lib/sessionToken.ts
+  - apps/web/lib/sessionTokenAccount.ts
+  - apps/web/lib/mobileSession.ts
+  - apps/web/lib/signInSecondStep.ts
+  - apps/web/lib/secondStepToken.ts
+  - apps/web/lib/secondStepSetup.ts
+  - apps/web/lib/passkeyRegistration.ts
+  - apps/web/lib/authenticatorSetup.ts
+  - apps/web/lib/passwordResetProof.ts
+  - apps/web/lib/confirmations/
+  - apps/web/lib/oidc-provider.ts
+  - apps/web/lib/cli/keys/
+  - apps/web/app/api/auth/
+  - apps/web/app/api/oidc/
+  - packages/shared/src/user/sessionEnd.ts
+  - apps/mobile/src/services/AuthService.ts
+---
+
+How the sign-in pieces fit together. Each file explains its own detail in its header comment;
+the trust boundaries around them are on [Security model](/developers/security-model/).
+
+<Illustration
+  name="sign-in-second-step"
+  alt="A password brings back a short-lived login token. One second step follows: a passkey, an authenticator code or a Telegram approval. It gives a proof, which signs in and opens the session."
+  caption="When a second step is needed, the password brings only a short-lived token; the second step completes the sign-in."
+/>
+
+## Ways in
+
+| Who | Entry | Session |
+| --- | --- | --- |
+| Staff, web | NextAuth credentials provider (<Source path="apps/web/lib/auth.ts" />) | JWT session cookie |
+| Staff, phone | `POST /api/auth/mobile-login` (<Source path="apps/web/lib/mobileSession.ts" />) | Bearer session token, plus a short-lived PowerSync token |
+| Admins, consoles behind Zitadel | The web app's own OIDC provider (<Source path="apps/web/lib/oidc-provider.ts" />), admins only | Zitadel's |
+| `firstline` command line | Command-line keys (<Source path="apps/web/lib/cli/keys/" />) | Short-lived tokens; each route names the key scope it needs |
+
+Zitadel setup: [Admin SSO](/services/auth/). Making and revoking keys:
+[Keys](/command-line/keys/).
+
+## Two version numbers end sessions
+
+Each account has a **web session version** (in the cookie as `wv`, <Source path="apps/web/lib/webSessions.ts" />)
+and a **token version** (in the phone's token as `tv`, <Source path="apps/web/lib/sessionToken.ts" />).
+Raising one ends every session that carries the old number.
+
+| Change | Web sessions | Phone sessions |
+| --- | --- | --- |
+| Password change or reset | End (the browser that made the change gets a renewed cookie) | End |
+| Admin denies the account | End | End |
+| Admin signs out the person's phones | Unchanged | End |
+| Admin flag, account type or specialties change | Nothing ends: rights are read from the database on every request | Same |
+
+When the server refuses a phone's token it says why, and the app tells the person
+(<Source path="packages/shared/src/user/sessionEnd.ts" />):
+
+<RepoValues path="packages/shared/src/user/sessionEnd.ts" name="SESSION_END_CODES" />
+
+Each kind of token (session, sign-in step, setup, sync) carries a marker of its kind: a `purpose`
+claim, a method name, or PowerSync's audience. Each reader checks for the kind it expects; a new
+token kind follows the same pattern.
+
+## The second step
+
+1. A correct password either signs in, or answers `2FA_REQUIRED` with a short-lived login token and
+   the methods the account has.
+2. The client finishes a passkey, an authenticator code or a Telegram approval
+   ([staff bot](/admin/staff-bot/#approving-sign-ins)) and gets a second-step proof
+   (<Source path="apps/web/lib/secondStepToken.ts" />).
+3. It signs in again with that proof. A passkey sign-in starts at this step.
+
+Who is asked is decided in <Source path="apps/web/lib/signInSecondStep.ts" />, which the web, phone
+and admin sign-in routes share: an account with an authenticator app always; passkeys and Telegram
+approval when `REQUIRE_2FA_LOGIN` is on. With the switch on, an account without a second step gets
+a setup period, then `2FA_SETUP_REQUIRED` and a setup token. The settings are listed in the
+[security checklist](/self-hosting/security-checklist/#sign-in-settings).
+
+A new passkey or authenticator goes to the account in the session or the setup token, never to an
+account named in the request body (<Source path="apps/web/lib/secondStepSetup.ts" />).
+
+## Password reset
+
+Forgot password works by emailed code: the code step hands out a reset proof, and the reset step
+needs it (<Source path="apps/web/lib/passwordResetProof.ts" />). Both steps answer the same way for
+an address with no account. Admins can also make a one-time reset link ([Users and
+approvals](/admin/users/#password-reset)).
+
+## Sync tokens
+
+The web app signs the PowerSync token for approved accounts only; the phone renews it at
+`/api/auth/refresh-powersync` (<Source path="apps/mobile/src/services/powersync/CLAUDE.md" />).
+
+## Adding an auth route
+
+- Read the session through the DAL, not `getServerSession` alone.
+- Raise the right version number when a change should end sessions.
+- Keep emails, codes and tokens out of the log (`authLogs.test.ts`, see
+  [Audit records and logs](/developers/audit-and-logging/)).
+- Walk `docs/testing/checklists/login-tests.md` on web and phone.
+
+## Design notes
+
+`docs/2fa/ARCHITECTURE.md`, `docs/features/organization-sign-in-plan.md`,
+`docs/power-sync/JWT-AUTHENTICATION.md`. `docs/AUTHENTICATION.md` describes an older setup.

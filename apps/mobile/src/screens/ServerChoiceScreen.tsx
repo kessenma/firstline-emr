@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/mobile-app/
 // apps/mobile/src/screens/ServerChoiceScreen.tsx
 //
 // First open, or "Change" on the sign-in form: which organization's server to sign in to

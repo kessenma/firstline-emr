@@ -1,0 +1,101 @@
+---
+title: Database schema and migrations
+description: How a schema change becomes a migration, how the deploy check applies it on every server, and the checklist for adding a table.
+keyFiles:
+  - apps/web/scripts/check-migrations.ts
+  - apps/web/scripts/generate-baseline.ts
+code:
+  - apps/web/db/schema/
+  - apps/web/db/migrations/
+  - apps/web/db/baseline/schema.sql
+  - apps/web/drizzle.config.ts
+  - apps/web/db/migrate.ts
+  - apps/web/db/connection.ts
+  - apps/web/db/journal.test.ts
+  - .github/workflows/db-schema-check.yml
+  - docker-compose.web.yml
+  - apps/web/lib/demo/resetPlan.ts
+  - apps/web/lib/backup/tables.ts
+  - packages/shared/src/admin/
+  - docs/database/MIGRATIONS.md
+---
+
+PostgreSQL with [Drizzle ORM](https://orm.drizzle.team). The schema in
+<Source path="apps/web/db/schema/" /> is the source of truth; migrations are generated from it.
+A mistake here can break every server at once.
+
+<Illustration
+  name="migration-watermark"
+  alt="Migrations in time order, with a marker after the newest one the database has applied. The two after the marker go into the database in a one-shot step, and then the web app starts."
+  caption="On each deploy, the migrations newer than the last one the database applied run before the new web app starts."
+/>
+
+## Making a schema change
+
+From `apps/web`:
+
+```bash
+pnpm db:generate --name short_name      # writes db/migrations/NNNN_short_name.sql, its snapshot and journal entry
+pnpm db:migrate                         # applies it to your local database
+pnpm db:baseline                        # regenerates db/baseline/schema.sql
+```
+
+Commit the schema, the migration folder and the baseline together.
+
+- **Start every migration with `db:generate`.** A `.sql` file that isn't in
+  `db/migrations/meta/_journal.json` never runs.
+- Before the migration is applied anywhere you may add to it: a comment header saying what it
+  does and why it's safe, and SQL Drizzle can't produce (built-in rows, functions, triggers).
+  After it's merged, **never edit it**: servers record applied migrations by hash.
+- Don't use `db:push` on a database you'll later migrate; it changes the schema without
+  recording a migration.
+
+## How a migration reaches a server
+
+On every deploy a one-shot `migrate` container runs `check-migrations.ts --apply`
+(<Source path="docker-compose.web.yml" />) before the new web app starts:
+
+- **Empty database:** installs <Source path="apps/web/db/baseline/schema.sql" /> and marks the
+  migrations it covers as applied (the old history can't build a database from empty).
+- **Existing database:** applies every journal entry whose `when` timestamp is later than the
+  newest one the database has applied. It's a timestamp watermark, the same rule Drizzle's own
+  migrator uses, not a list of names.
+- **Risky statements stop the deploy:** dropping, deleting, data backfills, column type changes
+  and renames. A migration that's safe anyway carries a marker with the reason:
+  `-- gate: allow-auto-apply — <why>`.
+
+What operators see when it stops: [Updating → The database check on every deploy](/self-hosting/updating/#the-database-check-on-every-deploy).
+
+## Merging branches that both add migrations
+
+Because of the watermark, a migration whose `when` is earlier than one listed before it is
+**skipped for good** on servers that already applied the later one.
+<Source path="apps/web/db/journal.test.ts" /> fails on that. The simple fix: delete your
+branch's migration files and journal entry, rebase on `main`, and run `db:generate` again.
+
+## Checklist for a new table
+
+1. Add the table in <Source path="apps/web/db/schema/" /> and export it from `index.ts`.
+2. Generate, migrate and regenerate the baseline (above).
+3. Add the table to `WIPE_TABLES` or `KEEP_TABLES` in
+   <Source path="apps/web/lib/demo/resetPlan.ts" />. A test fails until you do.
+4. Decide whether backups carry it: server-only tables in
+   <Source path="apps/web/lib/backup/tables.ts" />, tables the phone also backs up in the shared
+   lists (<Source path="packages/shared/src/admin/" />).
+5. If phones need it: [Offline sync internals → Adding a synced table](/developers/offline-sync/#adding-a-synced-table).
+6. Functions or triggers go into a named file in `db/migrations/` that can run twice safely, and
+   into `POST_BASELINE_FILES` in <Source path="apps/web/scripts/check-migrations.ts" />, so a
+   fresh install gets them after the baseline. The numbered migration carries the same SQL for
+   existing servers (see `0088_chart_sync_scope.sql` and `chart_sync_scope.sql`).
+7. Run `pnpm --filter web test`.
+
+## What CI checks
+
+<Source path=".github/workflows/db-schema-check.yml" /> runs on pull requests that touch the
+schema or migrations: the journal is valid, the baseline is current, and `db:generate` produces
+nothing new. It never connects to a database.
+
+## Older notes
+
+<Source path="docs/database/MIGRATIONS.md" /> has useful troubleshooting but predates the deploy
+check and the baseline. `apps/web/db/README.md` is out of date; trust the code over it.

@@ -1,6 +1,24 @@
 ---
 title: Domains and HTTPS
 description: Which hostnames Firstline uses, how each one is routed, and the settings that still default to firstline.care.
+keyFiles:
+  - packages/shared/src/server-config/registry.ts
+code:
+  - docker-compose.yaml
+  - docker-compose.web.yml
+  - docker-compose.livekit.yml
+  - docker-compose.auth.yml
+  - docker-compose.notifications.yml
+  - docker-compose.powersync.yml
+  - apps/web/Dockerfile
+  - apps/web/app/api/auth/webauthn/register/options/route.ts
+  - apps/web/app/api/auth/webauthn/authenticate/options/route.ts
+  - apps/web/utils/emails/resend-config.ts
+  - apps/web/lib/oidc-config.ts
+  - apps/notifications-server/config.go
+  - apps/livekit-server/entrypoint.sh
+  - .env.auth.example
+  - docs/features/easy-install-env-audit.md
 ---
 
 Every public Firstline service gets its own hostname under your domain. Coolify's Caddy proxy issues
@@ -12,6 +30,12 @@ HTTPS certificates once DNS points at the server and ports 80 and 443 are open. 
   (docker-compose.web.yml), Domains, with the web service set to https://emr.example.org:3000. Blur
   the server IP and any real domain.
 </Shot>
+
+<Illustration
+  name="hostname-routing"
+  alt="Six web addresses, each with a padlock, all lead to one proxy on the server, which passes each to its own service: the web app, file storage, the Coolify dashboard, and dashed optional services for offline sync, video and sign-in."
+  caption="Every hostname points at the same server, where Coolify's proxy holds the certificates and passes each request to its service."
+/>
 
 ## Hostnames
 

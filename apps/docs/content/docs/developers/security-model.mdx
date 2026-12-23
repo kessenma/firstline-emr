@@ -1,0 +1,84 @@
+---
+title: Security model
+description: The trust boundaries a contributor works inside, and the habits the code expects from a new route.
+keyFiles:
+  - apps/web/proxy.ts
+  - apps/web/lib/dal.ts
+code:
+  - SECURITY.md
+  - apps/web/proxy.ts
+  - apps/web/lib/dal.ts
+  - apps/web/lib/sessionToken.ts
+  - apps/web/lib/patient/chartAccess.ts
+  - packages/shared/src/care-team/
+  - apps/web/lib/constantTimeEqual.ts
+  - apps/web/utils/telegram/validateApiKey.ts
+  - apps/web/lib/notificationsServer.ts
+  - apps/web/app/api/telegram-thread/callerChecks.test.ts
+  - apps/web/lib/telegramBoundary.test.ts
+  - apps/web/lib/cli/routes.ts
+  - apps/web/lib/fhir/api/
+  - apps/notifications-server/logsafe.go
+  - .gitleaks.toml
+---
+
+Where requests come from, what checks them, and which helpers a new route uses. Firstline hasn't
+had an outside security review ([Status and limits](/leadership/status-and-limits/)). Report a
+problem privately, as <Source path="SECURITY.md" /> says, never in a public issue.
+
+## Who talks to the web app
+
+| Caller | How it proves who it is | More |
+| --- | --- | --- |
+| Staff in a browser | NextAuth session cookie | [Sign-in and sessions](/developers/auth-and-sessions/) |
+| Staff iPhone app | Bearer session token, plus a separate short-lived token for sync | [Sign-in and sessions](/developers/auth-and-sessions/) |
+| Notifications server (Telegram bot) | Shared service key, `FIRSTLINE_SERVICE_KEY` | <Source path="apps/web/app/api/telegram-thread/" /> |
+| `firstline` command line | Command-line key, scoped per route | [Keys](/command-line/keys/) |
+| Other systems on the FHIR API | Registered client, read only | [FHIR API](/openemr/api/) |
+| Patients and pharmacists (no account) | A link token, plus a code where the page asks for one | [Prescription link](/patients/prescription-link/) |
+
+The other direction uses keys too: the web app calls the notifications server with the same service
+key (<Source path="apps/web/lib/notificationsServer.ts" />), and the translation service with
+`TRANSLATION_API_KEY`. TLS ends at the reverse proxy in front of each service, and PostgreSQL stays
+on a private network: see the [security checklist](/self-hosting/security-checklist/).
+
+## Three checks on a request
+
+1. **<Source path="apps/web/proxy.ts" />** runs first on almost every request: the [demo
+   policy](/developers/demo-mode/) on a demo server, then redirects for pages without a session.
+   It is a first filter only: API requests pass on to their handler.
+2. **The handler asks the DAL** (<Source path="apps/web/lib/dal.ts" />) who is calling. Admin
+   rights, account type and approval are read from the database on every request, never from the
+   token or the body.
+3. **The record's own rule** decides whether this person may open this record, for example the
+   chart rule. See [Access control](/developers/access-control/).
+
+## Habits the code expects
+
+- Take the account from the session. Never act on a user id from the URL or body without checking
+  it against the session.
+- Answer a record the caller may not open with the same 404 as a missing one.
+- Compare secrets with <Source path="apps/web/lib/constantTimeEqual.ts" />.
+- Read secrets from the environment only. Example files hold placeholders (<Source path="AGENTS.md" />).
+- Send email, Telegram, push and files through their senders, never around them
+  (<Source path="apps/web/lib/telegramBoundary.test.ts" />).
+- Log ids, not people. See [Audit records and logs](/developers/audit-and-logging/).
+- Adding an address to the proxy's no-session list is a security decision: say why in a comment
+  next to it, as the existing entries do, and make the route check its own caller.
+
+## Tests that watch the boundaries
+
+Some tests read the source and fail when a new route skips a step: the Telegram routes' caller
+check (<Source path="apps/web/app/api/telegram-thread/callerChecks.test.ts" />), the command-line
+route list (<Source path="apps/web/lib/cli/routes.ts" />), the proxy tests next to `proxy.ts`, and
+the demo tests. CI runs the test suites and blocks nothing yet, so run `pnpm --filter web test`
+yourself before a pull request.
+
+A gitleaks config sits at the repository root (<Source path=".gitleaks.toml" />). No CI workflow runs
+it yet: run `gitleaks detect` before you push.
+
+## Where else to read
+
+- What leaves the server and what is encrypted on phones: [Data and privacy](/leadership/data-and-privacy/).
+- Design notes: `docs/features/chart-access-sync.md`. `docs/AUTHENTICATION.md` predates most of
+  the sign-in code; trust the code over it.

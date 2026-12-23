@@ -1,0 +1,109 @@
+---
+title: "Access control: roles, the DAL and the chart rule"
+description: Where the code decides who may open what, and which helper a new route calls.
+keyFiles:
+  - packages/shared/src/care-team/chart-access.ts
+  - apps/web/lib/patient/chartAccessDb.ts
+code:
+  - apps/web/lib/dal.ts
+  - packages/shared/src/user/accountTypes.ts
+  - packages/shared/src/care-team/
+  - apps/web/lib/patient/chartAccess.ts
+  - apps/web/lib/patient/chartAccessDb.ts
+  - apps/web/lib/patient/chartLooks.ts
+  - apps/web/lib/patient/chartAccessRoutes.test.ts
+  - apps/web/lib/server/ensureCareTeamMembership.ts
+  - apps/web/db/schema/chartAccess.ts
+  - apps/web/db/schema/patientCareTeam.ts
+  - apps/web/db/migrations/chart_sync_scope.sql
+  - apps/powersync-server/config/sync-rules.yaml
+  - apps/web/lib/video-call-access.ts
+  - apps/web/lib/telegram-thread-access.ts
+  - apps/web/lib/storage/mediaAccess.ts
+  - apps/web/lib/licenseUploadAccess.ts
+  - apps/web/lib/rx-access-gate.ts
+---
+
+Who may open what is decided in a few shared places, and a new route calls them rather than
+writing its own check. The plain-language version is [Roles: who does what](/leadership/roles/).
+
+<Illustration
+  name="chart-access-checks"
+  alt="A request from the web app or the phone passes three checks in order: who is calling, what kind of account it is, and whether the chart's rule lets them open it. Then the chart opens."
+  caption="A chart route checks who is calling, what kind of account it is, and whether the chart rule lets them open it."
+/>
+
+## Three questions
+
+| Question | Answered by |
+| --- | --- |
+| Who is calling? | `verifySessionFromRequest` in routes, `verifySession` in server components (<Source path="apps/web/lib/dal.ts" />) |
+| What kind of account? | The same session: `isAdmin`, `accountType` and specialties, read from the database on each request. `requireAdmin` and `requireAccountType` wrap the common cases |
+| May they open this record? | The record's own rule, below |
+
+- Account types are stored words. Ask `isClinician()` and `isTriage()`
+  (<Source path="packages/shared/src/user/accountTypes.ts" />); never compare the words yourself. An
+  account type the code doesn't know gets no clinician rights and opens no chart.
+- Admin is a flag (a row in `admins`), not an account type.
+- The DAL gives an account waiting for approval no session, except on waiting-room routes that
+  pass `allowPending`.
+- Missions don't limit access today (`docs/features/mission-scoping-spike.md` is a spike only).
+
+## The chart rule
+
+One rule, `evaluateChartAccess` (<Source path="packages/shared/src/care-team/chart-access.ts" />), is
+used by the server, the web chart and the phone chart. As built, it grants:
+
+- admins and triage accounts: every chart;
+- clinicians: charts in their specialties, charts whose care team they are on, and any chart during
+  a 24-hour look they started with a reason (<Source path="apps/web/lib/patient/chartLooks.ts" />).
+
+The server adds active `patient_care_team` rows to the check
+(<Source path="apps/web/lib/patient/chartAccess.ts" />). Which charts reach a phone follows the same
+rule, kept in the database (<Source path="apps/web/db/migrations/chart_sync_scope.sql" />) and read by
+the sync rules; see [Service: offline sync](/services/offline-sync/#which-charts-each-phone-holds).
+
+The patient list sits outside the chart rule: every staff member sees its rows
+([Roles](/leadership/roles/#account-types)).
+
+### Route helpers
+
+From <Source path="apps/web/lib/patient/chartAccessDb.ts" />:
+
+- `denyUnlessChartAccess(session, patientId)`: 404 for a chart the caller can't open, the same as a
+  missing patient. The usual helper for chart routes.
+- `checkWithJoinPrompt`: 403 with the join prompt. Only the chart's own `GET` uses it, so the screen
+  can offer to join the care team or start a 24-hour look.
+- `denySpecialtyChange`: 403 when the update changes a patient's specialties and the caller isn't
+  one the rule lets change them (triage, coordinators, admins).
+
+Triage staff are added to a care team when they edit a patient
+(<Source path="apps/web/lib/server/ensureCareTeamMembership.ts" />), so the team shows who triaged.
+
+## Other records
+
+| Record | Rule |
+| --- | --- |
+| Video calls | The call's patient's chart rule, plus whoever started the call (<Source path="apps/web/lib/video-call-access.ts" />) |
+| Telegram conversations | One rule for reading, writing and files; it includes the participants and the linked patient's chart rule (<Source path="apps/web/lib/telegram-thread-access.ts" />) |
+| Stored files | The file's key says what it belongs to; the media routes apply that owner's rule (<Source path="apps/web/lib/storage/mediaAccess.ts" />) |
+| Medical licences | <Source path="apps/web/lib/licenseUploadAccess.ts" /> |
+| Prescription links (no account) | The patient's code and the pharmacy's check (<Source path="apps/web/lib/rx-access-gate.ts" />; reader view: [Prescription link](/patients/prescription-link/)) |
+| Command line and FHIR API | Key or client scopes ([Sign-in and sessions](/developers/auth-and-sessions/), [FHIR API](/openemr/api/)) |
+
+## Adding a route that touches a chart
+
+1. `verifySessionFromRequest`, then `denyUnlessChartAccess` before reading or writing anything.
+2. Add the route to <Source path="apps/web/lib/patient/chartAccessRoutes.test.ts" />. It calls each
+   listed route as four staff members and checks that refused calls touch nothing.
+3. If phones should hold the new table, change the sync rules and their tests together
+   (`docs/features/chart-access-sync.md`).
+4. If the route opens or exports a chart, write it to the record of chart access: see [Audit
+   records and logs](/developers/audit-and-logging/).
+
+If you find a route that reaches patient data without these checks, report it privately as
+<Source path="SECURITY.md" /> says, not in a public issue.
+
+## Design notes
+
+`docs/features/chart-access-sync.md`, `docs/features/admin-first-class-plan.md`.

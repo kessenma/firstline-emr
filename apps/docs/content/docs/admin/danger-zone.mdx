@@ -1,10 +1,32 @@
 ---
 title: Danger zone
 description: The admin actions that permanently delete data or lock people out, what each one does, and what to check first.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/delete-patients/ClearTestDataViewModel.ts
+  - apps/web/app/api/admin/patients/delete/route.ts
+code:
+  - apps/web/components/adminDashboard/sections/delete-patients/
+  - apps/web/app/api/admin/patients/
+  - apps/web/utils/telegram/sendPatientDeletionMessage.ts
+  - apps/web/lib/patientDeleteLogs.test.ts
+  - apps/web/app/api/admin/POST/backups/restore/route.ts
+  - apps/web/lib/backup/restoreService.ts
+  - apps/web/app/api/admin/POST/delete-mission/route.ts
+  - apps/web/app/api/admin/POST/deny-existing-users/route.ts
+  - apps/web/lib/account/denyAccounts.ts
+  - apps/web/app/api/admin/POST/admin-mgmt-remove/route.ts
+  - apps/mobile/src/components/admin/sections/clearTestData/
+  - docs/features/database-backup-and-restore/README.md
 ---
 
 These admin actions can't be undone. Read what each one does, and what stays behind, before using
 it on a live install.
+
+<Illustration
+  name="patient-deletion"
+  alt="A patient's chart with its photos and messages goes into a bin. Beside it, six things that stay: the patient's own chat, older backups, an offline staff phone, notifications, call audio and downloaded files."
+  caption="Deleting a patient removes their record and stored files, but not copies held elsewhere, such as their Telegram chat or older backups."
+/>
 
 ## Clear Test Data
 

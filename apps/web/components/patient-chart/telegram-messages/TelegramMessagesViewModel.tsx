@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/messaging/
 // apps/web/components/patient-chart/telegram-messages/TelegramMessagesViewModel.tsx
 
 "use client";

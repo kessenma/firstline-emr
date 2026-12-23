@@ -1,0 +1,5 @@
+- 2026-12-21: Approving a denied account again within 7 days puts back what the denial removed. (5d6815ed)
+- 2026-12-21: Denying an account signs it out everywhere and takes it off its care teams and conversations. (eae6f7e5)
+- 2026-12-20: The phone's Clear Test Data section points to the web admin, where patients are deleted. (1b600d30)
+- 2026-12-14: Deleting a patient leaves a deletion record for systems that read the FHIR API. (4b605a5f)
+- 2026-12-06: Mission deletion notices follow each person's notification settings. (e7095fc9)

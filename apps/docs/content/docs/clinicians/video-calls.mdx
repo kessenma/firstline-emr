@@ -1,6 +1,27 @@
 ---
 title: Video calls
 description: Start a one-to-one video consult from the chart, send the invite on Telegram, take photos with the patient's consent, and keep notes of the call.
+keyFiles:
+  - apps/web/components/patient-chart/videocall/VideoCallViewModel.tsx
+  - apps/web/lib/video-call-access.ts
+code:
+  - apps/web/components/patient-chart/videocall/
+  - apps/web/app/api/video-call/
+  - apps/web/app/api/livekit/webhook/route.ts
+  - apps/web/app/call/page.tsx
+  - apps/web/lib/visits/service.ts
+  - apps/web/lib/storage/mediaAccess.ts
+  - apps/web/db/schema/videoCallSessions.ts
+  - apps/web/db/migrations/0037_short_baron_zemo.sql
+  - apps/web/db/migrations/0042_adorable_marrow.sql
+  - apps/mobile/src/components/patient-chart/video-call/
+  - apps/mobile/src/contexts/TranscriptionJobsContext.tsx
+  - apps/mobile/src/native/NativeCallTranscription.ts
+  - apps/mobile/ios/FajrEMR/NativeCallTranscription.swift
+  - packages/shared/src/video-call/
+  - apps/livekit-server/
+  - docs/features/livekit/architecture.md
+  - docs/features/livekit/setup.md
 ---
 
 A video consult is a call between you and one patient, started from the chart. The patient joins
@@ -9,6 +30,12 @@ from a Telegram link in their phone's browser, with no account or extra app. You
 - a patient with Telegram linked (only then does the **Video** section appear)
 - your organization running Firstline's video call service (ask your IT team)
 - a working connection on both sides
+
+<Illustration
+  name="video-consult"
+  alt="A clinician at a laptop sends a call invite to a patient at home, holds a one-to-one video call with them, and a photo allowed by the patient goes from the patient's phone into the chart."
+  caption="The patient joins from a Telegram invite; photos come from their camera only with their consent."
+/>
 
 ## Start a call
 

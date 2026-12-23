@@ -1,6 +1,27 @@
 ---
 title: Your prescription link
 description: How patients open their prescription from Telegram with the access code, and use it at a pharmacy.
+keyFiles:
+  - apps/web/app/rx-order/patient/[uuid]/page.tsx
+  - apps/web/app/api/rx-order-qr-code/patient/[uuid]/route.ts
+  - apps/web/lib/rx-access-gate.ts
+code:
+  - apps/web/app/rx-order/
+  - apps/web/app/api/rx-order-qr-code/
+  - apps/web/app/api/patient/[id]/medications/rx-order/
+  - apps/web/db/schema/patients.ts
+  - apps/web/db/migrations/2026_08_12_01_rx_order_delivery_and_access.sql
+  - apps/web/db/migrations/2026_08_12_02_rx_order_cancellation.sql
+  - apps/web/components/rxQrCode/
+  - apps/web/lib/rx-access-policy.ts
+  - apps/web/lib/rx-cancellation.ts
+  - apps/web/lib/rx-order-helpers.ts
+  - apps/web/lib/telegram-send.ts
+  - apps/web/lib/telegram-sender-identity.ts
+  - apps/mobile/src/components/patient-chart/medications/useRxOrderSend.ts
+  - packages/shared/src/medications/prescription-message.ts
+  - packages/shared/src/medications/patient-rx-translations.ts
+  - packages/shared/src/medications/cancellation.ts
 ---
 
 Your clinician sends your prescription on Telegram as a link. The page shows your medicines and a QR

@@ -1,0 +1,4 @@
+- 2026-12-15: Admins make command-line keys, each with its own permissions, paired to one machine. (f89276db)
+- 2026-12-14: The FHIR API answers 404 until an admin registers a system. (f003d2c1)
+- 2026-12-14: Staff with an authenticator app are asked for its code at every sign-in. (07f7118d)
+- 2026-12-01: Account approval is checked on every API request. (ccbd7fc0)

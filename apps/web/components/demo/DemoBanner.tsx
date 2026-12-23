@@ -11,15 +11,16 @@
 // handling; this makes sure the reason is always visible.
 //
 // The notice can be closed (X): it then stays closed for that visitor in this browser and is
-// back for the next visitor (rule and storage: bannerClose.ts). A refusal still shows, closed
-// or not. The menu's "Leave the demo" and Profile's demo box still say it is a demo.
+// back for the next visitor (rule and storage: bannerClose.ts, page state: useBannerClosed.ts).
+// A refusal still shows, closed or not. While it is closed, the header's small "Demo" mark
+// (DemoHeaderMark) says it is a demo and brings the banner back; the menu's "Leave the demo"
+// and Profile's demo box say so too.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useSession } from "next-auth/react";
+import { useEffect, useRef, useState } from "react";
 import { FlaskConical, X } from "lucide-react";
-import { DEMO_BANNER_CLOSE_LABEL, demoVisitorMark, isDemoBlocked } from "@firstline/shared/demo";
+import { DEMO_BANNER_CLOSE_LABEL, isDemoBlocked } from "@firstline/shared/demo";
 import { useDemo } from "./useDemo";
-import { BANNER_CLOSED_KEY, bannerLook, closedFor, rememberClosed } from "./bannerClose";
+import { useBannerClosed } from "./useBannerClosed";
 
 const REFUSAL_SHOWN_MS = 6000;
 
@@ -30,42 +31,11 @@ function methodOf(input: RequestInfo | URL, init?: RequestInit): string {
   return method.toUpperCase();
 }
 
-/** The browser's storage, or null where there is none (the server's render). */
-function browserStorage(): Storage | null {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
-}
-
-/** Another tab of this browser closed it, or left the demo. */
-function onStorage(changed: () => void): () => void {
-  const listener = (event: StorageEvent) => {
-    if (event.key === null || event.key === BANNER_CLOSED_KEY) changed();
-  };
-  window.addEventListener("storage", listener);
-  return () => window.removeEventListener("storage", listener);
-}
-
 export function DemoBanner() {
   const demo = useDemo();
-  const { data: session, status } = useSession();
   const [refusal, setRefusal] = useState<string | null>(null);
-  const [closedHere, setClosedHere] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const kept = useSyncExternalStore(
-    onStorage,
-    () => closedFor(browserStorage()),
-    () => null,
-  );
-  const mark = demoVisitorMark(session?.user?.email);
-  const look = bannerLook({ session: status, mark, closedFor: kept, closedHere });
-
-  // Closed before anyone was signed in, then entered on this page: it stays closed for them.
-  useEffect(() => {
-    if (closedHere && mark) rememberClosed(browserStorage(), mark);
-  }, [closedHere, mark]);
+  const { look, close } = useBannerClosed();
 
   useEffect(() => {
     if (!demo) return;
@@ -98,11 +68,6 @@ export function DemoBanner() {
 
   if (!demo) return null;
   if (!refusal && look === "hidden") return null;
-
-  const close = () => {
-    if (mark) rememberClosed(browserStorage(), mark);
-    setClosedHere(true);
-  };
 
   return (
     <div

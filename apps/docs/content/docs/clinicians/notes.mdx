@@ -1,6 +1,26 @@
 ---
 title: Notes
 description: Write procedure, SOAP and brief notes, keep drafts, see who changed a note, and share a note with a patient on the portal.
+keyFiles:
+  - apps/web/components/patient-chart/PatientNotes/CombinedNotesViewModel.ts
+  - apps/web/app/api/patient/[id]/notes/doctor-notes/route.ts
+  - apps/web/app/api/patient/notes/[id]/route.ts
+code:
+  - apps/web/components/patient-chart/PatientNotes/
+  - apps/web/app/api/patient/[id]/notes/[noteId]/edits/route.ts
+  - apps/web/app/api/icd10/search/route.ts
+  - apps/web/app/api/cpt/search/route.ts
+  - apps/web/components/patient-chart/clinical-lists/AddToProblemListButton.tsx
+  - apps/web/components/patient-chart/visits/VisitLinks.tsx
+  - apps/web/lib/notes/noteAuthor.ts
+  - apps/web/lib/codes/
+  - apps/web/db/schema/notes.ts
+  - apps/web/db/schema/medicalCodes.ts
+  - apps/web/db/migrations/2026_03_02_01_add_notes_attending_and_edit_history.sql
+  - apps/web/db/migrations/2026_03_02_05_add_editor_metadata_to_notes_and_edits.sql
+  - apps/mobile/src/components/patient-chart/notes/
+  - apps/mobile/src/hooks/useNotes.ts
+  - packages/shared/src/patient/note-types.ts
 ---
 
 Clinicians write clinical notes in the chart's **Notes** section, from a template, with optional drafts
@@ -17,6 +37,12 @@ and a record of who created, changed and published each note.
   template and type a line into each field so Create Note is enabled. Show the ICD10 and CPT search
   fields, or open the ICD10 search with "tibia" typed.
 </Shot>
+
+<Illustration
+  name="note-lifecycle"
+  alt="A clinician's draft note, which can be picked up again, is published and locked; a correction is added as a new note, and an edit history lists who did each step and when."
+  caption="A draft can be finished later, a published note can't be changed, and the edit history shows who did each step."
+/>
 
 ## What's in the Notes section
 

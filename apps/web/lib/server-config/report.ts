@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/running-your-server/
 // apps/web/lib/server-config/report.ts
 //
 // The plain-text diagnostic report an admin copies from Server Setup for a

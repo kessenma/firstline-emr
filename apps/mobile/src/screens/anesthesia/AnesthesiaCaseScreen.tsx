@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/during/
 // apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx
 // One case of the anesthesia record: the "now" view, the page, the After tab, the summary and,
 // in a surgeon-led case, the watcher's screen. The forms (round, dose, fluid, note, checklist

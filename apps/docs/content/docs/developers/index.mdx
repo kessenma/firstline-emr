@@ -1,0 +1,92 @@
+---
+title: "Developers: start here"
+description: For new contributors and coding agents. What to install, where the guides for each area live, and what to read before you change the schema or sync.
+code:
+  - README.md
+  - CLAUDE.md
+  - AGENTS.md
+  - package.json
+  - pnpm-workspace.yaml
+  - turbo.json
+  - .nvmrc
+  - patches/
+  - docs/web/README.md
+  - docs/shared/SHARED_PACKAGE.md
+---
+
+For people who change Firstline's code: a new contributor, or a coding agent working in the
+repository. These pages point at the code and the guides beside it rather than repeating them.
+
+## The repository in one minute
+
+- One pnpm workspace with Turborepo: the web app and API, the iPhone app, the Go
+  notifications server, the sync service, a few small services, the docs and the public site,
+  plus the shared package. The tree and what each part does:
+  [How it works → Repository layout](/about/how-it-works/#repository-layout).
+- The web app (<Source path="apps/web/" />) owns the schema, the migrations and every API
+  route; the phone, the bot and the command line talk to it.
+- Logic both apps use, with no file or network access, goes in
+  <Source path="packages/shared/" /> (`@firstline/shared`).
+
+## What you need installed
+
+| Tool | Version | Used for |
+| --- | --- | --- |
+| Node | 22 (<Source path=".nvmrc" />) | Everything |
+| pnpm | 8.15.4 (`packageManager` in <Source path="package.json" />) | Installing and running scripts. Never npm or yarn |
+| Bun | Any recent | The web app's tests, migrations and scripts. They call `~/.bun/bin/bun` by that exact path |
+| Docker | Any recent | PostgreSQL and the services on your computer |
+| Go | 1.23 | Only for the notifications server |
+| Xcode, CocoaPods, rbenv, nvm | Current | Only for the iPhone app, on a Mac |
+
+Three dependencies carry small patches (<Source path="patches/" />), applied by `pnpm install`.
+
+## Guides for each area
+
+Each area has a short guide for developers and coding agents, called `CLAUDE.md`, next to its
+code. <Source path="CLAUDE.md" /> at the root lists them and covers the rules that cross areas
+(demo server, notifications, media, Telegram). Read an area's guide before changing it. Longer
+design notes live under <Source path="docs/" />; some are older than the code, so check them
+against it.
+
+## Read before you change these
+
+- **The database schema:** [Database schema and migrations](/developers/database-and-migrations/).
+  Migrations are generated, and a new table needs entries in a few other places.
+- **Anything the phone holds:** [Offline sync internals](/developers/offline-sync/).
+- **Any new admin route, table or file upload:** the "Demo server" section of
+  <Source path="CLAUDE.md" />. Tests fail until the demo rules know about it.
+- **Anything a docs page describes:** [Writing these docs](/developers/writing-docs/).
+
+## Rough edges you'll meet
+
+- The root `startBot`, `cronBot`, `startWebSocket` and `dev:all` scripts point at packages that
+  no longer exist. Use `pnpm --filter <app> dev` instead.
+- `pnpm lint` does nothing for the web app yet (its ESLint config hasn't been moved to the new
+  format). CI runs the test suites and a type check, and blocks nothing yet. See
+  [Testing](/developers/testing/).
+- The README calls <Source path="apps/analytics/" /> "self-hosted analytics". It's only a
+  Dockerfile for Drizzle's database browser.
+
+## In this section
+
+<Cards>
+  <Card title="Run Firstline locally" href="/developers/local-development/">
+    PostgreSQL, the web app, demo data and the phone app.
+  </Card>
+  <Card title="Contributing" href="/developers/contributing/">
+    Commits, pull requests, secrets, security reports.
+  </Card>
+  <Card title="Database schema and migrations" href="/developers/database-and-migrations/">
+    How a schema change reaches every server; new-table checklist.
+  </Card>
+  <Card title="Offline sync internals" href="/developers/offline-sync/">
+    Sync rules, chart scoping, uploads, adding a synced table.
+  </Card>
+  <Card title="Testing" href="/developers/testing/">
+    The suites, how to run them, what CI checks.
+  </Card>
+  <Card title="Writing these docs" href="/developers/writing-docs/">
+    Code maps, history files, code references and screenshots.
+  </Card>
+</Cards>

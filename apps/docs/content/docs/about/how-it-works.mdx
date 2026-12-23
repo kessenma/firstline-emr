@@ -1,11 +1,34 @@
 ---
 title: How it works
 description: The parts of Firstline, how a patient's Telegram message reaches the chart, and how offline sync works.
+code:
+  - apps/web/
+  - apps/mobile/
+  - packages/shared/
+  - apps/notifications-server/
+  - apps/powersync-server/
+  - apps/livekit-server/
+  - apps/translation-service/
+  - apps/object-storage/
+  - apps/auth/
+  - apps/web/db/schema/
+  - apps/web/lib/pg-notification-hub.ts
+  - apps/web/app/api/telegram-thread/
+  - apps/mobile/src/services/powersync/
+  - pnpm-workspace.yaml
+  - docs/SYSTEM_FLOW_DIAGRAM.md
+  - docs/power-sync/README.md
 ---
 
 Firstline is one repository with a Next.js web app and API, an iPhone app, and a few small services.
 Each service runs in its own Docker container on a server the organization controls. Patients reach
 it through Telegram; staff use the web app or the iPhone app.
+
+<Illustration
+  name="telegram-to-chart"
+  alt="A patient's message goes from their phone through Telegram to the notifications server; photos go to file storage, the message goes through the web API into the database, and from there to an open chart in the browser and to staff phones through offline sync."
+  caption="Patient messages pass through the notifications server and the web API into the database; photos and voice notes go to object storage."
+/>
 
 <Shot id="arch-01-chart-messages" where="web" alt="A patient chart in the web app with the patient's Telegram messages and their English translations"
   marks={[

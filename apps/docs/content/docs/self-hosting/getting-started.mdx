@@ -1,6 +1,17 @@
 ---
 title: "IT: start here"
 description: What it takes to install Firstline on your own server, in the order you'll do it.
+code:
+  - apps/web/app/setup/page.tsx
+  - apps/web/app/api/setup/
+  - apps/web/lib/setup/
+  - apps/web/app/api/auth/signup/route.ts
+  - apps/web/scripts/seed-demo.ts
+  - apps/web/lib/demo/seed.ts
+  - scripts/install/install.sh
+  - docker-compose.yaml
+  - docs/features/easy-install-plan.md
+  - docs/features/demo-mode-plan.md
 ---
 
 These pages are for the **IT manager** (or volunteer, or contractor) who sets up the Firstline server
@@ -14,6 +25,12 @@ Linux terminal.
   policy](https://github.com/kessenma/firstline-emr/blob/main/SECURITY.md) and [Status and
   limits](/leadership/status-and-limits/).
 </Callout>
+
+<Illustration
+  name="fork-to-server"
+  alt="An IT person at a laptop works in a deployment dashboard on one server. The dashboard pulls the organization's fork of the repository and runs each service as its own block: the web app, database and file storage solid, other services dashed."
+  caption="Coolify builds Firstline from your fork and runs each service as containers on one server, managed from its dashboard."
+/>
 
 ## How an install fits together
 

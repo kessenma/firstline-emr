@@ -1,6 +1,29 @@
 ---
 title: "FHIR API: let another system read Firstline"
 description: For whoever connects another system to Firstline. Register it, what it needs, reading and searching, bulk and mission exports with deletions, limits, revoking, and what each error means.
+keyFiles:
+  - apps/web/app/api/fhir/[[...path]]/route.ts
+  - apps/web/lib/fhir/api/router.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/ApiClientsPanel.tsx
+code:
+  - apps/web/components/adminDashboard/sections/data-exchange/ApiClientForm.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/useApiClientsViewModel.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/apiClientsDisplay.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/apiClientsApi.ts
+  - apps/web/app/api/admin/data-exchange/api-clients/
+  - apps/web/lib/fhir/api/
+  - apps/web/lib/fhir/api/auth/
+  - apps/web/lib/fhir/api/bulk/
+  - apps/web/lib/fhir/api/capability.ts
+  - apps/web/lib/fhir/api/scopes.ts
+  - apps/web/lib/fhir/api/rate.ts
+  - apps/web/lib/fhir/api/constants.ts
+  - apps/web/lib/fhir/api/deletions.ts
+  - apps/web/db/schema/dataExchange.ts
+  - apps/web/db/migrations/0077_fhir_api_clients.sql
+  - scripts/fhir-api-client/
+  - apps/cli/src/commands/apiClients.ts
+  - docs/features/openemr-compatibility/phases/phase-7-fhir-api.md
 ---
 
 Another system, such as a district reporting server or a research warehouse, can read

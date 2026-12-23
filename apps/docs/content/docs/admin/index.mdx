@@ -1,6 +1,27 @@
 ---
 title: Admin dashboard
 description: What the admin dashboard controls, who should have access to it, and where each section is explained.
+code:
+  - apps/web/app/admin/
+  - apps/web/components/adminDashboard/AdminDashboardView.tsx
+  - apps/web/components/adminDashboard/sectionRegistry.ts
+  - apps/web/components/adminDashboard/shared/
+  - apps/web/components/adminDashboard/context/
+  - apps/web/components/adminDashboard/setup-checklist/
+  - apps/web/components/adminDashboard/coolify/
+  - apps/web/components/adminDashboard/sections/ChangeAccountTypeView.tsx
+  - apps/web/app/api/auth/signup/route.ts
+  - apps/web/app/api/user-profile-logs/
+  - apps/web/db/schema/admins.ts
+  - apps/web/db/schema/userProfileLogs.ts
+  - packages/shared/src/admin/
+  - apps/mobile/src/components/admin/
+  - apps/mobile/src/screens/admin/AdminDashboardScreen.tsx
+  - apps/mobile/src/navigation/AdminStackNavigator.tsx
+  - apps/mobile/src/utils/admin/adminApi.ts
+  - apps/web/components/adminDashboard/CLAUDE.md
+  - docs/features/admin-first-class-plan.md
+  - docs/shared/ADMIN_MODULE.md
 ---
 
 The admin dashboard runs the whole Firstline install: sign-ins, what the Telegram bot tells new
@@ -12,6 +33,12 @@ usually an IT manager and one or two executives.
   restore backups and permanently delete patients. Give admin rights to two or three people you
   trust, and check the list in [Admin Management](/admin/users/#admin-management) from time to time.
 </Callout>
+
+<Illustration
+  name="admin-rights"
+  alt="Four staff members, two of them with an admin key, linked to the admin dashboard with its tiles for users, notifications, missions, statistics, backups, system tools, the bot's message and deleting."
+  caption="Admin is an extra right on a few clinician or triage accounts; it opens the admin dashboard."
+/>
 
 ## Who is an admin
 
@@ -51,17 +78,21 @@ list buttons change the layout.
 | | **Admin Management** | Add or remove admins | [Users](/admin/users/#admin-management) |
 | | **Password Reset** | Reset link for a locked-out user | [Users](/admin/users/#password-reset) |
 | Notifications | **Notifications** | Staff announcements, delivery checks | [Notifications](/admin/notifications/) |
+| | **Staff Telegram Bot** | Staff notices in Telegram, app invite link | [Staff Telegram Bot](/admin/staff-bot/) |
 | Clinical Operations | **Medical Orders** | Every medication order, CSV export | [Clinical](/admin/clinical/#medical-orders) |
 | | **Care Team Conflicts** | Pick the lead clinician | [Clinical](/admin/clinical/#care-team-conflicts) |
+| | **Chart Access Record** | Who opened which chart, and 24-hour looks with their reasons | [Open a chart](/clinicians/doctor/#open-a-chart) |
 | Patient Intake | **Telegram Bot Settings** | The bot's message to new patients | [Clinical](/admin/clinical/#telegram-bot-settings) |
 | Organization | **Organization Profile** | Name, logo, contact details, patient page colors | [Organization](/admin/organization/#organization-profile) |
+| | **Privacy Settings** | What pushes say about patients, screenshots on phones, who may delete patients | [Data and privacy](/leadership/data-and-privacy/#on-staff-phones) |
 | | **Legal Documents** | Terms, privacy policy, patient agreement | [Organization](/admin/organization/#legal-documents) |
 | | **Beta Features** | Switch on features that are still being tried | [Beta features](/admin/beta-features/) |
 | Missions | **Missions Management** | Missions, members, hospitals | [Missions](/admin/missions/) |
 | | **Mission Join Requests** | Approve staff joining a mission | [Missions](/admin/missions/#mission-join-requests) |
 | Analytics & Statistics | **Statistics** | Clinicians and patients per specialty | [Analytics](/admin/analytics/) |
 | | **Analytics Dashboard** | Database browser (IT only) | [Analytics](/admin/analytics/#analytics-dashboard) |
-| System Tools | **PowerSync Service**, **Translation Service**, **Media Storage**, **Database Backups**, **Verify Auth Migration**, **Data Exchange** | Service health, stored files, backups, FHIR files | [System tools](/admin/system/), [Data exchange](/admin/data-exchange/) |
+| System Tools | **Server Setup** | Server settings, checks, updates, diagnostic report | [Running your server](/self-hosting/running-your-server/) |
+| | **PowerSync Service**, **Translation Service**, **Media Storage**, **Database Backups**, **Verify Auth Migration**, **Data Exchange** | Service health, stored files, backups, FHIR files | [System tools](/admin/system/), [Data exchange](/admin/data-exchange/) |
 | | **Clear Test Data** | Permanently delete a patient | [Danger zone](/admin/danger-zone/) |
 | Feedback | **User Feedback** | Bug reports and requests from staff | [Feedback](/admin/feedback/) |
 
@@ -72,8 +103,8 @@ Media**. **Edit** on a user saves name changes (the email can't be changed there
 User** makes accounts as on the web. **Media Storage** is browse-only on the phone. **Telegram
 Intake Messages** edits what the web's **Telegram Bot Settings** edits. Use the web
 dashboard for **Clear Test Data**, **Care Team Conflicts**, **Mission Join Requests** and restoring
-backups (iPhone backups copy the phone's own offline data). Self-hosted servers don't support the
-iPhone app yet: see [The iPhone app with your server](/self-hosting/mobile-app/).
+backups (iPhone backups copy the phone's own offline data). On a self-hosted server the iPhone app
+needs offline sync: see [The iPhone app with your server](/self-hosting/mobile-app/).
 
 ## What the dashboard records
 

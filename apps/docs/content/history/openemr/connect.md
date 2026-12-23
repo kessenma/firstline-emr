@@ -1,0 +1,4 @@
+- 2026-12-13: A server with a certificate it made for itself can be trusted by that certificate's fingerprint. (19ec8ced)
+- 2026-12-13: Firstline can trust the organization's own certificate authority when it connects. (411984d2)
+- 2026-12-13: Admins connect an OpenEMR server from Data exchange: the address, pulling and sending. (9de22e80)
+- 2026-12-13: Firstline registers itself with OpenEMR and keeps its own sign-in tokens. (a5b597a9)

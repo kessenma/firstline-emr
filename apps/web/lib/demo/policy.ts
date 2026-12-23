@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/demo-mode/
 // apps/web/lib/demo/policy.ts
 //
 // What a demo server lets a request do, as data plus one pure function.

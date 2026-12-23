@@ -1,12 +1,28 @@
 ---
 title: OpenEMR compatibility
 description: What working with OpenEMR will mean, what is being built, and what works today.
+code:
+  - apps/web/components/adminDashboard/sections/data-exchange/
+  - apps/web/app/api/admin/data-exchange/
+  - apps/web/app/api/fhir/[[...path]]/route.ts
+  - apps/web/lib/fhir/
+  - apps/web/lib/fhir/support.ts
+  - apps/web/db/schema/dataExchange.ts
+  - apps/cli/
+  - docs/features/openemr-compatibility/README.md
+  - docs/features/openemr-compatibility/log.md
 ---
 
 Some organizations already keep their records in [OpenEMR](https://open-emr.org), or are choosing
 between it and Firstline. This section is about moving patients between the two: by file, or by
 connecting an OpenEMR server to pull patients from and send patients to. The table below shows what
 works, what is being built and what is planned.
+
+<Illustration
+  name="openemr-directions"
+  alt="FHIR files on the left, Firstline's server in the middle and an OpenEMR server on the right. Patients move both ways: a file comes in and charts go out to a file; patients are sent to OpenEMR and pulled from it."
+  caption="Patients move between Firstline and OpenEMR by file, or by pulling from and sending to a connected OpenEMR server."
+/>
 
 ## What compatible means
 

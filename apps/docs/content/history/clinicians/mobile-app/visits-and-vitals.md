@@ -1,0 +1,4 @@
+- 2026-12-14: A removed visit can be brought back for 20 minutes. (dea8c8c1)
+- 2026-12-14: A single removed vital or lab result can be brought back with Undo. (c28402f1)
+- 2026-12-14: Readings show in each person's units, with typed height and weight. (0bdedb9a)
+- 2026-12-13: The phone chart shows visits, vitals and labs, and vitals can be added offline. (649d4f53)

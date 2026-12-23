@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/data-exchange/
 // apps/web/components/adminDashboard/sections/data-exchange/useApiClientsViewModel.ts
 // State for the API clients panel (Phase 7, P7-D): the list, the register / edit form with the
 // All-patients confirm (Q131), the details to give the other system after saving, and revoke

@@ -1,6 +1,36 @@
 ---
 title: Messaging patients
 description: Message a patient on Telegram from their chart, with photos, voice notes and Arabic–English translation, and message colleagues inside Firstline.
+keyFiles:
+  - apps/web/components/patient-chart/telegram-messages/TelegramMessagesViewModel.tsx
+  - apps/web/components/messages/InternalMessagesViewModel.ts
+  - apps/web/lib/telegram-send.ts
+code:
+  - apps/notifications-server/handlers.go
+  - apps/web/components/patient-chart/telegram-messages/
+  - apps/web/app/api/telegram-thread/
+  - apps/web/app/api/patient/[id]/generate-telegram-link-code/route.ts
+  - apps/web/app/api/translate/route.ts
+  - apps/web/lib/telegram-signature.ts
+  - apps/web/lib/telegram-thread-access.ts
+  - apps/web/app/messages/
+  - apps/web/components/messages/
+  - apps/web/app/api/internal-messages/
+  - apps/web/lib/internal-messages-helpers.ts
+  - apps/web/db/schema/telegramThreads.ts
+  - apps/web/db/schema/telegramMessages.ts
+  - apps/web/db/schema/internalMessages.ts
+  - apps/web/db/schema/internalMessageThreads.ts
+  - apps/web/db/migrations/2026_02_11_01_create_telegram_messages_table.sql
+  - apps/web/db/migrations/2026_02_08_01_create_internal_messages_table.sql
+  - apps/notifications-server/main.go
+  - apps/translation-service/app.py
+  - apps/mobile/src/components/patient-chart/messaging/
+  - apps/mobile/src/screens/messages/
+  - apps/mobile/src/services/TranslationModelService.ts
+  - packages/shared/src/messaging/
+  - docs/features/messaging/telegram-phase-1.md
+  - docs/features/multi-patient-one-telegram.md
 ---
 
 Patients write to your organization's Telegram bot. Their messages land in the chart's
