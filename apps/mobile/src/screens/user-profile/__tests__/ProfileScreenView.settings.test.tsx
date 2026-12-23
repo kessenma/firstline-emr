@@ -61,6 +61,7 @@ jest.mock('../components', () => new Proxy({ __esModule: true }, { get: (target,
 jest.mock('../components/ProfileChangeRequestSheet', () => ({ ProfileChangeRequestSheet: () => null }));
 jest.mock('../components/ProfileLogSection', () => ({ ProfileLogSection: () => null }));
 jest.mock('../../../components/demo/DemoAccountBox', () => ({ DemoAccountBox: () => null }));
+jest.mock('../../../components/demo/DemoLeaveButton', () => ({ DemoLeaveButton: () => null }));
 jest.mock('../../../components/form/FormLayout', () => ({ FormLayout: () => null, FormFooter: () => null }));
 jest.mock('../../../components/ui/DownloadProgressBadge', () => ({ DownloadProgressBadge: () => null }));
 jest.mock('../../../components/ui/RoleIcon', () => ({ RoleIcon: () => null }));

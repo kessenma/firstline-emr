@@ -60,14 +60,12 @@ export interface DemoInfo {
    * Older servers don't send it: offer `roles` then.
    */
   entry?: DemoEntryInfo;
-  /** One line for the banner. The server words it; clients show it as is. */
-  notice: string;
   /**
-   * One line for the demo's entry (web card, phone sign-in panel and confirm card): what a
-   * visitor gets and when it is cleared. Worded by the server; clients show it as is. Older
-   * servers don't send it: show nothing then.
+   * One line for the banner, also shown on the demo's entry. The server words it; clients show
+   * it as is. (Servers from before 23 Dec 2026 also sent `entryNote`, a second line for the
+   * entry saying the same; clients show nothing when it is absent.)
    */
-  entryNote?: string;
+  notice: string;
 }
 
 /**
@@ -76,11 +74,8 @@ export interface DemoInfo {
  */
 export const DEMO_NOTICE = "Made-up patients. Yours alone, cleared after a day without use.";
 
-/**
- * What entering gives a visitor: accounts and a copy of the patients of their own, which no other
- * visitor sees, cleared once unused for a day (docs/features/demo-per-visitor.md).
- */
-export const DEMO_ENTRY_NOTE = "Your demo is yours alone and is cleared after a day without use.";
+/** The accessible name of the banner's close button (web and phone). */
+export const DEMO_BANNER_CLOSE_LABEL = "Close the demo banner";
 
 /**
  * The e-mail domain of a visitor's own demo account. Never a real address. Clients use it to
@@ -109,6 +104,19 @@ export function demoVisitorRole(email: string | null | undefined): DemoRole | nu
   if (!isDemoVisitorEmail(email)) return null;
   const role = email!.toLowerCase().split("-")[0];
   return DEMO_ROLE_WORDS.find((word) => word === role) ?? null;
+}
+
+/**
+ * Which visitor a visitor's own account belongs to: the part of its made-up address that the
+ * visitor's admin and doctor accounts share (`<role>-<16 hex>@visitor...`), or null for any other
+ * account. Not the visitor's random id (that stays with the browser or phone): a new visitor,
+ * after "Leave the demo" or once an unused copy is cleared, gets a new one. Clients key small
+ * per-visitor choices on it, such as a closed banner.
+ */
+export function demoVisitorMark(email: string | null | undefined): string | null {
+  if (!isDemoVisitorEmail(email)) return null;
+  const match = /^[a-z]+-([0-9a-f]{16})@/.exec(email!.toLowerCase());
+  return match ? match[1]! : null;
 }
 
 /**

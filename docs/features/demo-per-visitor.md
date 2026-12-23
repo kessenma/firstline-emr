@@ -134,6 +134,10 @@ phone's demo sign-in panel and the "Try the demo" confirm card:
 
 Older servers send no `entryNote`; the clients then show nothing.
 
+Dropped on 23 Dec 2026: the banner's notice now says the same ("Made-up patients. Yours alone,
+cleared after a day without use.") and the entry shows it already, so the server no longer sends
+`entryNote` and the clients no longer show a second line.
+
 ### Checked
 
 - Unit tests: visitor id, hashes, demo day, limits, cookie (web); list rule and the seed's template

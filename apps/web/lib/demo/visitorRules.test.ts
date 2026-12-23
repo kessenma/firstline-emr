@@ -5,7 +5,7 @@
 // limits, and the browser cookie the proxy sets on the demo's sign-in page.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
-import { DEMO_VISITOR_EMAIL_DOMAIN, isDemoVisitorEmail } from "@firstline/shared/demo";
+import { DEMO_VISITOR_EMAIL_DOMAIN, demoVisitorMark, isDemoVisitorEmail } from "@firstline/shared/demo";
 import { setDemoMarkerLookupForTests } from "./config";
 import {
   DEMO_VISITOR_COOKIE,
@@ -122,6 +122,16 @@ describe("limits and use", () => {
     expect(email).toBe(`doctor-0b9f5a3e11114222@${DEMO_VISITOR_EMAIL_DOMAIN}`);
     expect(isDemoVisitorEmail(email)).toBe(true);
     expect(isDemoVisitorEmail("sara@demo.firstline.local")).toBe(false);
+  });
+
+  test("every account of one visitor carries the same mark, another visitor's another one", () => {
+    // Clients key a closed demo banner on it (demoVisitorMark in @firstline/shared/demo).
+    const rowId = (first: string) => [first, "1111", "4222", "8333", "944445555666"].join("-");
+    const visitor = rowId("0b9f5a3e");
+    const roles = ["admin", "doctor", "triage", "anesthesia", "mental"] as const;
+    const marks = roles.map((role) => demoVisitorMark(visitorEmail(role, visitor)));
+    expect(new Set(marks)).toEqual(new Set(["0b9f5a3e11114222"]));
+    expect(demoVisitorMark(visitorEmail("admin", rowId("7c1d2e3f")))).toBe("7c1d2e3f11114222");
   });
 });
 

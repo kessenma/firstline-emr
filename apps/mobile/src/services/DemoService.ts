@@ -5,6 +5,7 @@
 // its own: it is the usual server check and switch, then authService.demoSession().
 
 import { forgetServer, getActiveBaseUrl } from '../config';
+import { forgetDemoBannerClosed } from './demoBannerClosed';
 import { clearDemoMedia } from './demoMedia';
 import { clearLocalData } from './LocalDataGuard';
 import { letDemoVisitorGo } from './demoVisitor';
@@ -33,6 +34,8 @@ export async function leaveDemo(signOut: () => Promise<void>): Promise<void> {
   // the next entry starts with a new one (docs/features/demo-per-visitor.md). Waits a few
   // seconds at most; offline, the account goes by itself after a day without use.
   await letDemoVisitorGo(getActiveBaseUrl());
+  // A closed demo banner is back for the next visitor on this phone.
+  forgetDemoBannerClosed(getActiveBaseUrl());
 
   // Forget the server before signing out: signing out shows the signed-out screens at
   // once, and that must be "Your organization's address", not the demo's sign-in screen.

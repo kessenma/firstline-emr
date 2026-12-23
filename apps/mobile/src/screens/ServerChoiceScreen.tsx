@@ -130,7 +130,6 @@ export default function ServerChoiceScreen({
               <ServerConfirmCard
                 server={state.server}
                 demoNotice={checkedDemo?.notice}
-                demoEntryNote={checkedDemo?.entryNote}
                 busy={switching}
                 onContinue={() => handleContinue()}
                 onChange={backToAddress}

@@ -7,7 +7,8 @@ import {
   isOtherDemoVisitor,
   hiddenFromDemoViewer,
   demoVisitorRole,
-  DEMO_ENTRY_NOTE,
+  demoVisitorMark,
+  DEMO_BANNER_CLOSE_LABEL,
   DEMO_NOTICE,
   DEMO_VISITOR_EMAIL_DOMAIN,
 } from "./types";
@@ -94,9 +95,23 @@ describe("visitors' own demo accounts", () => {
     expect(hiddenFromDemoViewer({ id: "t", email: "x@clinic.org" }, null)).toBe(false);
   });
 
-  test("the entry line says the demo is the visitor's own and when it is cleared", () => {
-    expect(DEMO_ENTRY_NOTE).toBe("Your demo is yours alone and is cleared after a day without use.");
-    // Patients are the visitor's own copy now: nothing is said to be shared.
-    expect(DEMO_ENTRY_NOTE).not.toMatch(/shared/);
+  test("a visitor's mark is shared by their accounts and by no one else", () => {
+    const part = "0123456789abcdef";
+    const admin = `admin-${part}@${DEMO_VISITOR_EMAIL_DOMAIN}`;
+    const doctor = `doctor-${part}@${DEMO_VISITOR_EMAIL_DOMAIN}`;
+    expect(demoVisitorMark(admin)).toBe(part);
+    expect(demoVisitorMark(doctor)).toBe(part);
+    expect(demoVisitorMark(admin.toUpperCase())).toBe(part);
+    expect(demoVisitorMark(`admin-fedcba9876543210@${DEMO_VISITOR_EMAIL_DOMAIN}`)).not.toBe(part);
+    // Seeded and real accounts, and addresses of another shape, have none.
+    expect(demoVisitorMark("amira@demo.firstline.local")).toBeNull();
+    expect(demoVisitorMark(`${part}@${DEMO_VISITOR_EMAIL_DOMAIN}`)).toBeNull();
+    expect(demoVisitorMark(`admin-${part}@clinic.org`)).toBeNull();
+    expect(demoVisitorMark(null)).toBeNull();
+    expect(demoVisitorMark(undefined)).toBeNull();
+  });
+
+  test("the banner's close button has a plain name", () => {
+    expect(DEMO_BANNER_CLOSE_LABEL).toBe("Close the demo banner");
   });
 });

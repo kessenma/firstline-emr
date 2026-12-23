@@ -523,8 +523,9 @@ B1 is built. What follows is what B2 to B6 build on it.
 
 ### What the server offers
 
-`demo` in `/api/org/profile` keeps `roles`, `notice` and `entryNote` as they are (builds from
-before the phone wizard read them) and has `entry`. A client draws the wizard only from `entry`.
+`demo` in `/api/org/profile` keeps `roles` and `notice` as they are (builds from before the
+phone wizard read them; `entryNote` is no longer sent since 23 Dec 2026, see the contract) and
+has `entry`. A client draws the wizard only from `entry`.
 
 ```jsonc
 "entry": {

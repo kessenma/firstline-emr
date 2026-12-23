@@ -18,7 +18,7 @@ import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SessionProvider } from "next-auth/react";
-import { DEMO_ENTRY_NOTE, DEMO_NOTICE, type DemoEntryInfo, type DemoVisitorAnswer } from "@firstline/shared/demo";
+import { DEMO_NOTICE, type DemoEntryInfo, type DemoVisitorAnswer } from "@firstline/shared/demo";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
@@ -41,7 +41,7 @@ const WITH_BETA: DemoEntryInfo = {
 
 const demoProfile = (entry?: DemoEntryInfo): PublicOrgProfile => ({
   ...DEFAULT_ORG_PROFILE,
-  demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entryNote: DEMO_ENTRY_NOTE, ...(entry ? { entry } : {}) },
+  demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, ...(entry ? { entry } : {}) },
 });
 
 function wizard(initial: WizardInitial, entry: DemoEntryInfo = TODAY): string {

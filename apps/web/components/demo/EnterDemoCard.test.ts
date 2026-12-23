@@ -7,7 +7,7 @@
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { DEMO_ENTRY_NOTE, DEMO_NOTICE, type DemoRole } from "@firstline/shared/demo";
+import { DEMO_NOTICE, type DemoRole } from "@firstline/shared/demo";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 import { DEFAULT_ORG_PROFILE, OrgProvider } from "@/components/org/OrgProvider";
 import { DEMO_ROLES } from "@/lib/demo/info";
@@ -55,21 +55,16 @@ describe("the entry card", () => {
     expect(buttons(render(demoWith(["admin", "triage"])))).toEqual(["Enter the demo"]);
   });
 
-  test("the server's line on what a visitor gets and when it is cleared, when it sends one", () => {
-    const withNote: PublicOrgProfile = {
+  test("the server's notice is the one line on what a visitor gets; no second line says it again", () => {
+    // A server from before 23 Dec 2026 also sent `entryNote`: the card no longer shows it.
+    const older = {
       ...DEFAULT_ORG_PROFILE,
-      demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entryNote: DEMO_ENTRY_NOTE },
-    };
-    const html = render(withNote);
-    expect(html).toContain("data-demo-entry-note");
-    expect(html).toContain("Your demo is yours alone and is cleared after a day without use.");
-    // An older server sends none: no empty line.
-    expect(render(demoWith([...DEMO_ROLES]))).not.toContain("data-demo-entry-note");
-  });
-
-  test("the entry line is one short sentence", () => {
-    expect(DEMO_ENTRY_NOTE.length).toBeLessThanOrEqual(80);
-    expect(DEMO_ENTRY_NOTE.split(". ").length).toBe(1);
+      demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entryNote: "Your demo is yours alone." },
+    } as PublicOrgProfile;
+    const html = render(older);
+    expect(html).toContain(DEMO_NOTICE);
+    expect(html).not.toContain("Your demo is yours alone.");
+    expect(html).not.toContain("data-demo-entry-note");
   });
 
   test("the doctor's line is one short sentence pair, in plain words", () => {

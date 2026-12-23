@@ -12,7 +12,7 @@ import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { SessionProvider } from "next-auth/react";
-import { DEMO_ENTRY_NOTE, DEMO_NOTICE } from "@firstline/shared/demo";
+import { DEMO_NOTICE } from "@firstline/shared/demo";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
@@ -26,7 +26,7 @@ import { shownStartHere, type StartHereViewer } from "./startHere";
 const ORG: PublicOrgProfile = { ...DEFAULT_ORG_PROFILE, demo: null };
 const DEMO: PublicOrgProfile = {
   ...DEFAULT_ORG_PROFILE,
-  demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entryNote: DEMO_ENTRY_NOTE, entry: demoEntryInfo() },
+  demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entry: demoEntryInfo() },
 };
 const VISITOR = "doctor-0123456789ab@visitor.demo.firstline.local";
 

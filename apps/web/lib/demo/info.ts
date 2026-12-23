@@ -8,7 +8,6 @@
 // every page does, doesn't load the seed data.
 
 import {
-  DEMO_ENTRY_NOTE,
   DEMO_NOTICE,
   type DemoEntryInfo,
   type DemoInfo,
@@ -90,7 +89,8 @@ export async function demoInfo(): Promise<DemoInfo | null> {
   return {
     roles: [...DEMO_ROLES],
     notice: DEMO_NOTICE,
-    entryNote: DEMO_ENTRY_NOTE,
+    // No `entryNote` any more: the notice says the same, and the entry shows it already.
+    // Builds that read one show nothing without it.
     entry: demoEntryInfo(),
   };
 }

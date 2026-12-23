@@ -73,6 +73,7 @@ import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { DemoAccountBox } from '../../components/demo/DemoAccountBox';
+import { DemoLeaveButton } from '../../components/demo/DemoLeaveButton';
 import { FormFooter, FormLayout } from '../../components/form/FormLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
@@ -686,6 +687,8 @@ export default function ProfileScreenView() {
             >
               <Text style={styles.logoutButtonTopText}>Logout</Text>
             </TouchableOpacity>
+            {/* On a demo whose banner was closed: the banner's "Leave the demo". */}
+            <DemoLeaveButton />
           </View>
 
           {/* Active Downloads Section */}

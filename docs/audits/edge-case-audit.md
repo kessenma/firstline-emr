@@ -433,3 +433,13 @@ They are fixed in their own branches after Kyle says go.
   web 2830 → 2830 pass, 0 fail (the new database test runs against a scratch database: 14 pass);
   jest 1552 → 1556 passed, failing suites App and SharedComponents before and after; shared
   656 → 657; types 0 errors (web: the known `migrate-license-keys` one).
+- 2026-12-23: The demo banner can be closed (web and phones, `feat/edge-followups-5`): a close
+  button named "Close the demo banner"; closed, it stays closed for that visitor in that browser
+  or on that phone (also after a relaunch) and is back for a new visitor or after "Leave the
+  demo"; a refusal of the demo still shows on the web, and phones offer "Leave the demo" in
+  Profile while the banner is closed. The demo entry shows the notice as its one line: the
+  server no longer sends the second line saying the same (phone builds that showed it show
+  nothing without it). Pixel: closes, stays closed after a relaunch, back for a new visitor,
+  confirm card one line. web 3097 → 3104 pass, 0 fail; jest 1991 → 1999 passed, failing suites
+  App and SharedComponents before and after; shared 697 → 698; types 0 errors (web: the known
+  `migrate-license-keys` one).

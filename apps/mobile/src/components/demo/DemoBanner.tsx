@@ -1,16 +1,21 @@
 // apps/mobile/src/components/demo/DemoBanner.tsx
 //
 // The line a demo server asks every client to show (docs/features/demo-mode-contract.md,
-// section 6), with "Leave the demo". Mounted once, above every signed-in screen, by
-// DemoFrame. It covers the top safe area itself; the screens below it get none.
+// section 6), with "Leave the demo" and a close button. Mounted once, above every signed-in
+// screen, by DemoFrame. It covers the top safe area itself; the screens below it get none.
+//
+// Closed, it stays closed for that visitor on this phone (services/demoBannerClosed.ts);
+// Profile then offers "Leave the demo" and still shows the demo account box.
 
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { X } from 'lucide-react-native';
+import { DEMO_BANNER_CLOSE_LABEL } from '@firstline/shared/demo';
 import { useAuth } from '../../contexts/AuthContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { leaveDemo } from '../../services/DemoService';
 import { spacing, typography } from '../../utils/theme';
+import { askToLeaveDemo, LEAVE_DEMO_TEXT } from './leaveDemoPrompt';
 
 // The banner is fixed chrome above scrolling content: large text wraps, but is capped so
 // the banner can't take over a small screen.
@@ -19,31 +24,17 @@ const MAX_FONT_SCALE = 1.6;
 interface DemoBannerProps {
   /** The server's wording (`demo.notice`), shown as is. */
   notice: string;
+  /** The close button. Without it the banner has none. */
+  onClose?: () => void;
 }
 
-export const DemoBanner: React.FC<DemoBannerProps> = ({ notice }) => {
+export const DemoBanner: React.FC<DemoBannerProps> = ({ notice, onClose }) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
   const { logout } = useAuth();
   const [leaving, setLeaving] = useState(false);
 
-  const confirmLeave = () => {
-    Alert.alert(
-      'Leave the demo?',
-      "You'll be signed out, your demo account is cleared, and the demo's data is removed from this phone.",
-      [
-        { text: 'Stay', style: 'cancel' },
-        {
-          text: 'Leave the demo',
-          style: 'destructive',
-          onPress: () => {
-            setLeaving(true);
-            void leaveDemo(logout).finally(() => setLeaving(false));
-          },
-        },
-      ],
-    );
-  };
+  const confirmLeave = () => askToLeaveDemo(logout, setLeaving);
 
   return (
     <View
@@ -69,16 +60,28 @@ export const DemoBanner: React.FC<DemoBannerProps> = ({ notice }) => {
         onPress={confirmLeave}
         disabled={leaving}
         accessibilityRole="button"
-        accessibilityLabel="Leave the demo"
+        accessibilityLabel={LEAVE_DEMO_TEXT.action}
         hitSlop={{ top: 10, bottom: 10, left: 8, right: 8 }}
       >
         <Text
           style={[styles.leave, { color: leaving ? colors.textSecondary : colors.text }]}
           maxFontSizeMultiplier={MAX_FONT_SCALE}
         >
-          Leave the demo
+          {LEAVE_DEMO_TEXT.action}
         </Text>
       </TouchableOpacity>
+      {onClose ? (
+        <TouchableOpacity
+          onPress={onClose}
+          accessibilityRole="button"
+          accessibilityLabel={DEMO_BANNER_CLOSE_LABEL}
+          hitSlop={{ top: 12, bottom: 12, left: 10, right: 12 }}
+          style={styles.close}
+          testID="demo-banner-close"
+        >
+          <X size={18} color={colors.text} />
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 };
@@ -95,6 +98,10 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: typography.fontSize.sm,
     lineHeight: 16,
+  },
+  close: {
+    marginLeft: -spacing.xs,
+    padding: 2,
   },
   leave: {
     fontSize: typography.fontSize.sm,

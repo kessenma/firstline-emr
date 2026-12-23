@@ -21,6 +21,12 @@ jest.mock('../demoMedia', () => ({
   }),
 }));
 
+jest.mock('../demoBannerClosed', () => ({
+  forgetDemoBannerClosed: jest.fn((server: string) => {
+    mockSteps.push(`show the banner again on ${server}`);
+  }),
+}));
+
 jest.mock('../demoVisitor', () => ({
   letDemoVisitorGo: jest.fn(async (server: string) => {
     mockSteps.push(`let the demo account go on ${server}`);
@@ -60,6 +66,7 @@ describe('leaveDemo', () => {
     expect(mockSteps).toEqual([
       'clear demo photos and voice notes',
       'let the demo account go on https://demo.example.org',
+      'show the banner again on https://demo.example.org',
       'forget https://demo.example.org',
       'first screen',
       'sign out',
@@ -92,6 +99,7 @@ describe('leaveDemo', () => {
     expect(mockSteps).toEqual([
       'clear demo photos and voice notes',
       'let the demo account go on https://demo.example.org',
+      'show the banner again on https://demo.example.org',
       'forget https://demo.example.org',
       'first screen',
       'clear local data',

@@ -17,10 +17,8 @@ export type DemoRole = "admin" | "doctor" | "triage" | "anesthesia" | "mental";
 export interface DemoInfo {
   /** Roles a visitor may enter as with `role` alone. Since 20 Dec 2026: ["admin", "doctor"]. */
   roles: DemoRole[];
-  /** One line for the banner. The server words it; clients show it as is. */
+  /** One line for the banner and the entry. The server words it; clients show it as is. */
   notice: string;
-  /** One line on the demo entry: what is the visitor's and when it is cleared. Optional. */
-  entryNote?: string;
   /** The choices the entry may offer (since 22 Dec 2026). Optional. */
   entry?: {
     kinds: Array<{ role: DemoRole; label: string; field?: string; specialties?: string[]; beta?: boolean }>;
@@ -39,9 +37,10 @@ demo?: DemoInfo | null;
   step B of [demo-per-visitor](./demo-per-visitor.md): "Demo. Made-up patients. Resets every
   night. Don't enter real data."). Clients show the server's wording as is; the phone falls back
   to `DEMO_NOTICE` from `@firstline/shared/demo` only when a server sends an empty one.
-- `entryNote` (since step A of [demo-per-visitor](./demo-per-visitor.md)): shown under the notice
-  on the web entry card, the phone's demo sign-in panel and the "Try the demo" confirm card. An
-  older server sends none; the clients then show nothing.
+- `entryNote`: no longer sent (23 Dec 2026). From step A of [demo-per-visitor](./demo-per-visitor.md)
+  servers sent a second line for the entry ("Your demo is yours alone and is cleared after a day
+  without use."), which the notice now says itself. Phone builds that show it show nothing
+  without it; current clients ignore it.
 - `entry` ([specialties and demo entry](./specialties-and-demo-entry/README.md), D14): the kinds
   of account a visitor may ask for. `label` is the account type as people read it ("Triage",
   "Clinician"), `field` a clinician's field, and `specialties` the names one of which must be
@@ -204,6 +203,12 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
   the box.
 - Banner on every signed-in screen with `demo.notice` and **Leave the demo** (signs out, clears
   local data through the existing `LocalDataGuard` path, returns to the first screen).
+- The banner has a close button ("Close the demo banner"). Closed, it stays closed for that
+  visitor on that phone, also after a relaunch (MMKV `demo_banner_closed:<server>` holds the
+  visitor's mark, `demoVisitorMark` in `@firstline/shared/demo`: the part of the visitor's
+  made-up address their accounts share). A new visitor sees it again, and **Leave the demo**
+  forgets it. While it is closed, Profile offers **Leave the demo** under **Logout**
+  (`components/demo/DemoLeaveButton.tsx`). Builds from before 23 Dec 2026 have no close button.
 - Hidden in demo: sign-up, forgot password, 2FA setup, passkey buttons, push permission prompt,
   device registration.
 
@@ -232,7 +237,12 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
 - The demo provider takes the fields of section 2 as form text: `role`, `adminRights` (`"true"`
   or `"false"`), `specialty`, `resume` (`"true"`). The visitor id is never a field: it is read
   from the `fl_demo_visitor` cookie, also by `/api/demo/visitor` and `/api/demo/leave`.
-- Banner in `app/ClientLayout.tsx` with `demo.notice`.
+- Banner in `app/ClientLayout.tsx` with `demo.notice`. Its close button ("Close the demo banner")
+  keeps it closed for that visitor in that browser: `localStorage` `fl_demo_banner_closed` holds
+  the visitor's mark (as on the phone), and the page's boot script marks `<html>` so a closed
+  banner doesn't flash while the session is read (`components/demo/bannerClose.ts`). A new
+  visitor sees it again; **Leave the demo** forgets it. A refusal of the demo still shows in
+  the banner for six seconds when it is closed. The menu's **Leave the demo** stays.
 - Every response carries `X-Robots-Tag: noindex, nofollow`.
 
 ## 8. Server switches

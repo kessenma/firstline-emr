@@ -270,12 +270,9 @@ describe('demo (docs/features/demo-mode-contract.md, section 1)', () => {
     expect(parseDemoInfo({ roles: [], notice: '   ' })).toEqual({ roles: [], notice: DEMO_NOTICE });
   });
 
-  it('keeps the entry line when the server sends one, and adds none when it does not', () => {
-    const note = 'Your demo account is yours alone.';
-    expect(parseDemoInfo({ ...demo, entryNote: `  ${note} ` })).toEqual({ ...demo, entryNote: note });
+  it("drops the second entry line older servers sent: the notice says the same", () => {
+    expect(parseDemoInfo({ ...demo, entryNote: 'Your demo account is yours alone.' })).toEqual(demo);
     expect(parseDemoInfo(demo)).toEqual(demo);
-    expect(parseDemoInfo({ ...demo, entryNote: '   ' })).toEqual(demo);
-    expect(parseDemoInfo({ ...demo, entryNote: 42 })).toEqual(demo);
   });
 
   it("keeps what the entry may ask about, as the server words it, and through the per-server cache", () => {

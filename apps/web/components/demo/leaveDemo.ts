@@ -3,7 +3,10 @@
 // "Leave the demo" on the web, where sign-out is on a demo server: the server lets this
 // browser's own demo copy go and clears its visitor cookie (POST /api/demo/leave, the same
 // route the phone uses), then the person is signed out and lands on the demo's entry page,
-// which hands out a new visitor id for the next entry.
+// which hands out a new visitor id for the next entry. A banner this browser closed is back
+// for that next visitor.
+
+import { forgetClosed } from "./bannerClose";
 
 export const LEAVE_DEMO_TEXT = {
   action: "Leave the demo",
@@ -37,6 +40,7 @@ export async function leaveWebDemo(deps: {
   if (!res.ok && res.status !== 400) {
     return { ok: false, error: "Could not leave the demo. Try again." };
   }
+  forgetClosed(typeof window === "undefined" ? null : window.localStorage);
   await deps.signOut({ callbackUrl: DEMO_ENTRY_PATH });
   return { ok: true };
 }

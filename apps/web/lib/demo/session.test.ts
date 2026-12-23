@@ -4,7 +4,7 @@
 // gets, and that nothing answers on a server that isn't a demo
 // (docs/features/demo-mode-contract.md, sections 1 and 2).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { DEMO_ENTRY_NOTE, DEMO_NOTICE, isDemoProfile } from "@firstline/shared/demo";
+import { DEMO_NOTICE, isDemoProfile } from "@firstline/shared/demo";
 import { setDemoMarkerLookupForTests } from "./config";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
@@ -59,11 +59,11 @@ describe("the demo field of the public profile", () => {
     expect(await demoInfo()).toEqual({
       roles: ["admin", "doctor"],
       notice: DEMO_NOTICE,
-      entryNote: DEMO_ENTRY_NOTE,
       entry: demoEntryInfo(),
     });
-    // What clients from before `entry` read is where it was, in the same order.
-    expect(Object.keys((await demoInfo())!).slice(0, 3)).toEqual(["roles", "notice", "entryNote"]);
+    // What clients from before `entry` read is where it was, in the same order. The second
+    // entry line (`entryNote`) is no longer sent: the notice says the same.
+    expect(Object.keys((await demoInfo())!)).toEqual(["roles", "notice", "entry"]);
     const field = await demoProfileField();
     expect(isDemoProfile(field)).toBe(true);
   });

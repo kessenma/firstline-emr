@@ -161,18 +161,15 @@ describe('the sign-in screen on a demo server', () => {
     expect(mockDemoSession.mock.calls[0]).toEqual([undefined, null]);
   });
 
-  it("the server's line on what a visitor gets sits under the notice, above the entries", async () => {
+  it("the notice is the panel's one line on the demo, also when an older server sends a second", async () => {
+    // Servers from before 23 Dec 2026 also sent `entryNote`, saying the same as the notice.
     mockEntryNote = 'Your demo account is yours alone and is cleared after a day without use.';
     const view = await open();
     const texts = view.root
       .findAll((n) => typeof n.type === 'string' && typeof n.props.children === 'string')
       .map((n) => n.props.children);
-    expect(texts.indexOf(mockEntryNote)).toBeGreaterThan(texts.indexOf('Demo. Made-up patients.'));
-    expect(texts.indexOf(mockEntryNote)).toBeLessThan(texts.indexOf('Enter the demo'));
-  });
-
-  it('an older server sends no entry line: nothing is shown for it', async () => {
-    const view = await open();
+    expect(texts).toContain('Demo. Made-up patients.');
+    expect(texts).not.toContain(mockEntryNote);
     expect(view.queryByTestId('demo-entry-note')).toBeNull();
   });
 
