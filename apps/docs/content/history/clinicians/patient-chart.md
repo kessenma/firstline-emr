@@ -6,3 +6,7 @@
 - 2026-12-13: The chart has a Visits, vitals and labs section. (fd320f50)
 - 2026-12-13: PDFs and images brought over from OpenEMR become patient files. (14edc9db)
 - 2026-12-13: Problems, surgeries, family history, allergies and medicines are coded lists on the chart, beside a record number. (d3bef240)
+- 2026-02-14: Each patient has a care team, and a clinician can ask to lead a patient's care. (Fajr EMR)
+- 2024-04-03: MedFlow's first version had a patient chart. (MedFlow)
+
+Entries before November 2026 come from dated migration names and from the predecessor projects MedFlow and Fajr EMR: the public repository's git history starts on 2026-11-16.
