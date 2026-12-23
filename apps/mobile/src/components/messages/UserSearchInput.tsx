@@ -16,6 +16,7 @@ import { spacing, borderRadius, typography } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { addressForLog, errorForLog } from '../../utils/logSafe';
 
 export interface SearchableUser {
   id: string;
@@ -82,8 +83,8 @@ export function UserSearchInput({
         const token = storageUtils.getToken();
         const url = getApiUrl(`/users/search?q=${encodeURIComponent(searchQuery)}`);
 
-        console.log('[UserSearch] Searching for:', searchQuery);
-        console.log('[UserSearch] URL:', url);
+        console.log('[UserSearch] Searching, typed characters:', searchQuery.length);
+        console.log('[UserSearch] URL:', addressForLog(url));
         console.log('[UserSearch] Token available:', !!token);
 
         const res = await fetch(url, {
@@ -98,9 +99,6 @@ export function UserSearchInput({
         if (res.ok) {
           const data = await res.json();
           console.log('[UserSearch] Results received:', data.users?.length || 0, 'users');
-          if (data.users?.length > 0) {
-            console.log('[UserSearch] First user:', data.users[0].firstName, data.users[0].lastName);
-          }
 
           // Cache the raw results
           searchCache.set(cacheKey, { users: data.users || [], timestamp: now });
@@ -112,11 +110,10 @@ export function UserSearchInput({
           console.log('[UserSearch] Filtered results:', filtered.length, 'users');
           setResults(filtered);
         } else {
-          const errorText = await res.text();
-          console.error('[UserSearch] API error:', res.status, errorText);
+          console.error('[UserSearch] API error:', res.status);
         }
       } catch (error) {
-        console.error('[UserSearch] Error searching users:', error);
+        console.error('[UserSearch] Error searching users:', errorForLog(error));
       } finally {
         setIsLoading(false);
       }

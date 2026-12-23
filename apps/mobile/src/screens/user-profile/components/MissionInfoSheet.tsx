@@ -46,6 +46,7 @@ import {
   missionJoinRequestResult,
 } from '@firstline/shared/media';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 
 interface MissionMember {
   id: string;
@@ -107,7 +108,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
         setMembers(data.members || []);
       }
     } catch (err) {
-      console.warn('[MissionInfo] Failed to fetch members:', err);
+      console.warn('[MissionInfo] Failed to fetch members:', errorForLog(err));
     } finally {
       setMembersLoading(false);
     }
@@ -142,7 +143,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
       status = res.status;
       message = (await res.json().catch(() => ({})))?.message;
     } catch (err) {
-      console.warn('[MissionInfo] Failed to request to join:', err);
+      console.warn('[MissionInfo] Failed to request to join:', errorForLog(err));
     }
     Alert.alert(ASK_TO_JOIN_MISSION, missionJoinRequestResult(status, message).text);
   };
@@ -203,7 +204,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to create direct message thread');
+        throw serverAnswerError(data.error || 'Failed to create direct message thread', res.status);
       }
 
       const data = await res.json();

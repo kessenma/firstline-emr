@@ -15,6 +15,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../contexts/AuthContext';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
+import { errorForLog } from '../utils/logSafe';
 
 export interface Notification {
   _id: string;
@@ -118,17 +119,7 @@ export function useNotificationsViewModel() {
       );
       return res.data;
     } catch (error) {
-      console.error('[NotificationsViewModel] API error:', error);
-      if (axios.isAxiosError(error)) {
-        console.error('[NotificationsViewModel] Error details:', {
-          message: error.message,
-          code: error.code,
-          url: error.config?.url,
-          method: error.config?.method,
-          status: error.response?.status,
-          data: error.response?.data,
-        });
-      }
+      console.error('[NotificationsViewModel] API error:', errorForLog(error));
       throw error;
     }
   };
@@ -186,7 +177,7 @@ export function useNotificationsViewModel() {
         );
         return response;
       } catch (error) {
-        console.error('[NotificationViewModel] Mark all API error:', error);
+        console.error('[NotificationViewModel] Mark all API error:', errorForLog(error));
         throw error;
       }
     },
@@ -229,7 +220,7 @@ export function useNotificationsViewModel() {
         | { previousNotifications?: InfiniteData<NotificationResponse> }
         | undefined,
     ) => {
-      console.error('Error marking all as read:', err);
+      console.error('Error marking all as read:', errorForLog(err));
       // Rollback to the previous value on error
       if (context?.previousNotifications) {
         queryClient.setQueryData(
@@ -272,7 +263,7 @@ export function useNotificationsViewModel() {
         );
         return response;
       } catch (error) {
-        console.error('[NotificationViewModel] Mark read API error:', error);
+        console.error('[NotificationViewModel] Mark read API error:', errorForLog(error));
         throw error;
       }
     },
@@ -314,7 +305,7 @@ export function useNotificationsViewModel() {
         | { previousNotifications?: InfiniteData<NotificationResponse> }
         | undefined,
     ) => {
-      console.error('Error marking as read:', err);
+      console.error('Error marking as read:', errorForLog(err));
       // Rollback to the previous value on error
       if (context?.previousNotifications) {
         queryClient.setQueryData(

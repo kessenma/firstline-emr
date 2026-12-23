@@ -22,6 +22,7 @@ import {
   samplePhotoUri,
 } from '../../../../services/demoSamples';
 import { DEMO_BLOCKED_MESSAGE } from '../../../../utils/demoBlocked';
+import { errorForLog } from '../../../../utils/logSafe';
 
 const isPdfName = (name?: string) => !!name && name.toLowerCase().endsWith('.pdf');
 
@@ -208,7 +209,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
 
       await handleFilesSelected([{ uri: asset.uri, fileName: asset.fileName, fileSize: asset.fileSize }]);
     } catch (err) {
-      console.error('[MediaUpload] Camera error:', err);
+      console.error('[MediaUpload] Camera error:', errorForLog(err));
       Alert.alert('Error', 'Failed to take photo.');
     }
   }, [handleFilesSelected]);
@@ -241,7 +242,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
         assets.map(a => ({ uri: a.uri!, fileName: a.fileName, fileSize: a.fileSize })),
       );
     } catch (err) {
-      console.error('[MediaUpload] Gallery error:', err);
+      console.error('[MediaUpload] Gallery error:', errorForLog(err));
       Alert.alert('Error', 'Failed to pick images.');
     }
   }, [handleFilesSelected]);
@@ -264,7 +265,7 @@ export function useMediaUpload(): UseMediaUploadReturn {
       await handleFilesSelected([{ uri: doc.uri, fileName: doc.name || `document_${Date.now()}.pdf`, fileSize: doc.size || undefined }]);
     } catch (err) {
       if (isErrorWithCode(err) && err.code === errorCodes.OPERATION_CANCELED) return;
-      console.error('[MediaUpload] Document picker error:', err);
+      console.error('[MediaUpload] Document picker error:', errorForLog(err));
       Alert.alert('Error', 'Failed to pick document.');
     }
   }, [handleFilesSelected]);

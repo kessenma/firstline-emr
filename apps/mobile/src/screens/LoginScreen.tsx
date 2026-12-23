@@ -55,6 +55,7 @@ import { askDemoVisitor, demoChoiceStore } from '../services/demoWizardCalls';
 import { startDemoFresh } from '../services/DemoService';
 import type { DemoStart } from './ServerChoiceScreen';
 import { dataShapeStanding, SERVER_NOT_UPDATED_MESSAGE } from '../utils/dataShape';
+import { errorForLog, lastFour } from '../utils/logSafe';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -224,7 +225,7 @@ export default function LoginScreen({
     // Initialize push notifications (will only register if token changed)
     setTimeout(() => {
       pushNotificationService.initialize().catch(err => {
-        console.warn('Failed to initialize push notifications:', err);
+        console.warn('Failed to initialize push notifications:', errorForLog(err));
       });
     }, 1000);
 
@@ -274,7 +275,7 @@ export default function LoginScreen({
       }
 
       if (response.success && response.user) {
-        console.log('✅ Login successful:', response.user.email);
+        console.log('✅ Login successful, user:', lastFour(response.user.id));
         await finishSignIn(response.user);
       } else if (response.appTooOld) {
         // The full screen says it (App.tsx): no message here.
@@ -284,7 +285,7 @@ export default function LoginScreen({
         }
       }
     } catch (error) {
-      console.error('❌ Login error:', error);
+      console.error('❌ Login error:', errorForLog(error));
       if (toastFunction) {
         toastFunction({
           title: error instanceof Error ? error.message : 'An error occurred during login',
@@ -316,7 +317,7 @@ export default function LoginScreen({
         setDemoError(response.error || DEMO_UNAVAILABLE_MESSAGE);
       }
     } catch (error) {
-      console.error('[LoginScreen] Entering the demo failed:', error);
+      console.error('[LoginScreen] Entering the demo failed:', errorForLog(error));
       setDemoError(DEMO_UNAVAILABLE_MESSAGE);
     } finally {
       setDemoEntering(false);
@@ -342,7 +343,7 @@ export default function LoginScreen({
       if (response.appTooOld) return { ok: false, sentence: null };
       return { ok: false, gone: response.reason === 'gone', sentence: entryFailureSentence(response) };
     } catch (error) {
-      console.error('[LoginScreen] Entering the demo failed:', error);
+      console.error('[LoginScreen] Entering the demo failed:', errorForLog(error));
       return { ok: false, sentence: WIZARD_TEXT.problem };
     } finally {
       setDemoEntering(false);
@@ -398,7 +399,7 @@ export default function LoginScreen({
       );
 
       if (response.success && response.user) {
-        console.log('✅ Passkey login successful:', response.user.email);
+        console.log('✅ Passkey login successful, user:', lastFour(response.user.id));
         if (!(await confirmLocalData(response.user))) return;
 
         // AuthContext takes the user (pending accounts too)
@@ -407,7 +408,7 @@ export default function LoginScreen({
         // Initialize push notifications
         setTimeout(() => {
           pushNotificationService.initialize().catch(err => {
-            console.warn('Failed to initialize push notifications:', err);
+            console.warn('Failed to initialize push notifications:', errorForLog(err));
           });
         }, 1000);
 
@@ -418,7 +419,7 @@ export default function LoginScreen({
         }
       }
     } catch (error) {
-      console.error('❌ Passkey login error:', error);
+      console.error('❌ Passkey login error:', errorForLog(error));
       const errorMessage = error instanceof Error ? error.message : 'Passkey login failed';
 
       // Handle user cancellation gracefully

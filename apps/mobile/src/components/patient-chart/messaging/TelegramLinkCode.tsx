@@ -27,6 +27,7 @@ import {
   isRtlLanguage,
   normalizeLanguage,
 } from '../../../data/languages';
+import { errorForLog } from '../../../utils/logSafe';
 
 // Localized patient-facing instructions (same as web linkCodeMessages.ts)
 const patientInstructions: Record<Languages, (code: string, botUsername: string) => string> = {
@@ -173,7 +174,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
         );
       }
     } catch (err: any) {
-      console.error('[TelegramLinkCode] Error:', err);
+      console.error('[TelegramLinkCode] Error:', errorForLog(err));
       setError(err.message || 'Failed to generate code');
     } finally {
       setIsGenerating(false);

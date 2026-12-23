@@ -14,6 +14,7 @@ import {
   type ProfileRequestOutcome,
 } from '@firstline/shared/user';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { serverAnswerError } from '../../utils/logSafe';
 
 type FilterStatus = 'all' | ProfileRequestOutcome;
 
@@ -200,7 +201,7 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.error || 'Failed to approve request');
+          throw serverAnswerError(errorData.error || 'Failed to approve request', response.status);
         }
 
         setSelectedRequest(null);
@@ -237,7 +238,7 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.error || 'Failed to deny request');
+          throw serverAnswerError(errorData.error || 'Failed to deny request', response.status);
         }
 
         setSelectedRequest(null);
@@ -273,7 +274,7 @@ export function useProfileUpdateRequestsViewModel(): UseProfileUpdateRequestsVie
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.error || 'Failed to delete request');
+          throw serverAnswerError(errorData.error || 'Failed to delete request', response.status);
         }
 
         setSelectedRequest(null);

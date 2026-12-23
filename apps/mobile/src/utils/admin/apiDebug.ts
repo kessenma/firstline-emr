@@ -1,6 +1,7 @@
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../storage'; // Fix import path
 import { demoBlockedMessage } from '../demoBlocked';
+import { errorForLog } from '../logSafe';
 
 /**
  * Check if the admin API is accessible and returning valid responses
@@ -60,8 +61,7 @@ export async function checkAdminApiHealth(): Promise<{
 
     const contentType = response.headers.get('content-type');
     if (!contentType?.includes('application/json')) {
-      const text = await response.text();
-      console.error('[API Debug] Non-JSON response:', text.substring(0, 500));
+      console.error('[API Debug] The answer is not JSON, status:', response.status);
       return {
         isAccessible: false,
         hasAuth: true,
@@ -74,7 +74,7 @@ export async function checkAdminApiHealth(): Promise<{
       hasAuth: true,
     };
   } catch (error) {
-    console.error('[API Debug] Error:', error);
+    console.error('[API Debug] Error:', errorForLog(error));
     return {
       isAccessible: false,
       hasAuth: false,

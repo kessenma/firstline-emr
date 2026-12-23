@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 import { apiClient } from '../../../services/api';
 import { useAuth } from '../../../contexts/AuthContext';
 import { usePatientChart } from '../PatientChartContext';
+import { serverAnswerError } from '../../../utils/logSafe';
 
 interface MedicationEntry {
   diagnosis: string;
@@ -115,7 +116,7 @@ export function useMedOrderForm(patientId: string) {
         `/api/patient/${patientId}/medications/med-order`,
         payload,
       );
-      if (error) throw new Error(error);
+      if (error) throw serverAnswerError(error);
       await refreshMedications();
       setForm(initialState);
       Alert.alert('Success', 'Medication request submitted successfully.');

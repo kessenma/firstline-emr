@@ -26,6 +26,7 @@ import {
   getPrimarySpecialty,
   type RecipientUser,
 } from '@firstline/shared/patient-share';
+import { serverAnswerError } from '../../utils/logSafe';
 
 interface InternalThreadRow {
   id: string;
@@ -165,7 +166,7 @@ export const SendPatientSheet: React.FC<SendPatientSheetProps> = ({
 
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to send message');
+        throw serverAnswerError(data.error || 'Failed to send message', response.status);
       }
     },
     [],

@@ -6,6 +6,7 @@ import { PowerSyncService } from './PowerSyncService';
 import { apiClient } from '../api';
 import { TABLES } from '../../db/powerSyncSchema';
 import { type StoredAccountType } from '@firstline/shared/user';
+import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 
 export type AccountType = StoredAccountType;
 
@@ -192,7 +193,7 @@ export class OfflineAccountSwitcherService {
         updatedUser,
       };
     } catch (error) {
-      console.error('[OfflineAccountSwitcher] Error in offline switch:', error);
+      console.error('[OfflineAccountSwitcher] Error in offline switch:', errorForLog(error));
       return {
         success: false,
         isOffline: true,
@@ -272,7 +273,7 @@ export class OfflineAccountSwitcherService {
       );
       console.log('[OfflineAccountSwitcher] ✅ Local users table updated');
     } catch (error) {
-      console.warn('[OfflineAccountSwitcher] Failed to update local users table:', error);
+      console.warn('[OfflineAccountSwitcher] Failed to update local users table:', errorForLog(error));
       // Non-blocking error
     }
   }
@@ -315,7 +316,7 @@ export class OfflineAccountSwitcherService {
           [item.id],
         );
       } catch (error) {
-        console.error('[OfflineAccountSwitcher] Failed to process queue item:', error);
+        console.error('[OfflineAccountSwitcher] Failed to process queue item:', errorForLog(error));
         failed++;
 
         // Increment retry count
@@ -356,7 +357,7 @@ export class OfflineAccountSwitcherService {
         accountType: data.accountType,
       });
       if (response.error) {
-        throw new Error(response.error);
+        throw serverAnswerError(response.error, response.status);
       }
     }
     // USER_PROFILE_LOGS items (queued by older builds) are dropped: the server writes the log

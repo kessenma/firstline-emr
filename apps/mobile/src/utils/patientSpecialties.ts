@@ -9,6 +9,7 @@ import {
   SPECIALTY_CHANGE_DENIED_MESSAGE,
   type SpecialtyEditor,
 } from '@firstline/shared/care-team';
+import { serverAnswerError } from './logSafe';
 
 export const SPECIALTY_SAVE_FAILED_MESSAGE = 'Failed to update specialty.';
 
@@ -44,5 +45,5 @@ export async function savePatientSpecialties(
   } catch {
     // no JSON body
   }
-  throw new Error(message || SPECIALTY_SAVE_FAILED_MESSAGE);
+  throw serverAnswerError(message || SPECIALTY_SAVE_FAILED_MESSAGE, res.status);
 }
