@@ -7,6 +7,7 @@ import { patients, patientListItems } from "@/db/schema";
 import { isValidUuid } from "@/lib/validation";
 import { intakeFormAlreadySent, intakeFormPatientView } from "@/lib/intakeFormView";
 import { validateIntakeToken, getPatientById } from "@/lib/telegram-db-helpers";
+import { intakeMissionTag } from "./intakeMission";
 import { createListItems } from "@/lib/clinical/listItems";
 import { patientActor } from "@/lib/patient/chartChanges";
 import { applyPatientDetails } from "@/lib/patient/patientDetails";
@@ -272,16 +273,9 @@ export async function POST(
       "@/lib/missions/getActiveIntakeMission"
     );
 
-    // Auto-tag with active intake mission + optional default hospital
-    const activeMission = await getActiveIntakeMission();
-    const missionTag = activeMission
-      ? {
-          missionId: activeMission.id,
-          ...(activeMission.defaultIntakeHospital
-            ? { hospital: activeMission.defaultIntakeHospital }
-            : {}),
-        }
-      : {};
+    // A patient without a mission joins the active intake mission (and its default hospital);
+    // one who has a mission keeps it (intakeMission.ts).
+    const missionTag = intakeMissionTag(patient.missionId, await getActiveIntakeMission());
 
     // Update the patient and add their allergies and medicines as list rows
     // (source = patient) in one transaction. Only the fields the intake form
