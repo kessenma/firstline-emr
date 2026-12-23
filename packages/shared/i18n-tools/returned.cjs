@@ -62,8 +62,7 @@ function readDate(cell) {
   return null;
 }
 
-/** A translation as it is stored: composed letters, no stray marks, no space at the ends. */
-const cleanText = (cell) => String(cell || "").replace(/\r\n?/g, "\n").replace(/\ufeff/g, "").normalize("NFC").trim();
+const { cleanText } = rowsLib;
 /** English as a spreadsheet may have changed its looks: quotes, spaces. */
 const looseEnglish = (s) =>
   String(s || "")
@@ -164,7 +163,8 @@ function importFile(lang, bytes, current, entries, glossary, opts = {}) {
       report.englishEdited.push({ id, line: r.__line, english: cur.english, inFile: r.english });
     }
     const remark = r.note === undefined ? cur.remark : rowsLib.remarkOf(r.note, [entry ? rowsLib.generatedNote(entry, cur, lang, kit, true) : "", cur.generated]);
-    const textChanged = text !== cur.translation;
+    // Compared as stored texts are compared: a difference in how letters are composed is no edit.
+    const textChanged = text !== cleanText(cur.translation);
     const checkText = () => {
       const v = rowsLib.validate(lang, entry, cur, text, kit);
       if (v.errors.length) return refuse(r, v.errors.join("; ")), false;

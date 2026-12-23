@@ -112,14 +112,27 @@ function makeNothingToTranslate(glossary) {
 }
 
 const AR_MARKS = /[\u064b-\u0652\u0670\u0640]/g;
-const normAr = (s) => s.replace(AR_MARKS, "").replace(/[\u0623\u0625\u0622]/g, "\u0627").replace(/\u0629/g, "\u0647").replace(/\u0649/g, "\u064a");
+/**
+ * Arabic as it is compared: no vowel marks, one form of alef, and each word without the
+ * article (also behind a one-letter prefix: "بالجرعة", "للمريض" hold "جرعة", "مريض").
+ */
+const normAr = (s) =>
+  s
+    .replace(AR_MARKS, "")
+    .replace(/[\u0623\u0625\u0622]/g, "\u0627")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\u0649/g, "\u064a")
+    .split(/[^\p{L}\p{N}]+/u)
+    .map((w) => w.replace(/^[\u0648\u0641\u0628\u0643]?\u0627\u0644(?=\p{L}{2})/u, "").replace(/^\u0644\u0644(?=\p{L}{2})/u, ""))
+    .filter(Boolean)
+    .join(" ");
 /** Ways a glossary word may show in a sentence: without the Arabic article, a German stem. */
 function variantsOf(word, lang) {
   const out = new Set();
   for (const alt of word.split(/\s*\/\s*|\s+(?:und|oder|or|أو)\s+/)) {
     const a = alt.trim();
     if (!a) continue;
-    if (lang === "ar") out.add(normAr(a).split(/\s+/).map((w) => w.replace(/^\u0627\u0644/, "")).join(" "));
+    if (lang === "ar") out.add(normAr(a));
     else {
       const low = a.toLowerCase();
       out.add(low.length > 5 ? low.replace(/(en|er|e|n|s)$/, "") : low);
@@ -147,7 +160,8 @@ function makeTermFinder(glossary) {
   const terms = [...byTerm.values()].sort((a, b) => b.term.length - a.term.length);
   const find = (english) => {
     // Longest first, and a longer term hides the shorter ones inside it ("Care team" hides "Team").
-    let rest = english;
+    // A value's name ({name}) is not a word of the text.
+    let rest = english.replace(/\{\{[^{}]*\}\}|\{[^{}]*\}|<\/?\d+\/?>/g, " ");
     const found = [];
     for (const t of terms) {
       if (t.re.test(rest)) {
@@ -158,8 +172,17 @@ function makeTermFinder(glossary) {
     return found;
   };
   const uses = (translation, term, lang) => {
-    const hay = lang === "ar" ? normAr(translation) : translation.toLowerCase();
-    return term[lang].some((word) => variantsOf(word, lang).some((v) => hay.includes(v)));
+    if (lang !== "ar") {
+      const hay = translation.toLowerCase();
+      return term[lang].some((word) => variantsOf(word, lang).some((v) => hay.includes(v)));
+    }
+    // Arabic words change at the end ("الوصفة", "وصفتك"): each word of the glossary's term
+    // must begin some word of the translation, its last letter aside.
+    const hay = normAr(translation).split(" ");
+    const stem = (w) => (w.length > 3 ? w.slice(0, -1) : w);
+    // A one-letter word in front ("بسجلك", "كمريض") is not part of the word.
+    const begins = (h, s) => h.startsWith(s) || (h.length > s.length && /^[\u0648\u0641\u0628\u0643\u0644]/.test(h) && h.slice(1).startsWith(s));
+    return term.ar.some((word) => variantsOf(word, "ar").some((v) => v.split(" ").every((w) => hay.some((h) => begins(h, stem(w))))));
   };
   return { find, uses };
 }

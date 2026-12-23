@@ -14,7 +14,8 @@ const english = require("../../../i18n-tools/english.cjs");
 const { checkAll } = require("../../../i18n-tools/checks.cjs");
 /* eslint-enable @typescript-eslint/no-require-imports */
 
-const root: string = repo.DEFAULT_ROOT;
+// I18N_ROOT points the same tests at another checkout (a scratch copy with a string added).
+const root: string = process.env.I18N_ROOT || repo.DEFAULT_ROOT;
 // The shared package can be checked out without the apps (an image build): nothing to compare then.
 const appsHere = existsSync(join(root, "apps/web")) && existsSync(join(root, "apps/mobile/src"));
 const inRepo = appsHere ? test : test.skip;

@@ -68,6 +68,11 @@ beforeAll(() => {
     "apps/web/utils/telegram/registrationLinkMessage.ts",
     `export const messages = {\n  [Languages.ENGLISH]: "Welcome to {org}, open Telegram to go on.",\n  [Languages.ARABIC]: "مرحبًا بكم في {org}، افتح تيليجرام للمتابعة.",\n  [Languages.FARSI]: "خوش آمدید",\n};\n`,
   );
+  // A table text as the real ones are: a line break in front, and a letter whose marks are not in composed order.
+  put(
+    "apps/web/utils/telegram/sendPatientDeletionMessage.ts",
+    `export const deletionMessages = {\n  [Languages.ENGLISH]: "\\nYour data was removed from {org}.",\n  [Languages.ARABIC]: "\\nتمت إزالة بياناتك من {org}. يُقد\u0651\u0650م",\n};\n`,
+  );
   put(
     "packages/shared/src/labels.ts",
     `import { msg, plural } from "./i18n";\nexport const VERB = msg("Order", { context: "verb" });\nexport const NOUN = msg("Order", { context: "noun" });\nexport function waiting(n: number) {\n  return plural(n, { one: "# patient is waiting", other: "# patients are waiting" });\n}\n`,
@@ -172,7 +177,9 @@ describe("extract", () => {
     const note = rowsLib.noteCell(dose.generated, dose.remark);
     expect(note).toContain("{dose} e.g. 1.5");
     expect(note).toContain("{unit} e.g. mg");
-    expect(note).toContain("Safety: dose, key term, medication");
+    expect(note).toContain("Safety: dose, medication");
+    // A glossary term whose note says Safety makes a text a safety text ("Dose"); a value's name does not.
+    expect(rowOf("de", "Give the dose").generated).toBe("Safety: dose, key term, medication.");
     expect(rowsLib.noteCell(rowOf("de", "Order").generated, "")).toMatch(/^Meaning: (noun|verb)\./);
     const out = sent("de").find((r) => r.english === "Give the dose")!;
     expect(out.where).toContain('next to: "Give {dose} {unit} now"');
@@ -186,7 +193,19 @@ describe("extract", () => {
     const state = repo.load(root);
     const taken = rowsLib.syncRows("ar", state.entries, state.review.ar.rows, [], state.glossary, { takeTableTexts: true });
     expect(taken.rows.find((r: Row) => r.id === welcome.id)).toMatchObject({ status: "machine", translation: "مرحبًا بكم في {org}، افتح تيليجرام للمتابعة." });
-    expect(taken.stats.fromTables).toBe(1);
+    expect(taken.stats.fromTables).toBe(2);
+  });
+
+  test("a table text taken as a draft is stored clean, so sending it out and taking it back changes nothing", () => {
+    const state = repo.load(root);
+    const taken = rowsLib.syncRows("ar", state.entries, state.review.ar.rows, [], state.glossary, { takeTableTexts: true });
+    const removed = taken.rows.find((r: Row) => r.english === "\nYour data was removed from {org}.");
+    expect(removed.translation).toBe("تمت إزالة بياناتك من {org}. يُقد\u0650\u0651م");
+    const back = returned.importFile("ar", Buffer.from(rowsLib.serializeRows(taken.rows), "utf8"), { rows: taken.rows, gone: [] }, state.entries, state.glossary, { today: "2026-12-24" });
+    expect(back.report).toMatchObject({ applied: [], refused: [], unchanged: taken.rows.length });
+    expect(rowsLib.serializeRows(back.rows)).toBe(rowsLib.serializeRows(taken.rows));
+    // The catalog would not hold it (a table text), but space at the ends of the English is kept for texts it does hold.
+    expect(rowsLib.validate("ar", state.entries.find((e: { message: string }) => e.message === removed.english), removed, removed.translation, rowsLib.tools(state.glossary)).errors).toEqual([]);
   });
 
   test("the table reader: language above or below the text, functions, other languages left out", () => {
@@ -657,5 +676,11 @@ describe("marker on, marker off: the same English", () => {
     expect(on(`<p>{__tx("Hello {name}, welcome", { name })}<b>{__t("back")}</b></p>`)).not.toBe(off);
     expect(on(`<p>{__tx("Hello {name} welcome", { name })}{" "}<b>{__t("back")}</b></p>`)).not.toBe(off);
     expect(on(`<p>{__tx("Hello {name}, welcome", {})}{" "}<b>{__t("back")}</b></p>`)).not.toBe(off);
+    // Text in an attribute and in a call is compared too.
+    const attr = (code: string) => english.drawn(`import { __t } from "@firstline/shared/i18n/auto"; export function S({ id }: any) {\n  toast(${code});\n  return <input placeholder={${code}} />;\n}\n`, file);
+    expect(attr(`__t("Search patients")`)).toBe(attr(`"Search patients"`));
+    expect(attr(`__t("Search patient")`)).not.toBe(attr(`"Search patients"`));
+    expect(attr(`__t("Delete {id}", { id })`)).toBe(attr("`Delete ${id}`"));
+    expect(attr(`__t("Delete {id}", { id: other })`)).not.toBe(attr("`Delete ${id}`"));
   });
 });

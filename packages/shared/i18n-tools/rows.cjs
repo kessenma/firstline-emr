@@ -51,6 +51,9 @@ function exampleFor(name) {
   return "";
 }
 
+/** A translation as it is stored: composed letters, no stray marks, no space at the ends. */
+const cleanText = (cell) => String(cell || "").replace(/\r\n?/g, "\n").replace(/\ufeff/g, "").normalize("NFC").trim();
+
 const placeholderNames = (text) => engine.plainPlaceholdersOf(text);
 const tagsOf = (text) => text.match(/<\/?\d+\/?>/g) || [];
 
@@ -185,7 +188,7 @@ function syncRows(lang, entries, existing, gone, glossary, opts = {}) {
         fresh.push(row);
         stats.added++;
       }
-      const table = !row.form && entry.table && entry.table[lang] ? entry.table[lang][0] : "";
+      const table = !row.form && entry.table && entry.table[lang] ? cleanText(entry.table[lang][0]) : "";
       if (opts.takeTableTexts && table && row.status === "new" && !row.translation) (row.translation = table), (row.status = "machine"), stats.fromTables++;
       rows.push(row);
     }
@@ -281,7 +284,7 @@ function validate(lang, entry, row, text, kit) {
   const notes = [];
   const tableNotes = [];
   const english = row.english;
-  const inUse = !!(entry && entry.table && entry.table[lang] && entry.table[lang].includes(text));
+  const inUse = !!(entry && entry.table && entry.table[lang] && entry.table[lang].some((t) => cleanText(t) === cleanText(text)));
   if (SHEET_ERROR.test(text.trim())) return { errors: [`"${text.trim()}" is a spreadsheet error, not a translation (a cell that starts with = + - or @ was read as a formula)`], notes, tableNotes };
   if (text.includes("\ufffd")) errors.push("holds a replacement character: the file was saved in an encoding that lost letters");
   const bare = text.replace(/\{\w+\}|<\/?\d+\/?>/g, "");
@@ -422,5 +425,5 @@ module.exports = {
   LANGS, LANG_NAMES, STATUSES, REVIEW_DIR, CATALOG_DIR, NOTE_MARK, PLURAL_CATEGORIES, engine,
   makeId, exampleFor, generatedNote, remarkOf, noteCell, tools, whereOf, rowsOfEntry, compareRows, similarity, syncRows, cellsOf,
   serializeRows, parseReview, validate, tagProblem, numbersOf, catalogOf, serializeCatalog, statusOf, serializeStatus, placeholderNames,
-  SHEET_ERROR, ARABIC_LETTER,
+  SHEET_ERROR, ARABIC_LETTER, cleanText,
 };

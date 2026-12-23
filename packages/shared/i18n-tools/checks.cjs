@@ -71,6 +71,7 @@ function checkAll(root = repo.DEFAULT_ROOT) {
       if (r.status === "reviewed" && !r.reviewer) errors.push(`${at}: reviewed, but nobody is named`);
       if (r.status === "reviewed" && !/^\d{4}-\d{2}-\d{2}$/.test(r.reviewed_on)) errors.push(`${at}: reviewed, but reviewed_on is "${r.reviewed_on}"`);
       if (!r.translation) continue;
+      if (r.translation !== rowsLib.cleanText(r.translation)) errors.push(`${at}: the translation has space at its ends or letters that are not composed (import writes it clean)`);
       translated++;
       const entry = entryOfKey.get(r.key);
       const v = rowsLib.validate(lang, entry, r, r.translation, kit);
@@ -82,7 +83,8 @@ function checkAll(root = repo.DEFAULT_ROOT) {
       if (terms.length) withTerm++;
       for (const term of terms) if (!kit.terms.uses(r.translation, term, lang)) offGlossary.push(`${r.id} ${show(r.english)} -> ${show(r.translation)}: glossary has ${term.term} = ${[...new Set(term[lang])].join(" or ")}`);
       const table = entry && entry.table && entry.table[lang];
-      if (table && r.status === "reviewed" && table.some((t) => t !== r.translation)) tableDiffers.push(`${r.id} ${show(r.english)}: reviewed ${show(r.translation)}, a table has ${show(table.find((t) => t !== r.translation))} (${entry.refs[0]})`);
+      const differs = table && r.status === "reviewed" ? table.find((t) => rowsLib.cleanText(t) !== r.translation) : undefined;
+      if (differs !== undefined) tableDiffers.push(`${r.id} ${show(r.english)}: reviewed ${show(r.translation)}, a table has ${show(differs)} (${entry.refs[0]})`);
     }
     const name = LANG_NAMES[lang];
     report(`${name}: texts the patient tables use today that break a rule (reported, not refused)`, tableNotes);
