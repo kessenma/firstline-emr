@@ -63,7 +63,8 @@ against it.
 - The root `startBot`, `cronBot`, `startWebSocket` and `dev:all` scripts point at packages that
   no longer exist. Use `pnpm --filter <app> dev` instead.
 - `pnpm lint` does nothing for the web app yet (its ESLint config hasn't been moved to the new
-  format), and CI doesn't run the test suites. See [Testing](/developers/testing/).
+  format). CI runs the test suites and a type check, and blocks nothing yet. See
+  [Testing](/developers/testing/).
 - The README calls <Source path="apps/analytics/" /> "self-hosted analytics". It's only a
   Dockerfile for Drizzle's database browser.
 
