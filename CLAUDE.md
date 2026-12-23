@@ -19,6 +19,13 @@ Monorepo: `apps/web` (Next.js), `apps/mobile` (React Native), `apps/docs` (Fumad
 
 The cross-cutting systems (Notifications, Media & Audio, Telegram) are documented below since they span the entire monorepo. PowerSync is documented in the mobile app since that's its primary consumer.
 
+## Docs for each feature
+
+Files a docs page covers start with `// Docs: https://docs.firstline.care/<page>/`: read that page
+before changing the feature, and keep it current afterwards (page, code list, one history line for
+big changes). The rules are in [AGENTS.md](AGENTS.md) ("Docs and code stay linked") and
+[apps/docs/CLAUDE.md](apps/docs/CLAUDE.md).
+
 ## Demo server
 
 One public server runs as a demo with made-up patients (`docs/features/demo-mode-plan.md`; what clients rely on is in `demo-mode-contract.md`). Every other server is untouched by this code as long as these hold:

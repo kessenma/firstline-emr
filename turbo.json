@@ -21,21 +21,6 @@
     "dev": {
       "cache": false,
       "persistent": true
-    },
-    "start:bot": {
-      "cache": false,
-      "persistent": true,
-      "outputs": []
-    },
-    "cron:bot": {
-      "cache": false,
-      "persistent": false,
-      "outputs": []
-    },
-    "start:websocket": {
-      "cache": false,
-      "persistent": true,
-      "outputs": []
     }
   }
 }

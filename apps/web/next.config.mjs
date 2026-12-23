@@ -7,6 +7,8 @@ const __dirname = path.dirname(__filename);
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // `next dev` would otherwise write an AGENTS.md into this folder.
+  agentRules: false,
   transpilePackages: ["@firstline/shared"],
   reactStrictMode: false, // Disabled to prevent excessive reloads when switching tabs
   skipTrailingSlashRedirect: true,
@@ -62,6 +64,11 @@ const nextConfig = {
         as: "*.js",
       },
     },
+    // @ffmpeg/ffmpeg accepts an optional worker address at run time (`classWorkerURL`, which
+    // this app never passes). Next 16.5 stops the build on an address it cannot resolve.
+    ignoreIssue: [
+      { path: /@ffmpeg\/ffmpeg\/dist\/esm\/classes\.js$/, title: /Module not found/ },
+    ],
   },
 
   async headers() {

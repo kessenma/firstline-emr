@@ -33,6 +33,12 @@ notices arrive there as short messages with an **Open** button back to Firstline
 **Optional.** It runs inside the notifications server, next to the patient bot, but it's a separate
 bot with its own token.
 
+<Illustration
+  name="staff-notice-queue"
+  alt="The web app puts notices in a queue in the database, urgent ones first. The notifications server sends them through a chat service to a staff phone, where an Open button leads back to the web app through a sign-in check."
+  caption="Notices wait in a queue in the database, urgent ones first, until the notifications server sends them."
+/>
+
 ## How it works
 
 - The web app writes each notice to a queue in the database (`notification_deliveries`). The

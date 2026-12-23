@@ -71,8 +71,8 @@ on a private network: see the [security checklist](/self-hosting/security-checkl
 Some tests read the source and fail when a new route skips a step: the Telegram routes' caller
 check (<Source path="apps/web/app/api/telegram-thread/callerChecks.test.ts" />), the command-line
 route list (<Source path="apps/web/lib/cli/routes.ts" />), the proxy tests next to `proxy.ts`, and
-the demo tests. CI doesn't run the test suites yet, so run `pnpm --filter web test` yourself before a
-pull request.
+the demo tests. CI runs the test suites and blocks nothing yet, so run `pnpm --filter web test`
+yourself before a pull request.
 
 A gitleaks config sits at the repository root (<Source path=".gitleaks.toml" />). No CI workflow runs
 it yet: run `gitleaks detect` before you push.
