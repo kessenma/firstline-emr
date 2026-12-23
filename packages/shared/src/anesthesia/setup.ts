@@ -2,7 +2,9 @@
 // "Start a case": what the form asks, what it needs before the case can start, and the rows it
 // turns into. Nothing is ticked for the person: the mode, the template, the technique and each
 // monitor are their own taps.
+import type { I18n } from '../i18n';
 import { MONITORS, templateByKey } from './catalog';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 import type { MonitorKey, Monitors, StaffRole, StaffingMode } from './types';
 
 /** A person on the case: picked from the staff directory, or a typed name. */
@@ -77,23 +79,25 @@ const hasName = (p: StaffPick | null): p is StaffPick => !!p && p.name.trim() !=
 
 export function validateStart(
   draft: StartCaseDraft,
+  i18n: I18n = RECORD_ENGLISH,
 ): { ok: true; value: StartCaseValue } | { ok: false; errors: string[] } {
+  const { t, word } = i18nFor(i18n);
   const errors: string[] = [];
-  if (draft.operation.trim() === '') errors.push('Say which operation this is.');
-  if (!draft.staffingMode) errors.push('Choose how the case is staffed.');
-  if (!hasName(draft.surgeon)) errors.push('Name the surgeon.');
-  if (draft.staffingMode === 'provider' && !hasName(draft.provider)) errors.push('Name the anesthesia provider.');
-  if (draft.staffingMode === 'surgeon_led' && !hasName(draft.watcher)) errors.push('Say who is watching the patient.');
-  if (draft.technique.trim() === '') errors.push('Choose the technique.');
-  if (!templateByKey(draft.templateKey)) errors.push('Choose a template.');
+  if (draft.operation.trim() === '') errors.push(t('Say which operation this is.'));
+  if (!draft.staffingMode) errors.push(t('Choose how the case is staffed.'));
+  if (!hasName(draft.surgeon)) errors.push(t('Name the surgeon.'));
+  if (draft.staffingMode === 'provider' && !hasName(draft.provider)) errors.push(t('Name the anesthesia provider.'));
+  if (draft.staffingMode === 'surgeon_led' && !hasName(draft.watcher)) errors.push(t('Say who is watching the patient.'));
+  if (draft.technique.trim() === '') errors.push(t('Choose the technique.'));
+  if (!templateByKey(draft.templateKey)) errors.push(t('Choose a template.'));
 
   const monitors = {} as Monitors;
   for (const m of MONITORS) {
     const state = draft.monitors[m.key];
     if (state.answer === null) {
-      errors.push(`${m.label}: say whether it is in use.`);
+      errors.push(t('{monitor}: say whether it is in use.', { monitor: word(m.label) }));
     } else if (state.answer === 'not_in_use' && state.reason.trim() === '') {
-      errors.push(`${m.label}: give a short reason it is not in use.`);
+      errors.push(t('{monitor}: give a short reason it is not in use.', { monitor: word(m.label) }));
     }
     monitors[m.key] = {
       inUse: state.answer === 'in_use',

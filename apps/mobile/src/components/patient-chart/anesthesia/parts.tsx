@@ -25,6 +25,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
 import { BETA_BADGE, BETA_LINE } from '../../../utils/anesthesia/feature';
+import { said } from '../../../utils/anesthesia/reader';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
 import type { PadKey } from '@firstline/shared/anesthesia';
 
@@ -39,7 +40,7 @@ export const BetaLine: React.FC = () => {
       accessibilityRole="text"
       testID="anesthesia-beta-line"
     >
-      <Text style={[styles.bannerText, { color: colors.text }]}>{BETA_LINE}</Text>
+      <Text style={[styles.bannerText, { color: colors.text }]}>{said(BETA_LINE)}</Text>
     </View>
   );
 };
@@ -245,9 +246,10 @@ export const LEAVE_FORM_LEAVE = 'Close without saving';
 
 /** Asks before something entered is dropped; `leave` runs only on "Close without saving". */
 function askBeforeLeaving(title: string, leave: () => void): void {
-  Alert.alert(title, LEAVE_FORM_MESSAGE, [
-    { text: LEAVE_FORM_STAY, style: 'cancel' },
-    { text: LEAVE_FORM_LEAVE, style: 'destructive', onPress: leave },
+  // The constants stay English (tests compare them); the box is drawn in the screen's language.
+  Alert.alert(said(title), said(LEAVE_FORM_MESSAGE), [
+    { text: said(LEAVE_FORM_STAY), style: 'cancel' },
+    { text: said(LEAVE_FORM_LEAVE), style: 'destructive', onPress: leave },
   ]);
 }
 
@@ -392,10 +394,10 @@ export const BetaBadge: React.FC<{ testID?: string }> = ({ testID }) => {
   return (
     <Text
       style={[styles.betaBadge, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceTertiary }]}
-      accessibilityLabel={BETA_BADGE}
+      accessibilityLabel={said(BETA_BADGE)}
       testID={testID ?? 'anesthesia-beta-badge'}
     >
-      {BETA_BADGE}
+      {said(BETA_BADGE)}
     </Text>
   );
 };

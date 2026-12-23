@@ -14,6 +14,7 @@ import type { StaffDirectoryEntry } from '../../../hooks/useAnesthesiaCase';
 import type { ChartingView } from '../../../utils/anesthesia/charting';
 import type { RunningNow } from '../../../utils/anesthesia/running';
 import type { StaffPick } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
 import { BigButton, BulletLine, Notes, Panel, SectionLabel } from './parts';
 import { StaffField } from './StartCaseView';
 
@@ -87,7 +88,7 @@ export const TakeOverDialog: React.FC<{
       <DialogContent size="md" scrollable={false} onClose={onCancel}>
         <Text style={[styles.dialogTitle, { color: colors.text }]} accessibilityRole="header">Take over charting?</Text>
         <Text style={[styles.dialogText, { color: colors.text }]}>
-          {`${holderName ?? 'Someone else'} is charting this case. If you take over, this phone charts from now on and the record says who took over and when.`}
+          {t('{name} is charting this case. If you take over, this phone charts from now on and the record says who took over and when.', { name: holderName ?? t('Someone else') })}
         </Text>
         <Text style={[styles.dialogText, styles.dialogPara, { color: colors.text }]}>
           Tell them first if you can: what they chart after this still reaches the record, as theirs.

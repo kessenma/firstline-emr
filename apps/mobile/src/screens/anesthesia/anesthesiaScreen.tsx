@@ -10,6 +10,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { useTabBarVisibility } from '../../contexts/TabBarVisibilityContext';
 import { useAnesthesiaFeature } from '../../hooks/useAnesthesiaFeature';
 import { FEATURE_OFF_SCREEN } from '../../utils/anesthesia/feature';
+import { said } from '../../utils/anesthesia/reader';
 import { spacing, typography } from '../../utils/theme';
 import { BetaLine, BigButton } from '../../components/patient-chart/anesthesia/parts';
 
@@ -53,7 +54,7 @@ export const AnesthesiaScreen: React.FC<{ children: () => React.ReactNode; onBac
         </>
       ) : (
         <View style={styles.off} testID="anesthesia-feature-off">
-          <Text style={[styles.offText, { color: colors.text }]}>{FEATURE_OFF_SCREEN}</Text>
+          <Text style={[styles.offText, { color: colors.text }]}>{said(FEATURE_OFF_SCREEN)}</Text>
           <BigButton label="Back" variant="outline" onPress={onBack} />
         </View>
       )}

@@ -18,6 +18,7 @@ import {
   type CaseDose,
   type LimitTable,
 } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
 
 type Drug = Pick<CaseDose, 'drug' | 'drugKey'>;
 
@@ -41,7 +42,7 @@ export function localAnestheticWithoutRow(table: LimitTable | null, dose: Drug):
 /** Said on the dose form and on the read-back, for the dose being entered. */
 export function doseNotCheckedLine(table: LimitTable | null, dose: Drug): string | null {
   const name = localAnestheticWithoutRow(table, dose);
-  return name ? `The limit table in use has no row for ${name.toLowerCase()}. This dose is not checked.` : null;
+  return name ? t('The limit table in use has no row for {drug}. This dose is not checked.', { drug: name.toLowerCase() }) : null;
 }
 
 /**
@@ -54,5 +55,5 @@ export function dosesNotCheckedLines(table: LimitTable | null, doses: readonly (
     const name = localAnestheticWithoutRow(table, dose);
     if (name && !names.includes(name)) names.push(name);
   }
-  return names.map((name) => `The limit table in use has no row for ${name.toLowerCase()}. Its doses are not checked.`);
+  return names.map((name) => t('The limit table in use has no row for {drug}. Its doses are not checked.', { drug: name.toLowerCase() }));
 }

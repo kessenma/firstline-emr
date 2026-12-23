@@ -18,7 +18,9 @@ import {
   type CaseRecord,
   type EntryBase,
 } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
 import { recoveryNoteLine } from './after';
+import { said, screenReader } from './reader';
 import { controlledEntryText } from './controlledDrugs';
 import type { EntryExtras, PhoneControlledDrug, PhoneEntryTable, PhoneEvent } from './rows';
 import { unsentMark, type UnsentChange } from './unsent';
@@ -36,6 +38,8 @@ export interface PhoneLine {
   marks: string[];
   /** True while the server does not have the entry (waiting, or refused). */
   notOnServer: boolean;
+  /** True for a note that a struck entry can be replaced by (not a late one). Its text is in the screen's language. */
+  note?: boolean;
 }
 
 export const WAITING_TO_SYNC = 'Waiting to sync';
@@ -48,15 +52,19 @@ function marksOf(e: Marked, unsent: ReadonlyMap<string, UnsentChange>): { marks:
   const marks: string[] = [];
   const held = unsent.get(e.id);
   if (held) marks.push(unsentMark(held.code));
-  else if (e.receivedAt === null) marks.push(WAITING_TO_SYNC);
-  if (e.addendum) marks.push(LATE_ENTRY);
-  if (e.replaces) marks.push(CORRECTION);
+  else if (e.receivedAt === null) marks.push(said(WAITING_TO_SYNC));
+  if (e.addendum) marks.push(said(LATE_ENTRY));
+  if (e.replaces) marks.push(said(CORRECTION));
   return { marks, notOnServer: !!held || e.receivedAt === null };
 }
 
 function struckNoteOf(e: Pick<EntryBase, 'status' | 'struckAt' | 'struckByName'>): string | null {
   if (!isStruck(e)) return null;
-  return `Struck through by ${e.struckByName ?? 'someone'}${e.struckAt ? ` at ${entryTimeLabel(e.struckAt, e.struckAt)}` : ''}`;
+  const time = e.struckAt ? entryTimeLabel(e.struckAt, e.struckAt, screenReader()) : null;
+  if (e.struckByName) {
+    return time ? t('Struck through by {name} at {time}', { name: e.struckByName, time }) : t('Struck through by {name}', { name: e.struckByName });
+  }
+  return time ? t('Struck through by someone at {time}', { time }) : t('Struck through by someone');
 }
 
 export function phoneRecordLines(input: {
@@ -72,17 +80,23 @@ export function phoneRecordLines(input: {
     for (const e of list as readonly Marked[]) extras.set(e.id, e);
   }
 
-  const lines: PhoneLine[] = recordLines(record).map((l) => {
+  // A note is told by its kind, not by its words: the line is in the screen's language.
+  const typedNotes = new Map<string, string>();
+  for (const e of record.events) if (e.kind === 'note' && (e.detail ?? '').trim() !== '') typedNotes.set(e.id, (e.detail ?? '').trimEnd());
+  const reader = screenReader();
+
+  const lines: PhoneLine[] = recordLines(record, reader).map((l) => {
     const source = extras.get(l.id) ?? { id: l.id };
-    const late = l.table === 'events' && source.addendum && l.text.startsWith('Note: ');
-    return { ...l, text: late ? `Late note: ${l.text.slice('Note: '.length)}` : l.text, ...marksOf(source, unsent) };
+    const typed = l.table === 'events' ? typedNotes.get(l.id) : undefined;
+    const late = typed !== undefined && !!source.addendum;
+    return { ...l, text: late ? t('Late note: {text}', { text: typed }) : l.text, ...marksOf(source, unsent), note: typed !== undefined && !late };
   });
 
   const own = (table: PhoneLine['table'], e: EntryBase & Partial<EntryExtras>, text: string): PhoneLine => ({
     id: e.id,
     table,
     happenedAt: e.happenedAt,
-    time: entryTimeLabel(e.happenedAt, e.enteredAt),
+    time: entryTimeLabel(e.happenedAt, e.enteredAt, reader),
     text,
     by: e.authorName,
     struck: isStruck(e),
@@ -91,10 +105,10 @@ export function phoneRecordLines(input: {
   });
 
   for (const e of afterNotes) lines.push(own('events', e, recoveryNoteLine(e)));
-  for (const e of controlledDrugs) lines.push(own('controlledDrugs', e, `Controlled drug log. ${controlledEntryText(e)}`));
+  for (const e of controlledDrugs) lines.push(own('controlledDrugs', e, t('Controlled drug log. {entry}', { entry: controlledEntryText(e) })));
   for (const e of chartingEvents) {
     // The server's own event: its sentence is the line, and it is on the server by definition.
-    lines.push({ ...own('charting', e, e.detail?.trim() || 'Charting changed hands'), marks: [], notOnServer: false });
+    lines.push({ ...own('charting', e, e.detail?.trim() || t('Charting changed hands')), marks: [], notOnServer: false });
   }
 
   return lines
@@ -106,10 +120,11 @@ export function phoneRecordLines(input: {
 /** Which forms can chart the replacement of a struck entry. Steps and pauses are charted again from Now. */
 export type ReplaceForm = 'round' | 'dose' | 'fluid' | 'note';
 
-export function replaceFormFor(line: Pick<PhoneLine, 'table' | 'text'>): ReplaceForm | null {
+export function replaceFormFor(line: Pick<PhoneLine, 'table' | 'text' | 'note'>): ReplaceForm | null {
   if (line.table === 'readings') return 'round';
   if (line.table === 'doses') return 'dose';
   if (line.table === 'fluids') return 'fluid';
-  if (line.table === 'events' && line.text.startsWith('Note: ')) return 'note';
+  // `note` is set on a line of the record; a line made elsewhere is told by the record's English.
+  if (line.table === 'events' && (line.note ?? line.text.startsWith('Note: '))) return 'note';
   return null;
 }

@@ -6,6 +6,7 @@
 // These are sums of what was typed. Units stay as typed: nothing is converted, and a drug
 // logged in two units gets two lines. Nothing here says what an amount should be.
 import { active, formatAmount, type CaseDose, type StaffPick } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
 import type { PhoneDrug } from './lists';
 import type { ControlledDrugValue, PhoneControlledDrug } from './rows';
 
@@ -95,11 +96,11 @@ const amount = (n: number, unit: string) => `${formatAmount(n)} ${unit}`;
 /** "Drawn up 200 mg · given 150 mg · wasted 50 mg · witness: Rana Aziz". */
 export function controlledLineText(line: ControlledLine): string {
   const parts = [
-    line.drawnUp === null ? 'drawn up not recorded' : `drawn up ${amount(line.drawnUp, line.unit)}`,
-    `given ${amount(line.given, line.unit)}`,
-    line.wasted === null ? 'wasted not recorded' : `wasted ${amount(line.wasted, line.unit)}`,
+    line.drawnUp === null ? t('drawn up not recorded') : t('drawn up {amount}', { amount: amount(line.drawnUp, line.unit) }),
+    t('given {amount}', { amount: amount(line.given, line.unit) }),
+    line.wasted === null ? t('wasted not recorded') : t('wasted {amount}', { amount: amount(line.wasted, line.unit) }),
   ];
-  if (line.wasted !== null) parts.push(line.witnesses.length > 0 ? `witness: ${line.witnesses.join(', ')}` : 'witness not named');
+  if (line.wasted !== null) parts.push(line.witnesses.length > 0 ? t('witness: {names}', { names: line.witnesses.join(', ') }) : t('witness not named'));
   return parts.join(' · ');
 }
 
@@ -118,11 +119,15 @@ export function controlledMissing(lines: readonly ControlledLine[]): ControlledM
     if (line.leftOver !== null && line.leftOver > EPSILON && line.wasted === null) {
       out.push({
         key: `controlled_waste:${line.key}`,
-        text: `${line.drug}: waste not recorded (drawn up ${amount(line.drawnUp ?? 0, line.unit)}, given ${amount(line.given, line.unit)})`,
+        text: t('{drug}: waste not recorded (drawn up {drawnUp}, given {given})', {
+          drug: line.drug,
+          drawnUp: amount(line.drawnUp ?? 0, line.unit),
+          given: amount(line.given, line.unit),
+        }),
       });
     }
     if (line.wasted !== null && line.witnesses.length === 0) {
-      out.push({ key: `controlled_witness:${line.key}`, text: `${line.drug}: no witness named for the waste` });
+      out.push({ key: `controlled_witness:${line.key}`, text: t('{drug}: no witness named for the waste', { drug: line.drug }) });
     }
   }
   return out;
@@ -157,14 +162,14 @@ export function readControlledDraft(
 ): { ok: true; value: ControlledDrugValue } | { ok: false; errors: string[] } {
   const errors: string[] = [];
   const drug = draft.drug.trim();
-  if (drug === '') errors.push('Choose the drug.');
+  if (drug === '') errors.push(t('Choose the drug.'));
   const drawnUp = typedAmount(draft.drawnUp);
   const wasted = typedAmount(draft.wasted);
-  if (drawnUp === 'bad') errors.push('Drawn up: type a number.');
-  if (wasted === 'bad') errors.push('Wasted: type a number.');
-  if (drawnUp === null && wasted === null) errors.push('Type the amount drawn up, the amount wasted, or both.');
+  if (drawnUp === 'bad') errors.push(t('Drawn up: type a number.'));
+  if (wasted === 'bad') errors.push(t('Wasted: type a number.'));
+  if (drawnUp === null && wasted === null) errors.push(t('Type the amount drawn up, the amount wasted, or both.'));
   const unit = draft.unit.trim();
-  if (unit === '') errors.push('Choose the unit.');
+  if (unit === '') errors.push(t('Choose the unit.'));
   if (errors.length > 0 || drawnUp === 'bad' || wasted === 'bad') return { ok: false, errors };
   const witness = draft.witness && draft.witness.name.trim() !== '' ? draft.witness : null;
   return {
@@ -184,8 +189,8 @@ export function readControlledDraft(
 /** One log entry as a line of the record: "Ketamine: drawn up 200 mg, wasted 50 mg, witness Rana Aziz". */
 export function controlledEntryText(e: Pick<PhoneControlledDrug, 'drug' | 'drawnUp' | 'wasted' | 'unit' | 'witnessName'>): string {
   const parts: string[] = [];
-  if (e.drawnUp !== null) parts.push(`drawn up ${amount(e.drawnUp, e.unit)}`);
-  if (e.wasted !== null) parts.push(`wasted ${amount(e.wasted, e.unit)}`);
-  if (e.witnessName) parts.push(`witness ${e.witnessName}`);
+  if (e.drawnUp !== null) parts.push(t('drawn up {amount}', { amount: amount(e.drawnUp, e.unit) }));
+  if (e.wasted !== null) parts.push(t('wasted {amount}', { amount: amount(e.wasted, e.unit) }));
+  if (e.witnessName) parts.push(t('witness {name}', { name: e.witnessName }));
   return `${e.drug}: ${parts.join(', ')}`;
 }

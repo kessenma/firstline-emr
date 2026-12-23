@@ -32,6 +32,10 @@ import {
   type RoundValues,
 } from '@firstline/shared/anesthesia';
 import type { AnesCase, CaseRecord, RoundNumberKey } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { formatAmount } from '@firstline/shared/anesthesia';
+import { shown } from '../../../i18n/words';
+import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 
 export const RoundPanel: React.FC<{
@@ -43,9 +47,16 @@ export const RoundPanel: React.FC<{
 }> = ({ anesCase, record, nowMs, onClose, onSave }) => {
   const colors = useThemeColors();
   const stacked = stacksAtFontScale(useWindowDimensions().fontScale);
-  const fields = useMemo(() => roundFields(anesCase.monitors), [anesCase.monitors]);
+  // A field's name is drawn in the screen's language; its key, which is what is saved, stays.
+  const fields = useMemo(() => roundFields(anesCase.monitors).map((f) => ({ ...f, label: shown(f.label) })), [anesCase.monitors]);
   const askVoice = asksRespondsToVoice(anesCase.staffingMode);
   const hints = useMemo(() => roundHints(latest(record.readings)), [record.readings]);
+  const lastRound = useMemo(() => latest(record.readings), [record.readings]);
+  /** The grey hint beside a field, "last 120", in the screen's language. `hints` says which fields have one. */
+  const hintFor = (key: RoundNumberKey) => {
+    const value = lastRound?.[key];
+    return hints[key] && value !== null && value !== undefined ? t('last {value}', { value: formatAmount(value) }) : null;
+  };
   const [draft, setDraft] = useState<RoundDraft>(emptyRoundDraft);
   const [activeKey, setActiveKey] = useState<RoundNumberKey>(fields[0].key);
   const [minutesAgo, setMinutesAgo] = useState(0);
@@ -66,7 +77,7 @@ export const RoundPanel: React.FC<{
   };
 
   const activeField = fields.find((f) => f.key === activeKey) ?? fields[0];
-  const warnings = roundWarnings(draft, fields);
+  const warnings = roundWarnings(draft, fields, screenReader());
 
   const press = (key: PadKey) => {
     setError(null);
@@ -79,7 +90,7 @@ export const RoundPanel: React.FC<{
   };
 
   const save = async () => {
-    const read = readRound(draft, fields, askVoice);
+    const read = readRound(draft, fields, askVoice, screenReader());
     if (!read.ok) {
       setError(read.error);
       return;
@@ -144,7 +155,7 @@ export const RoundPanel: React.FC<{
                 <Text style={[styles.fieldLabel, { color: colors.text }]}>{f.label}</Text>
                 {hints[f.key] ? (
                   // A hint only: grey, beside the field, never a value in it (plan D6).
-                  <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>{hints[f.key]}</Text>
+                  <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>{hintFor(f.key)}</Text>
                 ) : null}
               </View>
               <View style={styles.fieldRight}>
@@ -164,8 +175,8 @@ export const RoundPanel: React.FC<{
           <ChoiceChips
             labelPrefix="Responds to voice"
             options={[
-              { value: 'yes', label: 'Yes' },
-              { value: 'no', label: 'No' },
+              { value: 'yes', label: recordWord('Yes') },
+              { value: 'no', label: recordWord('No') },
             ]}
             value={draft.respondsToVoice}
             onChange={(v) => setDraft((d) => ({ ...d, respondsToVoice: d.respondsToVoice === v ? null : v }))}

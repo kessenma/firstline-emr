@@ -24,6 +24,8 @@ import { caseTimers } from '@firstline/shared/anesthesia';
 import { doseTotals, fluidTotals, formatAmount, totalText } from '@firstline/shared/anesthesia';
 import type { AnesCase, CaseRecord, StepKind } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { recordValue, recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { CaseHeader } from './CaseHeader';
 import { CaseLimitCheck } from './LimitCheck';
 import { stepsLeft } from '../../../utils/anesthesia/stepsLeft';
@@ -74,13 +76,13 @@ export const TotalsBlock: React.FC<{ record: CaseRecord }> = ({ record }) => {
   const colors = useThemeColors();
   const drugs = doseTotals(record.doses);
   const fluids = fluidTotals(record.fluids);
-  const fluidLines = FLUID_KINDS.filter((k) => fluids[k.key] > 0).map((k) => `${k.total} ${formatAmount(fluids[k.key])} ml`);
+  const fluidLines = FLUID_KINDS.filter((k) => fluids[k.key] > 0).map((k) => `${recordWord(k.total)} ${recordValue(`${formatAmount(fluids[k.key])} ml`)}`);
   if (drugs.length === 0 && fluidLines.length === 0) return null;
   return (
     <View style={[styles.totals, { borderColor: colors.border }]} testID="anesthesia-totals">
       <Text style={[styles.totalsTitle, { color: colors.textSecondary }]}>Totals</Text>
       {drugs.map((d) => (
-        <Text key={d.id} style={[styles.totalsLine, { color: colors.text }]}>{`${d.drug} ${totalText(d)}`}</Text>
+        <Text key={d.id} style={[styles.totalsLine, { color: colors.text }]}>{recordValue(`${d.drug} ${totalText(d)}`)}</Text>
       ))}
       {fluidLines.map((line) => (
         <Text key={line} style={[styles.totalsLine, { color: colors.text }]}>{line}</Text>
@@ -112,7 +114,7 @@ export const NowView: React.FC<{
 
   const timers = caseTimers(record, nowMs);
   const next = nextStep(template, record, anesCase.skippedSteps);
-  const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs, nowMs });
+  const chips = reminders({ mode: anesCase.staffingMode, template, record, drugs, nowMs }, screenReader());
   const lastRound = latest(record.readings);
   const others = openSteps(template, record).filter((s) => s !== next);
   // NEXT has nothing to offer: say only what is true about the steps (how many are left, which).
@@ -131,7 +133,10 @@ export const NowView: React.FC<{
   };
 
   /** " at 14:05" while a back-timed time is chosen: on NEXT and on every other step's button. */
-  const atEarlier = minutesAgo > 0 ? ` at ${formatClock(isoAt(backTimed(nowMs, minutesAgo, timers.startMs)))}` : '';
+  const earlierAt = minutesAgo > 0 ? formatClock(isoAt(backTimed(nowMs, minutesAgo, timers.startMs))) : null;
+  /** A step's name on its button, with the back-timed time while one is chosen. */
+  const stepButton = (step: StepKind) =>
+    earlierAt ? t('{step} at {time}', { step: recordWord(stepLabel(step)), time: earlierAt }) : recordWord(stepLabel(step));
   const earlierButton = !earlier ? (
     <BigButton label="Earlier…" variant="outline" compact onPress={() => setEarlier(true)} style={styles.action} />
   ) : (
@@ -151,7 +156,7 @@ export const NowView: React.FC<{
     timers.nextRoundInMs === null
       ? null
       : timers.nextRoundInMs >= 0
-        ? `next round in ${formatElapsed(timers.nextRoundInMs)}`
+        ? t('next round in {time}', { time: formatElapsed(timers.nextRoundInMs) })
         : null;
 
   return (
@@ -162,20 +167,24 @@ export const NowView: React.FC<{
         <TrendStrip record={record} nowMs={nowMs} />
         <Text style={[styles.last, { color: colors.text }]} testID="anesthesia-last-reading">
           {lastRound
-            ? `last ${lastReadingLine(lastRound)} (${formatClock(lastRound.happenedAt)}${
-                timers.sinceLastRoundMs !== null && timers.endMs === null ? `, ${formatElapsed(timers.sinceLastRoundMs)} ago` : ''
-              })`
-            : 'No round yet'}
+            ? timers.sinceLastRoundMs !== null && timers.endMs === null
+              ? t('last {readings} ({time}, {elapsed} ago)', {
+                  readings: lastReadingLine(lastRound, screenReader()),
+                  time: formatClock(lastRound.happenedAt),
+                  elapsed: formatElapsed(timers.sinceLastRoundMs),
+                })
+              : t('last {readings} ({time})', { readings: lastReadingLine(lastRound, screenReader()), time: formatClock(lastRound.happenedAt) })
+            : t('No round yet')}
         </Text>
         <View style={styles.timerRow}>
           {roundsExpected(anesCase.staffingMode) && roundLine ? (
             <Text style={[styles.timer, { color: colors.text }]} testID="anesthesia-next-round">{roundLine}</Text>
           ) : null}
           {timers.sinceSpinalMs !== null ? (
-            <Text style={[styles.timer, { color: colors.text }]}>{`since the spinal ${formatElapsed(timers.sinceSpinalMs)}`}</Text>
+            <Text style={[styles.timer, { color: colors.text }]}>{t('since the spinal {time}', { time: formatElapsed(timers.sinceSpinalMs) })}</Text>
           ) : null}
           {timers.tourniquetUpMs !== null ? (
-            <Text style={[styles.timer, { color: colors.text }]}>{`tourniquet up ${formatElapsed(timers.tourniquetUpMs)}`}</Text>
+            <Text style={[styles.timer, { color: colors.text }]}>{t('tourniquet up {time}', { time: formatElapsed(timers.tourniquetUpMs) })}</Text>
           ) : null}
         </View>
       </View>
@@ -210,7 +219,11 @@ export const NowView: React.FC<{
           {next ? (
             <>
               <BigButton
-                label={`NEXT: ${stepLabel(next)}${atEarlier}`}
+                label={
+                  earlierAt
+                    ? t('NEXT: {step} at {time}', { step: recordWord(stepLabel(next)), time: earlierAt })
+                    : t('NEXT: {step}', { step: recordWord(stepLabel(next)) })
+                }
                 variant="teal"
                 onPress={() => chart(next)}
                 style={styles.next}
@@ -256,7 +269,7 @@ export const NowView: React.FC<{
             <View style={styles.others}>
               {others.map((s) => (
                 // The time shows on the button whenever it is not "now", as it does on NEXT.
-                <BigButton key={s} label={`${stepLabel(s)}${atEarlier}`} variant="outline" compact onPress={() => chart(s)} />
+                <BigButton key={s} label={stepButton(s)} variant="outline" compact onPress={() => chart(s)} />
               ))}
             </View>
           ) : null}

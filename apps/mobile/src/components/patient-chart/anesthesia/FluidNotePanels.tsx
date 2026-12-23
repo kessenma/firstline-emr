@@ -11,6 +11,8 @@ import { readFluid, readNote } from '@firstline/shared/anesthesia';
 import { pressPad, type PadKey } from '@firstline/shared/anesthesia';
 import { fluidTotals, formatAmount } from '@firstline/shared/anesthesia';
 import type { CaseRecord, FluidKind } from '@firstline/shared/anesthesia';
+import { t } from '@firstline/shared/i18n';
+import { recordValue, recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 
 export const FluidPanel: React.FC<{
@@ -36,7 +38,7 @@ export const FluidPanel: React.FC<{
   };
 
   const save = async () => {
-    const read = readFluid(kind, volume, label);
+    const read = readFluid(kind, volume, label, screenReader());
     if (!read.ok) {
       setError(read.error);
       return;
@@ -64,7 +66,7 @@ export const FluidPanel: React.FC<{
       <SectionLabel>What</SectionLabel>
       <ChoiceChips
         labelPrefix="Kind"
-        options={FLUID_KINDS.map((k) => ({ value: k.key, label: k.label }))}
+        options={FLUID_KINDS.map((k) => ({ value: k.key, label: recordWord(k.label) }))}
         value={kind}
         onChange={(k) => {
           setError(null);
@@ -96,7 +98,7 @@ export const FluidPanel: React.FC<{
       <View testID="anesthesia-fluid-totals">
         {FLUID_KINDS.map((k) => (
           <Text key={k.key} style={[styles.totalLine, { color: colors.text }]}>
-            {`${k.total}: ${formatAmount(totals[k.key])} ml`}
+            {`${recordWord(k.total)}: ${recordValue(`${formatAmount(totals[k.key])} ml`)}`}
           </Text>
         ))}
       </View>
@@ -114,7 +116,7 @@ export const NotePanel: React.FC<{
   hint?: string;
   onClose: () => void;
   onSave: (text: string, happenedAtMs: number) => Promise<void>;
-}> = ({ nowMs, title = 'Note', hint, onClose, onSave }) => {
+}> = ({ nowMs, title = t('Note'), hint, onClose, onSave }) => {
   const colors = useThemeColors();
   const [text, setText] = useState('');
   const [minutesAgo, setMinutesAgo] = useState(0);
@@ -122,7 +124,7 @@ export const NotePanel: React.FC<{
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
-    const read = readNote(text);
+    const read = readNote(text, screenReader());
     if (!read.ok) {
       setError(read.error);
       return;

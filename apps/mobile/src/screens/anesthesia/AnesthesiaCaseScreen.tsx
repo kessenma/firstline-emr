@@ -13,6 +13,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 // `shown` is a local name in this screen: the label helper comes in under another name.
 import { shown as inLanguage } from '../../i18n/words';
+import { t as say } from '@firstline/shared/i18n';
+import { recordWord, said } from '../../utils/anesthesia/reader';
 import { turnsWithDirection } from '../../i18n/neverMirrors';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
@@ -246,7 +248,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
           signed
             ? 'The record is signed. This note is added as a late entry, marked as entered after the signature.'
             : panel.replaces
-              ? REPLACE_HINT
+              ? said(REPLACE_HINT)
               : undefined
         }
         onClose={close}
@@ -300,7 +302,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
     { key: 'summary', label: inLanguage('Summary') },
   ];
 
-  const stage = inLanguage(signed ? 'Signed' : ended ? 'After' : 'During');
+  const stage = signed ? recordWord('Signed') : inLanguage(ended ? 'After' : 'During');
   const sync = heldCase ? unsentMark(heldCase.code) : anesCase.receivedAt === null ? inLanguage('Waiting to sync') : null;
 
   return (
@@ -340,7 +342,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
                   { color: current === t.key ? colors.text : colors.textSecondary },
                   current === t.key && styles.tabTextActive,
                 ]}
-                accessibilityLabel={`${t.label} tab`}
+                accessibilityLabel={say('{label} tab', { label: t.label })}
               >
                 {t.label}
               </Text>
@@ -362,7 +364,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
 
       {!canWrite ? (
         <Text style={[styles.strip, { color: colors.text, borderColor: colors.borderStrong }]} testID="anesthesia-read-only">
-          {READ_ONLY_MESSAGE}
+          {said(READ_ONLY_MESSAGE)}
         </Text>
       ) : null}
 

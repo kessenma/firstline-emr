@@ -33,6 +33,8 @@ import {
 } from '@firstline/shared/anesthesia';
 import type { MonitorKey, StaffingMode } from '@firstline/shared/anesthesia';
 import { BUILT_IN_LISTS, type AnesthesiaLists } from '../../../utils/anesthesia/lists';
+import { plural, t, type I18n } from '@firstline/shared/i18n';
+import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Notes, Panel, SectionLabel } from './parts';
 
 /**
@@ -42,9 +44,11 @@ import { BigButton, ChoiceChips, Notes, Panel, SectionLabel } from './parts';
 export function validateStartWith(
   draft: StartCaseDraft,
   lists: Pick<AnesthesiaLists, 'templates'>,
+  /** Who reads what is still needed. Left out, the record's own English. */
+  reader?: I18n,
 ): ReturnType<typeof validateStart> {
-  const known = lists.templates.some((t) => t.key === draft.templateKey);
-  const result = validateStart({ ...draft, templateKey: known ? TEMPLATES[0].key : '' });
+  const known = lists.templates.some((tpl) => tpl.key === draft.templateKey);
+  const result = validateStart({ ...draft, templateKey: known ? TEMPLATES[0].key : '' }, reader);
   return result.ok ? { ok: true, value: { ...result.value, templateKey: draft.templateKey } } : result;
 }
 
@@ -73,7 +77,7 @@ export const StaffField: React.FC<{
       <TextInput
         style={inputStyle(colors)}
         value={typed}
-        onChangeText={(t) => onChange(t === '' ? null : { userId: null, name: t })}
+        onChangeText={(typed) => onChange(typed === '' ? null : { userId: null, name: typed })}
         placeholder="Type a name, or pick below"
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel={label}
@@ -125,7 +129,7 @@ export const StartCaseView: React.FC<{
   };
 
   const start = async () => {
-    const result = validateStartWith(draft, lists);
+    const result = validateStartWith(draft, lists, screenReader());
     if (!result.ok) {
       setErrors(result.errors);
       return;
@@ -151,7 +155,11 @@ export const StartCaseView: React.FC<{
         <>
           {/* Short here, so the form stays in view; the full list is at the end of the form. */}
           <Notes
-            lines={errors.length > 1 ? [`${errors.length} things are still needed. They are listed at the end of the form.`] : errors}
+            lines={
+              errors.length > 1
+                ? [plural(errors.length, { one: '# thing is still needed. It is listed at the end of the form.', other: '# things are still needed. They are listed at the end of the form.' })]
+                : errors
+            }
             tone="error"
           />
           <BigButton label={saving ? 'Starting…' : 'Start the case'} onPress={() => void start()} disabled={saving} testID="anesthesia-start-button" />
@@ -168,7 +176,7 @@ export const StartCaseView: React.FC<{
       <TextInput
         style={inputStyle(colors)}
         value={draft.operation}
-        onChangeText={(t) => patch({ operation: t })}
+        onChangeText={(typed) => patch({ operation: typed })}
         placeholder="What is being done"
         placeholderTextColor={colors.textSecondary}
         accessibilityLabel="Operation"
@@ -177,12 +185,12 @@ export const StartCaseView: React.FC<{
       <SectionLabel>How is the case staffed?</SectionLabel>
       <ChoiceChips<StaffingMode>
         labelPrefix="Staffing"
-        options={STAFFING_MODES.map((m) => ({ value: m.key, label: m.label }))}
+        options={STAFFING_MODES.map((m) => ({ value: m.key, label: recordWord(m.label) }))}
         value={mode}
         onChange={(m) => patch({ staffingMode: m })}
       />
       {mode ? (
-        <Text style={[styles.small, { color: colors.textSecondary }]}>{STAFFING_MODES.find((m) => m.key === mode)?.help}</Text>
+        <Text style={[styles.small, { color: colors.textSecondary }]}>{recordWord(STAFFING_MODES.find((m) => m.key === mode)?.help ?? '')}</Text>
       ) : null}
 
       <SectionLabel>Surgeon</SectionLabel>
@@ -205,14 +213,14 @@ export const StartCaseView: React.FC<{
             value={draft.watcher}
             onChange={(p) => patch({ watcher: p })}
             directory={directory}
-            extra={surgeonNamed && draft.surgeon ? [{ label: 'The operating surgeon', pick: draft.surgeon }] : []}
+            extra={surgeonNamed && draft.surgeon ? [{ label: t('The operating surgeon'), pick: draft.surgeon }] : []}
           />
           {hasNoSeparateWatcher(draft) ? (
             <Text
               style={[styles.plain, { color: colors.text, borderColor: colors.borderStrong }]}
               testID="anesthesia-no-separate-watcher"
             >
-              {`The record will say: ${NO_SEPARATE_WATCHER}`}
+              {t('The record will say: {NO_SEPARATE_WATCHER}', { NO_SEPARATE_WATCHER: recordWord(NO_SEPARATE_WATCHER) })}
             </Text>
           ) : null}
         </>
@@ -221,19 +229,24 @@ export const StartCaseView: React.FC<{
       <SectionLabel>Technique</SectionLabel>
       <ChoiceChips
         labelPrefix="Technique"
-        options={TECHNIQUES.map((t) => ({ value: t, label: t }))}
+        // The technique is saved as the list's own English; only the chip's label is drawn in the language.
+        options={TECHNIQUES.map((technique) => ({ value: technique, label: recordWord(technique) }))}
         value={draft.technique}
-        onChange={(t) => patch({ technique: t })}
+        onChange={(technique) => patch({ technique })}
       />
 
       <SectionLabel
-        hint={`Sets the order of steps and the drug buttons. It charts nothing.${lists.builtInTemplates ? ` ${DRAFT_LABEL}.` : ''}`}
+        hint={
+          lists.builtInTemplates
+            ? t('Sets the order of steps and the drug buttons. It charts nothing. {draft}.', { draft: recordWord(DRAFT_LABEL) })
+            : t('Sets the order of steps and the drug buttons. It charts nothing.')
+        }
       >
         Template
       </SectionLabel>
       <ChoiceChips
         labelPrefix="Template"
-        options={lists.templates.map((t) => ({ value: t.key, label: t.name }))}
+        options={lists.templates.map((tpl) => ({ value: tpl.key, label: recordWord(tpl.name) }))}
         value={draft.templateKey}
         onChange={(k) => patch({ templateKey: k })}
       />
@@ -243,12 +256,12 @@ export const StartCaseView: React.FC<{
         const state = draft.monitors[m.key];
         return (
           <View key={m.key} style={[styles.monitor, { borderColor: colors.border }]}>
-            <Text style={[styles.monitorLabel, { color: colors.text }]}>{m.label}</Text>
+            <Text style={[styles.monitorLabel, { color: colors.text }]}>{recordWord(m.label)}</Text>
             <ChoiceChips<'in_use' | 'not_in_use'>
-              labelPrefix={m.label}
+              labelPrefix={recordWord(m.label)}
               options={[
-                { value: 'in_use', label: 'In use' },
-                { value: 'not_in_use', label: 'Not in use' },
+                { value: 'in_use', label: t('In use') },
+                { value: 'not_in_use', label: t('Not in use') },
               ]}
               value={state.answer}
               onChange={(a) => setMonitor(m.key, { answer: a, reason: a === 'in_use' ? '' : state.reason })}
@@ -257,14 +270,15 @@ export const StartCaseView: React.FC<{
               <>
                 <ChoiceChips
                   labelPrefix={`${m.label} reason`}
-                  options={MONITOR_REASONS.map((r) => ({ value: r, label: r }))}
+                  // A one-tap reason is saved as the list's own English; a typed one as typed.
+                  options={MONITOR_REASONS.map((r) => ({ value: r, label: recordWord(r) }))}
                   value={state.reason}
                   onChange={(r) => setMonitor(m.key, { reason: r })}
                 />
                 <TextInput
                   style={inputStyle(colors)}
                   value={state.reason}
-                  onChangeText={(t) => setMonitor(m.key, { reason: t })}
+                  onChangeText={(typed) => setMonitor(m.key, { reason: typed })}
                   placeholder="Or type the reason"
                   placeholderTextColor={colors.textSecondary}
                   accessibilityLabel={`${m.label}: reason it is not in use`}

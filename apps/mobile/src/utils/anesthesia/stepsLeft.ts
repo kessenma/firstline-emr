@@ -6,6 +6,8 @@
 // with nothing to offer although earlier steps were neither charted nor skipped. The line under
 // "Next step" must then say only what is true: how many steps are left, and which.
 import { openSteps, stepLabel, type CaseRecord, type CaseTemplate, type StepKind } from '@firstline/shared/anesthesia';
+import { plural, t } from '@firstline/shared/i18n';
+import { recordWord } from './reader';
 
 export interface StepsLeft {
   /** One plain sentence for the screen. */
@@ -24,20 +26,20 @@ export function stepsNeitherDoneNorSkipped(
 }
 
 export function stepsLeft(template: Pick<CaseTemplate, 'steps'>, record: CaseRecord, skipped: readonly StepKind[]): StepsLeft {
-  if (template.steps.length === 0) return { line: 'This case has no template steps.', names: [] };
+  if (template.steps.length === 0) return { line: t('This case has no template steps.'), names: [] };
   const left = stepsNeitherDoneNorSkipped(template, record, skipped);
   if (left.length === 0) {
     const anySkipped = openSteps(template, record).length > 0;
     return {
-      line: anySkipped ? 'All steps of this template are charted or skipped.' : 'All steps of this template are charted.',
+      line: anySkipped ? t('All steps of this template are charted or skipped.') : t('All steps of this template are charted.'),
       names: [],
     };
   }
   return {
-    line:
-      left.length === 1
-        ? '1 step of this template is neither charted nor skipped:'
-        : `${left.length} steps of this template are neither charted nor skipped:`,
-    names: left.map(stepLabel),
+    line: plural(left.length, {
+      one: '# step of this template is neither charted nor skipped:',
+      other: '# steps of this template are neither charted nor skipped:',
+    }),
+    names: left.map((s) => recordWord(stepLabel(s))),
   };
 }
