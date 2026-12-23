@@ -1,6 +1,36 @@
 ---
 title: Users and approvals
 description: Approve new staff, edit existing accounts, manage admins and help people back into their accounts.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/new-signups/NewSignupsViewModel.ts
+  - apps/web/components/adminDashboard/sections/existing-users/ExistingDoctorsTriageEvacViewModel.ts
+  - apps/web/lib/account/approveAccounts.ts
+code:
+  - apps/web/components/adminDashboard/sections/new-signups/
+  - apps/web/components/adminDashboard/sections/user-creation/
+  - apps/web/components/adminDashboard/sections/existing-users/
+  - apps/web/components/adminDashboard/sections/denied-users/
+  - apps/web/components/adminDashboard/sections/profile-update-requests/
+  - apps/web/components/adminDashboard/sections/admin-management/
+  - apps/web/components/adminDashboard/sections/forgot-password/
+  - apps/web/components/adminDashboard/shared/PendingAdminCreatedUsers.tsx
+  - apps/web/app/api/admin/POST/approve-users/route.ts
+  - apps/web/app/api/admin/POST/deny-users/route.ts
+  - apps/web/app/api/admin/POST/re-approve-users/route.ts
+  - apps/web/app/api/admin/POST/create-user/route.ts
+  - apps/web/app/api/admin/profile-update-requests/
+  - apps/web/app/api/admin/POST/admin-mgmt-add/route.ts
+  - apps/web/app/api/admin/POST/forgot-password-link/route.ts
+  - apps/web/app/api/admin-signup/
+  - apps/web/app/admin-signup/
+  - apps/web/lib/account/
+  - apps/web/lib/profile/adminGatedChanges.ts
+  - apps/web/lib/admin/existingUsersCsv.ts
+  - apps/web/db/schema/users.ts
+  - apps/web/db/schema/userProfileUpdateRequests.ts
+  - apps/web/db/migrations/0087_profile_request_statuses.sql
+  - packages/shared/src/user/accountDenial.ts
+  - packages/shared/src/user/profileChanges.ts
 ---
 
 Nobody can use Firstline until an admin approves them. These sections suit the admin who knows the

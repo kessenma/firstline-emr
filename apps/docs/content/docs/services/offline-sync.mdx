@@ -1,6 +1,30 @@
 ---
 title: "Service: offline sync (PowerSync)"
 description: How the iPhone app keeps working offline, and how to turn it on for your server.
+keyFiles:
+  - apps/powersync-server/entrypoint.sh
+  - apps/powersync-server/config/sync-rules.yaml
+code:
+  - docker-compose.powersync.yml
+  - docker-compose.yaml
+  - .env.powersync.example
+  - apps/powersync-server/
+  - scripts/configure-postgresql-for-powersync.sh
+  - apps/web/app/api/powersync/
+  - apps/web/app/api/org/profile/route.ts
+  - apps/web/lib/org/profile.ts
+  - apps/web/components/adminDashboard/sections/powersync/
+  - apps/web/db/schema/chartSync.ts
+  - apps/web/db/schema/chartAccess.ts
+  - apps/web/db/migrations/chart_sync_scope.sql
+  - apps/web/db/migrations/0088_chart_sync_scope.sql
+  - apps/web/lib/patient/chartSyncSweep.ts
+  - apps/mobile/src/services/powersync/
+  - apps/mobile/src/services/EncryptionKeyManager.ts
+  - apps/mobile/src/db/powerSyncSchema.ts
+  - apps/web/lib/patient/chartSync.db.test.ts
+  - docs/features/chart-access-sync.md
+  - docs/power-sync/README.md
 ---
 
 Offline sync copies records from PostgreSQL into an **encrypted database on each staff iPhone**, and

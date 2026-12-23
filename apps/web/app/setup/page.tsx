@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/quick-install/
 // apps/web/app/setup/page.tsx
 "use client";
 

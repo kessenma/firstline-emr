@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/connect/
 // apps/web/components/adminDashboard/sections/data-exchange/ConnectionPanel.tsx
 // Connect to OpenEMR in three short steps (address, pulling, sending), then the status, the
 // document category, "Pull from OpenEMR" and Disconnect. Without FHIR_CONNECTION_KEY it only says

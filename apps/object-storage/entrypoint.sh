@@ -1,4 +1,5 @@
 #!/bin/bash
+# Docs: https://docs.firstline.care/services/object-storage/
 
 # 🚀 RustFS Entrypoint Script with Bucket Auto-Creation
 # This script starts RustFS and automatically creates the required bucket using S3 API

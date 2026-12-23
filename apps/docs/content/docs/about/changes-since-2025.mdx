@@ -1,6 +1,17 @@
 ---
 title: What changed since the 2025 case report
 description: How Firstline today compares with the MedFlow version described in the April 2025 case report.
+code:
+  - apps/web/
+  - apps/mobile/
+  - apps/notifications-server/
+  - apps/livekit-server/
+  - apps/translation-service/
+  - apps/powersync-server/
+  - apps/web/db/schema/
+  - apps/web/components/adminDashboard/sectionRegistry.ts
+  - packages/shared/src/constants/doctor-specialties.ts
+  - docs/SYSTEM_SUMMARY.md
 ---
 
 The April 2025 case report *Telegram Healthcare Chatbot: MedFlow* described an earlier version of
@@ -78,8 +89,8 @@ The report described a web app only. There is now an iPhone app for staff.
 - **Covers the daily work:** patient dashboard, chart, notes, medications, messaging and video
   calls. It adds push notifications, ringing for calls between staff, voice dictation, on-device
   translation and call transcription.
-- **Distribution:** on the App Store as "Fajr Mission EMR". Android builds exist but aren't
-  distributed.
+- **Distribution:** testers install the current app through TestFlight. The App Store still lists an
+  older build as "Fajr Mission EMR". Android builds exist but aren't distributed.
 - **The web app has no offline mode.**
 
 See [How it works](/about/how-it-works/) for the sync design.
@@ -111,7 +122,7 @@ See [How it works](/about/how-it-works/) for the sync design.
 | Topic | 2025 report | Today | Change |
 | --- | --- | --- | --- |
 | Code | Built from open-source languages and libraries | The Firstline code itself is public under the Apache License 2.0 (<Source path="LICENSE" />) | Changed |
-| Self-hosting | Each hospital system can host its own instance | The same. [Self-hosting](/self-hosting/overview/) docs cover the web app; offline sync on self-hosted servers isn't supported yet | Same |
+| Self-hosting | Each hospital system can host its own instance | The same. [Self-hosting](/self-hosting/overview/) docs cover the web app, offline sync (the quick install's `--sync-domain`) and the iPhone app | Same |
 | Documentation | The case report | This site, with links to the code it describes | New |
 
 ## Notes for readers

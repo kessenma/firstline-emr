@@ -1,6 +1,34 @@
 ---
 title: Notifications, calls and dictation on the iPhone
 description: Choose which pushes the iPhone app sends you, call a colleague, and dictate notes.
+keyFiles:
+  - apps/mobile/src/hooks/useNotificationPreferences.ts
+  - apps/mobile/src/services/StaffCallKit.ts
+  - apps/mobile/src/components/patient-chart/notes/voice-dictation/VoiceDictationSheet.tsx
+code:
+  - apps/mobile/src/screens/settings/SettingsSheet.tsx
+  - apps/mobile/src/services/PushNotificationService.ts
+  - apps/web/app/api/user/device-token/route.ts
+  - apps/web/lib/pushNotifications.ts
+  - apps/web/lib/delivery/
+  - apps/web/lib/quietHours.ts
+  - apps/web/db/schema/pushDevices.ts
+  - apps/notifications-server/push.go
+  - packages/shared/src/staff-bot/templates.ts
+  - apps/mobile/src/components/calls/
+  - apps/mobile/src/hooks/useVoipRegistration.ts
+  - apps/mobile/ios/FajrEMR/StaffCallKit.swift
+  - apps/web/app/api/calls/
+  - apps/web/lib/voipPush.ts
+  - apps/web/lib/staff-bot/callRouting.ts
+  - apps/web/db/schema/calls.ts
+  - apps/web/db/migrations/0038_merged_staff_calls.sql
+  - apps/notifications-server/voip.go
+  - packages/shared/src/calls/
+  - apps/mobile/src/components/patient-chart/notes/voice-dictation/
+  - apps/mobile/src/hooks/useVoiceDictationModels.ts
+  - apps/mobile/src/native/NativeSpeechRecognition.ts
+  - docs/notifications/NOTIFICATION_ARCHITECTURE.md
 ---
 
 Pushes, staff calls and dictation in the iPhone app. Getting the app and what works offline:

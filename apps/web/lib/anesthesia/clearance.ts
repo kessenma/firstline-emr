@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/before/
 // lib/anesthesia/clearance.ts
 // The two clearances before surgery and the organization's setting (plan D16). The rules are
 // pure functions in @firstline/shared/anesthesia (webClearance.ts); this file reads the facts

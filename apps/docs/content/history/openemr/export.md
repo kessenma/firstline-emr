@@ -1,0 +1,6 @@
+- 2026-12-15: The command line downloads export files straight through the app. (c6af7c1a)
+- 2026-12-14: An export of all charts can be narrowed to missions and record types. (0f4d4e81)
+- 2026-12-13: Exports carry visits, vitals, labs and visit notes. (6625a096)
+- 2026-12-13: Admins can export every chart as FHIR files from Data exchange. (dd484dc3)
+- 2026-12-13: The chart's export dialog offers a FHIR file. (31cd35e4)
+- 2026-12-13: Each export is written to the data exchange log. (8b49297d)

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/telegram-notices/
 "use client";
 // apps/web/components/user-profile/StaffBotCard.tsx
 // "Telegram notices" on the notification settings page: connect, confirm,

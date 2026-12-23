@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/send/
 // lib/fhir/send/plan.ts
 // One patient + their rows + what was sent before → the ordered list of things to do on the
 // OpenEMR side (README → Flows → Send; fhir-mapping.md → What OpenEMR accepts on write). Pure:

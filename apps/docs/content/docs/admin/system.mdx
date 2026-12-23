@@ -1,6 +1,34 @@
 ---
 title: System tools
 description: Backups, stored files, offline sync, translation and post-move checks, for the IT manager.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/database-backups/DatabaseBackupsViewModel.ts
+  - apps/web/components/adminDashboard/sections/image-storage/useImageStorageViewModel.ts
+  - apps/web/components/adminDashboard/sections/powersync/PowerSyncViewModel.ts
+code:
+  - apps/web/components/adminDashboard/sections/database-backups/
+  - apps/web/components/adminDashboard/sections/image-storage/
+  - apps/web/components/adminDashboard/sections/powersync/
+  - apps/web/components/adminDashboard/sections/translation-service/
+  - apps/web/components/adminDashboard/sections/verify-auth-migration/
+  - apps/web/app/api/admin/GET/backups/
+  - apps/web/app/api/admin/POST/backups/
+  - apps/web/app/api/admin/GET/image-storage/
+  - apps/web/app/api/admin/GET/auth-migration/status/route.ts
+  - apps/web/app/api/powersync/
+  - apps/web/app/api/translation/
+  - apps/web/app/verify-auth/page.tsx
+  - apps/web/lib/backup/
+  - apps/web/lib/storage/storage-index.ts
+  - apps/web/db/schema/backups.ts
+  - apps/web/db/migrations/0033_lonely_shiva.sql
+  - apps/web/db/migrations/0061_backup_file_size_bigint.sql
+  - packages/shared/src/admin/types.ts
+  - packages/shared/src/admin/constants.ts
+  - apps/mobile/src/components/admin/sections/backup/
+  - apps/mobile/src/components/admin/sections/imageStorage/
+  - apps/mobile/src/components/admin/sections/powerSyncService/
+  - docs/features/database-backup-and-restore/README.md
 ---
 
 The **System Tools** category is for IT. **Clear Test Data**, which deletes patients, is covered in

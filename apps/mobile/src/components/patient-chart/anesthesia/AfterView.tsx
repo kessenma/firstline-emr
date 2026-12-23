@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/after/
 // apps/mobile/src/components/patient-chart/anesthesia/AfterView.tsx
 // The After tab (plan Phase 3, phone part): what the case looks like once "Anesthesia end" is
 // charted. The handover summary for recovery, rounds on a slower timer, and a short note with

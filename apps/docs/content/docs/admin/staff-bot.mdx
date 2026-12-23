@@ -1,6 +1,30 @@
 ---
 title: Staff Telegram Bot
 description: Switch Telegram notices for staff on or off, choose how much they say, and see who can be reached.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/staff-bot/StaffBotAdminViewModel.ts
+  - apps/web/app/api/admin/staff-bot/route.ts
+code:
+  - apps/web/components/adminDashboard/sections/staff-bot/
+  - apps/web/app/api/admin/staff-bot/
+  - apps/web/app/api/staff-bot/
+  - apps/web/lib/staff-bot/admin.ts
+  - apps/web/lib/staff-bot/settings.ts
+  - apps/web/lib/staff-bot/outbox.ts
+  - apps/web/lib/confirmations/
+  - apps/web/lib/delivery/staffBot.ts
+  - apps/web/lib/delivery/routing.ts
+  - apps/web/components/user-profile/TelegramSignInNote.tsx
+  - apps/web/db/schema/staffBot.ts
+  - apps/web/db/migrations/0048_staff_bot.sql
+  - apps/web/db/migrations/0049_staff_bot_delete_on_read.sql
+  - apps/web/db/migrations/0051_staff_confirmations.sql
+  - packages/shared/src/staff-bot/
+  - apps/mobile/src/components/admin/sections/staffBot/
+  - apps/mobile/src/viewModels/admin/useStaffBotAdminViewModel.ts
+  - apps/notifications-server/staffbot.go
+  - docs/features/staff-bot-plan.md
+  - docs/features/app-invite-links-plan.md
 ---
 
 The **Staff Telegram Bot** section (under **Notifications**) controls notices sent to staff in

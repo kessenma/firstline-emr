@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/services/telegram-bot/
 package main
 
 import (
@@ -228,8 +229,9 @@ func messageHandler(ctx context.Context, b *bot.Bot, update *models.Update) {
 	// Log incoming message
 	logIncomingMessage(msg)
 
-	// Check for link code BEFORE creating a thread (to avoid creating a duplicate patient)
-	if msg.Text != "" {
+	// Check for link code BEFORE creating a thread (to avoid creating a duplicate patient).
+	// Only in a private chat with the bot: a link ties the chat to one patient's record.
+	if msg.Text != "" && msg.Chat.Type == models.ChatTypePrivate {
 		code := extractLinkCode(msg.Text)
 		if code != "" {
 			if handleLinkCode(ctx, b, msg, chatID, code) {

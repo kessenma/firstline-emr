@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/database-and-migrations/
 // scripts/generate-baseline.ts
 //
 // Writes db/baseline/schema.sql: the complete current schema as plain SQL,

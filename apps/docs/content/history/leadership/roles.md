@@ -1,0 +1,4 @@
+- 2026-12-22: Staff accounts read "Clinician" where they read "Doctor". (b87adac2)
+- 2026-12-21: Approving a denied account again within 7 days puts back its care teams and conversations. (5d6815ed)
+- 2026-12-21: Adding or changing someone else on a care team needs the patient's lead or an admin. (1ec13dc6)
+- 2026-12-20: Changes to account type and specialty go through an admin. (19e3a91d)

@@ -1,0 +1,7 @@
+- 2026-12-15: An admin can leave an import for another admin, and the other admins get one notice. (5fc7cfe6)
+- 2026-12-14: iPhone photos (HEIC) become JPEG files on import and pull. (35041f8b)
+- 2026-12-13: PDFs and images from OpenEMR become patient files. (14edc9db)
+- 2026-12-13: Imports bring in visits, vitals, labs and visit notes. (6625a096)
+- 2026-12-13: Patients that a pull creates can join a chosen mission. (efecd0e9)
+- 2026-12-13: A pull exports from the connected OpenEMR and hands the files to the same import preview. (d8f41df0)
+- 2026-12-13: Admins can import patients from a FHIR file with a preview, duplicate decisions and an undo. (d0d9ff81)

@@ -1,4 +1,5 @@
 #!/bin/sh
+# Docs: https://docs.firstline.care/services/offline-sync/
 # Entrypoint script for PowerSync that parses DATABASE_URL
 # This allows using the same DATABASE_URL format as the web app
 

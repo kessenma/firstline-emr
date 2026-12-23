@@ -1,6 +1,30 @@
 ---
 title: Send patients to OpenEMR
 description: Pick patients, check they are ready, send them to the connected OpenEMR, and read what went and what didn't.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/data-exchange/SendPanel.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/useAutoSendViewModel.ts
+  - apps/web/lib/fhir/send/plan.ts
+code:
+  - apps/web/components/adminDashboard/sections/data-exchange/AutoSendCard.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/AutoSendList.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/AutoSendPrompt.tsx
+  - apps/web/components/adminDashboard/sections/data-exchange/autoSendDisplay.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/autoSendTiming.ts
+  - apps/web/components/adminDashboard/sections/data-exchange/PastRunsPanel.tsx
+  - apps/web/app/api/admin/data-exchange/connection/readiness/route.ts
+  - apps/web/app/api/admin/data-exchange/connection/send/route.ts
+  - apps/web/app/api/admin/data-exchange/auto-send/
+  - apps/web/app/api/data-exchange/internal/auto-send/tick/route.ts
+  - apps/web/lib/fhir/send/
+  - apps/web/lib/fhir/send/summary.ts
+  - apps/web/lib/fhir/autosend/
+  - apps/web/db/schema/dataExchange.ts
+  - apps/web/db/migrations/0076_auto_send_queue.sql
+  - apps/notifications-server/autosend.go
+  - apps/cli/src/commands/autoSend.ts
+  - docs/features/openemr-compatibility/phases/phase-3-connect-pull-send.md
+  - docs/features/openemr-compatibility/phases/phase-6-auto-send.md
 ---
 
 An admin can send chosen patients to the [connected OpenEMR](/openemr/connect/), with their
@@ -26,7 +50,7 @@ patients**.
 
 OpenEMR refuses a patient without these, so Firstline checks first. A patient who isn't ready is
 skipped with the reason: **No first name**, **No last name**, **Last name is shorter than 2
-characters**, **No gender** or **No date of birth**. Fix it in the chart and check again.
+characters (OpenEMR needs at least 2)**, **No gender** or **No date of birth**. Fix it in the chart and check again.
 </Step>
 <Step>
 ### Send

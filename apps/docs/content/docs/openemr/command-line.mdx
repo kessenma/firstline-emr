@@ -1,6 +1,20 @@
 ---
 title: "OpenEMR from the command line"
 description: For admins and IT. Connect, test, pull from and send to OpenEMR with the firstline command, print OpenEMR's setup or a setup script for its host, and run an unattended pull.
+keyFiles:
+  - apps/cli/src/commands/openemr.ts
+  - apps/cli/src/recipe/setupScript.ts
+code:
+  - apps/cli/src/commands/autoSend.ts
+  - apps/cli/src/openemr/support.ts
+  - apps/cli/src/recipe/
+  - apps/cli/src/commands.ts
+  - apps/web/app/api/admin/data-exchange/connection/
+  - apps/web/app/api/admin/data-exchange/auto-send/
+  - apps/web/lib/cli/routes.ts
+  - apps/web/lib/cli/readiness.ts
+  - packages/shared/src/cli/exitCodes.ts
+  - docs/features/openemr-compatibility/phases/phase-8-cli.md
 ---
 
 With a key that may work with **OpenEMR**, `firstline openemr …` does the [Connect](/openemr/connect/)

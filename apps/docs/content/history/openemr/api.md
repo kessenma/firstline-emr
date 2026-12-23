@@ -1,0 +1,6 @@
+- 2026-12-15: API clients' bulk exports are listed under API clients. (c2041ab2)
+- 2026-12-14: Reads carry version ids and ETags. (4f0ca126)
+- 2026-12-14: Firstline records deletions of what the API serves, so exports can include them. (4b605a5f)
+- 2026-12-14: Registered systems can run bulk exports. (76b8c9e2)
+- 2026-12-14: Admins register and revoke API clients in Data exchange. (9b6ef755)
+- 2026-12-14: Other systems can read and search Firstline over a read-only FHIR API, signing in as SMART backend clients. (c0576444)

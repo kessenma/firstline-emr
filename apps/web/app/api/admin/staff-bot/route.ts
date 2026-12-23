@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/staff-bot/
 // apps/web/app/api/admin/staff-bot/route.ts
 // Admin: the staff bot's status, settings and coverage; change settings.
 // The bot token is never readable or settable here (env only).

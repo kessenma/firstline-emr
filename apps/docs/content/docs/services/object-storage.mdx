@@ -1,6 +1,21 @@
 ---
 title: "Service: object storage"
 description: Where Firstline keeps photos, audio, documents and backups, and how to set up RustFS or an external S3 bucket.
+keyFiles:
+  - apps/object-storage/entrypoint.sh
+  - apps/web/lib/storage/storage-service.ts
+code:
+  - docker-compose.object-storage.yml
+  - apps/object-storage/
+  - apps/web/lib/storage/
+  - apps/web/app/api/media/
+  - apps/web/app/api/admin/GET/image-storage/
+  - apps/web/components/adminDashboard/sections/image-storage/
+  - apps/notifications-server/storage.go
+  - docker-compose.notifications.yml
+  - apps/auth/storage-proxy/
+  - scripts/test-rustfs-connection.js
+  - docs/STORAGE_SERVICE_DESIGN.md
 ---
 
 Object storage holds every file in Firstline: patient photos, audio notes, documents, medical licence

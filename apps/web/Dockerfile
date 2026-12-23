@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1.6
+# Docs: https://docs.firstline.care/services/web/
 # apps/web/Dockerfile - Using Bun for optimal performance
 
 FROM oven/bun:1 AS base

@@ -1,0 +1,6 @@
+- 2026-12-15: `firstline jobs cancel` stops a job. (1bfbefab)
+- 2026-12-15: `firstline api-clients` lists, adds, edits and revokes API clients. (6ae5c532)
+- 2026-12-15: `firstline import` previews, asks about possible duplicates, does a dry run and undoes an import. (dd70696a)
+- 2026-12-15: Files and folders the command writes are owner-only, and exports can go to standard output. (72fb3686)
+- 2026-12-15: `firstline export` exports one patient or all charts, and `jobs download` fetches the files. (6d7ef47b)
+- 2026-12-15: The jobs commands list and follow data exchange jobs. (af2b3274)

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/staff-bot/
 // apps/web/components/adminDashboard/sections/staff-bot/StaffBotAdminViewModel.ts
 "use client";
 import { useState } from "react";

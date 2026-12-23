@@ -1,6 +1,16 @@
 ---
 title: "Service: translation"
 description: The self-hosted translation service that translates patient messages between Arabic and English.
+keyFiles:
+  - apps/translation-service/app.py
+  - apps/web/app/api/translate/route.ts
+code:
+  - docker-compose.translation.yml
+  - apps/translation-service/
+  - apps/web/app/api/translation/
+  - apps/web/app/api/telegram-thread/[telegramChatId]/update-translations/route.ts
+  - apps/web/components/adminDashboard/sections/translation-service/
+  - docs/translation-service/
 ---
 
 The translation service translates Telegram messages **between Arabic and English, in both

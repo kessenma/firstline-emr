@@ -1,0 +1,3 @@
+- 2026-12-22: The call page says "your clinician". (3c95b74c)
+- 2026-12-13: Each video call has one visit in the chart, which moves along as people join and the call ends. (5126ea10)
+- 2026-12-07: The call page uses the organization's colours. (1af44ef4)

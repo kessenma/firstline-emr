@@ -1,0 +1,3 @@
+- 2026-12-15: The offline sync service is routed by its compose file's label, like the other services. (dbba38d5)
+- 2026-12-12: One registry lists every server setting, with what happens when it is left empty. (7e5fc049)
+- 2026-12-07: The server's public profile names its sync and call addresses, so the app finds them. (d907082c)

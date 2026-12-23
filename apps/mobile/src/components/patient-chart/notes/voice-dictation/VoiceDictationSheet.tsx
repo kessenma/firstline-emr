@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/mobile-app/notifications-calls-dictation/
 // Voice Dictation bottom sheet — tab container with 3 modes.
 // Guided | Hands-Free | Smart
 

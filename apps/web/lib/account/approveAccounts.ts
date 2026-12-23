@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/users/
 // apps/web/lib/account/approveAccounts.ts
 //
 // Approving accounts (POST /api/admin/POST/approve-users and re-approve-users). Kyle's rule:

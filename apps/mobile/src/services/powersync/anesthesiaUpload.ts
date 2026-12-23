@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/during/
 // apps/mobile/src/services/powersync/anesthesiaUpload.ts
 // Upload of local writes to the anesthesia record's tables (docs/features/anesthesia/contract.md,
 // "What the phone changes"). Pure apart from the injected `fetch`, `hold` and logger, so it is

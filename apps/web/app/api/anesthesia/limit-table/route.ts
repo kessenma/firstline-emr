@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/limit-check/
 // app/api/anesthesia/limit-table/route.ts
 // GET  which table of local anesthetic limits the organization picked (null: the check is off)
 // POST pick a table, or the organization's own rows (admins, with the feature on)

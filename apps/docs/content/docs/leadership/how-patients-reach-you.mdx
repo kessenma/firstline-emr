@@ -1,6 +1,15 @@
 ---
 title: How patients reach you
 description: Patients contact your team through your own Telegram bot and a short web form.
+code:
+  - apps/notifications-server/handlers.go
+  - apps/web/app/api/telegram-thread/
+  - apps/web/app/api/telegram-intake-form/
+  - apps/web/components/telegram-patient/container/intake-form/
+  - apps/web/utils/notifications/triageNotification.ts
+  - apps/web/app/api/patient/[id]/generate-telegram-link-code/route.ts
+  - apps/web/lib/missions/getActiveIntakeMission.ts
+  - docs/features/multi-patient-one-telegram.md
 ---
 
 Patients reach your team through **Telegram**. Your organization runs its own Telegram bot. Patients

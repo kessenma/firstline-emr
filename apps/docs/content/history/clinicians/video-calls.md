@@ -1,0 +1,4 @@
+- 2026-12-21: Call routes check that the caller may open the patient's chart. (72c94072)
+- 2026-12-14: Photos and other media from a call open for people who may open the chart. (00f0ff6d)
+- 2026-12-13: Call notes and transcripts join the call's visit. (919fea73)
+- 2026-12-13: Each call gets one visit, and an expired call link cancels its planned visit. (5126ea10)

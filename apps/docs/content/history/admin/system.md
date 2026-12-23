@@ -1,0 +1,7 @@
+- 2026-12-20: Media Storage on the phone is browse only. (a96509e9)
+- 2026-12-20: The sync queue viewer drops its single-item retry; phones send their queued changes again themselves. (6d46f9fe)
+- 2026-12-15: Backups upload in parts, so their size has no fixed limit. (75061cdc)
+- 2026-12-15: Backup preview and restore read the file as a stream. (b83a7c41)
+- 2026-12-14: Backups that include authentication carry the admin sign-in signing key. (67ec4c38)
+- 2026-12-13: Backups include visits, vitals and lab results, and prescription items. (603e65c3)
+- 2026-12-12: System Tools gains a Server Setup section with every setting and live checks. (d8852b35)

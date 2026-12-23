@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/api/
 // lib/fhir/api/router.ts
 //
 // Path + method → what a request to `/api/fhir/*` is (RD1). Pure: no auth, no database. The

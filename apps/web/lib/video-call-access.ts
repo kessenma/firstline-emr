@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/video-calls/
 // apps/web/lib/video-call-access.ts
 //
 // Staff routes that act on one video call (notes, audio, ending it, the photo

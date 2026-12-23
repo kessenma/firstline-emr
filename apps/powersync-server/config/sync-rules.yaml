@@ -1,3 +1,4 @@
+# Docs: https://docs.firstline.care/services/offline-sync/
 # PowerSync Sync Rules Configuration
 # This file defines which data from PostgreSQL gets synced to mobile devices
 

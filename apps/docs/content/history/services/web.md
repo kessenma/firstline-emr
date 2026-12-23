@@ -1,0 +1,4 @@
+- 2026-12-15: The web image includes the `firstline` command-line tool. (484e1dbb)
+- 2026-12-15: The `DEMO_MODE` setting turns a server into a public demo. (efa4cb97)
+- 2026-12-12: One registry lists every environment variable the server reads. (7e5fc049)
+- 2026-12-12: `/api/health` reports the app's state, and signed-out visitors can open `/setup`. (e4523cd6)

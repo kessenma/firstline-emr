@@ -1,0 +1,2 @@
+- 2026-12-14: The web app signs the ID tokens it gives Zitadel with one stored key, published at `/api/oidc/jwks`. (82fb2c38)
+- 2026-12-14: Backups that include authentication carry that signing key. (67ec4c38)

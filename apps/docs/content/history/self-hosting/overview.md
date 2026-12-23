@@ -1,0 +1,2 @@
+- 2026-12-13: Offline sync is part of the starter stack, off until it is turned on. (79294ad8)
+- 2026-12-12: One starter compose file holds every service a new server needs. (400e5165)

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/services/auth/
 // apps/web/lib/oidc-signing-key.ts
 // The RSA key that signs admin sign-in (OIDC) ID tokens and is published at
 // /api/oidc/jwks. It has to be the same in every web container and across

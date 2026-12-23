@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/commands/
 // apps/cli/src/commands.ts
 // The command table of `firstline` (OpenEMR plan, Phase 8 → Commands). The parser (args.ts) and
 // the help text (help.ts) both read this table and nothing else, so an option can't be accepted

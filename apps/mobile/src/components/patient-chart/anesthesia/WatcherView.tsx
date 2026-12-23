@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/surgeon-led/
 // apps/mobile/src/components/patient-chart/anesthesia/WatcherView.tsx
 // The watcher's screen (plan D4, mode 2): for the person who only watches the patient while
 // the surgeon operates. One large Round button, the planned drugs as buttons (a dose the

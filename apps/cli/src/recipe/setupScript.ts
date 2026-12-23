@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/command-line/
 // apps/cli/src/recipe/setupScript.ts
 // The script `firstline openemr recipe --script` writes (OpenEMR plan, Phase 8 → CD11, "The setup
 // script"). Whoever runs OpenEMR reads it and runs it on the OpenEMR host; Firstline never runs
