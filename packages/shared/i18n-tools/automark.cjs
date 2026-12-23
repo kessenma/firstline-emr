@@ -6,7 +6,10 @@
 // normal compile, and only when `UI_LANGUAGES` offers a language besides English.
 //
 //   transform(source, filename, opts?) ->
-//     { code, changed, messages, leftovers, handMarks, error? }
+//     { code, changed, messages, leftovers, handMarks, ranges, error? }
+//   opts.runtime   module the lookup calls are imported from (default: the shared facade)
+//   opts.compared  Set of texts the app's code compares; left out, it is read from the app
+//                  the file belongs to (comparedTexts), `false` switches the check off
 //
 // What it marks, inside functions only:
 //   text      <p>Save</p>                           <p>{__t("Save")}</p>
@@ -15,15 +18,20 @@
 //   expr      {busy ? "Saving…" : "Save"}            {busy ? __t("Saving…") : __t("Save")}
 //   template  title={`Delete ${user.name}`}          title={__t("Delete {name}", { name: user.name })}
 //   call      toast("Saved"), Alert.alert("A", "B")  toast(__t("Saved"))
+//   label     <b><Plus /> Add vitals</b>             <b><Plus />{" "}{__t("Add vitals")}</b>
 //   rich      <T>Read the <a href={x}>terms</a></T>  <T message="Read the <0>terms</0>" …>…</T>
 //
 // What it never marks: anything that is not drawn. Object keys, class names, test ids,
 // routes, stored values, comparisons, log lines and what is sent to a server are not in
-// the list above, and the rules below keep the marked places clear of them.
+// the list above, and the rules below keep the marked places clear of them. A text that
+// the code compares anywhere in the app is not marked where it is handed on (a prop of a
+// component, a state setter): it could reach that comparison translated.
 //
 // It edits the text of the file in place (no reprint), so every unmarked character and
 // every line number stays as it was. The same edits can later be written into the files.
 "use strict";
+const fs = require("fs");
+const path = require("path");
 const ts = require("typescript");
 
 const RUNTIME = "@firstline/shared/i18n/auto";
@@ -36,7 +44,14 @@ const READ_ATTRS = new Set([
   "cancelText", "confirmLabel", "cancelLabel", "buttonText", "hint", "accessibilityLabel",
   "accessibilityHint", "headerTitle", "tabBarLabel", "summary", "loadingText", "submitLabel",
   "actionLabel", "errorMessage", "successMessage", "legend", "emptyLabel",
+  // Added after reading every attribute that held words and was not marked (both apps):
+  "fieldLabel", "tooltipText", "addLabel", "removeLabel", "okLabel", "failLabel", "continueLabel",
+  "changeLabel", "help", "altText", "externalLinkText", "labelPrefix",
 ]);
+/** An attribute that is not on the list but is named like one that is read: reported, not marked. */
+const LOOKS_READ = /(label|text|title|message|hint|placeholder|tooltip|description|caption|heading|help|error|prompt|subtitle)$/i;
+/** An example address in a placeholder is the same in every language. */
+const ADDRESS = /^(https?:\/\/\S+|[^\s@]+@[^\s@]+\.[^\s@]+)$/;
 
 /** Calls whose text arguments are shown to a person at once. (`prompt` is left out: its second argument comes back as data.) */
 const SHOW_CALLS = /^(Alert\.alert|alert|confirm|window\.alert|window\.confirm|toast(\.(success|error|info|warning|message))?|showToast|setToast|triggerToast|showError|showSuccess|showAlert)$/;
@@ -54,6 +69,8 @@ const SHOW_KEYS = /^(text|title|message|description|label)$/;
 const SKIP_ELEMENTS = new Set(["code", "pre", "style", "script", "Script", "kbd", "samp", "Trans", "Clinical", "Code"]);
 
 const hasLetter = (s) => /\p{L}/u.test(s);
+/** Attributes that say how an icon looks, never what it says. */
+const LOOKS_ONLY = /^(className|class|style|size|color|fill|stroke|strokeWidth|width|height|aria-hidden|name|key|testID|data-testid)$/;
 
 /** True for text that reads like words, false for ids, class lists, paths, colours. */
 function looksProse(s) {
@@ -111,6 +128,80 @@ function decodeWithCompiler(raw, asAttribute) {
   }
 }
 
+// ── Texts the code compares ─────────────────────────────────────────────────────────────
+//
+// A text handed to a component as a prop, or to a state setter, travels on: the component may
+// compare it (`label === "Account Type"`), and a translated text would then take the other
+// branch. One file cannot see that, so the whole app is read once and every text that any
+// file compares is kept out of those two places. It is reported as a leftover instead.
+
+const COMPARED_RE = [
+  /(?:===|!==|==|!=)\s*(["'`])((?:\\.|(?!\1)[^\\\n])*)\1/g,
+  /(["'`])((?:\\.|(?!\1)[^\\\n])*)\1\s*(?:===|!==|==|!=)/g,
+  /\bcase\s+(["'`])((?:\\.|(?!\1)[^\\\n])*)\1\s*:/g,
+  /\.(?:includes|startsWith|endsWith|indexOf)\(\s*(["'`])((?:\\.|(?!\1)[^\\\n])*)\1\s*\)/g,
+];
+const unescape = (text) => text.replace(/\\(.)/g, "$1");
+
+/** The texts one source file compares, tests against a `case`, or searches for. */
+function comparedIn(source) {
+  const out = new Set();
+  for (const re of COMPARED_RE) {
+    re.lastIndex = 0;
+    for (let m = re.exec(source); m; m = re.exec(source)) if (hasLetter(m[2])) out.add(unescape(m[2]));
+  }
+  return out;
+}
+
+/** The app a file belongs to: the nearest folder above it that holds a package.json. */
+function appRootOf(file) {
+  let dir = path.dirname(path.resolve(String(file)));
+  for (let i = 0; i < 40; i++) {
+    if (fs.existsSync(path.join(dir, "package.json"))) return dir;
+    const up = path.dirname(dir);
+    if (up === dir) break;
+    dir = up;
+  }
+  return null;
+}
+
+const SCAN_SKIP = /^(node_modules|\.next|\.git|dist|build|out|coverage|ios|android|Pods|public|assets|__tests__|__mocks__)$/;
+const scans = new Map();
+
+/**
+ * Every text compared anywhere in an app's sources and in the shared package (tests left
+ * out). Read once per process and app; a build always starts a fresh process.
+ */
+function comparedTexts(appRoot) {
+  if (!appRoot) return new Set();
+  const key = path.resolve(appRoot);
+  if (scans.has(key)) return scans.get(key);
+  const out = new Set();
+  const walk = (dir) => {
+    let entries = [];
+    try {
+      entries = fs.readdirSync(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      if (e.isDirectory()) {
+        if (!SCAN_SKIP.test(e.name)) walk(path.join(dir, e.name));
+      } else if (/\.(tsx?|jsx?)$/.test(e.name) && !/\.(test|spec|stories|d)\.[tj]sx?$/.test(e.name)) {
+        try {
+          for (const text of comparedIn(fs.readFileSync(path.join(dir, e.name), "utf8"))) out.add(text);
+        } catch {
+          /* an unreadable file compares nothing */
+        }
+      }
+    }
+  };
+  walk(key);
+  walk(path.resolve(__dirname, "../src"));
+  scans.set(key, out);
+  return out;
+}
+
 function scriptKind(filename) {
   if (/\.tsx$/.test(filename)) return ts.ScriptKind.TSX;
   if (/\.jsx$/.test(filename)) return ts.ScriptKind.JSX;
@@ -132,6 +223,14 @@ function transform(source, filename, opts = {}) {
     leftovers.push({ why: "parse error", text: String(ts.flattenDiagnosticMessageText(first.messageText, " ")).slice(0, 80), line: 0 });
     return result({ error: true });
   }
+
+  // Texts compared anywhere in this file's app: given by the caller, or read from disk.
+  const comparedInApp = opts.compared instanceof Set ? opts.compared : opts.compared === false ? new Set() : comparedTexts(appRootOf(filename));
+  /** Refuses a text that flows on (a prop of a component, a setter) when the code compares it. */
+  const flowsOn = (value, at) => {
+    if (compared.has(value) || comparedInApp.has(value)) return left("the code compares this text", value, at), true;
+    return false;
+  };
 
   const edits = [];
   const used = { __t: false, __tx: false };
@@ -310,21 +409,35 @@ function transform(source, filename, opts = {}) {
       return children(node, node.children, node.openingFragment.end, node.closingFragment.getStart(sf), inFunction);
     }
 
+    if (ts.isJsxAttribute(node) && node.initializer && !READ_ATTRS.has(attrName(node)) && LOOKS_READ.test(attrName(node)) && inFunction) {
+      let lit = node.initializer;
+      if (ts.isJsxExpression(lit) && lit.expression) lit = lit.expression;
+      // error={bad ? "Name is required." : undefined}: the literals in ?:, || and && count too.
+      const look = (e) => {
+        while (ts.isParenthesizedExpression(e)) e = e.expression;
+        if (ts.isConditionalExpression(e)) return look(e.whenTrue), look(e.whenFalse);
+        if (ts.isBinaryExpression(e) && /^(\|\||&&|\?\?)$/.test(e.operatorToken.getText(sf))) return look(e.left), look(e.right);
+        if (ts.isStringLiteralLike(e) && looksProse(e.text) && /\s/.test(e.text.trim())) left("attribute not on the read list", e.text, e);
+      };
+      look(lit);
+    }
+
     if (ts.isJsxAttribute(node) && READ_ATTRS.has(attrName(node)) && node.initializer) {
       const init = node.initializer;
       if (ts.isStringLiteral(init)) {
         const value = attributeText(init);
         if (value === null) return left("attribute text the compilers read differently", init.text, init);
-        if (!hasLetter(value)) return;
+        if (!hasLetter(value) || ADDRESS.test(value.trim())) return;
         if (!inFunction) return left("module scope", value, init);
         if (/[{}]/.test(value)) return left("braces", value, init);
+        if (onComponent(node) && flowsOn(value, init)) return;
         note(value, "attr", init);
         used.__t = true;
         replace(init.getStart(sf), init.end, `{__t(${quote(value)})}`);
         return;
       }
       if (ts.isJsxExpression(init) && init.expression) {
-        if (inFunction) wrapValue(init.expression, "attr", true);
+        if (inFunction) wrapValue(init.expression, "attr", true, onComponent(node) ? flowsOn : undefined);
         return visit(init.expression, inFunction);
       }
     }
@@ -338,9 +451,7 @@ function transform(source, filename, opts = {}) {
         const show = SHOW_CALLS.test(name) || SHOW_CALLS.test(last);
         const set = !show && SET_CALLS.test(last);
         if (show || set) {
-          const guard = set
-            ? (value, at) => (compared.has(value) ? (left("given to a setter and compared in this file", value, at), true) : false)
-            : undefined;
+          const guard = set ? flowsOn : undefined;
           for (const arg of node.arguments) {
             if (wrapValue(arg, "call", false, guard)) continue;
             if (ts.isObjectLiteralExpression(arg)) showProps(arg, guard);
@@ -353,6 +464,13 @@ function transform(source, filename, opts = {}) {
     ts.forEachChild(node, (child) => visit(child, inFunction));
   }
 
+  /** True when the attribute sits on a component (`<ProfileField label>`), false on `<input>`. */
+  function onComponent(attr) {
+    const opening = attr.parent && attr.parent.parent;
+    const tag = opening && opening.tagName ? tagName(opening.tagName) : "";
+    return /^[A-Z]/.test(tag) || tag.includes(".");
+  }
+
   /** `toast({ title: "Saved" })`, `Alert.alert(…, [{ text: "Cancel" }])`, `setError("email", { message: "…" })` */
   function showProps(obj, guard) {
     for (const p of obj.properties) {
@@ -360,6 +478,35 @@ function transform(source, filename, opts = {}) {
       const key = ts.isIdentifier(p.name) || ts.isStringLiteral(p.name) ? p.name.text : "";
       if (SHOW_KEYS.test(key)) wrapValue(p.initializer, "call", false, guard);
     }
+  }
+
+  /**
+   * True for a child that draws no words of its own: an icon, a spinner, a line break, or an
+   * expression that gives one of those or nothing (`{busy && <Spinner />}`). Attributes do
+   * not count: they are not part of the sentence.
+   */
+  function wordless(node) {
+    if (ts.isJsxExpression(node)) {
+      if (!node.expression || node.dotDotDotToken) return !node.dotDotDotToken;
+      return wordlessValue(node.expression);
+    }
+    if (ts.isJsxSelfClosingElement(node)) {
+      const tag = node.tagName.getText(sf);
+      if (/^[a-z]/.test(tag) && !tag.includes(".")) return true; // <br />, <input />, <img />
+      return node.attributes.properties.every((a) => ts.isJsxAttribute(a) && LOOKS_ONLY.test(a.name.getText(sf)));
+    }
+    if (ts.isJsxElement(node) || ts.isJsxFragment(node)) {
+      return node.children.every((k) => (ts.isJsxText(k) ? !hasLetter(jsxText(k) ?? source.slice(k.pos, k.end)) : wordless(k)));
+    }
+    return false;
+  }
+  function wordlessValue(e) {
+    while (ts.isParenthesizedExpression(e)) e = e.expression;
+    if (ts.isJsxElement(e) || ts.isJsxSelfClosingElement(e) || ts.isJsxFragment(e)) return wordless(e);
+    if (e.kind === ts.SyntaxKind.NullKeyword || e.kind === ts.SyntaxKind.FalseKeyword || (ts.isIdentifier(e) && e.text === "undefined")) return true;
+    if (ts.isConditionalExpression(e)) return wordlessValue(e.whenTrue) && wordlessValue(e.whenFalse);
+    if (ts.isBinaryExpression(e) && e.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken) return wordlessValue(e.right);
+    return false;
   }
 
   /** The children of an element or fragment: one message when they are text and plain values. */
@@ -377,32 +524,58 @@ function transform(source, filename, opts = {}) {
     }
     const whole = source.slice(from, to);
     if (!inFunction) return left("module scope", whole, parent), descend();
-    if (kids.some((k) => ts.isJsxElement(k) || ts.isJsxSelfClosingElement(k) || ts.isJsxFragment(k))) {
-      return left("words around an element", whole, parent), descend();
+
+    // Which children can be part of a sentence (text and plain values), and which stand
+    // beside it (elements, and expressions that give an element or nothing).
+    const isElement = (k) => ts.isJsxElement(k) || ts.isJsxSelfClosingElement(k) || ts.isJsxFragment(k);
+    const inSentence = (k) => {
+      if (ts.isJsxText(k)) return true;
+      if (!ts.isJsxExpression(k) || k.dotDotDotToken) return false;
+      if (!k.expression) return true; // {/* a comment */}
+      let e = k.expression;
+      while (ts.isParenthesizedExpression(e)) e = e.expression;
+      return ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e) || ts.isNumericLiteral(e) || simple(e);
+    };
+    const beside = kids.filter((k) => !inSentence(k));
+    if (beside.length) {
+      // An icon next to a label: one run of text, and nothing beside it holds words.
+      const runs = [];
+      let run = null;
+      for (const k of kids) {
+        if (inSentence(k)) {
+          if (!run) runs.push((run = []));
+          run.push(k);
+        } else run = null;
+      }
+      const wordy = runs.filter((r) => r.some((k) => texts.includes(k)));
+      const reason = beside.some(isElement) ? "words around an element" : "text next to a computed value";
+      if (wordy.length !== 1 || !beside.every(wordless)) return left(reason, whole, parent), descend();
+      const r = wordy[0];
+      kids = r;
+      from = ts.isJsxText(r[0]) ? r[0].pos : r[0].getStart(sf);
+      to = r[r.length - 1].end;
+      for (const k of beside) visit(k, inFunction);
     }
+
     const names = namer();
     let message = "";
     let fixed = "";
-    let ok = true;
     for (const k of kids) {
       if (ts.isJsxText(k)) {
         const text = read.get(k);
-        if (text === null) return left("text the compiler reads differently", whole, parent), descend();
+        if (text === null) return left("text the compiler reads differently", whole, parent), beside.length ? undefined : descend();
         message += text;
         fixed += text;
-      } else if (ts.isJsxExpression(k)) {
+      } else {
         if (!k.expression) continue; // {/* a comment */}
         let e = k.expression;
         while (ts.isParenthesizedExpression(e)) e = e.expression;
-        if (k.dotDotDotToken) ok = false;
-        else if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) (message += e.text), (fixed += e.text);
+        if (ts.isStringLiteral(e) || ts.isNoSubstitutionTemplateLiteral(e)) (message += e.text), (fixed += e.text);
         else if (ts.isNumericLiteral(e)) message += e.text;
-        else if (simple(e)) message += "{" + names.nameOf(e) + "}";
-        else ok = false;
-      } else ok = false;
+        else message += "{" + names.nameOf(e) + "}";
+      }
     }
-    if (!ok) return left("text next to a computed value", whole, parent), descend();
-    if (/[{}]/.test(fixed)) return left("braces", whole, parent), descend();
+    if (/[{}]/.test(fixed)) return left("braces", whole, parent), beside.length ? undefined : descend();
     const lead = /^[ \t\r\n]*/.exec(message)[0];
     const trail = /[ \t\r\n]*$/.exec(message.slice(lead.length))[0];
     const core = message.slice(lead.length, message.length - trail.length);
@@ -555,4 +728,7 @@ function shouldMark(file) {
   return true;
 }
 
-module.exports = { transform, shouldMark, pluralMessage, looksProse, cleanJsxText, READ_ATTRS, SHOW_CALLS, SET_CALLS, SKIP_ELEMENTS, RUNTIME };
+module.exports = {
+  transform, shouldMark, pluralMessage, looksProse, cleanJsxText, comparedIn, comparedTexts, appRootOf,
+  READ_ATTRS, SHOW_CALLS, SET_CALLS, SKIP_ELEMENTS, RUNTIME,
+};

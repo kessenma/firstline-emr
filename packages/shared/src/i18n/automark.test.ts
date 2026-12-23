@@ -1,6 +1,9 @@
 // The build-time marker (packages/shared/i18n-tools/automark.cjs): what it marks, what it
 // must never mark, what it leaves for a hand mark, and that English comes out unchanged.
 import { describe, expect, test } from "bun:test";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "fs";
+import { tmpdir } from "os";
+import { join } from "path";
 import React, { type ReactNode } from "react";
 import ts from "typescript";
 import { offeredLanguages, pluralMessage, setActiveI18n, setLanguage, stripIsolates } from "./index";
@@ -137,7 +140,7 @@ export function StatusScreen({ patient, navigation }: any) {
     expect(out.messages.map((m) => `${m.kind}: ${m.message}`).sort()).toEqual(
       ["call: Could not save the status", "expr: Active", "expr: Not active", "text: Active", "text: Back", "text: Patient status", "text: Post-Op / Discharged"].sort(),
     );
-    expect(out.leftovers).toEqual([{ why: "given to a setter and compared in this file", text: "Not allowed here", line: 16 }]);
+    expect(out.leftovers).toEqual([{ why: "the code compares this text", text: "Not allowed here", line: 16 }]);
     // Every stored value is still in the output exactly as it was written.
     const kept = [
       `useState("Active")`, `status === "Active" && patient.priority !== "Urgent"`, `case "Trauma case"`, `setStatus("Post-Op / Discharged")`,
@@ -151,6 +154,67 @@ export function StatusScreen({ patient, navigation }: any) {
     ];
     for (const text of kept) expect(out.code.includes(text) ? "" : text).toBe("");
     expect(parses(out.code)).toBe(true);
+  });
+
+  test("a text the code compares is not marked where it is handed on: a component's prop, a setter", () => {
+    // user-profile/ProfileField.tsx has `label === "Account Type"`; its caller is another file.
+    const compared = new Set(["Account Type", "Active"]);
+    const got = (jsx: string) => {
+      const out = marker.transform(inComponent(jsx), "/repo/apps/web/components/Screen.tsx", { compared });
+      return [out.messages.map((m: { message: string }) => m.message), out.leftovers.map((l: { why: string; text: string }) => `${l.why}: ${l.text}`)];
+    };
+    expect(got(`<ProfileField label="Account Type" />`)).toEqual([[], ["the code compares this text: Account Type"]]);
+    expect(got(`<ProfileField label={p.admin ? "Account Type" : "Role"} />`)).toEqual([["Role"], ["the code compares this text: Account Type"]]);
+    expect(got(`<Tabs.Trigger title={\`Active\`} />`)).toEqual([[], ["the code compares this text: Active"]]);
+    expect(got(`<a onClick={() => setFormError("Account Type")} />`)).toEqual([[], ["the code compares this text: Account Type"]]);
+    // Drawn straight away, with no code in between: still marked.
+    expect(got(`<input placeholder="Account Type" />`)).toEqual([["Account Type"], []]);
+    expect(got(`<p>Account Type</p>`)).toEqual([["Account Type"], []]);
+    expect(got(`<b>{p.on ? "Active" : "Closed"}</b>`)).toEqual([["Active", "Closed"], []]);
+    expect(got(`<a onClick={() => toast("Active")} />`)).toEqual([["Active"], []]);
+    // Other text on the same component is marked as before.
+    expect(got(`<ProfileField label="First Name" />`)).toEqual([["First Name"], []]);
+  });
+
+  test("attributes: the read list, look-alikes reported, example addresses left alone", () => {
+    const got = (jsx: string) => {
+      const out = mark(inComponent(jsx));
+      return [out.messages.map((m) => m.message), out.leftovers.map((l) => `${l.why}: ${l.text}`)];
+    };
+    expect(got(`<TextFormField fieldLabel="New Password" tooltipText="At least 8 characters" />`)).toEqual([["New Password", "At least 8 characters"], []]);
+    expect(got(`<ListEntriesInput addLabel="Add another allergy" removeLabel="Remove" />`)).toEqual([["Add another allergy", "Remove"], []]);
+    // Named like a read attribute, but not on the list: said, never marked.
+    expect(got(`<Share shareMessage="See this patient" searchText="knee pain" />`)).toEqual([[], ["attribute not on the read list: See this patient", "attribute not on the read list: knee pain"]]);
+    expect(got(`<Field error={p.bad ? "Name is required." : undefined} />`)).toEqual([[], ["attribute not on the read list: Name is required."]]);
+    // Attributes that carry data or looks: silent.
+    expect(got(`<Row value="Not Selected" status="Pre-Op / Not Cleared" store="App Store" className="flex gap-2" />`)).toEqual([[], []]);
+    // An example address is the same in every language; other placeholders are marked.
+    expect(got(`<input placeholder="name@example.com" title="https://hospital-website.com" alt="e.g. Amman" />`)).toEqual([["e.g. Amman"], []]);
+  });
+
+  test("the compared texts are read from the app the file belongs to", () => {
+    expect([...marker.comparedIn(`if (label === "Account Type" || 'Draft' !== s) {} switch (s) { case "Post-Op / Discharged": } r.startsWith("Not sent: "); const a = "Plain"; f(x == \`Tick\`)`)].sort()).toEqual(
+      ["Account Type", "Draft", "Not sent: ", "Post-Op / Discharged", "Tick"],
+    );
+    const dir = mkdtempSync(join(tmpdir(), "automark-"));
+    try {
+      mkdirSync(join(dir, "app/components"), { recursive: true });
+      mkdirSync(join(dir, "app/node_modules/lib"), { recursive: true });
+      writeFileSync(join(dir, "app/package.json"), "{}");
+      writeFileSync(join(dir, "app/components/Field.tsx"), `export function Field({ label }) { return <b title={label === "Account Type" ? "x" : ""}>{label}</b>; }`);
+      writeFileSync(join(dir, "app/components/Field.test.tsx"), `expect(a === "Only In A Test").toBe(true);`);
+      writeFileSync(join(dir, "app/node_modules/lib/index.js"), `if (a === "Only In A Library") {}`);
+      const screen = join(dir, "app/components/Screen.tsx");
+      const source = inComponent(`<div><Field label="Account Type" /><Field label="Only In A Test" /><Field label="Only In A Library" /></div>`);
+      expect(marker.appRootOf(screen)).toBe(join(dir, "app"));
+      const out = marker.transform(source, screen);
+      expect(out.messages.map((m: { message: string }) => m.message)).toEqual(["Only In A Test", "Only In A Library"]);
+      expect(out.leftovers).toEqual([{ why: "the code compares this text", text: "Account Type", line: 2 }]);
+      // Switched off by the caller: marked (the tool can show the difference).
+      expect(marker.transform(source, screen, { compared: false }).messages.length).toBe(3);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   test("nothing at module scope, nothing in a file switched off, nothing in a file that does not parse", () => {
@@ -203,6 +267,28 @@ describe("what the marker leaves for a hand mark, and says why", () => {
     expect(why(`<p>Use {"{name}"} here</p>`)).toEqual(["braces"]);
     expect(why(`<a title="Use {x}" />`)).toEqual(["braces"]);
     expect(why(`<a title="Two\n lines" />`)).toEqual(["attribute text the compilers read differently"]);
+  });
+
+  test("a label next to an icon is one sentence; words on both sides, or beside words, are not", () => {
+    const got = (jsx: string) => {
+      const out = mark(inComponent(jsx));
+      return [out.messages.map((m) => m.message), out.leftovers.map((l) => l.why)];
+    };
+    expect(body(`<Button><Plus className="h-4 w-4" /> Add vitals</Button>`)).toBe(`<Button><Plus className="h-4 w-4" />{" "}{__t("Add vitals")}</Button>`);
+    expect(got(`<Button>{busy && <Loader2 className="spin" />}\n      Save details\n    </Button>`)).toEqual([["Save details"], []]);
+    expect(got(`<a>Open Coolify <ExternalLink aria-hidden="true" /></a>`)).toEqual([["Open Coolify"], []]);
+    expect(got(`<h3><Upload size={16} /> Pending ({items.length}) {done ? <Check /> : null}</h3>`)).toEqual([["Pending ({length})"], []]);
+    expect(got(`<label><input type="checkbox" checked={on} /> Remember me</label>`)).toEqual([["Remember me"], []]);
+    expect(got(`<p><span className="dot" /> Online</p>`)).toEqual([["Online"], []]);
+    // Words on both sides of the element: the order may change in another language.
+    expect(got(`<p>Maximum of <Count /> files</p>`)).toEqual([[], ["words around an element"]]);
+    // The element holds words or a value of its own: it is part of the sentence.
+    expect(got(`<p>Assigned to <b>{name}</b></p>`)).toEqual([[], ["words around an element"]]);
+    expect(got(`<p>Signed in as <strong>admin</strong></p>`)).toEqual([["admin"], ["words around an element"]]);
+    // A component with attributes beyond its looks may draw words: <UserName id={x} />.
+    expect(got(`<p>Assigned to <UserName id={id} /></p>`)).toEqual([[], ["words around an element"]]);
+    expect(got(`<p>Current: {getRole(user).label}</p>`)).toEqual([[], ["text next to a computed value"]]);
+    expect(got(`<p>Status: {open ? <Badge /> : format(x)}</p>`)).toEqual([[], ["text next to a computed value"]]);
   });
 
   test("the pieces of a sentence with an element inside are still marked where they stand alone", () => {
@@ -311,6 +397,11 @@ const SCREENS: [string, Record<string, unknown>][] = [
   [`<b>{p.count === 1 ? "patient" : "patients"}</b>`, { count: 2 }],
   [`<div><h1>It''s {p.a} '{p.b}' #1</h1><p>50% &lt;done&gt;</p></div>`, { a: 1, b: 2 }],
   [`<>Plain <i>and</i> {p.name}</>`, { name: "N" }],
+  [`<button><svg className="i" /> Add vitals</button>`, {}],
+  [`<button>{p.busy && <i />}\n      Save details\n    </button>`, { busy: true }],
+  [`<h3><i /> Pending ({p.n}) {p.done ? <b /> : null}</h3>`, { n: 3, done: false }],
+  [`<a>Open the guide <br /></a>`, {}],
+  [`<label><input type="checkbox" />\n      Remember me\n      <i />\n    </label>`, {}],
 ];
 
 describe("English comes out unchanged", () => {
@@ -322,7 +413,7 @@ describe("English comes out unchanged", () => {
       expect(`${jsx} => ${textOf(run(marked.code, props))}`).toBe(`${jsx} => ${textOf(run(source, props))}`);
     }
     // And the marks are really there: most of these screens were changed.
-    expect(SCREENS.filter(([jsx]) => mark(inComponent(jsx)).changed).length).toBeGreaterThan(10);
+    expect(SCREENS.filter(([jsx]) => mark(inComponent(jsx)).changed).length).toBeGreaterThan(15);
   });
 
   test("<T> compiled by the marker: English is the children as written; Arabic is one sentence", () => {
