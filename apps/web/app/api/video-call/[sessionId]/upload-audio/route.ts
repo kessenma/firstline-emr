@@ -21,6 +21,7 @@ import { db } from "@/db";
 import { videoCallSessions } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage/storage-service";
+import { UPLOAD_TOO_LARGE_STATUS, uploadBody, uploadLimit } from "@/lib/storage/fileRules";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 const UUID_REGEX =
@@ -65,12 +66,25 @@ export async function POST(
       );
     }
 
-    const formData = await request.formData();
+    // Read no more of the request than a recording may be.
+    const limit = uploadLimit("audio");
+    const upload = await uploadBody(request, limit);
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: upload.status });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file");
     const speaker = formData.get("speaker");
 
     if (!(file instanceof File)) {
       return NextResponse.json({ error: "file is required" }, { status: 400 });
+    }
+
+    if (file.size > limit.maxBytes) {
+      return NextResponse.json(
+        { error: limit.tooLargeMessage },
+        { status: UPLOAD_TOO_LARGE_STATUS },
+      );
     }
     if (speaker !== "doctor" && speaker !== "patient") {
       return NextResponse.json(

@@ -26,6 +26,7 @@ const ANSWERS_WITHOUT_A_STORED_FILE: Record<string, string> = {
   "app/api/oidc/[...oidc]/route.ts": "the sign-in error page, written by the server",
   "app/api/patient/notes/[id]/download.ts": "note text from the database, sent as a download",
   "lib/backup/parts/body.ts": "a request body wrapped to read its form; never sent to anyone",
+  "lib/storage/fileRules.ts": "an upload's request body wrapped to read its form; never sent to anyone",
 };
 
 function sourceFiles(path: string): string[] {

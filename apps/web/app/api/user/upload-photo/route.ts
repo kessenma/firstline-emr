@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
+import { UPLOAD_TOO_LARGE_STATUS, uploadBody, uploadLimit } from "@/lib/storage/fileRules";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { eq } from "drizzle-orm";
@@ -33,12 +34,24 @@ export async function POST(req: NextRequest) {
     const userId = session.userId;
     const lastName = session.lastName || "User";
 
-    // Parse form data
-    const formData = await req.formData();
+    // Parse form data, reading no more of the request than a photo may be.
+    const limit = uploadLimit("photo");
+    const upload = await uploadBody(req, limit);
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: upload.status });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File | null;
 
     if (!file) {
       return NextResponse.json({ error: "File is missing" }, { status: 400 });
+    }
+
+    if (file.size > limit.maxBytes) {
+      return NextResponse.json(
+        { error: limit.tooLargeMessage },
+        { status: UPLOAD_TOO_LARGE_STATUS },
+      );
     }
 
     console.log("[user-upload-photo] File received:", file.name, "size:", file.size);

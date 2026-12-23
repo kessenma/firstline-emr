@@ -3,11 +3,13 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { storageService } from "@/lib/storage";
+import { uploadBody } from "@/lib/storage/fileRules";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 const ALLOWED_TYPES = ["image/png", "image/jpeg", "image/jpg", "image/webp"];
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
+const TOO_LARGE = "File size too large. Maximum size is 10MB.";
 
 export async function POST(
   request: NextRequest,
@@ -25,7 +27,12 @@ export async function POST(
     }
 
     const { missionId } = await params;
-    const formData = await request.formData();
+    // No more of the request is read than one file of MAX_SIZE needs.
+    const upload = await uploadBody(request, { maxBytes: MAX_SIZE, tooLargeMessage: TOO_LARGE });
+    if (!upload.ok) {
+      return NextResponse.json({ message: upload.message }, { status: 400 });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File | null;
     const hospitalName = formData.get("hospitalName") as string | null;
 
@@ -52,7 +59,7 @@ export async function POST(
 
     if (file.size > MAX_SIZE) {
       return NextResponse.json(
-        { message: "File size too large. Maximum size is 10MB." },
+        { message: TOO_LARGE },
         { status: 400 },
       );
     }

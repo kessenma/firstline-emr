@@ -5,6 +5,7 @@ import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { storageService } from "@/lib/storage";
+import { UPLOAD_TOO_LARGE_STATUS, uploadBody, uploadLimit } from "@/lib/storage/fileRules";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
@@ -68,8 +69,13 @@ export async function POST(
     const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
     if (threadDenied) return threadDenied;
 
-    // Parse form data
-    const formData = await req.formData();
+    // Parse form data, reading no more of the request than a recording may be.
+    const limit = uploadLimit("audio");
+    const upload = await uploadBody(req, limit);
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: upload.status });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File | null;
     const duration = formData.get("duration") as string;
 
@@ -78,6 +84,13 @@ export async function POST(
       return NextResponse.json(
         { error: "File or duration is missing" },
         { status: 400 },
+      );
+    }
+
+    if (file.size > limit.maxBytes) {
+      return NextResponse.json(
+        { error: limit.tooLargeMessage },
+        { status: UPLOAD_TOO_LARGE_STATUS },
       );
     }
 

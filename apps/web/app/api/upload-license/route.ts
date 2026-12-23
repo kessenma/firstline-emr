@@ -5,6 +5,7 @@ import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { isAccountId, licenseUploadGrant } from "@/lib/licenseUploadAccess";
 import { storageService } from "@/lib/storage";
+import { uploadBody } from "@/lib/storage/fileRules";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -45,12 +46,19 @@ import { personSpecialtyNames } from "@/lib/specialties/read";
  *   "fileType": "application/pdf"
  * }
  */
+const MAX_LICENSE_BYTES = 10 * 1024 * 1024; // 10MB
+const LICENSE_TOO_LARGE = "File size too large. Maximum size is 10MB.";
+
 export async function POST(req: NextRequest) {
   const demoBlock = await demoBlockForUpload(req);
   if (demoBlock) return demoBlock;
   try {
-    // Parse form data
-    const formData = await req.formData();
+    // Parse form data, reading no more of the request than one licence file needs.
+    const upload = await uploadBody(req, { maxBytes: MAX_LICENSE_BYTES, tooLargeMessage: LICENSE_TOO_LARGE });
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: 400 });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File | null;
     const firstName = formData.get("firstName") as string | null;
     const lastName = formData.get("lastName") as string | null;
@@ -100,12 +108,8 @@ export async function POST(req: NextRequest) {
     }
 
     // Check file size - limit to 10MB
-    const maxSize = 10 * 1024 * 1024; // 10MB in bytes
-    if (file.size > maxSize) {
-      return NextResponse.json(
-        { error: "File size too large. Maximum size is 10MB." },
-        { status: 400 },
-      );
+    if (file.size > MAX_LICENSE_BYTES) {
+      return NextResponse.json({ error: LICENSE_TOO_LARGE }, { status: 400 });
     }
 
     // Who is this file for, and may this caller add it? Decided before

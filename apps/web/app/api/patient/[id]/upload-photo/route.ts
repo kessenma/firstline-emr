@@ -7,6 +7,7 @@ import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { storageService } from "@/lib/storage";
+import { UPLOAD_TOO_LARGE_STATUS, uploadBody, uploadLimit } from "@/lib/storage/fileRules";
 import { db } from "@/db";
 import { patients, patientMedia, PATIENT_MEDIA_SOURCE } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -89,12 +90,24 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
 
-    // Parse form data
-    const formData = await req.formData();
+    // Parse form data, reading no more of the request than a chart file (a photo or a scanned document) may be.
+    const limit = uploadLimit("document");
+    const upload = await uploadBody(req, limit);
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: upload.status });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File | null;
 
     if (!file) {
       return NextResponse.json({ error: "File is missing" }, { status: 400 });
+    }
+
+    if (file.size > limit.maxBytes) {
+      return NextResponse.json(
+        { error: limit.tooLargeMessage },
+        { status: UPLOAD_TOO_LARGE_STATUS },
+      );
     }
 
     console.log("[upload-photo] File received:", file.name, "size:", file.size);

@@ -1,11 +1,16 @@
 // apps/web/lib/storage/fileRules.test.ts
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import {
   DOWNLOAD_ONLY_TYPE,
   SHOWN_IN_PLACE_TYPES,
+  UPLOAD_MAX_DEFAULT_MB,
+  UPLOAD_TOO_LARGE_STATUS,
   mediaTypeOf,
   servedFileType,
   sniffFile,
+  uploadBody,
+  uploadLimit,
+  uploadMaxBytes,
 } from "./fileRules";
 import { bytes, iso, pad } from "@/lib/testing/fileBytes";
 
@@ -164,5 +169,135 @@ describe("servedFileType", () => {
         expect(served.inPlace).toBe(served.contentType !== DOWNLOAD_ONLY_TYPE);
       }
     }
+  });
+});
+
+describe("upload size limits", () => {
+  const SETTINGS = ["UPLOAD_MAX_PHOTO_MB", "UPLOAD_MAX_AUDIO_MB", "UPLOAD_MAX_DOCUMENT_MB"] as const;
+  const saved = Object.fromEntries(SETTINGS.map((name) => [name, process.env[name]]));
+  afterEach(() => {
+    for (const name of SETTINGS) {
+      if (saved[name] === undefined) delete process.env[name];
+      else process.env[name] = saved[name];
+    }
+  });
+  const MB = 1024 * 1024;
+
+  test("the defaults, in megabytes", () => {
+    for (const name of SETTINGS) delete process.env[name];
+    expect(UPLOAD_MAX_DEFAULT_MB).toEqual({ photo: 25, audio: 100, document: 50 });
+    expect(uploadMaxBytes("photo")).toBe(25 * MB);
+    expect(uploadMaxBytes("audio")).toBe(100 * MB);
+    expect(uploadMaxBytes("document")).toBe(50 * MB);
+  });
+
+  test("each kind follows its own server setting", () => {
+    process.env.UPLOAD_MAX_PHOTO_MB = "40";
+    process.env.UPLOAD_MAX_AUDIO_MB = "0.5";
+    process.env.UPLOAD_MAX_DOCUMENT_MB = "500";
+    expect(uploadMaxBytes("photo")).toBe(40 * MB);
+    expect(uploadMaxBytes("audio")).toBe(MB / 2);
+    expect(uploadMaxBytes("document")).toBe(500 * MB);
+  });
+
+  test("a setting that is not a positive number leaves the default", () => {
+    for (const bad of ["", "  ", "0", "-5", "lots", "NaN"]) {
+      process.env.UPLOAD_MAX_PHOTO_MB = bad;
+      expect(uploadMaxBytes("photo")).toBe(25 * MB);
+    }
+  });
+
+  test("the refusal names the size and the setting", () => {
+    process.env.UPLOAD_MAX_AUDIO_MB = "12";
+    const limit = uploadLimit("audio");
+    expect(limit.maxBytes).toBe(12 * MB);
+    expect(limit.tooLargeMessage).toContain("12 MB");
+    expect(limit.tooLargeMessage).toContain("UPLOAD_MAX_AUDIO_MB");
+  });
+});
+
+describe("uploadBody", () => {
+  const limit = { maxBytes: 1000, tooLargeMessage: "too large for this test" };
+  const ROOM = 1024 * 1024; // what uploadBody allows for the form's other fields
+
+  /** A request whose body arrives in chunks, counting how much of it was read. */
+  function chunked(total: number, chunkSize: number, headers: Record<string, string> = {}) {
+    const seen = { read: 0, cancelled: false };
+    let left = total;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (left <= 0) return controller.close();
+        const size = Math.min(chunkSize, left);
+        left -= size;
+        seen.read += size;
+        controller.enqueue(new Uint8Array(size));
+      },
+      cancel() {
+        seen.cancelled = true;
+      },
+    });
+    const request = new Request("http://localhost/upload", {
+      method: "POST",
+      body,
+      headers,
+      duplex: "half",
+    } as RequestInit);
+    return { request, seen };
+  }
+
+  test("a form within the limit is handed on whole", async () => {
+    const form = new FormData();
+    form.append("file", new File([new Uint8Array(900).fill(7)], "a.jpg", { type: "image/jpeg" }));
+    form.append("duration", "3");
+    const result = await uploadBody(new Request("http://localhost/upload", { method: "POST", body: form }), limit);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const read = await result.body.formData();
+    const file = read.get("file") as File;
+    expect(file.name).toBe("a.jpg");
+    expect(file.type).toBe("image/jpeg");
+    expect(file.size).toBe(900);
+    expect(new Uint8Array(await file.arrayBuffer()).every((b) => b === 7)).toBe(true);
+    expect(read.get("duration")).toBe("3");
+  });
+
+  test("a stated length over the limit is refused; the rest is read and dropped, none kept", async () => {
+    const total = limit.maxBytes + ROOM + 5000;
+    const { request, seen } = chunked(total, 64 * 1024, { "content-length": String(total) });
+    const result = await uploadBody(request, limit);
+    expect(result).toEqual({ ok: false, status: UPLOAD_TOO_LARGE_STATUS, message: "too large for this test" });
+    expect(UPLOAD_TOO_LARGE_STATUS).toBe(413);
+    // Read to the end so the sender gets the answer, not a broken connection.
+    expect(seen.read).toBe(total);
+  });
+
+  test("a stated length far over the limit is refused without reading any of it", async () => {
+    const { request, seen } = chunked(5000, 10, { "content-length": String(8 * 1024 * 1024 * 1024) });
+    const result = await uploadBody(request, limit);
+    expect(result.ok).toBe(false);
+    // At most the one chunk a stream prepares ahead of any reader.
+    expect(seen.read).toBeLessThanOrEqual(10);
+  });
+
+  test("a body with no stated length is stopped once it passes the limit", async () => {
+    const { request, seen } = chunked(3 * 1024 * 1024 * 1024, 8 * 1024 * 1024);
+    const result = await uploadBody(request, limit);
+    expect(result.ok).toBe(false);
+    // Read past the limit only to drop it, and not to the end of a body this large.
+    expect(seen.read).toBeGreaterThan(limit.maxBytes + ROOM);
+    expect(seen.read).toBeLessThan(1.5 * 1024 * 1024 * 1024);
+    expect(seen.cancelled).toBe(true);
+  });
+
+  test("the limit counts the file with room for the form around it", async () => {
+    const under = chunked(limit.maxBytes + ROOM, 4096);
+    expect((await uploadBody(under.request, limit)).ok).toBe(true);
+    const over = chunked(limit.maxBytes + ROOM + 1, 4096);
+    expect((await uploadBody(over.request, limit)).ok).toBe(false);
+  });
+
+  test("a request without a body", async () => {
+    const result = await uploadBody(new Request("http://localhost/upload", { method: "POST" }), limit);
+    expect(result.ok).toBe(true);
   });
 });

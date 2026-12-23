@@ -7,6 +7,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
+import { uploadBody } from "@/lib/storage/fileRules";
 import { db } from "@/db";
 import { userFeedback, users } from "@/db/schema";
 import { eq, desc, and, sql } from "drizzle-orm";
@@ -18,6 +19,8 @@ import { isDemo } from "@/lib/demo/config";
 const MAX_FILES = 5;
 const MAX_IMAGE_SIZE = 10 * 1024 * 1024; // 10MB
 const MAX_VIDEO_SIZE = 50 * 1024 * 1024; // 50MB
+/** The most one request may carry: every attachment a video of the largest size. */
+const MAX_REQUEST_FILE_BYTES = MAX_FILES * MAX_VIDEO_SIZE;
 
 const VALID_CATEGORIES = [
   "feature_request",
@@ -46,7 +49,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    const formData = await request.formData();
+    // No more of the request is read than the attachments allowed here add up to.
+    const upload = await uploadBody(request, {
+      maxBytes: MAX_REQUEST_FILE_BYTES,
+      tooLargeMessage: `The attachments are too large. Send at most ${MAX_FILES}: pictures up to 10MB, videos up to 50MB each.`,
+    });
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: 400 });
+    }
+    const formData = await upload.body.formData();
 
     const category = formData.get("category") as string;
     const title = formData.get("title") as string;

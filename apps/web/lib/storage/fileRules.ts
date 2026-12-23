@@ -1,14 +1,22 @@
 // apps/web/lib/storage/fileRules.ts
 //
-// What a file is, told from its first bytes.
+// What a file is, told from its first bytes, and how large an upload may be.
 //
-// A file's type is read from its content. `sniffFile` knows the first bytes
-// of the pictures, sound, video and documents Firstline stores, and
-// `servedFileType` turns that into the content type a stored file is served
-// with (lib/storage/fileResponse.ts). The type a client states for a file
-// (`file.type`, the name's extension) is never served as it is.
+//  1. A file's type is read from its content. `sniffFile` knows the first
+//     bytes of the pictures, sound, video and documents Firstline stores, and
+//     `servedFileType` turns that into the content type a stored file is
+//     served with (lib/storage/fileResponse.ts). The type a client states for
+//     a file (`file.type`, the name's extension) is never served as it is.
+//  2. Every upload route reads its request body up to a size limit and no
+//     further (`uploadBody`). The limits are generous defaults an organization
+//     can raise or lower (`UPLOAD_MAX_PHOTO_MB`, `UPLOAD_MAX_AUDIO_MB`,
+//     `UPLOAD_MAX_DOCUMENT_MB`; registry: packages/shared/src/server-config).
 //
 // No storage or database imports, so everything here is unit-tested.
+
+import { positiveNumber } from "@/lib/backup/parts/limits";
+
+const MB = 1024 * 1024;
 
 // ─────────────────────────────────────────────────────────────────────────
 // File types, from the first bytes
@@ -274,4 +282,151 @@ export function servedFileType(input: {
     return { contentType: byExtension, inPlace: true };
   }
   return download;
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// How large an upload may be
+// ─────────────────────────────────────────────────────────────────────────
+
+export type UploadSizeKind = "photo" | "audio" | "document";
+
+/** Defaults, in megabytes. Each has a server setting of its own. */
+export const UPLOAD_MAX_DEFAULT_MB: Record<UploadSizeKind, number> = {
+  /** A photo for a chart, a conversation or a profile. */
+  photo: 25,
+  /** A voice note, or the audio of a video call. */
+  audio: 100,
+  /** A scanned document for a chart, or a file attached to a staff conversation. */
+  document: 50,
+};
+
+const SIZE_SETTING: Record<UploadSizeKind, string> = {
+  photo: "UPLOAD_MAX_PHOTO_MB",
+  audio: "UPLOAD_MAX_AUDIO_MB",
+  document: "UPLOAD_MAX_DOCUMENT_MB",
+};
+
+/** The largest file of this kind the server accepts, in bytes. */
+export function uploadMaxBytes(kind: UploadSizeKind): number {
+  const configured =
+    kind === "photo"
+      ? process.env.UPLOAD_MAX_PHOTO_MB
+      : kind === "audio"
+        ? process.env.UPLOAD_MAX_AUDIO_MB
+        : process.env.UPLOAD_MAX_DOCUMENT_MB;
+  return Math.floor(positiveNumber(configured, UPLOAD_MAX_DEFAULT_MB[kind]) * MB);
+}
+
+function megabytes(bytes: number): string {
+  const mb = bytes / MB;
+  return `${Number.isInteger(mb) ? mb : mb.toFixed(1)} MB`;
+}
+
+/** How large one upload may be, and the sentence a client gets for a larger one. */
+export interface UploadLimit {
+  maxBytes: number;
+  tooLargeMessage: string;
+}
+
+/** The limit for a file of this kind, from the server's settings. */
+export function uploadLimit(kind: UploadSizeKind): UploadLimit {
+  const maxBytes = uploadMaxBytes(kind);
+  return {
+    maxBytes,
+    tooLargeMessage:
+      `The file is larger than ${megabytes(maxBytes)}, the most this server accepts here. ` +
+      `An administrator can change the limit (${SIZE_SETTING[kind]}).`,
+  };
+}
+
+/** Room for the form's other fields and its separators, on top of the file. */
+const FORM_OVERHEAD_BYTES = 1 * MB;
+
+/**
+ * After a request turns out too large, this much more of it is read and
+ * dropped so the sender gets the answer instead of a broken connection.
+ * Past it the connection is simply closed.
+ */
+const DROP_AT_MOST_BYTES = 1024 * MB;
+
+/** The status for an upload over its limit. */
+export const UPLOAD_TOO_LARGE_STATUS = 413;
+
+export type UploadBody =
+  | { ok: true; body: Response }
+  | { ok: false; status: typeof UPLOAD_TOO_LARGE_STATUS; message: string };
+
+/**
+ * The request body of an upload, read up to the limit's `maxBytes` (plus room
+ * for the form's other fields) and no further.
+ *
+ * A request that states a larger size is refused before any of it is read; one
+ * that states none is refused as soon as it passes the limit. Nothing over the
+ * limit is kept in memory. On success `body` is a Response to call
+ * `.formData()` on (upload routes keep that literal call: the proxy and demo
+ * tests find upload routes by it).
+ */
+export async function uploadBody(request: Request, limit: UploadLimit): Promise<UploadBody> {
+  const bodyLimit = limit.maxBytes + FORM_OVERHEAD_BYTES;
+  const tooLarge: UploadBody = {
+    ok: false,
+    status: UPLOAD_TOO_LARGE_STATUS,
+    message: limit.tooLargeMessage,
+  };
+  const contentType = request.headers.get("content-type") ?? "";
+
+  const statedRaw = request.headers.get("content-length");
+  const stated = statedRaw !== null && statedRaw.trim() !== "" ? Number(statedRaw) : NaN;
+  if (Number.isFinite(stated) && stated > bodyLimit) {
+    if (stated <= bodyLimit + DROP_AT_MOST_BYTES) await dropRest(request.body?.getReader(), stated);
+    return tooLarge;
+  }
+  if (!request.body) {
+    return { ok: true, body: new Response(null, { headers: { "content-type": contentType } }) };
+  }
+
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.length;
+    if (total > bodyLimit) {
+      chunks.length = 0;
+      await dropRest(reader, DROP_AT_MOST_BYTES);
+      return tooLarge;
+    }
+    chunks.push(value);
+  }
+  const whole = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    whole.set(chunk, offset);
+    offset += chunk.length;
+  }
+  return {
+    ok: true,
+    body: new Response(whole as Uint8Array<ArrayBuffer>, { headers: { "content-type": contentType } }),
+  };
+}
+
+/** Read and drop up to `atMost` more bytes, then let go of the stream. */
+async function dropRest(
+  reader: ReadableStreamDefaultReader<Uint8Array> | undefined,
+  atMost: number,
+): Promise<void> {
+  if (!reader) return;
+  try {
+    let dropped = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) return;
+      dropped += value.length;
+      if (dropped > atMost) break;
+    }
+    await reader.cancel();
+  } catch {
+    // The sender went away: nothing left to answer.
+  }
 }
