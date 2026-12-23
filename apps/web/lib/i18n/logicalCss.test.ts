@@ -1,0 +1,106 @@
+// apps/web/lib/i18n/logicalCss.test.ts
+//
+// The CSS step that mirrors the web for right-to-left screens (docs/features/languages, D9),
+// and the switch in front of it and of the build-time marker: with UI_LANGUAGES unset the
+// build configs add nothing.
+import { describe, expect, test } from "bun:test";
+import { spawnSync } from "child_process";
+import { join, resolve } from "path";
+import postcss from "postcss";
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+const logicalCss = require("./logicalCss.cjs");
+
+const WEB = resolve(import.meta.dir, "../..");
+const run = (css: string) => postcss([logicalCss()]).process(css, { from: undefined }).css;
+
+describe("logical CSS step", () => {
+  test("left and right become start and end", () => {
+    const rows: [string, string][] = [
+      [".ml-2{margin-left:.5rem}", ".ml-2{margin-inline-start:.5rem}"],
+      [".pr-4{padding-right:1rem}", ".pr-4{padding-inline-end:1rem}"],
+      [".left-0{left:0}", ".left-0{inset-inline-start:0}"],
+      [".right-2{right:.5rem}", ".right-2{inset-inline-end:.5rem}"],
+      [".text-left{text-align:left}", ".text-left{text-align:start}"],
+      [".text-right{text-align:right}", ".text-right{text-align:end}"],
+      [".border-l{border-left-width:1px;border-left-style:solid}", ".border-l{border-inline-start-width:1px;border-inline-start-style:solid}"],
+      [".rounded-l{border-top-left-radius:4px;border-bottom-left-radius:4px}", ".rounded-l{border-start-start-radius:4px;border-end-start-radius:4px}"],
+      [".rounded-tr{border-top-right-radius:4px}", ".rounded-tr{border-start-end-radius:4px}"],
+      ["@media (min-width:640px){.sm\\:ml-4{margin-left:1rem}}", "@media (min-width:640px){.sm\\:ml-4{margin-inline-start:1rem}}"],
+    ];
+    for (const [before, after] of rows) expect(run(before)).toBe(after);
+  });
+
+  test("what must stay physical stays: centring, keyframes, the opt-out, everything else", () => {
+    const same = [
+      ".left-1\\/2{left:50%}",
+      ".right-1\\/2{right:50%}",
+      ".left-half{left:calc(1/2*100%)}",
+      "@keyframes slide{from{left:-100%;margin-left:0}to{left:0}}",
+      "@-webkit-keyframes slide{from{left:-100%}to{left:0}}",
+      ".physical{margin-left:1rem;text-align:left}",
+      ".pad .physical.ml-2{margin-left:.5rem}",
+      "[data-physical]{left:0}",
+      ".mx-2{margin-inline:.5rem}",
+      ".text-center{text-align:center}",
+      ".top-0{top:0;bottom:0}",
+      ".translate{transform:translateX(-50%)}",
+      ".float{float:left}",
+    ];
+    for (const css of same) expect(run(css)).toBe(css);
+  });
+
+  test("on the real stylesheet shape: same number of declarations, none lost", () => {
+    const css = ".a{margin-left:1px;color:red}.b{left:50%;right:0}.c{text-align:left}@keyframes k{to{left:0}}";
+    const out = run(css);
+    expect(out.match(/:/g)?.length).toBe(css.match(/:/g)?.length);
+    expect(out).toBe(".a{margin-inline-start:1px;color:red}.b{left:50%;inset-inline-end:0}.c{text-align:start}@keyframes k{to{left:0}}");
+  });
+});
+
+/** Loads a build config in a fresh process with the given UI_LANGUAGES and prints what it holds. */
+function loadConfigs(setting: string | undefined): { postcss: string[]; turbopack: string[]; webpackRules: number; loaded: string[] } {
+  const script = `
+    const Module = require("module");
+    const loaded = [];
+    const load = Module._load;
+    Module._load = function (request) { if (/i18n-tools/.test(request)) loaded.push(request.replace(/^.*i18n-tools/, "i18n-tools")); return load.apply(this, arguments); };
+    const postcss = require(${JSON.stringify(join(WEB, "postcss.config.js"))});
+    import(${JSON.stringify(join(WEB, "next.config.mjs"))}).then((m) => {
+      const config = m.default;
+      const rules = [];
+      config.webpack({ module: { rules }, experiments: {} }, { isServer: false });
+      console.log(JSON.stringify({ postcss: Object.keys(postcss.plugins), turbopack: Object.keys(config.turbopack.rules), webpackRules: rules.length, loaded }));
+    });`;
+  const env: Record<string, string> = { PATH: process.env.PATH ?? "" };
+  if (setting !== undefined) env.UI_LANGUAGES = setting;
+  const out = spawnSync(process.execPath, ["-e", script], { cwd: WEB, env: env as NodeJS.ProcessEnv, encoding: "utf8" });
+  if (out.status !== 0) throw new Error(out.stderr);
+  return JSON.parse(out.stdout.trim().split("\n").pop() as string);
+}
+
+describe("the UI_LANGUAGES switch in the build configs", () => {
+  test("unset, empty or English only: no rule, no plugin, and nothing of the feature is even loaded", () => {
+    for (const setting of [undefined, "", "en", " EN "]) {
+      const got = loadConfigs(setting);
+      expect(got.postcss).toEqual(["@tailwindcss/postcss"]);
+      expect(got.turbopack).toEqual(["*.svg"]);
+      expect(got.webpackRules).toBe(1);
+      expect(got.loaded.filter((l) => /automark/.test(l))).toEqual([]);
+      if (!setting) expect(got.loaded).toEqual([]);
+    }
+  });
+
+  test("a language besides English: the marker in both bundlers and the CSS step", () => {
+    for (const setting of ["en,ar", "de", "en, ar, de"]) {
+      const got = loadConfigs(setting);
+      expect(got.postcss).toEqual(["@tailwindcss/postcss", "./lib/i18n/logicalCss.cjs"]);
+      expect(got.turbopack).toEqual(["*.svg", "*.tsx", "*.ts"]);
+      expect(got.webpackRules).toBe(2);
+    }
+  });
+
+  test("a value that names no known language switches nothing on", () => {
+    const got = loadConfigs("true");
+    expect([got.postcss.length, got.turbopack.length, got.webpackRules]).toEqual([1, 1, 1]);
+  });
+});

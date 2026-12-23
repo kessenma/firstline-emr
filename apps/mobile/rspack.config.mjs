@@ -1,3 +1,4 @@
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as Repack from '@callstack/repack';
@@ -6,6 +7,17 @@ import { RepackLogsPlugin } from 'repack-logs-mcp/plugin';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+
+// Languages (docs/features/languages): when UI_LANGUAGES (read from the environment the
+// bundle is built in) offers a language besides English, a loader marks English text for
+// translation just before the normal compile. Unset, which is the default, nothing of the
+// feature is loaded, no rule is added and the bundle is as it was.
+const i18nMarker =
+  process.env.UI_LANGUAGES &&
+  require('@firstline/shared/i18n-tools/setting').markerOn(process.env.UI_LANGUAGES)
+    ? require.resolve('@firstline/shared/i18n-tools/automark-loader')
+    : null;
 
 /**
  * Rspack configuration enhanced with Re.Pack defaults for React Native.
@@ -95,6 +107,20 @@ export default Repack.defineRspackConfig({
           options: {},
         },
       },
+      ...(i18nMarker
+        ? [
+            {
+              test: /\.tsx?$/,
+              include: [
+                path.resolve(__dirname, 'src'),
+                path.resolve(__dirname, 'App.tsx'),
+              ],
+              exclude: [/__tests__/, /node_modules/],
+              enforce: 'pre',
+              use: [{ loader: i18nMarker, options: {} }],
+            },
+          ]
+        : []),
       ...Repack.getAssetTransformRules(),
     ],
   },
