@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/security-model/
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
 import { CLI_DOWNLOAD_PATH, isCliBearer } from "@firstline/shared/cli";

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/audit-and-logging/
 // Admin, patient, password-reset and messaging routes write no names, email
 // addresses, request bodies or reset codes to the server log; ids only.
 import { describe, expect, test } from "bun:test";
