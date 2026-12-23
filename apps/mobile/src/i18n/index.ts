@@ -70,11 +70,13 @@ export function startLanguage(): LanguageState {
     state = { lang: SOURCE_LANGUAGE, from: 'default' };
     return state;
   }
-  const start = languageAtStart({
-    stored: readStored(),
-    deviceTags: deviceLanguageTags(),
-    offered: offeredLanguagesNow(),
-  });
+  const stored = readStored();
+  const offered = offeredLanguagesNow();
+  const chosen = storedChoice(stored);
+  // The device is asked only when its answer can matter: more than English is offered and
+  // the person has no usable choice of their own.
+  const askDevice = offered.length > 1 && !(chosen && offered.includes(chosen));
+  const start = languageAtStart({ stored, deviceTags: askDevice ? deviceLanguageTags() : [], offered });
   if (start.lang !== SOURCE_LANGUAGE) setLanguage(start.lang, bundledCatalog(start.lang));
   state = { lang: start.lang, from: start.from };
   return state;

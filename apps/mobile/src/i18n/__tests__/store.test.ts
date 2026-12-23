@@ -20,6 +20,7 @@ const mockPhone = {
   marked: true,
   profile: { uiLanguages: ['en', 'ar', 'de'] } as Json | null,
   deviceTags: ['en-US'] as string[],
+  deviceReads: 0,
   catalogs: { ar: AR, de: DE } as Record<string, Json | null>,
   catalogReads: [] as string[],
 };
@@ -48,7 +49,12 @@ jest.mock('../../services/OrgProfileService', () => ({
   },
 }));
 jest.mock('../buildMark', () => ({ buildIsMarked: () => mockPhone.marked }));
-jest.mock('../device', () => ({ deviceLanguageTags: () => mockPhone.deviceTags }));
+jest.mock('../device', () => ({
+  deviceLanguageTags: () => {
+    mockPhone.deviceReads += 1;
+    return mockPhone.deviceTags;
+  },
+}));
 jest.mock('../catalogs', () => ({
   CARRIED_LANGUAGES: ['en', 'ar', 'de'],
   bundledCatalog: (lang: string) => {
@@ -89,6 +95,7 @@ beforeEach(() => {
   mockPhone.marked = true;
   mockPhone.profile = { uiLanguages: ['en', 'ar', 'de'] };
   mockPhone.deviceTags = ['en-US'];
+  mockPhone.deviceReads = 0;
   mockPhone.catalogs = { ar: AR, de: DE };
   mockPhone.catalogReads.length = 0;
   fetchSpy.mockClear();
@@ -140,6 +147,22 @@ describe('start', () => {
     mockPhone.storage.set('ui_language', 'de');
     expect(store.startLanguage()).toBe(first);
     expect(mockPhone.storageLog.length).toBe(reads);
+  });
+
+  it('asks the device only when its answer can matter', () => {
+    mockPhone.deviceTags = ['ar-JO'];
+    open().store.startLanguage();
+    expect(mockPhone.deviceReads).toBe(1);
+    // A usable choice: the device is not asked.
+    mockPhone.deviceReads = 0;
+    mockPhone.storage.set('ui_language', 'de');
+    expect(open().store.startLanguage()).toEqual({ lang: 'de', from: 'choice' });
+    expect(mockPhone.deviceReads).toBe(0);
+    // English only offered: neither.
+    mockPhone.storage.delete('ui_language');
+    mockPhone.profile = { uiLanguages: ['en'] };
+    expect(open().store.startLanguage()).toEqual({ lang: 'en', from: 'default' });
+    expect(mockPhone.deviceReads).toBe(0);
   });
 
   it('the server’s cached answer decides what is offered: nothing said means English only', () => {
@@ -329,6 +352,7 @@ describe('an English-only build (UI_LANGUAGES unset when the bundle was made)', 
     // The facade was never given a language: it is the one every test and main has.
     expect(facade.currentI18n()).toBe(english);
     expect(mockPhone.catalogReads).toEqual([]);
+    expect(mockPhone.deviceReads).toBe(0);
     expect(native.allowRTL).not.toHaveBeenCalled();
     expect(native.forceRTL).not.toHaveBeenCalled();
     expect(native.alert).not.toHaveBeenCalled();
