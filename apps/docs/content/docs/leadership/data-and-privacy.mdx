@@ -41,6 +41,11 @@ outside services listed below, such as Telegram and Apple.
 Telegram keeps the chats on its servers; bot chats aren't end-to-end encrypted. Deleting a patient
 in Firstline doesn't remove the chat from their Telegram.
 
+**Notes shared with a patient** (if your organization turns this on) are read in the patient
+portal, on your own server. They are never sent through Telegram. The notice to the note's author
+names the kind of note, its date and who shared it, never the note's text; it goes through the
+staff bot only as that author's notice settings allow.
+
 These optional services run **on your own server**, so their data stays there:
 
 - **Video calls** (LiveKit): video and audio pass through your server.
