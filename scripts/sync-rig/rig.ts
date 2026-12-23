@@ -114,7 +114,7 @@ async function runAll(list: { scenario: Scenario; expect?: string[]; phoneEnv?: 
   const causes = new Map<string, { finding: string | null; scenarios: Set<string>; n: number }>();
   for (const r of results) {
     for (const x of r.result.violations) {
-      const c = causes.get(causeOf(x)) ?? { finding: findingOf(x), scenarios: new Set<string>(), n: 0 };
+      const c = causes.get(causeOf(x)) ?? { finding: findingOf(x) ?? (r.matches && r.expect?.length ? 'case' : null), scenarios: new Set<string>(), n: 0 };
       c.n += 1;
       c.scenarios.add(r.result.name);
       causes.set(causeOf(x), c);

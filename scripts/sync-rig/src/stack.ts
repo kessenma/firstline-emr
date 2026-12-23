@@ -128,7 +128,7 @@ export async function waitForStack(stack: Stack, timeoutMs = 120_000): Promise<v
 // and drops it again after a minute without one; on a busy machine each compile takes many
 // seconds and a scenario then waits on compiles instead of on sync. A request without a
 // session (answered 401 or 405) is enough to keep a route compiled.
-const ZERO = '00000000-0000-4000-8000-000000000000';
+const ZERO = [8, 4, 4, 4, 12].map((n) => '0'.repeat(n)).join('-'); // a well-formed id nobody has
 const ROUTES = [
   '/health', '/auth/mobile-login', '/auth/signup', '/auth/refresh-powersync', `/user/${ZERO}`, '/user/check-authorization',
   '/patient', `/patient/${ZERO}`, `/patient/${ZERO}/notes/doctor-notes`, `/patient/${ZERO}/list-items`,

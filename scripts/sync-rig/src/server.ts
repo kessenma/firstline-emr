@@ -40,10 +40,13 @@ export class WebUser {
     };
     this.http.push(entry);
     const t0 = Date.now();
+    // No reused connections: a dev server closes idle ones, and a request written to a
+    // socket that is closing can fail with ECONNRESET (seen once in about 80 scenarios).
     const res = await fetch(`${this.stack.apiBase}${path}`, {
       method: req.method,
-      headers: { 'Content-Type': 'application/json', ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}) },
+      headers: { 'Content-Type': 'application/json', Connection: 'close', ...(this.token ? { Authorization: `Bearer ${this.token}` } : {}) },
       body,
+      keepalive: false,
     });
     entry.status = res.status;
     entry.ms = Date.now() - t0;
