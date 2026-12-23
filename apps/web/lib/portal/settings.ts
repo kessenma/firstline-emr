@@ -28,7 +28,7 @@ import {
   type PortalMode,
   type PortalOrgSettings,
 } from "@firstline/shared/patient-portal";
-import { skipPendingDoorbells } from "@/lib/portal/notices/queue";
+import { leftPortal } from "@/lib/portal/notices/queue";
 import {
   leavingPortal,
   type MissionSettingsPatch,
@@ -55,8 +55,10 @@ export const DEFAULT_ORG_SETTINGS: PortalOrgSettings = {
 export interface SaveOutcome {
   /** Portal sign-ins ended because their patients left the portal. */
   endedSessions: number;
-  /** Pending doorbells skipped (0 until Phase 6). */
+  /** Waiting doorbells and invites skipped because their patients left the portal. */
   skippedDoorbells: number;
+  /** "Telegram again" notices queued, one per patient who left the portal (Phase 6). */
+  modeChangedNotices: number;
 }
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -162,12 +164,12 @@ async function applyModeChange(
   oldMode: PortalMode,
   newMode: PortalMode,
 ): Promise<SaveOutcome> {
-  if (oldMode === newMode) return { endedSessions: 0, skippedDoorbells: 0 };
+  if (oldMode === newMode) return { endedSessions: 0, skippedDoorbells: 0, modeChangedNotices: 0 };
   const plan = leavingPortal(oldMode, newMode, await scopePatients(tx, missionId));
   const endedSessions = plan.endSessions.length > 0 ? await endSessions(tx, plan.endSessions) : 0;
-  const skippedDoorbells =
-    plan.skipDoorbells.length > 0 ? await skipPendingDoorbells(plan.skipDoorbells, tx) : 0;
-  return { endedSessions, skippedDoorbells };
+  const left =
+    plan.skipDoorbells.length > 0 ? await leftPortal(plan.skipDoorbells, tx) : { skipped: 0, modeChanged: 0 };
+  return { endedSessions, skippedDoorbells: left.skipped, modeChangedNotices: left.modeChanged };
 }
 
 /** Saves the organization's settings. A changed default mode applies to patients without a mission. */

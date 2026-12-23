@@ -2,8 +2,8 @@
 //
 // Organization → "Patient portal" (docs/features/patient-portal/README.md → Admin): how patients
 // without a mission talk with the clinic, and the session lengths missions use unless they set
-// their own. Telegram until an admin changes it (D19). The notice texts editor joins this card
-// with Phase 6.
+// their own. Telegram until an admin changes it (D19). Below them, the notice texts editor
+// (Phase 6) for the organization's Telegram notice.
 "use client"
 
 import { ExternalLink, Loader2 } from "lucide-react"
@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Separator } from "@/components/ui/separator"
 import { PortalModePicker, SessionLengthFields } from "../../missions/portal/PortalSettingFields"
+import { NoticeTextsEditor } from "./NoticeTextsEditor"
 import { usePortalDefaultsCardViewModel } from "./PortalDefaultsCardViewModel"
 
 export function PortalDefaultsCard() {
@@ -82,6 +83,17 @@ export function PortalDefaultsCard() {
                   {vm.message}
                 </span>
               )}
+            </div>
+            <Separator />
+            <div className="flex flex-col gap-3">
+              <div>
+                <p className="text-sm font-semibold">What the Telegram notice says</p>
+                <p className="text-xs text-muted-foreground">
+                  Patients on the portal get one Telegram notice when the care team replies, never while the portal is
+                  open, and never the message itself. Missions use this text unless they set their own.
+                </p>
+              </div>
+              <NoticeTextsEditor scope="org" />
             </div>
           </>
         )}

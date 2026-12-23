@@ -2,8 +2,9 @@
 //
 // "How this mission talks with patients" (docs/features/patient-portal/README.md → Admin; the
 // prototype's picture 12): the three modes, a note to check the mission country's rules, the
-// sign-in row (always on), session lengths, the notice choice and the invite (both come with
-// Phase 6's notices). Every mission starts on "Telegram chat (today)" (D19).
+// sign-in row (always on), session lengths, the Telegram notice's text (the organization's or
+// this mission's own, Phase 6's editor) and the invite with its counts. Every mission starts on
+// "Telegram chat (today)" (D19).
 "use client"
 
 import { ExternalLink, Loader2, Lock, Send } from "lucide-react"
@@ -11,11 +12,10 @@ import { portalDocsUrl } from "@firstline/shared/patient-portal"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Separator } from "@/components/ui/separator"
 import { Switch } from "@/components/ui/switch"
 import { cn } from "@/lib/utils"
+import { NoticeTextsEditor } from "../../organization/portal/NoticeTextsEditor"
 import { PortalModePicker, SessionLengthFields } from "./PortalSettingFields"
 import { useMissionPortalCardViewModel } from "./MissionPortalCardViewModel"
 
@@ -130,30 +130,39 @@ export function MissionPortalCard({ missionId, missionName }: { missionId: strin
               Never the message itself, never a name. Patients get it only when something new waits in the portal.
             </p>
           </div>
-          <RadioGroup value={saved.noticeChoice === null ? "org" : "own"} className="flex flex-col gap-3" disabled>
-            <label className="flex items-center gap-3 text-sm">
-              <RadioGroupItem value="org" id={`notice-org-${missionId}`} />
-              <Label htmlFor={`notice-org-${missionId}`}>Use the organization&apos;s notice</Label>
-            </label>
-            <label className="flex items-center gap-3 text-sm">
-              <RadioGroupItem value="own" id={`notice-own-${missionId}`} />
-              <Label htmlFor={`notice-own-${missionId}`}>This mission&apos;s own text</Label>
-            </label>
-          </RadioGroup>
-          <p className="text-xs text-muted-foreground">Choosing and editing the notice text comes with notices.</p>
+          <NoticeTextsEditor scope={missionId} />
         </div>
 
         <Separator />
 
         <div className="flex flex-col gap-3 rounded-lg border border-border bg-muted/40 p-4 sm:flex-row sm:items-center sm:justify-between">
-          <div>
+          <div className="flex flex-col gap-1">
             <p className="text-sm font-semibold">Invite this mission&apos;s patients</p>
             <p className="text-sm text-muted-foreground">
-              {`${saved.linkedPatients} patient${saved.linkedPatients === 1 ? "" : "s"} with Telegram. Each would get one Telegram message with a button to the portal. Comes with notices.`}
+              {saved.mode === "telegram"
+                ? `${saved.linkedPatients} patient${saved.linkedPatients === 1 ? "" : "s"} with Telegram. Switch to Portal or Patient chooses, and save, to invite them.`
+                : `${saved.linkedPatients} patient${saved.linkedPatients === 1 ? "" : "s"} with Telegram. Each gets one Telegram message in their language: who can read messages where, and a button to the portal${saved.mode === "chooser" ? " or to stay in Telegram" : ""}.`}
             </p>
+            {vm.invites && (vm.invites.queued > 0 || vm.invites.sent > 0) && (
+              <p className="text-sm text-foreground" data-invite-counts>
+                {`${vm.invites.queued} waiting to go out, ${vm.invites.sent} sent.`}
+              </p>
+            )}
+            {vm.inviteMessage && (
+              <p className="text-sm text-muted-foreground" role="status">
+                {vm.inviteMessage}
+              </p>
+            )}
           </div>
-          <Button type="button" variant="outline" disabled className="shrink-0">
-            <Send className="mr-2 h-4 w-4" aria-hidden /> Invite
+          <Button
+            type="button"
+            variant="outline"
+            disabled={saved.mode === "telegram" || vm.changed || vm.inviting}
+            onClick={vm.invite}
+            className="shrink-0"
+          >
+            {vm.inviting ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" aria-hidden />}
+            Invite
           </Button>
         </div>
       </CardContent>

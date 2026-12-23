@@ -76,3 +76,68 @@ set its own.
 
 For what Telegram carries for portal patients and where messages are kept, see
 [Data and privacy](/leadership/data-and-privacy/).
+
+## What patients get in Telegram
+
+For a portal patient, Telegram carries only a short notice that something is new, never the
+message, a name or a link to it. Under the notice is an **Open my portal** button that opens a fresh
+sign-in link.
+
+- **One notice for several replies.** The notice goes about 2 minutes after the first reply, so a
+  few messages in a row make one notice.
+- **None while the portal is open.** If the patient has the portal open on screen, no notice goes.
+- **None for what they've read.** If they read the reply in the portal first, no notice goes.
+- **No repeats.** If they haven't opened the portal since the last notice, the next one waits 6
+  hours. At most 4 notices a day.
+- **When a patient writes in Telegram anyway**, their message is kept in the chart and the bot
+  answers once (at most every 10 minutes) with a thank-you and the **Open my portal** button.
+- **When you switch a mission back to Telegram chat**, each of its patients gets one message
+  saying the clinic writes to them in Telegram again.
+
+If Telegram refuses a notice (for example, the patient blocked the bot), clinicians see **Notices
+can't reach this patient** in the chart.
+
+## Notice texts
+
+**Admin Dashboard → Organization Profile → Patient portal → What the Telegram notice says** sets the
+notice's words for the whole organization. A mission can use its own words from its card, or keep
+**Use the organization's notice**.
+
+- **Pick a boilerplate**: **Plain** ("You have a new message. Open the portal to read it."), **With
+  your organization's name** or **Your care team has replied**. Each exists in every patient
+  language.
+- **Or write your own**: **Edit a copy** on a boilerplate starts your own text from it. Write it
+  per language; **languages you leave empty use the boilerplate it was based on**, so a patient
+  always gets a notice in their language.
+- **`{clinic}`** becomes your organization's name. It is the only word in braces allowed. Web
+  addresses are refused too: the button already opens the portal. Up to 300 characters.
+- **Show the texts in** switches the language shown. The **preview** shows the notice as the patient
+  gets it, with your organization's name filled in and the button under it.
+
+Patients get the notice in the language of their record. The English texts are reviewed; the other
+languages were written without a native speaker and are waiting for review.
+
+<Shot id="portaladmin-03-notice-editor" where="web" alt="The notice texts editor on the Organization Profile, with the three boilerplates, Edit a copy and your own text per language">
+  Local demo as omar@demo.firstline.local. Admin Dashboard → Organization Profile, scrolled to
+  What the Telegram notice says. "Your own text" selected after Edit a copy on "With your
+  organization's name", English filled, French tab showing "uses the boilerplate".
+</Shot>
+
+<Shot id="portaladmin-04-notice-preview" where="web" alt="The notice preview: the notice text with the organization's name filled in and the Open my portal button">
+  Same screen, scrolled to the Preview under the editor, English shown.
+</Shot>
+
+## Inviting a mission's patients
+
+When a mission switches to **Portal** or **Patient chooses**, its patients don't hear about it until
+you invite them. On the mission's card, **Invite** sends each patient with Telegram one message in
+their language:
+
+- on a **Portal** mission: who can read messages where, and **Open my portal**;
+- on a **Patient chooses** mission: both ways explained, and **Use the portal** or **Stay in
+  Telegram**.
+
+Invites go out over the next minutes, not all at once; the card counts how many are waiting and how
+many were sent. A patient gets the invite at most once a day, and patients who chose Telegram or
+blocked the bot are left out. Save the mission's choice before inviting. New patients who register
+on a portal mission get the same words after their registration message.

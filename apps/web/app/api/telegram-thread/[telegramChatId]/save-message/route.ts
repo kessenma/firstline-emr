@@ -1,6 +1,8 @@
 // app/api/telegram-thread/[telegramChatId]/save-message/route.ts
 import { notifyPatientMessage } from "@/lib/notifications/patientMessageNotices";
 import { markSentOnTelegram } from "@/lib/portal/messageVia";
+import { portalReplyFor } from "@/lib/portal/bot/telegramReply";
+import type { BotReply } from "@firstline/shared/patient-portal";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -133,6 +135,7 @@ export async function PATCH(request: NextRequest) {
 
     // Tell the care team outside the app. Never throws, not awaited: saving
     // the patient's message must not wait on or fail because of it.
+    let reply: BotReply | undefined;
     if (newMessage.sender === "patient") {
       void notifyPatientMessage({
         chatId: telegramChatId,
@@ -143,6 +146,8 @@ export async function PATCH(request: NextRequest) {
       });
       // A portal patient wrote in Telegram: the chart marks it "sent on Telegram" (Q5).
       await markSentOnTelegram(thread.patientId ?? null, newMessage.id);
+      // ...and the bot answers with the portal reply, at most once per 10 minutes (D7).
+      reply = await portalReplyFor(thread.patientId ?? null);
     }
 
     // Real-time WebSocket broadcasting removed
@@ -158,6 +163,7 @@ export async function PATCH(request: NextRequest) {
         type: savedMessage.type,
         mediaUrl: savedMessage.mediaUrl,
       },
+      ...(reply ? { reply } : {}),
     });
   } catch (error) {
     console.error(

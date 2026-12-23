@@ -364,16 +364,21 @@ export async function POST(
       const { sendPatientRegistrationMessage } = await import(
         "@/utils/telegram/signupConfirmation"
       );
-      const { getRegistrationMessage } = await import(
+      const { registrationConfirmation } = await import(
         "@/utils/telegram/postRegistrationConfirmation"
       );
 
       // Get the language from the updated patient data
       const patientLanguage = updatedPatient.language || formData.preferredLanguage || "english";
       const { getOrgDisplayName } = await import("@/lib/org/profile");
-      const thankYouMessage = getRegistrationMessage(patientLanguage, await getOrgDisplayName());
+      // A patient whose mission uses the patient portal also gets the privacy statement and the
+      // portal's buttons (patient portal, Phase 6); everyone else today's message.
+      const { portalAccessFor } = await import("@/lib/portal/session/access");
+      const access = await portalAccessFor(patientId).catch(() => null);
+      const portal = access?.allowed ? (access.channel === "portal" ? "portal" : "chooser") : null;
+      const thankYou = registrationConfirmation(patientLanguage, await getOrgDisplayName(), portal);
 
-      await sendPatientRegistrationMessage(telegramChatId, thankYouMessage);
+      await sendPatientRegistrationMessage(telegramChatId, thankYou.text, thankYou.replyMarkup);
       console.log(
         `[telegram-intake-form][POST] Sent registration confirmation to chat ${telegramChatId} in ${patientLanguage}`,
       );

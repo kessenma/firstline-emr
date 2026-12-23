@@ -8,6 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { PORTAL_STAFF_ROUTES, type PortalMode, type PortalOrgSettings } from "@firstline/shared/patient-portal"
 import { AdminApiError, useAdminApi } from "../useAdminApi"
+import { saveOutcomeText } from "@/lib/portal/settingsRules"
 
 export interface PortalDefaultsForm {
   defaultMode: PortalMode
@@ -67,7 +68,7 @@ export function usePortalDefaultsCardViewModel() {
     setErrors({})
     setMessage(null)
     try {
-      const answer = await call<PortalOrgSettings & { endedSessions: number }>(PORTAL_STAFF_ROUTES.orgSettings, {
+      const answer = await call<PortalOrgSettings & { endedSessions: number; modeChangedNotices?: number }>(PORTAL_STAFF_ROUTES.orgSettings, {
         method: "PUT",
         body: JSON.stringify({
           defaultMode: form.defaultMode,
@@ -77,11 +78,7 @@ export function usePortalDefaultsCardViewModel() {
       })
       setSaved(answer)
       setForm(formFrom(answer))
-      setMessage(
-        answer.endedSessions > 0
-          ? `Saved. ${answer.endedSessions} portal sign-in${answer.endedSessions === 1 ? "" : "s"} ended.`
-          : "Saved.",
-      )
+      setMessage(saveOutcomeText(answer))
     } catch (error) {
       if (error instanceof AdminApiError && error.body?.errors) setErrors(error.body.errors)
       setMessage(error instanceof Error ? error.message : "Could not save.")

@@ -46,7 +46,14 @@ export async function PUT(request: NextRequest, props: { params: Promise<{ missi
   try {
     const saved = await saveMissionSettings(missionId, parsed.patch, session.userId);
     if (!saved) return notFound();
-    return NextResponse.json({ ...saved.settings, endedSessions: saved.outcome.endedSessions }, { headers: noStore });
+    return NextResponse.json(
+      {
+        ...saved.settings,
+        endedSessions: saved.outcome.endedSessions,
+        modeChangedNotices: saved.outcome.modeChangedNotices,
+      },
+      { headers: noStore },
+    );
   } catch (error) {
     console.error("[admin][portal][mission][PUT]", errorSummary(error));
     return NextResponse.json({ message: "Could not save the mission's portal settings." }, { status: 500 });

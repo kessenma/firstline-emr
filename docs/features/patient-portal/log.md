@@ -86,3 +86,14 @@ Next:       lead adds the policy and chart-access lines and the meta.json entrie
             settingsDocsLinks.test.ts into Phase 2's docsLinks.test.ts, merges.
 Watch out:  forgetMissionPortal must run before delete-mission clears patients' mission_id;
             the chart's message list now carries `storedId` (the stored message id) per item.
+
+## 2026-12-23 · phase 6 (notices) · worker pp-p6-notices (thread 8377)
+Did:        `lib/portal/notices/` (rules, queue + store, tick, texts, noticeTexts), `bot/doorbell.ts`
+            (the one sender), tick/notice-texts/preview/invite routes, notice editor in the org and
+            mission cards, invites, mode-change notice, Telegram reply, registration add-on, docs.
+State:      branch `pp-p6-notices` pushed. Scripted run on 5527 with the Go bot and a fake Bot API:
+            dev server on 3627 (3527 belonged to another package). Everything stopped afterwards.
+Next:       lead: check `SERVICE_KNOCKS` in resetPlan.ts (used instead of POSTS_THAT_ONLY_READ,
+            whose test demands read-only routes), merge.
+Watch out:  `bot.ts` (texts) and `bot/callback.ts` are also touched by Phase 5: small merges.
+            `closedLoop.test.ts` mocks the queue itself; deliver.test's queue mock lasts all run.

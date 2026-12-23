@@ -48,6 +48,18 @@ export function boundRangeText(bound: SessionBound): string {
   return `${b.min}–${b.max} ${bound === "idleMin" ? "minutes" : "hours"}`;
 }
 
+/** What a settings save tells the admin: sign-ins ended and "Telegram again" notices queued. */
+export function saveOutcomeText(outcome: { endedSessions?: number; modeChangedNotices?: number }): string {
+  const parts = ["Saved."];
+  const ended = outcome.endedSessions ?? 0;
+  const notices = outcome.modeChangedNotices ?? 0;
+  if (ended > 0) parts.push(`${ended} portal sign-in${ended === 1 ? "" : "s"} ended.`);
+  if (notices > 0) {
+    parts.push(`${notices} patient${notices === 1 ? " gets" : "s get"} one Telegram message saying you write in Telegram again.`);
+  }
+  return parts.join(" ");
+}
+
 // ── Reading a save ─────────────────────────────────────────────────────────────────────────
 
 /** What a save changes. A field left out keeps its stored value. */

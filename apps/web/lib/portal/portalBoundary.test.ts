@@ -5,9 +5,9 @@
 // (lib/patient-channel/deliver.ts), the one place that will choose Telegram or the portal.
 // Source scan, like lib/telegramBoundary.test.ts:
 //   1. sendTelegramText and callTelegramBotApi are named only in lib/telegram-send.ts and the
-//      seam, plus the allow-list below (file, count, reason). It is empty: the senders of fixed
-//      bot texts that aren't patient content use the Telegram package and are listed in
-//      lib/telegramBoundary.test.ts (README, F27).
+//      seam, plus the allow-list below (file, count, reason): the notice sender of Phase 6,
+//      which sends only fixed texts. Other senders of fixed bot texts that aren't patient
+//      content use the Telegram package and are listed in lib/telegramBoundary.test.ts (F27).
 //   2. Nothing under app/api/portal/ or lib/portal/ (except lib/portal/bot/) imports the
 //      Telegram sender.
 //   3. The allow-list isn't stale: each listed file still names them that many times.
@@ -23,7 +23,13 @@ const SEAM = "lib/patient-channel/deliver.ts";
 const SENDER_NAMES = /\b(?:sendTelegramText|callTelegramBotApi)\b/g;
 
 /** Files that may call the Telegram sender directly, besides the sender and the seam. */
-const MAY_SEND_DIRECTLY: Record<string, { count: number; reason: string }> = {};
+const MAY_SEND_DIRECTLY: Record<string, { count: number; reason: string }> = {
+  "lib/portal/bot/doorbell.ts": {
+    count: 2,
+    reason:
+      "sends the fixed notice texts (doorbell, invite, mode change) that lib/portal/notices/texts.ts makes; never message content",
+  },
+};
 
 /** Portal code that may import the Telegram sender: the bot-facing part only. */
 const PORTAL_DIRS = ["app/api/portal/", "lib/portal/"];

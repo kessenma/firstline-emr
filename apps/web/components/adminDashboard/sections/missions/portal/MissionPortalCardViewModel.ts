@@ -13,6 +13,7 @@ import {
   type PortalOrgSettings,
 } from "@firstline/shared/patient-portal"
 import { AdminApiError, useAdminApi } from "../../organization/useAdminApi"
+import { saveOutcomeText } from "@/lib/portal/settingsRules"
 
 export interface MissionPortalForm {
   mode: PortalMode
@@ -41,6 +42,37 @@ export function useMissionPortalCardViewModel(missionId: string) {
   const [saving, setSaving] = useState(false)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [message, setMessage] = useState<string | null>(null)
+  const [invites, setInvites] = useState<{ queued: number; sent: number } | null>(null)
+  const [inviting, setInviting] = useState(false)
+  const [inviteMessage, setInviteMessage] = useState<string | null>(null)
+
+  const loadInvites = useCallback(async () => {
+    if (!ready) return
+    try {
+      setInvites(await call<{ queued: number; sent: number }>(PORTAL_STAFF_ROUTES.missionInvite(missionId)))
+    } catch {
+      setInvites(null)
+    }
+  }, [call, missionId, ready])
+
+  /** "Invite this mission's patients": queues one invite each; the notice timer sends them. */
+  const invite = async () => {
+    setInviting(true)
+    setInviteMessage(null)
+    try {
+      const answer = await call<{ queued: number }>(PORTAL_STAFF_ROUTES.missionInvite(missionId), { method: "POST" })
+      setInviteMessage(
+        answer.queued > 0
+          ? `${answer.queued} invite${answer.queued === 1 ? "" : "s"} queued. They go out over the next minutes.`
+          : "Nobody new to invite: every patient with Telegram has an invite waiting or got one in the last day.",
+      )
+      await loadInvites()
+    } catch (error) {
+      setInviteMessage(error instanceof Error ? error.message : "Could not queue the invites.")
+    } finally {
+      setInviting(false)
+    }
+  }
 
   const load = useCallback(async () => {
     if (!ready) return
@@ -63,7 +95,8 @@ export function useMissionPortalCardViewModel(missionId: string) {
 
   useEffect(() => {
     void load()
-  }, [load])
+    void loadInvites()
+  }, [load, loadInvites])
 
   const changed = useMemo(() => {
     if (!form || !saved) return false
@@ -91,18 +124,14 @@ export function useMissionPortalCardViewModel(missionId: string) {
         idleMinutes: form.followOrgSessions ? null : Number(form.idleMinutes),
         maxHours: form.followOrgSessions ? null : Number(form.maxHours),
       }
-      const answer = await call<PortalMissionSettings & { endedSessions: number }>(
+      const answer = await call<PortalMissionSettings & { endedSessions: number; modeChangedNotices?: number }>(
         PORTAL_STAFF_ROUTES.missionSettings(missionId),
         { method: "PUT", body: JSON.stringify(body) },
       )
       const next = { ...(saved as MissionAnswer), ...answer }
       setSaved(next)
       setForm(formFrom(next, org))
-      setMessage(
-        answer.endedSessions > 0
-          ? `Saved. ${answer.endedSessions} portal sign-in${answer.endedSessions === 1 ? "" : "s"} ended.`
-          : "Saved.",
-      )
+      setMessage(saveOutcomeText(answer))
     } catch (error) {
       if (error instanceof AdminApiError && error.body?.errors) setErrors(error.body.errors)
       setMessage(error instanceof Error ? error.message : "Could not save.")
@@ -111,5 +140,22 @@ export function useMissionPortalCardViewModel(missionId: string) {
     }
   }
 
-  return { loading, loadError, saved, org, form, update, changed, save, saving, errors, message, reload: load }
+  return {
+    loading,
+    loadError,
+    saved,
+    org,
+    form,
+    update,
+    changed,
+    save,
+    saving,
+    errors,
+    message,
+    reload: load,
+    invites,
+    invite,
+    inviting,
+    inviteMessage,
+  }
 }

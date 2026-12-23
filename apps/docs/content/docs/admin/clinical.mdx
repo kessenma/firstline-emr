@@ -61,6 +61,10 @@ When someone messages the mission's Telegram bot for the first time, Firstline c
 and the bot replies with two messages: the **Intake Message** set here, then the patient's own intake
 form link. Patients can send `/url` to get the link again.
 
+When the patient sends the form, the bot confirms their registration. On a mission that uses the
+[patient portal](/admin/patient-portal/), that confirmation also says who can read messages where,
+with a button to the portal (or the choice, where patients choose).
+
 <Shot id="clinops-03-telegram-bot-settings" where="web" alt="Telegram Bot Settings with the intake message and the Telegram preview"
   marks={[
     { title: 'Intake Message', text: 'Sent to every new patient, just before their form link.' },
