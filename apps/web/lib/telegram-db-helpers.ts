@@ -23,6 +23,7 @@ import {
 } from "@/db/schema";
 import { patients } from "@/db/schema";
 import { users } from "@/db/schema";
+import { endPortalSignIn } from "@/lib/portal/session/sessions";
 import crypto from "crypto";
 
 /**
@@ -1248,6 +1249,13 @@ export async function redeemLinkCode(
       return null;
     }
 
+    // The chat the patient had before (portal sign-ins made through it end below).
+    const [previous] = await db
+      .select({ telegramChatId: patients.telegramChatId })
+      .from(patients)
+      .where(eq(patients.id, linkCode.patientId))
+      .limit(1);
+
     // Update patient with telegramChatId
     const [updatedPatient] = await db
       .update(patients)
@@ -1261,6 +1269,12 @@ export async function redeemLinkCode(
     if (!updatedPatient) {
       console.error("[redeemLinkCode] Patient not found:", linkCode.patientId);
       return null;
+    }
+
+    // Telegram is the portal's only proof of identity: when the chat changes, every portal
+    // sign-in and live sign-in link made through the old chat ends (`relinked`).
+    if ((previous?.telegramChatId ?? null) !== telegramChatId) {
+      await endPortalSignIn(linkCode.patientId, "relinked");
     }
 
     // Mark code as used
