@@ -3,7 +3,7 @@
 
 "use client";
 
-import { accountTypeWord } from "@firstline/shared/patient";
+import { NOTE_TEXT_EDIT_TYPES, accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect, useMemo } from "react";
 import { Users } from "lucide-react";
 import type { NoteEdit } from "@/db/schema/notes";
@@ -46,6 +46,8 @@ export function NoteContributors({ noteId, patientId }: NoteContributorsProps) {
     const map = new Map<string, Contributor>();
     for (const edit of edits) {
       if (!edit.editorId) continue;
+      // Sharing a note with the patient isn't writing it (Phase 14).
+      if (!NOTE_TEXT_EDIT_TYPES.includes(edit.editType)) continue;
       const existing = map.get(edit.editorId);
       if (existing) {
         existing.editCount++;

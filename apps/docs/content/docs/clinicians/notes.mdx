@@ -1,6 +1,6 @@
 ---
 title: Notes
-description: Write procedure, SOAP and brief notes, keep drafts, and see who changed a note.
+description: Write procedure, SOAP and brief notes, keep drafts, see who changed a note, and share a note with a patient on the portal.
 ---
 
 Clinicians write clinical notes in the chart's **Notes** section, from a template, with optional drafts
@@ -75,6 +75,39 @@ codes...** and type at least two characters of a code or description.
 - Drafts aren't private: other clinicians see them in **Drafts**.
 - Published notes can't be edited or deleted in the web or iPhone app. Add a new note to correct one.
 
+## Sharing a note with the patient
+
+Where your organization has switched it on, a published note can be shared with a patient who uses
+the [patient portal](/clinicians/portal-patients/). The patient reads it under **Documents** in
+their portal. For what this means for where patient data goes, see
+[Data and privacy](/leadership/data-and-privacy/).
+
+- **Who can share**: anyone who can open the chart. Expand the note in **All previous notes** (or
+  **Latest**) and select **Share with patient**, then **Share**.
+- **Which notes**: published procedure, SOAP, brief and triage notes. Drafts and call transcripts
+  can't be shared. Patients on the Telegram chat get no **Share with patient** button.
+- **Shared with patient**: a shared note shows this badge, with who shared it and when, in the
+  notes list and in **Latest**.
+- **The patient keeps the version that was shared.** If the note changes later, the badge adds
+  **Edited since shared**; **Share this version** gives the patient the new text.
+- **Stop sharing** takes it out of the patient's portal at once. The patient isn't told.
+- **The author is told** when someone else shares their note: one notice, in the app and wherever
+  they get notices, naming the note and who shared it, never its text.
+- **Everything is recorded**: each share and stop shows in the note's **Edit History** ("shared with
+  patient", "stopped sharing with patient") and in the admin dashboard's **Chart Access Record**
+  for that patient.
+
+The patient sees the note's words as you wrote them, under plain headings in their language; the
+note itself isn't translated. A SOAP note shows **What you told us**, **What we found**,
+**Assessment** and **Plan**.
+
+<Shot id="notes-06-shared-with-patient" where="web" alt="A published note with the Shared with patient badge, who shared it and when, and the Share again and Stop sharing buttons">
+  Local demo with note sharing switched on and a mission in Portal (or Patient chooses, with the
+  patient on the portal). Signed in as sara@demo.firstline.local, Mahmoud Qasem's chart, Notes, All
+  previous notes. Share Omar's SOAP note, then expand it: the badge under the author, Share again
+  and Stop sharing below the note. Blur staff names.
+</Shot>
+
 ## Edit history
 
 Expand a note in **All previous notes** to see its contributors and **Edit History**: who created,
@@ -104,6 +137,7 @@ on the iPhone.
 - **Clinicians**: published notes, drafts and the new-note form.
 - **Triage staff**: published notes and triage notes on the web, without the new-note form (the
   iPhone app does show them **Add Note**).
+- **The patient**: only notes someone shared with them, as shared (above).
 
 ## Related
 

@@ -1,7 +1,8 @@
 // apps/web/components/patient-portal/documents/DocumentsScreen.tsx
 //
 // /portal/documents (Phase 7, prototype picture 9): prescriptions sent to the patient (each opens
-// its page with the pharmacy QR, no code asked), visit summaries, and the health questions (the
+// its page with the pharmacy QR, no code asked), visit summaries, notes the care team shared
+// (Phase 14, NotesSection), and the health questions (the
 // intake form) with "Open the form", which opens the existing form in the same tab.
 "use client"
 
@@ -27,6 +28,7 @@ import { buttonVariants } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { FailedState, LoadingState, SectionHeading, StatusBadge, formatPortalDate } from "./parts"
 import { toSignedOutPage, usePortalJson } from "./usePortalJson"
+import { NotesSection } from "./NotesSection"
 
 type T = (key: PortalTextKey<"documents">, values?: Record<string, string | number>) => string
 
@@ -221,6 +223,9 @@ export function DocumentsScreen({ language }: { language: PatientLanguage }) {
               )}
             </div>
           </section>
+
+          {/* Notes the care team shared (Phase 14); hidden when there are none. */}
+          <NotesSection language={language} />
 
           <section aria-labelledby="health-questions">
             <SectionHeading id="health-questions">{t("healthQuestionsHeading")}</SectionHeading>

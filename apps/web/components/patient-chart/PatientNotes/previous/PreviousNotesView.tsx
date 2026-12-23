@@ -17,6 +17,7 @@ import { useSession } from "next-auth/react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useParams } from "next/navigation";
 import { NoteContributors } from "../NoteContributors";
+import { NoteShareBadge, NoteShareControls, noteEditWord } from "../NoteSharing";
 // Shared with mobile — see the note in CombinedNotesView about the duplicate
 // guards these replace.
 import {
@@ -94,7 +95,7 @@ function NoteEditHistory({ noteId, patientId }: { noteId: string; patientId: str
                       </span>
                     )}
                     <span className="text-muted-foreground">
-                      {" "}{edit.editType} · {new Date(edit.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      {" "}{noteEditWord(edit.editType)} · {new Date(edit.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
                     </span>
                   </div>
                 ))
@@ -261,6 +262,7 @@ export function PreviousNotesView({
                     <div className="flex justify-center">
                       <NoteVisitTag encounterId={note.encounterId} />
                     </div>
+                    <NoteShareBadge noteId={noteId} className="mt-1" />
                     {getAttendingName(note) && (
                       <p className="text-center text-xs text-muted-foreground">
                         Attending: {getAttendingName(note)}
@@ -358,6 +360,8 @@ export function PreviousNotesView({
                           {isPatientCallNote(note) && (
                             <TranscriptBlock content={note.content} />
                           )}
+                          {/* Sharing with the patient's portal (Phase 14) */}
+                          <NoteShareControls note={note} currentUserId={session?.user?.id} />
                           {/* Contributors */}
                           <NoteContributors noteId={noteId} patientId={params.id} />
                           {/* Edit history */}

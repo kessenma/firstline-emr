@@ -23,6 +23,7 @@ import {
   noteTypeLabel,
 } from "@firstline/shared/patient";
 import { TranscriptBlock } from "./TranscriptBlock";
+import { NoteShareBadge, NoteShareControls, NoteSharesProvider } from "./NoteSharing";
 import { NoteVisitPicker, NoteVisitTag } from "../visits/VisitLinks";
 import { isClinician, isTriage as isTriageAccount } from "@firstline/shared/user";
 
@@ -132,6 +133,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
   const isTriage = isTriageAccount(session?.user?.accountType);
 
   return (
+    <NoteSharesProvider patientId={patientId}>
     <FormProvider {...methods}>
       <motion.div
         initial={{ opacity: 0 }}
@@ -198,6 +200,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                 <div className="flex justify-center">
                   <NoteVisitTag encounterId={latestNote.encounterId} />
                 </div>
+                <NoteShareBadge noteId={latestNote.id} className="mt-1" />
 
                 <AnimatePresence>
                   {isLatestExpanded && (
@@ -326,6 +329,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
                       {isPatientCallNote(latestNote) && (
                         <TranscriptBlock content={latestNote.content} />
                       )}
+                      <NoteShareControls note={latestNote} currentUserId={session.user.id} />
                     </motion.div>
                   )}
                 </AnimatePresence>
@@ -557,6 +561,7 @@ export function CombinedNotesView({ patientId }: NotesViewProps) {
         </div>
       </motion.div>
     </FormProvider>
+    </NoteSharesProvider>
   );
 }
 

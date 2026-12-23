@@ -61,6 +61,11 @@ export interface SendNotificationOptions {
   senderId?: string | null;
   /** Fold notices about the same thing into one Telegram message; see DeliverExternalOptions.coalesceKey. */
   coalesceKey?: string;
+  /**
+   * The staff bot template (packages/shared/src/staff-bot/templates.ts) when it should differ
+   * from the push type, which phones route taps on. Defaults to pushData.type, then category.
+   */
+  staffBotKind?: string;
 }
 
 export interface NotificationResult {
@@ -201,7 +206,7 @@ class NotificationService {
             ...pushData,
           },
           category,
-          kind: (pushData?.type as string | undefined) ?? category ?? type,
+          kind: options.staffBotKind ?? (pushData?.type as string | undefined) ?? category ?? type,
           notificationId: notification.id,
           senderId: options.senderId !== undefined ? options.senderId : sourceId,
           coalesceKey: options.coalesceKey,

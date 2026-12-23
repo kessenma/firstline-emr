@@ -12,10 +12,21 @@
 //   reason they gave (chart-look.ts).
 // - look-ended: an admin ended someone's 24-hour look early.
 // - delete: the patient was deleted.
+// - share-note / unshare-note: a note was shared with the patient's portal, or taken back
+//   (patient portal Phase 14). The reason column names the note: its kind, its date, its id
+//   and the id of the shared version (its note_edits entry).
 // Reading charts the phone already holds locally can't be seen by the server beyond the
 // chart-screen opens the phone sends.
 
-export const CHART_ACCESS_ACTIONS = ['open', 'export', 'look', 'look-ended', 'delete'] as const;
+export const CHART_ACCESS_ACTIONS = [
+  'open',
+  'export',
+  'look',
+  'look-ended',
+  'delete',
+  'share-note',
+  'unshare-note',
+] as const;
 export type ChartAccessAction = (typeof CHART_ACCESS_ACTIONS)[number];
 
 export const CHART_ACCESS_ACTION_LABELS: Record<ChartAccessAction, string> = {
@@ -24,7 +35,12 @@ export const CHART_ACCESS_ACTION_LABELS: Record<ChartAccessAction, string> = {
   look: 'Started a 24-hour look',
   'look-ended': 'Ended a 24-hour look',
   delete: 'Deleted the patient',
+  'share-note': 'Shared a note with the patient',
+  'unshare-note': 'Stopped sharing a note',
 };
+
+/** Actions whose reason column describes a note rather than a reason someone gave. */
+export const CHART_ACCESS_NOTE_ACTIONS: readonly ChartAccessAction[] = ['share-note', 'unshare-note'];
 
 export const CHART_ACCESS_SOURCES = ['web', 'phone'] as const;
 export type ChartAccessSource = (typeof CHART_ACCESS_SOURCES)[number];

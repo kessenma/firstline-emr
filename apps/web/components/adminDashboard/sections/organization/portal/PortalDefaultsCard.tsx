@@ -3,7 +3,7 @@
 // Organization → "Patient portal" (docs/features/patient-portal/README.md → Admin): how patients
 // without a mission talk with the clinic, and the session lengths missions use unless they set
 // their own. Telegram until an admin changes it (D19). Below them, the notice texts editor
-// (Phase 6) for the organization's Telegram notice.
+// (Phase 6) for the organization's Telegram notice, and the note sharing switch (Phase 14).
 "use client"
 
 import { ExternalLink, Loader2 } from "lucide-react"
@@ -13,6 +13,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Separator } from "@/components/ui/separator"
 import { PortalModePicker, SessionLengthFields } from "../../missions/portal/PortalSettingFields"
 import { NoticeTextsEditor } from "./NoticeTextsEditor"
+import { NoteSharingSetting } from "./NoteSharingSetting"
 import { usePortalDefaultsCardViewModel } from "./PortalDefaultsCardViewModel"
 
 export function PortalDefaultsCard() {
@@ -95,6 +96,8 @@ export function PortalDefaultsCard() {
               </div>
               <NoticeTextsEditor scope="org" />
             </div>
+            <Separator />
+            <NoteSharingSetting />
           </>
         )}
       </CardContent>
