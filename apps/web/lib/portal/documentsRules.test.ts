@@ -12,6 +12,7 @@ import {
   VISIT_KIND_TEXT,
   formatReading,
   intakeFormPath,
+  intakeLines,
   pharmacyQrToShow,
   prescriptionItems,
   prescriptionStatus,
@@ -258,5 +259,25 @@ describe("addresses", () => {
     expect(intakeFormPath("a/b?c")).toBe("/telegram-patient/a%2Fb%3Fc");
     expect(DOCUMENT_PAGES.prescription("x/y")).toBe("/portal/documents/prescriptions/x%2Fy");
     expect(DOCUMENT_PAGES.health).toBe("/portal/health");
+  });
+});
+
+describe("health questions card", () => {
+  const at = "2026-12-20T10:00:00.000Z";
+  const keys = (i: Parameters<typeof intakeLines>[0]) => intakeLines(i).map((l) => l.key);
+
+  test("never \"not had this form yet\" next to \"you have sent your answers\"", () => {
+    expect(keys({ sentAt: null, submittedAt: null, answered: true })).toEqual(["intakeAnswered"]);
+    expect(keys({ sentAt: null, submittedAt: at, answered: true })).toEqual(["intakeAnsweredOn"]);
+  });
+
+  test("the other cases keep their lines", () => {
+    expect(keys({ sentAt: null, submittedAt: null, answered: false })).toEqual(["intakeNotSent"]);
+    expect(keys({ sentAt: at, submittedAt: null, answered: false })).toEqual(["intakeSentOn"]);
+    expect(keys({ sentAt: at, submittedAt: at, answered: true })).toEqual(["intakeSentOn", "intakeAnsweredOn"]);
+    expect(intakeLines({ sentAt: at, submittedAt: null, answered: true })).toEqual([
+      { key: "intakeSentOn", date: at },
+      { key: "intakeAnswered" },
+    ]);
   });
 });

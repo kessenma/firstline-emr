@@ -10,6 +10,7 @@ import { SESSION_END_REASONS, type SessionEndReason } from "@firstline/shared/pa
 import { toPatientLanguage } from "@firstline/shared/org"
 import { getPool } from "@/db/connection"
 import { getOrgDisplayName } from "@/lib/org/profile"
+import { modeFromFacts, readChannelFacts } from "@/lib/patient-channel/decide"
 import { telegramBotName } from "@/lib/portal/session/botName"
 import { endTextFor } from "@/lib/portal/session/endTexts"
 import { pageLanguage } from "@/lib/portal/session/language"
@@ -40,12 +41,24 @@ export default async function Page({
     if (rows[0]) language = toPatientLanguage(rows[0].language)
   }
   const clinic = await getOrgDisplayName()
+  const endReason = facts?.reason ?? reasonFrom(reason)
+  // The portal is gone for this patient (their mission went back to Telegram): no way back in to
+  // offer. A chooser patient who picked Telegram (also `mode_changed`) may still sign in again.
+  const portalGone = facts ? modeFromFacts(await readChannelFacts(facts.patientId)) === "telegram" : false
   const reasonText = endTextFor({
-    reason: facts?.reason ?? reasonFrom(reason),
+    reason: endReason,
     idleMinutes: facts?.idleMinutes ?? null,
     maxHours: facts?.maxHours ?? null,
     clinic,
     language,
   })
-  return <SignedOut language={language} clinic={clinic} reasonText={reasonText} botName={telegramBotName()} />
+  return (
+    <SignedOut
+      language={language}
+      clinic={clinic}
+      reasonText={reasonText}
+      botName={telegramBotName()}
+      portalGone={portalGone}
+    />
+  )
 }

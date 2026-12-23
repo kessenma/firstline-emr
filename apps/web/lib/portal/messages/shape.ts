@@ -217,10 +217,20 @@ const AUDIO_TYPES: Record<string, string> = {
   "audio/mpeg": "mp3",
   "audio/wav": "wav",
 };
+// Bun's FormData (production runs `bun server.js`) names a file's type from its name, not from the
+// part's own Content-Type: the portal's `voice.webm` arrives as video/webm, `voice.wav` as
+// audio/x-wav, `voice.aac` as audio/x-aac. Read those as the audio type the client sent.
+const AUDIO_ALIASES: Record<string, string> = {
+  "video/webm": "audio/webm",
+  "audio/x-wav": "audio/wav",
+  "audio/wave": "audio/wav",
+  "audio/x-aac": "audio/aac",
+};
 
 /** The stored content type and file extension of an upload, or null for a type not taken. */
 export function acceptedUpload(kind: "photo" | "audio", contentType: string): { contentType: string; ext: string } | null {
-  const base = contentType.split(";")[0]!.trim().toLowerCase();
+  const given = contentType.split(";")[0]!.trim().toLowerCase();
+  const base = kind === "audio" ? (AUDIO_ALIASES[given] ?? given) : given;
   const ext = (kind === "photo" ? PHOTO_TYPES : AUDIO_TYPES)[base];
   return ext ? { contentType: base, ext } : null;
 }

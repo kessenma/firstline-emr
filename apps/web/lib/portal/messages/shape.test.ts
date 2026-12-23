@@ -178,4 +178,31 @@ describe("ids, dates, texts and uploads", () => {
     expect(acceptedUpload("photo", "text/html")).toBeNull();
     expect(acceptedUpload("audio", "image/jpeg")).toBeNull();
   });
+
+  // Production runs on Bun, whose FormData takes a file's type from its name: the voice notes the
+  // portal sends (`voice.<ext>`, Conversation.tsx) must still be taken as audio.
+  test("voice notes as Bun's FormData hands them over", async () => {
+    const boundary = "pp-upload-probe";
+    for (const [name, sent] of [
+      ["voice.webm", "audio/webm"],
+      ["voice.ogg", "audio/ogg"],
+      ["voice.m4a", "audio/mp4"],
+      ["voice.mp3", "audio/mpeg"],
+      ["voice.wav", "audio/wav"],
+      ["voice.aac", "audio/aac"],
+    ] as const) {
+      const body = `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${name}"\r\nContent-Type: ${sent}\r\n\r\nabc\r\n--${boundary}--\r\n`;
+      const form = await new Request("http://portal.test/", {
+        method: "POST",
+        body,
+        headers: { "Content-Type": `multipart/form-data; boundary=${boundary}` },
+      }).formData();
+      const file = form.get("file") as File;
+      const accepted = acceptedUpload("audio", file.type);
+      expect({ name, accepted: accepted !== null }).toEqual({ name, accepted: true });
+      expect(accepted?.contentType.startsWith("audio/")).toBe(true);
+    }
+    expect(acceptedUpload("audio", "video/webm")).toEqual({ contentType: "audio/webm", ext: "webm" });
+    expect(acceptedUpload("photo", "video/webm")).toBeNull();
+  });
 });
