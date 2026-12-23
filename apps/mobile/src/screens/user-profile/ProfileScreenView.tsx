@@ -73,6 +73,7 @@ import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
 import { DemoAccountBox } from '../../components/demo/DemoAccountBox';
+import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
 import { DemoLeaveButton } from '../../components/demo/DemoLeaveButton';
 import { FormFooter, FormLayout } from '../../components/form/FormLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -594,7 +595,11 @@ export default function ProfileScreenView() {
       <View style={styles.container}>
         {/* Header */}
         <View style={styles.header}>
-          <Text style={styles.title}>Profile</Text>
+          {/* The demo mark beside the title, only on a demo while its banner is closed. */}
+          <View style={styles.titleGroup}>
+            <Text style={styles.title}>Profile</Text>
+            <DemoHeaderMark />
+          </View>
           <View style={styles.headerRight}>
             {!isEditing && (
               <TouchableOpacity
@@ -1358,6 +1363,13 @@ const createStyles = (theme: Theme) =>
       fontSize: typography.fontSize.xxl,
       fontWeight: typography.fontWeight.bold,
       color: theme.colors.text,
+    },
+    titleGroup: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      columnGap: spacing.sm,
+      flexShrink: 1,
     },
     headerRight: {
       flexDirection: 'row',

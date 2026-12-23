@@ -9,6 +9,7 @@ import {
   demoVisitorRole,
   demoVisitorMark,
   DEMO_BANNER_CLOSE_LABEL,
+  DEMO_MARK_TEXT,
   DEMO_NOTICE,
   DEMO_VISITOR_EMAIL_DOMAIN,
 } from "./types";
@@ -113,5 +114,11 @@ describe("visitors' own demo accounts", () => {
 
   test("the banner's close button has a plain name", () => {
     expect(DEMO_BANNER_CLOSE_LABEL).toBe("Close the demo banner");
+  });
+
+  test("the header mark is one short word with a plain name and hint", () => {
+    expect(DEMO_MARK_TEXT.word).toBe("Demo");
+    expect(DEMO_MARK_TEXT.label).toBe("Demo account");
+    expect(DEMO_MARK_TEXT.hint).toBe("Shows the demo banner again");
   });
 });

@@ -12,8 +12,12 @@ import {
   closedFor,
   forgetClosed,
   rememberClosed,
+  reopenFor,
+  showsDemoMark,
 } from "./bannerClose";
 import { LEAVE_DEMO_TEXT, leaveWebDemo } from "./leaveDemo";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 
 const fakeStorage = (start: Record<string, string> = {}) => {
   const kept: Record<string, string> = { ...start };
@@ -119,5 +123,37 @@ describe("leaving the demo", () => {
       if (saved === undefined) delete (globalThis as { window?: unknown }).window;
       else (globalThis as { window?: unknown }).window = saved;
     }
+  });
+});
+
+describe("the header's demo mark", () => {
+  test("only on a demo, and only while the banner is out of sight", () => {
+    expect(showsDemoMark({ demo: true, look: "hidden" })).toBe(true);
+    expect(showsDemoMark({ demo: true, look: "shown" })).toBe(false);
+    expect(showsDemoMark({ demo: true, look: "pending" })).toBe(false);
+    // An organization's server: never, whatever this browser kept.
+    expect(showsDemoMark({ demo: false, look: "hidden" })).toBe(false);
+    expect(showsDemoMark({ demo: false, look: "shown" })).toBe(false);
+  });
+
+  test("clicking it shows the banner again for that visitor only", () => {
+    const storage = fakeStorage({ [BANNER_CLOSED_KEY]: A });
+    reopenFor(storage, B);
+    expect(storage.kept).toEqual({ [BANNER_CLOSED_KEY]: A });
+    reopenFor(storage, A);
+    expect(storage.kept).toEqual({});
+    expect(bannerLook({ session: "authenticated", mark: A, closedFor: closedFor(storage), closedHere: false })).toBe(
+      "shown",
+    );
+    expect(() => reopenFor(refusing, A)).not.toThrow();
+    expect(() => reopenFor(null, A)).not.toThrow();
+  });
+
+  test("sits in the signed-in top bar, beside the organization's name", () => {
+    const nav = readFileSync(join(import.meta.dir, "../nav/LoggedInNav.tsx"), "utf8");
+    expect(nav).toContain("<DemoHeaderMark />");
+    const mark = readFileSync(join(import.meta.dir, "DemoHeaderMark.tsx"), "utf8");
+    expect(mark).toContain("aria-label={DEMO_MARK_TEXT.label}");
+    expect(mark).toContain("showsDemoMark(");
   });
 });

@@ -5,7 +5,8 @@
 // screen, by DemoFrame. It covers the top safe area itself; the screens below it get none.
 //
 // Closed, it stays closed for that visitor on this phone (services/demoBannerClosed.ts);
-// Profile then offers "Leave the demo" and still shows the demo account box.
+// Profile then offers "Leave the demo" and still shows the demo account box, and the screens'
+// headers show a small "Demo" mark (DemoHeaderMark) that brings the banner back.
 
 import React, { useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
