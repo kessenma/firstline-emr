@@ -1,3 +1,4 @@
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import { Table } from "@/components/ui/Table/Table";
 import { Button } from "@/components/ui/button";
@@ -50,7 +51,7 @@ export default function AdminManagementView() {
       id: "createdAt",
       header: "Start Date",
       width: "w-40",
-      render: (value) => new Date(value as string).toLocaleDateString("en-US"),
+      render: (value) => clinicalDateOr(new Date(value as string).toLocaleDateString("en-US"), new Date(value as string)),
     },
     {
       key: "actions",

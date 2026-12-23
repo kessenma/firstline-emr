@@ -223,3 +223,25 @@ Watch out:  All drafts are machine drafts; nobody who reads Arabic or German as 
             phone's code by name (`notify`, `removedLocally`, `wordFitFontScale`,
             `ReadOnlyField value=`): a new function under one of these names is trusted.
             A running case, recovery rounds and a controlled-drug line were not seen.
+
+## 2026-12-23 · 4 the web: prescriptions, print, admin, the rest (`lang-p4-web-rest`) · package worker
+Did:        Prescriptions read in Arabic and German: the lines made in
+            `packages/shared/src/medications` and `messaging` take the reader's translator and
+            give English without one; drug, dose, frequency and typed text are values. The
+            printed chart and the export box follow the screen (F23); the anesthesia sheet
+            stays English (D15). Admin: section titles, groups, 84 table headers
+            (`lib/i18n/tableHeaders.ts`), the setup checklist written for the reader the
+            route names, account type and mission status through label functions.
+            Notifications fits a phone's screen. 35 dates through `clinicalDateOr`. Create
+            patient and messages: titles, tabs, list words. Lengths of time in the anesthesia
+            record through one helper. Results: `seen-web.md`; checks: `testing.md`.
+State:      branch `lang-p4-web-rest`, pushed, not merged. Nothing running.
+Next:       lead checks and merges. Left: the stored choices of create patient (label
+            functions and a read-back), the admin sections for IT (192 places), the profile
+            page's sentences around an element, 62 dates in other shapes.
+Watch out:  All drafts are machine drafts. One Arabic checklist row is not taken by the tool
+            (it reads "8000 in" as inches) and stays English. The phone reads the checklist
+            in English until it sends the language cookie. `formatMinutes` changed in
+            `packages/shared/src/anesthesia` (the helper, two callers, one new test): the
+            phone package may touch the same folder. A column's `header` must stay English in
+            code: the CSV export reads it.

@@ -6,13 +6,14 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
+import { checklistReader } from "@/lib/admin/setupChecklistReader";
 import { getSetupChecklist } from "@/lib/admin/setupChecklist";
 
 export async function GET(request: NextRequest) {
   const session = await requireAdmin(request);
   if (session instanceof NextResponse) return session;
   try {
-    const checklist = await getSetupChecklist(session.userId);
+    const checklist = await getSetupChecklist(session.userId, await checklistReader());
     return NextResponse.json(checklist, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     console.error("[admin][setup-checklist][GET]", error);

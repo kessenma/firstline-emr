@@ -698,15 +698,15 @@ export function visitsForExport(
       return {
         id: e.id,
         when: formatVisitDate(e.startAt, !anon),
-        classLabel: CLASS_LABELS[e.class] ?? e.class,
-        statusLabel: STATUS_LABELS[e.status] ?? e.status,
+        classLabel: shown(CLASS_LABELS[e.class] ?? e.class, VISIT_CONTEXT),
+        statusLabel: shown(STATUS_LABELS[e.status] ?? e.status, VISIT_CONTEXT),
         reason: anon ? null : e.reasonText,
         recordedBy: anon ? null : e.recordedByName,
         note: anon ? null : e.note,
         vitals: sortVitals(rows).map((o) => {
           const m = observationMeasure(o, system);
           return {
-            label: o.text,
+            label: shown(o.text),
             value: m ? m.text : formatObservationValue(o),
             entered: m?.converted ? m.original : null,
             flag: isObservationOutsideRange(o),
@@ -714,7 +714,7 @@ export function visitsForExport(
         }),
         bmi: visitBmi(e.id, rows),
         labs: sortLabs(rows).map((o) => ({
-          label: o.text,
+          label: shown(o.text),
           value: formatObservationValue(o),
           range: o.referenceRangeText,
         })),
@@ -733,7 +733,7 @@ export function noteVisitForExport(
 ): string | null {
   if (!encounterId) return null;
   const visit = encounters.find((e) => e.id === encounterId && e.status !== "entered_in_error");
-  return visit ? `Visit: ${visitLabel({ ...visit, reasonText: null }, false)}` : null;
+  return visit ? t("Visit: {visit}", { visit: visitLabel({ ...visit, reasonText: null }, false) }) : null;
 }
 
 /**
@@ -746,11 +746,11 @@ export function bmiLineForExport(
   encounters: readonly EncounterRow[],
   observations: readonly ObservationRow[],
 ): { typed: string; workedOut: string } {
-  const typed = typeof typedBmi === "string" && typedBmi.trim() ? typedBmi.trim() : "not entered";
+  const typed = typeof typedBmi === "string" && typedBmi.trim() ? typedBmi.trim() : t("not entered");
   const latest = latestVisitBmi(encounters, observations);
   const workedOut = latest
-    ? `${formatNumber(latest.bmi)} kg/m² · visit of ${formatVisitDate(latest.visit.startAt, false)}`
-    : "needs height and weight in one visit";
+    ? `${formatNumber(latest.bmi)} kg/m² · ${t("visit of {when}", { when: formatVisitDate(latest.visit.startAt, false) })}`
+    : t("needs height and weight in one visit");
   return { typed, workedOut };
 }
 

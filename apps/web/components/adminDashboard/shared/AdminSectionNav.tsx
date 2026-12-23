@@ -11,6 +11,7 @@ import {
   type SectionDefinition,
   type SectionCategory,
 } from "../sectionRegistry";
+import { shown } from "@/lib/i18n/labels";
 
 export function AdminSectionNav() {
   const ctx = useAdminSectionNav();
@@ -103,7 +104,7 @@ export function AdminSectionNav() {
               )}
               {activeSection && (
                 <span className="text-xs font-medium text-muted-foreground truncate max-w-[140px]">
-                  {activeSection.title}
+                  {shown(activeSection.title)}
                 </span>
               )}
             </div>
@@ -118,7 +119,7 @@ export function AdminSectionNav() {
                       onClick={() => toggleCategory(category)}
                       className="w-full flex items-center justify-between px-2.5 py-1.5 text-xs font-semibold text-muted-foreground uppercase tracking-wider hover:text-foreground transition-colors rounded-md hover:bg-muted/50"
                     >
-                      {label}
+                      {shown(label)}
                       <ChevronRight
                         className={`h-3 w-3 transition-transform duration-200 ${
                           isExpanded ? "rotate-90" : ""
@@ -155,7 +156,7 @@ export function AdminSectionNav() {
                                   }`}
                                 />
                                 <span className="truncate leading-tight">
-                                  {section.title}
+                                  {shown(section.title)}
                                 </span>
                               </button>
                             );

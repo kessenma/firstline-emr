@@ -6,7 +6,8 @@ import type {
   MedicationTimestamp,
   RxOrder,
 } from './types';
-import { clinicalDateOr } from '../i18n';
+import { clinicalDateOr, type I18n } from '../i18n';
+import { i18nFor } from '../messaging/reader';
 
 /**
  * Narrows the combined list to RX orders. `prescriptions` is the only key that
@@ -32,12 +33,21 @@ export function getMedicationDate(item: AnyMedication): Date | null {
   return toDate(isRxOrder(item) ? item.prescribedDate : item.orderDate);
 }
 
+/**
+ * A date with its time. `i18n`: the reader (messaging/reader.ts). Left out, the date follows
+ * the screen's language as before and the fallback is the English given.
+ */
 export function formatMedicationDate(
   value: MedicationTimestamp | null | undefined,
-  fallback = 'Unknown date',
+  fallback?: string,
+  i18n?: I18n,
 ): string {
   const d = toDate(value);
-  if (!d) return fallback;
+  if (!d) {
+    if (fallback !== undefined) return fallback;
+    const { t } = i18nFor(i18n);
+    return t('Unknown date');
+  }
   return clinicalDateOr(
     new Intl.DateTimeFormat('en-US', {
       year: 'numeric',
@@ -48,15 +58,21 @@ export function formatMedicationDate(
     }).format(d),
     d,
     'dateTime',
+    i18n,
   );
 }
 
 export function formatMedicationDateOnly(
   value: MedicationTimestamp | null | undefined,
-  fallback = 'Not available',
+  fallback?: string,
+  i18n?: I18n,
 ): string {
   const d = toDate(value);
-  if (!d) return fallback;
+  if (!d) {
+    if (fallback !== undefined) return fallback;
+    const { t } = i18nFor(i18n);
+    return t('Not available');
+  }
   return clinicalDateOr(
     new Intl.DateTimeFormat('en-US', {
       year: 'numeric',
@@ -64,6 +80,8 @@ export function formatMedicationDateOnly(
       day: 'numeric',
     }).format(d),
     d,
+    'date',
+    i18n,
   );
 }
 
@@ -154,6 +172,8 @@ export interface PrescriptionDeliveryStatus {
 /**
  * The delivery line both charts render, worded once here so web and mobile
  * cannot describe the same state differently.
+ *
+ * `i18n`: the reader (messaging/reader.ts). Left out, the lines are English.
  */
 export function describePrescriptionDelivery(
   rxOrder: Pick<
@@ -164,7 +184,10 @@ export function describePrescriptionDelivery(
     | 'patientLinkLastFailedAt'
     | 'patientLinkLockState'
   >,
+  i18n?: I18n,
 ): PrescriptionDeliveryStatus {
+  const { t, plural } = i18nFor(i18n);
+  const day = (d: Date) => formatMedicationDateOnly(d, undefined, i18n);
   const sentAt = toDate(rxOrder.patientLinkSentAt);
   const openedAt = toDate(rxOrder.patientLinkOpenedAt);
   const failed = rxOrder.patientLinkFailedCount ?? 0;
@@ -172,22 +195,25 @@ export function describePrescriptionDelivery(
 
   let summary: string;
   if (!sentAt) {
-    summary = 'Not sent to the patient yet';
+    summary = t('Not sent to the patient yet');
   } else if (openedAt) {
-    summary = `Sent ${formatMedicationDateOnly(sentAt)} · opened ${formatMedicationDateOnly(openedAt)}`;
+    summary = t('Sent {sent} · opened {opened}', { sent: day(sentAt), opened: day(openedAt) });
   } else {
-    summary = `Sent ${formatMedicationDateOnly(sentAt)} · not opened yet`;
+    summary = t('Sent {sent} · not opened yet', { sent: day(sentAt) });
   }
 
   let warning: string | null = null;
   if (lockState === 'locked') {
-    warning = `Link locked after ${failed} failed access attempts — re-send to issue a new code`;
+    warning = t('Link locked after {failed} failed access attempts — re-send to issue a new code', { failed });
   } else if (failed > 0) {
     const lastFailed = toDate(rxOrder.patientLinkLastFailedAt);
-    const attempts = `${failed} failed access attempt${failed === 1 ? '' : 's'}`;
     warning = lastFailed
-      ? `${attempts} · last ${formatMedicationDate(lastFailed)}`
-      : attempts;
+      ? plural(
+          failed,
+          { one: '# failed access attempt · last {when}', other: '# failed access attempts · last {when}' },
+          { when: formatMedicationDate(lastFailed, undefined, i18n) },
+        )
+      : plural(failed, { one: '# failed access attempt', other: '# failed access attempts' });
   }
 
   return {

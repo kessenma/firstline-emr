@@ -17,6 +17,8 @@
 import { Languages, normalizeLanguage } from '../constants/languages';
 import { formatMedicationDateOnly, toDate } from './utils';
 import type { RxOrder } from './types';
+import { isolate, type I18n } from '../i18n';
+import { i18nFor } from '../messaging/reader';
 
 // Declared on RxOrder in ./types so that type stays self-describing; this is
 // the canonical name callers import.
@@ -159,14 +161,21 @@ export function getPatientCancellationReasons(
 }
 
 /**
- * A patient's reason code rendered for staff — always English, because this is
- * what lands in the care team's notification and on the chart.
+ * A patient's reason code rendered for staff. English, because this is what lands in the
+ * care team's notification and on the chart.
+ *
+ * `i18n`: a reader of the chart (messaging/reader.ts). An Arabic or German reader gets the
+ * very sentence the patient was offered in that language, from the table above, so the
+ * staff side and the patient side cannot say two things.
  */
 export function describePatientReasonCode(
   code: string | null | undefined,
+  i18n?: I18n,
 ): string | null {
   if (!isPatientCancellationReasonCode(code)) return null;
-  return PATIENT_REASON_LABELS[Languages.ENGLISH][code];
+  const table =
+    i18n?.lang === 'ar' ? Languages.ARABIC : i18n?.lang === 'de' ? Languages.GERMAN : Languages.ENGLISH;
+  return PATIENT_REASON_LABELS[table][code];
 }
 
 // ---------------------------------------------------------------------------
@@ -194,6 +203,29 @@ const ROLE_LABELS: Record<RxCancellerRole, string> = {
   patient: 'the patient',
 };
 
+/**
+ * The headline as one sentence per role: "Cancelled by the pharmacy · 13 Aug 2026".
+ * cancellation.test.ts holds each to the English that ROLE_LABELS gives.
+ */
+function cancelledHeadline(role: RxCancellerRole | null, when: string, i18n?: I18n): string {
+  const { t } = i18nFor(i18n);
+  switch (role) {
+    case 'doctor':
+      return t('Cancelled by the prescriber · {when}', { when });
+    case 'pharmacist':
+      return t('Cancelled by the pharmacy · {when}', { when });
+    case 'patient':
+      return t('Cancelled by the patient · {when}', { when });
+    default:
+      return t('Cancelled · {when}', { when });
+  }
+}
+
+/** The English a role is named by. For the test. */
+export function cancellerRoleWord(role: RxCancellerRole): string {
+  return ROLE_LABELS[role];
+}
+
 export interface RxCancellationSummary {
   /** "Cancelled by the pharmacy · 13 Aug" */
   headline: string;
@@ -207,9 +239,13 @@ export interface RxCancellationSummary {
  *
  * Returns null for a live prescription, so callers can use it as the condition
  * as well as the content.
+ *
+ * `i18n`: the reader (messaging/reader.ts). Left out, the line is English. A reason somebody
+ * typed is shown as typed.
  */
 export function describePrescriptionCancellation(
   rxOrder: CancellationFields | null | undefined,
+  i18n?: I18n,
 ): RxCancellationSummary | null {
   const cancelledAt = toDate(rxOrder?.cancelledAt);
   if (!cancelledAt) return null;
@@ -218,20 +254,20 @@ export function describePrescriptionCancellation(
     ? rxOrder.cancelledByRole
     : null;
 
-  const by = role ? ` by ${ROLE_LABELS[role]}` : '';
-
   // A patient's preset code and their optional note are joined rather than
   // one winning: "I no longer need it — my surgery was cancelled" says more
   // than either half.
-  const presetLabel = describePatientReasonCode(rxOrder?.cancellationReasonCode);
+  const presetLabel = describePatientReasonCode(rxOrder?.cancellationReasonCode, i18n);
   const freeText = rxOrder?.cancellationReason?.trim() || null;
+  // For a right-to-left reader the typed note keeps its own direction after the preset sentence.
+  const note = freeText && i18n?.dir === 'rtl' ? isolate(freeText) : freeText;
   const reason =
     presetLabel && freeText
-      ? `${presetLabel} — ${freeText}`
+      ? `${presetLabel} — ${note}`
       : (presetLabel ?? freeText);
 
   return {
-    headline: `Cancelled${by} · ${formatMedicationDateOnly(cancelledAt)}`,
+    headline: cancelledHeadline(role, formatMedicationDateOnly(cancelledAt, undefined, i18n), i18n),
     reason,
     role,
   };

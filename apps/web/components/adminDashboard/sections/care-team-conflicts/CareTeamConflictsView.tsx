@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -82,7 +83,7 @@ export default function CareTeamConflictsView() {
       key: "createdAt",
       header: "Detected",
       render: (value: string) =>
-        value ? new Date(value).toLocaleDateString() : "N/A",
+        value ? clinicalDateOr(new Date(value).toLocaleDateString(), new Date(value)) : "N/A",
     },
     {
       key: "actions" as any,

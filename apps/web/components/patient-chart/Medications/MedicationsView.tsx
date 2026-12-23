@@ -1,6 +1,7 @@
 // apps/web/components/patient-chart/Medications/MedicationsView.tsx
 
 import { T } from "@firstline/shared/i18n/react";
+import { currentI18n } from "@firstline/shared/i18n";
 import React, { useState, useEffect } from "react";
 import { Clinical } from "@firstline/shared/i18n/react";
 import { useForm, FormProvider } from "react-hook-form";
@@ -119,6 +120,8 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
   }
 
   const isDoctor = isClinician(session?.user?.accountType);
+  // The shared lines (dates, sent and cancelled) are written for whoever reads this screen.
+  const reader = currentI18n();
   const isTriage = isTriageAccount(session?.user?.accountType);
 
   return (
@@ -184,14 +187,16 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
                     isRxOrderGuard(latestMedication)
                       ? latestMedication.prescribedDate
                       : latestMedication.orderDate,
+                    undefined,
+                    reader,
                   )}
                 </p>
                 {/* Delivery status, worded by the shared helper so mobile matches. */}
                 {isRxOrderGuard(latestMedication) &&
                   (() => {
-                    const delivery = describePrescriptionDelivery(latestMedication);
+                    const delivery = describePrescriptionDelivery(latestMedication, reader);
                     const cancellation =
-                      describePrescriptionCancellation(latestMedication);
+                      describePrescriptionCancellation(latestMedication, reader);
                     return (
                       <>
                         {/* Cancelled dominates the delivery line: the script is dead, and
@@ -199,8 +204,10 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
                         {cancellation && (
                           <p className="flex items-center justify-end gap-1 text-right text-xs font-semibold text-destructive">
                             <Ban className="h-3 w-3 shrink-0" />
-                            {cancellation.headline}
-                            {cancellation.reason ? ` — ${cancellation.reason}` : ""}
+                            <span>
+                              {cancellation.headline}
+                              {cancellation.reason ? <>{" — "}<bdi>{cancellation.reason}</bdi></> : ""}
+                            </span>
                           </p>
                         )}
                         <p className="text-right text-xs text-muted-foreground">
@@ -240,7 +247,7 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
                       {isRxOrderGuard(latestMedication) && (
                         <p>
                           <strong>Valid Till:</strong>{" "}
-                          <Clinical>{formatMedicationDateOnly(latestMedication.validTill)}</Clinical>
+                          <Clinical>{formatMedicationDateOnly(latestMedication.validTill, undefined, reader)}</Clinical>
                         </p>
                       )}
                       <h4 className="mt-2 font-bold">

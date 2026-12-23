@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/organization/OrganizationProfileView.tsx
 "use client"
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useRef } from "react"
 import { AlertTriangle, Loader2, Trash2, Upload } from "lucide-react"
 import {
@@ -80,7 +81,7 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
             Leave the name empty to show “Firstline”.
             {vm.profile?.updatedAt && (
               <>
-                {" "}Last saved {new Date(vm.profile.updatedAt).toLocaleString()}
+                {" "}Last saved {clinicalDateOr(new Date(vm.profile.updatedAt).toLocaleString(), new Date(vm.profile.updatedAt), "dateTime")}
                 {vm.profile.updatedByName ? ` by ${vm.profile.updatedByName}` : ""}.
               </>
             )}

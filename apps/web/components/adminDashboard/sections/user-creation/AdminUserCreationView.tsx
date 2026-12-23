@@ -2,6 +2,7 @@
 'use client';
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel, shown } from "@/lib/i18n/labels";
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -227,8 +228,8 @@ function AdminUserCreationViewContent() {
                                             <div className="flex items-center space-x-3">
                                                 <RoleIcon accountType={type} className="w-5 h-5" />
                                                 <div>
-                                                    <div className="font-medium">{role.label}</div>
-                                                    <div className="text-sm text-muted-foreground">{role.description}</div>
+                                                    <div className="font-medium">{shown(role.label)}</div>
+                                                    <div className="text-sm text-muted-foreground">{shown(role.description)}</div>
                                                 </div>
                                             </div>
                                         </RadioCard.Item>
@@ -502,7 +503,7 @@ function AdminUserCreationViewContent() {
                         <div className="p-4 space-y-2 bg-card rounded-lg">
                             <div><strong>Name:</strong> {formData.firstName} {formData.lastName}</div>
                             <div><strong>Email:</strong> {formData.email}</div>
-                            <div><strong>Account Type:</strong> {accountTypeWord(formData.accountType)}</div>
+                            <div><strong>Account Type:</strong> {accountTypeLabel(accountTypeWord(formData.accountType))}</div>
 
                         </div>
 

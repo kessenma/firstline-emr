@@ -44,6 +44,11 @@ import {
   type SectionCategory,
   type SectionDefinition,
 } from "./sectionRegistry";
+import { shown } from "@/lib/i18n/labels";
+
+/** A section is found by its title as the reader sees it, or by the English one. */
+const titleMatches = (title: string, lowerSearch: string) =>
+  title.toLowerCase().includes(lowerSearch) || shown(title).toLowerCase().includes(lowerSearch);
 
 // ─── Section body ────────────────────────────────────────────────────────────
 
@@ -78,9 +83,7 @@ function SectionGrid({
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) =>
-          s.title.toLowerCase().includes(lowerSearch),
-        );
+        const visible = categorySections.filter((s) => titleMatches(s.title, lowerSearch));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -88,7 +91,7 @@ function SectionGrid({
           <div key={category}>
             <div className="flex items-center gap-3 mt-8 mb-4 first:mt-0">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {CATEGORY_LABELS[category]}
+                {shown(CATEGORY_LABELS[category])}
               </h2>
               <Separator className="flex-1" />
             </div>
@@ -105,7 +108,7 @@ function SectionGrid({
                       <Icon className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors" />
                     </div>
                     <span className="text-xs font-medium text-center text-foreground leading-tight">
-                      {section.title}
+                      {shown(section.title)}
                     </span>
                   </Card>
                 );
@@ -148,7 +151,7 @@ function SectionDetail({
         <div className="flex items-center gap-2 mb-6">
           <Icon className="h-5 w-5 text-muted-foreground" />
           <h2 className="text-xl font-semibold text-foreground">
-            {section.title}
+            {shown(section.title)}
           </h2>
         </div>
         <SectionBody section={section} />
@@ -178,9 +181,7 @@ function SectionAccordion({
     <>
       {CATEGORY_ORDER.map((category) => {
         const categorySections = sectionsByCategory.get(category) ?? [];
-        const visible = categorySections.filter((s) =>
-          s.title.toLowerCase().includes(lowerSearch),
-        );
+        const visible = categorySections.filter((s) => titleMatches(s.title, lowerSearch));
         if (visible.length === 0) return null;
         totalVisible += visible.length;
 
@@ -188,7 +189,7 @@ function SectionAccordion({
           <div key={category}>
             <div className="flex items-center gap-3 mt-8 mb-4 first:mt-0">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
-                {CATEGORY_LABELS[category]}
+                {shown(CATEGORY_LABELS[category])}
               </h2>
               <Separator className="flex-1" />
             </div>

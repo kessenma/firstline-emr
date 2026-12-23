@@ -25,6 +25,7 @@ import {
   type SetupStep,
 } from "@firstline/shared/admin";
 import { coolifyLinks } from "@firstline/shared/server-config";
+import { createI18n, type I18n } from "@firstline/shared/i18n";
 
 export type { ChecklistAction, ManualStepKey, SetupChecklist, SetupStep } from "@firstline/shared/admin";
 export { MANUAL_STEPS } from "@firstline/shared/admin";
@@ -51,9 +52,19 @@ export interface SetupFacts {
 }
 
 const DOCS = "https://docs.firstline.care";
+
+// The checklist's sentences are made here and drawn as they come, by the web and by the phone.
+// They are written for the reader the route names. No reader named (the phone today, the
+// tests) gives the English they always were. The name `i18nFor` is the one the text tool
+// reads, so every sentence below has a row in the list of texts for both apps.
+// A step's button word (`action`) stays English here: each app draws it through its own
+// label function (web: `shown()` in lib/i18n/labels.ts, where the four words are marked).
+const ENGLISH = createI18n("en");
+const i18nFor = (reader?: I18n): Pick<I18n, "t" | "plural"> => reader ?? ENGLISH;
 const has = (env: SetupFacts["env"], k: string) => !!env[k]?.trim();
 
-export function buildChecklist(f: SetupFacts): SetupChecklist {
+export function buildChecklist(f: SetupFacts, reader?: I18n): SetupChecklist {
+  const { t, plural } = i18nFor(reader);
   const patientBotSet = has(f.env, "TELEGRAM_BOT_TOKEN") && has(f.env, "NEXT_PUBLIC_TELEGRAM_BOT_NAME");
   const coolifyHttps = coolifyLinks(f.env)?.https ?? false;
   const manualStep = (
@@ -79,8 +90,8 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
   const steps: SetupStep[] = [
     {
       id: "org-name",
-      title: "Name your organization",
-      detail: "Staff and patients see it in the app, in emails and in the bots.",
+      title: t("Name your organization"),
+      detail: t("Staff and patients see it in the app, in emails and in the bots."),
       done: !!f.orgName?.trim(),
       manual: false,
       action: "Open",
@@ -88,12 +99,12 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
     },
     {
       id: "patient-bot",
-      title: "Connect the patient Telegram bot",
+      title: t("Connect the patient Telegram bot"),
       detail: !patientBotSet
-        ? "Patients and families message the care team through it. Add its token in Coolify."
+        ? t("Patients and families message the care team through it. Add its token in Coolify.")
         : f.notificationsServerUp
-          ? "Patients and families can message the care team."
-          : "The token is set, but the notifications server isn't answering.",
+          ? t("Patients and families can message the care team.")
+          : t("The token is set, but the notifications server isn't answering."),
       done: patientBotSet && f.notificationsServerUp,
       manual: false,
       action: "Check",
@@ -101,12 +112,12 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
     },
     {
       id: "staff-bot",
-      title: "Turn on the staff bot",
+      title: t("Turn on the staff bot"),
       detail: f.staffBotOnline
-        ? "Staff get their notices in Telegram."
+        ? t("Staff get their notices in Telegram.")
         : has(f.env, "STAFF_BOT_TOKEN")
-          ? "The token is set, but the bot hasn't reported in. Check the notifications server."
-          : "On your own server, it's how staff get notices when Firstline is closed.",
+          ? t("The token is set, but the bot hasn't reported in. Check the notifications server.")
+          : t("On your own server, it's how staff get notices when Firstline is closed."),
       done: f.staffBotOnline,
       manual: false,
       action: "Open",
@@ -114,8 +125,8 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
     },
     {
       id: "email",
-      title: "Set up email",
-      detail: "Sign-up confirmations and password resets. Without it, an admin resets passwords by hand.",
+      title: t("Set up email"),
+      detail: t("Sign-up confirmations and password resets. Without it, an admin resets passwords by hand."),
       done: has(f.env, "RESEND_API_KEY") && has(f.env, "EMAIL_FROM_ADDRESS"),
       manual: false,
       action: "Check",
@@ -123,8 +134,8 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
     },
     {
       id: "two-factor",
-      title: "Turn on two-factor sign-in for your account",
-      detail: "Admin accounts can see every record. An authenticator app or a passkey keeps yours safe.",
+      title: t("Turn on two-factor sign-in for your account"),
+      detail: t("Admin accounts can see every record. An authenticator app or a passkey keeps yours safe."),
       done: f.adminHasTwoFactor,
       manual: false,
       action: "Set up",
@@ -132,11 +143,11 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
     },
     {
       id: "staff",
-      title: "Add your staff",
+      title: t("Add your staff"),
       detail:
         f.staffCount > 0
-          ? `${f.staffCount} staff account${f.staffCount === 1 ? "" : "s"} so far.`
-          : "Create accounts, or approve staff who sign up.",
+          ? plural(f.staffCount, { one: "# staff account so far.", other: "# staff accounts so far." })
+          : t("Create accounts, or approve staff who sign up."),
       done: f.staffCount > 0,
       manual: false,
       action: "Open",
@@ -144,8 +155,8 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
     },
     {
       id: "backup",
-      title: "Make a backup",
-      detail: f.recentBackup ? "There's a backup from the last 7 days." : "No backup in the last 7 days.",
+      title: t("Make a backup"),
+      detail: f.recentBackup ? t("There's a backup from the last 7 days.") : t("No backup in the last 7 days."),
       done: f.recentBackup,
       manual: false,
       action: "Open",
@@ -153,16 +164,16 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
     },
     manualStep(
       "coolify-secured",
-      "Secure Coolify",
+      t("Secure Coolify"),
       coolifyHttps
-        ? "Coolify has an HTTPS address. Close port 8000 in your firewall, then mark this done."
-        : "Give Coolify its own domain with HTTPS, then close port 8000. Coolify controls the whole server.",
+        ? t("Coolify has an HTTPS address. Close port 8000 in your firewall, then mark this done.")
+        : t("Give Coolify its own domain with HTTPS, then close port 8000. Coolify controls the whole server."),
       `${DOCS}/self-hosting/security-checklist/`,
     ),
     manualStep(
       "restore-tested",
-      "Test a restore",
-      "Restore a backup on a spare server once. A backup nobody has restored is a guess.",
+      t("Test a restore"),
+      t("Restore a backup on a spare server once. A backup nobody has restored is a guess."),
       `${DOCS}/self-hosting/backups/`,
     ),
   ];
@@ -257,8 +268,8 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
   };
 }
 
-export async function getSetupChecklist(adminUserId: string): Promise<SetupChecklist> {
-  return buildChecklist(await loadSetupFacts(adminUserId));
+export async function getSetupChecklist(adminUserId: string, reader?: I18n): Promise<SetupChecklist> {
+  return buildChecklist(await loadSetupFacts(adminUserId), reader);
 }
 
 export function parseChecklistAction(body: unknown): ChecklistAction | null {

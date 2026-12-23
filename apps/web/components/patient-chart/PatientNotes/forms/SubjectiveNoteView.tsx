@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { SubjectiveNote } from '../CombinedNotesViewModel';
 import {TextFormField} from "../../../ui/TextFormField";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import {ScrollArea} from "../../../ui/scroll-area";
 import { ICD10Search } from "../search/icd10-search";
 import { AddToProblemListButton } from "../../clinical-lists/AddToProblemListButton";
@@ -44,7 +45,7 @@ export const SubjectiveNoteView: React.FC<SubjectiveNoteViewProps> = ({ note, on
                 className='mt-4 pl-4'
                 fieldName="dateTime"
                 fieldLabel="Date & Time"
-                value={`${formattedDate} ${formattedTime}`}
+                value={clinicalDateOr(`${formattedDate} ${formattedTime}`, currentDateTime, "dateTime")}
                 readOnly={true}
             />
             <TextFormField

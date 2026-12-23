@@ -388,7 +388,8 @@ export function DatePicker({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {label && <label className="text-sm font-medium text-foreground">{label}</label>}
-      <div className="relative">
+      {/* A typed date is digits and slashes with its calendar button: left to right in every language. */}
+      <div className="relative" dir="ltr">
         <Input
           placeholder={placeholder}
           value={inputValue}
@@ -573,7 +574,8 @@ export function DatePickerFormField({
       render={({ field }) => (
         <FormItem className={cn("flex flex-col", className)}>
           <FormLabel>{label}</FormLabel>
-          <div className="relative">
+          {/* A typed date is digits and slashes with its calendar button: left to right in every language. */}
+          <div className="relative" dir="ltr">
             <FormControl>
               <Input
                 placeholder="MM/DD/YYYY"

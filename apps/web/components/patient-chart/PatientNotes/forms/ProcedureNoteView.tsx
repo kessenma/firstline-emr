@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ProcedureNote } from '../CombinedNotesViewModel';
 import {TextFormField} from "../../../ui/TextFormField";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import {ScrollArea} from "../../../ui/scroll-area";
 import { CPTSearch } from "../search/cpt-search";
 import { ICD10Search } from "../search/icd10-search";
@@ -45,7 +46,7 @@ export const ProcedureNoteView: React.FC<ProcedureNoteViewProps> = ({ note, onCh
                 className='mt-4 pl-4'
                 fieldName="dateTime"
                 fieldLabel="Date & Time"
-                value={`${formattedDate} ${formattedTime}`}
+                value={clinicalDateOr(`${formattedDate} ${formattedTime}`, currentDateTime, "dateTime")}
                 readOnly={true}
             />
             <TextFormField

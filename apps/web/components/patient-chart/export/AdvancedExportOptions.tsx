@@ -8,6 +8,7 @@ import {
   PATIENT_DETAIL_FIELD_KEYS,
   labelForExportField,
 } from './exportOptions';
+import { shown } from '@/lib/i18n/labels';
 
 type Props = {
   selectedSections: string[];
@@ -27,7 +28,7 @@ export const AdvancedExportOptions: React.FC<Props> = ({ selectedSections, selec
               {EXPORT_SECTION_KEYS.map((key) => (
                 <label key={key} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={selectedSections.includes(key)} onCheckedChange={() => toggleSectionSelect(key)} />
-                  <span>{EXPORT_SECTION_LABELS[key]}</span>
+                  <span>{shown(EXPORT_SECTION_LABELS[key])}</span>
                 </label>
               ))}
             </div>
@@ -40,7 +41,7 @@ export const AdvancedExportOptions: React.FC<Props> = ({ selectedSections, selec
               {PATIENT_DETAIL_FIELD_KEYS.map((key) => (
                 <label key={key} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={selectedFields.includes(key)} onCheckedChange={() => toggleFieldSelect(key)} />
-                  <span>{labelForExportField(key)}</span>
+                  <span>{shown(labelForExportField(key))}</span>
                 </label>
               ))}
             </div>
@@ -53,7 +54,7 @@ export const AdvancedExportOptions: React.FC<Props> = ({ selectedSections, selec
               {ADDITIONAL_FIELD_KEYS.map((key) => (
                 <label key={key} className="flex items-center gap-2 text-sm">
                   <Checkbox checked={selectedFields.includes(key)} onCheckedChange={() => toggleFieldSelect(key)} />
-                  <span>{labelForExportField(key)}</span>
+                  <span>{shown(labelForExportField(key))}</span>
                 </label>
               ))}
             </div>

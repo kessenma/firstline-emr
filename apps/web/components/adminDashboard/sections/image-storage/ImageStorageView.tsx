@@ -1,5 +1,6 @@
 'use client';
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -695,7 +696,7 @@ function PreviewDetails({
         <dt className="text-muted-foreground">Uploaded</dt>
         <dd>
           {image.uploadedAt
-            ? new Date(image.uploadedAt).toLocaleString()
+            ? clinicalDateOr(new Date(image.uploadedAt).toLocaleString(), new Date(image.uploadedAt), "dateTime")
             : 'Unknown'}
         </dd>
         {scopeId && (

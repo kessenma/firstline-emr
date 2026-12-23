@@ -54,11 +54,15 @@ export function formatElapsed(ms: number): string {
   return h > 0 ? `${h}:${two(m)}:${two(s)}` : `${m}:${two(s)}`;
 }
 
-/** A length of time in words: "17 min", "1 h 05 min". */
-export function formatMinutes(ms: number): string {
+/**
+ * A length of time in words: "17 min", "1 h 05 min". The record's own English when no reader
+ * is named; a named reader gets the same length in their words, numbers unchanged.
+ */
+export function formatMinutes(ms: number, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
   const min = Math.max(0, Math.round(ms / MINUTE_MS));
-  if (min < 60) return `${min} min`;
-  return `${Math.floor(min / 60)} h ${two(min % 60)} min`;
+  if (min < 60) return t('{minutes} min', { minutes: min });
+  return t('{hours} h {minutes} min', { hours: Math.floor(min / 60), minutes: two(min % 60) });
 }
 
 /**

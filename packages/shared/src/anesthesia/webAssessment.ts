@@ -369,7 +369,7 @@ export function fastingText(at: string | null, assessedAt: string, i18n: I18n = 
   const then = toMs(assessedAt);
   if (ms === null) return t('not recorded');
   if (then === null || then < ms) return dayAndClock(at, i18n);
-  return t('{when} ({length} before the assessment)', { when: dayAndClock(at, i18n), length: formatMinutes(then - ms) });
+  return t('{when} ({length} before the assessment)', { when: dayAndClock(at, i18n), length: formatMinutes(then - ms, i18n) });
 }
 
 /**

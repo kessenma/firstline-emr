@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -257,7 +258,7 @@ export default function UserFeedbackView() {
       key: "createdAt",
       header: "Date",
       render: (value: string) =>
-        value ? new Date(value).toLocaleDateString() : "N/A",
+        value ? clinicalDateOr(new Date(value).toLocaleDateString(), new Date(value)) : "N/A",
       hideOnMobile: true,
     },
     {
@@ -398,7 +399,7 @@ export default function UserFeedbackView() {
                       selectedFeedback.category}
                   </span>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {new Date(selectedFeedback.createdAt).toLocaleString()}
+                    {clinicalDateOr(new Date(selectedFeedback.createdAt).toLocaleString(), new Date(selectedFeedback.createdAt), "dateTime")}
                   </p>
                 </div>
               </div>

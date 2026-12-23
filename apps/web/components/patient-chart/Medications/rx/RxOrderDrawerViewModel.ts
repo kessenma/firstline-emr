@@ -19,6 +19,7 @@ import {
 } from "@firstline/shared/medications";
 import { getPatientChannel } from "@firstline/shared/messaging";
 import { useToast } from "@/components/hooks/useToast";
+import { currentI18n } from "@firstline/shared/i18n";
 
 export type RxSendState = "idle" | "sending" | "sent" | "failed";
 export type RxCancelState = "idle" | "cancelling" | "cancelled" | "failed";
@@ -44,9 +45,12 @@ export function useRxOrderDrawerViewModel(
 
   const patientRxUrl = getPrescriptionLink(rxOrder);
 
+  // The shared lines and toasts are written for whoever reads this screen.
+  const reader = currentI18n();
+
   const delivery = useMemo(
-    () => describePrescriptionDelivery(rxOrder ?? {}),
-    [rxOrder],
+    () => describePrescriptionDelivery(rxOrder ?? {}, reader),
+    [rxOrder, reader],
   );
 
   // The local state covers the moment between a successful send and the
@@ -55,17 +59,17 @@ export function useRxOrderDrawerViewModel(
 
   const channel = getPatientChannel({ telegramChatId });
 
-  const cancellation = describePrescriptionCancellation(rxOrder ?? {});
+  const cancellation = describePrescriptionCancellation(rxOrder ?? {}, reader);
   const cancelled = isPrescriptionCancelled(rxOrder ?? {});
 
   const copyLink = () => {
     if (!patientRxUrl) {
-      setToast(prescriptionMissingLinkToast());
+      setToast(prescriptionMissingLinkToast(reader));
       return;
     }
 
     navigator.clipboard.writeText(patientRxUrl);
-    setToast(prescriptionLinkCopiedToast());
+    setToast(prescriptionLinkCopiedToast(reader));
   };
 
   /**
@@ -93,7 +97,7 @@ export function useRxOrderDrawerViewModel(
         if (data?.rxOrder) setRxOrder(data.rxOrder as RxOrder);
         setSendState("sent");
         setToast(
-          prescriptionSendToast({ ok: true, channel: channel ?? "telegram" }),
+          prescriptionSendToast({ ok: true, channel: channel ?? "telegram" }, reader),
         );
         return true;
       }
@@ -102,11 +106,11 @@ export function useRxOrderDrawerViewModel(
       const reason: PrescriptionSendFailureReason = prescriptionSendFailureFrom(body);
 
       setSendState("failed");
-      setToast(prescriptionSendToast({ ok: false, reason }));
+      setToast(prescriptionSendToast({ ok: false, reason }, reader));
       return false;
     } catch {
       setSendState("failed");
-      setToast(prescriptionSendToast({ ok: false, reason: "offline" }));
+      setToast(prescriptionSendToast({ ok: false, reason: "offline" }, reader));
       return false;
     }
   };
@@ -142,10 +146,10 @@ export function useRxOrderDrawerViewModel(
         if (data?.rxOrder) setRxOrder(data.rxOrder as RxOrder);
         setCancelState("cancelled");
         setToast(
-          prescriptionCancelToast({
-            ok: true,
-            notifiedPatient: !!data?.notifiedPatient,
-          }),
+          prescriptionCancelToast(
+            { ok: true, notifiedPatient: !!data?.notifiedPatient },
+            reader,
+          ),
         );
         onCancelled?.();
         return true;
@@ -160,11 +164,11 @@ export function useRxOrderDrawerViewModel(
           : "unknown";
 
       setCancelState("failed");
-      setToast(prescriptionCancelToast({ ok: false, reason: reasonCode }));
+      setToast(prescriptionCancelToast({ ok: false, reason: reasonCode }, reader));
       return false;
     } catch {
       setCancelState("failed");
-      setToast(prescriptionCancelToast({ ok: false, reason: "offline" }));
+      setToast(prescriptionCancelToast({ ok: false, reason: "offline" }, reader));
       return false;
     }
   };

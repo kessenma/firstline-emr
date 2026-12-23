@@ -19,6 +19,7 @@ export const LIST_CONTEXT = "patient list";
 export const CHART_LIST_CONTEXT = "chart list";
 export const SEVERITY_CONTEXT = "severity";
 export const VISIT_CONTEXT = "visit";
+export const MISSION_CONTEXT = "mission";
 
 const MARKED: readonly MessageDescriptor[] = [
   // account types as people read them (accountTypeWord)
@@ -128,6 +129,143 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("The file holds patient data. Keep it as safe as a paper chart, share it only with people caring for this patient, and delete it when you are done."),
   // what a FHIR export leaves out (lib/fhir/export/leavesOut.ts)
   msg("The file leaves out photos and other media, Telegram messages, video calls, staff chat and draft notes."),
+  // the language a patient speaks, by its stored name (ALL_PATIENT_LANGUAGES)
+  msg("English"),
+  msg("Arabic"),
+  msg("Farsi"),
+  msg("Pashto"),
+  msg("Turkish"),
+  msg("Urdu"),
+  msg("Spanish"),
+  msg("French"),
+  msg("German"),
+  // the parts and fields of a chart export: the export box and the printed chart's headings
+  // (components/patient-chart/export/exportOptions.ts)
+  msg("Patient Details"),
+  msg("Problems"),
+  msg("Surgeries"),
+  msg("Family History"),
+  msg("Allergies"),
+  msg("Medicines"),
+  msg("Specialties"),
+  msg("Visits, Vitals & Labs"),
+  msg("Notes"),
+  msg("Medication Orders"),
+  msg("Prescriptions"),
+  msg("Telegram Messages"),
+  msg("Additional Details"),
+  msg("Name"),
+  msg("DOB"),
+  msg("Phone"),
+  msg("City"),
+  msg("Country"),
+  msg("Language"),
+  msg("Hospital"),
+  msg("Priority"),
+  msg("Status"),
+  msg("Chief Complaint"),
+  msg("Diagnosis"),
+  msg("ICD10"),
+  msg("Email"),
+  msg("Gender Preference"),
+  msg("Previously Registered"),
+  msg("Baseline Ambulatory"),
+  msg("Occupation"),
+  msg("Smoke Count"),
+  msg("Drink Count"),
+  msg("Other Drugs"),
+  msg("Triaged By"),
+  msg("Care Team"),
+  // a finished note on the printed chart: its title, its headings and the transcript's first
+  // line (lib/fhir/notes/renderText.ts). The text a FHIR file carries stays English.
+  msg("Procedure note"),
+  msg("SOAP note"),
+  msg("Brief note"),
+  msg("Triage note"),
+  msg("Patient call transcript"),
+  msg("Note"),
+  msg("Procedure"),
+  msg("Attending physician"),
+  msg("ICD-10 codes"),
+  msg("CPT codes"),
+  msg("Plan"),
+  msg("Subjective"),
+  msg("Objective"),
+  msg("Assessment"),
+  msg("Triage details"),
+  msg("Warning"),
+  msg("Call"),
+  msg("Clinician's summary"),
+  msg("Transcript"),
+  msg("Machine transcript of a video call. Not reviewed by a clinician."),
+  // the admin dashboard: its groups (shared/admin, ADMIN_CATEGORY_LABELS) and the titles of
+  // its sections (components/adminDashboard/sectionRegistry.ts)
+  msg("User Management"),
+  msg("Notifications"),
+  msg("Clinical Operations"),
+  msg("Patient Intake"),
+  msg("Organization"),
+  msg("Missions"),
+  msg("Analytics & Statistics"),
+  msg("System Tools"),
+  msg("Feedback"),
+  msg("Create New Clinician, Triage, or Evac User"),
+  msg("New Signups"),
+  msg("Existing Clinicians & Triage"),
+  msg("Denied Clinicians & Triage"),
+  msg("Profile Update Requests"),
+  msg("Admin Management"),
+  msg("Password Reset"),
+  msg("Staff Telegram Bot"),
+  msg("Medical Orders"),
+  msg("Care Team Conflicts"),
+  msg("Chart Access Record"),
+  msg("Telegram Bot Settings"),
+  msg("Organization Profile"),
+  msg("Privacy Settings"),
+  msg("Legal Documents"),
+  msg("Beta Features"),
+  msg("Missions Management"),
+  msg("Mission Join Requests"),
+  msg("Statistics"),
+  msg("Analytics Dashboard"),
+  msg("Server Setup"),
+  msg("PowerSync Service"),
+  msg("Translation Service"),
+  msg("Media Storage"),
+  msg("Clear Test Data"),
+  msg("Database Backups"),
+  msg("Data Exchange"),
+  msg("Verify Auth Migration"),
+  msg("User Feedback"),
+  // an account type's short name and what it does (shared/theme/role-icons.ts, ROLE_THEMES)
+  msg("Evacuation"),
+  msg("Staff"),
+  msg("Medical consultation and diagnosis"),
+  msg("Patient intake and prioritization"),
+  msg("System administration and user management"),
+  msg("Patient care and vitals"),
+  msg("Care coordination and scheduling"),
+  msg("Emergency evacuation coordination"),
+  msg("Firstline user"),
+  // how far along a mission is (stored in small letters)
+  msg("planned", { context: "mission" }),
+  msg("active", { context: "mission" }),
+  msg("completed", { context: "mission" }),
+  // the create-patient page (app/create-patient/page.jsx, a file the text tool does not
+  // read) and the two extra fields of its history lists (CreatePatientForm, HISTORY_LISTS)
+  msg("Create New Patient"),
+  msg("Single Patient"),
+  msg("Bulk Upload"),
+  msg("Drafts"),
+  msg("Date (optional)"),
+  msg("Relation (optional)"),
+  msg("Relation, e.g. Mother"),
+  // the button of a setup checklist step, as the server names it (lib/admin/setupChecklist.ts)
+  msg("How to"),
+  msg("Open"),
+  msg("Check"),
+  msg("Set up"),
   // the mark of a beta feature and the anesthesia record's sentence (shared/beta-features)
   msg("Beta"),
   msg("Beta. Not yet reviewed by an anesthesiologist."),
@@ -159,6 +297,16 @@ export const patientStatusLabel = (stored: string): string => shown(stored);
 /** A stored patient priority ("Urgent", "Not Selected") as the reader's words. */
 export const priorityLabel = (stored: string): string => shown(stored);
 
+/**
+ * The language a patient speaks ("Arabic") as the reader's word. The stored name is what the
+ * patient pages and the bot read: it is never changed. A name outside the list (typed by
+ * hand, imported) is drawn as it is.
+ */
+export const patientLanguageLabel = (stored: string | null | undefined): string | null => shown(stored);
+
+/** A mission's stored status ("planned", "active", "completed") as the reader's word. */
+export const missionStatusLabel = (stored: string): string => shown(stored, MISSION_CONTEXT);
+
 /** A stored account type as the reader's word; pass what `accountTypeWord()` gave. */
 export const accountTypeLabel = (word: string): string => shown(word);
 
@@ -178,6 +326,19 @@ export const REMOVE_ITEM_TITLES: Record<ListItemKind, MessageDescriptor> = {
 /** The title of the box that asks before a chart list entry is removed. */
 export function removeItemTitle(kind: ListItemKind): string {
   return t(REMOVE_ITEM_TITLES[kind]);
+}
+
+/** "Add another problem": one whole sentence per kind, so that each language can agree its words. */
+export const ADD_ANOTHER_LABELS: Record<ListItemKind, MessageDescriptor> = {
+  problem: msg("Add another problem"),
+  surgery: msg("Add another surgery"),
+  family_history: msg("Add another family history"),
+  allergy: msg("Add another allergy"),
+  medication: msg("Add another medicine"),
+};
+
+export function addAnotherLabel(kind: ListItemKind): string {
+  return t(ADD_ANOTHER_LABELS[kind]);
 }
 
 const kindCopies = new Map<string, KindCopy>();

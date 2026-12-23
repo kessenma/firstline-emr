@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/profile-update-requests/ProfileUpdateRequestsView.tsx
 'use client';
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from 'react';
 import {
   CheckCircle,
@@ -164,7 +165,7 @@ export default function ProfileUpdateRequestsView() {
       key: 'requestedAt',
       header: 'Requested',
       render: (value: string) => (
-        <span className="text-sm">{new Date(value).toLocaleDateString()}</span>
+        <span className="text-sm">{clinicalDateOr(new Date(value).toLocaleDateString(), new Date(value))}</span>
       ),
     },
     {
@@ -377,7 +378,7 @@ export default function ProfileUpdateRequestsView() {
                 <div className="flex items-center gap-2">
                   <Calendar className="w-4 h-4 text-muted-foreground" />
                   <span className="text-sm text-muted-foreground">
-                    Requested: {new Date(selectedRequest.requestedAt).toLocaleString()}
+                    Requested: {clinicalDateOr(new Date(selectedRequest.requestedAt).toLocaleString(), new Date(selectedRequest.requestedAt), "dateTime")}
                   </span>
                 </div>
               </div>

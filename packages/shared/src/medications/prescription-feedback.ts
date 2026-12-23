@@ -13,6 +13,15 @@
 
 import { MESSAGING_CHANNELS, type MessagingChannel } from '../messaging/channels';
 import { PRESCRIBING_REFUSED_MESSAGE } from './prescribing';
+import { msg, type I18n } from '../i18n';
+import { channelLabels } from '../messaging/channels';
+import { i18nFor } from '../messaging/reader';
+
+/**
+ * The refusal as a marked text. The constant itself is what the server answers and what tests
+ * compare, so it stays plain; prescription-feedback.test.ts holds the two equal.
+ */
+export const PRESCRIBING_REFUSED_TEXT = msg('Only clinicians can write or send prescriptions.');
 
 /** The variants both platforms' toast components implement. */
 export type PrescriptionToastVariant = 'success' | 'destructive';
@@ -53,23 +62,31 @@ export function prescriptionSendFailureFrom(body: unknown): PrescriptionSendFail
     : 'unknown';
 }
 
-/** One line, for an inline warning under the button. */
+/**
+ * One line, for an inline warning under the button.
+ * `i18n` here and below: the reader (messaging/reader.ts). Left out, the text is English.
+ */
 export function describePrescriptionSendFailure(
   reason: PrescriptionSendFailureReason | null | undefined,
+  i18n?: I18n,
 ): string | null {
+  const { t, translated } = i18nFor(i18n);
   switch (reason) {
     case 'offline':
-      return "You're offline — reconnect to send this prescription.";
+      return t("You're offline — reconnect to send this prescription.");
     case 'no-channel':
-      return `${MESSAGING_CHANNELS.telegram.unreachableLabel}, so the link cannot be sent.`;
+      // One sentence for a reader; the English is built from the channel's own line as before.
+      return translated
+        ? t('This patient has no Telegram chat, so the link cannot be sent.')
+        : `${MESSAGING_CHANNELS.telegram.unreachableLabel}, so the link cannot be sent.`;
     case 'no-thread':
-      return 'No conversation exists with this patient yet, so there is nowhere to send the link.';
+      return t('No conversation exists with this patient yet, so there is nowhere to send the link.');
     case 'missing-link':
-      return 'This prescription has no patient link. Re-create it, then send again.';
+      return t('This prescription has no patient link. Re-create it, then send again.');
     case 'not-allowed':
-      return PRESCRIBING_REFUSED_MESSAGE;
+      return translated ? t(PRESCRIBING_REFUSED_TEXT) : PRESCRIBING_REFUSED_MESSAGE;
     case 'unknown':
-      return 'Could not send the prescription. Please try again.';
+      return t('Could not send the prescription. Please try again.');
     default:
       return null;
   }
@@ -88,39 +105,43 @@ export type PrescriptionSendOutcome =
  */
 export function prescriptionSendToast(
   outcome: PrescriptionSendOutcome,
+  i18n?: I18n,
 ): PrescriptionToast {
+  const { t } = i18nFor(i18n);
   if (outcome.ok) {
     return {
-      title: MESSAGING_CHANNELS[outcome.channel].sentLabel,
-      description:
-        'The patient now has the prescription link and their access code.',
+      title: channelLabels(outcome.channel, i18n).sentLabel,
+      description: t('The patient now has the prescription link and their access code.'),
       variant: 'success',
     };
   }
 
   return {
-    title: 'Could not send',
+    title: t('Could not send'),
     description:
-      describePrescriptionSendFailure(outcome.reason) ??
-      'Could not send the prescription. Please try again.',
+      describePrescriptionSendFailure(outcome.reason, i18n) ??
+      t('Could not send the prescription. Please try again.'),
     variant: 'destructive',
   };
 }
 
 /** The clipboard path, which is a different promise from a send. */
-export function prescriptionLinkCopiedToast(): PrescriptionToast {
+export function prescriptionLinkCopiedToast(i18n?: I18n): PrescriptionToast {
+  const { t } = i18nFor(i18n);
   return {
-    title: 'Link copied',
-    description: 'The prescription link has been copied to your clipboard.',
+    title: t('Link copied'),
+    description: t('The prescription link has been copied to your clipboard.'),
     variant: 'success',
   };
 }
 
-export function prescriptionMissingLinkToast(): PrescriptionToast {
+export function prescriptionMissingLinkToast(i18n?: I18n): PrescriptionToast {
+  const { t } = i18nFor(i18n);
   return {
-    title: 'No prescription link',
-    description:
+    title: t('No prescription link'),
+    description: t(
       'This prescription has no patient link. Re-create the prescription, then share it again.',
+    ),
     variant: 'destructive',
   };
 }
@@ -138,20 +159,22 @@ export type PrescriptionCancelFailureReason =
 
 export function describePrescriptionCancelFailure(
   reason: PrescriptionCancelFailureReason | null | undefined,
+  i18n?: I18n,
 ): string | null {
+  const { t } = i18nFor(i18n);
   switch (reason) {
     case 'offline':
-      return "You're offline — reconnect to cancel this prescription.";
+      return t("You're offline — reconnect to cancel this prescription.");
     case 'reason-required':
-      return 'A reason is required before this prescription can be cancelled.';
+      return t('A reason is required before this prescription can be cancelled.');
     case 'already-cancelled':
       // Terminal by design, so a second attempt is a no-op rather than an
       // error the user should try to fix.
-      return 'This prescription has already been cancelled.';
+      return t('This prescription has already been cancelled.');
     case 'not-found':
-      return 'This prescription could not be found.';
+      return t('This prescription could not be found.');
     case 'unknown':
-      return 'Could not cancel the prescription. Please try again.';
+      return t('Could not cancel the prescription. Please try again.');
     default:
       return null;
   }
@@ -169,22 +192,24 @@ export type PrescriptionCancelOutcome =
  */
 export function prescriptionCancelToast(
   outcome: PrescriptionCancelOutcome,
+  i18n?: I18n,
 ): PrescriptionToast {
+  const { t } = i18nFor(i18n);
   if (outcome.ok) {
     return {
-      title: 'Prescription cancelled',
+      title: t('Prescription cancelled'),
       description: outcome.notifiedPatient
-        ? 'The patient has been told, and the care team has been notified.'
-        : 'The care team has been notified.',
+        ? t('The patient has been told, and the care team has been notified.')
+        : t('The care team has been notified.'),
       variant: 'success',
     };
   }
 
   return {
-    title: 'Could not cancel',
+    title: t('Could not cancel'),
     description:
-      describePrescriptionCancelFailure(outcome.reason) ??
-      'Could not cancel the prescription. Please try again.',
+      describePrescriptionCancelFailure(outcome.reason, i18n) ??
+      t('Could not cancel the prescription. Please try again.'),
     variant: 'destructive',
   };
 }
