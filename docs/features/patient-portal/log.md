@@ -168,3 +168,13 @@ State:      branch pp-rx-card pushed (3 commits + this entry). Scratch Postgres 
 Next:       lead merges; the Phase 0 recorder files are byte-for-byte equal before and after.
 Watch out:  the signed-out page tells "signed out elsewhere" from the cookie: the device that
             signed out has it cleared, so no new end reason was needed.
+
+## 2026-12-23 · phase 11 (docs) · worker pp-p11-docs (thread 8377)
+Did:        Shared pages (data-and-privacy home for portal facts, status, reach, roadmap, admin
+            index, home, how-it-works, changes-since-2025, what-moves, two link-only); 24 portal
+            shots from a local stack (two new slots: portal-06, portalmsg-04); shots.mjs skips the
+            inline slot example; built-site link check script in the worker's scratch.
+State:      branch pp-p11-docs pushed; scratch Postgres 5600, web 3600, fake S3 8602 stopped.
+Next:       lead: docs.md and testing.md lines from the report; Telegram shots on the test install.
+Watch out:  the org profile name is cached 60 s; a seed without an org name shows "Firstline";
+            a headless tab doesn't poll, so reload to see a session ended elsewhere.

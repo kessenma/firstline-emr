@@ -17,7 +17,7 @@ The single-writer docs files in `docs.md` → Page ownership, and the images und
 
 ## Checklist
 
-- [ ] Shared pages, exactly the inventory rows marked package 11 in `docs.md`:
+- [x] Shared pages, exactly the inventory rows marked package 11 in `docs.md`:
   `apps/docs/content/docs/leadership/data-and-privacy.mdx` (the one home for privacy facts),
   `apps/docs/content/docs/leadership/status-and-limits.mdx`,
   `apps/docs/content/docs/leadership/how-patients-reach-you.mdx`,
@@ -25,20 +25,20 @@ The single-writer docs files in `docs.md` → Page ownership, and the images und
   `apps/docs/content/docs/admin/index.mdx`, `apps/docs/content/docs/index.mdx`,
   `apps/docs/content/docs/about/how-it-works.mdx`, `apps/docs/content/docs/about/changes-since-2025.mdx`,
   `apps/docs/content/docs/openemr/what-moves.mdx`, and the link-only rows.
-- [ ] Sidebars: every portal page listed in its `meta.json`.
-- [ ] Capture pass (local demo from Phase 10's seed, never a live server): fill every portal
+- [x] Sidebars: every portal page listed in its `meta.json`.
+- [x] Capture pass (local demo from Phase 10's seed, never a live server): fill every portal
   `<Shot>` slot; 1600 px JPEG; phone-width frames for patient pages; staff names and e-mails
   blurred; no Next dev badge. Before saving, diff the on-screen strings of `patient-portal`
   against the worktree you captured from (skill Pitfalls) so no shot shows old wording.
   `where="telegram"` shots need the real test bot: the lead takes them on the test install or
   they stay owed (listed in `testing.md`).
-- [ ] Consistency: one home per fact (no "end-to-end", "encrypt" or "Telegram can read" outside
+- [x] Consistency: one home per fact (no "end-to-end", "encrypt" or "Telegram can read" outside
   `data-and-privacy` except one-sentence links); no Beta marks (D28); word
   counts against the targets; no page claims more than the code does (read each claim against
   the merged code once).
-- [ ] Built-site link check: after `pnpm --filter docs build`, every internal `href="/…"` in
+- [x] Built-site link check: after `pnpm --filter docs build`, every internal `href="/…"` in
   `apps/docs/out/**/index.html` resolves to an `index.html`, and each `#anchor` to an `id`.
-- [ ] In-app links test (`apps/web/lib/portal/docsLinks.test.ts`) passes on the merged branch.
+- [x] In-app links test (`apps/web/lib/portal/docsLinks.test.ts`) passes on the merged branch.
 - [ ] Preview for Kyle (R2-Q13 default): the lead publishes a private preview of the branch's docs
   and sends him the list of pages to read first.
 
