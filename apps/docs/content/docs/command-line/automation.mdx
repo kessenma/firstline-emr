@@ -20,6 +20,12 @@ code:
 Every command runs without a terminal. In a script, read the exit code and, if you need more,
 the `--json` output.
 
+<Illustration
+  name="cli-scheduled-run"
+  alt="A terminal with a clock runs a scheduled command. When it finishes, a new export file joins the kept files and the oldest is removed. When an import finds possible duplicates, the run waits, admins get a notice, and an admin decides in the web app."
+  caption="A scheduled run either finishes on its own or, when an import finds possible duplicates, waits for an admin to decide."
+/>
+
 ## `--json` and `--quiet`
 
 `--json` prints one JSON object on stdout: a `cli` block (`command`, `exitCode`, `files`,

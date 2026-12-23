@@ -30,6 +30,12 @@ code:
 How the sign-in pieces fit together. Each file explains its own detail in its header comment;
 the trust boundaries around them are on [Security model](/developers/security-model/).
 
+<Illustration
+  name="sign-in-second-step"
+  alt="A password brings back a short-lived login token. One second step follows: a passkey, an authenticator code or a Telegram approval. It gives a proof, which signs in and opens the session."
+  caption="When a second step is needed, the password brings only a short-lived token; the second step completes the sign-in."
+/>
+
 ## Ways in
 
 | Who | Entry | Session |
