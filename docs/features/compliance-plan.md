@@ -85,7 +85,7 @@ This table is the core of the plan. Every public sentence about compliance must 
 | F6 | Web sessions set no lifetime of their own (`session: { strategy: "jwt" }`), phone tokens last 30 days (`AUTH_TOKEN_EXPIRY`), and there is no sign-out after inactivity | `apps/web/lib/auth.ts`, `apps/web/lib/jwt-config.ts` | "Automatic logoff" is not covered today. Confirm the web lifetime in Phase 1 |
 | F7 | Two-step sign-in is optional until `REQUIRE_2FA_LOGIN` is set | `self-hosting/security-checklist.mdx` | Already disclosed. The mapping says so plainly, and Q9 asks about the default |
 | F8 | Every patient syncs to every staff phone | `leadership/data-and-privacy.mdx` | Already disclosed. It goes in the mapping under access control |
-| F9 | `openemr`, the fix branches and the anesthesia work are on `main`. On 23 Dec 2026 (`main` at `fe64de1e`) still not there: `feat/2fa-recovery` (sign-in; 30 conflicts, and the specialties cutover is about to change how accounts are stored), `fix-intake-form` (the patient form; 2 conflicts) and `feat/demo-intake-form`, which holds it (4 conflicts). `site-wording` merges cleanly | `git branch -r --no-merged origin/main`, `git merge-tree` | Kyle picks which go in first (Q15); the assessment starts after that (D3, Q12). Two-step sign-in recovery is ported after the cutover, as its own job |
+| F9 | On `main` since 23 Dec 2026: the site wording, `security.txt`, the three patient form fixes (`fix-intake-form`) and two plan documents. Not there yet: two-factor recovery (being ported on `feat/2fa-recovery-port`), the dependency updates (`chore/dependency-updates`) and `feat/demo-intake-form` (built before the demo was reworked; not picked) | `git branch -r --no-merged origin/main` | The scans run again once the dependency updates and two-factor recovery are on `main` (D3, Q12) |
 | F10 | ASVS 5.0.0 (30 May 2025) keeps Levels 1 to 3. MASVS 2 dropped its levels; the testing guide now has profiles MAS-L1, MAS-L2 and MAS-R | owasp.org, mas.owasp.org | Say "ASVS 5.0 Level 1" and "MAS-L1 profile", never "MASVS L1" |
 | F11 | The SRA Tool is for small and medium healthcare providers, and is a Windows app or a workbook | healthit.gov | It suits Firstline's customers, not Firstline (Options) |
 | F12 | A stricter HIPAA Security Rule was proposed on 6 Jan 2025 and is not final. Reports give July 2027 as the target. It would make two-step sign-in and encryption at rest mandatory | Federal Register notice; target date from secondary reports, check before quoting | Map against today's rule, and note per row what the proposal would change |
@@ -179,14 +179,14 @@ sign-in, access or storage, whichever is first. The page shows the date.
 
 ### Phase 0: wording (touches only `apps/site` and `SECURITY.md`)
 
-- [ ] Replace the two HIPAA claims on the site with "Self-hosted: records stay on your server",
+- [x] Replace the two HIPAA claims on the site with "Self-hosted: records stay on your server",
       linking to the limits page (Q3)
       (`AboutPageViewModel.ts`, `sections/StatisticsSection.tsx`, `animations/HipaaAnimation.tsx`).
       Done on `site-wording`, together with four lines that claimed end-to-end encryption or
       that no patient data leaves the server; the link goes to the data and privacy page.
 - [ ] Set up mail forwarding for `security@firstline.care` to the address of Kyle's GitHub account
       at the domain's registrar, and send a test message through it (Q5, Q14).
-- [ ] Add `apps/site/public/.well-known/security.txt` (RFC 9116: two `Contact` lines, the mailbox
+- [x] Add `apps/site/public/.well-known/security.txt` (RFC 9116: two `Contact` lines, the mailbox
       and the GitHub private report link, plus `Expires` and `Policy` pointing at `SECURITY.md`),
       and check nginx serves it as text. Add the mailbox to `SECURITY.md`.
 - [ ] Grep the README, the docs and the App Store description for the same claims.
@@ -283,6 +283,7 @@ Answered on the survey board, 15 Dec 2026.
 | Q12 | Start the assessment now, or wait for the open feature branches? | Wait. Kyle wants as much as possible on `main` before the audit starts (20 Dec 2026). The scans of 20 Dec are a first look and are run again after the merges |
 | Q13 | Framework updates first, and who merges? | Deploying to the live sites is fine: the app is still pre-production, so updates and pushes can be brisk (20 Dec 2026) |
 | Q14 | Where does `security@firstline.care` forward to? | The email address of Kyle's GitHub account, set up at the registrar (20 Dec 2026) |
+| Q15 | Which branches does this session merge into `main` before the audit? | `site-wording`, `fix-intake-form`, the dependency update branch and the two plan documents. Kyle also wants two-factor recovery: nobody was on it and none of it was on `main`, so it is being ported onto today's `main` on `feat/2fa-recovery-port` (23 Dec 2026) |
 
 ## Open questions
 
@@ -290,7 +291,7 @@ Board: `compliance` on the survey page.
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| Q15 | Which branches should this session merge into `main` before the audit? (tick any; asked again on 23 Dec 2026) | Suggested: `site-wording`, `fix-intake-form`, the dependency update branch and the two plan documents (`docs/account-deletion-plan`, `docs/demo-telegram-plan`). Nothing is merged until Kyle answers |
+| | None open | |
 
 ## Rules for agents working on this
 
@@ -309,7 +310,7 @@ Board: `compliance` on the survey page.
 
 | Phase | Status |
 | --- | --- |
-| 0 Wording | on branch `site-wording` (built, served and checked locally; not merged). The mailbox forwarding is not set up yet |
+| 0 Wording | On `main` and live (23 Dec 2026): the site says self-hosted, links to what leaves the server, and serves `security.txt` with the private report link. Still to do: the `security@` mailbox and its line in `security.txt` and `SECURITY.md` |
 | 1 Baseline scans | first look done on `main` at `445e2682` (20 Dec 2026): code, dependency and secret scans run and sorted. To run again after the merges (Q12), with ZAP on the test install and MobSF on the phone builds. CI workflow not started |
 | 2 Mapping | not started |
 | 3 Self-assessment | not started |
@@ -317,7 +318,8 @@ Board: `compliance` on the survey page.
 | 5 Publish | not started |
 | 6 Later | optional |
 
-**Next task:** Kyle ticks the branches to merge (Q15); merge them; then run the scans again.
+**Next task:** review and merge the dependency update branch and the two-factor recovery port
+when their workers report; set up the `security@` mailbox; then run the scans again.
 
 ## Sources
 
