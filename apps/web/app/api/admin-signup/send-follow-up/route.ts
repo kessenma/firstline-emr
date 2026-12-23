@@ -112,7 +112,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({
       success: true,
       message: "Follow-up email sent successfully",
-      confirmationToken, // For testing purposes
       followUpEmailSent: {
         sentBy: `${adminUser.firstName} ${adminUser.lastName}`,
         sentAt: new Date(),

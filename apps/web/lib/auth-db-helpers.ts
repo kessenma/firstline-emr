@@ -262,25 +262,100 @@ export async function isUserAdmin(userId: string): Promise<boolean> {
   return !!admin;
 }
 
-export async function getAllAdmins(): Promise<
-  Array<Admin & { user: User }>
-> {
+/**
+ * What the admin routes answer about an admin: the fields of the admin's own
+ * record, and of the person only name, address, kind of account and
+ * specialties. Each field is named here; a new column of either table is not
+ * answered until it is added to this list.
+ */
+export interface AdminListEntry {
+  id: string;
+  userId: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  adminStartDate: Date;
+  createdAt: Date;
+  user: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    accountType: User["accountType"];
+    doctorSpecialty: string[];
+  } | null;
+}
+
+export type AdminRecordView = Omit<AdminListEntry, "user">;
+
+/** The admin record's fields that are answered, picked one by one. */
+export function adminRecordView(row: AdminRecordView): AdminRecordView {
+  return {
+    id: row.id,
+    userId: row.userId,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    email: row.email,
+    adminStartDate: row.adminStartDate,
+    createdAt: row.createdAt,
+  };
+}
+
+const ADMIN_RECORD_COLUMNS = {
+  id: admins.id,
+  userId: admins.userId,
+  firstName: admins.firstName,
+  lastName: admins.lastName,
+  email: admins.email,
+  adminStartDate: admins.adminStartDate,
+  createdAt: admins.createdAt,
+};
+
+interface AdminListRow extends AdminRecordView {
+  personId: string | null;
+  personFirstName: string | null;
+  personLastName: string | null;
+  personEmail: string | null;
+  personAccountType: User["accountType"] | null;
+  personSpecialties: string[] | null;
+}
+
+/** One row of the admin list as it is answered. */
+export function adminListEntry(row: AdminListRow): AdminListEntry {
+  return {
+    ...adminRecordView(row),
+    user:
+      row.personId === null
+        ? null
+        : {
+            id: row.personId,
+            firstName: row.personFirstName ?? "",
+            lastName: row.personLastName ?? "",
+            email: row.personEmail ?? "",
+            accountType: row.personAccountType as User["accountType"],
+            doctorSpecialty: row.personSpecialties ?? [],
+          },
+  };
+}
+
+export async function getAllAdmins(): Promise<AdminListEntry[]> {
   const adminsList = await db
     .select({
-      admin: admins,
-      user: users,
-      specialties: personSpecialtyNames(),
+      ...ADMIN_RECORD_COLUMNS,
+      personId: users.id,
+      personFirstName: users.firstName,
+      personLastName: users.lastName,
+      personEmail: users.email,
+      personAccountType: users.accountType,
+      personSpecialties: personSpecialtyNames(),
     })
     .from(admins)
     .leftJoin(users, eq(admins.userId, users.id));
 
-  return adminsList.map((row) => ({
-    ...row.admin,
-    user: (row.user && { ...row.user, doctorSpecialty: row.specialties })!,
-  }));
+  return adminsList.map(adminListEntry);
 }
 
-export async function addAdmin(userId: string): Promise<Admin | null> {
+export async function addAdmin(userId: string): Promise<AdminRecordView | null> {
   const user = await findUserById(userId);
   if (!user) return null;
 
@@ -296,9 +371,9 @@ export async function addAdmin(userId: string): Promise<Admin | null> {
       lastName: user.lastName,
       email: user.email,
     })
-    .returning();
+    .returning(ADMIN_RECORD_COLUMNS);
 
-  return newAdmin;
+  return newAdmin ? adminRecordView(newAdmin) : null;
 }
 
 export async function removeAdmin(adminId: string): Promise<boolean> {

@@ -208,7 +208,6 @@ export async function POST(request: NextRequest) {
         success: true,
         message: "User created successfully",
         userId: newUser.id,
-        verificationCode, // Return code for email sending
         ...(settingsWarning ? { warning: settingsWarning } : {}),
       },
       { status: 201 },
