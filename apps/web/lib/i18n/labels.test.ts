@@ -11,6 +11,13 @@ import { VITAL_SIGNS } from "@firstline/shared/visits";
 import { ALL_PATIENT_LANGUAGES } from "@firstline/shared/org";
 import { CLASS_LABELS, STATUS_LABELS } from "@/components/patient-chart/visits/visitsHelpers";
 import {
+  ADDITIONAL_FIELD_KEYS,
+  EXPORT_SECTION_LABELS,
+  PATIENT_DETAIL_FIELD_KEYS,
+  labelForExportField,
+} from "@/components/patient-chart/export/exportOptions";
+import { TRANSCRIPT_NOTICE, noteSections, noteTitle } from "@/lib/fhir/notes/renderText";
+import {
   CHART_LIST_CONTEXT,
   LIST_CONTEXT,
   SEVERITY_CONTEXT,
@@ -23,6 +30,30 @@ import {
   shown,
   shownKindCopy,
 } from "./labels";
+
+const NOTE_TYPES = ["procedure", "subjective", "blank", "triage", "patient_call"];
+const CODES = [{ code: "S82.201A", description: "Fracture of shaft of right tibia" }];
+/** One note of each kind with every part filled, so that every heading is printed. */
+const NOTE_SAMPLES = [
+  {
+    noteType: "procedure",
+    content: {
+      procedureName: "a", attendingPhysician: "b", diagnosis: "c", icd10Codes: CODES, cptCodes: CODES, notes: "d", plan: "e",
+    },
+  },
+  {
+    noteType: "subjective",
+    content: { subjective: "a", objective: "b", assessment: "c", plan: "d", icd10Codes: CODES, cptCodes: CODES },
+  },
+  { noteType: "blank", content: { noteField: "a" } },
+  { noteType: "triage", content: { triageDetails: "a" } },
+  {
+    noteType: "patient_call",
+    content: {
+      languageSupported: false, mode: "live", summary: "a", segments: [{ speaker: "doctor", startMs: 0, text: "b" }],
+    },
+  },
+];
 
 /** Never given a row by the tool: names that are the same in every language. */
 const SAME_EVERYWHERE = new Set(["SpO2", "BMI"]);
@@ -45,6 +76,10 @@ describe("every word of the lists is marked", () => {
     ["visit status", Object.values(STATUS_LABELS), VISIT_CONTEXT],
     ["vital signs", Object.values(VITAL_SIGNS).map((v) => v.label).filter((l) => !SAME_EVERYWHERE.has(l)), undefined],
     ["patient languages", [...ALL_PATIENT_LANGUAGES], undefined],
+    ["export parts", Object.values(EXPORT_SECTION_LABELS), undefined],
+    ["export fields", [...PATIENT_DETAIL_FIELD_KEYS, ...ADDITIONAL_FIELD_KEYS].map(labelForExportField), undefined],
+    ["note titles", [...NOTE_TYPES, "another"].map(noteTitle).concat(TRANSCRIPT_NOTICE), undefined],
+    ["note headings", NOTE_SAMPLES.flatMap((n) => noteSections(n as never).map((s) => s.heading)), undefined],
   ];
   for (const [name, words, context] of lists) {
     test(name, () => {

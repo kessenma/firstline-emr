@@ -579,9 +579,12 @@ const PatientDashboardContent: React.FC = () => {
                 <ChartLookBanner endsAt={chartLookEndsAt} onJoin={() => setIsCareTeamModalOpen(true)} />
             )}
             {/* Left out while the export view is up: react-to-print copies this element, and
-                print:hidden alone didn't keep the buttons out of every browser's PDF. */}
+                print:hidden alone didn't keep the buttons out of every browser's PDF.
+                Another language's words can be longer than the row (German at 390: the first
+                button began left of the screen). There the row may take a second line; the
+                English row is as it was. */}
             {!isExporting && (
-            <div className="flex justify-end gap-2 mb-4 print:hidden" data-chart-header-actions>
+            <div className="flex justify-end gap-2 mb-4 print:hidden [&:not(:lang(en))]:flex-wrap" data-chart-header-actions>
                 <button
                     type="button"
                     onClick={() => setIsCareTeamModalOpen(true)}
