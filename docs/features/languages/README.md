@@ -16,7 +16,8 @@ Staff and patients can use Firstline in English, Arabic (right to left) or Germa
 - Clinical side: the web app (`apps/web`) and the phone app (`apps/mobile`).
 - Patient side: bot texts, the patient portal, the prescription link page, the intake form,
   the video-call page, messages to patients, printed output handed to a patient.
-- The docs site (`apps/docs`) and the marketing site (`apps/site`) stay English.
+- The docs site (`apps/docs`) and the marketing site (`apps/site`) stay English. The docs
+  gain one English page about languages when staff can pick one (Phase 2).
 
 English stays the source. Arabic and German start as machine drafts and are marked as drafts
 until a native speaker has read them.
@@ -79,7 +80,7 @@ Counts come from scripts named in `recon.md`. "ran" and "read" are in `spike.md`
 | F3 | `main` got 1,513 commits in 14 days; 591 of the 879 files that hold UI text changed (67%). 13 unmerged branches change app code, touching 160 of those files | `recon.md` R6 | Marks written into files would conflict every day. Source files stay as on `main` (D3) |
 | F4 | 285 test files assert English text (608 find-by-text calls on the phone alone); 17 guard tests read the source for wording; the docs quote 1,733 on-screen labels | `apps/mobile/src/config/__tests__/clinicianWord.guard.test.ts`, `apps/mobile/src/utils/__tests__/demoWizard.sameAsWeb.test.ts`, `apps/web/lib/patientWords.test.ts`, `recon.md` R4 | English must stay in the source and be what tests see (D2, D17) |
 | F5 | The Hermes that ships with the app has no `Intl.PluralRules` and no `Intl.Locale`. Number and date formats exist, but `ar-SA` prints Hijri dates in Arabic digits and ignores a request for Latin digits | ran, `spike.md` S3 | Own plural function for three languages. Clinical numbers and dates never go through the device's formatter (D8) |
-| F6 | Lingui 6, FormatJS and use-intl ship ESM only. The phone's jest fails on them as configured and passes with three config lines | ran, `spike.md` S2 | The contract package adds those lines to `apps/mobile/jest.config.js` |
+| F6 | Lingui 6, FormatJS and use-intl ship ESM only. The phone's jest fails on them as configured; Lingui passes with three config lines | ran, `spike.md` S2 | The contract package adds those lines to `apps/mobile/jest.config.js` |
 | F7 | A Lingui macro import throws under `bun test` (no compile step there) | ran, `spike.md` S4 | No macros in source. Plain functions only (D4) |
 | F8 | In a production build Lingui prints a missing message unformatted (`Welcome to {clinic}`) unless the message compiler is set | ran, `spike.md` S5 | The facade always sets it; a test holds that |
 | F9 | React's per-request cache does not carry between calls inside a server action. The web app has no server actions today; 26 of its 41 page or layout files run on the server and 10 of them hold text (76 strings) | ran, `spike.md` S5; `recon.md` R7 | Server code takes `t` from one awaited call. Server pages are wired by hand |
@@ -94,7 +95,7 @@ Counts come from scripts named in `recon.md`. "ran" and "read" are in `spike.md`
 | F18 | English left untranslated inside an Arabic paragraph reorders on screen: "Give Amoxicillin 500 mg every 8 h" showed as "8 h Give Amoxicillin 500 mg every" | ran, `spike.md` S6 | Isolation rules (D10). This is a patient-safety matter |
 | F19 | A person's language today: `patients.language` (free text, set by the intake form); `users.languages` is the list of languages a staff member speaks, not a UI choice. `user_settings` reaches phones through four explicit column lists | `apps/web/db/schema/userSettings.ts`, `apps/powersync-server/config/sync-rules.yaml` | Staff choice starts on the device. The setting that follows the person comes later, outside the sync rules (D11) |
 | F20 | Server-made text: 1,449 error or message strings in 332 route files (519 client lines read them); 39 notification call sites; 3 e-mail templates; 18 English strings in the Go bot; 67 staff-bot strings | `recon.md` R9 | Codes next to the English text, translated on the client; push, e-mail and bot text in the receiver's language (D12) |
-| F21 | Chat message translation knows Arabic and English only (its own two-entry language map) | `apps/web/app/api/translate/route.ts` | Left alone. A German reader gets the English translation (Q14) |
+| F21 | Chat message translation knows Arabic and English only (its own two-entry language map). The caller names the target (English for incoming, Arabic for outgoing); the service detects the source from the text. It does not read the patient's language | `apps/web/app/api/translate/route.ts` | Left alone. A German reader gets the English translation (Q14) |
 | F22 | Web fonts are Latin only (Inter, Figtree, Aleo, DM Serif); the phone uses system fonts | `apps/web/app/fonts/index.ts` | Arabic falls to a system font on the web until one is bundled (D16) |
 | F23 | Printing is the browser's print of a web view (3 files); no PDF is made on the server | `recon.md` R9 | Print follows the web: same catalog, same direction rules |
 | F24 | The unmerged patient portal keeps its texts per language with a list of read languages and a test that every patient language is present or listed | `packages/shared/src/patient-portal/texts/` | Adding German changes what that test demands. Coordinate (below) |
@@ -133,7 +134,7 @@ No database change until Phase 5.
 | Where | What | Notes |
 |---|---|---|
 | Browser cookie `fl_lang` | staff UI language on this browser | read by server pages; not a secret |
-| Phone storage (MMKV) | staff UI language on this phone | as the theme choice in `apps/mobile/src/contexts/ThemeContext.tsx` |
+| Phone storage (MMKV) | staff UI language on this phone | through the existing helper `apps/mobile/src/utils/mmkv.ts` |
 | `patients.language` | patient's language (existing) | gains the value "German" |
 | Server setting `UI_LANGUAGES` | languages offered to staff | unset = English only (D20) |
 | Server setting `PATIENT_DRAFT_LANGUAGES` | draft patient languages switched on | empty by default (D7) |
@@ -197,6 +198,23 @@ client shows its own text for the code, else the English.
   draft texts to patients" with the count of unread rows.
 - What it deliberately cannot do: translate notes, change stored values, show Arabic digits,
   switch the docs.
+
+## The phone: what needs a store build
+
+The app has no over-the-air update of its JavaScript, so every change reaches phones inside
+an app build. "JavaScript only" below means: no native code changes, so it can be tested
+with jest and a bundle, and old native shells are not a concern.
+
+| Part | JavaScript only | Needs a native change |
+|---|---|---|
+| Translated screens, plurals, numbers, dates | yes | |
+| Language picker and the stored choice | yes | |
+| Right-to-left layout | yes; takes effect when the app is next started (T1) | |
+| System dialogs, permission texts, system pickers in the chosen language | | yes: declared languages (F17), Phase 6 |
+| The system's own per-app language setting | | yes, Phase 6 |
+| Arabic letters | system fonts | |
+
+Nothing on this list has been seen on a simulator or a device yet.
 
 ## Edge cases
 
@@ -377,6 +395,13 @@ Five-line briefs:
 `lang-p1-patient-pages` (draft note on patient pages, right-to-left recheck of the patient
 pages with pictures, print), then Phase 2 as two packages (`lang-p2-web-shell`,
 `lang-p2-phone-shell`). The lead expands `phases/later.md` first.
+
+### Single-writer files
+
+Listed in `workers.md` → Single-writer files. In Phase 0 every one of them belongs to 0A:
+all `package.json` files and the lockfile, the two build configs, the phone's jest config,
+the web's PostCSS config, the facade's `index.ts`, the marker, `.gitattributes`. The generated
+catalogs and review files are rewritten only by the tool; the lead reruns it at each merge.
 
 ### What pushes alone
 

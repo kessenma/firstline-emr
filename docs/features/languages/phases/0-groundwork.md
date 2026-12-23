@@ -56,6 +56,9 @@ Done when:
 - [ ] `tsc` passes over the real apps with the loader on (not run in the spike).
 - [ ] `testing.md` T3, T5 filled in.
 
+- [ ] The facade broken on purpose three ways (values not filled, wrong plural form, isolates
+      dropped): each time a test fails. Then put back.
+
 Stop if: the marker cannot run in the real web build without changing unmarked output, or the
 Turbopack loader rule is not honoured for workspace packages. Then fall back to writing the
 marks (`mark --write`) for a small area and report: that changes D3.
@@ -113,7 +116,7 @@ screen's language row only.
 
 Steps:
 
-1. Language store: MMKV, as `apps/mobile/src/contexts/ThemeContext.tsx` keeps the theme. First
+1. Language store: MMKV, through the existing helper `apps/mobile/src/utils/mmkv.ts`. First
    start: device language if one of the three, else English.
 2. Plural stand-in installed before anything formats.
 3. Catalogs bundled; the active one loaded at start.

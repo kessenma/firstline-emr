@@ -169,10 +169,17 @@ Guard tests that read the source or compare wording (17):
   `apps/web/lib/telegramBoundary.test.ts`,
   `apps/web/app/api/user/change-password/changePassword.test.ts`.
 - Also: `apps/mobile/src/utils/__tests__/demoWizard.sameAsWeb.test.ts` (phone and web wording
-  must be equal), `apps/web/app/api/clientRoutes.test.ts` (every route a client calls exists).
+  must be equal), `apps/web/app/api/clientRoutes.test.ts` (the api-scan: every route a client
+  calls exists; it reads route strings from the source files).
 
 Docs site: 178 pages, 195 `<Shot>` pictures (none with a quoted caption), 1,733 bold on-screen
 labels (`**Save**`), 259 source references checked by `apps/docs/scripts/code-refs.mjs`.
+
+Script `count_docs_mentions.sh` → `docs_mentions.txt`: 29 docs pages mention translation,
+Arabic or right to left. The roadmap page lists three related items as "Being explored" (the
+bot's welcome message per language, message translation beyond Arabic and English, legal
+documents written in another language first). The marketing site has 2 files with Arabic
+text in mock-ups.
 
 Consequence for the design: English must stay in the source files and be what a test sees.
 Any design that moves English into key files breaks most of the 285 files and all the guards.
@@ -354,7 +361,7 @@ Read from the code, not counted.
 | Staff settings | `user_settings` | reaches phones through four explicit column lists in `apps/powersync-server/config/sync-rules.yaml`; a new column there means a sync-rule change and a redeploy of the sync service |
 | Organization | `organization_profile` | not synced; clients read it over `/api/org/profile`. No language field |
 | Device | not read anywhere | |
-| Message translation | its own map of English and Arabic | `apps/web/app/api/translate/route.ts`; separate from all of the above |
+| Message translation | its own map of English and Arabic | `apps/web/app/api/translate/route.ts`. The caller names the target (English for a patient's message, Arabic for a reply); the translation service detects the source from the text. It does not read `patients.language`. Separate from all of the above |
 
 Text in the database that people read: specialty names (admin can edit), mission and hospital
 names, legal documents per language with a "translation checked" mark, intake prompts per

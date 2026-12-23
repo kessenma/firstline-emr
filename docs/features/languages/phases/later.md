@@ -16,6 +16,8 @@ to end on both clients.
   lists; machine drafts for its rows; a right-to-left pass with pictures; the icons-that-point
   helper; date and number call sites in its area moved to the clinical formatters.
 - First simulator pass of the phone in Arabic (when builds are allowed): fills `testing.md` T1.
+- Docs (English only): one page on choosing a language, what "draft" means and what is never
+  translated, written by the package that ships the picker. Pictures stay English.
 - Caution: `components/auth` is touched by 6 unmerged branches (28%). Hand marks there are the
   likeliest conflicts; keep them few.
 
@@ -40,7 +42,7 @@ typed go through `parseClinicalNumber` (207 call sites to visit, F13).
 - Web `components/adminDashboard` (2,788) and phone `components/admin` (890): the largest and
   the most changed area. Split by section.
 - Sections only IT reads stay English by default (Q6): server settings, sync, backups, data
-  exchange, translation service, deploy. The tool marks them audience `it` and leaves them out
+  exchange, translation service, image storage, server setup. The tool marks them audience `it` and leaves them out
   of the counts that decide "draft".
 - Shared `server-config` (113) and `admin` (80) labels follow the same rule.
 
@@ -56,6 +58,10 @@ typed go through `parseClinicalNumber` (207 call sites to visit, F13).
   (nullable, **not** in the sync rules; read and written over the settings route),
   `organization_profile` default UI language and the draft switches. No backfill (null means
   "device decides").
+- `user_settings` is sent to phones. Proof to bring: on a database built and seeded from the
+  base, every `user_settings` row has the same row version and change time before and after
+  the migration, and the new column is in none of the four column lists of the sync rules.
+  If that cannot be shown, use a small new table read over the API instead.
 - Admin screen: default language; per draft patient language the switch and the count of
   unread rows.
 - Renumber rule: the migration is generated last before the merge, as the next free number

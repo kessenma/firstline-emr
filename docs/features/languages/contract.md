@@ -163,7 +163,7 @@ From its first file, by this table (the tool holds it):
 |---|---|
 | patient tables (`recon.md` R2), `apps/web/components/telegram-patient/`, `apps/web/components/rxQrCode/`, `apps/web/components/patient-chart/videocall/PatientVideoCall.tsx`, `packages/shared/src/patient-portal/` | patient |
 | `apps/web/components/adminDashboard/`, `apps/mobile/src/components/admin/`, `apps/mobile/src/screens/admin/`, `packages/shared/src/admin/` | admin |
-| `packages/shared/src/server-config/`, `apps/web/app/setup/`, admin sections powersync, data-exchange, translation-service, database-backups, coolify | it |
+| `packages/shared/src/server-config/`, `apps/web/app/setup/`, admin sections `powersync`, `data-exchange`, `translation-service`, `database-backups`, `image-storage`, `server-setup` | it |
 | everything else | clinical |
 
 `safety = yes`: files under `anesthesia`, `Medications`, `medications`, `rxQrCode`,
