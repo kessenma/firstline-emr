@@ -51,10 +51,18 @@ function onPhone(): boolean {
  *
  * Web: `<bdi translate="no" dir="ltr">`, which also keeps a browser's own page translation
  * away from it. Phone: the value held left to right inside the surrounding text.
+ *
+ * `oneLine` keeps the value whole when the line around it wraps, so a number is never parted
+ * from its unit ("78" at the end of a line and "/min" on the next). Web only: on the phone the
+ * prop does nothing, a text inside a text cannot be kept from wrapping there. Use it for short
+ * values; a long one would run out of a narrow screen.
  */
-export function Clinical(props: { children?: ReactNode }): ReactNode {
+export function Clinical(props: { children?: ReactNode; oneLine?: boolean }): ReactNode {
   if (onPhone()) {
     return currentI18n().dir === "rtl" ? createElement(Fragment, null, LRI, props.children, PDI) : props.children;
+  }
+  if (props.oneLine) {
+    return createElement("bdi", { translate: "no", dir: "ltr", style: { whiteSpace: "nowrap" } }, props.children);
   }
   return createElement("bdi", { translate: "no", dir: "ltr" }, props.children);
 }

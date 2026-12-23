@@ -1,5 +1,6 @@
 // Docs: https://docs.firstline.care/clinicians/patient-chart/
 // apps/web/components/patient-chart/PatientViewModel
+import { t } from "@firstline/shared/i18n";
 import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';
 import { Clinical } from "@firstline/shared/i18n/react";
@@ -232,42 +233,42 @@ const PatientDashboardContent: React.FC = () => {
         {
             id: 'patient-dashboard',
             icon: User,
-            label: 'Patient Info',
+            label: t('Patient Info'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
         {
             id: 'clinical-lists',
             icon: ClipboardList,
-            label: 'History, Allergies & Medicines',
+            label: t('History, Allergies & Medicines'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
         {
             id: 'visits',
             icon: HeartPulse,
-            label: 'Visits, Vitals & Labs',
+            label: t('Visits, Vitals & Labs'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
         {
             id: 'notes',
             icon: FileText,
-            label: 'Notes',
+            label: t('Notes'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
         {
             id: 'medications',
             icon: PillBottle,
-            label: 'Medications',
+            label: t('Medications'),
             color: 'bg-primary',
             textColor: 'text-primary-foreground'
         },
         {
             id: 'images',
             icon: ImageIcon,
-            label: 'Media',
+            label: t('Media'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },
@@ -277,14 +278,14 @@ const PatientDashboardContent: React.FC = () => {
         {
             id: 'contact',
             icon: TelegramIcon,
-            label: 'Messaging',
+            label: t('Messaging'),
             color: 'bg-secondary',
             textColor: 'text-secondary-foreground'
         },
         {
             id: 'video',
             icon: VideoIcon,
-            label: 'Video',
+            label: t('Video'),
             color: 'bg-accent',
             textColor: 'text-accent-foreground'
         }
@@ -295,7 +296,7 @@ const PatientDashboardContent: React.FC = () => {
         sections.splice(3, 0, {
             id: 'anesthesia',
             icon: Syringe,
-            label: 'Anesthesia',
+            label: t('Anesthesia'),
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         });

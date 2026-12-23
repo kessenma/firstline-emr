@@ -27,6 +27,7 @@ import { TableSkeleton } from "../ui/Table/TableSkeleton";
 import { EmptyPatientsState } from "./EmptyPatientsState";
 import { DashboardHelpDialog } from "./DashboardHelpDialog";
 import { getActiveFilterCount } from "@firstline/shared/patient-dashboard";
+import { t } from "@firstline/shared/i18n";
 import FollowUpsView from "./followUps/FollowUpsView";
 import type { PatientWithMessages } from "./viewModel/types";
 import type { ServerPatient } from "@/lib/server/patients";
@@ -147,13 +148,13 @@ const DashboardView: React.FC<Props> = ({
   }
 
   const getPageTitle = () => {
-    if (showFollowUps) return "Patient Follow-Ups";
-    if (showUnassignedSpecialty) return "Unassigned Specialty Patients";
+    if (showFollowUps) return t("Patient Follow-Ups");
+    if (showUnassignedSpecialty) return t("Unassigned Specialty Patients");
     // showArchived ('discharged') and showBoth ('all') are mutually exclusive
     // now that 'all' fetches from the active endpoint with scope=all.
-    if (showBoth) return "All Patients";
-    if (showArchived) return "Discharged Patients";
-    return "Patient Dashboard";
+    if (showBoth) return t("All Patients");
+    if (showArchived) return t("Discharged Patients");
+    return t("Patient Dashboard");
   };
 
   const showAlternativeView = showFollowUps;

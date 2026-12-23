@@ -150,6 +150,21 @@ describe("no catalog: English, values filled in", () => {
     expect((clinical as { props: Record<string, unknown> }).props).toMatchObject({ translate: "no", dir: "ltr", children: "1.5 mg/kg" });
   });
 
+  test("<Clinical oneLine> keeps a value whole, and without it nothing is added", () => {
+    const plain = Clinical({ children: "78 /min" }) as { props: Record<string, unknown> };
+    expect(Object.keys(plain.props).sort()).toEqual(["children", "dir", "translate"]);
+    const off = Clinical({ children: "78 /min", oneLine: false }) as { props: Record<string, unknown> };
+    expect(Object.keys(off.props).sort()).toEqual(["children", "dir", "translate"]);
+    const whole = Clinical({ children: "78 /min", oneLine: true });
+    expect(isValidElement(whole) && whole.type).toBe("bdi");
+    expect((whole as { props: Record<string, unknown> }).props).toEqual({
+      translate: "no",
+      dir: "ltr",
+      style: { whiteSpace: "nowrap" },
+      children: "78 /min",
+    });
+  });
+
   test("msg only marks", () => {
     expect(msg("Clinician")).toEqual({ message: "Clinician" });
     expect(msg("Order", { context: "verb" })).toEqual({ message: "Order", context: "verb" });

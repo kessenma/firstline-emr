@@ -3,6 +3,7 @@
 "use client";
 
 import { useSearchParams, useRouter } from "next/navigation";
+import { t } from "@firstline/shared/i18n";
 import { useEffect, useRef, useState } from "react";
 import LoginForm from "@/components/auth/LoginForm";
 import ResetPasswordView from "@/components/form/forgotPassword/ResetPasswordView";
@@ -99,7 +100,7 @@ export default function LoginPage() {
           {!demo && (
           <div className="relative z-[60] mb-12 text-center pointer-events-auto">
             <p className="text-md text-foreground">
-              Do not have an account?{" "}
+              {t("Do not have an account?")}{" "}
               <Button
                 onClick={() => {
                   setIsSignupLoading(true);

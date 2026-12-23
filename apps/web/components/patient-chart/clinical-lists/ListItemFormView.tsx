@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import { SEVERITY_CONTEXT, shown, shownKindCopy } from "@/lib/i18n/labels";
 import {
   Select,
   SelectContent,
@@ -15,7 +16,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { ICD10Search } from "@/components/patient-chart/PatientNotes/search/icd10-search";
-import { KIND_COPY, SEVERITY_LABELS, type ListItemDraft } from "./clinicalListsHelpers";
+import { SEVERITY_LABELS, type ListItemDraft } from "./clinicalListsHelpers";
 
 interface Props {
   kind: ListItemKind;
@@ -31,7 +32,7 @@ interface Props {
 const NO_SEVERITY = "none";
 
 export function ListItemFormView({ kind, mode, draft, onChange, onSubmit, onCancel, saving, error }: Props) {
-  const copy = KIND_COPY[kind];
+  const copy = shownKindCopy(kind);
   const id = (field: string) => `${kind}-${mode}-${field}`;
   const set = <K extends keyof ListItemDraft>(key: K, value: ListItemDraft[K]) =>
     onChange({ ...draft, [key]: value });
@@ -116,7 +117,7 @@ export function ListItemFormView({ kind, mode, draft, onChange, onSubmit, onCanc
                 <SelectItem value={NO_SEVERITY}>Not recorded</SelectItem>
                 {ALLERGY_SEVERITIES.map((s) => (
                   <SelectItem key={s} value={s}>
-                    {SEVERITY_LABELS[s]}
+                    {shown(SEVERITY_LABELS[s], SEVERITY_CONTEXT)}
                   </SelectItem>
                 ))}
               </SelectContent>

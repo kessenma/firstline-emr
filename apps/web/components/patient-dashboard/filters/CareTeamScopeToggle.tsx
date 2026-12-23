@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/utils/classNames";
+import { LIST_CONTEXT, shown } from "@/lib/i18n/labels";
 import useDashboardStore from "@/stores/useDashboardStore";
 import { CARE_TEAM_SCOPES, shouldShowCareTeamScope } from "@firstline/shared/patient-dashboard";
 import { isClinician } from "@firstline/shared/user";
@@ -36,7 +37,7 @@ export function CareTeamScopeToggle({ accountType }: Props) {
                 : "hover:bg-muted",
             )}
           >
-            {scope.label}
+            {shown(scope.label, LIST_CONTEXT)}
           </button>
         );
       })}

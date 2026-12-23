@@ -3,6 +3,8 @@
 // The chart's Visits section: visits newest first; open one to see its vitals, lab results,
 // notes and prescriptions. Doctors and triage nurses add visits, vitals and labs, edit them and
 // remove them (entered in error, with confirmation).
+import { t } from "@firstline/shared/i18n";
+import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import React from "react";
 import {
   AlertTriangle,
@@ -153,7 +155,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-border bg-background px-3 py-2">
       <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-        <span className="w-32 text-sm text-muted-foreground">{obs.text}</span>
+        <span className="w-32 text-sm text-muted-foreground">{shown(obs.text)}</span>
         <span className={`font-medium ${flag ? "text-amber-600" : "text-foreground"}`}>
           {isMeasureVital(vitalKeyOf(obs)) && obs.valueNum != null ? (
             <MeasureValue value={obs.valueNum} unit={obs.unit} system={vm.unitSystem} fallback={formatObservationValue(obs)} />
@@ -417,10 +419,10 @@ function VisitRow({
             </span>
             <Badge variant="outline" className="gap-1 text-xs font-normal">
               {visit.class === "VR" && <Video className="h-3 w-3" aria-hidden />}
-              {CLASS_LABELS[visit.class] ?? visit.class}
+              {shown(CLASS_LABELS[visit.class] ?? visit.class, VISIT_CONTEXT)}
             </Badge>
             <Badge variant={statusVariant(visit.status)} className="text-xs font-normal">
-              {STATUS_LABELS[visit.status] ?? visit.status}
+              {shown(STATUS_LABELS[visit.status] ?? visit.status, VISIT_CONTEXT)}
             </Badge>
             {visit.reasonText && <span className="break-words text-sm text-foreground">{visit.reasonText}</span>}
           </div>
@@ -434,7 +436,7 @@ function VisitRow({
             {vitals.map((part) => (
               <React.Fragment key={part.key}>
                 {`${part.label} `}
-                <Clinical>{part.value}</Clinical>
+                <Clinical oneLine>{part.value}</Clinical>
                 {" · "}
               </React.Fragment>
             ))}
@@ -472,7 +474,7 @@ export function VisitsSectionView() {
     <section aria-labelledby="visits-heading" className="flex flex-col gap-3 p-4 text-card-foreground">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 id="visits-heading" className="text-lg font-semibold">
-          Visits
+          {t("Visits")}
           {vm.encounters.length > 0 && (
             <span className="ml-2 text-sm font-normal text-muted-foreground">{`(${vm.encounters.length})`}</span>
           )}

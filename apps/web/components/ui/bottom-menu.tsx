@@ -17,6 +17,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
+import { t } from "@firstline/shared/i18n";
 import axios from "axios";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
 import {
@@ -126,38 +127,38 @@ export function BottomMenu({
   const menuItems = [
     {
       icon: Home,
-      label: "Home",
+      label: t("Home"),
       path: "/home",
     },
     {
       icon: MessageCircle,
-      label: `Messages${unreadMessageCount > 0 ? ` (${unreadMessageCount})` : ""}`,
+      label: `${t("Messages")}${unreadMessageCount > 0 ? ` (${unreadMessageCount})` : ""}`,
       path: "/messages",
       badge: unreadMessageCount > 0 ? unreadMessageCount : null,
     },
     {
       icon: Bell,
-      label: `Notifications${unreadNotificationCount > 0 ? ` (${unreadNotificationCount})` : ""}`,
+      label: `${t("Notifications")}${unreadNotificationCount > 0 ? ` (${unreadNotificationCount})` : ""}`,
       path: "/notifications",
       badge: unreadNotificationCount > 0 ? unreadNotificationCount : null,
     },
     {
       icon: Grid3X3,
-      label: "Patient Dashboard",
+      label: t("Patient Dashboard"),
       path: "/patient-dashboard",
     },
     ...(isAdmin
       ? [
           {
             icon: ClipboardList,
-            label: "Admin Dashboard",
+            label: t("Admin Dashboard"),
             path: "/admin",
           },
         ]
       : []),
     {
       icon: User,
-      label: "Profile",
+      label: t("Profile"),
       path: "/my-profile",
     },
   ];

@@ -1,4 +1,5 @@
 // apps/web/components/patient-dashboard/StatusDropdown.tsx
+import { patientStatusLabel } from "@/lib/i18n/labels";
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -66,7 +67,7 @@ export function StatusDropdown({ status, onChange, isHeader = false, isLoading =
                             <CircleLoader size={16} color="#888888" />
                         ) : (
                             <>
-                                {isHeader ? null : (status ?? 'Pre-Op / Not Cleared')}
+                                {isHeader ? null : patientStatusLabel(status ?? 'Pre-Op / Not Cleared')}
                                 <ChevronDown className={`h-4 w-4 ${isHeader ? '':'ml-2'}`} />
                             </>
                         )}
@@ -76,7 +77,7 @@ export function StatusDropdown({ status, onChange, isHeader = false, isLoading =
                     <DropdownMenuSeparator />
                     <DropdownMenuRadioGroup value={isHeader ? (filters.status ?? '') : status} onValueChange={handleChange}>
                         {statusOptions.map((s) => (
-                            <DropdownMenuRadioItem key={s} value={s}>{s}</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem key={s} value={s}>{patientStatusLabel(s)}</DropdownMenuRadioItem>
                         ))}
                     </DropdownMenuRadioGroup>
                 </DropdownMenuContent>

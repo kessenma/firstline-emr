@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { T } from '@firstline/shared/i18n/react'
 import { CheckCircle, SendHorizonal } from 'lucide-react'
 
 export default function SignupSuccessPage() {
@@ -61,8 +62,7 @@ export default function SignupSuccessPage() {
                                 Please check-in with your admin for next steps.
                             </p>
                             <p className="mt-5 text-sm text-muted-foreground">
-                                If you want to learn more about Firstline, visit our{' '}
-                                <a href="https://firstline.care" className="text-primary underline">website</a>.
+                                <T>If you want to learn more about Firstline, visit our <a href="https://firstline.care" className="text-primary underline">website</a>.</T>
                             </p>
                         </>
                     )}
