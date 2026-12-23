@@ -93,6 +93,8 @@ export function AnesthesiaPrintSheet({
     <div
       data-anesthesia-print-sheet
       data-scale={scale}
+      // A fixed sheet of values, times and a time axis: left to right in every language.
+      dir="ltr"
       style={{
         width,
         zoom: scale === 1 ? undefined : scale,

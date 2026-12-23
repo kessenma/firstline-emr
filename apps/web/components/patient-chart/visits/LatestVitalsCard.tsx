@@ -8,6 +8,7 @@ import { AlertTriangle, HeartPulse } from "lucide-react";
 import { useOptionalVisits } from "./VisitsContext";
 import { useUnitSystem } from "@/hooks/useUnitSystem";
 import { MeasureValue } from "@/components/units/MeasureValue";
+import { Clinical } from "@firstline/shared/i18n/react";
 import {
   CLASS_LABELS,
   formatNumber,
@@ -64,7 +65,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
                   {isMeasureVital(key) && obs.valueNum != null ? (
                     <MeasureValue value={obs.valueNum} unit={obs.unit} system={unitSystem} fallback={formatObservationValue(obs)} />
                   ) : (
-                    formatObservationValue(obs)
+                    <Clinical>{formatObservationValue(obs)}</Clinical>
                   )}
                 </dd>
               </div>
@@ -80,7 +81,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
         <span>
           <span className="text-muted-foreground">BMI (worked out): </span>
           <span className="font-medium">
-            {withBmi?.bmi != null ? `${formatNumber(withBmi.bmi)} kg/m²` : "needs height and weight in one visit"}
+            {withBmi?.bmi != null ? <Clinical>{`${formatNumber(withBmi.bmi)} kg/m²`}</Clinical> : "needs height and weight in one visit"}
           </span>
           {withBmi?.bmi != null && (
             <span className="text-muted-foreground">{` · visit of ${formatVisitDate(withBmi.visit.startAt, false)}`}</span>

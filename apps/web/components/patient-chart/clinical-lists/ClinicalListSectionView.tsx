@@ -33,6 +33,7 @@ import {
 } from "./ClinicalListSectionViewModel";
 import { ListItemFormView } from "./ListItemFormView";
 import { detailLine, displayCode, sourceLabel } from "./clinicalListsHelpers";
+import { Clinical } from "@firstline/shared/i18n/react";
 
 function ItemRow({
   item,
@@ -80,7 +81,7 @@ function ItemRow({
               className="font-mono text-xs"
               title={item.codeDisplay ?? undefined}
             >
-              {code}
+              <Clinical>{code}</Clinical>
             </Badge>
           )}
           {label && (

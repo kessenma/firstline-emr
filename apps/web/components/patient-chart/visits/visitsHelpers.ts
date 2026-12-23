@@ -281,9 +281,24 @@ export function latestVitals(rows: readonly ObservationRow[]): Array<{ key: Vita
 
 /** "BP 128/82 mmHg · Pulse 84 /min · …" for a visit's latest vitals; "" when none. */
 export function vitalsSummary(rows: readonly ObservationRow[], system?: UnitSystem): string {
-  return latestVitals(rows)
-    .map(({ key, obs }) => `${SHORT_LABELS[key]} ${formatObservationValue(obs, system)}`)
+  return vitalsSummaryParts(rows, system)
+    .map((part) => `${part.label} ${part.value}`)
     .join(" · ");
+}
+
+/**
+ * The same line in parts, for a screen: the value of each part is drawn inside `<Clinical>`,
+ * so a number and its unit stay together and left to right in every language.
+ */
+export function vitalsSummaryParts(
+  rows: readonly ObservationRow[],
+  system?: UnitSystem,
+): Array<{ key: VitalSignKey; label: string; value: string }> {
+  return latestVitals(rows).map(({ key, obs }) => ({
+    key,
+    label: SHORT_LABELS[key],
+    value: formatObservationValue(obs, system),
+  }));
 }
 
 /** A visit's vital rows: vitals in form order (newest first within one vital), then others. */
@@ -747,16 +762,17 @@ export function visitSummaryLine(parts: {
   noteCount: number;
   rxCount: number;
 }): string {
+  return [parts.recordedBy, parts.vitals || "No vitals", visitCountsLine(parts)].filter(Boolean).join(" · ");
+}
+
+/** The counts at the end of a visit's line: "2 lab results · 1 note · 1 prescription". */
+export function visitCountsLine(parts: { labCount: number; noteCount: number; rxCount: number }): string {
   const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   return [
-    parts.recordedBy,
-    parts.vitals || "No vitals",
     n(parts.labCount, "lab result", "lab results"),
     n(parts.noteCount, "note", "notes"),
     n(parts.rxCount, "prescription", "prescriptions"),
-  ]
-    .filter(Boolean)
-    .join(" · ");
+  ].join(" · ");
 }
 
 /**

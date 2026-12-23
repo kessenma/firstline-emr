@@ -37,6 +37,7 @@ import {
 } from "@firstline/shared/medications";
 import { MESSAGING_CHANNELS, getPatientChannel } from "@firstline/shared/messaging";
 import { formatDob } from "@firstline/shared/patient-utils";
+import { Clinical } from "@firstline/shared/i18n/react";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import Tooltip from "@/components/form/Tooltip";
 import CancelPrescriptionDialog from "./CancelPrescriptionDialog";
@@ -225,18 +226,20 @@ function RxOrderDrawerContent({
                   <strong className="text-card-foreground mr-2">
                     DoB:
                   </strong>{" "}
-                  {formatDob(patientInfo.dob, undefined, {
-                    year: "numeric",
-                    month: "numeric",
-                    day: "numeric",
-                  })}
+                  <Clinical>
+                    {formatDob(patientInfo.dob, undefined, {
+                      year: "numeric",
+                      month: "numeric",
+                      day: "numeric",
+                    })}
+                  </Clinical>
                 </p>
                 <p className="flex items-center">
                   <Phone className="h-4 w-4 mr-2 text-primary" />
                   <strong className="text-card-foreground mr-2">
                     Phone:
                   </strong>{" "}
-                  {`${patientInfo.phone?.countryCode || ""} ${patientInfo.phone?.phoneNumber || ""}`}
+                  <Clinical>{`${patientInfo.phone?.countryCode || ""} ${patientInfo.phone?.phoneNumber || ""}`}</Clinical>
                 </p>
                 <p className="flex items-center">
                   <Ear className="h-4 w-4 mr-2 text-primary" />
@@ -294,14 +297,14 @@ function RxOrderDrawerContent({
                   <strong className="text-card-foreground mr-2">
                     Prescribed Date:
                   </strong>{" "}
-                  {formatMedicationDateOnly(rxOrder.prescribedDate)}
+                  <Clinical>{formatMedicationDateOnly(rxOrder.prescribedDate)}</Clinical>
                 </p>
                 <p className="flex items-center">
                   <Clock className="h-4 w-4 mr-2 text-primary" />
                   <strong className="text-card-foreground mr-2">
                     Valid Till:
                   </strong>{" "}
-                  {formatMedicationDateOnly(rxOrder.validTill)}
+                  <Clinical>{formatMedicationDateOnly(rxOrder.validTill)}</Clinical>
                 </p>
               </div>
             </div>
@@ -363,7 +366,7 @@ function RxOrderDrawerContent({
                               Medication:
                             </strong>
                             <p className="break-words">
-                              {prescription.medication}
+                              <Clinical>{prescription.medication}</Clinical>
                             </p>
                           </div>
                           <div className="flex items-center h-full">
@@ -375,7 +378,9 @@ function RxOrderDrawerContent({
                             <strong className="text-card-foreground mb-1">
                               Dosage:
                             </strong>
-                            <p className="break-words">{prescription.dosage}</p>
+                            <p className="break-words">
+                              <Clinical>{prescription.dosage}</Clinical>
+                            </p>
                           </div>
                           <div className="flex items-center h-full">
                             <Tablets className="text-primary w-5 h-5" />

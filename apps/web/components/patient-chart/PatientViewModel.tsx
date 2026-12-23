@@ -2,6 +2,7 @@
 // apps/web/components/patient-chart/PatientViewModel
 import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';
+import { Clinical } from "@firstline/shared/i18n/react";
 import { useRouter, useParams } from 'next/navigation';
 import { PatientDashboardProvider, usePatientDashboard } from './PatientViewModelContext';
 import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse, Syringe } from 'lucide-react';
@@ -778,7 +779,8 @@ const PatientDashboardContent: React.FC = () => {
                                             className="ml-3 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-sm text-muted-foreground"
                                             aria-label={`Record number ${patientViewModel.getPrimaryDetails().recordNumber}`}
                                         >
-                                            {`Record no. ${patientViewModel.getPrimaryDetails().recordNumber}`}
+                                            {'Record no. '}
+                                            <Clinical>{patientViewModel.getPrimaryDetails().recordNumber}</Clinical>
                                         </span>
                                     )}
                                 </div>

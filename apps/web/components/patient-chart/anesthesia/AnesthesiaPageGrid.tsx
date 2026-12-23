@@ -92,6 +92,8 @@ export function AnesthesiaPageGrid({
     <div
       className={`flex w-full overflow-hidden rounded-md border border-foreground/40 text-card-foreground ${compact ? "" : "bg-card"}`}
       data-anesthesia-page
+      // The time axis runs left to right in every language, like the paper record.
+      dir="ltr"
       style={text}
     >
       {/* Left: what each row is. */}
