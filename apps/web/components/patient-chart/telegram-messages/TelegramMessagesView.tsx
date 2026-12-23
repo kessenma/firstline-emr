@@ -2,7 +2,7 @@
 "use client";
 
 import type React from "react";
-import { useRef, useEffect, useState, useCallback } from "react";
+import { useRef, useEffect, useState, useCallback, useMemo } from "react";
 import {
   Card,
   CardContent,
@@ -25,6 +25,12 @@ import { MessageList } from "./view/MessageList";
 import { useMediaManager } from "./view/useMediaManager";
 import { TelegramHeader } from "./view/TelegramHeader";
 import { AlertCircle } from "lucide-react";
+import {
+  NoticesBlockedBanner,
+  PortalChannelBadge,
+  PortalComposerHint,
+  usePatientChannel,
+} from "./PortalChannelBadge";
 
 interface TelegramMessagesViewProps {
   messages: TelegramMessage[];
@@ -92,6 +98,13 @@ export const TelegramMessagesView: React.FC<TelegramMessagesViewProps> = ({
 
   // Use the external ref if provided, otherwise use the internal one
   const scrollAreaRef = externalScrollAreaRef || internalScrollAreaRef;
+
+  // Where this patient's messages go (patient portal): badge, composer hint, marks, banner.
+  const patientChannel = usePatientChannel(threadInfo?.patientId ?? patientDetails?.id ?? null, messages.length);
+  const sentOnTelegram = useMemo(
+    () => new Set(patientChannel?.sentOnTelegram ?? []),
+    [patientChannel?.sentOnTelegram],
+  );
 
   const { decryptedImages, signedUrls } =
     useMediaManager(messages, setMessages);
@@ -267,8 +280,10 @@ export const TelegramMessagesView: React.FC<TelegramMessagesViewProps> = ({
               patientDetails={patientDetails}
               hideTitle={isEmbedded}
             />
+            <PortalChannelBadge view={patientChannel} className="px-1 pt-1" />
           </CardHeader>
           <CardContent className="overflow-hidden flex-1 p-0 min-h-0 flex flex-col">
+            <NoticesBlockedBanner view={patientChannel} />
             <MessageList
               messages={messages}
               isLoadingMessages={isLoadingMessages}
@@ -276,9 +291,10 @@ export const TelegramMessagesView: React.FC<TelegramMessagesViewProps> = ({
               scrollAreaRef={scrollAreaRef}
               threadInfo={threadInfo}
               onToggleTranslation={toggleTranslation}
+              sentOnTelegram={sentOnTelegram}
             />
           </CardContent>
-          <CardFooter className="p-3 border-t">
+          <CardFooter className="p-3 border-t flex-col items-stretch gap-2">
             <MessageInput
               newMessage={newMessage}
               setNewMessage={setNewMessage}
@@ -294,6 +310,7 @@ export const TelegramMessagesView: React.FC<TelegramMessagesViewProps> = ({
               isLoading={isLoading || isTranslatingForSend}
               telegramChatId={telegramChatId}
             />
+            <PortalComposerHint view={patientChannel} />
           </CardFooter>
         </Card>
       )}

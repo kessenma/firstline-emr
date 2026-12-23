@@ -18,4 +18,6 @@ export interface TelegramMessage {
     showTranslated?: boolean
     /** On a demo only: a photo or voice note kept in this page, never sent (plan D10). */
     demoLocal?: boolean
+    /** The stored message's id (`telegram_messages.id`), when the list entry has one. */
+    storedId?: string
 }

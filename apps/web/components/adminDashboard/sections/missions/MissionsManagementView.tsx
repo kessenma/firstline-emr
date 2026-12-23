@@ -59,6 +59,7 @@ import {
 import type { MissionAttachment } from "@/db/schema/missionAttachments";
 import type { TableColumn } from "@/components/ui/Table/types";
 import { formatDob } from "@firstline/shared/patient-utils";
+import { MissionPortalCard } from "./portal/MissionPortalCard";
 
 const MISSION_DATE: Intl.DateTimeFormatOptions = { year: "numeric", month: "numeric", day: "numeric" };
 
@@ -92,6 +93,7 @@ export default function MissionsManagementView() {
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [editingMission, setEditingMission] = useState<MissionWithCount | null>(null);
   const [deletingMission, setDeletingMission] = useState<MissionWithCount | null>(null);
+  const [portalMission, setPortalMission] = useState<MissionWithCount | null>(null);
   const [archiveChat, setArchiveChat] = useState(true);
   const [editConfirmChanges, setEditConfirmChanges] = useState<string[] | null>(null);
   const [selectedUsersToAdd, setSelectedUsersToAdd] = useState<Array<{ id: string; firstName: string | null; lastName: string | null; email: string; accountType: string | null }>>([]);
@@ -415,6 +417,23 @@ export default function MissionsManagementView() {
             </Select>
           )}
         </div>
+      ),
+    },
+    {
+      key: "portal",
+      header: "Patient messages",
+      width: "w-32",
+      render: (_value, mission) => (
+        <Button
+          size="sm"
+          variant="outline"
+          type="button"
+          className="whitespace-nowrap"
+          aria-label={`How ${mission.name} talks with patients`}
+          onClick={() => setPortalMission(mission)}
+        >
+          <MessageCircle className="w-4 h-4 mr-1" /> Choose
+        </Button>
       ),
     },
     {
@@ -803,6 +822,18 @@ export default function MissionsManagementView() {
           />
         </div>
       )}
+
+      {/* How the mission talks with patients (patient portal, Phase 4) */}
+      <Dialog open={!!portalMission} onOpenChange={(open) => { if (!open) setPortalMission(null); }}>
+        <DialogContent className="shadow-sm max-w-3xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{portalMission?.name}</DialogTitle>
+          </DialogHeader>
+          {portalMission && (
+            <MissionPortalCard missionId={portalMission.id} missionName={portalMission.name} />
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Edit Mission Dialog */}
       <Dialog open={isEditOpen} onOpenChange={setIsEditOpen}>

@@ -25,6 +25,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { OrgLogo } from "@/components/org/OrgLogo"
 import { useOrganizationProfileViewModel, type DetailsForm } from "./OrganizationProfileViewModel"
+import { PortalDefaultsCard } from "./portal/PortalDefaultsCard"
 
 /** 5969 → "5,969". */
 const formatCount = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
@@ -353,6 +354,8 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
           </Button>
         </CardContent>
       </Card>
+
+      <PortalDefaultsCard />
     </div>
   )
 }

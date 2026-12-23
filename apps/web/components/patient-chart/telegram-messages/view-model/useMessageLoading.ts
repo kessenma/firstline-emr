@@ -155,6 +155,7 @@ export const useMessageLoading = (
 
             return {
               _id: message._id,
+              ...(typeof message.id === "string" ? { storedId: message.id } : {}),
               text: message.text,
               originalMessage: message.originalMessage,
               sender: message.sender,

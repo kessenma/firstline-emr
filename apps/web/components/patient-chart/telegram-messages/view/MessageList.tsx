@@ -7,6 +7,8 @@ import type { TelegramMessage } from "../view-model/types";
 import { MessageRenderer } from "./MessageRenderer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DEMO_MEDIA_LABEL } from "@/lib/demo/tryMedia";
+import { TelegramIcon } from "@/components/icons/TelegramIcon";
+import { SENT_ON_TELEGRAM_LABEL } from "../PortalChannelBadge";
 
 interface MessageListProps {
   messages: TelegramMessage[];
@@ -24,6 +26,8 @@ interface MessageListProps {
     }[];
   };
   onToggleTranslation?: (messageId: string) => void;
+  /** Stored ids of messages a portal patient wrote in Telegram (marked "sent on Telegram"). */
+  sentOnTelegram?: Set<string>;
 }
 
 // Memoized individual message component
@@ -33,11 +37,13 @@ const MessageItem = memo(
     decryptedImages,
     onToggleTranslation,
     avatarContent,
+    sentOnTelegram,
   }: {
     message: TelegramMessage;
     decryptedImages: { [key: string]: string };
     onToggleTranslation?: (messageId: string) => void;
     avatarContent: string;
+    sentOnTelegram?: boolean;
   }) => {
     return (
       <div
@@ -61,6 +67,12 @@ const MessageItem = memo(
           {message.demoLocal && (
             <p className="mt-1 text-xs font-medium" data-demo-media-label>
               {DEMO_MEDIA_LABEL}
+            </p>
+          )}
+          {sentOnTelegram && (
+            <p className="mt-1 flex items-center gap-1 text-xs opacity-80" data-sent-on-telegram>
+              <TelegramIcon fill="currentColor" className="h-3 w-3" aria-hidden />
+              {SENT_ON_TELEGRAM_LABEL}
             </p>
           )}
           <p className="text-xs opacity-70 mt-1 text-center text-muted-foreground">
@@ -100,6 +112,7 @@ export const MessageList: React.FC<MessageListProps> = ({
   scrollAreaRef,
   threadInfo,
   onToggleTranslation,
+  sentOnTelegram,
 }) => {
   // Function to get avatar content for a message sender
   const getAvatarContent = useCallback(
@@ -166,10 +179,11 @@ export const MessageList: React.FC<MessageListProps> = ({
             decryptedImages={decryptedImages}
             onToggleTranslation={onToggleTranslation}
             avatarContent={avatarContent}
+            sentOnTelegram={Boolean(message.storedId && sentOnTelegram?.has(message.storedId))}
           />
         );
       }),
-    [messages, decryptedImages, onToggleTranslation, getAvatarContent],
+    [messages, decryptedImages, onToggleTranslation, getAvatarContent, sentOnTelegram],
   );
 
   return (
