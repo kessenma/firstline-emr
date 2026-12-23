@@ -2490,6 +2490,7 @@ re77024e3a1,clinical,,Loading your profile...,,,Web › Home — apps/web/compon
 r68a8efe02f,clinical,,Ready to care for your patients,,,Web › Home — apps/web/components/home/Home.tsx,,new,,,
 r41a2f73eee,clinical,,Ready to manage incoming cases,,,Web › Home — apps/web/components/home/Home.tsx,,new,,,
 rc14595630a,clinical,,Specialty:,,,Web › Home — apps/web/components/home/Home.tsx,,new,,,
+ra8cf420083,clinical,,Offline-first electronic medical records for field clinical work,,,Web › Layout — apps/web/app/layout.tsx,,new,,,
 r3e605f04b2,clinical,,Close viewer,,,Web › Media viewer — apps/web/components/ui/MediaViewer.tsx,,new,,,
 r982bb468fe,clinical,,Hide file details,,,Web › Media viewer — apps/web/components/ui/MediaViewer.tsx,,new,,,
 rcc06be670c,clinical,,Open in new tab,,,Web › Media viewer — apps/web/components/ui/MediaViewer.tsx,,new,,,
