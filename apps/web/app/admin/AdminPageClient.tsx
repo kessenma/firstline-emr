@@ -3,14 +3,16 @@
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSession } from 'next-auth/react';
-import AdminDashboardView from '@/components/adminDashboard/AdminDashboardView';
+import AdminDashboardView, { type ServerSection } from '@/components/adminDashboard/AdminDashboardView';
 import StackedLoader from '@/components/ui/StackedLoader';
 
 interface AdminPageClientProps {
     analyticsPassphrase?: string;
+    /** Sections the server rendered for this page; most servers send none. */
+    serverSections?: ServerSection[];
 }
 
-const AdminPageClient = ({ analyticsPassphrase }: AdminPageClientProps) => {
+const AdminPageClient = ({ analyticsPassphrase, serverSections }: AdminPageClientProps) => {
     const [isLoading, setIsLoading] = useState(true);
     const router = useRouter();
     const { data: session, status } = useSession();
@@ -56,7 +58,7 @@ const AdminPageClient = ({ analyticsPassphrase }: AdminPageClientProps) => {
                 `}
             >
                 <div className="mt-12">
-                    <AdminDashboardView analyticsPassphrase={analyticsPassphrase} />
+                    <AdminDashboardView analyticsPassphrase={analyticsPassphrase} serverSections={serverSections} />
                 </div>
             </div>
         </div>

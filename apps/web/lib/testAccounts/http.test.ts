@@ -6,9 +6,9 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { TEST_ACCOUNTS_PATH, TEST_ACCOUNTS_REMOVE_PATH, TEST_ACCOUNTS_ROTATE_PATH, TEST_ACCOUNTS_SCOPE } from "@firstline/shared/test-accounts";
+import { TEST_ACCOUNTS_PATH, TEST_ACCOUNTS_REMOVE_PATH, TEST_ACCOUNTS_ROTATE_PATH, TEST_ACCOUNTS_SCOPE, TEST_ACCOUNTS_STATUS_PATH } from "@firstline/shared/test-accounts";
 import { demoDecision } from "@/lib/demo/policy";
-import { createRoute, listRoute, otherMethod, removeRoute, rotateRoute, type TestAccountsDeps } from "./http";
+import { createRoute, listRoute, otherMethod, removeRoute, rotateRoute, statusRoute, type TestAccountsDeps } from "./http";
 import {
   NEXT_ROUTER_PREFETCH_HEADER,
   NEXT_ROUTER_SEGMENT_PREFETCH_HEADER,
@@ -17,7 +17,7 @@ import {
   RSC_HEADER,
 } from "next/dist/client/components/app-router-headers";
 import { PROVEN_ON_NEXT, SERVER_ADDS_TO_VARY, answerAsNoRoute, ownOrigin } from "./noRoute";
-import { NO_ROUTE_PATH, NO_ROUTE_SEGMENT, TEST_ACCOUNTS_SEGMENT, isTestAccountsPath, noRoutePathFor } from "./paths";
+import { NO_ROUTE_PATH, NO_ROUTE_SEGMENT, TEST_ACCOUNTS_ADMIN_REMOVE_PATH, TEST_ACCOUNTS_SEGMENT, isTestAccountsPath, noRoutePathFor } from "./paths";
 
 const WEB = join(import.meta.dir, "..", "..");
 const BASE = "https://test.emr.example.org";
@@ -28,6 +28,7 @@ const ROUTE_FILES = [
   "app/api/cli/test-accounts/remove/route.ts",
   "app/api/cli/test-accounts/rotate/route.ts",
   "app/api/cli/test-accounts/route.ts",
+  "app/api/cli/test-accounts/status/route.ts",
 ];
 
 function untouchable(): TestAccountsDeps["db"] {
@@ -69,6 +70,7 @@ describe("switched off", () => {
       await createRoute(req("POST", TEST_ACCOUNTS_PATH, { accounts: [{ kind: "triage" }] }), off),
       await removeRoute(req("POST", TEST_ACCOUNTS_REMOVE_PATH, { all: true }), off),
       await rotateRoute(req("POST", TEST_ACCOUNTS_ROTATE_PATH, { label: "a" }), off),
+      await statusRoute(req("GET", TEST_ACCOUNTS_STATUS_PATH), off),
       await otherMethod(req("DELETE", TEST_ACCOUNTS_PATH), "GET, POST", off),
       await listRoute(req("GET", TEST_ACCOUNTS_PATH, undefined, {}), off),
     ];
@@ -76,7 +78,7 @@ describe("switched off", () => {
       expect(answer.status).toBe(404);
       expect(await answer.text()).toBe("not found page");
     }
-    expect(calls).toEqual(["noRoute GET", "noRoute POST", "noRoute POST", "noRoute POST", "noRoute DELETE", "noRoute GET"]);
+    expect(calls).toEqual(["noRoute GET", "noRoute POST", "noRoute POST", "noRoute POST", "noRoute GET", "noRoute DELETE", "noRoute GET"]);
   });
 
   test("every route file declares every method, so none of them answers 405 while off", () => {
@@ -181,9 +183,11 @@ describe("the address without a route", () => {
       for (const [asked, standIn] of [
         [TEST_ACCOUNTS_PATH, noRoutePathFor(TEST_ACCOUNTS_PATH)],
         [TEST_ACCOUNTS_REMOVE_PATH, noRoutePathFor(TEST_ACCOUNTS_REMOVE_PATH)],
+        [TEST_ACCOUNTS_ADMIN_REMOVE_PATH, noRoutePathFor(TEST_ACCOUNTS_ADMIN_REMOVE_PATH)],
       ]) {
+        const unknown = asked.startsWith("/api/admin/") ? "/api/admin/some-other-unknown/x" : "/api/cli/some-other-unknown";
         expect(`${method} ${asked}: ${demoDecision(method, asked)}`).toBe(`${method} ${asked}: ${demoDecision(method, standIn)}`);
-        expect(`${method} ${asked}: ${demoDecision(method, asked)}`).toBe(`${method} ${asked}: ${demoDecision(method, "/api/cli/some-other-unknown")}`);
+        expect(`${method} ${asked}: ${demoDecision(method, asked)}`).toBe(`${method} ${asked}: ${demoDecision(method, unknown)}`);
       }
     }
   });
@@ -191,6 +195,7 @@ describe("the address without a route", () => {
   test("it has no route, and never gets one", () => {
     expect(NO_ROUTE_PATH).toBe("/api/cli/no-such-route");
     expect(existsSync(join(WEB, "app", "api", "cli", NO_ROUTE_SEGMENT))).toBe(false);
+    expect(existsSync(join(WEB, "app", "api", "admin", NO_ROUTE_SEGMENT))).toBe(false);
     // The two names are the same length, so putting the asked name back changes no length.
     expect(NO_ROUTE_SEGMENT.length).toBe(TEST_ACCOUNTS_SEGMENT.length);
   });
@@ -203,6 +208,12 @@ describe("the address without a route", () => {
     expect(noRoutePathFor("/api/cli/test-accounts")).toBe("/api/cli/no-such-route");
     expect(noRoutePathFor("/api/cli/test-accounts/remove")).toBe("/api/cli/no-such-route/remove");
     expect(noRoutePathFor("/anything/else")).toBe("/api/cli/no-such-route");
+    // The dashboard's form address: its stand-in is under /api/admin too, at the same depth.
+    expect(TEST_ACCOUNTS_ADMIN_REMOVE_PATH).toBe("/api/admin/test-accounts/remove");
+    expect(isTestAccountsPath(TEST_ACCOUNTS_ADMIN_REMOVE_PATH)).toBe(true);
+    expect(isTestAccountsPath("/api/admin/test-accountsx/remove")).toBe(false);
+    expect(noRoutePathFor(TEST_ACCOUNTS_ADMIN_REMOVE_PATH)).toBe("/api/admin/no-such-route/remove");
+    expect(noRoutePathFor(TEST_ACCOUNTS_ADMIN_REMOVE_PATH).length).toBe(TEST_ACCOUNTS_ADMIN_REMOVE_PATH.length);
   });
 
   test("the answer is this server's own answer for that address, with the asked name put back", async () => {

@@ -10,6 +10,8 @@ import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
 import { enabledBetaFeatures } from "@/lib/betaFeatures";
+import { testAccountsNotice } from "@/lib/testAccounts/dashboardSection";
+import { testAccountsOn } from "@/lib/testAccounts/switch";
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
@@ -51,12 +53,16 @@ export default async function RootLayout({
     ...(await demoProfileField()),
   };
 
+  // Only where test accounts are switched on, and only for a signed-in admin: a line that
+  // says so on every page (lib/testAccounts/dashboardSection.tsx). Off, nothing is asked.
+  const notice = testAccountsOn() ? await testAccountsNotice() : null;
   return (
     <ClientLayout
       initialHtmlClass={initialHtmlClass}
       initialDataTheme={initialDataTheme}
       bootThemeMode={bootMode}
       org={org}
+      {...(notice ? { notice } : {})}
     >
       {children}
     </ClientLayout>

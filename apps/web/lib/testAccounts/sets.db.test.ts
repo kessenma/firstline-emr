@@ -27,6 +27,7 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
   let list: typeof import("./list");
   let use: typeof import("./use");
   let rotate: typeof import("./rotate");
+  let overview: typeof import("./overview");
 
   const amira = seedId("users", "amira");
   const omar = seedId("users", "omar");
@@ -77,6 +78,7 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
     list = await import("./list");
     use = await import("./use");
     rotate = await import("./rotate");
+    overview = await import("./overview");
     await wipe();
     await pool.query("delete from cli_keys where name in ('rig-a', 'ci-o')");
     const key = async (userId: string, name: string) =>
@@ -378,6 +380,47 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
       expect(ended?.message).toContain("has ended");
       const asTest = { userId: made.accounts[0].id, keyId: null };
       expect((await refusal(() => rotate.rotateTestAccounts(db, asTest, { label: "rot-1" }, { now: NOW })))?.status).toBe(403);
+    });
+  });
+
+  describe("what the server says about itself (status, the Testing section)", () => {
+    beforeAll(wipe);
+
+    test("counts, the kept set unused for longest, and whose sets are the asking admin's", async () => {
+      await make(asAmira(), "st-run");
+      await make(asOmar(), "st-bot", { keep: true }, later(-24 * 40));
+      const { sets, status } = await overview.testAccountsOverview(db, NOW, amira);
+      expect(sets.map((set) => set.label).sort()).toEqual(["st-bot", "st-run"]);
+      expect(status.on).toBe(true);
+      expect(status.sets).toEqual({ total: 2, mine: 1, kept: 1, expired: 0, stale: 1 });
+      expect(status.accounts).toEqual({ total: 2, limit: TEST_ACCOUNT_LIMITS.perServer, kept: 1, keptLimit: TEST_ACCOUNT_LIMITS.keptPerServer });
+      expect(status.oldestUnusedKept).toEqual({ label: "st-bot", since: later(-24 * 40).toISOString() });
+      // Nothing of an account is in it.
+      expect(JSON.stringify(status)).not.toContain("@testaccount.invalid");
+    });
+
+    test("the warning sign: patients made by an account that is neither a test account nor the seed's", async () => {
+      // The seed's patients and a test account's patients do not count.
+      const before = await overview.patientsMadeByOthers(db);
+      const made = await make(asAmira(), "st-pat", { patients: true });
+      expect(made.patients.length).toBeGreaterThan(0);
+      expect(await overview.patientsMadeByOthers(db)).toBe(before);
+      // An ordinary account's do: here a seeded maker, given an ordinary address for the test.
+      const [maker] = await q<{ id: string; email: string; n: string }>(
+        "select u.id, u.email, count(*) n from patients p join users u on u.id = p.created_by_id where u.email like '%@demo.firstline.local' group by u.id, u.email order by count(*) desc limit 1",
+      );
+      await pool.query("update users set email = 'someone@clinic.example' where id = $1", [maker.id]);
+      try {
+        expect(await overview.patientsMadeByOthers(db)).toBe(before + Number(maker.n));
+        const { status } = await overview.testAccountsOverview(db, NOW, amira);
+        expect(status.warnings).toHaveLength(1);
+        expect(status.warnings[0]).toContain("neither test accounts nor the seed's");
+      } finally {
+        await pool.query("update users set email = $2 where id = $1", [maker.id, maker.email]);
+      }
+      expect(await overview.patientsMadeByOthers(db)).toBe(before);
+      // The set's patients go with it (a plain delete of the accounts would be refused).
+      expect((await remove.removeTestAccounts(db, asAmira(), { label: "st-pat" }, { now: NOW })).patients).toBe(made.patients.length);
     });
   });
 });

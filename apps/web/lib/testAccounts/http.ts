@@ -18,12 +18,14 @@ import {
   type TestAccountsListResponse,
   type TestAccountsRemoveResponse,
   type TestAccountsRotateResponse,
+  type TestAccountsStatusResponse,
 } from "@firstline/shared/test-accounts";
 import { NO_STORE, readSmallJson, withCli, type WithCliDeps } from "@/lib/cli/keys/http";
 import type { VerifiedCli } from "@/lib/cli/keys/store";
 import { cliServerUrl } from "@/lib/cli/serverAddress";
 import { createResponse, createTestAccounts, refuseTestAccountCaller, TestAccountsRefusal, type Caller, type TestAccountsDb } from "./create";
 import { listTestAccounts } from "./list";
+import { testAccountsOverview } from "./overview";
 import { answerAsNoRoute } from "./noRoute";
 import { planFromRequest } from "./recipe";
 import { removeTestAccounts, type RemoveWhich } from "./remove";
@@ -165,6 +167,20 @@ export function removeRoute(request: Request, deps: Partial<TestAccountsDeps> = 
     if (typeof which === "string") return json({ error: which }, 400);
     const { fileKeys, ...outcome } = await removeTestAccounts(await d.db(), callerOf(caller), which, { now: d.now() });
     const body: TestAccountsRemoveResponse = { ...outcome, files: await deleteRemovedFiles(fileKeys, d.deleteFile) };
+    return json(body);
+  });
+}
+
+/**
+ * Counts and warnings, for `firstline test-accounts status`. Answered only where the switch is
+ * on: off, this address answers like any other without a route, so the command can say "off,
+ * as far as can be told from outside" and no more.
+ */
+export function statusRoute(request: Request, deps: Partial<TestAccountsDeps> = {}): Promise<Response> {
+  return guarded(request, deps, async (caller, d) => {
+    const database = await d.db();
+    await refuseTestAccountCaller(database, caller.userId, "look at");
+    const body: TestAccountsStatusResponse = (await testAccountsOverview(database, d.now(), caller.userId)).status;
     return json(body);
   });
 }

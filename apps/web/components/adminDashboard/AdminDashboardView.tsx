@@ -1,7 +1,7 @@
 // apps/web/components/adminDashboard/AdminDashboardView.tsx
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Loader2,
@@ -44,6 +44,33 @@ import {
   type SectionCategory,
   type SectionDefinition,
 } from "./sectionRegistry";
+
+// ─── Sections rendered by the server ─────────────────────────────────────────
+
+/**
+ * A section the server rendered and handed to the page as a finished piece (its title, icon
+ * and body), next to the ones in sectionRegistry.ts. For a section that exists on some servers
+ * only: this file and the registry then hold nothing about it.
+ */
+export interface ServerSection {
+  id: string;
+  title: string;
+  category: SectionCategory;
+  icon: React.ReactNode;
+  body: React.ReactNode;
+  /** Open it when the page loads. */
+  open?: boolean;
+}
+
+function asDefinition(section: ServerSection): SectionDefinition {
+  return {
+    id: section.id as SectionDefinition["id"],
+    title: section.title,
+    category: section.category,
+    icon: (() => <>{section.icon}</>) as unknown as SectionDefinition["icon"],
+    component: () => <>{section.body}</>,
+  };
+}
 
 // ─── Section body ────────────────────────────────────────────────────────────
 
@@ -221,7 +248,7 @@ function SectionAccordion({
 
 // ─── Main Dashboard Content ──────────────────────────────────────────────────
 
-const AdminDashboardContent = () => {
+const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSection[] }) => {
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -233,7 +260,22 @@ const AdminDashboardContent = () => {
   // doesn't show them (their routes are blocked there).
   const demo = useDemo();
 
-  const sectionsByCategory = useMemo(() => getSectionsByCategory(), []);
+  const fromServer = useMemo(() => (serverSections ?? []).map(asDefinition), [serverSections]);
+  const sectionsByCategory = useMemo(() => {
+    const grouped = getSectionsByCategory();
+    for (const section of fromServer) grouped.get(section.category)?.push(section);
+    return grouped;
+  }, [fromServer]);
+
+  // A section the server asks to open (after one of its forms was sent), and a section that
+  // was open when the server rendered it again.
+  useEffect(() => {
+    const wanted = (serverSections ?? []).findIndex((section) => section.open);
+    const current = fromServer.find((section) => section.id === activeSection?.id);
+    if (wanted >= 0) selectSection(fromServer[wanted]);
+    else if (current && current !== activeSection) selectSection(current);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fromServer]);
 
   const handleRefreshAll = () => {
     setIsRefreshing(true);
@@ -347,8 +389,10 @@ const AdminDashboardContent = () => {
 
 const AdminDashboardView = ({
   analyticsPassphrase,
+  serverSections,
 }: {
   analyticsPassphrase?: string;
+  serverSections?: ServerSection[];
 }) => {
   const [queryClient] = useState(() => new QueryClient());
   const toastState = useToastState();
@@ -357,7 +401,7 @@ const AdminDashboardView = ({
     <ToastContext.Provider value={toastState}>
       <QueryClientProvider client={queryClient}>
         <AdminConfigProvider analyticsPassphrase={analyticsPassphrase}>
-          <AdminDashboardContent />
+          <AdminDashboardContent serverSections={serverSections} />
           <ToastComponent />
         </AdminConfigProvider>
       </QueryClientProvider>

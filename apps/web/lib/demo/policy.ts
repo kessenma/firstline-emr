@@ -94,6 +94,8 @@ const WHY = {
     "A visitor gives or takes the admin rights of their own demo account. The route takes the account from the session and refuses a seeded one",
   accessRecord: "The chart access record: visitors' own opens and looks, real, the reset empties it",
   accessRetention: "How long the chart access record is kept applies to every visitor: view only",
+  testAccounts:
+    "Never switched on together with a demo: the address answers like one without a route, and this rule says what such an address gets anyway",
 } as const;
 
 const read = (route: string, decision: DemoDecision, why: string): DemoRule => ({
@@ -217,6 +219,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/push-devices/[id]", "block", WHY.tokens),
   write("/api/admin/push-devices/[id]/test", "block", WHY.tokens),
   both("/api/admin/staff-bot", "block", "block", WHY.tokens),
+  both("/api/admin/test-accounts/remove", "allow", "block", WHY.testAccounts),
   write("/api/admin/staff-bot/actions", "block", WHY.tokens),
 
   // ── OpenEMR compatibility: code lists and data exchange ──────────────────
