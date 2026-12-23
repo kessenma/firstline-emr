@@ -1,7 +1,7 @@
 // apps/mobile/src/components/patient-chart/messaging/TelegramMessagingView.tsx
 // Main view component for Telegram messaging — with offline state support
 
-import React, { useRef, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   View,
   StyleSheet,
@@ -10,7 +10,10 @@ import {
   TouchableOpacity,
   Alert,
 } from 'react-native';
-import { AlertCircle, RefreshCw } from 'lucide-react-native';
+import { AlertCircle, AlertTriangle, Globe, Lock, RefreshCw } from 'lucide-react-native';
+import { TelegramIcon } from '../../icons/TelegramIcon';
+import { usePatientChannel } from './hooks/usePatientChannel';
+import { channelLabels, markSentOnTelegram } from '../../../utils/patientChannel';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useOfflineSaveNotification } from '../../../hooks/useConnectionToasts';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
@@ -42,7 +45,7 @@ interface TelegramMessagingViewProps extends TelegramMessagesViewModel {
 export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
   // Patient info
   patientName,
-  patientId: _patientId,
+  patientId,
 
   // Messages
   messages,
@@ -110,6 +113,19 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
   const [showModelSheet, setShowModelSheet] = useState(false);
 
   const [isTranslatingForSend, setIsTranslatingForSend] = useState(false);
+
+  // Where replies go (Portal / Telegram badge, composer hint, notices banner). Read when the chat
+  // opens, on foreground, when messages come in and on reconnect; nothing shows while offline or
+  // on a server without the route. Sending itself is unchanged: the server picks the channel.
+  const patientChannel = usePatientChannel(
+    patientId,
+    isOffline ? 'offline' : messages.length,
+  );
+  const labels = channelLabels(patientChannel, { isOffline });
+  const shownMessages = useMemo(
+    () => markSentOnTelegram(messages, patientChannel),
+    [messages, patientChannel],
+  );
 
   // Handle pull to refresh
   const handleRefresh = async () => {
@@ -271,6 +287,52 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
         isOfflineTranslation={isOfflineTranslation}
       />
 
+      {/* Where replies go: Portal or Telegram (nothing when offline or unknown) */}
+      {labels.badge && (
+        <View
+          style={[
+            styles.channelRow,
+            { backgroundColor: colors.surface, borderBottomColor: colors.border },
+          ]}
+          accessible
+          accessibilityLabel={`Replies go to: ${labels.badge}`}
+          testID="patient-channel-badge"
+        >
+          <View
+            style={[
+              styles.channelBadge,
+              {
+                borderColor: labels.badge === 'Portal' ? colors.success : colors.info,
+                backgroundColor: colors.background,
+              },
+            ]}
+          >
+            {labels.badge === 'Portal' ? (
+              <Globe size={12} color={colors.success} />
+            ) : (
+              <TelegramIcon size={12} color={colors.info} />
+            )}
+            <Text style={[styles.channelBadgeText, { color: colors.text }]}>
+              {labels.badge}
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {/* Portal patient whose Telegram notices are refused */}
+      {labels.noticesBlocked && (
+        <View
+          style={[styles.noticesBanner, { backgroundColor: colors.warning + '1A' }]}
+          accessibilityRole="alert"
+          testID="patient-channel-notices-blocked"
+        >
+          <AlertTriangle size={14} color={colors.warning} />
+          <Text style={[styles.noticesBannerText, { color: colors.text }]}>
+            {labels.noticesBlocked}
+          </Text>
+        </View>
+      )}
+
       {/* Offline Banner */}
       {isOffline && (
         <View
@@ -320,7 +382,7 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
 
       {/* Message List */}
       <MessageList
-        messages={messages}
+        messages={shownMessages}
         isLoading={isLoadingMessages}
         onToggleTranslation={toggleTranslation}
         threadInfo={threadInfo}
@@ -359,6 +421,15 @@ export const TelegramMessagingView: React.FC<TelegramMessagingViewProps> = ({
             : undefined
         }
       />
+      {/* Portal patients: where the message goes */}
+      {labels.composerHint && (
+        <View style={styles.composerHint} testID="patient-channel-composer-hint">
+          <Lock size={12} color={colors.textSecondary} />
+          <Text style={[styles.composerHintText, { color: colors.textSecondary }]}>
+            {labels.composerHint}
+          </Text>
+        </View>
+      )}
       {/* Translation model download sheet */}
       <TranslationModelMiniSheet
         visible={showModelSheet}
@@ -411,6 +482,50 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     alignItems: 'center',
+  },
+  channelRow: {
+    flexDirection: 'row',
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.sm,
+    borderBottomWidth: 1,
+  },
+  channelBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+    borderWidth: 1,
+    borderRadius: borderRadius.full,
+  },
+  channelBadgeText: {
+    fontSize: typography.fontSize.xs,
+    lineHeight: Math.round(typography.fontSize.xs * 1.25),
+    fontWeight: typography.fontWeight.semibold,
+  },
+  noticesBanner: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+  },
+  noticesBannerText: {
+    flex: 1,
+    fontSize: typography.fontSize.xs,
+    lineHeight: Math.round(typography.fontSize.xs * 1.25),
+  },
+  composerHint: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingBottom: spacing.xs,
+  },
+  composerHintText: {
+    flex: 1,
+    fontSize: typography.fontSize.xs,
+    lineHeight: Math.round(typography.fontSize.xs * 1.25),
   },
   offlineBannerText: {
     fontSize: typography.fontSize.sm,
