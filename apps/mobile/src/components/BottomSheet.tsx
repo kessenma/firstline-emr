@@ -39,6 +39,7 @@ import { sheetHidesTabBar } from '../utils/sheetTabBar';
 import { TAB_BAR_CHROME, minimizedSheetHeight } from '../utils/tabBarLayout';
 import { minimizedSheets } from '../utils/minimizedSheets';
 import { InsideBottomSheetContext, useInsideBottomSheet } from './insideBottomSheet';
+import { scrollsUpright } from '../i18n/neverMirrors';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
@@ -155,6 +156,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
 }, ref) => {
   const colors = useThemeColors();
   const insets = useSafeAreaInsets();
+  const upright = scrollsUpright();
   const windowInsets = useWindowInsets();
   const { hideTabBar, showTabBar } = useTabBarVisibility();
   const { registerSheet, unregisterSheet } = useBottomSheetManager();
@@ -561,13 +563,26 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
           children
         ) : (
           <BottomSheetScrollView
-            style={styles.scrollView}
+            // Right to left, the body went empty at full height (i18n/neverMirrors.ts).
+            style={upright ? [styles.scrollView, upright.outer] : styles.scrollView}
             scrollEnabled={!locked}
-            contentContainerStyle={[
-              styles.contentContainer,
-              { paddingBottom: tabBarHeight + spacing.xxl * 2 }, // Added significant extra padding
-              contentContainerStyle,
-            ]}
+            contentContainerStyle={
+              upright
+                ? // Two entries: the sheet library keeps only the first two of a list, so a
+                  // third and fourth would be dropped (as `contentContainerStyle` is below).
+                  [
+                    StyleSheet.flatten([
+                      styles.contentContainer,
+                      { paddingBottom: tabBarHeight + spacing.xxl * 2 },
+                    ]),
+                    upright.inner,
+                  ]
+                : [
+                    styles.contentContainer,
+                    { paddingBottom: tabBarHeight + spacing.xxl * 2 }, // Added significant extra padding
+                    contentContainerStyle,
+                  ]
+            }
             showsVerticalScrollIndicator={false}
             bounces={false}
             keyboardShouldPersistTaps="handled"

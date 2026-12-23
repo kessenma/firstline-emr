@@ -16,6 +16,7 @@ import { FormFooter, FormLayout } from '../../form/FormLayout';
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { MeasureEntryField } from '../../units/MeasureEntryField';
+import { keepsLtr } from '../../../i18n/neverMirrors';
 import { useVisits } from './VisitsContext';
 import {
   SCALAR_VITALS,
@@ -101,7 +102,8 @@ export const VitalsFormSheet: React.FC = () => {
             return (
               <View key={key} style={styles.field}>
                 <Text style={[styles.label, { color: colors.textSecondary }]}>Blood pressure</Text>
-                <View style={styles.inputRow}>
+                {/* Systolic stays on the left in every language (i18n/neverMirrors.ts). */}
+                <View style={[styles.inputRow, keepsLtr()]}>
                   <View style={styles.bpInput}>
                     <NumberInput
                       label="Systolic"
@@ -150,7 +152,8 @@ export const VitalsFormSheet: React.FC = () => {
           return (
             <View key={k} style={styles.field}>
               <Text style={[styles.label, { color: colors.textSecondary }]}>{def.label}</Text>
-              <View style={styles.inputRow}>
+              {/* The number, then its unit, in every language. */}
+              <View style={[styles.inputRow, keepsLtr()]}>
                 <View style={styles.valueInput}>
                   <NumberInput
                     label={def.label}

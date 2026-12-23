@@ -49,6 +49,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
+import { scrollsUpright } from '../../i18n/neverMirrors';
 import { isTriage } from '@firstline/shared/user';
 
 
@@ -358,6 +359,10 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
+              // Right to left, this strip opened on its last tabs and went empty after a
+              // redraw. Until that is solved it keeps the left-to-right order in every
+              // language (i18n/neverMirrors.ts).
+              style={scrollsUpright()?.outer}
               contentContainerStyle={styles.tabBarContent}
             >
               {tabs.map(tab => {

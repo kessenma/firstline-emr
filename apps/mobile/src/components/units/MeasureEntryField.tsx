@@ -18,6 +18,7 @@ import {
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { UnitToggle } from './UnitToggle';
+import { keepsLtr } from '../../i18n/neverMirrors';
 
 /** Only digits and one point as the user types (decimal pads offer "," in some regions). */
 export function cleanMeasureTyping(input: string): string {
@@ -52,7 +53,8 @@ export const MeasureEntryField: React.FC<{
     placeholderTextColor: colors.textTertiary,
   };
   return (
-    <View style={styles.row}>
+    // The number, then its unit (feet before inches), in every language (i18n/neverMirrors.ts).
+    <View style={[styles.row, keepsLtr()]}>
       {entry.unit === FEET_INCHES ? (
         <>
           <View style={styles.part}>
