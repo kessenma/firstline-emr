@@ -24,6 +24,7 @@ import {
   updateListItem,
 } from "./listItemsApi";
 import { mergeRows } from "./clinicalListsHelpers";
+import { ChartChangesProvider, useOptionalChartChanges } from "../ChartHistory";
 
 interface ClinicalListsValue {
   patientId: string;
@@ -49,9 +50,30 @@ export function ClinicalListsProvider({
   patientId: string;
   children: ReactNode;
 }) {
+  // The chart change record's "From patient" marks (ChartHistory.tsx) cover the whole chart:
+  // the list sections and the details block.
+  return (
+    <ChartChangesProvider patientId={patientId}>
+      <ClinicalListsState patientId={patientId}>{children}</ClinicalListsState>
+    </ChartChangesProvider>
+  );
+}
+
+function ClinicalListsState({
+  patientId,
+  children,
+}: {
+  patientId: string;
+  children: ReactNode;
+}) {
   const [items, setItems] = useState<ListItemRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // A write changes who made an item's newest change: reload the marks after each one.
+  const chartChanges = useOptionalChartChanges();
+  const refreshMarks = useCallback(() => {
+    void chartChanges?.refresh();
+  }, [chartChanges]);
 
   const refresh = useCallback(async () => {
     if (!patientId) return;
@@ -74,27 +96,30 @@ export function ClinicalListsProvider({
     async (inputs: ListItemInput[]) => {
       const rows = await createListItems(patientId, inputs);
       setItems((prev) => visible(mergeRows(prev, rows)));
+      refreshMarks();
       return rows;
     },
-    [patientId],
+    [patientId, refreshMarks],
   );
 
   const update = useCallback(
     async (itemId: string, patch: UpdateListItemRequest) => {
       const row = await updateListItem(patientId, itemId, patch);
       setItems((prev) => visible(mergeRows(prev, [row])));
+      refreshMarks();
       return row;
     },
-    [patientId],
+    [patientId, refreshMarks],
   );
 
   const remove = useCallback(
     async (itemId: string) => {
       const row = await removeListItem(patientId, itemId);
       setItems((prev) => prev.filter((r) => r.id !== itemId));
+      refreshMarks();
       return row;
     },
-    [patientId],
+    [patientId, refreshMarks],
   );
 
   const value = useMemo(

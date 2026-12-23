@@ -33,6 +33,8 @@ import {
 } from "./ClinicalListSectionViewModel";
 import { ListItemFormView } from "./ListItemFormView";
 import { detailLine, displayCode, sourceLabel } from "./clinicalListsHelpers";
+import { useClinicalLists } from "./ClinicalListsContext";
+import { ChartHistoryButton, FromPatientChip } from "../ChartHistory";
 
 function ItemRow({
   item,
@@ -41,6 +43,7 @@ function ItemRow({
   item: ListItemRow;
   vm: ClinicalListSectionModel;
 }) {
+  const { patientId } = useClinicalLists();
   const nka = isNoKnownAllergies(item);
   const code = displayCode(item);
   const details = detailLine(item);
@@ -66,7 +69,7 @@ function ItemRow({
 
   return (
     <li className="flex flex-col gap-2 rounded-md border border-border bg-background p-3 sm:flex-row sm:items-start sm:justify-between">
-      <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-2">
           {nka && <ShieldCheck className="h-4 w-4 text-primary" aria-hidden />}
           <span
@@ -88,6 +91,9 @@ function ItemRow({
               {label}
             </Badge>
           )}
+          {/* The newest change was the patient's (chart change record). A row the patient added
+              already says so through its source label above. */}
+          {item.source !== "patient" && <FromPatientChip historyKey={item.id} />}
         </div>
         {details && (
           <span className="text-sm text-muted-foreground">{details}</span>
@@ -98,7 +104,13 @@ function ItemRow({
           </span>
         )}
       </div>
-      <div className="flex shrink-0 flex-wrap gap-1">
+      {/* Wraps onto a second line in a narrow column instead of squeezing the entry. */}
+      <div className="flex flex-wrap gap-1 sm:max-w-[60%] sm:justify-end">
+        <ChartHistoryButton
+          patientId={patientId}
+          target={item.id}
+          title={`History of ${item.text}`}
+        />
         {!nka && (
           <Button
             type="button"

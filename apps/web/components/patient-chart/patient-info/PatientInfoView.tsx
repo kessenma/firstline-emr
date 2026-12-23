@@ -40,6 +40,7 @@ import { Label } from '@/components/ui/label';
 import { useUnitSystem } from '@/hooks/useUnitSystem';
 import { MeasureValue } from '@/components/units/MeasureValue';
 import { MeasureEntryField } from '@/components/units/MeasureEntryField';
+import { ChartHistoryButton, FromPatientChip, useOptionalChartChanges } from '../ChartHistory';
 
 /** pmhx, pshx, famhx, allergies, currentMeds, prevMeds: written by the list routes only. */
 const LEGACY_FIELD_KEYS = Object.values(LEGACY_COLUMN_CAMEL);
@@ -95,6 +96,8 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
     const { missions } = useMissions();
     const [isEditing, setIsEditing] = useState(false);
     const { unitSystem } = useUnitSystem();
+    // The chart change record's "From patient" mark follows the newest change (ChartHistory.tsx).
+    const chartChanges = useOptionalChartChanges();
 
     const expandedDetails = patientViewModel?.getExpandedDetails();
 
@@ -183,6 +186,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                     if (response.ok) {
                         console.log("Patient updated successfully");
                         setSavedMeasures(nextMeasures);
+                        void chartChanges?.refresh();
                         setPatientInfo({
                             ...patientData,
                             dob: dobToLocalDate(patientData.dob as string | undefined) ?? expandedDetails?.dob,
@@ -220,11 +224,22 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
         <Card className="p-4 bg-card">
             {isExpanded && (
                 <CardContent className="space-y-2 bg-card">
-                    <div className="flex justify-between">
-                        <h1 className='text-2xl font-bold p-2 mt-2'>Demographics</h1>
-                        <Button className='mt-3' onClick={toggleEditMode}>
-                            {isEditing ? "Save Information" : "Edit Information"}
-                        </Button>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                            <h1 className='text-2xl font-bold p-2 mt-2'>Demographics</h1>
+                            <FromPatientChip historyKey="patient" />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <ChartHistoryButton
+                                patientId={expandedDetails?.patientID?.toString() ?? ''}
+                                target="patient"
+                                title="History of the patient's details"
+                                className="mt-3"
+                            />
+                            <Button className='mt-3' onClick={toggleEditMode}>
+                                {isEditing ? "Save Information" : "Edit Information"}
+                            </Button>
+                        </div>
                     </div>
                     <PatientConsentLine patientId={expandedDetails?.patientID} />
                     <FormProvider {...form}>
