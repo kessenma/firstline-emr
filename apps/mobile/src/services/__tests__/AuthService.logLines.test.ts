@@ -23,6 +23,7 @@ jest.mock('../demoVisitor', () => ({
 }));
 
 import { inspect } from 'util';
+import { CLINICIAN } from '@firstline/shared/user';
 import { AuthService } from '../AuthService';
 
 const BASE = 'https://clinic.example.org';
@@ -33,7 +34,7 @@ const SYNC_TOKEN = 'made-up-sync-token';
 const LOGIN_TOKEN = 'made-up-second-step-token';
 const REFUSAL = 'The account of Sara Example is locked';
 
-const user = { id: 'user-id-ending-7f3a', email: EMAIL, accountType: 'Doctor', authorized: true };
+const user = { id: 'user-id-ending-7f3a', email: EMAIL, accountType: CLINICIAN as string, authorized: true };
 const signedIn = { success: true, authToken: AUTH_TOKEN, powerSyncToken: SYNC_TOKEN, token: AUTH_TOKEN, user };
 
 function answerWith(status: number, json: unknown) {
