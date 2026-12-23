@@ -3,38 +3,21 @@ title: Patients on the portal
 description: What changes in the chart when a patient's mission uses the patient portal, where your messages, prescriptions and call invites go, and the changes patients make themselves.
 ---
 
-Some missions let their patients use a web portal instead of the Telegram chat. For you, little
-changes: you write in the same **Messaging** section of the chart, the same way. What changes is
-where your message goes.
+Some missions let their patients use a web portal instead of the Telegram chat (admins set it per
+mission: [Patient portal](/admin/patient-portal/)). You keep writing in **Messaging**, the same
+way. Only where your message goes changes.
 
 ## The badge
 
-At the top of **Messaging**, a badge tells you where your replies go:
+At the top of **Messaging**, a badge says where your replies go:
 
-- **Portal**: your message is kept on your organization's server and the patient reads it in
-  their portal. Telegram only tells them something is new, never what. Under the message box:
-  "Goes to the patient's portal. Telegram only tells them something is new."
+- **Portal**: the patient reads your message in their portal. Telegram only tells them something
+  is new, never what. The hint under the message box says the same.
 - **Telegram**: your message goes to the patient's Telegram chat, as always.
 
-The badge follows the mission's setting and the patient's own choice, where the mission lets
-patients choose. If an admin switches the mission while the chart is open, the badge updates when
-you come back to the window. **How this works** opens this page.
-
-The iPhone app shows the same badge and hint in a patient's chat, from the app version that has
-them. Older versions show neither, but your messages still go where the badge would say.
-
-<Shot id="portalstaff-03-phone-badge" where="ios-sim" alt="A portal patient's chat in the iPhone app, with the Portal badge under the header and the hint under the message box">
-  Local demo, iPhone app signed in as omar@demo.firstline.local, with "Amman Orthopedic Mission"
-  set to Portal. Open Mahmoud Qasem's chart, then Messaging. Show the Portal badge, a staff reply
-  and the hint under the message box.
-</Shot>
-
-### Missions where patients choose
-
-Some missions let each patient pick the Telegram chat or the portal. Until a patient picks, the
-badge says **Telegram** and your messages go to their Telegram chat. Once they pick the portal,
-the badge changes to **Portal** and new messages go there; earlier messages stay where they are in
-the chart. A patient without Telegram linked has no **Messaging** section, as before.
+The badge follows the mission's setting. Where patients may choose, it says **Telegram** until the
+patient picks the portal; earlier messages stay where they are in the chart. If an admin switches
+the mission while the chart is open, the badge updates when you come back to the window.
 
 <Shot id="portalstaff-01-chart-badge" where="web" alt="The Messaging section of a portal patient's chart, with the Portal badge and the hint under the message box">
   Local demo as omar@demo.firstline.local, with "Amman Orthopedic Mission" set to Portal. Open
@@ -42,57 +25,50 @@ the chart. A patient without Telegram linked has no **Messaging** section, as be
   under the message box.
 </Shot>
 
+The iPhone app shows the same badge and hint. Older app versions show neither, but your messages
+still go where the badge would say.
+
+<Shot id="portalstaff-03-phone-badge" where="ios-sim" alt="A portal patient's chat in the iPhone app, with the Portal badge under the header and the hint under the message box">
+  Local demo, iPhone app signed in as omar@demo.firstline.local, with "Amman Orthopedic Mission"
+  set to Portal. Open Mahmoud Qasem's chart, then Messaging. Show the Portal badge, a staff reply
+  and the hint under the message box.
+</Shot>
+
 ## What goes where
 
 For a portal patient, everything you send from the chart goes to the portal:
 
-- **Messages, photos and voice notes**, with your signature, as on Telegram.
-- **Prescriptions**: **Send on Telegram** puts a prescription card in the portal instead: "New
-  prescription from" your name, with **Open**, which shows the prescription and its pharmacy QR
-  code. No link or access code is sent. The chart's **Messaging** shows the card's line. See
-  [Prescriptions](/clinicians/prescriptions/).
-- **Video call invites** arrive in the portal. See [Video calls](/clinicians/video-calls/).
-
-Nothing is sent to Telegram but the short notice that something is new.
+- **Messages, photos and voice notes**, with your signature.
+- **Prescriptions**: **Send on Telegram** puts a "New prescription from" card in the portal. Its
+  **Open** shows the prescription and its pharmacy QR code; no link or access code is sent.
+  **Messaging** shows the card's line. See [Prescriptions](/clinicians/prescriptions/).
+- **Video call invites**. See [Video calls](/clinicians/video-calls/).
 
 ## When the patient is told
 
-You don't have to do anything: after you send, Telegram tells the patient that something is new.
-
-- The notice goes about **2 minutes** after your first message, so a few messages in a row make
-  one notice.
-- **No notice while the patient has the portal open**, and none if they read your message first.
-- If they haven't opened the portal since the last notice, the next one waits **6 hours**. At most
-  4 notices a day.
-
-The notice never holds your message, your name or the patient's. Admins choose its words. See
-[Notice texts](/admin/patient-portal/#notice-texts).
+You don't have to do anything. About **2 minutes** after your first message, Telegram tells the
+patient something is new, never what or from whom. When and in what words:
+[Telegram notices](/admin/patient-portal/notices/).
 
 ## "Sent on Telegram"
 
-A portal patient may still write to the bot in Telegram, out of habit. Their message lands in the
-chart like any other, marked **sent on Telegram**. Your reply still goes to the portal, and the bot
-answers them (at most every 10 minutes) with a thank-you and a button to the portal.
+A portal patient may still write to the bot out of habit. Their message lands in the chart marked
+**sent on Telegram**. Your reply still goes to the portal, and the bot points them there.
 
 ## "Notices can't reach this patient"
 
 If Telegram refuses the notice (for example, the patient blocked the bot), a banner says so above
-the messages. Your messages are still kept: the patient sees them the next time they open the
-portal. If something is urgent, reach them another way.
-
-## Privacy
-
-For portal patients, Telegram carries only the notice, sign-in links and fixed bot texts; see
-[Data and privacy](/leadership/data-and-privacy/) for the details.
+the messages. The patient still sees your messages the next time they open the portal. If something
+is urgent, reach them another way.
 
 ## Changes patients make
 
 A portal patient can change their phone, email, city, country and occupation, and add, correct or
 stop their own allergies and medicines. Name, date of birth, problems and **No known allergies**
-stay with you. Each change is saved at once: rows they added carry **From patient**, and
-**History** shows **The patient · patient portal** with each field before and after (see
-[History of changes](/clinicians/patient-chart/#history-of-changes)). The care team gets at most
-one notice per patient every ten minutes, without the values.
+stay with you. Changes are saved at once. Rows they added carry **From patient**, and **History**
+shows each change as **The patient · patient portal**
+([History of changes](/clinicians/patient-chart/#history-of-changes)). The care team gets at most one
+notice per patient every ten minutes, without the values.
 
 **Removing an allergy is a request.** The allergy stays, and the patient's message arrives in
 **Messaging**: "I'm not allergic to … any more." If it no longer applies, **Mark inactive**; if it
@@ -103,7 +79,3 @@ was never true, **Remove** it. History records it under your name.
   Daniel changes the dose on My health in the portal. Then open his chart, History, Allergies &
   Medicines, and the medicine's History. Blur staff names.
 </Shot>
-
-## For admins
-
-Which missions use the portal is set per mission. See [Patient portal](/admin/patient-portal/).

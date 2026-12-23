@@ -1,0 +1,59 @@
+---
+title: Telegram notices and invites
+description: What a portal patient gets in Telegram, how to set the notice's words, and how to invite a mission's patients to the portal.
+---
+
+For a portal patient, Telegram carries only a short notice that something is new, never the
+message, a name or a link to it. Its **Open my portal** button opens a fresh sign-in link.
+
+## What patients get in Telegram
+
+- **One notice** about 2 minutes after the first reply, however many follow.
+- **None** while the portal is open on screen, or for replies already read there.
+- **No repeats**: if the patient hasn't opened the portal since the last notice, the next waits 6
+  hours. At most 4 a day.
+- **Writing in Telegram anyway**: the message is kept in the chart, and the bot answers (at most
+  every 10 minutes) with a thank-you and **Open my portal**.
+- **Back to Telegram chat**: each patient of the mission gets one message saying the clinic writes
+  in Telegram again.
+
+If Telegram refuses a notice (for example, a blocked bot), the chart shows **Notices can't reach
+this patient**.
+
+## Notice texts
+
+**Admin Dashboard → Organization Profile → Patient portal → What the Telegram notice says** sets the
+words. A mission can set its own on its card, or keep **Use the organization's notice**.
+
+- **Boilerplates**: **Plain** ("You have a new message. Open the portal to read it."), **With your
+  organization's name** and **Your care team has replied**, in every patient language.
+- **Edit a copy** makes one your own, per language. Languages left empty use the boilerplate.
+- **`{clinic}`** becomes your organization's name. No other braces, no web addresses, up to 300
+  characters.
+- **Show the texts in** picks the language; the **preview** shows what the patient gets.
+
+Patients get the notice in their record's language. The English texts are reviewed; the others were
+written without a native speaker and are waiting for review.
+
+<Shot id="portaladmin-03-notice-editor" where="web" alt="The notice texts editor on the Organization Profile, with the three boilerplates, Edit a copy and your own text per language">
+  Local demo as omar@demo.firstline.local. Admin Dashboard → Organization Profile, scrolled to
+  What the Telegram notice says. "Your own text" selected after Edit a copy on "With your
+  organization's name", English filled, French tab showing "uses the boilerplate".
+</Shot>
+
+<Shot id="portaladmin-04-notice-preview" where="web" alt="The notice preview: the notice text with the organization's name filled in and the Open my portal button">
+  Same screen, scrolled to the Preview under the editor, English shown.
+</Shot>
+
+## Inviting a mission's patients
+
+After a switch to **Portal** or **Patient chooses**, patients hear nothing until invited. Save the
+mission's choice, then **Invite** on its card sends each patient with Telegram one message in their
+language:
+
+- **Portal**: who can read messages where, and **Open my portal**;
+- **Patient chooses**: both ways, with **Use the portal** or **Stay in Telegram**.
+
+Invites go out over some minutes; the card counts those waiting and sent. A patient gets at most one
+a day; those who chose Telegram or blocked the bot are left out. New patients registering on a
+portal mission get the same words after their registration message.

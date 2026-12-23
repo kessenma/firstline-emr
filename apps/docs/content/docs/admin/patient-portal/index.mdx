@@ -1,0 +1,88 @@
+---
+title: Patient portal
+description: Let a mission's patients read and write their messages in a web portal, with Telegram only telling them something is new.
+---
+
+Each mission chooses how it talks with its patients. All use the Telegram chat until an admin
+switches them: **nothing changes for patients until then.**
+
+## The three choices
+
+**Admin Dashboard → Missions Management** → **Choose** in the **Patient messages** column opens
+**How this mission talks with patients**:
+
+- **Telegram chat (today)**: messages, photos and voice notes go through the Telegram bot.
+- **Portal**: messages stay on your server
+  ([Data and privacy](/leadership/data-and-privacy/#the-patient-portal)). Patients read and answer
+  them in a web page opened from Telegram, which only says something is new.
+- **Patient chooses**: each patient picks. Until then, Telegram.
+
+Clinicians see a **Portal** or **Telegram** badge in the chart
+([Patients on the portal](/clinicians/portal-patients/)). Leaving the portal ends patients' portal
+sign-ins at once. **What patients read about this** shows the privacy statement for the selected
+choice, as patients get it with the invite and after registration.
+
+<Shot id="portaladmin-01-mission-card" where="web" alt="The card How this mission talks with patients, with the three choices, the country note and the session lengths">
+  Local demo as omar@demo.firstline.local. Admin Dashboard → Missions Management → Choose on
+  "Amman Orthopedic Mission". Show the card with Portal selected and "Use the organization's"
+  switched off, so both session lengths show.
+</Shot>
+
+## Check your country's rules [#check-your-countrys-rules]
+
+Before a mission keeps or chooses the Telegram chat, check whether local rules allow talking with
+patients about their health through a consumer messaging app. Does the health regulator or the
+data-protection authority accept it? Does your organization, or a partner hospital, have a policy?
+
+Ask your data-protection officer or a legal adviser. Such rules are published, for example, by a
+ministry of health, a data-protection authority or a medical council. Firstline can't answer this
+for you, and the answer can differ between missions, so the choice is per mission.
+
+## Signing in
+
+Patients sign in only through Telegram: a one-time link, or a yes in Telegram for a new device. No
+passwords, and this can't be turned off.
+
+## Session length
+
+A patient is signed out at the first of **Signed out after no use** (5 to 240 minutes) and
+**Signed out after at most** (1 to 72 hours, even while in use). A mission uses the organization's
+lengths unless you switch off **Use the organization's**.
+
+## Organization defaults
+
+**Admin Dashboard → Organization Profile → Patient portal** sets the channel for patients without a
+mission (Telegram chat until you change it), the default session lengths, the
+[notice texts](/admin/patient-portal/notices/#notice-texts), and **Clinicians may share notes with
+patients** (off until you turn it on).
+
+With sharing on, anyone who can open a chart may share a published note with a portal patient, and
+stop sharing it. The author is told, and the **Chart Access Record** shows **Shared a note with the
+patient** or **Stopped sharing a note**. Turning it off hides shared notes at once
+([Sharing a note with the patient](/clinicians/notes/#sharing-a-note-with-the-patient)).
+
+<Shot id="portaladmin-02-org-card" where="web" alt="The Patient portal card on the Organization Profile, with the choice for patients without a mission and the default session lengths">
+  Local demo as omar@demo.firstline.local. Admin Dashboard → Organization Profile, scrolled to
+  the Patient portal card. Telegram chat (today) selected; 30 minutes and 12 hours.
+</Shot>
+
+## On the public demo
+
+**Irbid Follow-up Clinic** is the demo's only portal mission. Its made-up patients: Daniel writes
+there already and has a prescription and a visit; Tariq hasn't answered the health questions.
+
+With no Telegram on the demo, a portal patient's chart has **Open this patient's portal** under the
+messages. It opens their portal in a new tab: write as them, answer the health questions under
+**Documents**, then reply from the chart. No notices are sent; the chart says when one would have
+gone. The button is demo-only, and the patients are your own copies.
+
+<Shot id="portaladmin-05-demo-entry" where="web" alt="A portal patient's messages in the chart on the demo, with the Portal badge, Open this patient's portal and the line about the simulated Telegram notice">
+  Local demo (DEMO_MODE=true), entered with admin rights as triage. Open the copy of Daniel
+  (Irbid Follow-up Clinic), Messaging section. Reply once from the chart, wait for the line
+  "Telegram notice simulated at …", then capture the message panel.
+</Shot>
+
+<Shot id="portaladmin-06-demo-portal" where="web-phone" alt="The portal opened from the demo button, signed in as the made-up patient, with the conversation and the composer">
+  Same visitor: tap Open this patient's portal on Tariq, then Documents → health questions, and
+  come back to Messages. Phone frame, Messages tab.
+</Shot>
