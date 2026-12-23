@@ -1,6 +1,7 @@
 // apps/web/app/portal/(app)/health/page.tsx
 //
-// My health (Phase 7, read only): allergies, current medicines, health problems
+// My health: allergies, current medicines, health problems (Phase 7), with the patient's own
+// changes to allergies and medicines (Phase 9)
 // (components/patient-portal/health/HealthScreen, which reads GET /api/portal/health). No
 // sign-in: the sign-in page. A sign-in that ended: the signed-out page.
 import { cookies } from "next/headers"
