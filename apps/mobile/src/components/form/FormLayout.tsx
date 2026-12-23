@@ -55,6 +55,7 @@ import {
   useKeyboardOverlap,
 } from './keyboard';
 import { SheetFollower } from './SheetFollower';
+import { scrollsUpright } from '../../i18n/neverMirrors';
 
 export { HIDE_KEYBOARD_LABEL };
 
@@ -155,6 +156,8 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
     : ScrollView;
   const background =
     backgroundProp ?? (inSheet ? colors.surface : colors.background);
+  // Right to left, a sheet's scroll view went empty at full height (i18n/neverMirrors.ts).
+  const upright = inSheet ? scrollsUpright() : undefined;
 
   return (
     <View
@@ -168,8 +171,10 @@ export const FormLayout: React.FC<FormLayoutProps> = ({
         <Body
           {...scrollProps}
           ref={scroll}
-          style={styles.body}
-          contentContainerStyle={contentContainerStyle}
+          style={upright ? [styles.body, upright.outer] : styles.body}
+          contentContainerStyle={
+            upright ? [contentContainerStyle, upright.inner] : contentContainerStyle
+          }
           keyboardShouldPersistTaps="handled"
           // A drag on the form puts the keyboard away.
           keyboardDismissMode="on-drag"

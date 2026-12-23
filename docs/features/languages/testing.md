@@ -9,8 +9,8 @@ result. A result against the "expected" column is a stop (see `workers.md` → S
 
 | # | Claim | Expected | Checked by | Result |
 |---|---|---|---|---|
-| T1 | Phone: `I18nManager.forceRTL` takes effect after the app is closed and reopened, on iOS and Android, and left and right style values swap | yes on both | Phase 2 phone package (first simulator pass) | open. 0D read React Native's source and wrote the cases as tests, nothing was run on a phone; what to check is listed (→ Phase 0, D) |
-| T2 | Android's Hermes has the same `Intl` gaps as the iOS engine (S3) | same; the plural stand-in covers it | Phase 2 phone package | open. 0D ran no engine; its tests take `Intl.PluralRules` and `Intl.Locale` away under jest (→ Phase 0, D) |
+| T1 | Phone: `I18nManager.forceRTL` takes effect after the app is closed and reopened, on iOS and Android, and left and right style values swap | yes on both | Phase 2 phone package (first simulator pass) | **iOS: yes**, on a simulator (→ Phase 2, first iOS simulator pass): after the pick and a reopen the layout is mirrored and there is no second notice; back to English the same way. Three places broke when mirrored and were fixed there. Android: open, nothing was run |
+| T2 | Android's Hermes has the same `Intl` gaps as the iOS engine (S3) | same; the plural stand-in covers it | Phase 2 phone package | iOS half done: the probe ran inside the Release app on a simulator, and `Intl.PluralRules` and `Intl.Locale` are missing there too (→ Phase 2, first iOS simulator pass). Android: open, no engine was run |
 | T3 | The marker runs inside the real web build (Turbopack and webpack) and the real phone bundle with types passing | yes | 0A | yes. Ran: both web production builds and the phone bundle pass with the marker on; `tsc` over the marked sources gives the base's one old web error and 0 on the phone (→ Phase 0, A) |
 | T4 | Real web pages mirror with the CSS step alone, except transforms, slide-ins and placed pop-ups | yes | 0C | **no, not with the CSS step alone.** The signed-in home page, chart and admin dashboard mirror. Every part built on Radix (the scroll area around all signed-out pages, select, radio group, tabs) writes `dir="ltr"` on itself and stays left to right until Radix is told the direction; that needs a dependency line 0C may not add. Transforms, slide-ins and pop-ups: not looked at (→ Phase 0, C) |
 | T5 | With the setting unset, builds are equal to `main` (no lookup call, same HTML) | equal | 0A | equal, against the base of the branch (97579809). Phone bundle: the same bytes. Web: same file names, same stylesheet, 2,448 of 2,449 compiled files the same (the one holds the new row of the settings list); seven pages the same once the build id is replaced (→ Phase 0, A) |
@@ -20,7 +20,7 @@ result. A result against the "expected" column is a stop (see `workers.md` → S
 | T9 | Print preview in Arabic keeps doses left to right | yes | 1B | open |
 | T10 | iOS shows translated system dialogs once the languages are declared | yes | Phase 6 | open |
 | T11 | The catalog script per language is cached and does not slow the first page | under 100 KB compressed for the staff catalog | 0C | cached: yes (`immutable`, one year, gzip, the same bytes for every reader). Size: open, no real catalog exists yet. Estimate from the 3,154 different messages the marker finds in the web app and the shared package: about 44 KB gzip with Latin text, about 75 KB with Arabic letters (→ Phase 0, C) |
-| T12 | iOS: a native build takes `UI_LANGUAGES` from `ios/.xcode.env` or `.xcode.env.local`, and a build after a change of the value has a new bundle | yes: the bundle phase sources both files and lists no outputs, so it runs at every build | first simulator pass | open. 2P read the project file; no Xcode build was run |
+| T12 | iOS: a native build takes `UI_LANGUAGES` from `ios/.xcode.env` or `.xcode.env.local`, and a build after a change of the value has a new bundle | yes: the bundle phase sources both files and lists no outputs, so it runs at every build | first simulator pass | **yes** from `.xcode.env.local`, two Release simulator builds in the same build folder with no clean between (→ Phase 2, first iOS simulator pass). `ios/.xcode.env` itself was not tried |
 | T13 | Android: the block at the end of `android/app/build.gradle` loads, and after a change of `UI_LANGUAGES` the bundle task runs again instead of reporting up to date | yes | first simulator pass | open. 2P wrote the block and ran no Gradle build. If it does not load, remove it: nothing depends on it |
 
 ## Baselines
@@ -1225,3 +1225,134 @@ Changes to English, on purpose:
   prop; a unit or a field name it does not know; `%`, times and durations.
 - It found one place the first search had missed (the record number in the send table),
   now fixed. Its list of known leftovers is empty.
+
+#### First iOS simulator pass (`lang-p2-phone-sim`, 2026-12-23)
+
+Base: `feat/languages` at 1d00ef69. The first time the feature ran on anything but jest.
+**iOS simulator only. Nothing on Android, nothing on a real phone, light theme only.** One
+person-less pass by an agent: the pictures were read by the agent, no Arabic or German
+speaker looked at them.
+
+| What | How |
+|---|---|
+| Build | `xcodebuild -workspace FajrEMR.xcworkspace -scheme FajrEMR -configuration Release -sdk iphonesimulator`, arm64, `UI_LANGUAGES=en,ar,de` in `ios/.xcode.env.local`. 5 min 45 s. No native file changed |
+| Second build | the same folder, no clean, `.xcode.env.local` taken away: 91 s |
+| Simulators | iPhone 18 Pro and iPhone SE (3rd generation), iOS 27.2 |
+| Server | local web server with `UI_LANGUAGES=en,ar,de` and `PATIENT_DRAFT_LANGUAGES=German`, local Postgres and PowerSync, the made-up seed |
+| Later code changes | put into the installed app as a new bundle; no further Xcode build |
+| Pictures | 123, outside the repo (`pictures-p2-phone-sim/`, names below) |
+
+**T12, the two bundles**
+
+| | Build with `en,ar,de` | Build without |
+|---|---|---|
+| `buildLanguages` holds | `"en,ar,de"` | `"en"` |
+| Lookup calls (`__t` / `__tx`) | 2,914 / 77 | 0 / 0 |
+| Arabic and German catalog entries | there | none |
+| The text `__FIRSTLINE_UI_LANGUAGES__` | nowhere | nowhere |
+| Bundle size | 11,728,936 bytes | 11,072,440 bytes |
+
+**T2, iOS half.** The probe ran inside the Release app (Hermes, bytecode 98).
+
+| Asked | Answer |
+|---|---|
+| `Intl.PluralRules`, `Intl.Locale`, `RelativeTimeFormat`, `ListFormat`, `DisplayNames`, `Segmenter`, `supportedValuesOf` | missing |
+| `Intl.NumberFormat`, `DateTimeFormat`, `Collator` | there; `NumberFormat.formatToParts` missing, `resolvedOptions()` names no numbering system and no calendar |
+| `(1.5).toLocaleString('ar')` | `1.5`, Latin digits |
+| The same with `ar-EG` or `ar-SA` | `١٫٥`, Arabic digits |
+| A date with `ar-SA` | Hijri calendar, Arabic digits |
+| `ar-SA-u-ca-gregory-nu-latn` | Gregorian, **still Arabic digits**: the `nu-latn` key was not honoured there |
+| `de` | `1,5`, `4. März 2026`, `15:07` |
+
+So on the phone a clinical number must not go through `toLocaleString` with a region tag,
+and the tag key cannot be trusted to force Latin digits.
+
+**The list (→ Phase 0, D). iOS only.**
+
+| # | Result | Seen |
+|---|---|---|
+| 1 (T1) | seen. Pick Arabic: the notice in Arabic, the three direction values stored. After a reopen: mirrored, tab bar order reversed, no second notice | 15, 16, 19, 21 |
+| 2 | seen. Back to English and reopen: left to right, English | 53, 54 |
+| 3 | seen once, Arabic to English, app ended half a second after the pick: the next start was English and left to right, no notice. Not tried the other way | 98 |
+| 4 | seen in three stills: the brand name at 1 s, a white screen at 3 s, the mirrored Arabic screen at 8 s. No English screen and no left-to-right screen in them. Not filmed, so a short wrong frame cannot be ruled out. The lock screen was not looked at | 17, 18, 19 |
+| 5 | seen. The app starts, with no stored choice and with Arabic stored. No crash in any start of the pass | 01, 17 |
+| 6 | seen through launch arguments (the simulator's own language was not changed): a fresh install on an Arabic phone starts English and left to right | 86 |
+| 7 | not run (Android) | |
+| 8 | half seen. Arabic notice on an English phone: readable, one button, in the middle, labelled `OK` in English. The reverse was not looked at | 15, 89 |
+| 9 | seen in light: three cards, each draft note in its own language, nothing clipped on the small phone. Dark: not looked at | 12, se-07 |
+| 10 (T2) | iOS half above. Android not run | |
+| 11 | not measured. The stills of item 4 put the first screen between 3 and 8 s on this Mac's simulator; the English-only build was not timed next to it | |
+| 12 | sign out seen: the sign-in screen stays Arabic and mirrored. Switch account, switch server, leave the demo, a server that offers English only: not run | 84, 85 |
+| 13, 14 | iOS seen (the table above). Android not run | |
+| 15 | not run (Android) | |
+| 16 | seen: the Language row is there after Units. A server with the setting unset: not run | 12, se-07 |
+| 17 | seen: fresh install, address typed, signed in, and the row was there with no restart in between | 01 to 12 |
+| 18 | seen, as the plan expected: first start English; with no profile yet the second start is English too; the start after the profile arrived is Arabic text in a left-to-right layout with the notice; the one after is mirrored. Whether that is acceptable is still the owner's call | 86, 87, 89, 90 |
+| 19, 20, 21 | not run | |
+| 22 | half seen: the English-only build against the server offering three shows no Language row and is left to right. The simulator had run the build with languages before | 99 |
+| 23 | not run. The seed has no patient stored as German | |
+
+Also seen: with no stored choice the phone's language decides at every start, so the same
+install started as an English phone again shows the English notice and goes back (91).
+Typing went through the simulator's keyboard; values written on the phone (a prescription,
+vital signs) reached the local server's database.
+
+**Fixed in this package** (JS only; each has a test)
+
+| What was wrong in Arabic | Before | After | Where |
+|---|---|---|---|
+| Add vitals drew the diastolic field on the left and the systolic field on the right, and each unit to the left of its number field; feet and inches the same | 43 | 58, 62 | `i18n/neverMirrors.ts` → `keepsLtr()`, used in `VitalsFormSheet.tsx`, `MeasureEntryField.tsx` |
+| A sheet's body was empty once the sheet was at full height, which the first tap on a field causes: nothing could be typed | 44, 45, 46, 68 | 59, 78, 80 | `scrollsUpright()`, used in `FormLayout.tsx`, `BottomSheet.tsx` |
+| The chart's tab strip opened on its last tabs and was empty after a redraw | 64, 65, 67 | 71, 72 | `scrollsUpright()` (outer part), used in `PatientChartView.tsx` |
+| With the Arabic keyboard the number pad types `٣٧٫٥`; the vitals and measure fields dropped every digit | 93, 95 | 96, 97 | `i18n/typedDigits.ts`, used in `visitsLogic.ts`, `MeasureEntryField.tsx` |
+
+Why a mirrored scroll view loses its content was not found; the helper works around it by
+keeping the scroll view left to right and setting its content right to left again.
+
+**Clinical values read on the Arabic screens**
+
+| Value | Reads |
+|---|---|
+| Vital signs in a visit (`37.1 °C`, `78 /min`, `124/80 mmHg`) | number then unit, systolic first |
+| Lab results (`13.9 g/dL`, `265 ×10³/µL`, range `4.0-5.6`) | in order |
+| Prescription card (medicine, `1 g`, `Every 6 hours`) | in order; Arabic label on the right, value on the left |
+| Record number `000001`, phone `+962 790001000`, initials `M.Q.` | in order |
+| Dates and times | in order, but in the English form (`Dec 22, 2026 at 9:38 AM`) |
+| A dose typed as `1,5 mg` | kept as typed; the dose is free text, `parseClinicalNumber` is not used on the phone |
+
+**Open: mirroring and layout, most serious first.** For the next phone package.
+
+| # | What | Where | Picture |
+|---|---|---|---|
+| 1 | The chart's tab strip keeps the English order in Arabic (the workaround above). It should run from the right | `components/patient-chart/PatientChartView.tsx` | 71 |
+| 2 | Other sideways or mirrored scroll views were not looked at one by one (admin, anesthesia, media viewer, pickers). Each may lose its content as the three above did | every `ScrollView` with `horizontal`, every sheet that does not use `FormLayout` or `BottomSheet` | |
+| 3 | A text that fills its row sits on the left in Arabic: field labels, section headings, help texts, placeholders. Boxes mirror, the text inside does not follow. Maybe because the app declares English only to iOS; not checked | whole app; clearest on `screens/LoginScreen.tsx`, `components/form/*Field.tsx`, `screens/settings/SettingsSheet.tsx` | 85, 78, 80 |
+| 4 | Arrows do not turn: the back arrow sits on the right and still points left, the send arrow points away from the field | chart header, `PatientChartBottomBar.tsx`, the message input | 83 |
+| 5 | An English plural `s` after an Arabic noun: `3 وصفة طبية s` | `components/patient-chart/medications/MedicationCard.tsx` (the `itemCount !== 1 ? 's' : ''` line) | 31 |
+| 6 | A button label built from an English noun and a translated verb: `problem hinzufügen`, `family history hinzufügen` | `components/patient-chart/clinical-lists` | se-13-2 |
+| 7 | The save button of Add vitals is cut off: `Vitalzeichen sp…`, `حفظ العلامات ا…` | `components/patient-chart/visits/VitalsFormSheet.tsx` (footer) | se-14, 62 |
+| 8 | Dates and times stay in the English form in both languages (`Dec 23, 2026 at 10:01 AM`, `January 10th, 1992`) | visits, medicines, patient information, messages | 31, se-12, se-15 |
+| 9 | Much is still English on Arabic and German screens: the chart's tab names, `Visits`, the vital sign names, `Add vitals`, `Cancel`, `Not sent to the patient yet`, `Prescription 1`, `Valid Till`, `Type a message...`, `patient`, the home screen's buttons and roles, `Don't have an account?`, the chart layout and unit cards in Settings, the whole Data Preferences sheet, the notice's `OK` | many files; most are literals the marker does not reach or texts with no translation yet | 30, 62, 78, 80, 83, 85, se-10, se-14 |
+| 10 | The speciality runs off the card's right edge on the small phone (also in English, it is stored text) | `MedicationCard.tsx` | se-15 |
+
+Not a language matter, seen on the way: the Continue button of the Data Preferences sheet
+is only reachable once the sheet is pulled to full height (English too, 08, 92); the
+keyboard's return key does not sign in.
+
+**Tests**
+
+| | Base | This package |
+|---|---|---|
+| Phone jest | 2,290 pass, 3 fail | 2,322 pass (32 new), the same 3 fail |
+| Failing suites | `__tests__/App.test.tsx`, `SharedComponents.test.tsx` | the same two |
+| Phone types | 0 errors | 0 errors |
+
+**Not done**
+
+- Android, a real phone, dark theme, a film of the start.
+- Items 7, 11, 15, 19, 20, 21, 23, and the halves named in the table.
+- The admin screens, the anesthesia record, video, the new-patient form, the media viewer
+  and notifications were not walked in either language.
+- The German walk covered sign-in, home, the patient list, the chart's information and
+  medicines, Add vitals and the prescription form, on the small phone only.
+- No reader of Arabic or German checked the wording or the reading order.
