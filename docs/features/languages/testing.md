@@ -567,8 +567,12 @@ its own case, fonts, text inputs (which side typed text starts on).
 - The app does not restart itself; the person closes and reopens it.
 - After a pick, screens already open keep their text until they draw again.
 - English wording added: `Language`, `Close and reopen the app`,
-  `The change of language is complete after that.` They are not in `source.jsonl` yet; the
-  tool adds them at its next run.
+  `The change of language is complete after that.`
+- Tried against `feat/languages` at 6447c664 (a local merge, not committed, taken back):
+  only `log.md` and `testing.md` conflict, both sides having added text at the same place.
+  On the merged tree the phone's `src/i18n` tests pass and shared is 955 pass, 1 fail:
+  `source.jsonl equals a fresh extract` names the two lines of the notice. `extract
+  --dry-run` reports 2 texts added and nothing gone; it files both under "clinical".
 
 ### Phase 1
 
