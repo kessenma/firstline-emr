@@ -1,6 +1,6 @@
 ---
 title: The patient chart
-description: A tour of the patient chart, its history, allergy and medicine lists, what each section holds, and where to read more.
+description: A tour of the patient chart, its history, allergy and medicine lists, what each section holds, who changed what, and where to read more.
 ---
 
 The chart is one page of sections that you open and close. Open it from the
@@ -68,6 +68,7 @@ Five lists, one row per item.
 - **Edit** changes a row. **Mark active** or **Mark current** brings it back.
 - Stopping a medicine with no stop date fills in today's date.
 - **Remove** is for mistakes. It asks first, then the row leaves the chart.
+- **History** on a row lists every change to it: see [History of changes](#history-of-changes).
 - **No known allergies** records that answer in one tap. It shows only while the list has no
   current allergy, and **Add allergy** is off while it's there: remove it or mark it inactive first.
 
@@ -165,11 +166,38 @@ opens the Visits section.
   **Country**, city, mission and hospital. Height and weight here are typed on the patient (or by
   the patient on the intake form); vitals from a visit are separate.
 - **Social History**: occupation, alcohol, smoking and drug use.
-- **Edit Information**, then **Save Information**, changes anything. Saving replaces the old values
-  with no change history.
+- **Edit Information**, then **Save Information**, changes anything. **History**, next to it,
+  lists what changed: see [History of changes](#history-of-changes).
 - The prescription form doesn't show allergies. Check **History, Allergies & Medicines** before you
   prescribe.
 - **Country** decides which clinicians are notified when triage picks a specialty, so keep it filled in.
+
+## History of changes
+
+Each list row and the patient's details have a **History** link. It opens every change, newest
+first:
+
+- **When** the change was made.
+- **Who** made it: the staff member's name and role, or **The patient** for what they typed on the
+  intake form. Items brought in from another system show as **Import from another system**.
+- **Where**: **web** or **phone app**. Changes made in the iPhone app while offline are listed once
+  they reach the server, with that time.
+- **What**: each field that changed, with the value before and after. Adding a row lists the values
+  it was added with; **Remove** shows as removed.
+
+Saving without changing anything adds nothing. **From patient** next to **Demographics** means the
+patient made the latest change to their details.
+
+<Shot id="chart-10-history" where="web" alt="The History of a changed allergy, newest first, with who changed it, when, through the web, and the reaction before and after">
+  Local demo as omar@demo.firstline.local, Gul Rahimi's chart. Mark No known allergies inactive,
+  add a made-up allergy with a reaction, edit the reaction, then open History on that row. Blur
+  staff names. Light theme.
+</Shot>
+
+Not listed here: status, priority, hospital and the dashboard note (set on the dashboard), the care
+team, and note edits (each note shows its own contributors). Changes made before History existed
+aren't listed. Nobody can edit the record of changes in Firstline; it is removed only with the
+patient.
 
 ## Media
 
