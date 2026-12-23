@@ -25,8 +25,57 @@ const NOT_COPIED = new Set(["connection", "keep-alive", "transfer-encoding", "co
 /** Request headers the inner request must not repeat. */
 const NOT_FORWARDED = new Set(["host", "connection", "content-length", "transfer-encoding", "expect", "upgrade"]);
 
-/** This process's own address. Next sets PORT for `next dev` and `next start`; the image sets it too. */
-export function ownOrigin(env: { PORT?: string } = { PORT: process.env.PORT }): string {
+/**
+ * The version of Next on which the answer was last compared with a real server's answer for an
+ * unknown address (dev server and production build). http.test.ts fails when package.json moves
+ * on, and says how to compare again: what Next adds to a route's answer changes between versions.
+ */
+export const PROVEN_ON_NEXT = "16.5.2";
+
+/**
+ * Names this server puts into Vary on every answer by itself: Next's own list for app paths,
+ * and Accept-Encoding from the compression step. The inner answer carries them already; handed
+ * on, they would be said twice, which no address without a route does.
+ */
+export const SERVER_ADDS_TO_VARY: ReadonlySet<string> = new Set([
+  "rsc",
+  "next-router-state-tree",
+  "next-router-prefetch",
+  "next-router-segment-prefetch",
+  "next-url",
+  "accept-encoding",
+]);
+
+/** The inner answer's Vary without the names the server adds again; null when nothing is left. */
+function varyToHandOn(value: string): string | null {
+  const kept = value
+    .split(",")
+    .map((name) => name.trim())
+    .filter((name) => name && !SERVER_ADDS_TO_VARY.has(name.toLowerCase()));
+  return kept.length ? kept.join(", ") : null;
+}
+
+/**
+ * This process's own address. Next writes both values when it starts to listen (`next dev`,
+ * `next start` and the image's `server.js` alike): PORT is the port it really got, and
+ * __NEXT_PRIVATE_ORIGIN the address it uses for requests to itself. The second one matters on a
+ * server bound to a single interface, where loopback would not answer. "localhost" there means
+ * every interface, so loopback is asked by number. Nothing here comes from a request.
+ */
+export function ownOrigin(
+  env: { PORT?: string; __NEXT_PRIVATE_ORIGIN?: string } = {
+    PORT: process.env.PORT,
+    __NEXT_PRIVATE_ORIGIN: process.env.__NEXT_PRIVATE_ORIGIN,
+  },
+): string {
+  try {
+    const own = new URL(env.__NEXT_PRIVATE_ORIGIN ?? "");
+    if (own.protocol === "http:" && own.port) {
+      return `http://${own.hostname === "localhost" ? "127.0.0.1" : own.hostname}:${own.port}`;
+    }
+  } catch {
+    // Not set, or not an address: PORT decides.
+  }
   const port = Number(env.PORT);
   return `http://127.0.0.1:${Number.isInteger(port) && port > 0 && port < 65536 ? port : 3000}`;
 }
@@ -46,7 +95,14 @@ export async function answerAsNoRoute(
     const res = await doFetch(inner, { method: request.method, headers, redirect: "manual", cache: "no-store" });
     const out = new Headers();
     res.headers.forEach((value, name) => {
-      if (!NOT_COPIED.has(name.toLowerCase())) out.append(name, asAsked(value));
+      const lower = name.toLowerCase();
+      if (NOT_COPIED.has(lower)) return;
+      if (lower === "vary") {
+        const kept = varyToHandOn(value);
+        if (kept) out.append(name, kept);
+        return;
+      }
+      out.append(name, asAsked(value));
     });
     // A body sent whole (not compressed, not in pieces) says its length; keep saying it. The
     // two names are the same length, so the number still fits after the name is put back.

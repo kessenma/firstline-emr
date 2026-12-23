@@ -9,7 +9,14 @@ import { join } from "node:path";
 import { TEST_ACCOUNTS_PATH, TEST_ACCOUNTS_REMOVE_PATH, TEST_ACCOUNTS_SCOPE } from "@firstline/shared/test-accounts";
 import { demoDecision } from "@/lib/demo/policy";
 import { createRoute, listRoute, otherMethod, removeRoute, type TestAccountsDeps } from "./http";
-import { answerAsNoRoute, ownOrigin } from "./noRoute";
+import {
+  NEXT_ROUTER_PREFETCH_HEADER,
+  NEXT_ROUTER_SEGMENT_PREFETCH_HEADER,
+  NEXT_ROUTER_STATE_TREE_HEADER,
+  NEXT_URL,
+  RSC_HEADER,
+} from "next/dist/client/components/app-router-headers";
+import { PROVEN_ON_NEXT, SERVER_ADDS_TO_VARY, answerAsNoRoute, ownOrigin } from "./noRoute";
 import { NO_ROUTE_PATH, NO_ROUTE_SEGMENT, TEST_ACCOUNTS_SEGMENT, isTestAccountsPath, noRoutePathFor } from "./paths";
 
 const WEB = join(import.meta.dir, "..", "..");
@@ -223,5 +230,48 @@ describe("the address without a route", () => {
     expect(ownOrigin({ PORT: "3410" })).toBe("http://127.0.0.1:3410");
     expect(ownOrigin({})).toBe("http://127.0.0.1:3000");
     for (const PORT of ["0", "70000", "abc", "3000.5", "-1"]) expect(ownOrigin({ PORT })).toBe("http://127.0.0.1:3000");
+  });
+
+  test("the address Next says it listens on wins over PORT, so a server bound to one interface still reaches itself", () => {
+    // Next writes both at start. "localhost" there means "every interface": loopback by number.
+    expect(ownOrigin({ PORT: "3410", __NEXT_PRIVATE_ORIGIN: "http://localhost:3410" })).toBe("http://127.0.0.1:3410");
+    expect(ownOrigin({ PORT: "3000", __NEXT_PRIVATE_ORIGIN: "http://10.0.0.7:4100" })).toBe("http://10.0.0.7:4100");
+    expect(ownOrigin({ PORT: "3410", __NEXT_PRIVATE_ORIGIN: "http://[::1]:3410" })).toBe("http://[::1]:3410");
+    // Anything that isn't a plain http address with a port is left alone.
+    for (const odd of ["", "not an address", "https://localhost:3410", "ftp://x:1", "http://localhost"]) {
+      expect(ownOrigin({ PORT: "3410", __NEXT_PRIVATE_ORIGIN: odd })).toBe("http://127.0.0.1:3410");
+    }
+  });
+
+  test("Vary: what this server adds to every answer by itself is not handed on a second time", async () => {
+    // Next appends its own list to a route's answer, and the compression step adds
+    // Accept-Encoding. Copying the inner answer's Vary would say all of it twice, which only a
+    // real route's answer does.
+    const own = `${RSC_HEADER}, ${NEXT_ROUTER_STATE_TREE_HEADER}, ${NEXT_ROUTER_PREFETCH_HEADER}, ${NEXT_ROUTER_SEGMENT_PREFETCH_HEADER}`;
+    const answerWith = async (vary: string | null) => {
+      const inner = (async () => new Response("page", { status: 404, headers: vary === null ? {} : { vary } })) as unknown as typeof fetch;
+      return (await answerAsNoRoute(new Request(BASE + TEST_ACCOUNTS_PATH), { fetch: inner, origin: "http://127.0.0.1:1" })).headers.get("vary");
+    };
+    expect(await answerWith(`${own}, Accept-Encoding`)).toBe(null);
+    expect(await answerWith(`${own}, ${NEXT_URL}, Accept-Encoding`)).toBe(null);
+    expect(await answerWith(`${own}, Origin, Accept-Encoding`)).toBe("Origin");
+    expect(await answerWith("Cookie")).toBe("Cookie");
+    expect(await answerWith(null)).toBe(null);
+    // The names are Next's own: when it renames one, this fails and noRoute.ts follows.
+    expect(SERVER_ADDS_TO_VARY).toEqual(
+      new Set([RSC_HEADER, NEXT_ROUTER_STATE_TREE_HEADER, NEXT_ROUTER_PREFETCH_HEADER, NEXT_ROUTER_SEGMENT_PREFETCH_HEADER, NEXT_URL, "accept-encoding"].map((n) => n.toLowerCase())),
+    );
+  });
+
+  test("the answer was compared with a real server on this version of Next", () => {
+    // noRoute.ts copies this server's own answer for an unknown address. What Next adds to a
+    // route's answer on top of that changes between versions (16.5 began to say Vary twice).
+    // No test without a running server can see that. So after every change of the Next version:
+    //   1. start the web app with ALLOW_TEST_ACCOUNTS_ON unset (next dev, and next build + start);
+    //   2. ask GET, POST, DELETE and HEAD of /api/cli/test-accounts and of /api/cli/test-nothing;
+    //   3. compare status, every header and the body of each pair. They must be equal.
+    // Then write the new version into PROVEN_ON_NEXT.
+    const pkg = JSON.parse(readFileSync(join(WEB, "package.json"), "utf8")) as { dependencies: Record<string, string> };
+    expect(`next ${pkg.dependencies.next}`).toBe(`next ${PROVEN_ON_NEXT}`);
   });
 });
