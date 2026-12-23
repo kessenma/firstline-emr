@@ -202,3 +202,24 @@ Watch out:  The anesthesia page must stay left to right: its graph is drawn from
             `i18n/words.ts` and drawn with `shown()`; the stored value never changes. The
             word for a triage account is not listed: the stored-word guard forbids it. No
             reader of Arabic or German has seen any of this.
+
+## 2026-12-23 · 3 the web: a guard, the anesthesia record, dialogs, dates (`lang-p3-web-anes`) · package worker
+Did:        A scan, run as a test, that fails when a translated text is stored, sent, compared
+            or used as a key (`i18n-tools/storedValues.cjs`); five deliberate breaks fail it.
+            The anesthesia record reads in Arabic and German: the builders in
+            `packages/shared/src/anesthesia` take the reader's translator and give English
+            without one (`reader.ts`); drug, dose, unit, route, time and mark are values held
+            left to right. The chart's boxes and confirmations: sentences built from parts
+            are whole messages. Dates the web formats itself go through `clinicalDateOr`.
+            Merged `feat/languages` (the phone package) and took the drafts in again through
+            the tool. Results: `seen-web.md`; checks: `testing.md`.
+State:      branch `lang-p3-web-anes`, pushed, not merged. Nothing running.
+Next:       lead checks and merges. Next web package: the prescription drawer and the lines
+            made in `packages/shared/src/medications` and `messaging`, the print view of the
+            chart, the admin pages' dates, then the leftovers the tool's `status` lists.
+Watch out:  All drafts are machine drafts; nobody who reads Arabic or German as a first
+            language has looked. The printed anesthesia sheet is English whole. `formatDay`
+            follows the reader only when one is named. The guard allows four shapes of the
+            phone's code by name (`notify`, `removedLocally`, `wordFitFontScale`,
+            `ReadOnlyField value=`): a new function under one of these names is trusted.
+            A running case, recovery rounds and a controlled-drug line were not seen.

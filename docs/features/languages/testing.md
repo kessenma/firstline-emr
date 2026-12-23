@@ -1520,3 +1520,24 @@ Not routed, on purpose:
 
 Not seen in a browser after this step: notifications, staff messages, the patient list's date
 cells, the print view of the chart, call history, the consent line, a date of birth.
+
+**5. English, unchanged**
+
+Two production builds in the same folder with `UI_LANGUAGES` unset: the base `6bbf95c4` and the
+head `7c9fbbcd` (after the merge of `feat/languages`). The same walk in a browser at 1280 on the
+same scratch database: the anesthesia section with an earlier assessment shown, the correction
+form, the signed case, and 17 boxes and forms of the chart.
+
+| Check | Result |
+|---|---|
+| Text of each screen (20 dumps) | 17 equal. 3 differ only in where one text is cut into pieces: `Care Team` + `(2)` is now `Care Team (2)`, `Medication` + `1` is now `Medication 1`, `Attending:` + the name is now one piece. The words on screen are the same |
+| Pictures (33) | 30 equal pixel for pixel. 3 differ in one box of 44 by 12 pixels: the time field of a new entry, which shows the minute of the walk |
+| Tests that read English | pass unchanged (web 3,246; shared 1,041) |
+
+Not compared: English at 390, the pages a patient opens, the admin pages, the built files
+byte for byte (hand marks change the built code, so the screens were compared instead).
+
+**6. The rest**
+
+Not done as a step. Done on the way: the names of the built-in lab tests, the export box,
+`Dr. {name}` on a prescription. What is left is in `seen-web.md` and in the package's report.
