@@ -7,6 +7,9 @@ import { beforeAll, describe, expect, test } from "bun:test";
 
 const url = process.env.RECOVERY_TEST_DATABASE_URL;
 
+// Each of these hashes a set of ten codes; on a busy machine that passes the default 5 s.
+const SLOW = 30_000;
+
 describe.skipIf(!url)("recovery codes (database)", () => {
   let lib: typeof import("./recoveryCodes");
   let pool: import("pg").Pool;
@@ -59,14 +62,14 @@ describe.skipIf(!url)("recovery codes (database)", () => {
 
     const facts = await lib.loadRecoveryFacts(userId);
     expect(facts).toEqual({ hasRecoveryCode: true, hasPendingReset: false });
-  });
+  }, SLOW);
 
   test("a new set replaces the old one", async () => {
     const first = await lib.createBackupCodes(userId);
     const second = await lib.createBackupCodes(userId);
     expect(await lib.redeemRecoveryCode(userId, first.codes[0])).toBeNull();
     expect((await lib.redeemRecoveryCode(userId, second.codes[0]))?.remaining).toBe(9);
-  });
+  }, SLOW);
 
   test("two sign-ins racing with one code: only one gets in", async () => {
     const made = await lib.createBackupCodes(userId);
@@ -74,7 +77,7 @@ describe.skipIf(!url)("recovery codes (database)", () => {
       Array.from({ length: 4 }, () => lib.redeemRecoveryCode(userId, made.codes[0])),
     );
     expect(results.filter(Boolean)).toHaveLength(1);
-  });
+  }, SLOW);
 
   test("an administrator's reset removes the old second steps and gives one code", async () => {
     await lib.createBackupCodes(userId);
@@ -140,7 +143,7 @@ describe.skipIf(!url)("recovery codes (database)", () => {
       hasRecoveryCode: false,
       hasPendingReset: false,
     });
-  });
+  }, SLOW);
 
   test("a temporary code stops working after 24 hours, and a new one replaces the old", async () => {
     const old = await lib.adminResetTwoFactor({ adminId, userId });
