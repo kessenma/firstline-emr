@@ -98,3 +98,14 @@ Next:       lead adds the four types to types.ts, the page addresses to PORTAL_R
 Watch out:  once a patient has sent the intake form, the form shows only "thanks for
             submitting" (no answers), so the portal hides "Open the form" then. Under heavy
             machine load `next dev` compiles a route for minutes: warm routes with curl first.
+
+## 2026-12-23 · phase 5 (messages, Me, language) · worker pp-p5-chat (thread 8377)
+Did:        Messages (pages, polling, text/photo/voice, Join card), Me, language menu (from now
+            on through applyPatientDetails), channel choice in portal and bot, media proxy, read
+            and presence, `(app)` layout; texts in 8 languages; docs page `patients/portal/messages`.
+State:      branch `pp-p5-chat` pushed. Scratch Postgres 5526, dev server 3526, fake Bot API and
+            fake S3 stopped. The fake Bot API got no call during the whole run.
+Next:       lead merges after Phase 7: add the Documents and My health tabs, let Phase 7's
+            PortalPageFrame pass children through (the `(app)` layout draws the shell).
+Watch out:  dev compiles take minutes when the Mac is loaded: compile each route once with curl
+            before a browser check, or the portal's 20 s request limit gives up first.

@@ -273,6 +273,9 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/patient/[id]/upload-photo", "block", WHY.upload),
   write("/api/telegram-thread/[telegramChatId]/upload-photo", "block", WHY.upload),
   write("/api/telegram-thread/[telegramChatId]/upload-audio", "block", WHY.upload),
+  // The patient portal's photo and voice-note uploads (Phase 5): a demo stores no file.
+  write("/api/portal/messages/upload-photo", "block", WHY.upload),
+  write("/api/portal/messages/upload-audio", "block", WHY.upload),
   // The second half of sending a photo or a voice note to a patient: it takes
   // the address of the file the upload stored. With no upload there is none.
   write("/api/telegram-thread/[telegramChatId]/send-photo", "block", WHY.mediaMessage),
@@ -391,6 +394,11 @@ export const INDIRECT_UPLOADERS: Readonly<Record<string, readonly string[]>> = {
     "/api/fhir/[[...path]]",
     "/api/admin/data-exchange/jobs/[id]/step",
     "/api/data-exchange/internal/auto-send/tick",
+  ],
+  // The patient portal's photo and voice notes (Phase 5): blocked above.
+  "lib/portal/messages/upload.ts": [
+    "/api/portal/messages/upload-photo",
+    "/api/portal/messages/upload-audio",
   ],
 };
 
