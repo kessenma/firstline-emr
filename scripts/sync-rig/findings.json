@@ -14,12 +14,6 @@
     "causes": ["^2 nothing-vanished \\| linkcode\\.create \\| "]
   },
   {
-    "id": "F4",
-    "title": "Two edits by one triage account at the same moment put the person on the care team twice",
-    "case": "racy/same-person-twice-on-team",
-    "causes": ["^3 no-duplicates \\| twice on a care team$"]
-  },
-  {
     "id": "F5",
     "title": "Queued sends of other features are dropped without a question when another person signs in",
     "case": "queued-sends-lost-on-account-switch",

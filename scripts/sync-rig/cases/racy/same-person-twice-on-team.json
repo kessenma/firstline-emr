@@ -1,8 +1,7 @@
 {
   "v": 1,
   "name": "same-person-twice-on-team",
-  "note": "A triage account that edits a chart is put on its care team by the server. Three edits sent at the same moment can each put the person on: the team then lists them more than once. Depends on timing, so it lives in cases/racy/ and is not part of the fixed set.",
-  "expect": ["3 no-duplicates"],
+  "note": "A triage account that edits a chart is put on its care team by the server. Three edits sent at the same moment each used to put the person on, and the team then listed them more than once (F4). Fixed: the server takes a lock for the patient and person before it looks and adds. It must pass every time. A server without the lock fails it only about one time in three, so it stays in cases/racy/: run it by name, several times.",
   "phones": ["admin"],
   "web": ["admin", "triage"],
   "steps": [

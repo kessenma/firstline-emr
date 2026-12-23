@@ -53,8 +53,8 @@ export const patientCareTeam = pgTable(
     userIdIdx: index("pct_user_id_idx").on(table.userId),
     isLeadIdx: index("pct_is_lead_idx").on(table.patientId, table.isLead),
     removedAtIdx: index("pct_removed_at_idx").on(table.removedAt),
-    // NOTE: Partial unique index (patient_id, user_id) WHERE removed_at IS NULL
-    // is defined in the migration SQL since Drizzle doesn't support partial indexes
+    // NOTE: There is no unique index on (patient_id, user_id) for rows that are not
+    // removed. Writers that add a row hold the rule in code: lib/server/careTeamPlace.ts.
   }),
 );
 

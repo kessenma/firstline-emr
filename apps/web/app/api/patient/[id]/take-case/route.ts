@@ -12,6 +12,7 @@ import { eq, and, isNull, sql } from "drizzle-orm";
 import { PatientStatusList } from "@/data/patientStatus.enum";
 import { isLeadRole, CARE_TEAM_ROLES, type CareTeamRole } from "@firstline/shared/care-team";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
+import { lockCareTeamPlace } from "@/lib/server/careTeamPlace";
 import { addUserToPatientTelegramThread } from "@/lib/telegram-thread-sync";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
@@ -101,43 +102,49 @@ export async function POST(
 
     // Insert or update care team record
     try {
-      // Check for existing record (active or removed)
-      const existingCareTeam = await db
-        .select()
-        .from(patientCareTeam)
-        .where(
-          and(
-            eq(patientCareTeam.patientId, patientId),
-            eq(patientCareTeam.userId, userId),
-          ),
-        )
-        .orderBy(sql`${patientCareTeam.removedAt} IS NULL DESC`)
-        .limit(1);
+      // Under the pair's lock: the same request twice at the same moment must
+      // not add two rows.
+      await db.transaction(async (tx) => {
+        await lockCareTeamPlace(tx, patientId, userId);
 
-      if (existingCareTeam.length > 0) {
-        // Update existing record (re-activate if previously removed)
-        await db
-          .update(patientCareTeam)
-          .set({
-            role,
-            isLead,
-            removedAt: null,
-            updatedAt: new Date(),
-          })
-          .where(eq(patientCareTeam.id, existingCareTeam[0].id));
-      } else {
-        // Insert new record
-        await db
-          .insert(patientCareTeam)
-          .values({
-            patientId,
-            userId,
-            role,
-            isLead,
-            assignedAt: new Date(),
-            assignedBy: userId,
-          });
-      }
+        // Check for existing record (active or removed)
+        const existingCareTeam = await tx
+          .select()
+          .from(patientCareTeam)
+          .where(
+            and(
+              eq(patientCareTeam.patientId, patientId),
+              eq(patientCareTeam.userId, userId),
+            ),
+          )
+          .orderBy(sql`${patientCareTeam.removedAt} IS NULL DESC`)
+          .limit(1);
+
+        if (existingCareTeam.length > 0) {
+          // Update existing record (re-activate if previously removed)
+          await tx
+            .update(patientCareTeam)
+            .set({
+              role,
+              isLead,
+              removedAt: null,
+              updatedAt: new Date(),
+            })
+            .where(eq(patientCareTeam.id, existingCareTeam[0].id));
+        } else {
+          // Insert new record
+          await tx
+            .insert(patientCareTeam)
+            .values({
+              patientId,
+              userId,
+              role,
+              isLead,
+              assignedAt: new Date(),
+              assignedBy: userId,
+            });
+        }
+      });
 
 
       // Sync care team JSON to patient record
