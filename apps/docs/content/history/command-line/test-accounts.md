@@ -1,1 +1,4 @@
+- 2026-12-23: The admin dashboard has a Testing section where test accounts are on, admins see a line saying so on every page, and `firstline test-accounts status` says whether they are on. (61c77acb)
+- 2026-12-23: Kept sets (`--keep`) have no end of their own, and `rotate` gives a set new passwords. (882daa37)
+- 2026-12-23: `remove` takes only the sets you made; someone else's needs `--others` and is logged. `list` shows who made each set and when it was last used. (5416e3d1)
 - 2026-12-23: `firstline test-accounts` makes and removes sets of temporary, clearly marked accounts on a test server; off unless the server's operator switches it on. (72cea140)

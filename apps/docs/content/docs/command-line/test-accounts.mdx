@@ -1,13 +1,15 @@
 ---
 title: Temporary test accounts
-description: Make a set of expiring, clearly marked test accounts on a test server with one command, and remove them with another. Off unless the server's operator switches it on.
+description: Make sets of clearly marked test accounts on a test server with one command, see who made them and when they were last used, and remove them again. Off unless the server's operator switches it on.
 keyFiles:
   - apps/cli/src/commands/testAccounts.ts
   - apps/web/lib/testAccounts/switch.ts
   - packages/shared/src/test-accounts/rules.ts
+  - apps/web/components/adminDashboard/sections/testing/TestingSection.tsx
 code:
   - apps/web/lib/testAccounts/
   - apps/web/app/api/cli/test-accounts/
+  - apps/web/app/api/admin/test-accounts/
   - apps/web/db/schema/testAccounts.ts
   - packages/shared/src/test-accounts/
   - packages/shared/src/server-config/registry.ts
@@ -16,44 +18,117 @@ code:
 ---
 
 For people who test Firstline: a script, a rig of several phones, or you with a browser. One
-command makes a set of ready-to-use accounts (an admin, clinicians with different specialties,
-a triage account, one still waiting for approval) and, if asked, a few made-up patients. One
-command removes them again with what they made.
+command makes a set of ready-to-use accounts and, if asked, a few made-up patients. One command
+removes them again with what they made.
 
 <Callout type="warn">
-  **For test servers only.** Never switch this on on a server that holds real patients. A set
-  can include an admin account, and an admin sees every chart.
+  **For test servers only.** This does not make a server safe for real patients. A set can
+  include an admin account, and a test admin is a real admin on that server: it sees every chart.
 </Callout>
 
-## The rule
+## Set it up
 
-Test accounts exist only on a server whose operator set `ALLOW_TEST_ACCOUNTS_ON` to that
-server's own address, and never on a demo server.
+<Steps>
+<Step>
+### Put one setting on the test server
+
+The setting is an environment variable of the **web app**, next to `NEXTAUTH_URL`. Its value is
+the server's own address, the same one `NEXTAUTH_URL` holds.
+
+| Where the server runs | Where the line goes |
+| --- | --- |
+| Your machine (`pnpm --filter web dev`) | `apps/web/.env.local`, or export it in the shell that starts the dev server |
+| Coolify | The Firstline resource → **Environment Variables** (the admin dashboard's **Server Setup → Coolify** opens it) |
+| Docker Compose | The `.env` file beside the compose file. The web service already passes the setting on |
+
+```sh
+# Your machine
+ALLOW_TEST_ACCOUNTS_ON=http://localhost:3000
+
+# A test server
+ALLOW_TEST_ACCOUNTS_ON=https://test.emr.example.org
+```
+
+Restart the web app (in Coolify: redeploy).
+</Step>
+<Step>
+### Make a key
+
+**Admin dashboard → System Tools → Data Exchange → Command-line keys → New key**, with **API
+clients** ticked. That permission is never ticked for you; a key that only exports can't make
+accounts. Then pair it ([Keys](/command-line/keys/)):
+
+```sh
+firstline login https://test.emr.example.org
+```
+</Step>
+<Step>
+### See that it took
+
+```sh
+firstline test-accounts status
+```
+
+| It says | Meaning |
+| --- | --- |
+| "Test accounts are switched on on …" (exit 0) | Ready. It also prints the address the server compares the setting with, and counts |
+| "Off, as far as can be told from outside …" (exit 6) | The setting isn't there, names another address, or the web app wasn't restarted |
+
+When it says off, open **Admin dashboard → Server Setup → Checks**. If the setting is there but
+not in effect, a line there says why and what to write instead.
+</Step>
+<Step>
+### Make a first set
+
+```sh
+firstline test-accounts create --set basic --label run-42 --out accounts.json
+```
+
+One admin and one clinician, for two hours. The addresses and generated passwords are in
+`accounts.json`, which only you can read.
+</Step>
+<Step>
+### Sign in with an account
+
+Use an address and password from the file, in the browser or the phone app, as with any account.
+Test accounts have no second step at sign-in.
+</Step>
+<Step>
+### Remove it
+
+```sh
+firstline test-accounts remove --label run-42
+```
+</Step>
+</Steps>
+
+## Why the value is an address
+
+The value names one server. A settings file copied to another server names the wrong address
+there, so it switches nothing on, which `true` could not promise.
 
 | Setting | Result |
 | --- | --- |
 | Not set (every server until you decide otherwise) | Off |
-| Set to this server's own address, as in `NEXTAUTH_URL` | On |
-| Set to any other address, or to `true`, `1`, `yes` | Off |
+| This server's own address, as in `NEXTAUTH_URL` | On |
+| Any other address, or `true`, `1`, `yes` | Off |
 | `DEMO_MODE=true` | Off, whatever else is set |
 
-- The value names one server. A settings file copied from a test server to another server
-  names the wrong address there, so it switches nothing on.
-- While it is off, the server answers the test-account addresses the way it answers an
-  address it has no route for, and no test account can sign in, even one made earlier.
+- While it is off, the server answers the test-account addresses the way it answers an address
+  it has no route for, and no test account can sign in, even one made earlier.
 - Updating Firstline never switches it on.
+- A server can't know whether it is "production". The address rule keeps the switch from
+  travelling by accident; choosing the right server is still yours.
 
-## Switch it on
+## While it is on
 
-On the test server, in the same file as the other settings:
-
-```sh
-ALLOW_TEST_ACCOUNTS_ON=https://test.emr.example.org
-```
-
-Restart the web service. Then make a [command-line key](/command-line/keys/) with **API
-clients** ticked and pair it. That permission is never ticked for you; a key that only
-exports can't make accounts.
+- Every admin sees one line at the top of every page: "Test accounts are switched on for this
+  server. Do not keep real patient records here."
+- **Server Setup → Checks** says the same.
+- `status` and the Testing section warn when patient records here were made by accounts that
+  are neither test accounts nor the demo seed's. It is a warning: nothing is refused. It can't
+  tell a made-up record from a real one, and it misses patients that name no maker (the intake
+  form and bot).
 
 ## Make a set
 
@@ -68,19 +143,17 @@ firstline test-accounts create --set sync-rig --label run-42 --ttl 2h --out acco
 | `--account <spec>` | Instead of a set, account by account: `clinician` or `triage`, then any of `:admin`, `:pending`, `:specialty=<number or name>`. Repeatable |
 | `--label` | A name for the set: lower-case letters, digits and dashes. Made up when left out |
 | `--ttl` | How long the accounts work: `90s`, `15m`, `2h`, `3d`. Two hours unless you say; seven days at most |
+| `--keep` | Instead of `--ttl`: a kept set, with no end of its own ([below](#kept-sets)) |
 | `--with-patients` | Also make a few made-up patients: inside each clinician's reach by specialty and by care team, and one outside |
 | `--out <file>` | Write the answer, passwords included, to a file only you can read, and keep the passwords off the screen |
 
-```sh
-firstline test-accounts create --account triage:admin --account clinician:specialty=1 \
-  --account clinician:pending --with-patients --ttl 30m
-```
-
 - Passwords are generated by the server and shown once. No option takes a password.
-- `specialty=1` means the first specialty your server offers, so the same command works on
-  any server. A name must be one from your list.
-- A test account has the rights of its kind of account and no others. It can't make or
+- `specialty=1` means the first specialty your server offers, so the same command works on any
+  server. A name must be one from your list.
+- A test account has the rights of its kind of account and no others. It can't make, list or
   remove test accounts.
+- When the time runs out the account can't sign in, and sessions it already has stop working.
+  Nothing needs to run for this. The rows stay until you remove them.
 
 ## How to tell a test account
 
@@ -89,30 +162,76 @@ firstline test-accounts create --account triage:admin --account clinician:specia
 | E-mail | Ends in `@testaccount.invalid`, an address that can't receive mail |
 | Name | First name **Test**, family name with the role and the set: "Clinician 2 (run-42)" |
 | Made-up patients | Family name "Testpatient (run-42)" |
-| `firstline test-accounts list` | Every set, who made it, and when it runs out |
 
-## When the time runs out
+## Whose set it is
 
-From that moment the account can't sign in, on the web or on a phone, and sessions it
-already has stop working. Nothing needs to run for this. The rows stay until you remove them.
-
-## Remove
+A set belongs to the admin whose key made it.
 
 ```sh
-firstline test-accounts remove --label run-42
-firstline test-accounts remove --expired
-firstline test-accounts remove --all        # asks first; --yes without a terminal
+firstline test-accounts list                 # every set: who made it, its end, last used
+firstline test-accounts list --mine
+firstline test-accounts list --stale 14d     # kept or expired sets nobody used for that long
 ```
 
-| Removed | Kept |
+| You run | It takes |
 | --- | --- |
-| The accounts, with their keys, devices, passkeys and settings | The record of admin actions, including who made and removed each set |
+| `remove --label run-42` | That set, if you made it. Someone else's is refused (exit 3) with their name and their key's name |
+| `remove --expired` | Your sets whose time has run out. It names the other people's it left |
+| `remove --all` | Every set you made. Asks first; `--yes` without a terminal |
+| Any of them with `--others` | Other people's sets too. Asks you to type the label again (or `--yes`), and is written to the data exchange log with your name and theirs |
+
+- This is a brake, not a lock: a set whose maker has left must stay removable by someone.
+- **Last used** is the later of an account's last sign-in and the last request its session was
+  accepted for (noted every five minutes at most). A set nobody signed in to says "never".
+
+## Kept sets
+
+For a bot that signs in again and again, `--keep` makes a set with no end.
+
+```sh
+firstline test-accounts create --account clinician --label ci-bot --keep --out ci-bot.json
+firstline test-accounts rotate --label ci-bot --out ci-bot.json --force
+```
+
+- Kept accounts work only while test accounts are switched on. Switched off, they can't sign in.
+- A server holds 20 kept accounts at most. The number is a guess.
+- `remove --expired` never takes them. Find unused ones with `list --stale 14d`, or in the
+  Testing section.
+- A kept admin is a standing admin sign-in on that server. It is refused unless you add
+  `--keep-admin`.
+- `rotate` gives a set's accounts new generated passwords (`--only clinician1` for one account).
+  The old password and every open session stop at once. A sync token a phone already holds
+  can't be taken back; for a kept account it lasts an hour at most.
+
+## The Testing section
+
+Where test accounts are on, the admin dashboard has a **Testing** section under System Tools. A
+server with the switch off has no such section.
+
+<Shot id="testacct-01-testing-section" where="web" notes="below" alt="The Testing section: a line saying test accounts are switched on, counts of sets and accounts, and three sets with who made each, its end and last use. The first set's Remove is open and asks for its label">
+  Local stack with ALLOW_TEST_ACCOUNTS_ON set, signed in as an admin whose name was changed to
+  First Admin. Three sets: a kept one made by another admin and unused for three weeks, one of
+  your own, one more of the other admin's. Admin Dashboard → Testing, open Remove on the kept set.
+</Shot>
+
+- It shows what `list` and `status` show: each set's maker, end, last use, accounts and patients
+  made, and the kept set that has gone unused for longest.
+- **Remove** follows the same rule as the command: your own set goes; someone else's asks you to
+  type its label, and is logged.
+- No password is shown there or anywhere else after a set is made.
+
+## Before you switch it off
+
+Remove the sets first, then take the setting out and restart. While the switch is off the
+commands and the Testing section are not there, so nothing can reach the sets: they stay in the
+database, unable to sign in, until the switch is on again.
+
+| Removed with a set | Kept |
+| --- | --- |
+| The accounts, with their keys, devices, passkeys and settings | The log of who made and removed each set, and who changed its passwords |
 | Patients they created, with everything on those charts | The record of who opened a chart that still exists |
 | Notes, orders, messages and other entries they wrote on other charts | Settings a test admin changed (who changed them is cleared) |
 | Accounts a test admin created with the admin's "create user" form | |
-
-The command prints how many rows went, table by table. Remove the sets before you switch
-the feature off: while it is off the command can't reach them.
 
 ## What is refused
 
@@ -120,18 +239,20 @@ the feature off: while it is off the command can't reach them.
 | --- | --- |
 | Any of the commands on a server with the switch off | "Test accounts are not switched on on this server" (exit 6) |
 | A key without the API clients permission, or a test account's own key | Refused (exit 3) |
-| More than 30 accounts in a set, or more than 200 on the server | Refused |
+| More than 30 accounts in a set, 200 on the server, or 20 kept ones | Refused |
 | A time to live under 10 seconds or over 7 days | Refused |
 | A label already in use | Refused (exit 5): remove that set or pick another label |
 | More than 30 sets in 10 minutes | The command waits and tries again for two minutes, then stops |
 | An admin account that is still waiting for approval | Refused |
 | A specialty your server doesn't offer | Refused |
 
-## Limits to know
+## What it does not do
 
-- Test accounts have no second step at sign-in.
-- A backup taken while test accounts exist holds their account rows but not the list that
-  says when they run out. After a restore they can't sign in, on any server.
-  `firstline test-accounts remove --all` on a server with the switch on takes them too.
-- An account a test admin approves, or makes an admin, is an ordinary account: it does not
-  run out with the set. Keep that in mind when a test uses the admin's screens.
+- It does not make a server safe for real patients, and it can't tell that a server holds them.
+- It does not limit a test admin: it can do what any admin can, until its set ends or is removed.
+- An account a test admin approves, or makes an admin, is an ordinary account. It does not end
+  with the set.
+- A backup taken while test accounts exist holds their account rows but not the table that lists
+  them as test accounts. After a restore they can't sign in; `remove --all --others` on a server
+  with the switch on takes them.
+- There is no Testing screen in the phone app.
