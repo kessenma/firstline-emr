@@ -347,6 +347,52 @@ export async function addMessageToThread(
   }
 }
 
+export interface MessageTranslationUpdate {
+  id: string;
+  translatedText?: string;
+  isTranslated?: boolean;
+  showTranslated?: boolean;
+}
+
+/**
+ * Store translations on messages of a thread's JSON list (what the web chart reads).
+ *
+ * Reads and writes the list under a row lock, so a message saved meanwhile
+ * (addMessageToThread) is not overwritten by the older copy of the list.
+ * Returns false when the thread doesn't exist.
+ */
+export async function applyMessageTranslations(
+  chatId: string,
+  translations: MessageTranslationUpdate[],
+): Promise<boolean> {
+  return db.transaction(async (tx) => {
+    const [thread] = await tx
+      .select({ messages: telegramThreads.messages })
+      .from(telegramThreads)
+      .where(eq(telegramThreads.chatId, chatId))
+      .for("update");
+    if (!thread) return false;
+
+    const byId = new Map(translations.map((t) => [t.id, t]));
+    const messages = ((thread.messages || []) as TelegramMessage[]).map((msg) => {
+      const t = byId.get(msg.id);
+      if (!t) return msg;
+      return {
+        ...msg,
+        translatedText: t.translatedText,
+        isTranslated: t.isTranslated,
+        showTranslated: t.showTranslated,
+      };
+    });
+
+    await tx
+      .update(telegramThreads)
+      .set({ messages: messages as any, updatedAt: new Date() })
+      .where(eq(telegramThreads.chatId, chatId));
+    return true;
+  });
+}
+
 /**
  * Get messages from the normalized telegram_messages table
  * @param threadId - Thread UUID

@@ -5,6 +5,7 @@ import { motion, useMotionValue, useTransform, useInView } from "framer-motion";
 import { Accordion, AccordionItem, AccordionTrigger, AccordionContent } from "@/components/ui/accordion";
 import { Sheet, SheetTrigger, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
+import { DOCS_URL } from "@/lib/links";
 import {
   ServerCog,
   KeyRound,
@@ -63,9 +64,13 @@ export function HipaaAnimation() {
   return (
     <div className="w-full" ref={containerRef}>
       <div className="mx-auto max-w-5xl text-center px-4 sm:px-6 lg:px-8">
-        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">Self-Hosted, HIPAA-Compliant Infrastructure</h2>
+        <h2 className="text-2xl sm:text-3xl font-semibold tracking-tight">Self-Hosted Infrastructure</h2>
         <p className="mt-2 text-sm text-muted-foreground">
-          All services run on isolated, self-hosted infrastructure with no external cloud dependencies for patient data.
+          These services run on a server your organization controls. Some data still goes to outside
+          services, such as Telegram and Apple.{" "}
+          <a href={`${DOCS_URL}/leadership/data-and-privacy/`} className="underline underline-offset-4">
+            What leaves your server
+          </a>
         </p>
       </div>
 
@@ -123,7 +128,7 @@ export function HipaaAnimation() {
                       On-prem S3-compatible object storage for medical images and documents. Self-hosted with no cloud dependency.
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground italic">
-                      Patient data never leaves controlled infrastructure.
+                      Files stay on your server, or with a storage provider you choose.
                     </p>
                   </AccordionContent>
                 </AccordionItem>
@@ -134,7 +139,7 @@ export function HipaaAnimation() {
                   </AccordionTrigger>
                   <AccordionContent>
                     <p className="text-sm text-muted-foreground">
-                      WebRTC-based video calling for remote consultations. Low-latency, encrypted end-to-end communication.
+                      WebRTC-based video calling for remote consultations. Video and audio pass through your own server.
                     </p>
                     <p className="mt-2 text-xs text-muted-foreground italic">
                       Enables pre-mission case review and post-operative follow-up.
