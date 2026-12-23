@@ -1,5 +1,6 @@
 // apps/web/components/patient-chart/Medications/MedicationsView.tsx
 
+import { T } from "@firstline/shared/i18n/react";
 import React, { useState, useEffect } from "react";
 import { Clinical } from "@firstline/shared/i18n/react";
 import { useForm, FormProvider } from "react-hook-form";
@@ -218,7 +219,7 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
                   <i>{latestMedication.doctorSpecialty}</i>
                 </p>
                 <p className="text-left">
-                  Dr. <b>{latestMedication.prescribingDr}</b>
+                  <T>Dr. <b>{latestMedication.prescribingDr}</b></T>
                 </p>
 
                 <AnimatePresence>

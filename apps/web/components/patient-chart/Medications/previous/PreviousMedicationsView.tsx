@@ -1,5 +1,6 @@
 // apps/web/components/patient-chart/Medications/previous/PreviousMedicationsView.tsx
 
+import { T } from "@firstline/shared/i18n/react";
 import React, { useState, useEffect, useCallback } from "react";
 import { Clinical } from "@firstline/shared/i18n/react";
 import {
@@ -185,7 +186,7 @@ export default function PreviousMedicationsView({
           <i>{item.doctorSpecialty}</i>
         </p>
         <h4 className="text-left">
-          Dr. <b>{item.prescribingDr}</b>
+          <T>Dr. <b>{item.prescribingDr}</b></T>
         </h4>
         <AnimatePresence>
           {isExpanded && (

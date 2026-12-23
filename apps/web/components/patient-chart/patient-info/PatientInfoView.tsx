@@ -15,7 +15,7 @@ import { PhoneFormField } from '@/components/form/PhoneFormField';
 import { CountriesList } from '@/data/countries.enum';
 import { offeredLanguagesList } from '@/data/languages.enum';
 import { dobToLocalDate } from '@firstline/shared/patient-utils';
-import { dobDisplay, dobForApi } from '@/lib/patients/dobDisplay';
+import { dobShown, dobForApi } from '@/lib/patients/dobDisplay';
 import { chartSaveBody } from '@/lib/patients/patientGender';
 import { PatientInfo } from '../PatientViewModelContext';
 import { useMissions } from '@/hooks/useMissions';
@@ -235,7 +235,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                                 :<ReadOnlyField
                                     fieldName="dob"
                                     fieldLabel="Date of Birth"
-                                    value={dobDisplay(expandedDetails?.dob)}
+                                    value={dobShown(expandedDetails?.dob)}
                                 />
                             }
                         </div>

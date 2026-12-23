@@ -3,7 +3,7 @@
 // formatting, the vitals and labs forms (draft → request), the day's visit and the export shape.
 // Values are stored as entered (Q74). They are shown in the viewer's units (`system`, from
 // their settings) and converted only for display, BMI and the entry toggles (shared units.ts).
-import { plural, t } from "@firstline/shared/i18n";
+import { clinicalDateOr, plural, t } from "@firstline/shared/i18n";
 import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import {
   DEFAULT_UNIT_SYSTEM,
@@ -119,12 +119,13 @@ export function instantFromLocal(date: string, time: string): string | null {
 export function formatVisitDate(iso: string, withTime = true): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
+  const english = d.toLocaleString(undefined, {
     year: "numeric",
     month: "short",
     day: "numeric",
     ...(withTime ? { hour: "numeric", minute: "2-digit" } : {}),
   });
+  return clinicalDateOr(english, d, withTime ? "dateTime" : "date");
 }
 
 /** "12 Dec 2026 · In person" (with the reason when there is one). */
@@ -298,7 +299,7 @@ export function vitalsSummaryParts(
 ): Array<{ key: VitalSignKey; label: string; value: string }> {
   return latestVitals(rows).map(({ key, obs }) => ({
     key,
-    label: SHORT_LABELS[key],
+    label: shown(SHORT_LABELS[key]),
     value: formatObservationValue(obs, system),
   }));
 }

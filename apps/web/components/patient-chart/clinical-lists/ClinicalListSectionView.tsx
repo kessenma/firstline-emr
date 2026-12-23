@@ -1,6 +1,7 @@
 // apps/web/components/patient-chart/clinical-lists/ClinicalListSectionView.tsx
 "use client";
 // One chart list (Problems, Surgeries, Family history, Allergies or Medicines).
+import { t } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import {
   isNoKnownAllergies,
@@ -33,7 +34,7 @@ import {
 } from "./ClinicalListSectionViewModel";
 import { ListItemFormView } from "./ListItemFormView";
 import { detailLine, displayCode, sourceLabel } from "./clinicalListsHelpers";
-import { shown } from "@/lib/i18n/labels";
+import { removeItemTitle, shown } from "@/lib/i18n/labels";
 import { Clinical } from "@firstline/shared/i18n/react";
 
 function ItemRow({
@@ -266,9 +267,12 @@ export function ClinicalListSectionView({ kind }: { kind: ListItemKind }) {
       >
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>{`Remove this ${copy.noun}?`}</DialogTitle>
+            <DialogTitle>{removeItemTitle(kind)}</DialogTitle>
             <DialogDescription>
-              {`"${vm.pendingRemove?.text ?? ""}" will be marked as entered in error and leave the chart. Use this for mistakes; use "${copy.markInactive}" when it is no longer current.`}
+              {t('"{text}" will be marked as entered in error and leave the chart. Use this for mistakes; use "{markInactive}" when it is no longer current.', {
+                text: vm.pendingRemove?.text ?? "",
+                markInactive: copy.markInactive,
+              })}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>

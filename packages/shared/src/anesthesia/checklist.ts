@@ -3,6 +3,8 @@
 // Checklist (https://www.who.int/docs/default-source/patient-safety/9789241598590-eng-checklist.pdf,
 // revised 1/2009), laid out as three timed steps on a phone. That makes ours an adaptation, so
 // per WHO's terms (plan F23) it carries no WHO logo and the info sheet shows CHECKLIST_CREDIT.
+import type { I18n } from '../i18n';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 import type { PauseKey } from './types';
 
 /** Exactly as WHO asks for an adapted checklist. Do not reword. */
@@ -124,8 +126,9 @@ export function answeredCount(pause: ChecklistPause, answers: Readonly<Record<st
 }
 
 /** "5 of 7 ticked" */
-export function pauseSummary(pause: ChecklistPause, answers: Readonly<Record<string, string>>): string {
-  return `${answeredCount(pause, answers)} of ${pause.items.length} ticked`;
+export function pauseSummary(pause: ChecklistPause, answers: Readonly<Record<string, string>>, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
+  return t('{ticked} of {all} ticked', { ticked: answeredCount(pause, answers), all: pause.items.length });
 }
 
 /** The items left without a tick or an answer, for the record. */

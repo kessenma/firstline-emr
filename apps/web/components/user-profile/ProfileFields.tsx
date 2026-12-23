@@ -3,7 +3,7 @@
 import { accountTypeWord } from "@firstline/shared/patient";
 import { Info } from "lucide-react"
 import { useState } from "react"
-import { dobDisplay } from "@/lib/patients/dobDisplay"
+import { dobShown } from "@/lib/patients/dobDisplay"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { MultiChoiceFormField } from "@/components/form/MultiChoiceFormField"
 import { DatePickerFormField } from "@/components/form/DatePickerFormField"
@@ -111,7 +111,7 @@ export function ProfileFields({
             ) : (
                 <ProfileField
                     label="Date of Birth"
-                    value={dobDisplay(profile.dob, "N/A", "P")}
+                    value={dobShown(profile.dob, "N/A", "P")}
                     isEditing={false}
                     email={profile.email || undefined}
                 />

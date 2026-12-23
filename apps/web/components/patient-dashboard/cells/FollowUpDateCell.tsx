@@ -1,5 +1,6 @@
 "use client"
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import type React from "react"
 
 interface FollowUpDateCellProps {
@@ -9,7 +10,7 @@ interface FollowUpDateCellProps {
 
 export const FollowUpDateCell: React.FC<FollowUpDateCellProps> = ({ value, item }) => {
     // Format the date for display
-    const formattedDate = new Date(value).toLocaleString()
+    const formattedDate = clinicalDateOr(new Date(value).toLocaleString(), new Date(value), "dateTime")
 
     return <div className="whitespace-nowrap text-sm">{formattedDate}</div>
 }

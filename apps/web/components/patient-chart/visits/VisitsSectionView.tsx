@@ -40,7 +40,7 @@ import { UndoBanner, undoUntil } from "./UndoBanner";
 import { LabsFormView, VitalsFormView } from "./MeasureFormView";
 import { MeasureValue } from "@/components/units/MeasureValue";
 import { ClinicalRow } from "@/components/i18n/ClinicalRow";
-import { Clinical } from "@firstline/shared/i18n/react";
+import { Clinical, T } from "@firstline/shared/i18n/react";
 import { MeasureEntryField } from "@/components/units/MeasureEntryField";
 import {
   CLASS_LABELS,
@@ -79,7 +79,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
     return (
       <li>
         <form
-          aria-label={`Edit ${obs.text}`}
+          aria-label={t("Edit {name}", { name: shown(obs.text) })}
           className="flex flex-col gap-2 rounded-md border border-border bg-muted/40 p-2"
           onSubmit={(e) => {
             e.preventDefault();
@@ -87,7 +87,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
           }}
         >
           <div className="flex flex-wrap items-center gap-2">
-            <span className="w-32 text-sm font-medium">{obs.text}</span>
+            <span className="w-32 text-sm font-medium">{shown(obs.text)}</span>
             {key === "blood_pressure" ? (
               <ClinicalRow className="flex flex-wrap items-center gap-2">
                 <div className="w-24">
@@ -102,7 +102,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
             ) : isMeasureVital(key) ? (
               <MeasureEntryField
                 id={`edit-${obs.id}`}
-                label={obs.text}
+                label={shown(obs.text)}
                 kind={key}
                 entry={d}
                 autoFocus
@@ -111,12 +111,12 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
             ) : (
               <ClinicalRow className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
                 <div className={obs.valueText != null && obs.valueNum == null ? "min-w-[12rem] flex-1" : "w-28"}>
-                  <Input aria-label={`${obs.text} value`} value={d.value} autoFocus onChange={(e) => vm.setEditDraft({ ...d, value: e.target.value })} />
+                  <Input aria-label={t("{name} value", { name: shown(obs.text) })} value={d.value} autoFocus onChange={(e) => vm.setEditDraft({ ...d, value: e.target.value })} />
                 </div>
                 {def && def.units.length > 1 ? (
                   <div className="w-20">
                     <Select value={d.unit} onValueChange={(unit) => vm.setEditDraft({ ...d, unit })}>
-                      <SelectTrigger aria-label={`${obs.text} unit`}>
+                      <SelectTrigger aria-label={t("{name} unit", { name: shown(obs.text) })}>
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -178,7 +178,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
       </div>
       {vm.canEdit && (
         <div className="flex shrink-0 gap-1">
-          <Button type="button" variant="ghost" size="sm" onClick={() => vm.startEditObs(obs)} disabled={busy} aria-label={`Edit ${obs.text}`}>
+          <Button type="button" variant="ghost" size="sm" onClick={() => vm.startEditObs(obs)} disabled={busy} aria-label={t("Edit {name}", { name: shown(obs.text) })}>
             <Pencil className="mr-1 h-3.5 w-3.5" aria-hidden />
             Edit
           </Button>
@@ -189,7 +189,7 @@ function ObservationLine({ obs, vm }: { obs: ObservationRow; vm: VisitsSectionMo
             className="text-destructive hover:text-destructive"
             onClick={() => vm.askRemoveObs(obs)}
             disabled={busy}
-            aria-label={`Remove ${obs.text}`}
+            aria-label={t("Remove {name}", { name: shown(obs.text) })}
           >
             <Trash2 className="mr-1 h-3.5 w-3.5" aria-hidden />
             Remove
@@ -451,6 +451,8 @@ function VisitRow({
 
 export function VisitsSectionView() {
   const vm = useVisitsSection();
+  // The value in the box that asks before a result is removed.
+  const removeObsValue = vm.pendingRemoveObs ? formatObservationValue(vm.pendingRemoveObs, vm.unitSystem) : "";
   const { notes, draftNotes, rxOrders } = usePatientDashboard();
   const allNotes = React.useMemo(() => [...notes, ...draftNotes], [notes, draftNotes]);
 
@@ -540,8 +542,15 @@ export function VisitsSectionView() {
           testId={vm.undo.kind === "visit" ? "visit-undo" : "reading-undo"}
           text={
             vm.undo.kind === "visit"
-              ? `Visit of ${formatVisitDate(vm.undo.when)} removed, with its vitals and lab results. You can undo this until ${undoUntil(vm.undo.deadline)}.`
-              : `${vm.undo.label} of ${formatVisitDate(vm.undo.when)} removed. You can undo this until ${undoUntil(vm.undo.deadline)}.`
+              ? t("Visit of {when} removed, with its vitals and lab results. You can undo this until {until}.", {
+                  when: formatVisitDate(vm.undo.when),
+                  until: undoUntil(vm.undo.deadline),
+                })
+              : t("{name} of {when} removed. You can undo this until {until}.", {
+                  name: vm.undo.label,
+                  when: formatVisitDate(vm.undo.when),
+                  until: undoUntil(vm.undo.deadline),
+                })
           }
           onDismiss={vm.dismissUndo}
           onUndo={() => void vm.undoRemove()}
@@ -589,13 +598,12 @@ export function VisitsSectionView() {
       <Dialog open={vm.pendingRemoveObs !== null} onOpenChange={(open) => !open && vm.cancelRemoveObs()}>
         <DialogContent size="sm">
           <DialogHeader>
-            <DialogTitle>{`Remove ${vm.pendingRemoveObs?.text ?? "this result"}?`}</DialogTitle>
+            <DialogTitle>{vm.pendingRemoveObs ? t("Remove {name}?", { name: shown(vm.pendingRemoveObs.text) }) : t("Remove this result?")}</DialogTitle>
             <DialogDescription>
               {vm.pendingRemoveObs ? (
-                <>
-                  <Clinical>{formatObservationValue(vm.pendingRemoveObs, vm.unitSystem)}</Clinical>
-                  {` will be marked as entered in error and leave the chart. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes.`}
-                </>
+                <T>
+                  <Clinical>{removeObsValue}</Clinical> will be marked as entered in error and leave the chart. You can undo this for {RESTORE_WINDOW_MINUTES} minutes.
+                </T>
               ) : (
                 ""
               )}
@@ -623,7 +631,10 @@ export function VisitsSectionView() {
             <DialogTitle>Remove this visit?</DialogTitle>
             <DialogDescription>
               {vm.pendingRemoveVisit
-                ? `The visit of ${formatVisitDate(vm.pendingRemoveVisit.startAt)} will be marked as entered in error, together with its vitals and lab results. Notes and prescriptions stay on the chart. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes.`
+                ? t("The visit of {when} will be marked as entered in error, together with its vitals and lab results. Notes and prescriptions stay on the chart. You can undo this for {minutes} minutes.", {
+                    when: formatVisitDate(vm.pendingRemoveVisit.startAt),
+                    minutes: RESTORE_WINDOW_MINUTES,
+                  })
                 : ""}
             </DialogDescription>
           </DialogHeader>

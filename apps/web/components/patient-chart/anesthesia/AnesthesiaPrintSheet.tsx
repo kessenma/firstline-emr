@@ -8,6 +8,10 @@
 // It is the element react-to-print copies, so it holds only what belongs on paper: no buttons,
 // nothing that relies on a print-only style. A long case continues on a further stretch of
 // columns below the first, as a second sheet of the paper form would.
+//
+// English whole, whatever language the screen is in: the build does not mark this file, and
+// the caller gives it the record's own wording.
+// i18n-auto: off
 "use client";
 
 import React from "react";
@@ -15,6 +19,7 @@ import { ANESTHESIA_BETA_PRINT_NOTE } from "@firstline/shared/beta-features";
 import {
   asaClassText,
   assessmentLines,
+  RECORD_ENGLISH,
   readyLine,
   type CaseView,
 } from "@firstline/shared/anesthesia";
@@ -174,6 +179,7 @@ export function AnesthesiaPrintSheet({
         <div key={i} style={{ breakInside: "avoid" }}>
           {stretches.length > 1 && <div style={title}>{`Part ${i + 1} of ${stretches.length}: ${s.label}`}</div>}
           <AnesthesiaPageGrid
+            reader={RECORD_ENGLISH}
             page={s.page}
             columnWidth={Math.floor(room / Math.max(1, s.page.columns.length))}
             compact

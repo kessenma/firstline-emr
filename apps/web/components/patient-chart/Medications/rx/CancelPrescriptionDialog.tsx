@@ -7,6 +7,8 @@
 // colleague and has to go back and rewrite it for a patient.
 'use client';
 
+import { T } from "@firstline/shared/i18n/react";
+import { t } from "@firstline/shared/i18n";
 import React, { useEffect, useState } from "react";
 import {
   Dialog,
@@ -70,15 +72,13 @@ export const CancelPrescriptionDialog: React.FC<CancelPrescriptionDialogProps> =
           {/* Before the box, deliberately. */}
           <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 dark:border-amber-900 dark:bg-amber-950/20">
             <p className="text-sm text-amber-900 dark:text-amber-200">
-              The patient will be told on Telegram, and{" "}
-              <strong>your reason is sent to them word for word</strong>. Write
-              it for the patient, not for the chart.
+              <T>The patient will be told on Telegram, and <strong>your reason is sent to them word for word</strong>. Write it for the patient, not for the chart.</T>
             </p>
           </div>
 
           <div className="space-y-2">
             <Label htmlFor="cancellation-reason">
-              Reason{" "}
+              {t("Reason")}{" "}
               {reasonRequired ? (
                 <span className="text-destructive">*</span>
               ) : (

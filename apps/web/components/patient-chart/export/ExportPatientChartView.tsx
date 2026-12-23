@@ -1,4 +1,5 @@
 // Docs: https://docs.firstline.care/clinicians/exporting/
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React from 'react';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { Clinical } from "@firstline/shared/i18n/react";
@@ -130,8 +131,8 @@ const RxOrderBlock: React.FC<{ rx: any; anon: boolean; visitTag?: string | null;
   <div className={nested ? 'flex flex-col gap-0.5' : 'border border-border rounded p-2'}>
     <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
       {!anon && rx.prescribingDr && <span>Prescribing Dr: {rx.prescribingDr}</span>}
-      {rx.prescribedDate && <span>Date: <Clinical>{new Date(rx.prescribedDate).toLocaleDateString()}</Clinical></span>}
-      {rx.validTill && <span>Valid Till: <Clinical>{new Date(rx.validTill).toLocaleDateString()}</Clinical></span>}
+      {rx.prescribedDate && <span>Date: <Clinical>{clinicalDateOr(new Date(rx.prescribedDate).toLocaleDateString(), new Date(rx.prescribedDate))}</Clinical></span>}
+      {rx.validTill && <span>Valid Till: <Clinical>{clinicalDateOr(new Date(rx.validTill).toLocaleDateString(), new Date(rx.validTill))}</Clinical></span>}
     </div>
     {visitTag && <div className="text-xs text-muted-foreground">{visitTag}</div>}
     <ul className="list-disc list-inside text-sm">
@@ -272,7 +273,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
       <div className="mb-4">
         <h1 className="text-2xl font-bold">{headerTitle}</h1>
         {recordNumber && <div className="text-sm">{'Record no. '}<Clinical>{recordNumber}</Clinical></div>}
-        <div className="text-sm text-muted-foreground">Export date: {new Date(exportDateISO).toLocaleString()}</div>
+        <div className="text-sm text-muted-foreground">Export date: {clinicalDateOr(new Date(exportDateISO).toLocaleString(), new Date(exportDateISO), "dateTime")}</div>
       </div>
 
       {/* Patient Details */}
@@ -371,7 +372,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
               <div key={n.id} className="flex flex-col gap-1 border border-border rounded p-2 break-inside-avoid">
                 <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
                   <span className="font-medium text-foreground">{[n.title, anon ? null : n.author].filter(Boolean).join(' · ')}</span>
-                  <span>{n.date ? (anon ? new Date(n.date).toLocaleDateString() : new Date(n.date).toLocaleString()) : ''}</span>
+                  <span>{n.date ? (anon ? clinicalDateOr(new Date(n.date).toLocaleDateString(), new Date(n.date)) : clinicalDateOr(new Date(n.date).toLocaleString(), new Date(n.date), "dateTime")) : ''}</span>
                 </div>
                 {visitTag && <div className="text-xs text-muted-foreground">{visitTag}</div>}
                 {!anon && n.attending && <div className="text-xs text-muted-foreground">{`Attending physician: ${n.attending}`}</div>}
@@ -403,7 +404,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
               <div key={order.id || order._id} className="border border-border rounded p-2">
                 <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                   {!anon && <span>Prescribing Dr: {order.prescribingDr}</span>}
-                  {order.orderDate && <span>Date: {new Date(order.orderDate).toLocaleDateString()}</span>}
+                  {order.orderDate && <span>Date: {clinicalDateOr(new Date(order.orderDate).toLocaleDateString(), new Date(order.orderDate))}</span>}
                 </div>
                 <ul className="list-disc list-inside text-sm">
                   {(order.medications || []).map((m: any, idx: number) => (
@@ -468,7 +469,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
                     <div key={`${m.timestamp}-${idx}`} className="border border-border rounded p-2">
                       <div className="text-xs text-muted-foreground flex justify-between">
                         <span>{m.sender}</span>
-                        <span>{new Date(m.timestamp).toLocaleString()}</span>
+                        <span>{clinicalDateOr(new Date(m.timestamp).toLocaleString(), new Date(m.timestamp), "dateTime")}</span>
                       </div>
                       <div className="text-sm text-foreground whitespace-pre-wrap">{m.text || (m.mediaUrl ? '(media)' : '')}</div>
                     </div>

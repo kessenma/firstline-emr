@@ -2,6 +2,8 @@
 "use client";
 // The vitals form and the labs form. Both start with the visit they go into: "the day's visit"
 // (the open visit of that day, else a new in-person one, Q73) or a chosen visit.
+import { shown } from "@/lib/i18n/labels";
+import { t } from "@firstline/shared/i18n";
 import React from "react";
 import { AlertTriangle, Plus, X } from "lucide-react";
 import { PRE_OP_LABS, VITAL_SIGNS, type EncounterSummary } from "@firstline/shared/visits";
@@ -60,8 +62,8 @@ function TargetAndTime<D>({
   idPrefix: string;
 }) {
   const dayLabel = dayVisit
-    ? `The day's visit (${visitLabel(dayVisit, false)})`
-    : "The day's visit (a new in-person visit)";
+    ? t("The day's visit ({visit})", { visit: visitLabel(dayVisit, false) })
+    : t("The day's visit (a new in-person visit)");
   return (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
       <div className="flex flex-col gap-1">
@@ -142,7 +144,7 @@ function UnitSelect({
   return (
     <div className="w-20 shrink-0">
       <Select value={value} onValueChange={onChange}>
-        <SelectTrigger id={id} aria-label={`${label} unit`}>
+        <SelectTrigger id={id} aria-label={t("{name} unit", { name: label })}>
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -199,7 +201,7 @@ export function VitalsFormView({
           <VitalField key={key} vkey={key} draft={draft} setDraft={setDraft} />
         ))}
         <div className="flex flex-col gap-1">
-          <Label htmlFor="vitals-systolic">{bp.label}</Label>
+          <Label htmlFor="vitals-systolic">{shown(bp.label)}</Label>
           <ClinicalRow className="flex items-center gap-2">
             <div className="w-24">
               <Input
@@ -248,7 +250,7 @@ export function VitalsFormView({
       {warnings.length > 0 && (
         <p className="flex items-center gap-2 text-sm text-amber-600">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-          {`Outside the usual range: ${warnings.join(", ")}. Check the value and unit; you can still save.`}
+          {t("Outside the usual range: {names}. Check the value and unit; you can still save.", { names: warnings.map((w) => shown(w)).join(", ") })}
         </p>
       )}
 
@@ -275,10 +277,10 @@ function VitalField({
     // Starts in the viewer's units; the toggle converts what was typed (Q74).
     return (
       <div className="flex flex-col gap-1">
-        <Label htmlFor={id}>{def.label}</Label>
+        <Label htmlFor={id}>{shown(def.label)}</Label>
         <MeasureEntryField
           id={id}
-          label={def.label}
+          label={shown(def.label)}
           kind={vkey}
           entry={field}
           onChange={(next) => setDraft({ ...draft, fields: { ...draft.fields, [vkey]: next } })}
@@ -288,12 +290,12 @@ function VitalField({
   }
   return (
     <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{def.label}</Label>
+      <Label htmlFor={id}>{shown(def.label)}</Label>
       <ClinicalRow className="flex items-center gap-2">
         <div className="w-28">
           <Input id={id} inputMode="decimal" value={field.value} onChange={(e) => set({ value: e.target.value })} />
         </div>
-        <UnitSelect id={`${id}-unit`} value={field.unit} units={def.units} onChange={(unit) => set({ unit })} label={def.label} />
+        <UnitSelect id={`${id}-unit`} value={field.unit} units={def.units} onChange={(unit) => set({ unit })} label={shown(def.label)} />
       </ClinicalRow>
     </div>
   );
@@ -329,7 +331,7 @@ export function LabsFormView({
           const id = `lab-${lab.key}`;
           return (
             <div key={lab.key} className="flex flex-col gap-1">
-              <Label htmlFor={id}>{lab.label}</Label>
+              <Label htmlFor={id}>{shown(lab.label)}</Label>
               <ClinicalRow className="flex items-center gap-2">
                 <div className={lab.valueKind === "text" ? "min-w-0 flex-1" : "w-28"}>
                   <Input
@@ -345,7 +347,7 @@ export function LabsFormView({
                     <span className="w-16 shrink-0 text-sm text-muted-foreground">{unitLabel(lab.unit)}</span>
                     <div className="w-28">
                       <Input
-                        aria-label={`${lab.label} reference range`}
+                        aria-label={t("{name} reference range", { name: shown(lab.label) })}
                         placeholder="Range"
                         value={draft.ranges[lab.key] ?? ""}
                         onChange={(e) => setDraft({ ...draft, ranges: { ...draft.ranges, [lab.key]: e.target.value } })}
@@ -365,7 +367,7 @@ export function LabsFormView({
           <div key={i} className="flex flex-wrap items-center gap-2">
             <div className="min-w-[10rem] flex-1">
               <Input
-                aria-label={`Other test ${i + 1} name`}
+                aria-label={t("Other test {number} name", { number: i + 1 })}
                 placeholder="Test name"
                 value={row.name}
                 onChange={(e) => {
@@ -377,7 +379,7 @@ export function LabsFormView({
             </div>
             <div className="w-32">
               <Input
-                aria-label={`Other test ${i + 1} result`}
+                aria-label={t("Other test {number} result", { number: i + 1 })}
                 placeholder="Result"
                 value={row.value}
                 onChange={(e) => {
@@ -389,7 +391,7 @@ export function LabsFormView({
             </div>
             <div className="w-24">
               <Input
-                aria-label={`Other test ${i + 1} unit`}
+                aria-label={t("Other test {number} unit", { number: i + 1 })}
                 placeholder="Unit"
                 value={row.unit}
                 onChange={(e) => {
@@ -404,7 +406,7 @@ export function LabsFormView({
                 type="button"
                 variant="ghost"
                 size="icon"
-                aria-label={`Remove other test ${i + 1}`}
+                aria-label={t("Remove other test {number}", { number: i + 1 })}
                 onClick={() => setDraft({ ...draft, other: draft.other.filter((_, j) => j !== i) })}
               >
                 <X className="h-4 w-4" aria-hidden />

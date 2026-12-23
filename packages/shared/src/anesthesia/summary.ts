@@ -1,10 +1,12 @@
 // packages/shared/src/anesthesia/summary.ts
 // The record read top to bottom: every entry as one line, oldest first. Struck entries stay in
 // the list (plan D8) and are marked so the screen can draw them struck through.
+import type { I18n } from '../i18n';
 import { fluidLabel, STEP_LABELS } from './catalog';
 import { pauseByKey, pauseSummary } from './checklist';
 import { entryTimeLabel, toMs } from './clock';
 import { isStruck } from './entries';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 import { formatAmount } from './totals';
 import type {
   CaseChecklist,
@@ -43,85 +45,106 @@ export function doseText(d: Pick<CaseDose, 'drug' | 'dose' | 'unit' | 'route'>):
  * What a dose line says after the dose itself: the strength, or the working when the dose was
  * entered as a volume and a strength, and "with epinephrine".
  */
-export function doseDetail(d: {
-  strength?: string | null;
-  volumeMl?: number | null;
-  mgPerMl?: number | null;
-  withEpinephrine?: boolean;
-}): string {
+export function doseDetail(
+  d: {
+    strength?: string | null;
+    volumeMl?: number | null;
+    mgPerMl?: number | null;
+    withEpinephrine?: boolean;
+  },
+  i18n: I18n = RECORD_ENGLISH,
+): string {
+  const { t, value } = i18nFor(i18n);
   const parts: string[] = [];
   if (d.volumeMl != null && d.strength) {
     const perMl = d.mgPerMl != null && !d.strength.includes('mg/mL') ? ` (${formatAmount(d.mgPerMl)} mg/mL)` : '';
-    parts.push(`${formatAmount(d.volumeMl)} mL × ${d.strength}${perMl}`);
-  } else if (d.strength) parts.push(`strength ${d.strength}`);
-  if (d.withEpinephrine) parts.push('with epinephrine');
+    parts.push(value(`${formatAmount(d.volumeMl)} mL × ${d.strength}${perMl}`));
+  } else if (d.strength) parts.push(t('strength {strength}', { strength: d.strength }));
+  if (d.withEpinephrine) parts.push(t('with epinephrine'));
   return parts.join(' · ');
 }
 
-export function doseLine(d: CaseDose): string {
-  const parts = [doseText(d)];
-  const detail = doseDetail(d);
+export function doseLine(d: CaseDose, i18n: I18n = RECORD_ENGLISH): string {
+  const { t, value } = i18nFor(i18n);
+  // The dose itself is never translated or reordered: drug, amount, unit, route.
+  const parts = [value(doseText(d))];
+  const detail = doseDetail(d, i18n);
   if (detail) parts.push(detail);
-  if (d.calledOutBy) parts.push(`called out by ${d.calledOutBy}`);
-  if (d.readBack) parts.push('read back');
+  if (d.calledOutBy) parts.push(t('called out by {name}', { name: d.calledOutBy }));
+  if (d.readBack) parts.push(t('read back'));
   return parts.join(' · ');
 }
 
-export function eventLine(e: CaseEvent): string {
-  if (e.kind === 'note') return `Note: ${e.detail ?? ''}`.trim();
-  if (e.kind === 'help_called') return 'Call for help';
-  const label = STEP_LABELS[e.kind as StepKind] ?? e.kind;
-  return e.detail ? `${label}: ${e.detail}` : label;
+export function eventLine(e: CaseEvent, i18n: I18n = RECORD_ENGLISH): string {
+  const { t, word, value } = i18nFor(i18n);
+  if (e.kind === 'note') return t('Note: {text}', { text: e.detail ?? '' }).trim();
+  if (e.kind === 'help_called') return t('Call for help');
+  const label = word(STEP_LABELS[e.kind as StepKind] ?? e.kind);
+  return e.detail ? `${label}: ${value(e.detail)}` : label;
 }
 
-export function fluidLine(f: CaseFluid): string {
-  const what = f.label ? ` (${f.label})` : '';
-  return `${fluidLabel(f.kind)} ${formatAmount(f.volumeMl)} ml${what}`;
+export function fluidLine(f: CaseFluid, i18n: I18n = RECORD_ENGLISH): string {
+  const { word, value } = i18nFor(i18n);
+  const what = f.label ? ` (${value(f.label)})` : '';
+  return `${word(fluidLabel(f.kind))} ${value(`${formatAmount(f.volumeMl)} ml`)}${what}`;
 }
 
-export function readingLine(r: CaseReading): string {
+export function readingLine(r: CaseReading, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
   const parts: string[] = [];
-  if (r.pulse !== null) parts.push(`pulse ${formatAmount(r.pulse)}`);
+  if (r.pulse !== null) parts.push(t('pulse {value}', { value: formatAmount(r.pulse) }));
   if (r.systolic !== null || r.diastolic !== null) {
-    parts.push(`BP ${r.systolic !== null ? formatAmount(r.systolic) : '?'}/${r.diastolic !== null ? formatAmount(r.diastolic) : '?'}`);
+    parts.push(t('BP {value}', { value: `${r.systolic !== null ? formatAmount(r.systolic) : '?'}/${r.diastolic !== null ? formatAmount(r.diastolic) : '?'}` }));
   }
-  if (r.spo2 !== null) parts.push(`SpO2 ${formatAmount(r.spo2)}`);
-  if (r.etco2 !== null) parts.push(`EtCO2 ${formatAmount(r.etco2)}`);
-  if (r.respiration !== null) parts.push(`resp ${formatAmount(r.respiration)}`);
-  if (r.temperature !== null) parts.push(`temp ${formatAmount(r.temperature)}`);
-  if (r.respondsToVoice) parts.push(`responds to voice: ${r.respondsToVoice}`);
-  return `Round: ${parts.join(' · ')}`;
+  if (r.spo2 !== null) parts.push(t('SpO2 {value}', { value: formatAmount(r.spo2) }));
+  if (r.etco2 !== null) parts.push(t('EtCO2 {value}', { value: formatAmount(r.etco2) }));
+  if (r.respiration !== null) parts.push(t('resp {value}', { value: formatAmount(r.respiration) }));
+  if (r.temperature !== null) parts.push(t('temp {value}', { value: formatAmount(r.temperature) }));
+  if (r.respondsToVoice === 'yes') parts.push(t('responds to voice: yes'));
+  else if (r.respondsToVoice === 'no') parts.push(t('responds to voice: no'));
+  else if (r.respondsToVoice) parts.push(t('responds to voice: {answer}', { answer: r.respondsToVoice }));
+  return t('Round: {readings}', { readings: parts.join(' · ') });
 }
 
-export function checklistLine(c: CaseChecklist): string {
+export function checklistLine(c: CaseChecklist, i18n: I18n = RECORD_ENGLISH): string {
   const pause = pauseByKey(c.pause);
-  return `${pause.title}: ${pauseSummary(pause, c.answers)}`;
+  return `${i18nFor(i18n).word(pause.title)}: ${pauseSummary(pause, c.answers, i18n)}`;
 }
 
-function line(table: EntryTable, e: EntryBase, text: string): RecordLine {
+function struckNoteOf(e: EntryBase, i18n: I18n): string {
+  const { t } = i18nFor(i18n);
+  const time = e.struckAt ? entryTimeLabel(e.struckAt, e.struckAt, i18n) : null;
+  if (e.struckByName) {
+    return time ? t('Struck through by {name} at {time}', { name: e.struckByName, time }) : t('Struck through by {name}', { name: e.struckByName });
+  }
+  return time ? t('Struck through by someone at {time}', { time }) : t('Struck through by someone');
+}
+
+function line(table: EntryTable, e: EntryBase, text: string, i18n: I18n): RecordLine {
   const struck = isStruck(e);
   return {
     id: e.id,
     table,
     happenedAt: e.happenedAt,
-    time: entryTimeLabel(e.happenedAt, e.enteredAt),
+    time: entryTimeLabel(e.happenedAt, e.enteredAt, i18n),
     text,
     by: e.authorName,
     struck,
-    struckNote: struck
-      ? `Struck through by ${e.struckByName ?? 'someone'}${e.struckAt ? ` at ${entryTimeLabel(e.struckAt, e.struckAt)}` : ''}`
-      : null,
+    struckNote: struck ? struckNoteOf(e, i18n) : null,
   };
 }
 
-/** Every entry on the record, struck ones included, oldest first. */
-export function recordLines(record: CaseRecord): RecordLine[] {
+/**
+ * Every entry on the record, struck ones included, oldest first. In the record's own English
+ * unless a reader is given (reader.ts).
+ */
+export function recordLines(record: CaseRecord, i18n: I18n = RECORD_ENGLISH): RecordLine[] {
   const lines: RecordLine[] = [
-    ...record.events.map((e) => line('events', e, eventLine(e))),
-    ...record.doses.map((d) => line('doses', d, doseLine(d))),
-    ...record.fluids.map((f) => line('fluids', f, fluidLine(f))),
-    ...record.readings.map((r) => line('readings', r, readingLine(r))),
-    ...record.checklists.map((c) => line('checklists', c, checklistLine(c))),
+    ...record.events.map((e) => line('events', e, eventLine(e, i18n), i18n)),
+    ...record.doses.map((d) => line('doses', d, doseLine(d, i18n), i18n)),
+    ...record.fluids.map((f) => line('fluids', f, fluidLine(f, i18n), i18n)),
+    ...record.readings.map((r) => line('readings', r, readingLine(r, i18n), i18n)),
+    ...record.checklists.map((c) => line('checklists', c, checklistLine(c, i18n), i18n)),
   ];
   return lines
     .map((l, i) => ({ l, i, ms: toMs(l.happenedAt) ?? 0 }))

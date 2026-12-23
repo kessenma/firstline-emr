@@ -108,6 +108,29 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("Blood pressure"),
   msg("Height"),
   msg("Weight"),
+  // vital signs, short, on a visit's line; the two parts of a blood pressure
+  msg("Temp"),
+  msg("Resp"),
+  msg("BP"),
+  msg("Systolic"),
+  msg("Diastolic"),
+  // the built-in lab tests whose name is a word (PRE_OP_LABS); abbreviations stay as they are
+  msg("Albumin"),
+  msg("Total protein"),
+  msg("Hemoglobin"),
+  msg("Hematocrit"),
+  msg("Platelets"),
+  msg("Alk phos"),
+  msg("Type and screen"),
+  msg("Urinalysis"),
+  msg("COVID-19 test"),
+  // the export box's warning (ExportChartDialog)
+  msg("The file holds patient data. Keep it as safe as a paper chart, share it only with people caring for this patient, and delete it when you are done."),
+  // what a FHIR export leaves out (lib/fhir/export/leavesOut.ts)
+  msg("The file leaves out photos and other media, Telegram messages, video calls, staff chat and draft notes."),
+  // the mark of a beta feature and the anesthesia record's sentence (shared/beta-features)
+  msg("Beta"),
+  msg("Beta. Not yet reviewed by an anesthesiologist."),
 ];
 
 const keyOf = (text: string, context?: string) => (context ? `${context}\u241f${text}` : text);
@@ -138,6 +161,24 @@ export const priorityLabel = (stored: string): string => shown(stored);
 
 /** A stored account type as the reader's word; pass what `accountTypeWord()` gave. */
 export const accountTypeLabel = (word: string): string => shown(word);
+
+/**
+ * "Remove this allergy?": one whole sentence for each kind of chart list. German needs the
+ * article with the noun and Arabic its gender, so the noun is not put into a shared sentence.
+ * labels.test.ts holds each to `Remove this ${KIND_COPY[kind].noun}?`.
+ */
+export const REMOVE_ITEM_TITLES: Record<ListItemKind, MessageDescriptor> = {
+  problem: msg("Remove this problem?"),
+  surgery: msg("Remove this surgery?"),
+  family_history: msg("Remove this family history?"),
+  allergy: msg("Remove this allergy?"),
+  medication: msg("Remove this medicine?"),
+};
+
+/** The title of the box that asks before a chart list entry is removed. */
+export function removeItemTitle(kind: ListItemKind): string {
+  return t(REMOVE_ITEM_TITLES[kind]);
+}
 
 const kindCopies = new Map<string, KindCopy>();
 

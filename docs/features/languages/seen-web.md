@@ -254,3 +254,185 @@ Look at these first, with the pictures beside the review file:
 - The admin sections for IT (they stay English), legal documents, beta features.
 - The printed pages on paper: the pictures of the two print views were drawn without their
   print layout, so only their text and its order were read.
+
+## The anesthesia record, marked (`lang-p3-web-anes`)
+
+Seen on a dev server with the drafts, Arabic and German, 1280 and 390: the section in the
+chart, the assessment form, one signed case. Drafts only; nobody who reads Arabic or German as
+a first language has looked.
+
+### How it is done
+
+- The record's wording is made in `packages/shared/src/anesthesia`. Every builder there takes
+  the reader's translator as its last argument and gives English when none is named
+  (`reader.ts`). English is what the phone, the tests and the printed sheet get.
+- The lists (steps, monitors, fluids, checklist questions, assessment choices) keep their
+  English text: it is their stored value or key. `word()` draws the reader's word.
+- A line built from parts is one message with values (`Round: {readings}`,
+  `{monitor}: in use`, `Signed by {name} on {day} at {time}`). Counts have plural forms.
+- A dose, a unit, a route, a time and a short mark are passed in as values and held left to
+  right. Drug names are never looked up.
+- A record line takes the direction of its words, not of its first letter
+  (`components/i18n/RecordText.tsx`): a dose line begins with the drug name.
+
+### Share in the language
+
+Letters on the three screens; data (names, typed notes, drug names, the operation) counts as
+English. Before: the last package's pictures. After: this package's. The screens now hold an
+assessment, so the two sides are not the same pictures.
+
+| | Before | After |
+|---|---|---|
+| Arabic, of all letters | 24% | 85% |
+| Arabic, of the texts the list knows | 31% | 99% |
+| German, of all letters | 25% | at least 71% |
+| German, of the texts the list knows | 34% | at least 93% |
+
+The German count takes a German line with a value in it for English, so it is too low. By eye
+the same things stay English in both languages.
+
+### Still English, on purpose
+
+- Drug names, doses, units, routes, times, the marks `C1 AS IND C2 N SE HO AE`, `Y` and `N` in
+  the voice row, `SpO2`, `EtCO2`, `ASA`, `Mallampati` in German.
+- What a person typed: the operation, a note, a fluid's name, the hospital, people's names.
+- The WHO credit under the checklist pauses. `checklist.ts` says it must not be reworded.
+- The printed sheet, whole. See the question below.
+
+### Still wrong
+
+| Where | Arabic | German |
+|---|---|---|
+| History line | items are joined with a Latin comma: `مرض قلبي, السكري` | fine |
+| Date with time | the facade's `23 ديسمبر 2026, 04:34` has a Latin comma | fine |
+| Fasting fields of the form | the browser's own date control: `12/23/2026, 04:34 AM` | the same |
+| A dose at 390 | can wrap between amount and unit (`5000` / `ml`); order is kept | the same (English too) |
+| The page at 390 | row names and totals only, no time columns | the same (English too) |
+| The page's section names at 1280 | fine | `FLÜSSIGKEITEN UND VERLUSTE` runs a little over the first column line |
+| A fact at 390 | fine | `Allgemeinanästhesie` fills its cell to the edge |
+| A person's role typed with the name (`Rami Sabbagh, nurse`) | English: it is typed text | the same |
+| Typed text in a note or a plan | left to right inside an Arabic line, as typed | as typed |
+
+Not seen at all: a running case, rounds in recovery, a controlled-drug line, a local anesthetic
+limit, an entry added after signing, the sheet on paper.
+
+### The checklist follows WHO's wording
+
+The English of these rows (context `anesthesia`) is the WHO Surgical Safety Checklist's own
+wording, British spelling included. A reviewer should set them against WHO's Arabic edition and
+a German hospital edition, not translate afresh. The tool cannot write this into the rows' notes.
+
+- The three pause names: `Before induction of anaesthesia`, `Before skin incision`,
+  `Before patient leaves operating room`.
+- The 19 questions of `CHECKLIST_PAUSES` in `checklist.ts`, from
+  `Has the patient confirmed his/her identity, site, procedure, and consent?` to
+  `To surgeon, anaesthetist and nurse: What are the key concerns for recovery and management of this patient?`
+- The two long answers: `Yes, and equipment/assistance available`,
+  `Yes, and two IVs/central access and fluids planned`.
+
+### Draft wordings a reviewer should look at first
+
+| English | Arabic draft | German draft | Why |
+|---|---|---|---|
+| Round: … | `جولة:` | `Messrunde:` | no settled word |
+| called out by {name} · read back | `طلبها شفهيًا` · `أُعيدت قراءتها` | `angesagt von` · `zurückgelesen` | closed-loop wording |
+| responds to voice: yes | `يستجيب للصوت: نعم` | `reagiert auf Ansprache: ja` | |
+| Anesthetic officer | `فنّي/فنّية التخدير` | left as `Anesthetic Officer` | no German job of that name |
+| Surgeon-led, with a watcher | `بقيادة الجرّاح، مع مراقِب` | `Chirurgisch geführt, mit Überwachungsperson` | |
+| Tourniquet up / down | `شدّ العاصبة` / `فكّ العاصبة` | `Blutsperre angelegt` / `geöffnet` | |
+| Ready / Not ready | `جاهز للتخدير` / `غير جاهز للتخدير` | `Narkosefähig` / `Nicht narkosefähig` | glossary row is unsure |
+| Mallampati choices | begin with `الدرجة` | as English | see the rows changed |
+| Beta | `تجريبي (بيتا)` | `Beta` | glossary |
+
+### Rows changed after their first draft (all this package's own, all `machine`)
+
+| Row | Before | After | Why |
+|---|---|---|---|
+| ar `r642d689a76`, `rd268c11f48`, `raff37d5902`, `r42d5975d10` (Mallampati I to IV) | `II: تُرى اللهاة جزئيًا` | `الدرجة II: تُرى اللهاة جزئيًا` | a choice that began with the numeral was laid left to right and the numeral came last |
+| ar, the blood-loss question of pause 1 | `… 500ml (7ml/kg عند الأطفال)؟` | `… 500ml (أو 7ml/kg عند الأطفال)؟` | the two values joined into one run and the brackets no longer matched; a word between them keeps each in place |
+
+### Questions
+
+1. **The printed sheet.** The anesthesia plan (D15) says the copy for the host hospital is in
+   English first. Until now its headings followed the screen's language and its lines were
+   English. This package made it English whole: the build no longer marks
+   `AnesthesiaPrintSheet.tsx`, and it is given the record's own wording. To let it follow the
+   reader instead: take out the `i18n-auto: off` line and pass the reader. The owner decides.
+2. **Units in the WHO questions** (`500ml`, `7ml/kg`): kept as WHO prints them. WHO's Arabic
+   edition writes them in Arabic letters. The glossary says units are never translated.
+
+## The chart's dialogs (`lang-p3-web-anes`)
+
+What changed:
+
+- A sentence that was built from parts is one message with values: the undo line after a
+  visit or a result is removed, the two boxes that ask before removing, the warning about
+  values outside the usual range, the care team's join-as-lead text, the cancel-prescription
+  text, the export box's warning and its FHIR lines.
+- "Remove this {noun}?" is one sentence for each kind of chart list (`REMOVE_ITEM_TITLES` in
+  `labels.ts`): Arabic and German need the right article and gender per noun.
+- The built-in lab tests whose name is a word (Hemoglobin, Platelets, Urinalysis …) are drawn in
+  the language. The stored name of a result stays English. Abbreviations (ALT, CRP, INR, HbA1c)
+  and a test a person typed are drawn as they are.
+- The chart-list confirmation uses the placeholder names of the phone's same sentence, so both
+  screens share one row.
+
+Still English in these boxes:
+
+| What | Why |
+|---|---|
+| Dates of visits and results (`Dec 22, 2026, 7:23 AM`) | the dates step |
+| `Not sent to the patient yet`, `Send on Telegram`, `Sent on Telegram` | made in `packages/shared` (`medications/utils.ts`, `messaging/channels.ts`); not marked there |
+| `Dr. {name}` and the patient's language (`Arabic`) in the prescription drawer | not reached |
+| Group names in the send-to-chat picker (`Clinicians`, `Triage`) | not reached |
+| Units and abbreviations (`mmHg`, `/min`, `ft/in`, `BMI`, `SpO2`) | never translated |
+| Names, notes, drug names, reasons for a visit | data |
+
+Draft wordings a reviewer should look at first:
+
+| English | Arabic draft | German draft |
+|---|---|---|
+| entered in error | `أُدخلت بالخطأ` | `irrtümlich eingetragen` |
+| Visit of {when} | `زيارة {when}` | `Konsultation vom {when}` |
+| Attending: {name} | `المعالج: {name}` | `Verantwortlich: {name}` |
+| You will join as Assistant … new lead surgeon | `مساعد` … `جرّاحًا قائدًا جديدًا للفريق` | `Assistenz` … `neue leitende Chirurgin/neuen leitenden Chirurgen` |
+| Type and screen | `فصيلة الدم ومسح الأضداد` | `Blutgruppe und Antikörpersuchtest` |
+| Alk phos | `الفوسفاتاز القلوي` | `Alk. Phosphatase` |
+| Edit History | `سجل التعديلات` | `Änderungsverlauf` |
+
+Seen and not judged: at 390 the floating bar of the shell lies over the section's heading when
+the page is scrolled to a form. English was not compared for this.
+
+## After merging `feat/languages` with the phone package (`lang-p3-web-anes`)
+
+- The review files were taken from `feat/languages`, the extract was run, and this branch's
+  drafts were taken in again through the tool from the kept import files: 284 Arabic rows and
+  264 German rows. 7 rows per language were already there with the same text.
+- Left out, because `feat/languages` already had another draft and the glossary does not
+  decide:
+
+| Row | English | Draft on `feat/languages` (kept) | This branch's draft (left out) |
+|---|---|---|---|
+| ar `rdf1720abd7` | Remove this problem? | `إزالة هذه المشكلة الصحية؟` | `إزالة هذه المشكلة؟` |
+| de `r42c66a7558` | Remove this family history? | `Diesen Eintrag der Familienanamnese entfernen?` | `Diese Familienanamnese entfernen?` |
+
+- `anesthesia/clock.ts` was changed on both sides. `formatDay` now follows the screen's
+  language when no reader is named (the phone) and the reader when one is named. The record's
+  own English stays English on the printed sheet.
+- The guard found 23 places in the phone's new hand marks. All are shown text: an alert
+  (`notify`), the label of an undo line (`removedLocally`), a heading being measured
+  (`wordFitFontScale`) and the value of a field nobody can type in (`ReadOnlyField`). The scan
+  learned these four shapes; no phone code was changed.
+- Phone tests for the anesthesia folders after the merge: 19 suites, 284 tests pass. The rest
+  of the phone suite was not run here.
+
+## Dates on the web (`lang-p3-web-anes`)
+
+- The chart, the patient list, staff messages and notifications print a date through
+  `clinicalDateOr`: English as before, the other languages `22 Dez 2026, 07:23`.
+- English and the other languages do not show the same parts. English keeps what each place
+  showed (some without the year, some with seconds, some 12-hour). The other languages always
+  get day, month as a word, year and a 24-hour time.
+- A stored date of birth is shown as the calendar day it is, in every language (`dobShown`).
+- Still English: the admin pages, the profile pages, the date pickers, the date field of a new
+  note. See `testing.md` → Dates the web formats itself.

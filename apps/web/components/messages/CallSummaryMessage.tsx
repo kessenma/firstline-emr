@@ -8,6 +8,7 @@
 // through to plain text for unknown types, so this must stay wired up.
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useMemo } from "react";
 import { Phone, PhoneMissed, PhoneOff } from "lucide-react";
 import {
@@ -86,12 +87,12 @@ export function CallSummaryMessage({
         <p className="text-xs text-muted-foreground">
           {Number.isNaN(started.getTime())
             ? ""
-            : started.toLocaleString(undefined, {
+            : clinicalDateOr(started.toLocaleString(undefined, {
                 month: "short",
                 day: "numeric",
                 hour: "numeric",
                 minute: "2-digit",
-              })}
+              }), started, "dateTime")}
           {payload.durationSeconds != null && payload.durationSeconds > 0
             ? ` · ${formatDuration(payload.durationSeconds)}`
             : ""}

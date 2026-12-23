@@ -1436,3 +1436,108 @@ word "doctors" in a refusal that says "clinicians". Not caused by this package; 
   after its fix.
 - Two of the three dark pictures were not read.
 - No reader of Arabic or German checked the wording or the reading order.
+
+#### The guard, the anesthesia record, dialogs and dates (`lang-p3-web-anes`, 2026-12-23)
+
+Base `6bbf95c4`. Pictures and what was read on them: `pictures-p3-web-anes/READINGS.md` (outside
+the repo). What a reader still finds wrong: `seen-web.md` → The anesthesia record, marked.
+
+**1. A translated text used as a stored or compared value**
+
+| Check | Result |
+|---|---|
+| New scan `packages/shared/i18n-tools/storedValues.cjs`, run by `src/i18n/storedValues.guard.test.ts` | reads web, phone and shared (313 files); fails on a text translated when a file loads, compared, used as a key, as `value=` or `name=` of a control, stored under a field's name, given to a sending or saving call, or handed to a prop or call nobody judged |
+| `t()` on `CLEARED_STATUS` | fails: `module-scope` |
+| `t()` on one `PATIENT_STATUS_VALUES` entry | fails: `module-scope` |
+| a translated option as the `value=` of the status filter | fails: `attribute` |
+| a translated word compared in the take-case cell | fails: `compared` |
+| a translated label in the body of the triage request | fails: `sent` |
+| The 152 hand marks of the last package | 4 places reported, all shown text; the scan learned those shapes, no app code changed |
+| Known and allowed | 7 lines in `anesthesia/webAssessment.ts`: `{ label, value }` pairs that are both drawn |
+
+What the scan cannot see is written at the top of the test file.
+
+**2. The anesthesia record**
+
+| Check | Result |
+|---|---|
+| Shared tests | 1,040 pass, 0 fail (base 1,000; 14 guard, 26 reader) |
+| Web tests | 3,239 pass, 631 skip, 0 fail (base 3,234; 5 new). No existing test changed |
+| Types | web: the 1 old error in `scripts/migrate-license-keys.ts`; shared: none |
+| Phone tests for the anesthesia folders (the phone shares them) | 19 suites, 284 tests pass (`jest --maxWorkers=2 anesthesia`). The rest of the phone suite was not run |
+| Tool | `check` passes: 5,047 English texts, ar 5,071 rows, de 5,031 rows. 0 reviewed |
+| Seen in a browser (dev server, `UI_LANGUAGES=en,ar,de`) | section, assessment form and signed case in Arabic and German at 1280 and 390: 49 pictures. Which were read by eye, and which only as an earlier take or a text dump, is in `READINGS.md` |
+| Saved from the Arabic screen | one assessment and one correction; the stored row holds `"teeth": "loose"`, `"mallampati": "2"`, plan `Spinal: Bupivacaine 0.5% 3 mL`: English keys and values |
+| Drug, dose, unit, route, time, mark | read on every entry in both languages: none translated, none reordered (`Ketamine 163 mg IV`, `128/82`, `500 ml`, `C1 AS IND`) |
+| Share of the three screens in the language (letters; data counts as English) | Arabic 24% before, 85% after. German 25% before, at least 71% after (the count takes a German line with a value in it for English) |
+
+Not seen: a running case, rounds in recovery, a controlled-drug line, a local anesthetic limit,
+an addendum after signing, the printed sheet on paper, a screen reader.
+
+**3. The chart's dialogs, boxes and confirmations**
+
+| Check | Result |
+|---|---|
+| Hand marks | 15 files under `apps/web/components/patient-chart/` and `lib/i18n/labels.ts`; nothing in `packages/shared` |
+| Shared tests | 1,040 pass, 0 fail |
+| Web tests | 3,241 pass, 631 skip, 0 fail (2 new: the "Remove this …?" sentences equal the English the screen had). No existing test changed |
+| Types | web: the 1 old error; shared: none |
+| Guard | passes; no new allowed place |
+| Tool | `check` passes: 5,091 English texts, ar 5,115 rows, de 5,075 rows. 0 reviewed. 51 drafts per language (`dlg-1` to `dlg-5`) |
+| Seen in a browser | 17 boxes and forms of the chart in Arabic at 1280, 13 in German at 1280, 4 in each at 390. Which were read by eye is in `READINGS.md` |
+| Values | `37.1 °C`, `78 /min`, `124/80 mmHg`, `Paracetamol 1 g as needed` read left to right, not translated; the two blood pressure boxes keep systolic on the left in Arabic |
+| Share of the walked boxes in the language (letters; data counts as English) | Arabic 37% before, 76% after (98% of the known texts). German 44% before, 71% after (96%). The before pictures are the last package's walk of the same boxes |
+
+Not seen: removing a visit or a result (the box and the undo line were not opened, only tested
+as text), the cancel-prescription box, the join-as-lead box of the care team, an order for a
+medicine that is not in stock being sent.
+
+**4. Dates the web formats itself**
+
+Done after merging `feat/languages`, which had already routed the shared helpers
+(`medications/utils.ts`, `patient-utils/formatting.ts`, `calls/utils.ts`, `anesthesia/clock.ts`).
+Those were not touched again.
+
+| Check | Result |
+|---|---|
+| Routed through `clinicalDateOr` | 25 places in 17 web files: the chart's visits, results, notes, the print view of the chart, Telegram messages, call history, the consent line, the undo time; the patient list's date cells; staff messages; notifications. A date of birth on a screen goes through the new `dobShown` (3 places) |
+| English | keeps the expression it had, passed as the first argument. New test `lib/i18n/webDates.test.ts` holds a visit's date, the undo time and a date of birth to what English showed |
+| Other languages | `22 Dez 2026, 07:23`; Arabic `22 ديسمبر 2026, 07:23` with Latin digits (5 tests) |
+| Shared tests | 1,041 pass, 0 fail |
+| Web tests | 3,246 pass, 631 skip, 0 fail. No existing test changed |
+| Types | web: the 1 old error; shared: none |
+| Guard and tool | pass; no text added or gone |
+| Seen in a browser | an open visit, the earlier notes and the earlier medicines in Arabic and German at 1280. Arabic reads day, month, year, time from the right; values beside a date keep their order (`7.2 ×10³/µL` is held left to right) |
+
+Not routed, on purpose:
+
+| Place | Why |
+|---|---|
+| The date and time field of a new note (`BlankNoteView`, `ProcedureNoteView`, `SubjectiveNoteView`) | it is the value of a form field; whether it is stored was not traced |
+| `dobDisplay` | stays English: the printed anesthesia sheet uses it. Screens use `dobShown` |
+| The two date pickers (`DatePickerFormField`, `calendar-with-controls`) | month and weekday names come from the picker's own library |
+| About 90 places under `adminDashboard`, the profile pages, the pharmacy and prescription pages a patient opens, `app/setup` | not reached |
+
+Not seen in a browser after this step: notifications, staff messages, the patient list's date
+cells, the print view of the chart, call history, the consent line, a date of birth.
+
+**5. English, unchanged**
+
+Two production builds in the same folder with `UI_LANGUAGES` unset: the base `6bbf95c4` and the
+head `7c9fbbcd` (after the merge of `feat/languages`). The same walk in a browser at 1280 on the
+same scratch database: the anesthesia section with an earlier assessment shown, the correction
+form, the signed case, and 17 boxes and forms of the chart.
+
+| Check | Result |
+|---|---|
+| Text of each screen (20 dumps) | 17 equal. 3 differ only in where one text is cut into pieces: `Care Team` + `(2)` is now `Care Team (2)`, `Medication` + `1` is now `Medication 1`, `Attending:` + the name is now one piece. The words on screen are the same |
+| Pictures (33) | 30 equal pixel for pixel. 3 differ in one box of 44 by 12 pixels: the time field of a new entry, which shows the minute of the walk |
+| Tests that read English | pass unchanged (web 3,246; shared 1,041) |
+
+Not compared: English at 390, the pages a patient opens, the admin pages, the built files
+byte for byte (hand marks change the built code, so the screens were compared instead).
+
+**6. The rest**
+
+Not done as a step. Done on the way: the names of the built-in lab tests, the export box,
+`Dr. {name}` on a prescription. What is left is in `seen-web.md` and in the package's report.

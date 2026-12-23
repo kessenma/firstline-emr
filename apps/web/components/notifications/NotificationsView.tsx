@@ -1,5 +1,6 @@
 // apps/web/components/notifications/NotificationsView.tsx
 "use client";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { useState, useMemo } from "react";
 import { ClimbingBoxLoader } from "react-spinners";
 import {
@@ -379,9 +380,7 @@ export function NotificationsView() {
                         </motion.p>
                         <div className="flex justify-between items-center mt-2">
                           <small className="text-muted-foreground">
-                            {new Date(
-                              notification.createdAt,
-                            ).toLocaleString()}
+                            {clinicalDateOr(new Date(notification.createdAt).toLocaleString(), new Date(notification.createdAt), "dateTime")}
                           </small>
                           {isAdminNotif && (
                             <span className="text-sm text-amber-500">

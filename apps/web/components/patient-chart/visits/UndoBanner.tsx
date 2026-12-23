@@ -2,6 +2,7 @@
 "use client";
 // The Undo offer after removing a visit (Q95) or a single reading (Q108): one line of text, then
 // Dismiss and Undo. The section's view model decides what it says and when it disappears.
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React from "react";
 import { Button } from "@/components/ui/button";
 
@@ -35,5 +36,5 @@ export function UndoBanner({ text, onUndo, onDismiss, busy = false, testId }: Un
 
 /** "until 10:20" in the viewer's clock. */
 export function undoUntil(deadline: number): string {
-  return new Date(deadline).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  return clinicalDateOr(new Date(deadline).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }), new Date(deadline), "time");
 }
