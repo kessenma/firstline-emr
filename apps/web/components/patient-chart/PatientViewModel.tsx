@@ -500,7 +500,7 @@ const PatientDashboardContent: React.FC = () => {
 
             setToast({
                 title: 'Patient sent',
-                description: `Patient card was sent to ${[selectedRecipient.firstName, selectedRecipient.lastName].filter(Boolean).join(' ') || selectedRecipient.email}.`,
+                description: t('Patient card was sent to {name}.', { name: [selectedRecipient.firstName, selectedRecipient.lastName].filter(Boolean).join(' ') || selectedRecipient.email }),
                 variant: 'success',
             });
             setSentThreadPathId(thread?.slug || targetId);
@@ -778,7 +778,7 @@ const PatientDashboardContent: React.FC = () => {
                                     {section.id === 'patient-dashboard' && patientViewModel && !loadingPatientInfo && patientViewModel.getPrimaryDetails().recordNumber && (
                                         <span
                                             className="ml-3 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-sm text-muted-foreground"
-                                            aria-label={`Record number ${patientViewModel.getPrimaryDetails().recordNumber}`}
+                                            aria-label={t('Record number {number}', { number: patientViewModel.getPrimaryDetails().recordNumber })}
                                         >
                                             {'Record no. '}
                                             <Clinical>{patientViewModel.getPrimaryDetails().recordNumber}</Clinical>

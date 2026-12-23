@@ -360,3 +360,45 @@ a German hospital edition, not translate afresh. The tool cannot write this into
    reader instead: take out the `i18n-auto: off` line and pass the reader. The owner decides.
 2. **Units in the WHO questions** (`500ml`, `7ml/kg`): kept as WHO prints them. WHO's Arabic
    edition writes them in Arabic letters. The glossary says units are never translated.
+
+## The chart's dialogs (`lang-p3-web-anes`)
+
+What changed:
+
+- A sentence that was built from parts is one message with values: the undo line after a
+  visit or a result is removed, the two boxes that ask before removing, the warning about
+  values outside the usual range, the care team's join-as-lead text, the cancel-prescription
+  text, the export box's warning and its FHIR lines.
+- "Remove this {noun}?" is one sentence for each kind of chart list (`REMOVE_ITEM_TITLES` in
+  `labels.ts`): Arabic and German need the right article and gender per noun.
+- The built-in lab tests whose name is a word (Hemoglobin, Platelets, Urinalysis …) are drawn in
+  the language. The stored name of a result stays English. Abbreviations (ALT, CRP, INR, HbA1c)
+  and a test a person typed are drawn as they are.
+- The chart-list confirmation uses the placeholder names of the phone's same sentence, so both
+  screens share one row.
+
+Still English in these boxes:
+
+| What | Why |
+|---|---|
+| Dates of visits and results (`Dec 22, 2026, 7:23 AM`) | the dates step |
+| `Not sent to the patient yet`, `Send on Telegram`, `Sent on Telegram` | made in `packages/shared` (`medications/utils.ts`, `messaging/channels.ts`); not marked there |
+| `Dr. {name}` and the patient's language (`Arabic`) in the prescription drawer | not reached |
+| Group names in the send-to-chat picker (`Clinicians`, `Triage`) | not reached |
+| Units and abbreviations (`mmHg`, `/min`, `ft/in`, `BMI`, `SpO2`) | never translated |
+| Names, notes, drug names, reasons for a visit | data |
+
+Draft wordings a reviewer should look at first:
+
+| English | Arabic draft | German draft |
+|---|---|---|
+| entered in error | `أُدخلت بالخطأ` | `irrtümlich eingetragen` |
+| Visit of {when} | `زيارة {when}` | `Konsultation vom {when}` |
+| Attending: {name} | `المعالج: {name}` | `Verantwortlich: {name}` |
+| You will join as Assistant … new lead surgeon | `مساعد` … `جرّاحًا قائدًا جديدًا للفريق` | `Assistenz` … `neue leitende Chirurgin/neuen leitenden Chirurgen` |
+| Type and screen | `فصيلة الدم ومسح الأضداد` | `Blutgruppe und Antikörpersuchtest` |
+| Alk phos | `الفوسفاتاز القلوي` | `Alk. Phosphatase` |
+| Edit History | `سجل التعديلات` | `Änderungsverlauf` |
+
+Seen and not judged: at 390 the floating bar of the shell lies over the section's heading when
+the page is scrolled to a form. English was not compared for this.

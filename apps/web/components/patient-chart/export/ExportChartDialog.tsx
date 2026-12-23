@@ -3,8 +3,9 @@
 // Both carry the same patient-data warning.
 "use client";
 
-import { EXPORT_LEAVES_OUT_SENTENCE } from '@/lib/fhir/export/leavesOut';
+import { EXPORT_LEAVES_OUT_SENTENCE as LEAVES_OUT_ENGLISH } from '@/lib/fhir/export/leavesOut';
 import React, { useEffect, useState } from 'react';
+import { shown } from '@/lib/i18n/labels';
 import { AlertTriangle, Loader2 } from 'lucide-react';
 import {
   Dialog,
@@ -55,6 +56,8 @@ export const ExportChartDialog: React.FC<Props> = ({
   toggleFieldSelect,
   onExportPdf,
 }) => {
+  // In the reader's language, under the name the box's message uses for it.
+  const EXPORT_LEAVES_OUT_SENTENCE = shown(LEAVES_OUT_ENGLISH);
   const [fhir, setFhir] = useState(false);
   const [downloading, setDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -126,7 +129,7 @@ export const ExportChartDialog: React.FC<Props> = ({
 
         <div className="mt-3 flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-50 p-3 text-xs text-amber-900 dark:bg-amber-950/30 dark:text-amber-200">
           <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-          <span>{EXPORT_PATIENT_DATA_WARNING}</span>
+          <span>{shown(EXPORT_PATIENT_DATA_WARNING)}</span>
         </div>
 
         {!fhir && (

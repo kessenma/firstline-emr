@@ -298,7 +298,7 @@ export function vitalsSummaryParts(
 ): Array<{ key: VitalSignKey; label: string; value: string }> {
   return latestVitals(rows).map(({ key, obs }) => ({
     key,
-    label: SHORT_LABELS[key],
+    label: shown(SHORT_LABELS[key]),
     value: formatObservationValue(obs, system),
   }));
 }

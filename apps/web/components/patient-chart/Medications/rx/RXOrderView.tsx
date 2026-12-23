@@ -1,6 +1,7 @@
 // apps/web/components/patient-chart/Medications/rx/RXOrderView.tsx
 "use client";
 
+import { t } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import { TextFormField } from "@/components/ui/TextFormField";
 import { Button } from "@/components/ui/button";
@@ -113,7 +114,7 @@ export default function RXOrderView({
             className="border border-border rounded-lg p-6 bg-card text-card-foreground shadow-xs relative overflow-hidden"
           >
             <legend className="text-lg font-semibold px-2 flex items-center w-full bg-primary text-primary-foreground rounded-lg">
-              <span>Prescription {index + 1}</span>
+              <span>{t("Prescription {number}", { number: index + 1 })}</span>
               <div className="ml-auto flex space-x-2">
                 {index === (rxOrder.prescriptions?.length ?? 0) - 1 && (
                   <Button

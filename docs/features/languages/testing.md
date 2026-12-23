@@ -1413,3 +1413,21 @@ What the scan cannot see is written at the top of the test file.
 
 Not seen: a running case, rounds in recovery, a controlled-drug line, a local anesthetic limit,
 an addendum after signing, the printed sheet on paper, a screen reader.
+
+**3. The chart's dialogs, boxes and confirmations**
+
+| Check | Result |
+|---|---|
+| Hand marks | 15 files under `apps/web/components/patient-chart/` and `lib/i18n/labels.ts`; nothing in `packages/shared` |
+| Shared tests | 1,040 pass, 0 fail |
+| Web tests | 3,241 pass, 631 skip, 0 fail (2 new: the "Remove this …?" sentences equal the English the screen had). No existing test changed |
+| Types | web: the 1 old error; shared: none |
+| Guard | passes; no new allowed place |
+| Tool | `check` passes: 5,091 English texts, ar 5,115 rows, de 5,075 rows. 0 reviewed. 51 drafts per language (`dlg-1` to `dlg-5`) |
+| Seen in a browser | 17 boxes and forms of the chart in Arabic at 1280, 13 in German at 1280, 4 in each at 390. Which were read by eye is in `READINGS.md` |
+| Values | `37.1 °C`, `78 /min`, `124/80 mmHg`, `Paracetamol 1 g as needed` read left to right, not translated; the two blood pressure boxes keep systolic on the left in Arabic |
+| Share of the walked boxes in the language (letters; data counts as English) | Arabic 37% before, 76% after (98% of the known texts). German 44% before, 71% after (96%). The before pictures are the last package's walk of the same boxes |
+
+Not seen: removing a visit or a result (the box and the undo line were not opened, only tested
+as text), the cancel-prescription box, the join-as-lead box of the care team, an order for a
+medicine that is not in stock being sent.

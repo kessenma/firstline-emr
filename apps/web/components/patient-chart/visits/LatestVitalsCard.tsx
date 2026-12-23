@@ -86,7 +86,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
             {withBmi?.bmi != null ? <Clinical>{`${formatNumber(withBmi.bmi)} kg/m²`}</Clinical> : "needs height and weight in one visit"}
           </span>
           {withBmi?.bmi != null && (
-            <span className="text-muted-foreground">{` · visit of ${formatVisitDate(withBmi.visit.startAt, false)}`}</span>
+            <span className="text-muted-foreground">{` · ${t("visit of {when}", { when: formatVisitDate(withBmi.visit.startAt, false) })}`}</span>
           )}
         </span>
         {onOpenVisits && (

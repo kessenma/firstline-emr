@@ -1,73 +1,30 @@
 {
   "source": {
-    "texts": 5047,
-    "toTranslate": 5021,
+    "texts": 5091,
+    "toTranslate": 5065,
     "nothingToTranslate": 26,
-    "safety": 1363,
+    "safety": 1370,
     "audience": {
       "patient": 240,
-      "clinical": 2915,
-      "admin": 1137,
-      "it": 729
+      "clinical": 2961,
+      "admin": 1136,
+      "it": 728
     }
   },
   "languages": {
     "ar": {
       "draft": true,
-      "rows": 5071,
-      "unreadPatientOrSafety": 1516,
+      "rows": 5115,
+      "unreadPatientOrSafety": 1523,
       "all": {
-        "new": 681,
-        "machine": 4390,
+        "new": 679,
+        "machine": 4436,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
         "new": 1,
-        "machine": 1392,
-        "reviewed": 0,
-        "question": 0
-      },
-      "audience": {
-        "patient": {
-          "new": 0,
-          "machine": 240,
-          "reviewed": 0,
-          "question": 0
-        },
-        "clinical": {
-          "new": 2,
-          "machine": 2963,
-          "reviewed": 0,
-          "question": 0
-        },
-        "admin": {
-          "new": 0,
-          "machine": 1137,
-          "reviewed": 0,
-          "question": 0
-        },
-        "it": {
-          "new": 679,
-          "machine": 50,
-          "reviewed": 0,
-          "question": 0
-        }
-      }
-    },
-    "de": {
-      "draft": true,
-      "rows": 5031,
-      "unreadPatientOrSafety": 1492,
-      "all": {
-        "new": 680,
-        "machine": 4351,
-        "reviewed": 0,
-        "question": 0
-      },
-      "safety": {
-        "new": 0,
-        "machine": 1369,
+        "machine": 1399,
         "reviewed": 0,
         "question": 0
       },
@@ -80,18 +37,61 @@
         },
         "clinical": {
           "new": 1,
-          "machine": 2924,
+          "machine": 3010,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1137,
+          "machine": 1136,
           "reviewed": 0,
           "question": 0
         },
         "it": {
-          "new": 679,
+          "new": 678,
+          "machine": 50,
+          "reviewed": 0,
+          "question": 0
+        }
+      }
+    },
+    "de": {
+      "draft": true,
+      "rows": 5075,
+      "unreadPatientOrSafety": 1499,
+      "all": {
+        "new": 678,
+        "machine": 4397,
+        "reviewed": 0,
+        "question": 0
+      },
+      "safety": {
+        "new": 0,
+        "machine": 1376,
+        "reviewed": 0,
+        "question": 0
+      },
+      "audience": {
+        "patient": {
+          "new": 0,
+          "machine": 240,
+          "reviewed": 0,
+          "question": 0
+        },
+        "clinical": {
+          "new": 0,
+          "machine": 2971,
+          "reviewed": 0,
+          "question": 0
+        },
+        "admin": {
+          "new": 0,
+          "machine": 1136,
+          "reviewed": 0,
+          "question": 0
+        },
+        "it": {
+          "new": 678,
           "machine": 50,
           "reviewed": 0,
           "question": 0

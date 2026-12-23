@@ -1,4 +1,5 @@
 // apps/web/components/patient-chart/PatientNotes/PreviousNotesView.tsx
+import { t } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useCallback, Dispatch, SetStateAction } from "react";
 import {
@@ -69,7 +70,7 @@ function NoteEditHistory({ noteId, patientId }: { noteId: string; patientId: str
         className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
       >
         <History className="h-3.5 w-3.5" />
-        <span className="font-medium">Edit History{edits.length > 0 ? ` (${edits.length})` : ""}</span>
+        <span className="font-medium">{edits.length > 0 ? t("Edit History ({count})", { count: edits.length }) : t("Edit History")}</span>
         {expanded ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />}
       </button>
       <AnimatePresence>
@@ -263,7 +264,7 @@ export function PreviousNotesView({
                     </div>
                     {getAttendingName(note) && (
                       <p className="text-center text-xs text-muted-foreground">
-                        Attending: {getAttendingName(note)}
+                        {t("Attending: {name}", { name: getAttendingName(note) })}
                       </p>
                     )}
                     <AnimatePresence>
@@ -473,7 +474,7 @@ export function PreviousNotesView({
                   </div>
                   {getAttendingName(note) && (
                     <p className="text-center text-xs text-muted-foreground">
-                      Attending: {getAttendingName(note)}
+                      {t("Attending: {name}", { name: getAttendingName(note) })}
                     </p>
                   )}
                   <AnimatePresence>

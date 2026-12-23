@@ -3,6 +3,7 @@
 
 "use client";
 
+import { t } from "@firstline/shared/i18n";
 import React, { useMemo, useState } from "react";
 import { TextFormField } from "@/components/ui/TextFormField";
 import { Button } from "@/components/ui/button";
@@ -132,7 +133,7 @@ export default function MedOrderView({ patientId, user }: MedOrderViewProps) {
               className="border rounded-lg p-4 md:p-6 bg-card shadow-xs relative overflow-hidden"
             >
               <legend className="text-lg font-semibold px-2 flex items-center w-full bg-primary text-primary-foreground rounded-lg">
-                <span>Medication {index + 1}</span>
+                <span>{t("Medication {number}", { number: index + 1 })}</span>
                 <div className="ml-auto flex space-x-2">
                   {index === medOrder.medications.length - 1 && (
                     <Button
