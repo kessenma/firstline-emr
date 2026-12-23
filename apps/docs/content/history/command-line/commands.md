@@ -1,3 +1,5 @@
+- 2026-12-23: `firstline test-accounts` gains `status` and `rotate`, `create --keep` makes a set with no end, and `remove` takes only the sets you made unless you add `--others`. (56c83f2a)
+- 2026-12-23: `firstline test-accounts` creates, lists and removes sets of test accounts on a test server. (aa287922)
 - 2026-12-15: `firstline jobs cancel` stops a job. (1bfbefab)
 - 2026-12-15: `firstline api-clients` lists, adds, edits and revokes API clients. (6ae5c532)
 - 2026-12-15: `firstline import` previews, asks about possible duplicates, does a dry run and undoes an import. (dd70696a)
