@@ -269,7 +269,7 @@ export const StartCaseView: React.FC<{
             {state.answer === 'not_in_use' ? (
               <>
                 <ChoiceChips
-                  labelPrefix={`${m.label} reason`}
+                  labelPrefix={t('{label} reason', { label: recordWord(m.label) })}
                   // A one-tap reason is saved as the list's own English; a typed one as typed.
                   options={MONITOR_REASONS.map((r) => ({ value: r, label: recordWord(r) }))}
                   value={state.reason}
@@ -281,7 +281,7 @@ export const StartCaseView: React.FC<{
                   onChangeText={(typed) => setMonitor(m.key, { reason: typed })}
                   placeholder="Or type the reason"
                   placeholderTextColor={colors.textSecondary}
-                  accessibilityLabel={`${m.label}: reason it is not in use`}
+                  accessibilityLabel={t('{label}: reason it is not in use', { label: recordWord(m.label) })}
                 />
               </>
             ) : null}
