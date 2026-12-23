@@ -22,11 +22,27 @@ describe("public pages, signed out", () => {
     "/oidc/login",
     // Opened from the phone in the system browser, with no web session.
     "/verify-auth",
+    // Patient portal: pages and APIs check the portal cookie or the service key themselves.
+    "/portal",
+    "/portal/sign-in",
+    "/portal/open",
+    "/api/portal/session",
+    "/api/portal-bot/link",
   ])("%s opens", async (path) => {
     expect(await signedOut(path)).toEqual({ passes: true, to: null });
   });
 
-  test.each(["/oidc", "/oidc/login/x", "/oidc/loginx", "/oidc/other", "/verify-auth/x", "/verify-authx"])(
+  test.each([
+    "/oidc",
+    "/oidc/login/x",
+    "/oidc/loginx",
+    "/oidc/other",
+    "/verify-auth/x",
+    "/verify-authx",
+    // Only /portal and /portal/… are the portal's.
+    "/portalx",
+    "/portal-prototype",
+  ])(
     "%s still asks for sign-in",
     async (path) => {
       expect(await signedOut(path)).toEqual({ passes: false, to: "/auth/login" });
