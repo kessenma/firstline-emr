@@ -413,7 +413,7 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
             </Text>
           )}
           <Text style={[styles.lastSyncText, { color: colors.textSecondary }]}>
-            Last synced: {getRelativeTime(lastSyncTime)}
+            {t('Last synced: {when}', { when: getRelativeTime(lastSyncTime) })}
           </Text>
         </View>
 

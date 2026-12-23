@@ -25,8 +25,14 @@ import React from 'react';
 import type { TextStyle } from 'react-native';
 import { runsRightToLeft } from './neverMirrors';
 
-/** React Native reads `left` as the starting edge in a right-to-left run. */
+/** React Native reads `left` on a `Text` as the starting edge in a right-to-left run. */
 const START: TextStyle = { textAlign: 'left' };
+/**
+ * It does not turn the alignment of a `TextInput` (seen on the simulator: with `left`, what is
+ * typed and the placeholder stayed on the left under a label on the right). There the edge
+ * is named as it is.
+ */
+const INPUT_START: TextStyle = { textAlign: 'right' };
 
 let done = false;
 
@@ -49,7 +55,7 @@ export function alignTextToStart(): boolean {
       const Original = RN[name];
       if (!Original) return false;
       const Wrapped = React.forwardRef<unknown, { style?: unknown }>((props, ref) =>
-        React.createElement(Original, { ...props, ref, style: [START, props.style] }),
+        React.createElement(Original, { ...props, ref, style: [name === 'TextInput' ? INPUT_START : START, props.style] }),
       );
       Wrapped.displayName = name;
       // `TextInput.State` (which field has the keyboard) is read by other code.

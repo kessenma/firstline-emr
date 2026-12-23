@@ -181,6 +181,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   };
 
   const tabStripRef = React.useRef<ScrollView>(null);
+  const tabStripOpened = React.useRef(false);
   const tabs = [
     { id: 'patient-info', label: t('Info'), icon: User },
     { id: 'notes', label: t('Notes'), icon: FileText },
@@ -367,7 +368,15 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               ref={tabStripRef}
               style={scrollsUpright()?.outer}
               onContentSizeChange={
-                runsRightToLeft() ? () => tabStripRef.current?.scrollToEnd({ animated: false }) : undefined
+                runsRightToLeft()
+                  ? () => {
+                      // Once: a chosen tab changes the strip's width, and the strip must not
+                      // jump back to its start under the finger.
+                      if (tabStripOpened.current) return;
+                      tabStripOpened.current = true;
+                      tabStripRef.current?.scrollToEnd({ animated: false });
+                    }
+                  : undefined
               }
               contentContainerStyle={styles.tabBarContent}
             >

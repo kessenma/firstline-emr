@@ -96,6 +96,11 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('Running'),
   msg('Planned'),
   msg('Waiting to sync'),
+  // A person's gender as stored (profile and patient details).
+  msg('Male'),
+  msg('Female'),
+  msg('Other'),
+  msg('Prefer not to say'),
   // The kind of account as a word (`ACCOUNT_TYPE_WORDS` in @firstline/shared/patient).
   msg('Clinician'),
   // The word for a triage account is not listed: the phone's guard on stored account words

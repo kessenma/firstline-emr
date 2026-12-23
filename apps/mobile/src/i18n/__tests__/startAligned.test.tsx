@@ -41,7 +41,8 @@ describe('text on its starting edge', () => {
     expect(RN.Text).toBe(wrapped);
 
     expect(alignOf(<RN.Text>الاسم</RN.Text>)).toBe('left');
-    expect(alignOf(<RN.TextInput placeholder="الاسم" />)).toBe('left');
+    // A TextInput's alignment is not turned by React Native, so its edge is named as it is.
+    expect(alignOf(<RN.TextInput placeholder="الاسم" />)).toBe('right');
     // What a screen wrote itself wins.
     expect(alignOf(<RN.Text style={{ textAlign: 'center' }}>العنوان</RN.Text>)).toBe('center');
     expect(alignOf(<RN.Text style={[{ color: 'red' }, { textAlign: 'right' }]}>120</RN.Text>)).toBe('right');

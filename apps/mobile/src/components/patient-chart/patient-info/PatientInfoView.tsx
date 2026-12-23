@@ -31,6 +31,8 @@ import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../../utils/textScal
 import { getApiUrl } from '../../../config';
 import { patientInfoPatchBody, type PatientInfoForm } from '../../../utils/patientInfoPatch';
 import { dobDisplay } from '../../../utils/dobDisplay';
+import { t } from '@firstline/shared/i18n';
+import { shown } from '../../../i18n/words';
 
 // Countries and languages lists for dropdowns
 import { CountriesList } from '../../../data/countries';
@@ -338,12 +340,12 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
         <ReadOnlyField
           fieldName="gender"
           fieldLabel="Gender"
-          value={patientInfo.gender || 'N/A'}
+          value={patientInfo.gender ? shown(patientInfo.gender) : t('N/A')}
         />
         <ReadOnlyField
           fieldName="phone"
           fieldLabel="Phone"
-          value={`${patientInfo.phone.countryCode} ${patientInfo.phone.phoneNumber}`.trim() || 'N/A'}
+          value={`${patientInfo.phone.countryCode} ${patientInfo.phone.phoneNumber}`.trim() || t('N/A')}
         />
 
         {isEditing ? (
@@ -455,37 +457,37 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
             <ReadOnlyField
               fieldName="bmi"
               fieldLabel="BMI"
-              value={expandedDetails?.bmi || 'N/A'}
+              value={expandedDetails?.bmi || t('N/A')}
             />
             <ReadOnlyField
               fieldName="email"
               fieldLabel="Email"
-              value={patientInfo.email || 'N/A'}
+              value={patientInfo.email || t('N/A')}
             />
             <ReadOnlyField
               fieldName="language"
               fieldLabel="Language"
-              value={patientInfo.language || 'N/A'}
+              value={patientInfo.language || t('N/A')}
             />
             <ReadOnlyField
               fieldName="country"
               fieldLabel="Country"
-              value={patientInfo.country || 'N/A'}
+              value={patientInfo.country || t('N/A')}
             />
             <ReadOnlyField
               fieldName="city"
               fieldLabel="City"
-              value={patientInfo.city || 'N/A'}
+              value={patientInfo.city || t('N/A')}
             />
             <ReadOnlyField
               fieldName="mission"
               fieldLabel="Mission"
-              value={patientInfo.missionName || 'N/A'}
+              value={patientInfo.missionName || t('N/A')}
             />
             <ReadOnlyField
               fieldName="hospital"
               fieldLabel="Hospital"
-              value={patientInfo.hospital || 'N/A'}
+              value={patientInfo.hospital || t('N/A')}
             />
           </>
         )}
@@ -542,22 +544,22 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
             <ReadOnlyField
               fieldName="occupation"
               fieldLabel="Job/Occupation"
-              value={expandedDetails?.occupation || 'N/A'}
+              value={expandedDetails?.occupation || t('N/A')}
             />
             <ReadOnlyField
               fieldName="drinkCount"
               fieldLabel="Alcohol Use"
-              value={expandedDetails?.drinkCount || 'N/A'}
+              value={expandedDetails?.drinkCount || t('N/A')}
             />
             <ReadOnlyField
               fieldName="smokeCount"
               fieldLabel="Smoking Status"
-              value={expandedDetails?.smokeCount || 'N/A'}
+              value={expandedDetails?.smokeCount || t('N/A')}
             />
             <ReadOnlyField
               fieldName="otherDrugs"
               fieldLabel="Drug Use"
-              value={expandedDetails?.otherDrugs || 'N/A'}
+              value={expandedDetails?.otherDrugs || t('N/A')}
             />
           </>
         )}
