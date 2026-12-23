@@ -6,6 +6,7 @@
 // lib/twoFactorResetPolicy.db.test.ts.
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
+import { CLINICIAN } from "@firstline/shared/user";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-reset-policy-0123456789";
 
@@ -23,7 +24,7 @@ const fakeDb = {
         email: "admin@example.test",
         authorized: true,
         tokenVersion: 0,
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         doctorSpecialty: [],
         admin: { id: "a" },
       }),
@@ -56,8 +57,8 @@ const fakeDb = {
   },
 };
 
-mock.module("@/db/connection", () => ({ db: fakeDb }));
-mock.module("@/db", () => ({ db: fakeDb }));
+mock.module("@/db/connection", () => ({ pool: {}, db: fakeDb }));
+mock.module("@/db", () => ({ pool: {}, db: fakeDb }));
 mock.module("server-only", () => ({}));
 mock.module("next/headers", () => ({ cookies: async () => ({ get: () => undefined }) }));
 mock.module("next/navigation", () => ({ redirect: () => { throw new Error("redirect"); } }));

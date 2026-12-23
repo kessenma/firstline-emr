@@ -1,6 +1,7 @@
 // usePasswordResetViewModel: search reads `user.id` (the web once read `_id`), then the
 // person's two-factor summary loads; a reset keeps the one-time code and reloads the summary.
 import { act, renderHook, waitFor } from '@testing-library/react-native';
+import { CLINICIAN } from '@firstline/shared/user';
 
 jest.mock('../../../services/TokenStorage', () => ({
   TokenStorage: { getAuthToken: jest.fn(() => 'admin-token') },
@@ -50,7 +51,7 @@ function answerSearch() {
     ok: true,
     status: 200,
     json: async () => ({
-      user: { id: USER_ID, firstName: 'Ana', lastName: 'Haddad', email: 'ana@example.org', accountType: 'Doctor' },
+      user: { id: USER_ID, firstName: 'Ana', lastName: 'Haddad', email: 'ana@example.org', accountType: CLINICIAN },
     }),
   });
 }
