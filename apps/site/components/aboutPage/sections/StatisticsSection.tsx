@@ -90,9 +90,9 @@ export function StatisticsSection({ statistics, className = '' }: StatisticsSect
       icon: History,
     },
     {
-      id: 'capability-hipaa',
-      label: 'HIPAA Compliant',
-      description: 'Secure data handling',
+      id: 'capability-self-hosted',
+      label: 'Self-Hosted',
+      description: 'Records stay on your server',
       icon: Shield,
     },
   ];
