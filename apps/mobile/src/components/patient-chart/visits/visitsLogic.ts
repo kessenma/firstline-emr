@@ -50,6 +50,7 @@ import {
   type VitalSignKey,
 } from '@firstline/shared/visits';
 import { newListItemId, syncTimestamp } from '@firstline/shared/clinical';
+import { latinTyping } from '../../../i18n/typedDigits';
 
 export const ENCOUNTERS_TABLE = 'patient_encounters';
 export const OBSERVATIONS_TABLE = 'patient_observations';
@@ -525,7 +526,7 @@ export function parseDecimal(input: string): number | null | 'invalid' {
 
 /** Only digits and one point as the user types (decimal pads offer "," in some regions). */
 export function cleanDecimalTyping(input: string): string {
-  const t = input.replace(',', '.').replace(/[^\d.]/g, '');
+  const t = latinTyping(input).replace(',', '.').replace(/[^\d.]/g, '');
   const i = t.indexOf('.');
   return i < 0 ? t : `${t.slice(0, i + 1)}${t.slice(i + 1).replace(/\./g, '')}`.slice(0, 8);
 }
