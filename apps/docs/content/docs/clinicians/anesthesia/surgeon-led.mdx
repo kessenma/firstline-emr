@@ -1,6 +1,25 @@
 ---
 title: When the surgeon leads (beta)
 description: Chart a case where the surgeon directs the anesthetic and someone else watches the patient, with the watcher's screen and read-back.
+keyFiles:
+  - apps/mobile/src/components/patient-chart/anesthesia/WatcherView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/DosePanel.tsx
+code:
+  - apps/mobile/src/components/patient-chart/anesthesia/StartCaseView.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/RoundPanel.tsx
+  - apps/mobile/src/components/patient-chart/anesthesia/ControlledDrugPanel.tsx
+  - apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx
+  - apps/mobile/src/services/anesthesiaCases.ts
+  - apps/mobile/src/utils/anesthesia/doseForm.ts
+  - apps/web/components/patient-chart/anesthesia/CaseRecordView.tsx
+  - apps/web/components/patient-chart/anesthesia/AnesthesiaPrintSheet.tsx
+  - apps/web/db/schema/anesthesia.ts
+  - packages/shared/src/anesthesia/setup.ts
+  - packages/shared/src/anesthesia/types.ts
+  - packages/shared/src/anesthesia/summary.ts
+  - apps/mobile/src/screens/anesthesia/__tests__/AnesthesiaCaseScreen.chartingAs.test.tsx
+  - apps/mobile/src/utils/__tests__/anesthesiaChartingAs.test.ts
+  - docs/features/anesthesia/contract.md
 ---
 
 <BetaNote />

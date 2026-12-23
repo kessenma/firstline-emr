@@ -212,6 +212,8 @@ function problem(ref) {
   if (ref.kind === "keyFiles") {
     if (ref.isDir || stat.isDirectory())
       return `keyFiles: ${ref.path} is a folder; key files are single files (list folders under code:)`;
+    if (ref.path.startsWith("apps/docs/"))
+      return `keyFiles: ${ref.path} is part of the docs app; list it under code: instead`;
     if (!commentMarker(ref.path))
       return `keyFiles: ${ref.path} can't carry a "Docs:" comment (JSON, Markdown or a migration); list it under code: instead`;
     return null;

@@ -1,0 +1,7 @@
+- 2026-12-15: OpenEMR connect, pull and send run from the firstline command too. (a75212f6)
+- 2026-12-14: Other systems can read Firstline through a read-only FHIR API. (c0576444)
+- 2026-12-14: Firstline can send new and changed patients to OpenEMR automatically. (1c42c4db)
+- 2026-12-13: Visits, vitals, labs and prescription lines move between Firstline and OpenEMR. (12aaa477)
+- 2026-12-13: Admins can connect an OpenEMR server, pull patients from it and send patients to it. (9de22e80)
+- 2026-12-13: Admins can export charts as FHIR files and import patients from them in Data exchange. (ea19f8e5)
+- 2026-12-13: Firstline maps its clinical lists to FHIR, with a table of what is supported. (944e2f9c)

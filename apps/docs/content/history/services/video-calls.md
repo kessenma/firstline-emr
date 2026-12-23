@@ -1,0 +1,2 @@
+- 2026-12-13: Each video call has one visit, and an expired call link cancels its planned visit. (5126ea10)
+- 2026-12-06: When the app can't ring someone, the staff bot tells them about the call. (b1f589f3)

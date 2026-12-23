@@ -1,6 +1,27 @@
 ---
 title: Your own push server (Gorush)
 description: Send push notifications and call rings to your own copy of the app, with your Apple key.
+keyFiles:
+  - apps/notifications-server/pusher.go
+  - apps/notifications-server/voip.go
+  - apps/notifications-server/docker-entrypoint.sh
+code:
+  - docker-compose.notifications.yml
+  - apps/notifications-server/gorush-config.yml
+  - apps/notifications-server/push.go
+  - apps/notifications-server/config.go
+  - apps/web/app/api/server-info/route.ts
+  - apps/web/app/api/user/device-token/route.ts
+  - apps/web/app/api/admin/notifications/validate-apns/route.ts
+  - apps/web/lib/pushNotifications.ts
+  - apps/web/lib/voipPush.ts
+  - apps/web/db/schema/pushDevices.ts
+  - apps/web/components/adminDashboard/sections/notifications/push-monitor/
+  - apps/mobile/src/hooks/useVoipRegistration.ts
+  - apps/mobile/src/hooks/useServerInfo.ts
+  - apps/mobile/ios/FajrEMR/StaffCallKit.swift
+  - apps/mobile/scripts/check-apns-config.sh
+  - docs/notifications/NOTIFICATION_ARCHITECTURE.md
 ---
 
 With your own copy of the app, your notifications server can send push notifications,

@@ -1,0 +1,96 @@
+---
+title: Offline sync internals
+description: For developers. How the sync rules are written, which charts a phone holds and why, how offline changes are uploaded, and how to add a synced table.
+keyFiles:
+  - apps/mobile/src/services/powersync/uploadRoutes.ts
+code:
+  - apps/powersync-server/config/sync-rules.yaml
+  - apps/powersync-server/config/powersync.yaml
+  - apps/powersync-server/custom-functions/user-functions.sql
+  - apps/mobile/src/services/powersync/
+  - apps/mobile/src/db/powerSyncSchema.ts
+  - apps/web/db/schema/chartSync.ts
+  - apps/web/db/migrations/chart_sync_scope.sql
+  - apps/web/lib/patient/chartSyncSweep.ts
+  - apps/web/lib/patient/chartSyncRules.test.ts
+  - packages/shared/src/care-team/
+  - packages/shared/src/clinical/sync.ts
+  - apps/web/lib/jwt-config.ts
+  - apps/web/app/api/powersync/
+  - apps/mobile/src/services/powersync/CLAUDE.md
+  - docs/features/chart-access-sync.md
+  - docs/power-sync/POWERSYNC_RELIABILITY_AND_OFFLINE_UX_PLAN.md
+---
+
+The iPhone app reads only from its local SQLite database: PowerSync fills it from PostgreSQL,
+and local writes are uploaded later. Running the service:
+[Service: offline sync](/services/offline-sync/). This page is about the code.
+
+## Sync rules
+
+<Source path="apps/powersync-server/config/sync-rules.yaml" /> says which rows go to which
+phone, in named buckets. The comments at its top are the reference; the rules that bite:
+
+- Each data query is a **single-table `SELECT`**: no `JOIN`, `ORDER BY` or `LIMIT`.
+- **Never select from a view.** Views write nothing to the replication log, so the bucket
+  silently syncs no rows. To scope rows by a relationship, select the keys in a parameter query
+  over the linking table.
+- Priorities run 0 to 3, lower first, unset means 3. Keep priority 1 small: sign-in may wait
+  for it.
+- **Any change to the rules makes every phone download its buckets again.** The file is built
+  into the image: changing it takes a rebuild.
+
+## Which charts a phone holds
+
+Sync follows the chart rule (`evaluateChartAccess` in
+<Source path="packages/shared/src/care-team/" />), the same one the server uses:
+
+- `sync_scope` (`all` or `chart` per person) and `patient_access` (one row per chart a clinician
+  may open) in <Source path="apps/web/db/schema/chartSync.ts" /> hold the result. Only database
+  triggers write them (<Source path="apps/web/db/migrations/chart_sync_scope.sql" />), so every
+  write path keeps them current.
+- A 24-hour look ends by time, which writes nothing, so the web server runs
+  `chart_access_sweep()` every minute (<Source path="apps/web/lib/patient/chartSyncSweep.ts" />).
+- For `chart`, the rules grant one `chart` bucket per `patient_access` row. For `all`, the shared
+  buckets (`reference_data`, `medication_orders`, `chart_media`, `clinical_lists`,
+  `anesthesia_record`) carry every chart. Every approved account gets `org_reference` with the
+  slim patient list.
+- A per-chart table selects **the same columns with the same filters** in `chart` and in its
+  shared bucket (<Source path="apps/web/lib/patient/chartSyncRules.test.ts" /> checks it).
+
+## Uploads
+
+```text
+local write ──► PowerSync queue ──► uploadData() ──► UPLOAD_ROUTES[table] ──► web API
+```
+
+- <Source path="apps/mobile/src/services/powersync/uploadRoutes.ts" /> lists every synced table
+  as a standard `route`, a `special` handler (notes, care team, lists, visits, anesthesia), or
+  `serverWrittenOnly`. Uploads reach the same API routes, with the same checks, as any request.
+- `uploadOutcome.ts` decides what an answer means: no answer, a sign-in or rate-limit reply is
+  sent again later; a server error is retried for a while; any other refusal leaves the queue and
+  is listed in the app's **Data Sync** sheet with the server's reason.
+
+## Adding a synced table
+
+1. Add the server table: [Checklist for a new table](/developers/database-and-migrations/#checklist-for-a-new-table).
+2. Add its `SELECT` to the right bucket in `sync-rules.yaml`. Per-chart data goes into `chart`
+   **and** the matching shared bucket. Copy the neighbouring queries' `demo_space` filter.
+3. Add it to <Source path="apps/mobile/src/db/powerSyncSchema.ts" /> and its `TABLES`
+   constants. Columns are text or integer: JSON as text, booleans as 0 and 1.
+4. Add it to `UPLOAD_ROUTES` (a test fails otherwise), with an upload if the phone changes it.
+5. Parse rows where the app reads them, like <Source path="packages/shared/src/clinical/sync.ts" />.
+6. Run `pnpm --filter web test` and `pnpm --filter mobile test`.
+
+The publication covers all tables, so it needs no change.
+
+<Callout type="info" title="The phone's guide is partly out of date">
+  <Source path="apps/mobile/src/services/powersync/CLAUDE.md" /> still recommends views and a
+  publication step, and its bucket table predates chart scoping. Trust `sync-rules.yaml` and the
+  tests over it.
+</Callout>
+
+## Related
+
+- [Service: offline sync (PowerSync)](/services/offline-sync/) and [Working offline](/leadership/offline/)
+- Design note: <Source path="docs/features/chart-access-sync.md" />

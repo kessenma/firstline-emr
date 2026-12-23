@@ -1,6 +1,34 @@
 ---
 title: "Getting started: clinicians"
 description: Find patients in your specialty, join their care team, and keep up with notifications.
+keyFiles:
+  - apps/web/app/api/patient/[id]/take-case/route.ts
+  - apps/web/components/patient-chart/care-team/RequestChartAccessModal.tsx
+  - apps/web/components/notifications/NotificationsViewModel.ts
+code:
+  - apps/web/components/patient-dashboard/cells/TakeCaseCell.tsx
+  - apps/web/components/patient-dashboard/filters/CareTeamScopeToggle.tsx
+  - apps/web/components/patient-chart/care-team/
+  - apps/web/app/api/patient/care-team/
+  - apps/web/app/api/patient/[id]/access-record/route.ts
+  - apps/web/components/messages/LeadRequestMessage.tsx
+  - apps/web/app/notifications/page.tsx
+  - apps/web/components/notifications/NotificationsView.tsx
+  - apps/web/app/api/user-notifications/
+  - apps/web/lib/care-team-roles.ts
+  - apps/web/lib/patient/chartAccess.ts
+  - apps/web/lib/patient/chartAccessDb.ts
+  - apps/web/lib/patient/careTeamChanges.ts
+  - apps/web/db/schema/patientCareTeam.ts
+  - apps/web/db/schema/chartAccess.ts
+  - apps/web/db/migrations/0020_add_patient_care_team.sql
+  - apps/web/db/migrations/0084_chart_access_record.sql
+  - apps/mobile/src/components/patient-chart/CareTeamSheet.tsx
+  - apps/mobile/src/components/patient-chart/RequestChartAccessSheet.tsx
+  - apps/mobile/src/hooks/useCareTeamActions.ts
+  - apps/mobile/src/screens/NotificationsScreen.tsx
+  - packages/shared/src/care-team/
+  - docs/features/chart-access-sync.md
 ---
 
 Triage staff clear new patients and assign a specialty. When they pick yours, you're notified. You

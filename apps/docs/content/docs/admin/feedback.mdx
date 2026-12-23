@@ -1,6 +1,20 @@
 ---
 title: User feedback
 description: Read bug reports and requests from staff, reply, and track them to a close.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/user-feedback/useUserFeedbackViewModel.ts
+  - apps/web/app/api/feedback/[id]/route.ts
+code:
+  - apps/web/components/adminDashboard/sections/user-feedback/
+  - apps/web/app/api/feedback/
+  - apps/web/db/schema/userFeedback.ts
+  - apps/web/db/migrations/2026_02_14_01_create_user_feedback.sql
+  - apps/web/db/migrations/2026_02_16_01_add_app_sections_to_feedback.sql
+  - apps/web/db/migrations/2026_02_16_02_add_thread_id_to_feedback.sql
+  - apps/web/components/user-profile/FeedbackSubmissionModal.tsx
+  - apps/mobile/src/components/admin/sections/userFeedback/
+  - apps/mobile/src/screens/user-profile/components/FeedbackSheet.tsx
+  - apps/mobile/src/components/notification-sheets/FeedbackAlertSheet.tsx
 ---
 
 Staff send feedback from **Profile** → **Feedback & Support** → **Submit Feedback**, on the web or the

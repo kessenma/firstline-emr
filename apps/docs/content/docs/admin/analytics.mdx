@@ -1,6 +1,23 @@
 ---
 title: Analytics and statistics
 description: Specialty charts for planning, and the database browser that IT can open from the dashboard.
+keyFiles:
+  - apps/web/components/adminDashboard/sections/staistics/SpecialtySpreadComparisonViewWrapper.tsx
+  - apps/web/components/adminDashboard/sections/analytics/AnalyticsView.tsx
+code:
+  - apps/web/components/adminDashboard/sections/staistics/
+  - apps/web/components/adminDashboard/sections/analytics/
+  - apps/web/components/adminDashboard/context/SpecialtyDataContext.tsx
+  - apps/web/app/api/admin/GET/statistics/
+  - apps/web/app/api/admin/GET/doctor-specialty-breakdown/route.ts
+  - apps/web/app/admin/page.tsx
+  - apps/mobile/src/components/admin/sections/statistics/
+  - apps/mobile/src/components/admin/sections/analytics/
+  - apps/mobile/src/viewModels/admin/useStatisticsViewModel.ts
+  - apps/mobile/src/viewModels/admin/useAnalyticsViewModel.ts
+  - packages/shared/src/constants/doctor-specialties.ts
+  - apps/analytics/
+  - docker-compose.analytics.yml
 ---
 
 The **Analytics & Statistics** category has two sections that do very different things:

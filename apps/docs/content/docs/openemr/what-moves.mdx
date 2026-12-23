@@ -1,6 +1,19 @@
 ---
 title: What moves and what doesn't
 description: Which parts of a chart go into a FHIR file, which come in on import or a pull, and which are sent to OpenEMR.
+keyFiles:
+  - apps/web/lib/fhir/support.ts
+  - apps/web/lib/fhir/export/leavesOut.ts
+code:
+  - apps/web/lib/fhir/mappers/
+  - apps/web/lib/fhir/import/mappers/
+  - apps/web/lib/fhir/send/plan.ts
+  - apps/web/lib/fhir/send/summary.ts
+  - apps/web/lib/fhir/systems.ts
+  - scripts/fhir-validate/
+  - docs/features/openemr-compatibility/fhir-mapping.md
+  - docs/features/openemr-compatibility/phases/phase-1-clinical-lists.md
+  - docs/features/openemr-compatibility/phases/phase-4-visits.md
 ---
 
 A chart holds more than a FHIR file carries. This page is the one place that says what moves in

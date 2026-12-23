@@ -1,6 +1,28 @@
 ---
 title: Lists and adding patients on the iPhone
 description: History, allergies and medicines in the iPhone app, offline, and adding patients one at a time or from a CSV.
+keyFiles:
+  - apps/mobile/src/components/patient-chart/clinical-lists/useClinicalListsViewModel.ts
+  - apps/mobile/src/services/powersync/listItemUpload.ts
+  - apps/mobile/src/screens/CreatePatientScreen.tsx
+code:
+  - apps/mobile/src/components/patient-chart/clinical-lists/
+  - apps/mobile/src/hooks/usePatientListItems.ts
+  - apps/mobile/src/utils/icd10Codes.ts
+  - apps/mobile/src/data/icd10cmCommon.ts
+  - apps/mobile/src/data/icd10cmExtra.ts
+  - apps/mobile/src/components/create-patient/
+  - apps/mobile/src/hooks/usePatientDraftViewModel.ts
+  - apps/mobile/src/utils/csvParser.ts
+  - apps/web/app/api/patient/[id]/list-items/
+  - apps/web/app/api/patient/route.ts
+  - apps/web/lib/clinical/bridge.ts
+  - apps/web/db/schema/patientListItems.ts
+  - apps/web/db/migrations/0066_publish_patient_list_items.sql
+  - apps/web/db/migrations/0074_phone_code_list.sql
+  - packages/shared/src/clinical/
+  - packages/shared/src/csv/
+  - docs/features/openemr-compatibility/phases/phase-5-phone-lists.md
 ---
 
 How the chart's lists and adding patients work in the iPhone app. Getting the app and what works

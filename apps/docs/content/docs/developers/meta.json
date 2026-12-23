@@ -1,0 +1,12 @@
+{
+  "title": "Contributors and developers",
+  "pages": [
+    "index",
+    "local-development",
+    "contributing",
+    "database-and-migrations",
+    "offline-sync",
+    "testing",
+    "writing-docs"
+  ]
+}

@@ -1,6 +1,27 @@
 ---
 title: A Mac to build on
 description: Register your team and app with Apple, make the app yours, then build, sign and upload it from a Mac.
+keyFiles:
+  - .github/workflows/deploy-ios.yml
+  - apps/mobile/scripts/fastlane-match-setup.sh
+  - apps/mobile/scripts/deploy-testflight.js
+code:
+  - apps/mobile/ios/fastlane/
+  - apps/mobile/scripts/fastlane-match-readonly.sh
+  - apps/mobile/scripts/bump-ios-version.js
+  - apps/mobile/package.json
+  - apps/mobile/.ruby-version
+  - apps/mobile/ios/FajrEMR/Info.plist
+  - apps/mobile/ios/FajrEMR/FajrEMR.entitlements
+  - apps/mobile/ios/FajrEMR/FajrEMR.Release.entitlements
+  - apps/mobile/android/app/build.gradle
+  - apps/mobile/android/gradle.properties
+  - apps/mobile/android/app/src/main/res/values/strings.xml
+  - apps/mobile/src/config/index.ts
+  - apps/web/public/.well-known/apple-app-site-association
+  - apps/mobile/docs/DEPLOYMENT.md
+  - docs/mobile/fastlane/
+  - docs/rebrand/native-identity-migration.md
 ---
 
 Apple's build tools (Xcode) only run on macOS, so the iPhone app has to be built and signed on a

@@ -1,6 +1,25 @@
 ---
 title: Overview
 description: What a self-hosted Firstline install is made of, and which parts you actually need.
+code:
+  - docker-compose.yaml
+  - docker-compose.web.yml
+  - docker-compose.object-storage.yml
+  - docker-compose.notifications.yml
+  - docker-compose.livekit.yml
+  - docker-compose.translation.yml
+  - docker-compose.auth.yml
+  - docker-compose.analytics.yml
+  - docker-compose.powersync.yml
+  - apps/web/
+  - apps/notifications-server/
+  - apps/object-storage/
+  - apps/livekit-server/
+  - apps/translation-service/
+  - apps/auth/
+  - apps/analytics/
+  - apps/powersync-server/
+  - docs/SYSTEM_FLOW_DIAGRAM.md
 ---
 
 A Firstline install is one Linux server running Docker and Coolify. Coolify deploys the Firstline

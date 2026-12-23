@@ -1,0 +1,3 @@
+- 2026-12-15: `firstline doctor` checks the key file, the server, the clock and the exchange setup, one line each. (e7ee3bdc)
+- 2026-12-15: The server tells the command which contract it speaks, so the command can say when to download it again. (20945e7e)
+- 2026-12-15: The command retries an unreachable server for a while, then ends with a line that says how to resume. (dad544ee)

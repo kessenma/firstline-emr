@@ -1,6 +1,34 @@
 ---
 title: During surgery, on the phone (beta)
 description: Start a case in the iPhone app and chart rounds, doses, fluids and steps, correct an entry, hand over charting, open the emergency manual, and keep charting without a connection.
+keyFiles:
+  - apps/mobile/src/screens/anesthesia/AnesthesiaCaseScreen.tsx
+  - apps/mobile/src/services/anesthesiaCases.ts
+  - apps/mobile/src/services/powersync/anesthesiaUpload.ts
+code:
+  - apps/mobile/src/screens/anesthesia/
+  - apps/mobile/src/components/patient-chart/anesthesia/
+  - apps/mobile/src/utils/anesthesia/
+  - apps/mobile/src/hooks/useAnesthesiaCase.ts
+  - apps/mobile/src/db/anesthesiaSchema.ts
+  - apps/mobile/src/services/emergencyManualFile.ts
+  - apps/web/app/api/anesthesia/[table]/
+  - apps/web/app/api/anesthesia/templates/route.ts
+  - apps/web/app/api/anesthesia/drug-list/route.ts
+  - apps/web/lib/anesthesia/service.ts
+  - apps/web/lib/anesthesia/rows.ts
+  - apps/web/db/schema/anesthesia.ts
+  - apps/powersync-server/config/sync-rules.yaml
+  - packages/shared/src/anesthesia/steps.ts
+  - packages/shared/src/anesthesia/rounds.ts
+  - packages/shared/src/anesthesia/timers.ts
+  - packages/shared/src/anesthesia/reminders.ts
+  - packages/shared/src/anesthesia/checklist.ts
+  - packages/shared/src/anesthesia/entries.ts
+  - packages/shared/src/anesthesia/setup.ts
+  - packages/shared/src/anesthesia/catalog.ts
+  - docs/features/anesthesia/contract.md
+  - docs/features/anesthesia/prototype.md
 ---
 
 <BetaNote />

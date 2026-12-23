@@ -1,0 +1,8 @@
+- 2026-12-11: App invite links open the app and connect it to the organization's server. (c2e0cf85)
+- 2026-12-11: The setup page, QR codes, emails and the staff bot hand out the app invite link. (2e0afc1c)
+- 2026-12-07: The app asks for the organization's server address before sign-in. (d8f78757)
+- 2026-12-07: The phone keeps one organization's data at a time. (8cf4bb87)
+- 2026-12-07: The app remembers the chosen server and recent servers. (e63400d7)
+- 2026-12-07: Each server has a page that sets up the iPhone app for it. (4fb3572e)
+- 2026-12-07: The app shows the organization's name and logo from its server. (cf4750fc)
+- 2026-12-06: The server tells the app which of its services are set up. (48a55887)

@@ -1,6 +1,21 @@
 ---
 title: "Service: video calls (LiveKit)"
 description: The self-hosted LiveKit server behind Firstline's patient video consults and staff calls.
+keyFiles:
+  - apps/livekit-server/entrypoint.sh
+  - apps/web/lib/calls.ts
+  - apps/web/app/api/video-call/webhook/route.ts
+code:
+  - docker-compose.livekit.yml
+  - apps/livekit-server/
+  - apps/web/app/api/livekit/webhook/route.ts
+  - apps/web/app/api/video-call/
+  - apps/web/app/api/calls/
+  - apps/web/app/call/page.tsx
+  - apps/web/lib/video-call-access.ts
+  - apps/web/db/schema/videoCallSessions.ts
+  - apps/web/db/schema/calls.ts
+  - docs/features/livekit/
 ---
 
 Firstline's video calls run on your own [LiveKit](https://livekit.io) server: patient video consults

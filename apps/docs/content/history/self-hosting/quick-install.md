@@ -1,0 +1,6 @@
+- 2026-12-13: The installer can turn on offline sync for the iPhone app with its own address. (79294ad8)
+- 2026-12-12: Admin → Server Setup lists every setting with live checks. (d8852b35)
+- 2026-12-12: The public site serves the installer, with an install page that replays a run and lists every setting. (50ca4815)
+- 2026-12-12: The installer has `--doctor` and `--support-bundle` for when something goes wrong. (620ebc89)
+- 2026-12-12: The first sign-in on a new server needs a one-time setup code. (f2d91c0c)
+- 2026-12-12: A one-command installer deploys Firstline on a new or existing Coolify server. (f9946675)
