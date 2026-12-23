@@ -1,5 +1,6 @@
 "use client";
 
+import { LIST_CONTEXT, shown } from "@/lib/i18n/labels";
 import {
   Sheet,
   SheetContent,
@@ -140,7 +141,7 @@ export function FilterSheet({
               {VIEW_MODES.map((mode) => (
                 <ToggleCard
                   key={mode.value}
-                  label={mode.label}
+                  label={shown(mode.label, LIST_CONTEXT)}
                   isActive={
                     filters.viewMode === mode.value &&
                     !filters.showFollowUps &&
@@ -172,7 +173,7 @@ export function FilterSheet({
                 {visibleScopes.map((scope) => (
                   <ToggleCard
                     key={scope.value}
-                    label={scope.label}
+                    label={shown(scope.label, LIST_CONTEXT)}
                     isActive={filters.careTeamScope === scope.value}
                     onClick={() =>
                       updateFilters({

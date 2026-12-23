@@ -3,6 +3,8 @@
 // Dashboard card on Patient Info: the last visit's date and the latest value of each vital.
 // The BMI worked out from a visit's height and weight is shown beside the typed BMI field,
 // which stays on the patient row (D3, Q75).
+import { t } from "@firstline/shared/i18n";
+import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import React from "react";
 import { AlertTriangle, HeartPulse } from "lucide-react";
 import { useOptionalVisits } from "./VisitsContext";
@@ -44,7 +46,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
           {loading && !last
             ? "Loading..."
             : last
-              ? `Last visit: ${formatVisitDate(last.startAt)} · ${CLASS_LABELS[last.class] ?? last.class}`
+              ? t("Last visit: {when} · {kind}", { when: formatVisitDate(last.startAt), kind: shown(CLASS_LABELS[last.class] ?? last.class, VISIT_CONTEXT) })
               : "No visits yet"}
         </span>
       </div>
@@ -56,7 +58,7 @@ export function LatestVitalsCard({ typedBmi, onOpenVisits }: { typedBmi?: string
             const flag = isObservationOutsideRange(obs);
             return (
               <div key={key} className="flex flex-col">
-                <dt className="text-xs text-muted-foreground">{obs.text}</dt>
+                <dt className="text-xs text-muted-foreground">{shown(obs.text)}</dt>
                 <dd
                   className={`flex items-center gap-1 font-medium ${flag ? "text-amber-600" : "text-foreground"}`}
                   title={formatVisitDate(obs.effectiveAt)}

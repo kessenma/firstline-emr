@@ -33,6 +33,7 @@ import {
 } from "./ClinicalListSectionViewModel";
 import { ListItemFormView } from "./ListItemFormView";
 import { detailLine, displayCode, sourceLabel } from "./clinicalListsHelpers";
+import { shown } from "@/lib/i18n/labels";
 import { Clinical } from "@firstline/shared/i18n/react";
 
 function ItemRow({
@@ -45,7 +46,7 @@ function ItemRow({
   const nka = isNoKnownAllergies(item);
   const code = displayCode(item);
   const details = detailLine(item);
-  const label = sourceLabel(item.source);
+  const label = shown(sourceLabel(item.source));
   const busy = vm.busyId === item.id;
 
   if (vm.editingId === item.id) {

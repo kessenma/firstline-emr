@@ -1,4 +1,5 @@
 // apps/web/components/patient-dashboard/PriorityDropdown.tsx
+import { priorityLabel } from "@/lib/i18n/labels";
 import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -66,7 +67,7 @@ export function PriorityDropdown({ priority, onChange, isLoading = false, disabl
                             <CircleLoader size={16} color="#888888" />
                         ) : (
                             <>
-                                {isHeader ? null : priority}
+                                {isHeader ? null : priorityLabel(priority)}
                                 <ChevronDown className={`h-4 w-4 ${isHeader ? '' : 'ml-2'}`} />
                             </>
                         )}
@@ -76,7 +77,7 @@ export function PriorityDropdown({ priority, onChange, isLoading = false, disabl
                     <DropdownMenuSeparator />
                     <DropdownMenuRadioGroup value={isHeader ? (filters.priority ?? '') : priority} onValueChange={handleChange}>
                         {priorityOptions.map((p) => (
-                            <DropdownMenuRadioItem key={p} value={p}>{p}</DropdownMenuRadioItem>
+                            <DropdownMenuRadioItem key={p} value={p}>{priorityLabel(p)}</DropdownMenuRadioItem>
                         ))}
                     </DropdownMenuRadioGroup>
                 </DropdownMenuContent>

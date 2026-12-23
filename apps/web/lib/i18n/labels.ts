@@ -1,0 +1,171 @@
+// apps/web/lib/i18n/labels.ts
+//
+// Words for stored values, and for labels that live in lists of constants which the build-time
+// marker does not reach (docs/features/languages/contract.md → How a string is marked).
+//
+// The stored value never changes: a status is saved, sent and compared as "Pre-Op / Cleared",
+// a visit class as "AMB". These functions only choose the word that is drawn. The lists
+// themselves (many are shared with the phone) stay plain English text.
+//
+// Every English text is marked here with `msg()`, so the list of texts has a row for it.
+// `labels.test.ts` fails when one of the lists gains a word that is not marked here.
+// A text that is not marked (a lab test's own name, a value from another server) is drawn as
+// it is, and never read as a message.
+import { getLanguage, msg, t, type MessageDescriptor } from "@firstline/shared/i18n";
+import { KIND_COPY, type KindCopy, type ListItemKind } from "@firstline/shared/clinical";
+
+/** Contexts tell apart the same English word with another meaning ("Home" a place of a visit, "Active" patients). */
+export const LIST_CONTEXT = "patient list";
+export const CHART_LIST_CONTEXT = "chart list";
+export const SEVERITY_CONTEXT = "severity";
+export const VISIT_CONTEXT = "visit";
+
+const MARKED: readonly MessageDescriptor[] = [
+  // account types as people read them (accountTypeWord)
+  msg("Clinician"),
+  msg("Triage"),
+  msg("Admin"),
+  msg("Nurse"),
+  msg("Coordinator"),
+  msg("Evac"),
+  // patient status and priority (stored values)
+  msg("Pre-Op / Not Cleared"),
+  msg("Pre-Op / Cleared"),
+  msg("Peri-Op / In Surgery"),
+  msg("Post-Op / In-Patient"),
+  msg("Post-Op / Discharged"),
+  msg("Not Selected"),
+  msg("Routine"),
+  msg("Moderate"),
+  msg("Urgent"),
+  msg("Emergency"),
+  // patient list: which patients, whose cases
+  msg("Active", { context: "patient list" }),
+  msg("Discharged", { context: "patient list" }),
+  msg("All Patients", { context: "patient list" }),
+  msg("My Cases", { context: "patient list" }),
+  msg("I'm Lead", { context: "patient list" }),
+  msg("All", { context: "patient list" }),
+  // chart lists (KIND_COPY)
+  msg("Problems", { context: "chart list" }),
+  msg("problem", { context: "chart list" }),
+  msg("Problem", { context: "chart list" }),
+  msg("e.g. Type 2 diabetes", { context: "chart list" }),
+  msg("No problems recorded.", { context: "chart list" }),
+  msg("Resolved", { context: "chart list" }),
+  msg("Mark resolved", { context: "chart list" }),
+  msg("Mark active", { context: "chart list" }),
+  msg("Onset", { context: "chart list" }),
+  msg("Surgeries", { context: "chart list" }),
+  msg("surgery", { context: "chart list" }),
+  msg("Surgery", { context: "chart list" }),
+  msg("e.g. Appendectomy", { context: "chart list" }),
+  msg("No surgeries recorded.", { context: "chart list" }),
+  msg("Inactive", { context: "chart list" }),
+  msg("Mark inactive", { context: "chart list" }),
+  msg("Date", { context: "chart list" }),
+  msg("Family history", { context: "chart list" }),
+  msg("family history", { context: "chart list" }),
+  msg("Condition", { context: "chart list" }),
+  msg("e.g. Heart disease", { context: "chart list" }),
+  msg("No family history recorded.", { context: "chart list" }),
+  msg("Allergies", { context: "chart list" }),
+  msg("allergy", { context: "chart list" }),
+  msg("Allergy", { context: "chart list" }),
+  msg("e.g. Penicillin", { context: "chart list" }),
+  msg("No allergies recorded. Ask the patient and record the answer.", { context: "chart list" }),
+  msg("Medicines", { context: "chart list" }),
+  msg("medicine", { context: "chart list" }),
+  msg("Medicine", { context: "chart list" }),
+  msg("e.g. Metformin", { context: "chart list" }),
+  msg("No current medicines recorded.", { context: "chart list" }),
+  msg("Previous medicines", { context: "chart list" }),
+  msg("Mark stopped", { context: "chart list" }),
+  msg("Mark current", { context: "chart list" }),
+  msg("Started", { context: "chart list" }),
+  msg("Stopped", { context: "chart list" }),
+  // allergy severity, and where a list row came from
+  msg("Mild", { context: "severity" }),
+  msg("Moderate", { context: "severity" }),
+  msg("Severe", { context: "severity" }),
+  msg("From old record"),
+  msg("From patient"),
+  msg("Imported"),
+  // visits: where, and how far along
+  msg("In person", { context: "visit" }),
+  msg("Video", { context: "visit" }),
+  msg("Home", { context: "visit" }),
+  msg("Field", { context: "visit" }),
+  msg("Planned", { context: "visit" }),
+  msg("In progress", { context: "visit" }),
+  msg("Finished", { context: "visit" }),
+  msg("Cancelled", { context: "visit" }),
+  msg("Removed", { context: "visit" }),
+  // vital signs by their stored name
+  msg("Temperature"),
+  msg("Pulse"),
+  msg("Respiration"),
+  msg("Blood pressure"),
+  msg("Height"),
+  msg("Weight"),
+];
+
+const keyOf = (text: string, context?: string) => (context ? `${context}\u241f${text}` : text);
+const MARKED_KEYS: ReadonlySet<string> = new Set(MARKED.map((m) => keyOf(m.message, m.context)));
+
+/** True when the text (in that context) is one of the marked labels. For the test. */
+export function isMarkedLabel(text: string, context?: string): boolean {
+  return MARKED_KEYS.has(keyOf(text, context));
+}
+
+/**
+ * A label from one of the lists, in the reader's language. Anything else comes back as given:
+ * data is never looked up as a message.
+ */
+export function shown(text: string, context?: string): string;
+export function shown(text: string | null | undefined, context?: string): string | null;
+export function shown(text: string | null | undefined, context?: string): string | null {
+  if (text === null || text === undefined) return null;
+  if (!MARKED_KEYS.has(keyOf(text, context))) return text;
+  return t(text, undefined, context ? { context } : undefined);
+}
+
+/** A stored patient status ("Pre-Op / Cleared") as the reader's words. */
+export const patientStatusLabel = (stored: string): string => shown(stored);
+
+/** A stored patient priority ("Urgent", "Not Selected") as the reader's words. */
+export const priorityLabel = (stored: string): string => shown(stored);
+
+/** A stored account type as the reader's word; pass what `accountTypeWord()` gave. */
+export const accountTypeLabel = (word: string): string => shown(word);
+
+const kindCopies = new Map<string, KindCopy>();
+
+/**
+ * The words of one chart list (KIND_COPY) in the reader's language. One object per language
+ * and kind, so a component that keeps it in a dependency list sees the same object again.
+ */
+export function shownKindCopy(kind: ListItemKind): KindCopy {
+  const lang = getLanguage();
+  if (lang === "en") return KIND_COPY[kind];
+  const key = `${lang}:${kind}`;
+  let copy = kindCopies.get(key);
+  if (!copy) {
+    const source = KIND_COPY[kind];
+    const word = (text: string) => shown(text, CHART_LIST_CONTEXT);
+    copy = {
+      title: word(source.title),
+      noun: word(source.noun),
+      textLabel: word(source.textLabel),
+      textPlaceholder: word(source.textPlaceholder),
+      empty: word(source.empty),
+      inactiveTitle: word(source.inactiveTitle),
+      markInactive: word(source.markInactive),
+      markActive: word(source.markActive),
+      startDateLabel: source.startDateLabel === null ? null : word(source.startDateLabel),
+      endDateLabel: source.endDateLabel === null ? null : word(source.endDateLabel),
+    };
+    kindCopies.set(key, copy);
+  }
+  return copy;
+}

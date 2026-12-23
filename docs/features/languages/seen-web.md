@@ -127,7 +127,10 @@ way on Arabic and German screens (`Dec 22, 2026, 7:23 AM`): the screens do not c
 
 Rows drafted for them, in both languages, through the tool:
 
-None yet.
+| Batch | Arabic rows | German rows |
+|---|---|---|
+| marks-1 | 124 | 104 |
+| undrafted | 4 | 4 |
 
 What was marked, and what is left, per area: see "Where the marking stopped" below.
 

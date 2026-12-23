@@ -3,6 +3,8 @@
 // formatting, the vitals and labs forms (draft → request), the day's visit and the export shape.
 // Values are stored as entered (Q74). They are shown in the viewer's units (`system`, from
 // their settings) and converted only for display, BMI and the entry toggles (shared units.ts).
+import { plural, t } from "@firstline/shared/i18n";
+import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import {
   DEFAULT_UNIT_SYSTEM,
   LOINC_SYSTEM,
@@ -127,7 +129,7 @@ export function formatVisitDate(iso: string, withTime = true): string {
 
 /** "12 Dec 2026 · In person" (with the reason when there is one). */
 export function visitLabel(enc: Pick<EncounterRow, "startAt" | "class" | "reasonText">, withReason = true): string {
-  const parts = [formatVisitDate(enc.startAt, false), CLASS_LABELS[enc.class] ?? enc.class];
+  const parts = [formatVisitDate(enc.startAt, false), shown(CLASS_LABELS[enc.class] ?? enc.class, VISIT_CONTEXT)];
   if (withReason && enc.reasonText) parts.push(enc.reasonText);
   return parts.join(" · ");
 }
@@ -762,16 +764,15 @@ export function visitSummaryLine(parts: {
   noteCount: number;
   rxCount: number;
 }): string {
-  return [parts.recordedBy, parts.vitals || "No vitals", visitCountsLine(parts)].filter(Boolean).join(" · ");
+  return [parts.recordedBy, parts.vitals || t("No vitals"), visitCountsLine(parts)].filter(Boolean).join(" · ");
 }
 
 /** The counts at the end of a visit's line: "2 lab results · 1 note · 1 prescription". */
 export function visitCountsLine(parts: { labCount: number; noteCount: number; rxCount: number }): string {
-  const n = (count: number, one: string, many: string) => `${count} ${count === 1 ? one : many}`;
   return [
-    n(parts.labCount, "lab result", "lab results"),
-    n(parts.noteCount, "note", "notes"),
-    n(parts.rxCount, "prescription", "prescriptions"),
+    plural(parts.labCount, { one: "# lab result", other: "# lab results" }),
+    plural(parts.noteCount, { one: "# note", other: "# notes" }),
+    plural(parts.rxCount, { one: "# prescription", other: "# prescriptions" }),
   ].join(" · ");
 }
 

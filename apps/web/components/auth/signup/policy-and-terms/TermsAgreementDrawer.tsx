@@ -4,6 +4,7 @@
 // documents are the organization's published ones (or the built-in text); the
 // versions shown are kept so the signup records what was agreed to.
 import React, { useEffect } from 'react';
+import { t } from "@firstline/shared/i18n";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { Drawer, DrawerContent } from "@/components/ui/drawer";
@@ -46,7 +47,7 @@ const TermsAgreementDrawer: React.FC = () => {
                 htmlFor="terms"
                 className="text-center text-foreground font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
             >
-                I agree to the
+                {t("I agree to the")}
                 <Button
                     variant={'link'}
                     type="button"

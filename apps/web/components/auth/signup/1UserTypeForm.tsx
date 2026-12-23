@@ -1,4 +1,5 @@
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel } from "@/lib/i18n/labels";
 import React, { useEffect } from 'react';
 import { useSignupContext } from './container/SignupContext';
 import { motion, AnimatePresence } from "framer-motion";
@@ -162,7 +163,7 @@ const UserTypeForm: React.FC<UserTypeFormProps> = ({ onExpand }) => {
                                     colored={!isSelected}
                                     className="w-5 h-5 shrink-0"
                                 />
-                                {accountTypeWord(type)}
+                                {accountTypeLabel(accountTypeWord(type))}
                             </div>
                         </button>
                     );
