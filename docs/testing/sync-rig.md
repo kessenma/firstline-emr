@@ -199,7 +199,7 @@ pass), and with one thing broken on purpose.
 |---|---|
 | `drop-refusal` (a refused upload is dropped silently) | `2 nothing-vanished: phone:0 note.create: insert of notes was not kept, and nobody was told (the row is not on the server; last answer 400 (made by the rig))` |
 | `skip-table` (`notes` out of the upload map) | `2 nothing-vanished: phone:0 note.create: insert of notes was not kept, and nobody was told (the row is not on the server; no request carried its id)` |
-| `widen-bucket` (every note to every phone) | `4 access: phone0 (doctorA) holds 18 notes row(s) of charts it does not hold` |
+| `widen-bucket` (every note to every phone) | `4 access: phone0 (doctorA) holds 18 notes row(s) of charts it does not hold` (4 on a new database) |
 
 ## Same seed, same result
 
