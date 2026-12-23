@@ -22,6 +22,7 @@ import {
 import {
   CHART_ACCESS_ACTIONS,
   CHART_ACCESS_ACTION_LABELS,
+  CHART_ACCESS_NOTE_ACTIONS,
   CHART_ACCESS_RETENTION_CHOICES,
   lookTimeLeft,
   type ChartAccessAction,
@@ -128,7 +129,11 @@ export default function ChartAccessRecordView() {
       </td>
       <td className="py-2 pr-3 text-sm">
         <Badge variant={actionVariant(r.action)}>{CHART_ACCESS_ACTION_LABELS[r.action] ?? r.action}</Badge>
-        {r.reason && <div className="mt-1 text-xs text-muted-foreground max-w-[28rem] break-words">{`Reason: ${r.reason}`}</div>}
+        {r.reason && (
+          <div className="mt-1 text-xs text-muted-foreground max-w-[28rem] break-words">
+            {CHART_ACCESS_NOTE_ACTIONS.includes(r.action) ? r.reason : `Reason: ${r.reason}`}
+          </div>
+        )}
       </td>
       <td className="py-2 text-sm text-muted-foreground whitespace-nowrap">
         <span className="inline-flex items-center gap-1">
