@@ -1,30 +1,30 @@
 {
   "source": {
-    "texts": 5435,
-    "toTranslate": 5408,
+    "texts": 5621,
+    "toTranslate": 5594,
     "nothingToTranslate": 27,
-    "safety": 1450,
+    "safety": 1647,
     "audience": {
       "patient": 244,
-      "clinical": 3333,
-      "admin": 1111,
+      "clinical": 3518,
+      "admin": 1112,
       "it": 720
     }
   },
   "languages": {
     "ar": {
       "draft": true,
-      "rows": 5633,
-      "unreadPatientOrSafety": 1627,
+      "rows": 5854,
+      "unreadPatientOrSafety": 1859,
       "all": {
-        "new": 677,
-        "machine": 4956,
+        "new": 678,
+        "machine": 5176,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 0,
-        "machine": 1505,
+        "new": 1,
+        "machine": 1736,
         "reviewed": 0,
         "question": 0
       },
@@ -36,14 +36,14 @@
           "question": 0
         },
         "clinical": {
-          "new": 7,
-          "machine": 3526,
+          "new": 8,
+          "machine": 3745,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1136,
+          "machine": 1137,
           "reviewed": 0,
           "question": 0
         },
@@ -57,17 +57,17 @@
     },
     "de": {
       "draft": true,
-      "rows": 5453,
-      "unreadPatientOrSafety": 1583,
+      "rows": 5646,
+      "unreadPatientOrSafety": 1787,
       "all": {
         "new": 676,
-        "machine": 4777,
+        "machine": 4970,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
         "new": 0,
-        "machine": 1461,
+        "machine": 1665,
         "reviewed": 0,
         "question": 0
       },
@@ -80,13 +80,13 @@
         },
         "clinical": {
           "new": 6,
-          "machine": 3367,
+          "machine": 3559,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1116,
+          "machine": 1117,
           "reviewed": 0,
           "question": 0
         },
