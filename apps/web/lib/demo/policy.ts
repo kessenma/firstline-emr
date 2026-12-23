@@ -251,6 +251,9 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/data-exchange/auto-send/pause", "block", WHY.openemr),
   write("/api/admin/data-exchange/auto-send/resume", "block", WHY.openemr),
   write("/api/admin/data-exchange/auto-send/retry", "block", WHY.openemr),
+  // Patient portal settings (Phase 4): real on seeded missions, the reset restores them.
+  both("/api/admin/portal/settings", "allow", "allow", WHY.missions),
+  both("/api/admin/portal/missions/[missionId]", "allow", "allow", WHY.missions),
   write("/api/admin/data-exchange/auto-send/start", "block", WHY.openemr),
   write("/api/admin/data-exchange/auto-send/tick", "block", WHY.openemr),
   // FHIR API clients: the (empty) list and its exports are shown; registering, editing and
