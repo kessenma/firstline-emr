@@ -9,6 +9,7 @@
 // grants, from an endpoint that required no authentication at all.
 import { randomBytes } from "crypto";
 import { randomHex } from "@/lib/randomCodes";
+import { SERVER_TOKEN_ALGORITHM, verifyServerToken } from "@/lib/signedTokens";
 import jwt from "jsonwebtoken";
 import { eq } from "drizzle-orm";
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
@@ -263,6 +264,7 @@ export function mintCaptureToken(params: {
   };
 
   return jwt.sign(claims, captureTokenSecret(), {
+    algorithm: SERVER_TOKEN_ALGORITHM,
     expiresIn: PHOTO_CAPTURE_TOKEN_TTL_S,
   });
 }
@@ -277,7 +279,7 @@ export function mintCaptureToken(params: {
  */
 export function verifyCaptureToken(token: string): CaptureTokenClaims | null {
   try {
-    const decoded = jwt.verify(token, captureTokenSecret()) as
+    const decoded = verifyServerToken(token, captureTokenSecret()) as
       | Partial<CaptureTokenClaims>
       | string;
 

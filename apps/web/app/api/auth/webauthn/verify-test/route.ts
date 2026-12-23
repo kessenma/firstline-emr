@@ -9,7 +9,7 @@ import type { AuthenticationResponseJSON } from "@simplewebauthn/types";
 import { db } from "@/db/connection";
 import { passkeyCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
-import jwt from "jsonwebtoken";
+import { verifyServerToken } from "@/lib/signedTokens";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 const rpID = process.env.WEBAUTHN_RP_ID || "localhost";
@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
     // Decode the challenge issued by the options endpoint (cookie-free path).
     let challenge: string;
     try {
-      const decoded = jwt.verify(challengeToken, JWT_SECRET) as {
+      const decoded = verifyServerToken(challengeToken, JWT_SECRET) as {
         challenge: string;
       };
       challenge = decoded.challenge;
