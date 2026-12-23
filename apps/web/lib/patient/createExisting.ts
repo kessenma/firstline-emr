@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/developers/access-control/
 // apps/web/lib/patient/createExisting.ts
 //
 // A create request whose id is already a patient's.

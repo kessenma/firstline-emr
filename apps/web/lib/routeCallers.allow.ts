@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/developers/access-control/
 // apps/web/lib/routeCallers.allow.ts
 //
 // proxy.ts passes every /api request on to its handler, so each handler checks who is
