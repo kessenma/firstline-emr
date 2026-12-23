@@ -5,7 +5,7 @@
 // remember (touched patients and prescriptions, patients waiting for a record number), never
 // with the records themselves.
 
-import { randomBytes } from "node:crypto";
+import { randomHex } from "@/lib/randomCodes";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { getPool } from "@/db/connection";
@@ -452,7 +452,7 @@ export async function prepareCallRecords(records: Record<string, any>[]): Promis
 /** The pure part of prepareCallRecords. */
 export function fillCallRecords(records: Record<string, any>[], now: Date = new Date()): void {
   for (const r of records) {
-    r.inviteToken = randomBytes(24).toString("hex");
+    r.inviteToken = randomHex(24);
     if (r.expiresAt === null || r.expiresAt === undefined || r.expiresAt === "") {
       r.expiresAt = r.endedAt || r.createdAt || now.toISOString();
     }
