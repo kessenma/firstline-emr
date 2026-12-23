@@ -3,6 +3,7 @@
 // and send-time translation (CTranslate2 en-ar on-device + API fallback)
 
 import { useState, useCallback } from 'react';
+import { translateRequestBody } from '@firstline/shared/messaging';
 import { getApiUrl } from '../../../../config';
 import { getStoredToken } from '../../../../utils/storage';
 import { usePowerSync, useSyncConnection } from '../../../../hooks/powersync';
@@ -84,7 +85,7 @@ export function useTelegramMessageSending({
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({ text, targetLanguage: 'Arabic' }),
+          body: JSON.stringify(translateRequestBody(text, 'Arabic')),
         });
 
         if (!response.ok) throw new Error(`Translation API error: ${response.status}`);
