@@ -506,3 +506,152 @@ describe('PowerSyncService upload connector — refusals and retries (DB-6)', ()
     expect(server.notes.get(NOTE)).toMatchObject({ noteType: 'subjective', email: 'doc@example.test', authorID: AUTHOR });
   });
 });
+
+// Sync rig F6. A batch used to be marked done as soon as one of its tables went through, even
+// when another table had thrown: the changes of that table left the queue unsent, with no word.
+describe('PowerSyncService upload connector — a batch is done only when every change is settled', () => {
+  const realFetch = global.fetch;
+  const { TokenStorage } = jest.requireMock('../../TokenStorage') as { TokenStorage: { getAuthToken: () => string | null } };
+  let server: FakeServer;
+  let service: PowerSyncService;
+  const NOTE = '55555555-5555-4555-8555-555555555555';
+  const OTHER = '77777777-7777-4777-8777-777777777777';
+  const cityEdit = (id: string) => crud('patients', 'PATCH', id, { city: 'Irbid' });
+  const noteEdit = () => crud('notes', 'PATCH', NOTE, { content: '{"subjective":"edited"}' });
+  const localNote = { patient_id: EXISTING, email: 'doc@example.test', note_type: 'subjective' };
+
+  beforeEach(() => {
+    server = new FakeServer();
+    server.patients.add(OTHER);
+    server.notes.set(NOTE, { noteId: NOTE });
+    (global as any).fetch = jest.fn(server.fetch);
+    service = newService();
+    uploadRefusalStore.dismissAll();
+    for (const level of ['log', 'warn', 'error', 'info'] as const) {
+      jest.spyOn(console, level).mockImplementation(() => {});
+    }
+  });
+
+  afterEach(() => {
+    (global as any).fetch = realFetch;
+    jest.restoreAllMocks();
+  });
+
+  async function upload(batch: ReturnType<typeof crud>[], localRows: Record<string, any> = {}) {
+    const db = fakeDb(batch, localRows);
+    (service as any).db = db;
+    const result = await (service as any).uploadData(db).then(
+      () => 'ok' as const,
+      (e: Error) => e,
+    );
+    return { db, result };
+  }
+
+  /** The next upload of a patient edit fails inside the app, `times` times. */
+  function breakPatientEdits(id: string, times: number) {
+    const real = (service as any).processChange.bind(service);
+    let left = times;
+    jest.spyOn(service as any, 'processChange').mockImplementation(async (...args: any[]) => {
+      if (args[1].id === id && left > 0) {
+        left--;
+        throw new TypeError('made-up error inside the app');
+      }
+      return real(...args);
+    });
+  }
+
+  it('signing out while a batch uploads keeps it: the token goes after the first table', async () => {
+    // AuthContext.logout clears the tokens before it closes the database.
+    let signedIn = true;
+    jest.spyOn(TokenStorage, 'getAuthToken').mockImplementation(() => (signedIn ? 'test-auth-token' : null));
+    const sent = server.fetch;
+    (global as any).fetch = jest.fn(async (url: string, init: any) => {
+      const answer = await sent(url, init);
+      signedIn = false;
+      return answer;
+    });
+    const batch = [insertPatient(NEW_PATIENT), insertItem(ITEM, NEW_PATIENT)];
+
+    const first = await upload(batch);
+    expect(first.result).toBeInstanceOf(Error);
+    expect(first.db.complete).not.toHaveBeenCalled();
+    expect(server.patients.has(NEW_PATIENT)).toBe(true);
+    expect(server.items.size).toBe(0);
+
+    // Signed in again: the whole batch goes, and the patient is not made twice.
+    signedIn = true;
+    (global as any).fetch = jest.fn(server.fetch);
+    const second = await upload(batch);
+    expect(second.result).toBe('ok');
+    expect(second.db.complete).toHaveBeenCalled();
+    expect(server.items.get(ITEM)!.patientId).toBe(NEW_PATIENT);
+    expect(uploadRefusalStore.list()).toHaveLength(0);
+  });
+
+  it('an error inside the app in one table keeps the batch, although another table went through', async () => {
+    jest.spyOn(service as any, 'processNoteChange').mockRejectedValueOnce(new TypeError('made-up error inside the app'));
+    const batch = [cityEdit(EXISTING), noteEdit()];
+
+    const first = await upload(batch, { [NOTE]: localNote });
+    expect(first.result).toBeInstanceOf(Error);
+    expect(first.db.complete).not.toHaveBeenCalled();
+    expect(server.requests.filter(r => r.path.endsWith('/doctor-notes'))).toHaveLength(0);
+
+    const second = await upload(batch, { [NOTE]: localNote });
+    expect(second.result).toBe('ok');
+    expect(second.db.complete).toHaveBeenCalled();
+    expect(server.requests.filter(r => r.path.endsWith('/doctor-notes'))).toHaveLength(1);
+    expect(uploadRefusalStore.list()).toHaveLength(0);
+  });
+
+  it('one change failing inside the app, among others of its table, keeps the batch too', async () => {
+    breakPatientEdits(OTHER, 1);
+    const batch = [cityEdit(EXISTING), cityEdit(OTHER)];
+
+    const first = await upload(batch);
+    expect(first.result).toBeInstanceOf(Error);
+    expect(first.db.complete).not.toHaveBeenCalled();
+
+    const second = await upload(batch);
+    expect(second.result).toBe('ok');
+    expect(second.db.complete).toHaveBeenCalled();
+    expect(server.requests.map(r => r.path)).toContain(`/patient/${OTHER}`);
+  });
+
+  it('a change that keeps failing inside the app is given up after a while and listed; the rest go', async () => {
+    breakPatientEdits(OTHER, 100);
+    const batch = [cityEdit(OTHER), cityEdit(EXISTING), noteEdit()];
+    const now = jest.spyOn(Date, 'now').mockReturnValue(1_000_000);
+
+    const first = await upload(batch, { [NOTE]: localNote });
+    expect(first.result).toBeInstanceOf(Error);
+    expect(first.db.complete).not.toHaveBeenCalled();
+    expect(uploadRefusalStore.list()).toHaveLength(0);
+
+    now.mockReturnValue(1_000_000 + SERVER_ERROR_GIVE_UP_MS);
+    const later = await upload(batch, { [NOTE]: localNote });
+    expect(later.result).toBe('ok');
+    expect(later.db.complete).toHaveBeenCalled();
+    expect(uploadRefusalStore.list()).toEqual([
+      expect.objectContaining({
+        table: 'patients',
+        op: 'PATCH',
+        recordId: OTHER,
+        status: 0,
+        message: 'The app could not send it. Please enter it again.',
+      }),
+    ]);
+    expect(server.requests.map(r => r.path)).toEqual(
+      expect.arrayContaining([`/patient/${EXISTING}`, `/patient/${EXISTING}/notes/doctor-notes`]),
+    );
+  });
+
+  it('with no session at all nothing is sent and the batch stays', async () => {
+    jest.spyOn(TokenStorage, 'getAuthToken').mockReturnValue(null);
+    const { db, result } = await upload([cityEdit(EXISTING)]);
+    expect(result).toBeInstanceOf(Error);
+    expect((result as Error).name).toBe('UploadRetryError');
+    expect(db.complete).not.toHaveBeenCalled();
+    expect(server.requests).toHaveLength(0);
+  });
+});

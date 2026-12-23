@@ -161,10 +161,28 @@ Six causes, all ordinary bugs.
 |---|---|
 | What a user sees | A person makes a patient with a list entry offline, comes back online and signs out straight away, keeping the data on the phone. The patient reaches the server. The list entry does not: it is gone from the phone's queue, it was never sent, and nothing says so. Signing in again does not send it. |
 | How often | 1 of 320 scenarios (seed 272, which repeated it on a second run); the small case hit it 3 times out of 3 |
-| Smallest scenario | `scripts/sync-rig/cases/racy/sign-out-during-upload-drops-rest.json` (depends on timing; run it by name) |
+| Smallest scenario | `scripts/sync-rig/cases/sign-out-during-upload-drops-rest.json` (it depended on timing before the fix and hit it 3 times out of 3) |
 | Where | `apps/mobile/src/services/powersync/PowerSyncService.ts` `uploadData`: when one table of a batch was sent and another throws a plain error, the whole batch is still marked done ("Only complete the batch if at least one table succeeded"). Here the error is "No authentication token available" from `processTableChanges`, because sign-out (`AuthContext.logout`) clears the tokens before it closes the database. Any other unexpected error in one table of a batch would be dropped the same way. |
 | Whose bug | The phone app |
 | How sure | Seen in the rig (the phone's log shows the order) and confirmed by reading `uploadData`. The app's real sign-out makes one more network call before it clears the tokens, so the timing on a phone differs; the order of the two steps is the same. Not tried on a device. |
+| Status | Fixed on branch `fix/upload-batch-keeps-unsent`. A batch is marked done only when every change in it is settled (table below). A missing session token keeps the batch, so the entry goes when the person is signed in again. The case must pass now and runs with the fixed small set; the entry is gone from `findings.json`. Seen in jest and in the rig; not tried on a device. |
+
+What happens to a batch of two tables, A uploaded before B:
+
+| Table A | Table B | Before | Now |
+|---|---|---|---|
+| sent | sent | Batch done | The same |
+| sent | refused by the server (most 4xx) | Batch done; B's change listed in the sync sheet | The same |
+| sent | to be sent again (no answer, 401, 408, 429, a 5xx for up to 15 minutes) | Batch kept; A is sent again with B | The same |
+| sent | no session token (sign-out under way) | **Batch done: B's changes dropped unsent** | Batch kept; all of it goes after the next sign-in |
+| sent | an error inside the app | **Batch done: B's changes dropped unsent** | Batch kept and sent again for up to 15 minutes; then that change is listed in the sync sheet as not sent, and the rest goes |
+| an error inside the app | sent | **Batch done: A's changes dropped unsent** (when more than half of A's changes failed; fewer: only those were dropped) | As the row above; B waits behind A meanwhile |
+| an error inside the app | an error inside the app | Batch kept and sent again without end: nothing later could upload | Sent again for up to 15 minutes; then both are listed as not sent and later changes go |
+
+Sending a kept batch again is safe as far as the routes were read: creates carry their id and
+answer the row that is there, edits set the same values again, removals of a removed row answer
+that row. Two things do grow with each resend: a note's edit history gets one more "updated"
+entry, and a care team removal gets a new removal time.
 
 ### False alarms of the rig itself (fixed in the rig)
 

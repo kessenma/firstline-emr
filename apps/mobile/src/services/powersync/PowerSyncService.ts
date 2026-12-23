@@ -20,6 +20,8 @@ import { DB_NAME, dbFileExists, deleteDbFiles } from './dbFiles';
 import { groupChangesByTable, uploadRouteFor, UploadRetryError } from './uploadRoutes';
 import {
   fetchForUpload,
+  NOT_SENT_MESSAGE,
+  retryUnexpectedFailure,
   throwForFailedAnswer,
   UploadRefusedError,
   type ServerErrorClock,
@@ -607,7 +609,24 @@ export class PowerSyncService {
     };
   }
 
-  // Handle data uploads — with per-table error isolation (Phase 3.1)
+  // Handle data uploads. A batch is marked done only when every change in it is settled:
+  // sent, or refused or given up and listed in the sync sheet. Anything else keeps the whole
+  // batch queued and the SDK calls this again, so every upload must be safe to send twice.
+  //
+  //   a change is …                               the batch
+  //   sent (2xx)                                  goes on
+  //   refused by the server (most 4xx)            goes on; the change is listed (uploadRefusals)
+  //   to be sent again (no answer, 401, 408,      stops and stays queued, the changes already
+  //     429, a 5xx for up to 15 minutes,          sent included
+  //     no session token)
+  //   failing inside the app (an error that is    stops and stays queued for up to 15 minutes;
+  //     not an answer)                            then the change is given up and listed, and
+  //                                               the batch goes on
+  //
+  // Until the sync rig's F6 a batch was marked done once one table had gone through, whatever
+  // had happened in the others ("per-table error isolation"): the changes of a table that
+  // threw left the queue unsent. That rule kept one failing change from holding all the others
+  // back; the 15 minutes do that now.
   private async uploadData(db: CommonPowerSyncDatabase): Promise<void> {
     try {
       const batch = await db.getCrudBatch();
@@ -630,49 +649,27 @@ export class PowerSyncService {
           .map(c => c.id),
       );
 
-      let tablesSucceeded = 0;
-      let tablesFailed = 0;
-      const failedTables: string[] = [];
-
-      // Process each table's changes with error isolation
       for (const [table, changes] of changesByTable.entries()) {
         try {
           await this.processTableChanges(table, changes);
-          tablesSucceeded++;
         } catch (error) {
-          // A change that must be sent again: keep the whole batch queued (don't complete
-          // it), so the SDK retries it and nothing after it is lost.
+          // Keep the whole batch queued (don't complete it): the SDK sends it again, and
+          // nothing in it or after it is lost.
           if (error instanceof UploadRetryError) {
             console.warn(`🔁 Upload of '${table}' will be retried: ${error.message}`);
             // Refused as not signed in: AuthContext asks the server about the session (at
             // most every 30 s) and ends it when it is over. Without this the SDK sends the
             // same change again until some other request notices that the session ended.
             if (error.status === 401) sessionEvents.emitUnauthorized();
-            throw error;
+          } else {
+            console.error(`❌ Upload failed for table '${table}':`, error);
           }
-          tablesFailed++;
-          failedTables.push(table);
-          console.error(`❌ Upload failed for table '${table}':`, error);
-          // Continue processing other tables
+          throw error;
         }
       }
 
-      // Only complete the batch if at least one table succeeded
-      if (tablesSucceeded > 0) {
-        await batch.complete();
-        console.log(
-          `✅ Upload batch completed: ${tablesSucceeded} tables succeeded` +
-            (tablesFailed > 0
-              ? `, ${tablesFailed} failed (${failedTables.join(', ')})`
-              : ''),
-        );
-      } else {
-        // ALL tables failed — throw so PowerSync retries the whole batch
-        console.error(
-          `❌ Upload batch FAILED: all ${tablesFailed} tables errored (${failedTables.join(', ')})`,
-        );
-        throw new Error(`All ${tablesFailed} table uploads failed`);
-      }
+      await batch.complete();
+      console.log(`✅ Upload batch completed: ${changesByTable.size} tables`);
     } catch (error) {
       console.error('❌ Upload failed:', error);
       throw error;
@@ -691,26 +688,29 @@ export class PowerSyncService {
     return getApiUrl;
   }
 
-  // Process changes for a specific table — with per-record error tolerance (Phase 3.2)
+  // Process changes for a specific table, one after the other. Returns when each is sent,
+  // or dropped and listed; throws when the batch must stay queued (see uploadData).
   private async processTableChanges(
     table: string,
     changes: CrudEntry[],
   ): Promise<void> {
     console.log(`📤 Processing ${changes.length} changes for table: ${table}`);
 
-    // Get auth token for API calls
+    // Get auth token for API calls. Without one nothing can be sent, so everything stays
+    // queued. Sign-out gets here: it clears the tokens before it closes the database, and an
+    // upload may be between two tables at that moment.
     const token = TokenStorage.getAuthToken();
     if (!token) {
-      console.error('❌ No auth token available for upload');
-      throw new Error('No authentication token available');
+      console.warn('⚠️ No auth token available for upload');
+      throw new UploadRetryError('no session token');
     }
 
     // Import getApiUrl dynamically to avoid circular dependency
     const getApiUrl = await this.loadGetApiUrl();
 
     let succeeded = 0;
-    let failed = 0;
     let refused = 0;
+    let givenUp = 0;
 
     for (const change of changes) {
       try {
@@ -733,24 +733,27 @@ export class PowerSyncService {
           });
           continue;
         }
-        failed++;
+        // An error of the app itself, not an answer of the server. Going on would mark the
+        // change done unsent, so it goes again with the batch (the next line throws), until
+        // it has failed for so long that it must stop holding the others back.
         const msg = error instanceof Error ? error.message : String(error);
         console.error(`❌ Record ${change.id} in ${table} failed: ${msg}`);
-        // Continue processing remaining records
+        this.uploadIo(change, table).retryOrGiveUp();
+        givenUp++;
+        uploadRefusalStore.record({
+          table,
+          op: change.op,
+          recordId: change.id,
+          status: 0,
+          message: NOT_SENT_MESSAGE,
+          at: new Date().toISOString(),
+        });
       }
     }
 
     console.log(
-      `📤 Table '${table}': ${succeeded} succeeded, ${refused} refused, ${failed} failed out of ${changes.length}`,
+      `📤 Table '${table}': ${succeeded} succeeded, ${refused} refused, ${givenUp} given up out of ${changes.length}`,
     );
-
-    // Throw if > 50% of the batch failed — signals a systemic issue
-    const total = succeeded + refused + failed;
-    if (total > 0 && failed / total > 0.5) {
-      throw new Error(
-        `Table '${table}' upload: ${failed}/${total} records failed (>50% threshold)`,
-      );
-    }
   }
 
   // Process a single change and sync to API
@@ -889,6 +892,7 @@ export class PowerSyncService {
     return {
       send: (url: string, init: RequestInit) => fetchForUpload(what, () => fetch(url, init)),
       fail: (res: Response) => throwForFailedAnswer(what, key, res, this.serverErrorSince),
+      retryOrGiveUp: () => retryUnexpectedFailure(what, key, this.serverErrorSince),
     };
   }
 

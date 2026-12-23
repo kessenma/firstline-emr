@@ -15,6 +15,8 @@
 //   of failures it is treated as refused.
 // - Any other 4xx: refused for good (UploadRefusedError): dropped from the queue and listed in
 //   uploadRefusals, so the person sees it in the sync sheet.
+// - An error of the app itself while sending (any table): sent again like a 5xx, then given up
+//   and listed the same way (retryUnexpectedFailure).
 //
 // Pure: no React Native imports. Tested in __tests__/uploadOutcome.test.ts.
 
@@ -94,6 +96,30 @@ export async function throwForFailedAnswer(
   const body = await res.text().catch(() => '');
   throw new UploadRefusedError(`${what}: refused (${res.status})`, res.status, serverMessageFrom(body, res.status));
 }
+
+/**
+ * For a change whose upload failed with an error of the app itself (not an answer of the
+ * server, not a missing network: those are sorted above). It goes again with its batch, as
+ * after a 5xx and for as long: this throws UploadRetryError. Once it has failed for
+ * SERVER_ERROR_GIVE_UP_MS this returns, and the caller gives the change up and lists it, so
+ * one change the app can't send doesn't hold every later one for good.
+ */
+export function retryUnexpectedFailure(
+  what: string,
+  key: string,
+  clock: ServerErrorClock,
+  now: number = Date.now(),
+): void {
+  const since = clock.get(key);
+  if (since === undefined) clock.set(key, now);
+  if (since === undefined || now - since < SERVER_ERROR_GIVE_UP_MS) {
+    throw new UploadRetryError(`${what}: failed in the app, will retry`);
+  }
+  clock.delete(key);
+}
+
+/** What the sync sheet says about a change given up that way. */
+export const NOT_SENT_MESSAGE = 'The app could not send it. Please enter it again.';
 
 /** fetch for an upload: a request that gets no answer at all is sent again later. */
 export async function fetchForUpload<R>(what: string, send: () => Promise<R>): Promise<R> {

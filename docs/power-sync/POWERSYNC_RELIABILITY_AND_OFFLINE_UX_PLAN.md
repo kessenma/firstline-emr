@@ -54,6 +54,12 @@ The PowerSync client can overwhelm the server during rapid reconnections (hot re
 
 ## Phase 3: Upload Resilience
 
+> Since replaced (branch `fix/upload-batch-keeps-unsent`): completing a batch while one table
+> had failed dropped that table's changes unsent. A batch is now kept whole until every change
+> is sent or listed in the sync sheet; a change that keeps failing is given up after 15
+> minutes, which is what keeps one bad change from blocking the rest. See the comment on
+> `uploadData` and `docs/testing/sync-rig.md` (F6).
+
 ### 3.1 Per-table error isolation in `uploadData()`
 **File:** `apps/mobile/src/services/powersync/PowerSyncService.ts`
 

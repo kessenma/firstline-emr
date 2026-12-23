@@ -1,6 +1,7 @@
 import {
   classifyUploadStatus,
   fetchForUpload,
+  retryUnexpectedFailure,
   serverMessageFrom,
   SERVER_ERROR_GIVE_UP_MS,
   throwForFailedAnswer,
@@ -67,6 +68,25 @@ describe('throwForFailedAnswer', () => {
     expect(err).toBeInstanceOf(UploadRefusedError);
     expect(err.status).toBe(403);
     expect(err.serverMessage).toBe('No access to this chart');
+  });
+});
+
+describe('retryUnexpectedFailure', () => {
+  it('asks for a retry for as long as a 5xx gets, then returns so the change can be given up', () => {
+    const clock: ServerErrorClock = new Map();
+    const t0 = 1_000_000;
+    expect(() => retryUnexpectedFailure('x', 'k', clock, t0)).toThrow(UploadRetryError);
+    expect(() => retryUnexpectedFailure('x', 'k', clock, t0 + SERVER_ERROR_GIVE_UP_MS - 1)).toThrow(UploadRetryError);
+    expect(() => retryUnexpectedFailure('x', 'k', clock, t0 + SERVER_ERROR_GIVE_UP_MS)).not.toThrow();
+    // Given up: the next change with that key starts a new count.
+    expect(clock.has('k')).toBe(false);
+  });
+
+  it('counts each change on its own', () => {
+    const clock: ServerErrorClock = new Map();
+    expect(() => retryUnexpectedFailure('x', 'a', clock, 0)).toThrow(UploadRetryError);
+    expect(() => retryUnexpectedFailure('x', 'b', clock, SERVER_ERROR_GIVE_UP_MS)).toThrow(UploadRetryError);
+    expect(() => retryUnexpectedFailure('x', 'a', clock, SERVER_ERROR_GIVE_UP_MS)).not.toThrow();
   });
 });
 

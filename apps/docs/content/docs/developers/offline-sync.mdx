@@ -70,6 +70,9 @@ local write ──► PowerSync queue ──► uploadData() ──► UPLOAD_RO
 - `uploadOutcome.ts` decides what an answer means: no answer, a sign-in or rate-limit reply is
   sent again later; a server error is retried for a while; any other refusal leaves the queue and
   is listed in the app's **Data Sync** sheet with the server's reason.
+- A batch is marked done only when every change in it is sent or listed. Until then the whole
+  batch is sent again, so every upload route must be safe to call twice. An error inside the
+  app while sending is retried like a server error (15 minutes), then listed as not sent.
 
 ## Adding a synced table
 
