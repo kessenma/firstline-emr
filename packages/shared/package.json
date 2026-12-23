@@ -39,7 +39,14 @@
     "./anesthesia": "./src/anesthesia/index.ts",
     "./anesthesia/testing": "./src/anesthesia/testing/index.ts",
     "./api-scan": "./src/api-scan/index.ts",
-    "./patient-portal": "./src/patient-portal/index.ts"
+    "./patient-portal": "./src/patient-portal/index.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./i18n/react": "./src/i18n/react.ts",
+    "./i18n/auto": {
+      "react-server": "./src/i18n/auto.server.ts",
+      "default": "./src/i18n/auto.ts"
+    },
+    "./i18n/auto.server": "./src/i18n/auto.server.ts"
   },
   "devDependencies": {
     "@types/react": "19.2.7",
