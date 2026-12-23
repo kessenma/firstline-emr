@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/it-admin-guide/
 // lib/fhir/remote/register.ts
 // Registers Firstline's two clients with the server's dynamic registration endpoint:
 //   - pull: a backend-services client (`private_key_jwt`, our public key as `jwks`), system/

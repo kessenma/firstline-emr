@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/after/
 // apps/web/components/patient-chart/anesthesia/AnesthesiaPrintSheet.tsx
 // The printable copy of one case (plan D15): one sheet in the paper record's layout, in
 // English, for the host hospital to file. Header facts on top, the page in the middle, then

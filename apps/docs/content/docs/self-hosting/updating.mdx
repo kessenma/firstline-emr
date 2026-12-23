@@ -1,6 +1,23 @@
 ---
 title: Updating Firstline
 description: How new versions reach your server, and the database check that runs on every deploy.
+keyFiles:
+  - apps/web/scripts/check-migrations.ts
+  - .github/workflows/deploy.yml
+code:
+  - docker-compose.web.yml
+  - docker-compose.yaml
+  - apps/web/db/migrations/
+  - apps/web/scripts/load-codes.ts
+  - apps/web/data/codes/README.md
+  - .github/workflows/db-schema-check.yml
+  - apps/powersync-server/Dockerfile
+  - apps/powersync-server/entrypoint.sh
+  - apps/powersync-server/config/sync-rules.yaml
+  - apps/web/db/migrations/0088_chart_sync_scope.sql
+  - apps/web/db/migrations/0082_drop_unused_sync_views.sql
+  - apps/web/lib/patient/chartSyncSweep.ts
+  - docs/database/MIGRATIONS.md
 ---
 
 Updates reach your server through **your fork** of the repository. You decide when: nothing changes

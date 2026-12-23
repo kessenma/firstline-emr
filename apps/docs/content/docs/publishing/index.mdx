@@ -1,6 +1,12 @@
 ---
 title: "Publishing: start here"
 description: What it takes to publish the Firstline mobile app under your own organization's name, and why most organizations don't need to.
+code:
+  - apps/mobile/ios/fastlane/
+  - .github/workflows/deploy-ios.yml
+  - apps/mobile/android/app/build.gradle
+  - docker-compose.notifications.yml
+  - docs/rebrand/native-identity-migration.md
 ---
 
 The Firstline app in TestFlight is published by Firstline, and it [connects to your own
@@ -94,7 +100,7 @@ enrolled you.
 - **Android** builds from the repository but isn't published, and Android push isn't wired up.
   Publishing on Google Play means finishing that work first (see [Your own push
   server](/publishing/push/#android)).
-- **Offline sync** isn't set up for self-hosted installs, and the app needs it to show patients.
-  See [offline sync](/services/offline-sync/).
+- **Offline sync** is off on a self-hosted install until you turn it on (the quick install's
+  `--sync-domain`), and the app needs it to show patients. See [offline sync](/services/offline-sync/).
 - Firstline is pre-production and not certified for any regulatory regime. Your own copy doesn't
   change that. See [Status and limits](/leadership/status-and-limits/).

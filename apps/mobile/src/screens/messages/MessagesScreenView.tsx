@@ -20,6 +20,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import { useThemeColors } from '../../contexts/ThemeContext';
+import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
 import { useTabBarVisibility } from '../../contexts/TabBarVisibilityContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { SquarePen, Users, MessageCircle } from 'lucide-react-native';
@@ -252,6 +253,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
             <Text style={[styles.headerTitle, { color: colors.text }]}>
               Messages
             </Text>
+            <DemoHeaderMark />
           </View>
           <ErrorCard
             error={error}
@@ -282,6 +284,8 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
           <Text style={[styles.headerTitle, { color: colors.text }]}>
             Messages
           </Text>
+          {/* Only on a demo while its banner is closed. */}
+          <DemoHeaderMark />
         </View>
 
         {/* Tab Bar */}
@@ -544,6 +548,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   header: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.sm,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.base,
     borderBottomWidth: 1,

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/anesthesia-settings/
 // app/api/anesthesia/clearance-setting/route.ts
 // Which clearances a patient needs before the status can be set to "Pre-Op / Cleared"
 // (plan D16): triage only (the default, and how it works without this setting), anesthesia

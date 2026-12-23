@@ -1,6 +1,35 @@
 ---
 title: The patient chart
 description: A tour of the patient chart, its history, allergy and medicine lists, what each section holds, and where to read more.
+keyFiles:
+  - apps/web/components/patient-chart/PatientViewModel.tsx
+  - apps/web/lib/clinical/listItems.ts
+code:
+  - apps/web/app/patient/[id]/page.tsx
+  - apps/web/components/patient-chart/patient-info/
+  - apps/web/components/patient-chart/clinical-lists/
+  - apps/web/components/patient-chart/visits/
+  - apps/web/components/patient-chart/media-gallery/
+  - apps/web/components/units/
+  - apps/web/app/api/patient/[id]/route.ts
+  - apps/web/app/api/patient/[id]/list-items/
+  - apps/web/app/api/patient/[id]/encounters/
+  - apps/web/app/api/patient/[id]/observations/
+  - apps/web/app/api/codes/search/route.ts
+  - apps/web/lib/visits/
+  - apps/web/lib/codes/
+  - apps/web/db/schema/patients.ts
+  - apps/web/db/schema/patientListItems.ts
+  - apps/web/db/schema/encounters.ts
+  - apps/web/db/migrations/0063_peaceful_puma.sql
+  - apps/web/db/migrations/0070_visits_as_rows.sql
+  - apps/web/db/migrations/0073_visit_removal_undo.sql
+  - apps/mobile/src/components/patient-chart/PatientChartView.tsx
+  - packages/shared/src/clinical/
+  - packages/shared/src/visits/
+  - docs/features/openemr-compatibility/phases/phase-1-clinical-lists.md
+  - docs/features/openemr-compatibility/phases/phase-4-visits.md
+  - apps/web/components/patient-chart/CLAUDE.md
 ---
 
 The chart is one page of sections that you open and close. Open it from the

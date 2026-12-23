@@ -10,10 +10,10 @@ import {
 import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
 import { resolveSenderIdentity } from "@/lib/telegram-sender-identity";
 import {
-  sendTelegramText,
+  deliverToPatient,
   TelegramNotConfiguredError,
   type SignatureMode,
-} from "@/lib/telegram-send";
+} from "@/lib/patient-channel/deliver";
 
 export const dynamic = "force-dynamic";
 
@@ -122,15 +122,18 @@ export async function POST(
       `[POST /api/telegram-thread/:telegramChatId/send-text] Sending message to Telegram chat ${telegramChatId}`,
     );
 
-    const { telegramResponse, savedMessage } = await sendTelegramText({
+    const { telegramResponse, savedMessage } = await deliverToPatient({
       chatId: telegramChatId,
-      text,
-      senderName,
-      senderId,
-      omitSignature,
-      signatureMode,
-      originalMessage,
-      followUps,
+      patientId: thread.patientId ?? null,
+      sender: { name: senderName, id: senderId },
+      delivery: {
+        kind: "text",
+        text,
+        omitSignature,
+        signatureMode,
+        originalMessage,
+        followUps,
+      },
     });
 
     console.log(

@@ -1,0 +1,115 @@
+---
+title: Run Firstline locally
+description: PostgreSQL in Docker, the web app with made-up demo data, and optionally offline sync, the notifications server and the iPhone app against your own computer.
+keyFiles:
+  - apps/web/scripts/seed-demo.ts
+code:
+  - apps/web/package.json
+  - apps/web/scripts/check-migrations.ts
+  - apps/web/lib/demo/seed.ts
+  - apps/web/scripts/load-codes.ts
+  - apps/web/db/connection.ts
+  - docker-compose.powersync.local.yml
+  - docker-compose.notifications.local.yml
+  - scripts/configure-postgresql-for-powersync.sh
+  - scripts/preflight-check.sh
+  - scripts/run-notifications-server-local.sh
+  - apps/livekit-server/start-local.sh
+  - apps/translation-service/LOCAL_DEVELOPMENT.md
+  - apps/mobile/scripts/
+  - apps/mobile/src/config/index.ts
+  - apps/mobile/rock.config.mjs
+  - apps/mobile/docs/QUICK_START.md
+  - docs/ENABLE_LOGICAL_REPLICATION.md
+  - docs/features/demo-mode-testing.md
+---
+
+The smallest useful setup is PostgreSQL and the web app with made-up patients. Add the other
+services only when your change needs them. Tools to install first:
+[Developers: start here](/developers/#what-you-need-installed).
+
+<Callout type="warn" title="Made-up data only">
+  Develop against a local database with demo data. Never point a local app or script at a
+  database that holds real patients.
+</Callout>
+
+## 1. Install and configure
+
+```bash
+pnpm install                      # from the repository root, never inside an app
+```
+
+The web app and its scripts read a `.env` file at the **repository root** (gitignored). Put at
+least `DATABASE_URL`, `NEXTAUTH_SECRET`, `TOTP_ENCRYPTION_KEY`, and `NEXTAUTH_URL` and
+`NEXT_PUBLIC_API_URL` set to `http://localhost:3000`. The full list is in [Service: web app → Environment variables](/services/web/#environment-variables).
+Generate every secret yourself (`openssl rand -base64 48`), and never copy one from an example
+file or a server.
+
+## 2. PostgreSQL
+
+Run PostgreSQL in Docker, with logical replication on so offline sync can work later:
+
+```bash
+docker run -d --name firstline-db -p 127.0.0.1:5433:5432 \
+  -e POSTGRES_USER=firstline -e POSTGRES_PASSWORD=<choose one> -e POSTGRES_DB=firstline \
+  postgres:17 -c wal_level=logical
+```
+
+## 3. Schema and demo data
+
+From `apps/web`:
+
+```bash
+pnpm db:check-pending -- --apply      # empty database: installs the baseline schema
+pnpm db:seed-demo                     # made-up staff, patients, notes, messages
+bun scripts/load-codes.ts --startup   # bundled code lists, so diagnosis search works
+```
+
+- Don't replay the migrations on an empty database: the history can't build a schema from
+  nothing. The first command installs <Source path="apps/web/db/baseline/schema.sql" /> instead
+  ([why](/developers/database-and-migrations/)).
+- The seed script only runs against a local, empty database. Staff accounts are
+  `<name>@demo.firstline.local`; their shared password is explained at the top of
+  <Source path="apps/web/scripts/seed-demo.ts" />.
+- To start over, drop the `public` and `drizzle` schemas and run both commands again.
+
+## 4. The web app
+
+```bash
+pnpm --filter web dev                 # http://localhost:3000
+```
+
+If a setting from `.env` doesn't seem to apply, export the file in the shell that starts the
+dev server. Next.js reads `.env` from `apps/web` only, while the database code loads the
+root file itself (<Source path="apps/web/db/connection.ts" />).
+
+## Optional services
+
+| You're working on | Run | Notes |
+| --- | --- | --- |
+| The phone's offline data | <Source path="docker-compose.powersync.local.yml" /> | Port 6061. `JWT_SECRET` must match the web app's. PostgreSQL needs a publication named `powersync` ([offline sync](/services/offline-sync/)) |
+| Push or the Telegram bot | <Source path="scripts/run-notifications-server-local.sh" />, <Source path="docker-compose.notifications.local.yml" /> | Needs your own test bot and Apple push key |
+| Video calls | <Source path="apps/livekit-server/start-local.sh" /> | |
+| Translation | <Source path="apps/translation-service/LOCAL_DEVELOPMENT.md" /> | Downloads the models on first start |
+
+## The iPhone app
+
+On a Mac with Xcode: `pnpm --filter mobile start` runs the bundler (it uses nvm and the
+repository's Node version) and `pnpm --filter mobile ios` builds and opens the simulator. More
+in <Source path="apps/mobile/docs/QUICK_START.md" />.
+
+Debug builds can be pointed at your computer before anyone signs in, with launch arguments
+(<Source path="apps/mobile/src/config/index.ts" />):
+
+```bash
+xcrun simctl launch <simulator id> <bundle id> \
+  -firstlineServer http://localhost:3000 -firstlinePowerSync http://localhost:6061
+```
+
+Without the sync service the app signs in but shows no patients.
+
+## Related
+
+- [Database schema and migrations](/developers/database-and-migrations/)
+- [Testing](/developers/testing/)
+- [Self-hosting overview](/self-hosting/overview/), for running Firstline on a real server

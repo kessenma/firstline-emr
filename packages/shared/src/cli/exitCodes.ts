@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/automation/
 // packages/shared/src/cli/exitCodes.ts
 // Exit codes of the `firstline` command (OpenEMR plan, Phase 8 → Commands → Exit codes). Scripts
 // and cron jobs branch on these numbers, so they never change meaning; new ones get new numbers.

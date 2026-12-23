@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/patient-chart/
 // apps/web/components/patient-chart/PatientViewModel
 import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';

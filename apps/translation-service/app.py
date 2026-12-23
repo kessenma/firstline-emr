@@ -1,3 +1,4 @@
+# Docs: https://docs.firstline.care/services/translation/
 import hashlib
 import logging
 import os

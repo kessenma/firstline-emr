@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/self-hosting/mobile-app/
 // apps/mobile/src/services/ServerSwitchService.ts
 //
 // Point the app at another organization's server, the same way from every entry point:

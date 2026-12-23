@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/beta-features/
 // apps/web/lib/betaFeatures.ts
 //
 // Beta features on this server (anesthesia plan, D21): which ones an admin has switched on, and

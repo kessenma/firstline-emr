@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0093_provider_kinds
+-- covers-journal-through: 0094_patient_portal
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -1924,6 +1924,136 @@ CREATE TABLE "provider_kinds" (
 	CONSTRAINT "provider_kinds_audience_known" CHECK ("provider_kinds"."audience" IN ('clinician', 'triage', 'both'))
 );
 
+CREATE TABLE "portal_code_attempts" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"chat_id" varchar(255) NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "portal_message_meta" (
+	"message_id" uuid PRIMARY KEY NOT NULL,
+	"via" varchar(16) NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "portal_mission_settings" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"mission_id" uuid NOT NULL,
+	"mode" varchar(16) DEFAULT 'telegram' NOT NULL,
+	"idle_minutes" integer,
+	"max_hours" integer,
+	"notice_choice" varchar(16),
+	"notice_based_on" varchar(16),
+	"updated_by" uuid,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "portal_notice_texts" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"scope_key" varchar(40) NOT NULL,
+	"language" varchar(16) NOT NULL,
+	"text" text NOT NULL,
+	"updated_by" uuid,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "portal_notices" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"chat_id" varchar(255) NOT NULL,
+	"kind" varchar(16) NOT NULL,
+	"status" varchar(16) DEFAULT 'pending' NOT NULL,
+	"due_at" timestamp with time zone NOT NULL,
+	"first_event_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"event_count" integer DEFAULT 1 NOT NULL,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"sent_at" timestamp with time zone,
+	"telegram_message_id" bigint,
+	"error_code" varchar(32),
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "portal_pairings" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"code" char(6) NOT NULL,
+	"browser_secret_hash" text NOT NULL,
+	"device_label" varchar(80) NOT NULL,
+	"status" varchar(16) DEFAULT 'pending' NOT NULL,
+	"chat_id" varchar(255),
+	"patient_id" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL
+);
+
+CREATE TABLE "portal_patient_state" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"channel_choice" varchar(16),
+	"choice_at" timestamp with time zone,
+	"choice_via" varchar(8),
+	"read_through" timestamp with time zone,
+	"last_opened_at" timestamp with time zone,
+	"last_doorbell_at" timestamp with time zone,
+	"doorbell_state" varchar(8) DEFAULT 'ok' NOT NULL,
+	"portal_reply_at" timestamp with time zone
+);
+
+CREATE TABLE "portal_sessions" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"token_hash" text NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"chat_id" varchar(255) NOT NULL,
+	"device_label" varchar(80) NOT NULL,
+	"language" varchar(16),
+	"idle_minutes" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_seen_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_visible_at" timestamp with time zone,
+	"expires_at" timestamp with time zone NOT NULL,
+	"ended_at" timestamp with time zone,
+	"end_reason" varchar(32),
+	CONSTRAINT "portal_sessions_token_hash_unique" UNIQUE("token_hash")
+);
+
+CREATE TABLE "portal_settings" (
+	"id" varchar(8) PRIMARY KEY DEFAULT 'org' NOT NULL,
+	"default_mode" varchar(16) DEFAULT 'telegram' NOT NULL,
+	"idle_minutes" integer DEFAULT 30 NOT NULL,
+	"max_hours" integer DEFAULT 12 NOT NULL,
+	"notice_choice" varchar(16) DEFAULT 'plain' NOT NULL,
+	"notice_based_on" varchar(16),
+	"updated_by" uuid,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "portal_settings_one_row" CHECK ("portal_settings"."id" = 'org')
+);
+
+CREATE TABLE "portal_signin_links" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"token_hash" text NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"chat_id" varchar(255) NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"used_at" timestamp with time zone,
+	"revoked_at" timestamp with time zone,
+	CONSTRAINT "portal_signin_links_token_hash_unique" UNIQUE("token_hash")
+);
+
+CREATE TABLE "chart_changes" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"patient_id" uuid NOT NULL,
+	"occurred_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"actor" varchar(16) NOT NULL,
+	"actor_user_id" uuid,
+	"actor_name" text,
+	"via" varchar(16) NOT NULL,
+	"target" varchar(16) NOT NULL,
+	"target_id" uuid,
+	"item_kind" varchar(32),
+	"action" varchar(16) NOT NULL,
+	"changes" jsonb DEFAULT '[]'::jsonb NOT NULL
+);
+
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
@@ -2119,6 +2249,18 @@ ALTER TABLE "patient_specialties" ADD CONSTRAINT "patient_specialties_specialty_
 ALTER TABLE "specialties" ADD CONSTRAINT "specialties_field_id_specialty_fields_id_fk" FOREIGN KEY ("field_id") REFERENCES "public"."specialty_fields"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "user_specialties" ADD CONSTRAINT "user_specialties_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_specialties" ADD CONSTRAINT "user_specialties_specialty_id_specialties_id_fk" FOREIGN KEY ("specialty_id") REFERENCES "public"."specialties"("id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "portal_message_meta" ADD CONSTRAINT "portal_message_meta_message_id_telegram_messages_id_fk" FOREIGN KEY ("message_id") REFERENCES "public"."telegram_messages"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "portal_mission_settings" ADD CONSTRAINT "portal_mission_settings_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "portal_mission_settings" ADD CONSTRAINT "portal_mission_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "portal_notice_texts" ADD CONSTRAINT "portal_notice_texts_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "portal_notices" ADD CONSTRAINT "portal_notices_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "portal_pairings" ADD CONSTRAINT "portal_pairings_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "portal_patient_state" ADD CONSTRAINT "portal_patient_state_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "portal_sessions" ADD CONSTRAINT "portal_sessions_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "portal_settings" ADD CONSTRAINT "portal_settings_updated_by_users_id_fk" FOREIGN KEY ("updated_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "portal_signin_links" ADD CONSTRAINT "portal_signin_links_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "chart_changes" ADD CONSTRAINT "chart_changes_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "chart_changes" ADD CONSTRAINT "chart_changes_actor_user_id_users_id_fk" FOREIGN KEY ("actor_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -2387,3 +2529,14 @@ CREATE UNIQUE INDEX "specialties_name_idx" ON "specialties" USING btree (md5(low
 CREATE INDEX "specialties_field_idx" ON "specialties" USING btree ("field_id");
 CREATE UNIQUE INDEX "user_specialties_pair_idx" ON "user_specialties" USING btree ("user_id","specialty_id");
 CREATE INDEX "user_specialties_specialty_idx" ON "user_specialties" USING btree ("specialty_id");
+CREATE INDEX "portal_code_attempts_chat_idx" ON "portal_code_attempts" USING btree ("chat_id","at");
+CREATE UNIQUE INDEX "portal_mission_settings_mission_idx" ON "portal_mission_settings" USING btree ("mission_id");
+CREATE UNIQUE INDEX "portal_notice_texts_scope_language_idx" ON "portal_notice_texts" USING btree ("scope_key","language");
+CREATE UNIQUE INDEX "portal_notices_pending_doorbell_idx" ON "portal_notices" USING btree ("patient_id") WHERE "portal_notices"."kind" = 'doorbell' AND "portal_notices"."status" = 'pending';
+CREATE INDEX "portal_notices_due_idx" ON "portal_notices" USING btree ("status","due_at");
+CREATE UNIQUE INDEX "portal_pairings_live_code_idx" ON "portal_pairings" USING btree ("code") WHERE "portal_pairings"."status" IN ('pending', 'claimed');
+CREATE UNIQUE INDEX "portal_patient_state_patient_idx" ON "portal_patient_state" USING btree ("patient_id");
+CREATE INDEX "portal_sessions_live_patient_idx" ON "portal_sessions" USING btree ("patient_id") WHERE "portal_sessions"."ended_at" IS NULL;
+CREATE INDEX "portal_signin_links_live_patient_idx" ON "portal_signin_links" USING btree ("patient_id") WHERE "portal_signin_links"."used_at" IS NULL AND "portal_signin_links"."revoked_at" IS NULL;
+CREATE INDEX "chart_changes_patient_idx" ON "chart_changes" USING btree ("patient_id","occurred_at");
+CREATE INDEX "chart_changes_target_idx" ON "chart_changes" USING btree ("target_id");

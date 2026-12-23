@@ -1,6 +1,29 @@
 ---
 title: The iPhone app and working offline
 description: Get the Firstline iPhone app, sign in, know what works offline and how sync shows, and find lists, adding patients, notifications, calls and dictation on the phone.
+code:
+  - apps/mobile/src/services/powersync/
+  - apps/mobile/src/db/powerSyncSchema.ts
+  - apps/powersync-server/config/sync-rules.yaml
+  - apps/web/app/api/auth/powersync-token/route.ts
+  - apps/web/lib/patient/chartSyncSweep.ts
+  - apps/web/lib/patient/chartLooks.ts
+  - apps/web/app/api/patient/[id]/chart-look/route.ts
+  - apps/web/db/schema/chartSync.ts
+  - apps/web/db/migrations/0085_chart_looks.sql
+  - apps/web/db/migrations/0088_chart_sync_scope.sql
+  - apps/web/app/app/page.tsx
+  - apps/mobile/src/utils/appLinks.ts
+  - apps/mobile/src/hooks/useChartOnPhone.ts
+  - apps/mobile/src/components/patient-chart/ChartNotOnPhoneNotice.tsx
+  - apps/mobile/src/components/patient-chart/ChartLookBanner.tsx
+  - apps/mobile/src/screens/user-profile/components/SyncStatusSheet.tsx
+  - apps/mobile/src/services/EncryptionKeyManager.ts
+  - apps/mobile/src/services/LocalDataGuard.ts
+  - apps/mobile/src/utils/signOutData.ts
+  - packages/shared/src/care-team/chart-look.ts
+  - docs/features/chart-access-sync.md
+  - apps/mobile/src/services/powersync/CLAUDE.md
 ---
 
 The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can

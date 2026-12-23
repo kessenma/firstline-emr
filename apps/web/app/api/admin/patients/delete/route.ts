@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/danger-zone/
 // apps/web/app/api/admin/patients/delete/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";

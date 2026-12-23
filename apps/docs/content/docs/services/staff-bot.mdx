@@ -1,6 +1,26 @@
 ---
 title: "Service: staff Telegram bot"
 description: A second Telegram bot that sends staff their notices when the app is closed, without Apple push.
+keyFiles:
+  - apps/notifications-server/staffbot.go
+  - apps/notifications-server/outbox.go
+code:
+  - docker-compose.notifications.yml
+  - apps/notifications-server/ratelimit.go
+  - apps/notifications-server/config.go
+  - apps/web/lib/delivery/
+  - apps/web/lib/staff-bot/
+  - apps/web/app/api/staff-bot/
+  - apps/web/app/go/[id]/page.tsx
+  - apps/web/db/schema/staffBot.ts
+  - apps/web/db/migrations/0048_staff_bot.sql
+  - apps/web/db/migrations/0049_staff_bot_delete_on_read.sql
+  - packages/shared/src/staff-bot/templates.ts
+  - apps/web/components/adminDashboard/sections/staff-bot/
+  - apps/web/components/user-profile/StaffBotCard.tsx
+  - apps/mobile/src/components/StaffBotCard.tsx
+  - apps/notifications-server/outbox_test.go
+  - docs/features/staff-bot-plan.md
 ---
 
 Apple push only works for the App Store app on Firstline's own server (see [Telegram bot and

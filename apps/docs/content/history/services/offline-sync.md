@@ -1,0 +1,17 @@
+- 2026-12-22: Each clinician's phone gets only the charts they may open. (93cdefc9)
+- 2026-12-22: An optional script compacts the sync storage. (2393bfb0)
+- 2026-12-21: Wi-Fi-only sync and the chart view are kept per person on the phone. (26ea8c9d)
+- 2026-12-20: The sync service creates the publication it reads. (cdc72c49)
+- 2026-12-20: A change the server refuses is listed, and a failed one is sent again. (bbae665a)
+- 2026-12-19: The anesthesia record has its own sync bucket. (651e944b)
+- 2026-12-15: Coolify routes the sync service, and replication survives deploys. (dbba38d5)
+- 2026-12-13: Offline sync is part of the starter stack, off until it is turned on. (79294ad8)
+- 2026-12-13: Patients and orders sync only to approved accounts. (347f39e0)
+- 2026-08-22: Sync brings a clinician's own patients to the phone before everything else. (Fajr EMR)
+- 2026-03-08: The phone's local copy of the data is encrypted. (Fajr EMR)
+- 2026-02-07: The phone's patient dashboard and chart read from the synced local data, so they work offline. (Fajr EMR)
+- 2025-12-29: Admins can watch sync health from the admin dashboard. (Fajr EMR)
+- 2025-12-10: A PowerSync service joined the server stack, reading from PostgreSQL. (Fajr EMR)
+- 2025-12-07: The phone app gained PowerSync for offline data. (Fajr EMR)
+
+Entries before November 2026 come from dated migration names and from the predecessor projects MedFlow and Fajr EMR: the public repository's git history starts on 2026-11-16.

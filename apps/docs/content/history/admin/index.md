@@ -1,0 +1,15 @@
+- 2026-12-21: The Organization category gains a Privacy Settings section. (56217623)
+- 2026-12-21: Clinical Operations gains a Chart Access Record that lists who opened which chart. (73300cfd)
+- 2026-12-19: The dashboard gains a Beta Features section. (fd854d7c)
+- 2026-12-13: The dashboard gains a Data Exchange section. (615c9406)
+- 2026-12-12: A setup checklist on the dashboard shows what is left to do after installing. (7c4a1485)
+- 2026-12-12: System Tools gains a Server Setup section with every setting and live checks. (d8852b35)
+- 2026-12-12: Admins can open Coolify from the dashboard. (0018c677)
+- 2026-12-12: When the installer sets a setup code, the first admin of a new server signs up with it. (f2d91c0c)
+- 2026-12-07: A new Organization category holds Organization Profile and Legal Documents. (eed2ffe0)
+- 2026-12-06: The dashboard gains a Staff Telegram Bot section. (bac9624a)
+- 2026-03-07: The admin dashboard was rebuilt as a grid of sections. (Fajr EMR)
+- 2025-11-09: The admin dashboard gained Object Storage and Analytics sections. (Fajr EMR)
+- 2025-05-25: MedFlow had an admin dashboard for sign-ups, users, notifications and bot settings. (MedFlow)
+
+Entries before November 2026 come from dated migration names and from the predecessor projects MedFlow and Fajr EMR: the public repository's git history starts on 2026-11-16.

@@ -1,6 +1,24 @@
 ---
 title: Local anesthetic limit check (beta)
 description: What the anesthesia record's one check shows for local anesthetics, how it asks before a dose that passes the limit, and what it does not do.
+keyFiles:
+  - packages/shared/src/anesthesia/localAnestheticLimits.ts
+  - apps/mobile/src/components/patient-chart/anesthesia/LimitCheck.tsx
+  - apps/web/app/api/anesthesia/limit-table/route.ts
+code:
+  - apps/mobile/src/components/patient-chart/anesthesia/LimitsView.tsx
+  - apps/mobile/src/screens/anesthesia/AnesthesiaLimitsScreen.tsx
+  - apps/mobile/src/hooks/useAnesthesiaLimits.ts
+  - apps/mobile/src/utils/anesthesia/limitChoice.ts
+  - apps/mobile/src/utils/anesthesia/limitGaps.ts
+  - apps/mobile/src/components/patient-chart/anesthesia/DosePanel.tsx
+  - packages/shared/src/anesthesia/limitChoiceSave.ts
+  - apps/web/components/adminDashboard/sections/beta-features/anesthesia/LimitTableCard.tsx
+  - apps/web/db/schema/anesthesia.ts
+  - packages/shared/src/anesthesia/limits.test.ts
+  - apps/mobile/src/utils/__tests__/anesthesiaLimitsRows.test.ts
+  - docs/features/anesthesia/contract.md
+  - docs/features/anesthesia/research/01-clinical.md
 ---
 
 <BetaNote />

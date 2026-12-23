@@ -29,6 +29,7 @@ import {
   shadows,
 } from '../../utils/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
+import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { palette } from '../../utils/colors';
@@ -198,12 +199,16 @@ export const PatientDashboardScreenView: React.FC = () => {
               >
                 {getPageTitle()}
               </Text>
-              <Text
-                style={[styles.subtitle, { color: colors.textSecondary }]}
-                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-              >
-                {accountTypeWord(user?.accountType) || 'Medical'} Portal
-              </Text>
+              {/* The demo mark (only while the demo banner is closed) beside the subtitle. */}
+              <View style={styles.subtitleRow}>
+                <Text
+                  style={[styles.subtitle, { color: colors.textSecondary }]}
+                  maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+                >
+                  {accountTypeWord(user?.accountType) || 'Medical'} Portal
+                </Text>
+                <DemoHeaderMark />
+              </View>
             </View>
             <View style={styles.headerButtons}>
               {/* Filter button with badge */}
@@ -525,6 +530,13 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: typography.fontSize.base,
+  },
+  subtitleRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+    rowGap: spacing.xs,
   },
   headerButtons: {
     flexDirection: 'row',

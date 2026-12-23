@@ -9,7 +9,7 @@ code:
   - apps/web/app/rx-order/
   - apps/web/app/api/rx-order-qr-code/
   - apps/web/app/api/patient/[id]/medications/rx-order/
-  - apps/web/db/schema/medOrders.ts
+  - apps/web/db/schema/patients.ts
   - apps/web/db/migrations/2026_08_12_01_rx_order_delivery_and_access.sql
   - apps/web/db/migrations/2026_08_12_02_rx_order_cancellation.sql
   - apps/web/components/rxQrCode/
@@ -17,6 +17,8 @@ code:
   - apps/web/lib/rx-cancellation.ts
   - apps/web/lib/rx-order-helpers.ts
   - apps/web/lib/telegram-send.ts
+  - apps/web/lib/telegram-sender-identity.ts
+  - apps/mobile/src/components/patient-chart/medications/useRxOrderSend.ts
   - packages/shared/src/medications/prescription-message.ts
   - packages/shared/src/medications/patient-rx-translations.ts
   - packages/shared/src/medications/cancellation.ts

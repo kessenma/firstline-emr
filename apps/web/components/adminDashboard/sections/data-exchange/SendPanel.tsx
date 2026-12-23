@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/send/
 // apps/web/components/adminDashboard/sections/data-exchange/SendPanel.tsx
 // Send to OpenEMR: pick patients (search) or a mission → readiness list with reasons → confirm,
 // naming the server → progress (stepped by the section's loop) → per-patient, per-item results.

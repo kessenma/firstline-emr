@@ -128,14 +128,16 @@ export function docsCommentLine(marker, urls) {
 
 /**
  * Returns the file content with exactly one docs comment listing `urls`
- * (sorted), placed at the top (after a shebang). `urls` empty removes it.
+ * (sorted), placed at the top (after a shebang or Dockerfile parser directives). `urls` empty removes it.
  */
 export function withDocsComment(content, marker, urls) {
   const lines = content.split("\n");
   const existing = lines.findIndex((l, i) => i < 15 && DOCS_COMMENT.test(l));
   if (existing !== -1) lines.splice(existing, 1);
   if (urls.length) {
-    const at = lines[0]?.startsWith("#!") ? 1 : 0;
+    // after a shebang and Dockerfile parser directives (# syntax=..., # escape=...), which must stay first
+    let at = 0;
+    while (at < lines.length && (/^#!/.test(lines[at]) || /^#\s*(syntax|escape|check)\s*=/i.test(lines[at]))) at++;
     lines.splice(at, 0, docsCommentLine(marker, [...urls].sort()));
   }
   return lines.join("\n");

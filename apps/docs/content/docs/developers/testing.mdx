@@ -1,0 +1,100 @@
+---
+title: Testing
+description: Which test suites exist, how to run them, the tests that fail when a house rule is skipped, and what CI does and doesn't check.
+code:
+  - apps/web/package.json
+  - apps/mobile/jest.config.js
+  - apps/mobile/__tests__/
+  - apps/web/lib/testing/
+  - apps/mobile/src/testing/
+  - packages/shared/src/api-scan/
+  - apps/web/app/api/clientRoutes.test.ts
+  - apps/web/db/journal.test.ts
+  - apps/web/lib/demo/policy.test.ts
+  - apps/web/lib/demo/resetPlan.test.ts
+  - apps/web/lib/routeLogs.test.ts
+  - apps/web/lib/patient/chartSyncRules.test.ts
+  - apps/mobile/src/services/powersync/__tests__/uploadRoutes.test.ts
+  - scripts/anesthesia/e2e.ts
+  - scripts/openemr-test/e2e/
+  - scripts/install/test/
+  - scripts/fhir-validate/
+  - docs/testing/checklists/login-tests.md
+  - docs/features/demo-mode-testing.md
+---
+
+There are about 590 test files: the web app, the shared package and the command line use
+[Bun's test runner](https://bun.sh/docs/cli/test), the iPhone app uses Jest.
+
+<Callout type="warn" title="CI doesn't run these">
+  The GitHub workflows check docs references and the database schema, and deploy. None of them
+  runs the test suites or a type check. Run them yourself before you open a pull request.
+</Callout>
+
+## Running them
+
+```bash
+pnpm --filter web test                # bun test (needs Bun at ~/.bun/bin/bun)
+pnpm --filter web test:tz             # date-of-birth tests in two time zones
+pnpm --filter @firstline/shared test  # includes the time-zone runs
+pnpm --filter @firstline/cli test
+pnpm --filter mobile test             # jest
+pnpm --filter mobile test:tz
+pnpm --filter web check-types         # likewise for mobile, cli, docs, site
+```
+
+Run one file with `bun test path/to/file.test.ts` from `apps/web`.
+
+`pnpm --filter web lint` prints "skipped" and passes: the ESLint config still needs moving to
+the new format. The phone's `lint` does run ESLint.
+
+## Tests that need a database
+
+Files ending in `.db.test.ts` (about 45) run against a real PostgreSQL and **skip themselves**
+unless their variable points at a scratch database, for example
+`CHART_ACCESS_TEST_DATABASE_URL`. Each file's header names its variable and how to build the
+database, usually:
+
+```bash
+pnpm db:check-pending -- --apply && pnpm db:seed-demo   # from apps/web, on an empty local database
+```
+
+Never point them at a database with real data: several write and delete rows.
+
+## Tests that guard house rules
+
+Some tests don't test a feature; they fail when someone skips a rule. When one fails, it usually
+tells you what to add:
+
+| Test | Fails when |
+| --- | --- |
+| <Source path="apps/web/lib/demo/policy.test.ts" /> | A new admin route or file-storing route has no demo rule |
+| <Source path="apps/web/lib/demo/resetPlan.test.ts" /> | A new table isn't in the demo reset plan |
+| <Source path="apps/web/db/journal.test.ts" /> | Migration timestamps go backwards after a merge |
+| <Source path="apps/web/lib/routeLogs.test.ts" /> | A route it covers logs names, email addresses, request bodies or codes instead of ids |
+| <Source path="apps/web/app/api/clientRoutes.test.ts" /> | Web code calls an API path or method that doesn't exist (the phone has the same check) |
+| <Source path="apps/web/lib/patient/chartSyncRules.test.ts" /> | A table's per-chart sync query differs from its shared one |
+| <Source path="apps/mobile/src/services/powersync/__tests__/uploadRoutes.test.ts" /> | A synced table has no upload route |
+
+## Route tests
+
+Route handlers are tested with stand-ins for the session and the database
+(<Source path="apps/web/lib/testing/" />): `dalStandIn.ts` hands a route a fixed session, and
+`routeDb.ts` answers queries and records writes. Bun's module mocks last for the whole run, which
+is why both hand over to the real modules afterwards; read their headers before writing a new
+one.
+
+## Longer checks
+
+- <Source path="scripts/anesthesia/e2e.ts" />: the anesthesia record's server side, against a
+  local dev server and scratch database.
+- <Source path="scripts/openemr-test/e2e/" />: exchange with a real OpenEMR in Docker.
+- <Source path="scripts/fhir-validate/" />: Firstline's FHIR output against the official HL7
+  validator.
+- <Source path="scripts/install/test/" />: the installer on a test server.
+- Manual checklists, such as <Source path="docs/testing/checklists/login-tests.md" />.
+
+## Related
+
+- [Run Firstline locally](/developers/local-development/)
+- [Contributing](/developers/contributing/)

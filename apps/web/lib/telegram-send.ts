@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/messaging/
 // apps/web/lib/telegram-send.ts
 //
 // Sending a text message to a patient's Telegram thread, extracted from

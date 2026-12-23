@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/security-model/
 // proxy.ts
 import { isPhone } from "@/lib/staff-bot/openInApp";
 import { CLI_DOWNLOAD_PATH, isCliBearer } from "@firstline/shared/cli";
@@ -137,11 +138,19 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     // patient pages and the iPhone app before sign-in. Read-only.
     "/api/org",
     "/patient-privacy",
+    // Patient portal (docs/features/patient-portal/): pages under /portal/ and the portal and bot
+    // APIs. Each route checks its own caller: the portal cookie (requirePortalSession) or the
+    // service key (bot routes). Trailing slashes so /portal-prototype or /portalx don't match.
+    "/portal/",
+    "/api/portal/",
+    "/api/portal-bot/",
   ];
 
   // Check if the current path matches any of the public routes
   const isPublicRoute =
     publicRoutes.some((route) => pathname.startsWith(route)) ||
+    // Patient portal home. Exact, so nothing else that starts with /portal opens.
+    pathname === "/portal" ||
     // "Use the app" page (QR code and app link). Exact, so it can't open
     // anything else that happens to start with /app.
     pathname === "/app" ||

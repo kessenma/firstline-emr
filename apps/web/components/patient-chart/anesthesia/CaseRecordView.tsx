@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/after/
 // apps/web/components/patient-chart/anesthesia/CaseRecordView.tsx
 // One case, read-only, top to bottom (plan, the record on the chart): the header, the
 // assessment before, the page in the paper layout, every entry with struck ones struck through

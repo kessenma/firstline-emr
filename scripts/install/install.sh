@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Docs: https://docs.firstline.care/self-hosting/install-docker/ https://docs.firstline.care/self-hosting/quick-install/
 # Firstline installer.
 #
 #   curl -fsSL https://firstline.care/install.sh | sudo bash

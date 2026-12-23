@@ -1,6 +1,17 @@
 ---
 title: Requirements
 description: How much server you need, broken down per service, plus disk, domains and accounts.
+code:
+  - apps/web/Dockerfile
+  - docker-compose.web.yml
+  - docker-compose.auth.yml
+  - docker-compose.translation.yml
+  - docker-compose.object-storage.yml
+  - apps/translation-service/app.py
+  - apps/web/lib/backup/zitadelDump.ts
+  - apps/web/lib/storage/storage-service.ts
+  - scripts/install/install.sh
+  - docs/features/easy-install-env-audit.md
 ---
 
 ## Server

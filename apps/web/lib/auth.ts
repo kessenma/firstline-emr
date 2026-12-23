@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/auth-and-sessions/
 // apps/web/lib/auth.ts
 import CredentialsProvider from "next-auth/providers/credentials";
 import bcrypt from "bcryptjs";

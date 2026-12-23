@@ -1,6 +1,30 @@
 ---
 title: The iPhone app with your server
 description: How staff connect the iPhone app to your server, and its limits on a self-hosted install.
+keyFiles:
+  - apps/mobile/src/screens/ServerChoiceScreen.tsx
+  - apps/mobile/src/services/ServerSwitchService.ts
+  - packages/shared/src/org/appLinks.ts
+code:
+  - apps/mobile/src/components/ServerSwitcher.tsx
+  - apps/mobile/src/config/index.ts
+  - apps/mobile/src/services/ServerCheckService.ts
+  - apps/mobile/src/services/OrgProfileService.ts
+  - apps/mobile/src/components/org/ServerConfirmCard.tsx
+  - apps/mobile/src/components/AppLinkHost.tsx
+  - apps/mobile/src/utils/appLinks.ts
+  - apps/mobile/src/hooks/useServerInfo.ts
+  - apps/web/app/app/page.tsx
+  - apps/web/app/api/org/profile/route.ts
+  - apps/web/app/api/server-info/route.ts
+  - apps/web/lib/org/profile.ts
+  - apps/web/lib/org/serverUrl.ts
+  - apps/web/components/adminDashboard/sections/staff-bot/InviteToAppCard.tsx
+  - apps/web/components/user-profile/UseTheAppCard.tsx
+  - apps/site/app/connect/page.tsx
+  - apps/mobile/src/utils/__tests__/appLinks.test.ts
+  - docs/features/app-invite-links-plan.md
+  - docs/features/organization-sign-in-plan.md
 ---
 
 One iPhone app serves every organization. It isn't in the App Store yet (testers use TestFlight).

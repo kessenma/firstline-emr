@@ -1,6 +1,27 @@
 ---
 title: Exporting a chart
 description: Print or save a patient's chart as a PDF, or download it as a FHIR file, from the web app; what the PDF contains; and how to share a patient with a colleague instead.
+keyFiles:
+  - apps/web/components/patient-chart/export/ExportPatientChartView.tsx
+  - apps/web/lib/export/chartPdf.ts
+  - apps/web/app/api/patient/[id]/export/fhir/route.ts
+code:
+  - apps/web/components/patient-chart/export/
+  - apps/web/app/api/patient/[id]/export/route.ts
+  - apps/web/lib/export/loadChartPdf.ts
+  - apps/web/lib/fhir/export/
+  - apps/web/lib/fhir/bundle.ts
+  - apps/web/lib/fhir/mappers/
+  - apps/web/db/schema/dataExchange.ts
+  - apps/web/components/patient-chart/SendPatientRecipientPicker.tsx
+  - apps/web/components/messages/PatientCardMessage.tsx
+  - apps/web/components/messages/PatientCardJoinPanel.tsx
+  - apps/mobile/src/components/patient-chart/SendPatientSheet.tsx
+  - apps/mobile/src/components/patient-chart/RecipientPicker.tsx
+  - packages/shared/src/patient-share/
+  - docs/features/openemr-compatibility/phases/phase-2-file-exchange.md
+  - docs/features/openemr-compatibility/fhir-mapping.md
+  - docs/patient-anonymity/README.md
 ---
 
 **Export** at the top of a chart offers a printable PDF of the record (choose **Save as PDF** in

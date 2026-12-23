@@ -1,0 +1,8 @@
+- 2026-12-21: Phone pushes about a patient follow the organization's push detail setting; the Telegram detail setting is separate. (1ddcf6fd)
+- 2026-12-07: A sign-in can be approved from the staff Telegram bot. (a033483e)
+- 2026-12-07: Some notices carry buttons to confirm in Telegram, and the answer goes back to Firstline. (f049c70f)
+- 2026-12-07: The bot answers /app with a button that sets up the iPhone app for this server. (90004cc8)
+- 2026-12-06: An admin can have Telegram notices removed once they are read in the app. (7c435a99)
+- 2026-12-06: Notice links offer Open in app on phones. (72b1e647)
+- 2026-12-06: People get a Telegram notice about a call the app can't ring. (b1f589f3)
+- 2026-12-06: Staff can connect their account to the staff Telegram bot and get their notices there. (deb684ab)

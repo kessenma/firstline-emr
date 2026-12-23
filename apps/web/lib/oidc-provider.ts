@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/services/auth/
 // apps/web/lib/oidc-provider.ts
 // OIDC Provider configuration for the web app acting as an Identity Provider
 

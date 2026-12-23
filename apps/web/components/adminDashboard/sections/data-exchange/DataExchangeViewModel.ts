@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/import/
 // apps/web/components/adminDashboard/sections/data-exchange/DataExchangeViewModel.ts
 // State for the Data exchange section: runs, missions, people from other systems, and the loop
 // that keeps calling /step while this page is open (D7). Closing the page pauses a run; opening

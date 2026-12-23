@@ -1,0 +1,3 @@
+- 2026-12-15: The web image ships the firstline command. (484e1dbb)
+- 2026-12-15: The server offers the command for download at /cli/firstline.mjs. (bdb908fe)
+- 2026-12-14: The firstline command starts, with its command table and help. (1e84185e)
