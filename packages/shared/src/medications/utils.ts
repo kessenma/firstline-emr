@@ -6,6 +6,7 @@ import type {
   MedicationTimestamp,
   RxOrder,
 } from './types';
+import { clinicalDateOr } from '../i18n';
 
 /**
  * Narrows the combined list to RX orders. `prescriptions` is the only key that
@@ -37,13 +38,17 @@ export function formatMedicationDate(
 ): string {
   const d = toDate(value);
   if (!d) return fallback;
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(d);
+  return clinicalDateOr(
+    new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(d),
+    d,
+    'dateTime',
+  );
 }
 
 export function formatMedicationDateOnly(
@@ -52,11 +57,14 @@ export function formatMedicationDateOnly(
 ): string {
   const d = toDate(value);
   if (!d) return fallback;
-  return new Intl.DateTimeFormat('en-US', {
-    year: 'numeric',
-    month: 'short',
-    day: 'numeric',
-  }).format(d);
+  return clinicalDateOr(
+    new Intl.DateTimeFormat('en-US', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+    }).format(d),
+    d,
+  );
 }
 
 /** Newest first. Orders with no usable date sort to the bottom. */

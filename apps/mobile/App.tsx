@@ -60,10 +60,13 @@ import { installCallDirectoryCleanup } from './src/stores/useCallDirectoryStore'
 import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
 import { PrivacyCover } from './src/components/PrivacyCover';
 import { settleDirectionAtStart, startLanguage } from './src/i18n';
+import { alignTextToStart } from './src/i18n/startAligned';
 
 // The language of this phone, decided while this file loads: before any screen is drawn,
 // from storage alone (docs/features/languages). In an English-only build it does nothing.
 startLanguage();
+// Arabic: text with no alignment of its own starts at the right edge (i18n/startAligned.tsx).
+alignTextToStart();
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {

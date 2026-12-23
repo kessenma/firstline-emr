@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -153,8 +154,10 @@ export const MissionSelectStep: React.FC = () => {
 
       {selectedIds.length > 0 && (
         <Text style={styles.note}>
-          {selectedIds.length} mission request
-          {selectedIds.length > 1 ? 's' : ''} will be sent for admin approval.
+          {plural(selectedIds.length, {
+            one: '# mission request will be sent for admin approval.',
+            other: '# mission requests will be sent for admin approval.',
+          })}
         </Text>
       )}
     </View>

@@ -1,30 +1,30 @@
 {
   "source": {
-    "texts": 5091,
-    "toTranslate": 5065,
-    "nothingToTranslate": 26,
-    "safety": 1370,
+    "texts": 5032,
+    "toTranslate": 5007,
+    "nothingToTranslate": 25,
+    "safety": 1209,
     "audience": {
       "patient": 240,
-      "clinical": 2961,
-      "admin": 1136,
-      "it": 728
+      "clinical": 2911,
+      "admin": 1130,
+      "it": 726
     }
   },
   "languages": {
     "ar": {
       "draft": true,
-      "rows": 5115,
-      "unreadPatientOrSafety": 1523,
+      "rows": 5187,
+      "unreadPatientOrSafety": 1351,
       "all": {
-        "new": 679,
-        "machine": 4436,
+        "new": 677,
+        "machine": 4510,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
-        "new": 1,
-        "machine": 1399,
+        "new": 0,
+        "machine": 1229,
         "reviewed": 0,
         "question": 0
       },
@@ -37,18 +37,18 @@
         },
         "clinical": {
           "new": 1,
-          "machine": 3010,
+          "machine": 3065,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1136,
+          "machine": 1155,
           "reviewed": 0,
           "question": 0
         },
         "it": {
-          "new": 678,
+          "new": 676,
           "machine": 50,
           "reviewed": 0,
           "question": 0
@@ -57,17 +57,17 @@
     },
     "de": {
       "draft": true,
-      "rows": 5075,
-      "unreadPatientOrSafety": 1499,
+      "rows": 5043,
+      "unreadPatientOrSafety": 1335,
       "all": {
-        "new": 678,
-        "machine": 4397,
+        "new": 677,
+        "machine": 4366,
         "reviewed": 0,
         "question": 0
       },
       "safety": {
         "new": 0,
-        "machine": 1376,
+        "machine": 1213,
         "reviewed": 0,
         "question": 0
       },
@@ -79,19 +79,19 @@
           "question": 0
         },
         "clinical": {
-          "new": 0,
-          "machine": 2971,
+          "new": 1,
+          "machine": 2941,
           "reviewed": 0,
           "question": 0
         },
         "admin": {
           "new": 0,
-          "machine": 1136,
+          "machine": 1135,
           "reviewed": 0,
           "question": 0
         },
         "it": {
-          "new": 678,
+          "new": 676,
           "machine": 50,
           "reviewed": 0,
           "question": 0

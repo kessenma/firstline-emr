@@ -3,7 +3,7 @@
 // (`toISOString()`), and they are read back through `syncTimestamp`, the helper the app uses
 // for stored timestamps, so a space-separated SQLite or Postgres form parses on Hermes too.
 import { syncTimestamp } from '../clinical';
-import { clinicalDate, type I18n } from '../i18n';
+import { clinicalDate, clinicalDateOr, type I18n } from '../i18n';
 import { RECORD_ENGLISH, i18nFor } from './reader';
 
 export const MINUTE_MS = 60_000;
@@ -30,14 +30,19 @@ export function formatClock(iso: string | null | undefined): string {
   return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
-/** "3 Mar 2026" on this phone's calendar. For a reader of another language the month is theirs. */
-export function formatDay(iso: string | null | undefined, i18n: I18n = RECORD_ENGLISH): string {
+/**
+ * "3 Mar 2026" on this phone's calendar. With no reader named the screen's language decides
+ * (the phone). With a reader named the reader decides: the month is theirs, and the record's
+ * own English stays English whatever the screen reads in (the printed sheet).
+ */
+export function formatDay(iso: string | null | undefined, i18n?: I18n): string {
   const ms = toMs(iso);
   if (ms === null) return '';
   const d = new Date(ms);
-  if (i18n.lang !== 'en') return clinicalDate(d, 'date', i18n);
+  if (i18n && i18n.lang !== 'en') return clinicalDate(d, 'date', i18n);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  const english = `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  return i18n ? english : clinicalDateOr(english, d);
 }
 
 /** A running timer: "0:42" under an hour is minutes:seconds, then "1:05:09". Never negative. */

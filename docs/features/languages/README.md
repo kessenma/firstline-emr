@@ -6,7 +6,7 @@ nothing from it goes to `main` (owner's rule, Q1 asks whether one part may).
 Read next: `workers.md` (how to work on it), `contract.md` (what every package agrees on),
 `phases/` (work packages), `questions.md` (open questions, each with a default), `recon.md`
 (the counts and how they were made), `spike.md` (what was run), `glossary.md` (seed terms),
-`testing.md`, `log.md`.
+`testing.md`, `seen-phone.md` (how much of the phone reads in each language), `log.md`.
 Questions board: `languages` on the questions site.
 
 ## Goal

@@ -2,6 +2,7 @@
 // Patient search modal for message threads — queries local PowerSync SQLite
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
+import { clinicalDateOr, plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -272,7 +273,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
       </View>
       <Text style={[styles.dateText, { color: colors.textSecondary }]}>
         {item.createdAt
-          ? new Date(item.createdAt).toLocaleDateString()
+          ? clinicalDateOr(new Date(item.createdAt).toLocaleDateString(), new Date(item.createdAt))
           : ''}
       </Text>
     </TouchableOpacity>
@@ -648,7 +649,11 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
           ) : (
             <>
               <Text style={[styles.resultsCount, { color: colors.textSecondary }]}>
-                Showing {patients.length} of {total} patient{total === 1 ? '' : 's'}
+                {plural(
+                  total,
+                  { one: 'Showing {listed} of # patient', other: 'Showing {listed} of # patients' },
+                  { listed: patients.length },
+                )}
               </Text>
               <View style={styles.pageSizeRow}>
                 <Text style={[styles.pageSizeLabel, { color: colors.textSecondary }]}>

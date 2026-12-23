@@ -9,6 +9,8 @@
 // sheet's children: the Portal detaches React context (chart CLAUDE.md, BottomSheet). Mount it
 // next to VisitsView, never inside another sheet.
 import React from 'react';
+import { shown as shownLabel } from '../../../i18n/words';
+import { t } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet } from 'react-native';
 import { VITAL_SIGNS, type VitalSignKey } from '@firstline/shared/visits';
 import { BottomSheet, BottomSheetTextInput } from '../../BottomSheet';
@@ -62,7 +64,7 @@ export const VitalsFormSheet: React.FC = () => {
   const setScalar = (key: ScalarVitalKey, patch: Partial<VitalsDraft[ScalarVitalKey]>) =>
     vm.setDraft({ ...draft, [key]: { ...draft[key], ...patch } });
 
-  const title = form.mode === 'add' ? 'Add vitals' : vm.editTitle;
+  const title = form.mode === 'add' ? t('Add vitals') : vm.editTitle;
   const warnColor = isDark ? colors.warning : colors.warningDark;
 
   return (
@@ -137,9 +139,9 @@ export const VitalsFormSheet: React.FC = () => {
             // Starts in the viewer's units; the toggle converts what was typed (Q74).
             return (
               <View key={k} style={styles.field}>
-                <Text style={[styles.label, { color: colors.textSecondary }]}>{def.label}</Text>
+                <Text style={[styles.label, { color: colors.textSecondary }]}>{shownLabel(def.label)}</Text>
                 <MeasureEntryField
-                  label={def.label}
+                  label={shownLabel(def.label)}
                   kind={k}
                   entry={draft[k]}
                   onChange={(next) => vm.setDraft({ ...draft, [k]: next })}
@@ -151,12 +153,12 @@ export const VitalsFormSheet: React.FC = () => {
           }
           return (
             <View key={k} style={styles.field}>
-              <Text style={[styles.label, { color: colors.textSecondary }]}>{def.label}</Text>
+              <Text style={[styles.label, { color: colors.textSecondary }]}>{shownLabel(def.label)}</Text>
               {/* The number, then its unit, in every language. */}
               <View style={[styles.inputRow, keepsLtr()]}>
                 <View style={styles.valueInput}>
                   <NumberInput
-                    label={def.label}
+                    label={shownLabel(def.label)}
                     value={draft[k].value}
                     onChange={(v) => setScalar(k, { value: v })}
                     colors={colors}
@@ -171,7 +173,9 @@ export const VitalsFormSheet: React.FC = () => {
 
         {form.mode === 'add' && vm.bmiPreview !== null && (
           <Text style={[styles.help, { color: colors.textSecondary }]} testID="vitals-bmi">
-            {`BMI ${formatNumber(vm.bmiPreview)} kg/m², worked out from height and weight (not saved as a reading).`}
+            {t('BMI {bmi}, worked out from height and weight (not saved as a reading).', {
+              bmi: `${formatNumber(vm.bmiPreview)} kg/m²`,
+            })}
           </Text>
         )}
 

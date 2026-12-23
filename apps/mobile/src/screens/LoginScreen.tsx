@@ -1,4 +1,6 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
+import { T } from '@firstline/shared/i18n/react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -177,7 +179,7 @@ export default function LoginScreen({
     if (await prepareSignIn(signedInUser.id)) return true;
     TokenStorage.clearAll();
     storageUtils.clearAuth();
-    toastFunction?.({ title: 'Not signed in. Nothing on this phone was changed.' });
+    toastFunction?.({ title: t('Not signed in. Nothing on this phone was changed.') });
     return false;
   };
 
@@ -238,7 +240,7 @@ export default function LoginScreen({
     // Validation
     if (!email.trim() || !password.trim()) {
       if (toastFunction) {
-        toastFunction({ title: 'Please enter both email and password', variant: 'destructive' });
+        toastFunction({ title: t('Please enter both email and password'), variant: 'destructive' });
       }
       return;
     }
@@ -266,7 +268,7 @@ export default function LoginScreen({
       if (response.requires2FASetup) {
         if (toastFunction) {
           toastFunction({
-            title: response.error || 'Please set up two-factor authentication to continue.',
+            title: response.error || t('Please set up two-factor authentication to continue.'),
             variant: 'destructive',
           });
         }
@@ -280,14 +282,14 @@ export default function LoginScreen({
         // The full screen says it (App.tsx): no message here.
       } else {
         if (toastFunction) {
-          toastFunction({ title: response.error || 'Invalid credentials', variant: 'destructive' });
+          toastFunction({ title: response.error || t('Invalid credentials'), variant: 'destructive' });
         }
       }
     } catch (error) {
       console.error('❌ Login error:', error);
       if (toastFunction) {
         toastFunction({
-          title: error instanceof Error ? error.message : 'An error occurred during login',
+          title: error instanceof Error ? error.message : t('An error occurred during login'),
           variant: 'destructive',
         });
       }
@@ -414,12 +416,12 @@ export default function LoginScreen({
         playExitAnimation(response.user);
       } else if (!response.appTooOld) {
         if (toastFunction) {
-          toastFunction({ title: response.error || 'Passkey authentication failed', variant: 'destructive' });
+          toastFunction({ title: response.error || t('Passkey authentication failed'), variant: 'destructive' });
         }
       }
     } catch (error) {
       console.error('❌ Passkey login error:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Passkey login failed';
+      const errorMessage = error instanceof Error ? error.message : t('Passkey login failed');
 
       // Handle user cancellation gracefully
       if (errorMessage.includes('cancelled') || errorMessage.includes('canceled')) {
@@ -444,7 +446,7 @@ export default function LoginScreen({
     if (tooOld) return false;
     if (!data.success) {
       if (toastFunction) {
-        toastFunction({ title: data.error || 'Invalid code', variant: 'destructive' });
+        toastFunction({ title: data.error || t('Invalid code'), variant: 'destructive' });
       }
       return false;
     }
@@ -488,7 +490,7 @@ export default function LoginScreen({
       }
     } catch {
       if (toastFunction) {
-        toastFunction({ title: 'Failed to verify code. Please try again.', variant: 'destructive' });
+        toastFunction({ title: t('Failed to verify code. Please try again.'), variant: 'destructive' });
       }
       setTwoFALoading(false);
     }
@@ -614,7 +616,7 @@ export default function LoginScreen({
                         .then((ok) => { if (!ok) setTwoFALoading(false); })
                         .catch(() => {
                           setTwoFALoading(false);
-                          toastFunction?.({ title: "Couldn't finish signing in. Please try again.", variant: 'destructive' });
+                          toastFunction?.({ title: t('Couldn\'t finish signing in. Please try again.'), variant: 'destructive' });
                         });
                     }}
                   />
@@ -706,7 +708,7 @@ export default function LoginScreen({
                     } catch (err: any) {
                       if (!err?.message?.includes('cancelled') && !err?.message?.includes('canceled')) {
                         if (toastFunction) {
-                          toastFunction({ title: 'Passkey failed. Try authenticator code.', variant: 'destructive' });
+                          toastFunction({ title: t('Passkey failed. Try authenticator code.'), variant: 'destructive' });
                         }
                       }
                     } finally {
@@ -949,8 +951,10 @@ export default function LoginScreen({
                   activeOpacity={0.7}
                 >
                   <Text style={styles.signupLinkText}>
-                    Don't have an account?{' '}
-                    <Text style={styles.signupLinkHighlight}>Sign Up</Text>
+                    <T>
+                      Don't have an account?{' '}
+                      <Text style={styles.signupLinkHighlight}>Sign Up</Text>
+                    </T>
                   </Text>
                 </TouchableOpacity>
               )}

@@ -2,6 +2,7 @@
 // View for managing profile update requests
 
 import React, { useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 // Withdrawn (by the sender) and closed (by an admin's direct change) are statuses of their own.
 // A closed request's badge says whether the direct change matched what was asked, when known.
 import {
@@ -205,7 +206,7 @@ export default function ProfileUpdateRequestsView() {
 
       <View style={styles.cardFooter}>
         <Text style={[styles.dateText, { color: colors.textSecondary }]}>
-          Requested: {new Date(item.requestedAt).toLocaleDateString()}
+          Requested: {clinicalDateOr(new Date(item.requestedAt).toLocaleDateString(), new Date(item.requestedAt))}
         </Text>
         {item.status === 'pending' && (
           <View style={styles.quickActions}>

@@ -180,3 +180,25 @@ Watch out:  iOS simulator only; nothing on Android or a real phone, no dark them
             workaround, the cause was not found. Other mirrored scroll views were not looked
             at one by one. Text that fills its row sits on the left in Arabic. On this engine
             `toLocaleString` with `ar-EG` or `ar-SA` gives Arabic digits.
+
+## 2026-12-23 · 3 the phone, seen in Arabic and German (`lang-p3-phone-seen`) · package worker
+Did:        Marked by hand what the marker cannot reach on the most visible phone screens
+            (hand marks 14 → 358), listed 97 labels kept in constants and drew them through a
+            label helper, turned 32 hand plurals and 20 verb-plus-noun sentences into whole
+            messages, routed 50 date calls through the clinical date helper, and drafted the
+            new rows in both languages through the tool (machine drafts). Walked the app on an
+            iOS simulator in Arabic and German, with a made-up anesthesia case. Direction
+            fixes, JS only: text and typed text on the starting edge, the chart's tab strip
+            from the right, 13 arrows, and the anesthesia page held left to right. Results:
+            `seen-phone.md`; checks and pictures by name: `testing.md` → Phase 3.
+State:      branch `lang-p3-phone-seen`, pushed, not merged. Nothing running.
+Next:       lead checks and merges. The next phone package: the anesthesia record's labels
+            and sentences (shared with the web), then the list "Left, and why" in
+            `seen-phone.md`.
+Watch out:  The anesthesia page must stay left to right: its graph is drawn from the left
+            edge, and a mirrored header puts marks under other times. `Text` and `TextInput`
+            are replaced once at start in a right-to-left run (`i18n/startAligned.tsx`); it
+            can go when Arabic is declared to iOS. A label in a list of constants is listed in
+            `i18n/words.ts` and drawn with `shown()`; the stored value never changes. The
+            word for a triage account is not listed: the stored-word guard forbids it. No
+            reader of Arabic or German has seen any of this.

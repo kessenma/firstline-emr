@@ -1,4 +1,5 @@
 import React from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -198,11 +199,11 @@ export const MedOrdersView: React.FC = () => {
   const renderOrderCard = (order: (typeof filteredOrders)[0]) => {
     const statusColors = getStatusColor(order.status, isDark);
     const priorityColors = getPriorityColor(order.priority, isDark);
-    const orderDate = new Date(order.orderedAt).toLocaleDateString();
-    const orderTime = new Date(order.orderedAt).toLocaleTimeString([], {
+    const orderDate = clinicalDateOr(new Date(order.orderedAt).toLocaleDateString(), new Date(order.orderedAt));
+    const orderTime = clinicalDateOr(new Date(order.orderedAt).toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit',
-    });
+    }), new Date(order.orderedAt), 'time');
 
     return (
       <TouchableOpacity

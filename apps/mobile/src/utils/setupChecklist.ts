@@ -3,6 +3,7 @@
 // kept the same as the web one
 // (apps/web/components/adminDashboard/setup-checklist/SetupChecklistView.tsx).
 import type { SetupChecklist, SetupStep } from '@firstline/shared/admin';
+import { plural, t } from '@firstline/shared/i18n';
 
 /** Web admin section ids that have a section in the app's admin screen. */
 export const APP_SECTION_FOR: Record<string, string> = {
@@ -48,8 +49,8 @@ export function tickedText(step: SetupStep): string | null {
 }
 
 export function finishedToggleText(showDone: boolean, doneCount: number): string {
-  if (showDone) return 'Hide finished steps';
-  return `Show ${doneCount} finished step${doneCount === 1 ? '' : 's'}`;
+  if (showDone) return t('Hide finished steps');
+  return plural(doneCount, { one: 'Show # finished step', other: 'Show # finished steps' });
 }
 
 export function showAgainText(c: Pick<SetupChecklist, 'complete' | 'doneCount' | 'total'>): string {

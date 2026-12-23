@@ -4,6 +4,9 @@
 // the add/edit sheet, mark inactive / active, remove and "no known allergies". Every write is
 // checked with the shared rules first, then written to the local PowerSync table.
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { removeItemQuestion } from './listWords';
+import { shown } from '../../../i18n/words';
+import { t } from '@firstline/shared/i18n';
 import { Alert } from 'react-native';
 import {
   CHART_LIST_KINDS,
@@ -118,8 +121,8 @@ export function useClinicalListsViewModel(
       return null;
     } catch (err) {
       return err instanceof Error && err.message
-        ? `Couldn't save on this phone: ${err.message}`
-        : "Couldn't save on this phone.";
+        ? t('Couldn\'t save on this phone: {message}', { message: err.message })
+        : t('Couldn\'t save on this phone.');
     }
   }, []);
 
@@ -157,7 +160,7 @@ export function useClinicalListsViewModel(
           ? // Compared with the row as it was when the sheet opened, so a field changed on the
             // web meanwhile isn't written back with its old value.
             planEdit(f.item, f.draft, nowIso())
-          : ({ ok: false, error: 'Nothing to save.' } as WritePlan);
+          : ({ ok: false, error: t('Nothing to save.') } as WritePlan);
     if (!plan.ok) {
       setForm((cur) => ({ ...cur, error: plan.error }));
       return;
@@ -174,7 +177,7 @@ export function useClinicalListsViewModel(
       setBusyId(item.id);
       const failure = await apply(planToggleActive(item, itemsRef.current, today(), nowIso()));
       setBusyId(null);
-      if (failure) depsRef.current.notify("Couldn't change the status", failure);
+      if (failure) depsRef.current.notify(t('Couldn\'t change the status'), failure);
     },
     [apply],
   );
@@ -183,8 +186,11 @@ export function useClinicalListsViewModel(
     async (item: ListItemRow) => {
       const copy = KIND_COPY[item.kind];
       const ok = await depsRef.current.confirm(
-        `Remove this ${copy.noun}?`,
-        `"${item.text}" will be marked as entered in error and leave the chart. Use this for mistakes; use "${copy.markInactive}" when it is no longer current.`,
+        removeItemQuestion(item.kind),
+        t('"{text}" will be marked as entered in error and leave the chart. Use this for mistakes; use "{markInactive}" when it is no longer current.', {
+          text: item.text,
+          markInactive: shown(copy.markInactive),
+        }),
         'Remove',
       );
       if (!ok) return;
@@ -192,7 +198,7 @@ export function useClinicalListsViewModel(
       const failure = await apply(planRemove(item, nowIso()));
       setBusyId(null);
       if (failure) {
-        depsRef.current.notify("Couldn't remove the entry", failure);
+        depsRef.current.notify(t('Couldn\'t remove the entry'), failure);
         return;
       }
       if (formRef.current.visible && formRef.current.item?.id === item.id) {
@@ -206,7 +212,7 @@ export function useClinicalListsViewModel(
     setSavingNka(true);
     const failure = await apply(planNoKnownAllergies(itemsRef.current, patientId, nowIso()));
     setSavingNka(false);
-    if (failure) depsRef.current.notify('Couldn\'t record "No known allergies"', failure);
+    if (failure) depsRef.current.notify(t('Couldn\'t record "No known allergies"'), failure);
   }, [apply, patientId]);
 
   return {

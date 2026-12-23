@@ -2,6 +2,7 @@
 // Mobile admin missions management — offline-first reads, API writes
 
 import React, { useState, useCallback, useMemo } from 'react';
+import { turnsWithDirection } from '../../../../i18n/neverMirrors';
 import {
   View,
   Text,
@@ -835,7 +836,7 @@ export function MissionsView() {
                   onPress={() => setMemberModalMode('list')}
                   hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
                 >
-                  <ChevronLeft size={24} color={colors.text} />
+                  <ChevronLeft size={24} color={colors.text} style={turnsWithDirection()} />
                 </TouchableOpacity>
                 <Text style={[styles.modalTitle, { color: colors.text }]}>Add Members</Text>
               </View>

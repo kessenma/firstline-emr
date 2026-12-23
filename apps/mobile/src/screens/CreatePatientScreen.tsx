@@ -1,5 +1,7 @@
 // Docs: https://docs.firstline.care/clinicians/mobile-app/lists-and-adding-patients/
 import React, { useState, useCallback } from 'react';
+import { turnsWithDirection } from '../i18n/neverMirrors';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -122,12 +124,12 @@ export default function CreatePatientScreen() {
     const name = [draft.first_name, draft.last_name].filter(Boolean).join(' ') || 'Unnamed';
     const subtitle = draft.chief_complaint || 'No chief complaint';
     const date = draft.updated_at
-      ? new Date(draft.updated_at).toLocaleDateString(undefined, {
+      ? clinicalDateOr(new Date(draft.updated_at).toLocaleDateString(undefined, {
           month: 'short',
           day: 'numeric',
           hour: '2-digit',
           minute: '2-digit',
-        })
+        }), new Date(draft.updated_at), 'dateTime')
       : '';
 
     return (
@@ -167,7 +169,7 @@ export default function CreatePatientScreen() {
           accessibilityRole="button"
           accessibilityLabel="Back"
         >
-          <ArrowLeft size={24} color={colors.text} />
+          <ArrowLeft size={24} color={colors.text} style={turnsWithDirection()} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Create Patient</Text>
         <View style={styles.backButton} />

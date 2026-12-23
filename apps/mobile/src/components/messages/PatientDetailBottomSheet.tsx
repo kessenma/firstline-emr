@@ -5,6 +5,8 @@
 // text and a join button, not chart data.
 
 import React, { useMemo } from 'react';
+import { PRIORITY, shown } from '../../i18n/words';
+import { clinicalDateOr, plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -212,8 +214,8 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
           const count = Array.isArray(content.segments) ? content.segments.length : 0;
           preview =
             count > 0
-              ? `Call transcript · ${count} exchange${count === 1 ? '' : 's'}`
-              : 'Call transcript — no speech captured';
+              ? plural(count, { one: 'Call transcript · # exchange', other: 'Call transcript · # exchanges' })
+              : t('Call transcript — no speech captured');
         } else {
           preview = JSON.stringify(content);
         }
@@ -322,12 +324,12 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
             <View style={styles.badgeRow}>
               {patient.status ? (
                 <Badge variant={getStatusVariant(patient.status)}>
-                  {patient.status}
+                  {shown(patient.status)}
                 </Badge>
               ) : null}
               {patient.priority && patient.priority !== 'Not Selected' ? (
                 <Badge variant={getPriorityVariant(patient.priority)}>
-                  {patient.priority}
+                  {shown(patient.priority, PRIORITY)}
                 </Badge>
               ) : null}
               {patient.telegramChatId ? (
@@ -412,7 +414,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
                       <Text
                         style={[styles.noteDate, { color: colors.textSecondary }]}
                       >
-                        {note.date ? new Date(note.date).toLocaleDateString() : ''}
+                        {note.date ? clinicalDateOr(new Date(note.date).toLocaleDateString(), new Date(note.date)) : ''}
                       </Text>
                     </View>
                     <Text
@@ -435,7 +437,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
             label="Added"
             value={
               patient.createdAt
-                ? new Date(patient.createdAt).toLocaleDateString()
+                ? clinicalDateOr(new Date(patient.createdAt).toLocaleDateString(), new Date(patient.createdAt))
                 : undefined
             }
           />

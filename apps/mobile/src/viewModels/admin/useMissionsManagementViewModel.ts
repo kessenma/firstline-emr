@@ -3,6 +3,7 @@
 // HYBRID APPROACH: Reads from PowerSync (offline-first), writes via API (reliable)
 
 import { useState, useCallback, useMemo } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import { useMissions, type MissionOption, type MissionUrl, type MissionHospital, type MissionHospitalImage } from '../../hooks/useMissions';
 import { usePowerSyncQuery } from '../../hooks/powersync';
 import { TABLES } from '../../db/powerSyncSchema';
@@ -508,8 +509,8 @@ export function useMissionsManagementViewModel() {
         const newNames = new Set(updatedData.hospitals.map((h) => h.name));
         const added = updatedData.hospitals.filter((h) => !oldNames.has(h.name));
         const removed = original.hospitals.filter((h) => !newNames.has(h.name));
-        if (added.length > 0) changes.push(`Add hospital${added.length > 1 ? 's' : ''}: ${added.map((h) => h.name).join(', ')}`);
-        if (removed.length > 0) changes.push(`Remove hospital${removed.length > 1 ? 's' : ''}: ${removed.map((h) => h.name).join(', ')}`);
+        if (added.length > 0) changes.push(plural(added.length, { one: 'Add hospital: {names}', other: 'Add hospitals: {names}' }, { names: added.map((h) => h.name).join(', ') }));
+        if (removed.length > 0) changes.push(plural(removed.length, { one: 'Remove hospital: {names}', other: 'Remove hospitals: {names}' }, { names: removed.map((h) => h.name).join(', ') }));
       }
 
       return changes;

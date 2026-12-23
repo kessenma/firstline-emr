@@ -2,6 +2,7 @@
 // Admin → Telegram Intake Messages: the texts the patient bot sends to a new patient, the
 // same setting as the web admin's Patient Intake section.
 import React from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { usePatientIntakeViewModel } from '../../../../viewModels/admin/usePatientIntakeViewModel';
@@ -67,7 +68,7 @@ export const PatientIntakeView: React.FC = () => {
         <Text style={[styles.meta, { color: colors.textSecondary }]}>
           Last saved
           {vm.saved.updatedBy ? ` by ${vm.saved.updatedBy}` : ''}
-          {vm.saved.updatedAt ? ` on ${new Date(vm.saved.updatedAt).toLocaleDateString()}` : ''}
+          {vm.saved.updatedAt ? ` on ${clinicalDateOr(new Date(vm.saved.updatedAt).toLocaleDateString(), new Date(vm.saved.updatedAt))}` : ''}
         </Text>
       ) : null}
 
