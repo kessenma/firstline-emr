@@ -24,6 +24,13 @@ describe.skipIf(!url)("channelForPatient on a migrated, seeded database", () => 
   beforeAll(async () => {
     pool = new Pool({ connectionString: url });
     decide = await import("./decide");
+    // Back to a fresh install's portal state: the demo seed puts one mission on the portal.
+    await q("delete from portal_patient_state");
+    await q("delete from portal_mission_settings");
+    await q(
+      `update portal_settings set default_mode = 'telegram', idle_minutes = 30, max_hours = 12,
+         notice_choice = 'plain', notice_based_on = null where id = 'org'`,
+    );
   });
 
   afterAll(async () => {

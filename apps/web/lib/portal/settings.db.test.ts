@@ -50,9 +50,22 @@ describe.skipIf(!url)("portal settings on a migrated, seeded database", () => {
     settings = await import("./settings");
     channel = await import("./channel");
     via = await import("./messageVia");
+    // Back to a fresh install's portal state: the demo seed puts one mission on the portal.
+    await q("delete from portal_patient_state");
+    await q("delete from portal_mission_settings");
+    await q(
+      `update portal_settings set default_mode = 'telegram', idle_minutes = 30, max_hours = 12,
+         notice_choice = 'plain', notice_based_on = null where id = 'org'`,
+    );
+    // A patient whose chat holds no portal messages (the seed's portal patient has some).
     const [p] = await q<{ id: string; mission_id: string; telegram_chat_id: string }>(
       `select id, mission_id, telegram_chat_id from patients
         where mission_id is not null and coalesce(btrim(telegram_chat_id), '') <> ''
+          and not exists (
+            select 1 from telegram_threads t
+              join telegram_messages m on m.thread_id = t.id
+              join portal_message_meta mm on mm.message_id = m.id
+             where t.chat_id = patients.telegram_chat_id)
         order by id limit 1`,
     );
     patientId = p.id;
