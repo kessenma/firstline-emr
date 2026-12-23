@@ -122,3 +122,24 @@ Watch out:  `PATIENT_LANGUAGES` still holds eight languages: German is in
             it yet. The German texts are in the built files in both states. No native speaker
             has read any German. The prescription page is wider than a 390 px screen in every
             language.
+
+## 2026-12-23 · 2 web direction (`lang-p2-web-direction`) · package worker
+Did:        Radix parts follow the page (`DirectionProvider` in `I18nProvider`, one new
+            dependency, `@radix-ui/react-direction` 1.1.1). Clinical values on the staff chart,
+            the print view, the anesthesia record and the prescription pages go through
+            `<Clinical>`; rows of value fields through `ClinicalRow`. Style rules for
+            right-to-left pages in `apps/web/lib/i18n/rtlCss.ts`: a block takes the direction of
+            its first letter, pointing icons flip, sliding parts go the other way. A guard test
+            for the value rule. The prescription card and the page about registering no longer
+            run off a phone screen. What was read in Arabic, what is still wrong and the proof
+            for English: `testing.md` → Phase 2, Web direction.
+State:      branch `lang-p2-web-direction`, pushed, not merged. Nothing running.
+Next:       lead checks and merges. Clinical-screen packages wrap every new value (see Watch
+            out). Someone who reads Arabic looks at the pictures.
+Watch out:  The paragraph rule is in the page only under `I18nProvider`: the patient pages with
+            the setting unset do not get it. The anesthesia record was changed without being
+            seen (the scratch seed has no case). A value can still break across two lines at a
+            phone width. A native select does not take the paragraph rule. A new screen that
+            draws a dose, a vital sign, a record number or a code: wrap it in `<Clinical>`; a
+            string built in a helper is not seen by the guard test, so wrap it where it is
+            drawn. Text a clinician typed beside a translated label: `<bdi>`.

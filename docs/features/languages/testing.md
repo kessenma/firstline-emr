@@ -294,7 +294,8 @@ many files (415 files with the same name and other bytes; 133 and 146 only on on
 | Next's data cache, `"use cache"`, `unstable_cache` | not used in `apps/web` (searched) | not used |
 
 **Right to left, seen in Arabic** (1280 and 390 wide; pictures are with the lead, not in the
-repository). No fixes here except row 11. This is input for Phase 2.
+repository). No fixes here except row 11. This is input for Phase 2. What became of each row:
+Phase 2, Web direction, at the end of this file.
 
 | # | Where | What is seen | Where it comes from |
 |---|---|---|---|
@@ -864,3 +865,138 @@ privacy page or the access-denied page at either width.
 - `packages/shared/src/i18n/review/de.csv`: the review file tool is not on this branch, so the
   German rows were not added to it.
 - No patient text holds emergency instructions today, in any language. None was added.
+
+### Phase 2
+
+#### Web direction (`lang-p2-web-direction`, 2026-12-23)
+
+Base: `feat/languages` at 00804ac5. Arabic was looked at with a hand catalog of 108 entries kept
+outside the repository, so most staff text on these screens is still English. Nobody who reads
+Arabic has looked at any of it.
+
+**What was built**
+
+- Radix parts follow the page: `I18nProvider` wraps the app in Radix's `DirectionProvider`
+  (`@radix-ui/react-direction` 1.1.1, MIT, already in the lockfile through the other Radix
+  packages).
+- Every clinical value on the staff chart and on the patient's prescription page goes through
+  `<Clinical>`. A row of fields that together are one value goes through `ClinicalRow`
+  (`apps/web/components/i18n/ClinicalRow.tsx`).
+- A few style rules for right-to-left pages (`apps/web/lib/i18n/rtlCss.ts`), added to the page
+  by `I18nProvider` only: paragraph direction, icons that point, things that slide.
+- A guard test, `apps/web/lib/i18n/clinicalValues.test.ts`.
+
+**Places changed** (counted on the added lines of the branch, comments included)
+
+| Kind | Count | Files |
+|---|---|---|
+| `<Clinical>` | 61 | 16 |
+| `<bdi>` around typed text (diagnosis, how often, names, places) | 19 | 7 |
+| `<ClinicalRow>` | 6 | 3 |
+| `dir="ltr"` on a part that never mirrors | 4 | `PhoneFormField.tsx` (2), `AnesthesiaPageGrid.tsx`, `AnesthesiaPrintSheet.tsx` |
+
+The search that found them (a script over 1,563 files of `apps/web`, kept with the lead) looked
+for a value followed by a unit in JSX or in a template, and for stored fields drawn as they are.
+It gave 142 hits, most of them not clinical (percent of a progress bar, seconds, days). The
+clinical ones were in: visits and vitals (10), medications (7), the print view, the anesthesia
+record, the prescription pages.
+
+**The list from Phase 0, 0C ("Right to left, seen in Arabic")**
+
+| # | Then | Now |
+|---|---|---|
+| 1 | Radix parts stay left to right | Fixed. Read in pictures: sign-in form, radio groups, the date pop-up. Measured on the page, picture not read: the select list (direction, place under its button, tick at the left) and the language menu on the prescription page |
+| 2 | Number and unit swap | Fixed. Read on the chart at 1280 and 390: `37.1 °C`, `78 /min`, `16 /min`, `124/80 mmHg`, `98%`, `176 cm`, `81.5 kg`; in a visit `36.8 °C`, `84 /min`, `128/82 mmHg` |
+| 3 | BMI number away from its unit | Fixed. `26.3 kg/m²` stays whole, after its Arabic label and before `visit of Dec 19, 2026` |
+| 4 | Initials `.M.Q` | Fixed by the paragraph rule: `M.Q.` |
+| 5 | Full stop in front of an English sentence | Fixed by the paragraph rule: `No problems recorded.`, `No surgeries recorded.`, the admin setup list |
+| 6 | `1 of 9 done.` with the count at the far end | Fixed by the paragraph rule |
+| 7 | `?Do not have an account` | Reads `Do not have an account?`, at the left of its Arabic button. Still English: `apps/web/app/auth/login/page.tsx` needs a hand mark |
+| 8 | Home arrows point right | Fixed: they point left and sit at the left edge of each card |
+| 9 | Phone code would show `972+` | Fixed: `+972`, then the number, left to right |
+| 10 | Intake form has its own language tabs | Not this package |
+
+Also read in Arabic: medications `Paracetamol`, `1 g`, `Enoxaparin`, `40 mg`, `Omeprazole`,
+`20 mg`, `Every 6 hours`, `Once daily`, `Jan 21, 2027`; `Record no. 000001`; the visit lines
+(`Temp 37.1 °C · Pulse 78 /min · BP 124/80 mmHg · 7 lab results`); a note (`Pain 7/10 on weight
+bearing, using crutches.`); the patient's prescription page in Arabic with the setting unset
+(`1 g`, `40 mg`, `20 mg`). The doses of the Farsi, Urdu and Pashto prescription pages were read
+from the page's text, not from the pictures.
+
+**Still wrong in Arabic**
+
+| Where | What | File |
+|---|---|---|
+| Create patient, Mission | `- Active IntakeAmman Orthopedic Mission (Jordan)`: the untranslated ending moves in front of the name. A native select does not take the paragraph rule | `apps/web/components/create-patient/CreatePatientForm.tsx`, `BulkPatientUploadCSV.tsx` |
+| Chart, visit lines at 390 | A value can break after its number: `Pulse 78` then `/min` on the next line. The order is right | `apps/web/components/patient-chart/visits/VisitsSectionView.tsx`; `<Clinical>` has no way to keep a value on one line |
+| Prescription page, QR dialog | The close button sits on the first letter of the Arabic title. Not checked whether it did before | `apps/web/components/rxQrCode/PatientRxView.tsx`, `apps/web/components/ui/dialog.tsx` |
+| Prescription page, table | Column titles sit at the left of their column and the values at the right (the title cells are aligned left by class). The same before | `apps/web/components/ui/Table/DesktopTable.tsx` |
+| Prescription page at 390, English | The card is 376 px wide on a 358 px space: 18 px too wide, from the title row. Before: the page's content was 518 px wide | `apps/web/components/rxQrCode/PatientRxView.tsx` |
+| English lines on an Arabic page | Lines that start with a Latin letter read left to right, and some sit at the left edge (where a class aligns left) and some at the right | goes away as text is translated |
+| Print view, BMI line | `26.3 kg/m² · visit of …` is one string from a helper, not wrapped | `apps/web/components/patient-chart/visits/visitsHelpers.ts` (`bmiLineForExport`) |
+| Anesthesia print sheet | Held left to right whole; its text lines are strings built in the component | `apps/web/components/patient-chart/anesthesia/AnesthesiaPrintSheet.tsx` |
+
+**Not seen**
+
+- The anesthesia record: the scratch seed writes no case. Changed by reading the code only.
+- The print view, the prescription drawer, the pharmacy page, the entry forms for vitals and
+  labs, the removal question, the send table: changed, not opened in Arabic.
+- Tabs, scroll areas, slider, accordion open, slide-in panels and toasts in motion.
+- The Notes, Media and patient-info sections of the chart in Arabic; any dialog on the chart.
+- A dose inside an Arabic sentence: the hand catalog has none.
+- Farsi, Urdu and Pashto prescription pictures were taken and not read one by one.
+
+**What the paragraph rule covers and what it does not**
+
+- Covers: a block that starts with a Latin letter (English shown for lack of a translation, a
+  note typed in English, a drug line) reads as on the English screen.
+- Does not cover: a line that starts in Arabic and holds English further on, unless that part is
+  marked or wrapped; native selects; text inside `<input>` placeholders was not checked.
+- It is in the page only under `I18nProvider`. The patient pages with the setting unset do not
+  get it: there each value is wrapped by hand.
+
+**Things that point or slide**
+
+- Mirror: arrow and chevron icons, send, external link, log in and out, undo (11 lucide icons
+  listed in `rtlCss.ts`), slide-in panels, toasts and their swipe, the switch, the arrow that
+  moves on a home card. Progress bars and the bottom navigation mirrored already.
+- Never mirror: the anesthesia page grid and print sheet (`dir="ltr"`), phone number, value
+  rows (`ClinicalRow`), icons of media players (the test refuses them on the list), icons with a
+  `rotate` class, anything under `dir="ltr"` or marked `data-no-flip`.
+- The calendar pop-up mirrors (Sunday at the right). Nobody decided that; it follows Radix.
+
+**English with the setting unset** (base 00804ac5 against the branch, one build each)
+
+| Check | Result |
+|---|---|
+| Stylesheets | 2 files, same names, same bytes |
+| Pages as served, 84 | 27 equal byte for byte, 55 equal once build id, tokens and chunk names are replaced, 2 different: the page about registering, by the one inline style of this branch |
+| Browser code by module, 660 | 640 same; 8 Radix modules differ at the same length (the direction hook is imported under another name); the direction module now carries its provider; 11 are this branch's files |
+| Web tests | base 3201 pass, 631 skip, 0 fail; branch 3212 pass, 631 skip, 0 fail. No existing test was touched |
+| Web types | the same 1 error (`scripts/migrate-license-keys.ts`) |
+| Pictures, home and admin at 1280, home at 390 | 0 pixels differ |
+| Pictures, prescription page at 1280; intake form in 5 languages at 2 widths | 0 pixels differ |
+| Pictures, video-call page | 9 of 10 the same; Farsi at 1280 caught a different step (heights 1028 and 1124), not looked at |
+| Picture, chart at 390 | same text; 442 of 3 million pixels differ, in the visit lines, which are now several pieces: same words, same line breaks |
+| Picture, chart at 1280 | 3,371 pixels differ: the visit lines, and three lines of Notes ("Contributors (1)") missing in the after picture. They are in the 390 one, so most likely they had not loaded yet; not looked into further |
+| Pictures, patient list | the same apart from one patient's language, which the scratch setup changes |
+| Picture, create patient at 1280 | same text; not compared by pixel: the after picture shows the form's draft icons, 38 px higher |
+
+Changes to English, on purpose:
+
+- A `<bdi>` element around each value (53 on the seeded chart, 13 on the prescription page).
+- The prescription table scrolls inside its own box at a phone width. The card no longer runs
+  off the screen.
+- The page about registering no longer scrolls sideways (594 px on a 390 px screen, 2048 px on
+  a 1280 px screen before).
+
+**The guard test**
+
+- Fails on: a value followed by a unit in JSX (`{dose} mg`), the same in a template drawn as a
+  child, a stored `dosage`, `dose`, `strength`, `quantity`, `medication`, `mrn` or
+  `recordNumber` drawn as it is, `formatObservationValue()` or `formatMrn()` called in JSX;
+  each outside `<Clinical>`, `<ClinicalRow>` and `<MeasureValue>`.
+- Cannot see: a string built in a helper and drawn through a plain name; a value passed on as a
+  prop; a unit or a field name it does not know; `%`, times and durations.
+- It found one place the first search had missed (the record number in the send table),
+  now fixed. Its list of known leftovers is empty.
