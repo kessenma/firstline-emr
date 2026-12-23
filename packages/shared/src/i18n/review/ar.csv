@@ -1341,6 +1341,7 @@ r41a9f79a3b,clinical,,Failed to render navigation,,تعذّر عرض التنق�
 r7619a5bcf7,clinical,,Render Error,,خطأ في العرض,Apps › Mobile — apps/mobile/App.tsx,,machine,,,
 rf1d68a3e19,clinical,,Restart App,,إعادة تشغيل التطبيق,Apps › Mobile — apps/mobile/App.tsx,,machine,,,
 r92c7b2b22d,clinical,,Try Again,,إعادة المحاولة,Apps › Mobile — apps/mobile/App.tsx,,machine,,,
+r70fdd78654,clinical,,Yesterday,,,Both apps › Calls — packages/shared/src/calls/utils.ts,,new,,,
 r6c0c8b6f01,clinical,,Apr,,أبريل,Both apps › I18n › Dates — packages/shared/src/i18n/dates.ts,Meaning: month.,machine,,,
 r559770beae,clinical,,Aug,,أغسطس,Both apps › I18n › Dates — packages/shared/src/i18n/dates.ts,Meaning: month.,machine,,,
 r7487c4a721,clinical,,Dec,,ديسمبر,Both apps › I18n › Dates — packages/shared/src/i18n/dates.ts,Meaning: month.,machine,,,

@@ -2,6 +2,7 @@
 // Admin view for managing user feedback submissions
 
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -481,11 +482,11 @@ export default function UserFeedbackView() {
   };
 
   const formatDate = (dateStr: string) =>
-    new Date(dateStr).toLocaleDateString('en-US', {
+    clinicalDateOr(new Date(dateStr).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
-    });
+    }), new Date(dateStr));
 
   const filteredFeedback = searchTerm.trim()
     ? feedback.filter(
@@ -810,7 +811,7 @@ export default function UserFeedbackView() {
                       <Text style={[styles.syncDiagLabel, { color: colors.textSecondary }]}>Last Sync</Text>
                       <Text style={[styles.syncDiagValue, { color: colors.text }]}>
                         {selectedItem.syncDiagnostics.lastSyncTime
-                          ? new Date(selectedItem.syncDiagnostics.lastSyncTime).toLocaleString()
+                          ? clinicalDateOr(new Date(selectedItem.syncDiagnostics.lastSyncTime).toLocaleString(), new Date(selectedItem.syncDiagnostics.lastSyncTime), 'dateTime')
                           : 'Never'}
                       </Text>
                     </View>

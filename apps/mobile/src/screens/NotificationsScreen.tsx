@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -339,7 +340,7 @@ export default function NotificationsScreen() {
                 {item.message}
               </Text>
               <Text style={[styles.timestamp, { color: colors.textSecondary }]}>
-                {new Date(item.createdAt).toLocaleString()}
+                {clinicalDateOr(new Date(item.createdAt).toLocaleString(), new Date(item.createdAt), 'dateTime')}
               </Text>
               {actionText && (
                 <Text style={[styles.linkText, { color: accentColor }]}>

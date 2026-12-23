@@ -4,6 +4,7 @@
 // API for activity metrics, full API fallback when PowerSync is unavailable
 
 import { useState, useCallback, useEffect, useMemo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { Alert, Share } from 'react-native';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { adminApi } from '../../utils/admin/adminApi';
@@ -426,7 +427,7 @@ function formatStatisticsForExport(
     statistics;
 
   let text = '=== Firstline STATISTICS ===\n\n';
-  text += `Generated: ${new Date(lastUpdated).toLocaleString()}\n\n`;
+  text += `Generated: ${clinicalDateOr(new Date(lastUpdated).toLocaleString(), new Date(lastUpdated), 'dateTime')}\n\n`;
 
   // User Counts Section
   text += '--- USER COUNTS ---\n';

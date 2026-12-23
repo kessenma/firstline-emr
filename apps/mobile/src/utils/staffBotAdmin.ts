@@ -10,7 +10,7 @@ import type {
   StaffBotMode,
   StaffBotQuietHoursBehavior,
 } from '@firstline/shared/staff-bot';
-import { plural } from '@firstline/shared/i18n';
+import { clinicalDateOr, plural } from '@firstline/shared/i18n';
 
 export const MODE_TEXT: Record<StaffBotMode, { label: string; help: string }> = {
   bot_only: {
@@ -119,5 +119,5 @@ export function statsSentence(s: StaffBotAdminOverview['stats']): string {
 }
 
 export function formatWhen(iso: string | null): string {
-  return iso ? new Date(iso).toLocaleString() : '—';
+  return iso ? clinicalDateOr(new Date(iso).toLocaleString(), new Date(iso), 'dateTime') : '—';
 }

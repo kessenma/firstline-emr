@@ -2,6 +2,7 @@
 // Card component for displaying individual denied user information
 
 import React from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import {
   UserCheck,
@@ -43,11 +44,11 @@ export function DeniedUserCard({
 
     try {
       const dateObj = typeof date === 'string' ? new Date(date) : date;
-      return dateObj.toLocaleDateString('en-US', {
+      return clinicalDateOr(dateObj.toLocaleDateString('en-US', {
         year: 'numeric',
         month: 'short',
         day: 'numeric',
-      });
+      }), dateObj);
     } catch {
       return 'N/A';
     }

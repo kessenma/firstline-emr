@@ -2,6 +2,7 @@
 // Modal for viewing and editing user details
 
 import React, { useState, useEffect, useRef } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useKeyboardOverlap } from '../../../form/keyboard';
 import {
@@ -90,11 +91,11 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
   const formatDate = (date: string | Date | undefined) => {
     if (!date) return 'N/A';
     const d = new Date(date);
-    return d.toLocaleDateString('en-US', {
+    return clinicalDateOr(d.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
-    });
+    }), d);
   };
 
   return (

@@ -3,6 +3,7 @@
 // (`toISOString()`), and they are read back through `syncTimestamp`, the helper the app uses
 // for stored timestamps, so a space-separated SQLite or Postgres form parses on Hermes too.
 import { syncTimestamp } from '../clinical';
+import { clinicalDateOr } from '../i18n';
 
 export const MINUTE_MS = 60_000;
 
@@ -34,7 +35,7 @@ export function formatDay(iso: string | null | undefined): string {
   if (ms === null) return '';
   const d = new Date(ms);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
+  return clinicalDateOr(`${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`, d);
 }
 
 /** A running timer: "0:42" under an hour is minutes:seconds, then "1:05:09". Never negative. */

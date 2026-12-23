@@ -7,6 +7,7 @@
 // formatters the web chart uses, so the two never drift.
 
 import React, { useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -33,12 +34,12 @@ interface CallHistoryListProps {
 const formatWhen = (iso: string | null): string => {
   if (!iso) return '—';
   try {
-    return new Date(iso).toLocaleString('en-US', {
+    return clinicalDateOr(new Date(iso).toLocaleString('en-US', {
       month: 'short',
       day: 'numeric',
       hour: 'numeric',
       minute: '2-digit',
-    });
+    }), new Date(iso), 'dateTime');
   } catch {
     return iso;
   }

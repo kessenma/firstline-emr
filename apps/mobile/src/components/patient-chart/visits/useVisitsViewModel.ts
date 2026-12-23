@@ -6,7 +6,7 @@
 // PowerSync tables (works offline; the connector uploads it, Q80).
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { shown, shownInSentence } from '../../../i18n/words';
-import { t } from '@firstline/shared/i18n';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import { Alert } from 'react-native';
 import type { EncounterRow, ObservationRow, UnitSystem, VitalSignKey } from '@firstline/shared/visits';
 import { RESTORE_WINDOW_MINUTES, VITAL_SIGNS } from '@firstline/shared/visits';
@@ -99,13 +99,13 @@ export interface VisitsInput {
 function formatDay(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return clinicalDateOr(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), d);
 }
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return clinicalDateOr(d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), d, 'time');
 }
 
 export function useVisitsViewModel(input: VisitsInput, overrides: Partial<VisitsDeps> = {}) {

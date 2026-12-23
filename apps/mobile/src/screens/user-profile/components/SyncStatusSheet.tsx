@@ -610,7 +610,7 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
                   <Text style={[styles.countLabel, { color: colors.text }]}>{table.label}</Text>
                 </View>
                 <Text style={[styles.countValue, { color: colors.text }]}>
-                  {counts[table.key].toLocaleString()}
+                  {countShown(counts[table.key])}
                 </Text>
               </View>
             ))}

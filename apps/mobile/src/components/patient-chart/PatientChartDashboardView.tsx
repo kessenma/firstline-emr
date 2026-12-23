@@ -4,7 +4,7 @@
 
 import React, { useState, useCallback, useRef } from 'react';
 import { shown } from '../../i18n/words';
-import { plural, t } from '@firstline/shared/i18n';
+import { clinicalDateOr, plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -149,11 +149,11 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
   const formatDate = (dateStr: Date | string | null | undefined) => {
     if (!dateStr) return '';
     try {
-      return new Date(dateStr).toLocaleDateString('en-US', {
+      return clinicalDateOr(new Date(dateStr).toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         year: 'numeric',
-      });
+      }), new Date(dateStr));
     } catch {
       // String(...) rather than the raw value: dateStr may be a Date, which is
       // not renderable as a React child.

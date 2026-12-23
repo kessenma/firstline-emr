@@ -1325,6 +1325,7 @@ re4c9f81366,clinical,,Failed to render navigation,,Navigation konnte nicht darge
 r9f922a201a,clinical,,Render Error,,Darstellungsfehler,Apps › Mobile — apps/mobile/App.tsx,,machine,,,
 r010cb477e2,clinical,,Restart App,,App neu starten,Apps › Mobile — apps/mobile/App.tsx,,machine,,,
 r4d1d4ee386,clinical,,Try Again,,Erneut versuchen,Apps › Mobile — apps/mobile/App.tsx,,machine,,,
+rdb3168619b,clinical,,Yesterday,,,Both apps › Calls — packages/shared/src/calls/utils.ts,,new,,,
 r90bc504717,clinical,,Apr,,Apr,Both apps › I18n › Dates — packages/shared/src/i18n/dates.ts,Meaning: month.,machine,,,
 rc4b7ee12c3,clinical,,Aug,,Aug,Both apps › I18n › Dates — packages/shared/src/i18n/dates.ts,Meaning: month.,machine,,,
 r4b6a3d2c16,clinical,,Dec,,Dez,Both apps › I18n › Dates — packages/shared/src/i18n/dates.ts,Meaning: month.,machine,,,

@@ -2,6 +2,7 @@
 // Reusable user card component for displaying user information
 
 import React, { memo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -63,11 +64,11 @@ function UserCard({
   const formatDate = (date: string | Date | undefined) => {
     if (!date) return null;
     const d = new Date(date);
-    return d.toLocaleDateString('en-US', {
+    return clinicalDateOr(d.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-    });
+    }), d);
   };
 
   return (

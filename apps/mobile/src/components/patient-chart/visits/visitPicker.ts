@@ -5,7 +5,7 @@
 // that posts straight to the server, what to do when the chosen visit is still only on this
 // phone. Pure, tested in __tests__/visitPicker.test.ts.
 import type { EncounterRow } from '@firstline/shared/visits';
-import { t } from '@firstline/shared/i18n';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import { shown } from '../../../i18n/words';
 import { CLASS_LABELS, findDayVisit } from './visitsLogic';
 
@@ -22,7 +22,7 @@ type PickerVisit = Pick<EncounterRow, 'id' | 'startAt' | 'class' | 'status' | 'r
 function formatDay(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return clinicalDateOr(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), d);
 }
 
 /** Made on this phone and not yet on the server (the server fills recorded_by). */

@@ -5,7 +5,7 @@
 // text and a join button, not chart data.
 
 import React, { useMemo } from 'react';
-import { plural, t } from '@firstline/shared/i18n';
+import { clinicalDateOr, plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -413,7 +413,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
                       <Text
                         style={[styles.noteDate, { color: colors.textSecondary }]}
                       >
-                        {note.date ? new Date(note.date).toLocaleDateString() : ''}
+                        {note.date ? clinicalDateOr(new Date(note.date).toLocaleDateString(), new Date(note.date)) : ''}
                       </Text>
                     </View>
                     <Text
@@ -436,7 +436,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
             label="Added"
             value={
               patient.createdAt
-                ? new Date(patient.createdAt).toLocaleDateString()
+                ? clinicalDateOr(new Date(patient.createdAt).toLocaleDateString(), new Date(patient.createdAt))
                 : undefined
             }
           />
