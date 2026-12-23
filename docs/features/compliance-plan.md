@@ -307,6 +307,11 @@ Board: `compliance` on the survey page.
 | Q29 | Which docs page is right about the iPhone app and self-hosted servers? | Correct the data and privacy page |
 | Q30 | Record reads of chart parts before the mapping is published? | Yes, fix first |
 | Q31 | List the daily update check on the page about what leaves the server? | Yes, one line, with the switch that turns it off |
+| Q32 | What the public sheet says about a record of sign-ins | Held back until a related fix is in |
+| Q33 | Delete routes and modules nothing uses? | Delete, on one branch |
+| Q34 | Patient files in the browser cache for an hour: keep? | Keep for images and audio, written down as a choice |
+| Q35 | Time limits for updates in `SECURITY.md`? | 7, 30 and 90 days by seriousness |
+| Q36 | Should the server refuse `ws://` and `http://` service addresses in production? | Refuse |
 
 ## Rules for agents working on this
 
@@ -328,7 +333,7 @@ Board: `compliance` on the survey page.
 | 0 Wording | On `main` and live (23 Dec 2026): the site says self-hosted, links to what leaves the server, and serves `security.txt` with the private report link. Still to do: the `security@` mailbox and its line in `security.txt` and `SECURITY.md` |
 | 1 Baseline scans | first look done on `main` at `445e2682` (20 Dec 2026): code, dependency and secret scans run and sorted. To run again after the merges (Q12), with ZAP on the test install and MobSF on the phone builds. CI workflow not started |
 | 2 Mapping | Drafts written and checked on 23 Dec 2026 at `bf9d19c3`, in `docs/features/compliance/`: HIPAA 164.312 with the 164.308 and 164.310 list and a hosting note, GDPR (more articles than 25 and 32), and the table of what exists today re-checked. Kyle has not read them yet |
-| 3 Self-assessment | Running since 23 Dec 2026 at `bf9d19c3`. In: the web sheet for V6 to V10 (69 requirements) and the phone sheet (MASVS 2.1.0, MAS-L1 and MAS-P, read from code). Row-by-row sheets are held back until the open items are fixed (Q21); totals follow in `docs/security/` |
+| 3 Self-assessment | First pass done on 23 Dec 2026 at `bf9d19c3`, by reading code: the web app and API (ASVS 5.0.0, 130 requirements) and the phone app (MASVS 2.1.0, MAS-L1 and MAS-P, 84 statuses). Totals are in `docs/security/README.md`. Row-by-row sheets are held back until the open items are fixed (Q21). Still to do: a device pass for the phone (Q26), and a re-check after the fix branches |
 | 4 Fixes | not started |
 | 5 Publish | not started |
 | 6 Later | optional |
