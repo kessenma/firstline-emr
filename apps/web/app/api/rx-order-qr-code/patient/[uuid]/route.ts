@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/prescription-link/
 // app/api/rx-order-qr-code/patient/[uuid]/route.ts
 //
 // Re-reads a prescription for a browser that already passed the access gate,
