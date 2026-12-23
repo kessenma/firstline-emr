@@ -15,6 +15,7 @@ import {
   DOCUMENT_PAGES,
   VISIT_KIND_TEXT,
   formatReading,
+  intakeLines,
   readingLabel,
   type PortalDocumentsAnswer,
   type PortalIntake,
@@ -139,16 +140,11 @@ function HealthQuestions({ intake, t, language }: { intake: PortalIntake; t: T; 
       <div className="flex items-start gap-3">
         <IconCircle icon={ClipboardList} className="bg-amber-500/15 text-amber-700 dark:text-amber-400" />
         <div className="min-w-0 grow space-y-1" data-portal-intake={intake.answered ? "answered" : "open"}>
-          <p className="text-base">
-            {intake.sentAt ? t("intakeSentOn", { date: formatPortalDate(intake.sentAt, language) }) : t("intakeNotSent")}
-          </p>
-          {intake.answered && (
-            <p className="text-base">
-              {intake.submittedAt
-                ? t("intakeAnsweredOn", { date: formatPortalDate(intake.submittedAt, language) })
-                : t("intakeAnswered")}
+          {intakeLines(intake).map((line) => (
+            <p key={line.key} className="text-base">
+              {"date" in line ? t(line.key, { date: formatPortalDate(line.date, language) }) : t(line.key)}
             </p>
-          )}
+          ))}
           <p className="text-sm text-muted-foreground">
             {intake.answered ? t("intakeAnsweredHint") : t("intakeOpenHint")}
           </p>

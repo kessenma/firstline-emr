@@ -93,6 +93,28 @@ export interface PortalIntake {
   answered: boolean;
 }
 
+/** The status lines of the health-questions card, in order (text keys of the documents texts). */
+export type IntakeLine =
+  | { key: "intakeSentOn"; date: string }
+  | { key: "intakeNotSent" }
+  | { key: "intakeAnsweredOn"; date: string }
+  | { key: "intakeAnswered" };
+
+/**
+ * What the card says. A patient whose answers arrived without a recorded link (registered
+ * before links were recorded, or answered on paper) is not told "You haven't had this form yet"
+ * next to "You have sent your answers".
+ */
+export function intakeLines(intake: PortalIntake): IntakeLine[] {
+  const lines: IntakeLine[] = [];
+  if (intake.sentAt) lines.push({ key: "intakeSentOn", date: intake.sentAt });
+  else if (!intake.answered) lines.push({ key: "intakeNotSent" });
+  if (intake.answered) {
+    lines.push(intake.submittedAt ? { key: "intakeAnsweredOn", date: intake.submittedAt } : { key: "intakeAnswered" });
+  }
+  return lines;
+}
+
 /** GET `/api/portal/documents`. */
 export interface PortalDocumentsAnswer {
   prescriptions: PortalPrescription[];
