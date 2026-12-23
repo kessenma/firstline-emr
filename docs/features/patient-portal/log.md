@@ -120,3 +120,14 @@ Next:       lead: check `SERVICE_KNOCKS` in resetPlan.ts (used instead of POSTS_
             whose test demands read-only routes), merge.
 Watch out:  `bot.ts` (texts) and `bot/callback.ts` are also touched by Phase 5: small merges.
             `closedLoop.test.ts` mocks the queue itself; deliver.test's queue mock lasts all run.
+
+## 2026-12-23 · phase 10 (demo) · worker pp-p10-demo (thread 8377)
+Did:        demo-only portal entry (route, chart button with the simulated-notice line), portal rows in
+            visitors' spaces (lib/demo/portalSpaces.ts), staff replies to visitors' copies (chat id
+            format), intake keeps a patient's mission, admin docs section; seed, list and reset lines
+            handed to the lead as a patch.
+State:      branch pp-p10-demo pushed. Scratch Postgres 5570 and dev server 3570 stopped.
+Next:       lead applies the handed-over lines (seed, spaces, policy, reset, their tests), then
+            DEMO_PORTAL_TEST_DATABASE_URL=<scratch> bun test lib/demo/portalEntry.db.test.ts.
+Watch out:  a fresh demo couldn't bootstrap (portal_settings' built-in row counted as data); the
+            agent browser restarts on slow next-dev pages, so drive flows by script, look by cookie.

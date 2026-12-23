@@ -25,13 +25,13 @@ Default used until R2-Q10 is answered: demo visitors may open the portal as a ma
 
 ## Checklist
 
-- [ ] The entry can't exist outside a demo: the route answers 404 unless `isDemo()`, and a test
+- [x] The entry can't exist outside a demo: the route answers 404 unless `isDemo()`, and a test
   proves it with `setDemoMarkerLookupForTests`.
-- [ ] On a demo, doorbells and invites are "sent" by `callTelegramBotApi`'s demo answer (no
+- [x] On a demo, doorbells and invites are "sent" by `callTelegramBotApi`'s demo answer (no
   network), and the notice shows as sent in the staff panel.
-- [ ] Visitor copies (per-visitor spaces): a visitor's portal session sees only their copy of the
+- [x] Visitor copies (per-visitor spaces): a visitor's portal session sees only their copy of the
   patient; another visitor's entry can't open it.
-- [ ] Reset: all portal rows go; the seed puts back the settings.
+- [x] Reset: all portal rows go; the seed puts back the settings.
 
 ## Done when
 
