@@ -42,7 +42,18 @@
     "./patient-portal": "./src/patient-portal/index.ts"
   },
   "devDependencies": {
-    "tsx": "^4.19.0"
+    "@types/react": "19.2.7",
+    "react": "19.2.3",
+    "tsx": "^4.19.0",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   },
   "scripts": {
     "generate:css": "tsx scripts/generate-css-palette.ts",
