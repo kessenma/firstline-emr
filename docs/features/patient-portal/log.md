@@ -13,3 +13,14 @@ Next:       lead publishes board `patient-portal-round2`, then dispatches the fi
 Watch out:  `/portal` must not be a bare prefix in `proxy.ts` (it would open `/portal-prototype`);
             send-photo always calls Telegram's own address (record it in-process, Phase 0);
             6-digit pairing codes can look like link codes (D23).
+
+## 2026-12-23 · phase 3 (Go bot) · worker pp-p3-bot (thread 8377)
+Did:        `portal.go` (/portal, pairing claim before link codes, pp: tap relay, replies with
+            URL-refusal fallback), `portal_tick.go` (tick knocker, health `patient_portal`),
+            save-message `reply`, main.go wiring; tests on a fake Bot API + httptest web; docs.
+State:      branch `pp-p3-bot`, pushed; Go tests 40 -> 70 pass (16 DB skips) on Go 1.27 and 1.23;
+            nothing running.
+Next:       lead merges; Phase 2 web routes take chatId/fromId as decimal strings (contract
+            leaves the JSON types open); pp:open goes to /link, not /callback.
+Watch out:  old notices arrive as "inaccessible" callback messages (date 0): read the chat from
+            them. `go test -v` output glues "--- PASS" onto a Printf without newline (api.go).

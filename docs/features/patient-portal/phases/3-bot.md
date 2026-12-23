@@ -24,38 +24,38 @@ Must not touch: anything under `apps/web` (build against `contract.md` with an `
 
 ## Checklist
 
-- [ ] Tap relay: private chats only; `answerCallbackQuery` always (with the web's `answer`, or
+- [x] Tap relay: private chats only; `answerCallbackQuery` always (with the web's `answer`, or
   empty); `EditMessageText` when `editText` is set; send `reply` when set. Data not starting with
   `pp:` → answered empty, nothing else.
-- [ ] `/portal` and `/start portal` → `/api/portal-bot/link` → send `reply` with its URL button
+- [x] `/portal` and `/start portal` → `/api/portal-bot/link` → send `reply` with its URL button
   (no link preview); if Telegram refuses the button URL (local `http`), put the link in the text
   as `replyWithButton` does.
-- [ ] Pairing: a text that is 6 digits (Western or Arabic-Indic, spaces allowed) or
+- [x] Pairing: a text that is 6 digits (Western or Arabic-Indic, spaces allowed) or
   `/start pp_<digits>` → `/api/portal-bot/pairing/claim`. `matched` → send its reply, stop.
   Not matched with a `reply` → send it, then continue with today's flow (link code, thread,
   save). Not matched without reply → today's flow only.
-- [ ] Save-message: when the answer has `reply`, send it (callback button `pp:open`).
-- [ ] Knocker: POST `/api/portal-bot/tick` every 15 s (or the answer's `nextInMs`, clamped 1 s to
+- [x] Save-message: when the answer has `reply`, send it (callback button `pp:open`).
+- [x] Knocker: POST `/api/portal-bot/tick` every 15 s (or the answer's `nextInMs`, clamped 1 s to
   5 min), back off on errors like `AutoSender`; its own `/health` component `patient_portal`
   that never makes the server unhealthy; runs only when `TELEGRAM_BOT_TOKEN` is set (the web
   sends; Go only knocks, but without the patient bot there is nothing to ring).
-- [ ] Web answers 404 (older web) → treat as "portal not available": `/portal` gets the fixed
+- [x] Web answers 404 (older web) → treat as "portal not available": `/portal` gets the fixed
   fallback text, ticks wait 5 minutes.
-- [ ] Logs: method, status and byte counts only; never codes, links, text or names; errors from
+- [x] Logs: method, status and byte counts only; never codes, links, text or names; errors from
   the bot library go through the logsafe filter.
-- [ ] Tests with a fake Telegram sender and an `httptest` web: each flow above, button URL refusal
+- [x] Tests with a fake Telegram sender and an `httptest` web: each flow above, button URL refusal
   fallback, Arabic-Indic digits, the 6-digit text that isn't a code still being saved, callback
   from a group chat ignored, knocker timing and backoff.
 
 ## Docs (same package; rules: `docs.md`)
 
-- [ ] `apps/docs/content/docs/services/telegram-bot.mdx`: section "Patient portal" — `/portal`, sign-in codes typed to
+- [x] `apps/docs/content/docs/services/telegram-bot.mdx`: section "Patient portal" — `/portal`, sign-in codes typed to
   the bot, button taps relayed to the web app, the notice timer (POSTs the web app every ~15 s),
   health component `patient_portal`; what it never logs. IT page: code references allowed
   (`<Source path="apps/notifications-server/portal.go" />`), ~600 words for the whole page.
-- [ ] `apps/docs/content/docs/self-hosting/overview.mdx`: the notifications server row also runs the portal's notice
+- [x] `apps/docs/content/docs/self-hosting/overview.mdx`: the notifications server row also runs the portal's notice
   timer.
-- [ ] Run `node apps/docs/scripts/code-refs.mjs` (it checks the new `Source` path).
+- [x] Run `node apps/docs/scripts/code-refs.mjs` (it checks the new `Source` path).
 
 ## Done when
 
