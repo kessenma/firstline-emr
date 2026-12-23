@@ -169,6 +169,8 @@ export interface SendTelegramTextInput {
 export interface SendTelegramTextResult {
   telegramResponse: unknown;
   savedMessage: TelegramMessage;
+  /** Every message stored, in order: the body, then each follow-up that went out. */
+  savedMessages: TelegramMessage[];
 }
 
 /**
@@ -207,19 +209,22 @@ export async function sendTelegramText({
     ...(originalMessage ? { originalMessage } : {}),
   };
   await persistMessage(chatId, savedMessage);
+  const savedMessages = [savedMessage];
 
   const trailing = [...followUps, ...(followUpSignature ? [followUpSignature] : [])];
   for (const message of trailing) {
     try {
       await postToTelegram(chatId, message);
-      await persistMessage(chatId, {
+      const followUp: TelegramMessage = {
         id: randomUUID(),
         text: message,
         sender: senderName,
         senderId,
         timestamp: new Date(),
         type: "text",
-      });
+      };
+      await persistMessage(chatId, followUp);
+      savedMessages.push(followUp);
     } catch (followUpError) {
       console.error(
         "[telegram-send] Failed to send follow-up message:",
@@ -228,5 +233,5 @@ export async function sendTelegramText({
     }
   }
 
-  return { telegramResponse, savedMessage };
+  return { telegramResponse, savedMessage, savedMessages };
 }

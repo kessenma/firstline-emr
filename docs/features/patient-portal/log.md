@@ -73,3 +73,16 @@ Next:       lead merges alone (new entry and session kind); LayoutWrapper and de
             items under "Needs from lead".
 Watch out:  `decide.db.test.ts` ends the shared pool; `signin.db.test.ts` revives it to pass after
             it in one run. A headless tab reports `document.hidden` (pairing polls pause).
+
+## 2026-12-23 · phase 4 (settings and channel) · worker pp-p4-settings (thread 8377)
+Did:        Settings routes + lib (D26 ends sign-ins in the same save), mission and org cards,
+            portal path in deliverToPatient (no Bot API call; Phase 0 recording byte-identical),
+            save-message `telegram` mark, channel route + chart badge/hint/banner/mark, two docs
+            pages + seven one-line links. Browser-checked on 5524/3524 with the fake Bot API.
+State:      branch `pp-p4-settings` pushed. Web tests 3174/640/1: the 1 is demo policy coverage,
+            fixed by the two lines under Needs from lead. Fake bot, dev server and scratch
+            Postgres 5524 stopped.
+Next:       lead adds the policy and chart-access lines and the meta.json entries, folds
+            settingsDocsLinks.test.ts into Phase 2's docsLinks.test.ts, merges.
+Watch out:  forgetMissionPortal must run before delete-mission clears patients' mission_id;
+            the chart's message list now carries `storedId` (the stored message id) per item.

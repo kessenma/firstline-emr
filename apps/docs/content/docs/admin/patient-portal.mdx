@@ -1,0 +1,78 @@
+---
+title: Patient portal
+description: Let a mission's patients read and write their messages in a web portal, with Telegram only telling them something is new.
+---
+
+Each mission chooses how it talks with its patients. Until an admin changes it, every mission
+uses the Telegram chat, as it always has: **nothing changes for patients until you switch a
+mission.**
+
+Who should use this page: the organization's admin and mission leads.
+
+## The three choices
+
+Open **Admin Dashboard → Missions Management**, then **Choose** in a mission's **Patient
+messages** column. The card **How this mission talks with patients** offers:
+
+- **Telegram chat (today)**: messages, photos and voice notes go through the Telegram bot, as
+  they always have.
+- **Portal**: messages stay on your organization's server. Patients read and answer them in a
+  web page they open from Telegram. Telegram only tells them something is new, never what.
+- **Patient chooses**: each patient picks the Telegram chat or the portal. Until they pick, they
+  stay on Telegram.
+
+Clinicians see a **Portal** or **Telegram** badge in the chart, so they always know where their
+replies go. See [Patients on the portal](/clinicians/portal-patients/).
+
+When a mission moves its patients off the portal, their portal sign-ins end at once; the next
+message they get comes through the Telegram chat again.
+
+<Shot id="portaladmin-01-mission-card" where="web" alt="The card How this mission talks with patients, with the three choices, the country note and the session lengths">
+  Local demo as omar@demo.firstline.local. Admin Dashboard → Missions Management → Choose on
+  "Amman Orthopedic Mission". Show the card with Portal selected and "Use the organization's"
+  switched off, so both session lengths show.
+</Shot>
+
+## Check your country's rules [#check-your-countrys-rules]
+
+Before a mission keeps or chooses the Telegram chat, check whether the rules where it works allow
+talking with patients about their health through a consumer messaging app. Look for:
+
+- whether the health regulator or the data-protection authority accepts consumer messengers for
+  patient conversations, or asks for something else;
+- whether your own organization, or a partner hospital, has a policy on it.
+
+Ask your data-protection officer or a legal adviser. Such rules are published, for example, by a
+ministry of health, a national data-protection authority or a medical council. Firstline can't
+answer this for you, and the answer can differ between missions of the same organization. That is
+why the choice is made per mission.
+
+## Signing in
+
+Patients sign in only through Telegram: a one-time link from the bot, or a yes in Telegram when
+they use a new phone or computer. There are no passwords, and this can't be turned off.
+
+## Session length
+
+A patient stays signed in until one of two limits is reached:
+
+- **Signed out after no use**: from 5 to 240 minutes.
+- **Signed out after at most**: from 1 to 72 hours, even while the portal is in use.
+
+A mission uses the organization's lengths unless you switch off **Use the organization's** and
+set its own.
+
+## Organization defaults
+
+**Admin Dashboard → Organization Profile → Patient portal** sets:
+
+- how patients without a mission talk with the clinic (Telegram chat until you change it);
+- the default session lengths that missions use.
+
+<Shot id="portaladmin-02-org-card" where="web" alt="The Patient portal card on the Organization Profile, with the choice for patients without a mission and the default session lengths">
+  Local demo as omar@demo.firstline.local. Admin Dashboard → Organization Profile, scrolled to
+  the Patient portal card. Telegram chat (today) selected; 30 minutes and 12 hours.
+</Shot>
+
+For what Telegram carries for portal patients and where messages are kept, see
+[Data and privacy](/leadership/data-and-privacy/).
