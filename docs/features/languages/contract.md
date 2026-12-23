@@ -1,0 +1,261 @@
+# Contract: what every languages package agrees on
+
+Only the lead edits this file. A package that needs a change writes it under "Needs from lead".
+Decisions (D…) and findings (F…) are in `README.md`; questions (Q…) in `questions.md`.
+
+## Languages
+
+| Code | Name shown in the picker | Direction | Tag given to formatters | Patient language name |
+|---|---|---|---|---|
+| `en` | English | ltr | `en` | English |
+| `ar` | العربية | rtl | `ar-u-nu-latn` | Arabic |
+| `de` | Deutsch | ltr | `de` | German |
+
+- `UiLanguage = "en" | "ar" | "de"`. English is the source and the fallback.
+- A language name in the picker is written in that language and never translated.
+- Patient languages keep their stored names (`PATIENT_LANGUAGES` in
+  `packages/shared/src/org/types.ts`, `Languages` in `packages/shared/src/constants/languages.ts`).
+  Phase 1 adds `German` to both. `uiLanguageOf(patientLanguage)` maps Arabic → `ar`, German →
+  `de`, everything else → `en`.
+
+## How a string is marked
+
+English text in the source is the message. There are no invented keys (D2).
+
+| Case | In the source | Who adds the mark |
+|---|---|---|
+| Text in a rendered place: JSX text, a read attribute (`placeholder`, `title`, `label`, `aria-label` ...), a literal in a JSX `{}`, an argument of `Alert.alert` / toast / `setError`-like calls | nothing; the file stays as on `main` | the build-time marker |
+| A label kept in a list of constants, outside any render | `label: msg("Clinician")` | by hand |
+| A sentence the marker cannot join (words around an element, a computed value, a template with a call) | `t("Checking {host}…", { host })` or `<T>No link? Send this code to the bot: <Code>{code}</Code></T>` | by hand |
+| A plural | `plural(count, { one: "# patient", other: "# patients" })` | by hand |
+| Same English, different meaning | `t("Order", undefined, { context: "verb" })` | by hand |
+| Text that must never be translated in a rendered place | `translate="no"` on the element (web), `<Clinical>` wrapper (both clients), or `// i18n-auto: off` at the top of a file | by hand |
+
+Rules for hand marks:
+
+- Arguments are string literals. No variables as messages, no string building.
+- Values go in by name: `{ name }`, `{ count }`. Names are words, not numbers.
+- A clinical value is formatted first, then passed: `{ dose: clinicalNumber(1.5), unit: "mg" }`.
+- Never `, number`, `, date` or `, time` inside a message. The tool's `check` refuses them.
+- `msg()` only marks. The text is translated where it is shown, with `t(label)`.
+
+## The facade: `@firstline/shared/i18n`
+
+Screens import from here only. Nothing else imports Lingui.
+
+```ts
+type UiLanguage = "en" | "ar" | "de";
+type Message = string | MessageDescriptor;            // msg() returns a MessageDescriptor
+
+t(message: Message, values?: Record<string, string | number>, opts?: { context?: string }): string
+msg(message: string, opts?: { context?: string }): MessageDescriptor
+plural(count: number, forms: { one: string; other: string }, values?): string   // forms in English
+<T>…children…</T>                                     // rich text; children are the message
+<Clinical>…</Clinical>                                // never translated, own direction
+
+getLanguage(): UiLanguage           dirOf(lang): "ltr" | "rtl"        isRtl(): boolean
+clinicalNumber(n: number, maxDecimals?: number): string               // "1.5", Latin digits
+parseClinicalNumber(text: string): { ok: true; value: number | null } | { ok: false; reason: … }
+clinicalDate(d: Date | string, style?: "date" | "dateTime" | "time"): string   // "4 Mar 2026"
+uiLanguageOf(patientLanguage: string): UiLanguage
+```
+
+- `@firstline/shared/i18n/auto` exports `__t`. Only generated code calls it. It has two
+  flavours chosen by the `react-server` export condition (server components) and the default
+  (browser, phone, tests).
+- Server pages, route handlers and server actions: `const { t, lang } = await requestI18n()`
+  from `apps/web/lib/i18n/server.ts`, then use that `t`. Never a module-level language on the
+  server (F9).
+- With no catalog loaded every function returns the English text with its values filled in.
+  That is the state of every test (D17).
+- The engine is created with its message compiler set (F8) and the formatter tag from the table
+  above.
+- `Intl.PluralRules` is not on the phone (F5): `pluralRules.ts` installs a three-language
+  stand-in at start when the engine has none. A test compares it with the real one for 0..1200.
+
+## Values that never change with the language (D8)
+
+| Kind | Rule |
+|---|---|
+| Digits | Latin (0-9) everywhere, display and input |
+| Decimal mark | point on display. Input accepts point, comma, Arabic decimal mark and Arabic or Persian digits, then shows the normalized value |
+| Grouping | none in clinical values. `1.500` and `1,500` are refused |
+| Units, drug names, codes (ICD, LOINC, RxNorm), record numbers, phone numbers, e-mail addresses | never translated, always left to right |
+| Dates | Gregorian, always. Arabic and German: `4 Mar 2026` with the month name from the catalog. English: as today (Q12). Dates of birth go through the existing helpers in `packages/shared/src/patient-utils/` |
+| Times | 24 hours in Arabic and German; English as today (Q12) |
+| Device formatter | never asked for a clinical value (`toLocaleString`, `Intl.NumberFormat`, `Intl.DateTimeFormat` with the device or UI locale) |
+
+Parts that never mirror in Arabic: number pads, the anesthesia grid and timers, charts and
+graphs, phone and code inputs, media and audio scrubbers, signatures, the prescription table's
+dose columns. Each is wrapped left to right (`dir="ltr"` on the web, a fixed-direction view on
+the phone) by the package that owns the area.
+
+## Mixed direction (D10)
+
+- A string value put into an Arabic message is wrapped in FSI … PDI (U+2068, U+2069).
+- English shown because no translation exists, on an Arabic screen: LRI … PDI (U+2066, U+2069).
+- Text a person typed (notes, names, messages, admin texts): `dir="auto"` on the web; on the
+  phone the text's own direction (`writingDirection: 'auto'`).
+- Clinical values: `<Clinical>` → `<bdi translate="no">` on the web.
+- Tests that compare text in Arabic strip these marks with `stripIsolates()` from the facade.
+
+## Catalogs and files
+
+All under `packages/shared/` so the web image, the phone bundle and the tests see the same files.
+
+| File | Made by | Holds |
+|---|---|---|
+| `packages/shared/src/i18n/catalogs/source.jsonl` | tool `extract` | every English message: text, context, where it appears (file and line, up to 5), kind, audience. One line each, sorted |
+| `packages/shared/src/i18n/review/ar.csv`, `packages/shared/src/i18n/review/de.csv` | tool `export` / `import`; people edit them | **source of truth for translations** and their review state |
+| `packages/shared/src/i18n/catalogs/ar.json`, `packages/shared/src/i18n/catalogs/de.json` | tool `import` | what the apps load: `{ "<English>␟<context>": "<translation>" }`, one entry per line, sorted. Never edited by hand |
+| `packages/shared/src/i18n/review/status.json` | tool `status --write` | counts per language and audience |
+| `packages/shared/src/i18n/glossary.csv` | people, through the tool's `check` | one translation per term |
+| `.gitattributes` | lead | `merge=union` for the generated one-line-per-entry files |
+
+Message format: ICU MessageFormat (`{name}`, `{count, plural, one {…} other {…}}`,
+`{x, select, …}`). Key: the English text, then U+241F and the context when there is one.
+
+### The review file
+
+UTF-8 with a byte order mark, comma separated, one header row, no line breaks inside a cell
+(`\n` is written as the two characters). A spreadsheet opens it as is.
+
+| Column | Meaning |
+|---|---|
+| `id` | short stable id of the row (hash of English + context + plural form). Never edited |
+| `audience` | `patient`, `clinical`, `admin`, `it` |
+| `safety` | `yes` for doses, orders, allergies, anesthesia, consent; else empty |
+| `english` | the source text. Never edited |
+| `form` | empty, or the plural form this row is (`one`, `other`; Arabic: `zero`, `one`, `two`, `few`, `many`, `other`) |
+| `translation` | the text in this language |
+| `where` | where it appears: area and screen, in words, plus the first file |
+| `note` | context for the translator (what `{name}` stands for; glossary term used) |
+| `status` | `new` (no translation), `machine` (machine draft, unread), `reviewed`, `question` (reviewer is unsure; note says why) |
+| `reviewer` | initials or a name the reviewer agrees to see in a public repository |
+| `reviewed_on` | date |
+| `previous` | the translation the row had before its English changed (a suggestion) |
+
+Order of rows: `safety` first, then `patient`, `clinical`, `admin`, `it`; inside each by `where`.
+
+Rules the tool holds:
+
+- A plural message is one row per form; `import` joins them into one ICU message.
+- Placeholders and tags in `translation` must be the same set as in `english`.
+- A `reviewed` row whose English changes becomes `new`, with the old text in `previous`.
+- A term the glossary marks "never translate" must appear unchanged in the translation.
+- `import` writes the canonical file again (sorted, quoted the same way), so a file that came
+  back from a spreadsheet makes a small diff.
+
+### Draft state of a language (D7)
+
+- A language is `draft` while any row with `safety = yes` or `audience = patient` is not
+  `reviewed`. `status.json` holds the result; the picker reads it.
+- Lifting "draft" is the tool's verdict, not a hand edit.
+- Patient side: the seven patient languages besides English that exist today keep working as
+  today. A patient language added by this feature is offered only when the server lists it in
+  `PATIENT_DRAFT_LANGUAGES` (Phase 5 turns this into an admin switch), until it is no longer draft.
+
+### Audience of a string
+
+From its first file, by this table (the tool holds it):
+
+| Path starts with | Audience |
+|---|---|
+| patient tables (`recon.md` R2), `apps/web/components/telegram-patient/`, `apps/web/components/rxQrCode/`, `apps/web/components/patient-chart/videocall/PatientVideoCall.tsx`, `packages/shared/src/patient-portal/` | patient |
+| `apps/web/components/adminDashboard/`, `apps/mobile/src/components/admin/`, `apps/mobile/src/screens/admin/`, `packages/shared/src/admin/` | admin |
+| `packages/shared/src/server-config/`, `apps/web/app/setup/`, admin sections powersync, data-exchange, translation-service, database-backups, coolify | it |
+| everything else | clinical |
+
+`safety = yes`: files under `anesthesia`, `Medications`, `medications`, `rxQrCode`,
+`clinical-lists`, allergy and consent components, and any message holding `{dose}`, `{unit}` or
+`{drug}`.
+
+## The tool
+
+`node packages/shared/i18n-tools/cli.cjs <command>` (plain Node, no build step).
+
+| Command | Does |
+|---|---|
+| `extract` | Runs the marker over `apps/web`, `apps/mobile/src`, `packages/shared/src` (no tests), adds hand-marked strings and the patient tables, writes `source.jsonl`. Adds new rows to each review file as `new`, moves vanished ones out |
+| `export <lang> [--only patient,safety]` | Writes a review file for sending |
+| `import <lang> <file>` | Reads a returned file, applies changed rows, regenerates the catalog |
+| `status [--write]` | Counts: strings, hand-mark leftovers per area, `new` / `machine` / `reviewed` per language and audience, draft or not |
+| `check` | ICU parses, placeholders match, glossary rules, no clinical formats in messages, catalogs equal to the review files |
+| `mark --write <path>` | Phase 8 only: writes the marks into source files |
+
+Tests that keep it honest (in `packages/shared`, run by `bun test`):
+
+- `source.jsonl` equals a fresh extract (so new English from `main` fails this test until
+  `extract` is rerun: that is how it shows up, D6).
+- `check` passes.
+- With the marker on and English active, a sample of real files renders the same text as with
+  the marker off.
+
+## The marker (build step)
+
+`packages/shared/i18n-tools/automark.cjs`, run by `automark-loader.cjs` before the normal
+compile: Turbopack rules and a webpack `pre` rule in `apps/web/next.config.mjs`, an rspack `pre`
+rule in `apps/mobile/rspack.config.mjs`. Not in jest, not in `bun test`.
+
+- Marks only inside functions, never at module scope.
+- Skips `app/api`, tests, `node_modules`, files with `// i18n-auto: off`, elements with
+  `translate="no"`, `<code>`, `<pre>`, `<T>`, `<Clinical>`.
+- Reports what it leaves, with the reason (`recon.md` R8 has today's numbers).
+- Off unless `UI_LANGUAGES` lists more than English (D20): then the build is as on `main`.
+
+## Web specifics
+
+- Server: `requestI18n()` reads the `fl_lang` cookie, then `Accept-Language`, then the default.
+  The root layout sets `<html lang dir>` from it.
+- Browser: one cached script per language (`/i18n/<lang>.<hash>.js`) loads the catalog before
+  the app starts. The page itself carries only the language code (F25).
+- CSS: `apps/web/lib/i18n/logicalCss.cjs` runs after Tailwind in `apps/web/postcss.config.js`.
+  It keeps `left: 50%` centring and keyframes physical. A class `physical` on an element opts
+  its own rules out. `rtl:` variants are for transforms, animations and icons that point.
+- Icons that point (back, next, chevrons, send, external link, undo): one helper flips them in
+  Arabic. Icons that are things (a phone, a clock) do not flip.
+
+## Phone specifics
+
+- Language store in `apps/mobile/src/i18n/`: storage (MMKV), device language on first start,
+  catalogs bundled.
+- Direction: `I18nManager.forceRTL(lang === "ar")` when it differs from the running mode, then
+  the "close and reopen" notice. Left and right style values are swapped by React Native itself.
+- Phase 6 adds the native declarations (F17) so system dialogs follow and the system's per-app
+  language setting works.
+
+## Server-made text (Phase 5, D12)
+
+- Error answers: `{ error: "<English as today>", code: "<area>.<what>", params?: {…} }`. Codes are
+  lower case, dot separated, never reused. The English text stays for old clients, logs and
+  tests.
+- Clients: `t(codeMessage(code), params)` when the code is known, else the server's text.
+- Text the server sends to a person (push, e-mail, bot): `const { t } = i18nFor(lang)` with the
+  receiver's language; the same catalogs.
+
+## Glossary
+
+`packages/shared/src/i18n/glossary.csv`, columns: `term_en`, `ar`, `de`, `never_translate`
+(`yes` or empty), `part` (noun, verb, label), `note`, `status`. One row per meaning. Written
+before any bulk translation (Phase 0 E). A seed of the first terms is in `glossary.md`.
+
+## Files this feature creates
+
+The plan names these paths; they do not exist on `main`.
+
+- `packages/shared/src/i18n/index.ts`, `packages/shared/src/i18n/core.ts`,
+  `packages/shared/src/i18n/auto.ts`, `packages/shared/src/i18n/auto.server.ts`,
+  `packages/shared/src/i18n/numbers.ts`, `packages/shared/src/i18n/dates.ts`,
+  `packages/shared/src/i18n/pluralRules.ts`
+- `packages/shared/src/i18n/catalogs/source.jsonl`, `packages/shared/src/i18n/catalogs/ar.json`,
+  `packages/shared/src/i18n/catalogs/de.json`
+- `packages/shared/src/i18n/review/ar.csv`, `packages/shared/src/i18n/review/de.csv`,
+  `packages/shared/src/i18n/review/status.json`
+- `packages/shared/src/i18n/glossary.csv`
+- `packages/shared/i18n-tools/automark.cjs`, `packages/shared/i18n-tools/automark-loader.cjs`,
+  `packages/shared/i18n-tools/cli.cjs`
+- `apps/web/lib/i18n/server.ts`, `apps/web/lib/i18n/logicalCss.cjs`,
+  `apps/web/components/i18n/I18nProvider.tsx`, `apps/web/components/i18n/LanguagePicker.tsx`
+- `apps/mobile/src/i18n/index.ts`, `apps/mobile/src/i18n/direction.ts`,
+  `apps/mobile/src/i18n/LanguagePicker.tsx`
+- `.gitattributes`
