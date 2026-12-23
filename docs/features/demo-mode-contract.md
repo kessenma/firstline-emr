@@ -209,6 +209,10 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
   made-up address their accounts share). A new visitor sees it again, and **Leave the demo**
   forgets it. While it is closed, Profile offers **Leave the demo** under **Logout**
   (`components/demo/DemoLeaveButton.tsx`). Builds from before 23 Dec 2026 have no close button.
+- While the banner is closed, a small **Demo** pill sits in the header of Home, Patient
+  Dashboard, the chart, Messages, Notifications and Profile (`components/demo/DemoHeaderMark.tsx`,
+  accessible name "Demo account", wording `DEMO_MARK_TEXT` in `@firstline/shared/demo`). Tapping it
+  shows the banner again. Never shown on a server that is not a demo.
 - Hidden in demo: sign-up, forgot password, 2FA setup, passkey buttons, push permission prompt,
   device registration.
 
@@ -242,7 +246,10 @@ shows "The demo was reset. Reload to continue." when `demo` is set.
   the visitor's mark (as on the phone), and the page's boot script marks `<html>` so a closed
   banner doesn't flash while the session is read (`components/demo/bannerClose.ts`). A new
   visitor sees it again; **Leave the demo** forgets it. A refusal of the demo still shows in
-  the banner for six seconds when it is closed. The menu's **Leave the demo** stays.
+  the banner for six seconds when it is closed. The menu's **Leave the demo** stays. While it is
+  closed, a small **Demo** pill beside the organization's name in the top bar says it is a demo
+  (`components/demo/DemoHeaderMark.tsx`, same wording as the phone); clicking it shows the banner
+  again.
 - Every response carries `X-Robots-Tag: noindex, nofollow`.
 
 ## 8. Server switches

@@ -18,6 +18,7 @@ import {
 import { useUnreadNotificationCount } from '../hooks/useUnreadNotificationCount';
 import { useAuth } from '../contexts/AuthContext';
 import { useThemeColors } from '../contexts/ThemeContext';
+import { DemoHeaderMark } from '../components/demo/DemoHeaderMark';
 import { androidStatusBarInset } from '../utils/statusBarInset';
 import { Card, CardContent } from '../components/ui/Card';
 import { Skeleton } from '../components/ui/Skeleton';
@@ -456,9 +457,13 @@ export default function NotificationsScreen() {
     <View style={[styles.header, { borderBottomColor: colors.border }]}>
       {/* Title row with mark-all action */}
       <View style={styles.headerRow}>
-        <Text style={[styles.title, { color: colors.text }]}>
-          Notifications
-        </Text>
+        {/* The demo mark beside the title, only on a demo while its banner is closed. */}
+        <View style={styles.titleGroup}>
+          <Text style={[styles.title, { color: colors.text }]}>
+            Notifications
+          </Text>
+          <DemoHeaderMark />
+        </View>
         {unreadCount > 0 && (
           <TouchableOpacity
             onPress={handleMarkAllAsRead}
@@ -684,6 +689,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: '700',
+  },
+  titleGroup: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    columnGap: 8,
+    flexShrink: 1,
   },
   markAllButton: {
     flexDirection: 'row',

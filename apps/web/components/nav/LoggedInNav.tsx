@@ -13,6 +13,7 @@ import ChangeAccountTypeView from "@/components/adminDashboard/sections/ChangeAc
 import { RotatingArrows } from "@/components/nav/rotating-arrows";
 import { OrgLogo } from "@/components/org/OrgLogo";
 import { useOrg } from "@/components/org/OrgProvider";
+import { DemoHeaderMark } from "@/components/demo/DemoHeaderMark";
 import { SaveButton } from "@/components/nav/save-button";
 import { NotificationToast } from "../notifications/NotificationToast";
 import { motion, useMotionValue, useTransform } from "framer-motion";
@@ -132,6 +133,8 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
                   <bdi>{org.shortName}</bdi>
                 </span>
               </Link>
+              {/* Only on a demo while its banner is closed; nothing anywhere else. */}
+              <DemoHeaderMark />
             </div>
             {pathname === "/new-patient" && (
               <motion.div

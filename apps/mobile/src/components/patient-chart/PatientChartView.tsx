@@ -25,6 +25,7 @@ import {
 import { roleColors } from '@firstline/shared/theme';
 import { formatMrn } from '@firstline/shared/clinical';
 import { useThemeColors } from '../../contexts/ThemeContext';
+import { DemoHeaderMark } from '../demo/DemoHeaderMark';
 import { useAuth } from '../../contexts/AuthContext';
 import { usePatientChart } from './PatientChartContext';
 import { NotesView } from './notes/NotesView';
@@ -272,7 +273,11 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
             </Text>
           ) : null}
         </View>
-        <View style={styles.headerButton} />
+        {/* The right-hand slot balances the back button; on a demo with the banner closed it
+            holds the demo mark. */}
+        <View style={[styles.headerButton, styles.headerSlotEnd]}>
+          <DemoHeaderMark />
+        </View>
       </View>
       {/* A chart opened through a 24-hour look says so while the look lasts. */}
       {patientInfo?.id ? <ChartLookBanner patientId={patientInfo.id} /> : null}
@@ -496,6 +501,11 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  headerSlotEnd: {
+    width: undefined,
+    minWidth: 40,
+    alignItems: 'flex-end',
   },
   headerCenter: {
     flex: 1,

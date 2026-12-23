@@ -80,6 +80,25 @@ describe('closing the demo banner', () => {
     expect(relaunch().isDemoBannerClosed(BASE, SEEDED)).toBe(false);
   });
 
+  it("the header's demo mark shows it again for that visitor, and only theirs", () => {
+    const m = relaunch();
+    m.closeDemoBanner(BASE, A_ADMIN);
+    // Another visitor's reopen leaves this visitor's choice alone.
+    m.reopenDemoBanner(BASE, B_ADMIN);
+    expect(m.isDemoBannerClosed(BASE, A_ADMIN)).toBe(true);
+    m.reopenDemoBanner(BASE, A_DOCTOR);
+    expect(m.isDemoBannerClosed(BASE, A_ADMIN)).toBe(false);
+    expect(memory()).toEqual({});
+    expect(relaunch().isDemoBannerClosed(BASE, A_ADMIN)).toBe(false);
+    // An account without a mark: back until it is closed again.
+    m.closeDemoBanner(BASE, SEEDED);
+    m.reopenDemoBanner(BASE, SEEDED);
+    expect(m.isDemoBannerClosed(BASE, SEEDED)).toBe(false);
+    // Closing again works as before.
+    m.closeDemoBanner(BASE, A_ADMIN);
+    expect(m.isDemoBannerClosed(BASE, A_ADMIN)).toBe(true);
+  });
+
   it('tells its listeners, so the banner and Profile follow at once', () => {
     const m = relaunch();
     const heard = jest.fn();

@@ -57,6 +57,20 @@ export function closeDemoBanner(baseUrl: string, email: string | null | undefine
   changed();
 }
 
+/** The header's demo mark (DemoHeaderMark): shows the banner again for this account. */
+export function reopenDemoBanner(baseUrl: string, email: string | null | undefined): void {
+  closedThisRun.delete(runKey(baseUrl, email));
+  const mark = demoVisitorMark(email);
+  if (mark) {
+    try {
+      if (storage.getString(keyFor(baseUrl)) === mark) storage.remove(keyFor(baseUrl));
+    } catch (error) {
+      console.warn('[Demo] Could not show the banner again:', error);
+    }
+  }
+  changed();
+}
+
 /** "Leave the demo": the next visitor on this phone sees the banner again. */
 export function forgetDemoBannerClosed(baseUrl: string): void {
   const prefix = `${keyFor(baseUrl)}|`;

@@ -443,3 +443,8 @@ They are fixed in their own branches after Kyle says go.
   confirm card one line. web 3097 → 3104 pass, 0 fail; jest 1991 → 1999 passed, failing suites
   App and SharedComponents before and after; shared 697 → 698; types 0 errors (web: the known
   `migrate-license-keys` one).
+- 2026-12-23: A small "Demo" mark in the header while the demo banner is closed
+  (`feat/edge-followups-6`): phones show it in the header of Home, Patient Dashboard, the chart,
+  Messages, Notifications and Profile, the web beside the organization's name in the top bar;
+  accessible name "Demo account", light and dark; tapping it shows the banner again. Never on a
+  server that is not a demo. Leave the demo stays in Profile.
