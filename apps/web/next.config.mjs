@@ -33,6 +33,8 @@ const nextConfig = {
 
   // Experimental webpack memory optimizations
   experimental: {
+    // Same reason as agentRules above: no upgrade notes written into AGENTS.md.
+    agentUpgrade: false,
     webpackMemoryOptimizations: true, // Reduces max memory usage with slight time increase
     serverSourceMaps: false, // Disable server source maps
     // FHIR import uploads (up to 200 MB, lib/fhir/jobs/api.ts) pass through proxy.ts, which
