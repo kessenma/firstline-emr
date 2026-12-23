@@ -1,0 +1,47 @@
+// apps/web/components/i18n/I18nProvider.tsx
+//
+// Gives the browser side of the app its language (docs/features/languages, contract.md →
+// Web specifics). The root layout renders it only when UI_LANGUAGES offers more than English.
+//
+//   server, drawing the first HTML   the request's translator travels in `I18nContext`, so
+//                                    two requests never share a language
+//   browser                          one person, one language: set once, before any screen
+//                                    under this provider draws its text
+//
+// The page carries only the language code. The catalog comes from the store: on the server
+// it was loaded for this request already, in the browser its script ran before the app.
+"use client";
+
+import { createContext, useContext, type ReactNode } from "react";
+import { createI18n, setActiveI18n, type I18n, type UiLanguage } from "@firstline/shared/i18n";
+import { I18nContext } from "@firstline/shared/i18n/auto";
+import { keptCatalog } from "@/lib/i18n/catalogStore";
+import type { I18nBoot } from "@/lib/i18n/languages";
+
+const BootContext = createContext<I18nBoot | null>(null);
+
+/** The language in use and the ones on offer; null while the feature is off. */
+export function useI18nBoot(): I18nBoot | null {
+  return useContext(BootContext);
+}
+
+let browserI18n: I18n | null = null;
+
+function translatorFor(lang: UiLanguage): I18n {
+  // On the server: a new one for each render, handed down by context only.
+  if (typeof window === "undefined") return createI18n(lang, keptCatalog(lang));
+  if (!browserI18n || browserI18n.lang !== lang) {
+    browserI18n = createI18n(lang, keptCatalog(lang));
+    setActiveI18n(browserI18n);
+  }
+  return browserI18n;
+}
+
+export function I18nProvider({ boot, children }: { boot: I18nBoot; children: ReactNode }) {
+  const i18n = translatorFor(boot.lang);
+  return (
+    <BootContext.Provider value={boot}>
+      <I18nContext.Provider value={i18n}>{children}</I18nContext.Provider>
+    </BootContext.Provider>
+  );
+}

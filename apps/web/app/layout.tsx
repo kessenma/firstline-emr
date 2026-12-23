@@ -10,6 +10,7 @@ import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
 import { enabledBetaFeatures } from "@/lib/betaFeatures";
+import { requestI18n } from "@/lib/i18n/server";
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
@@ -19,10 +20,11 @@ import { enabledBetaFeatures } from "@/lib/betaFeatures";
 export async function generateMetadata(): Promise<Metadata> {
   const org = await getOrgProfile();
   const urls = logoUrls(org);
+  const { t } = await requestI18n();
   return {
     metadataBase: new URL(getServerBaseUrl()),
     title: org.displayName,
-    description: "Offline-first electronic medical records for field clinical work",
+    description: t("Offline-first electronic medical records for field clinical work"),
     ...(urls
       ? { icons: { icon: [{ url: urls["64"], sizes: "64x64", type: "image/png" }], apple: urls["180"] } }
       : {}),
@@ -50,6 +52,9 @@ export default async function RootLayout({
     ...(betaFeatures.length > 0 ? { betaFeatures } : {}),
     ...(await demoProfileField()),
   };
+  // Languages (docs/features/languages): `boot` exists only when UI_LANGUAGES offers more than
+  // English. Without it nothing is passed on and the page is the one it always was.
+  const { boot } = await requestI18n();
 
   return (
     <ClientLayout
@@ -57,6 +62,7 @@ export default async function RootLayout({
       initialDataTheme={initialDataTheme}
       bootThemeMode={bootMode}
       org={org}
+      {...(boot ? { i18n: boot } : {})}
     >
       {children}
     </ClientLayout>
