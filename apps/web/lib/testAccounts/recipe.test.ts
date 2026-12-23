@@ -1,6 +1,6 @@
 // apps/web/lib/testAccounts/recipe.test.ts
 import { describe, expect, test } from "bun:test";
-import { TEST_ACCOUNT_LIMITS, TEST_ACCOUNT_SETS, isTestAccountEmail, isTestAccountLabel } from "@firstline/shared/test-accounts";
+import { KEPT_ADMIN_REASON, TEST_ACCOUNT_LIMITS, TEST_ACCOUNT_SETS, isTestAccountEmail, isTestAccountLabel } from "@firstline/shared/test-accounts";
 import { generateLabel, generatePassword, nameAccounts, planFromRequest } from "./recipe";
 
 const one = [{ kind: "triage" }];
@@ -35,6 +35,25 @@ describe("what a create request may ask for", () => {
     expect(refused({ accounts: [] })).toBe("Ask for at least one account.");
     expect(refused({ accounts: "many" })).toBe("Ask for at least one account.");
     expect(refused({ accounts: one, patients: "yes" })).toBe("patients is true or false.");
+  });
+
+  test("a kept set: no time to live, and an admin only when asked for by name", () => {
+    const kept = planFromRequest({ accounts: [{ kind: "clinician" }], keep: true });
+    if (!kept.ok) throw new Error(kept.error);
+    expect(kept.plan.keep).toBe(true);
+    expect(planFromRequest({ accounts: one }).ok && (planFromRequest({ accounts: one }) as { plan: { keep: boolean } }).plan.keep).toBe(false);
+    expect(refused({ accounts: one, keep: "yes" })).toBe("keep is true or false.");
+    expect(refused({ accounts: one, keep: true, ttlSeconds: 3600 })).toBe("A kept set has no time to live: send keep or ttlSeconds, not both.");
+    // An admin in a kept set is refused with the reason, until the request says keepAdmin.
+    const withAdmin = { accounts: [{ kind: "triage", admin: true }, { kind: "clinician" }], keep: true };
+    expect(refused(withAdmin)).toBe(`${KEPT_ADMIN_REASON} Add --keep-admin to make one.`);
+    expect(refused({ ...withAdmin, keepAdmin: true })).toBe("accepted");
+    // keepAdmin alone means nothing, and is refused rather than ignored.
+    expect(refused({ accounts: one, keepAdmin: true })).toBe("keepAdmin goes with keep and an admin account.");
+    expect(refused({ accounts: one, keep: true, keepAdmin: true })).toBe("keepAdmin goes with keep and an admin account.");
+    expect(refused({ accounts: one, keepAdmin: "yes" })).toBe("keepAdmin is true or false.");
+    // A set that ends by itself may hold an admin as before.
+    expect(refused({ accounts: [{ kind: "triage", admin: true }] })).toBe("accepted");
   });
 
   test("refusals: the ceilings", () => {

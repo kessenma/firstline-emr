@@ -7,6 +7,7 @@
 // shape: the label's form, the number of accounts, the time to live and each account's fields.
 
 import {
+  KEPT_ADMIN_REASON,
   TEST_ACCOUNT_EMAIL_DOMAIN,
   TEST_ACCOUNT_FIRST_NAME,
   TEST_ACCOUNT_KINDS,
@@ -43,7 +44,7 @@ export interface CreatePlan {
 export type PlanResult = { ok: true; plan: CreatePlan } | { ok: false; error: string };
 
 const refuse = (error: string): PlanResult => ({ ok: false, error });
-const KEYS = new Set(["label", "ttlSeconds", "accounts", "patients"]);
+const KEYS = new Set(["label", "ttlSeconds", "accounts", "patients", "keep", "keepAdmin"]);
 const ACCOUNT_KEYS = new Set(["kind", "admin", "state", "specialties", "specialtySlot"]);
 
 /** Longest specialty name and most names on one account that a request may carry. */
@@ -59,6 +60,10 @@ export function planFromRequest(body: unknown): PlanResult {
   if (b.label !== undefined && !isTestAccountLabel(b.label)) {
     return refuse(`A label is up to ${TEST_ACCOUNT_LIMITS.labelMax} lower-case letters, digits and dashes.`);
   }
+  if (b.keep !== undefined && typeof b.keep !== "boolean") return refuse("keep is true or false.");
+  if (b.keepAdmin !== undefined && typeof b.keepAdmin !== "boolean") return refuse("keepAdmin is true or false.");
+  const keep = b.keep === true;
+  if (keep && b.ttlSeconds !== undefined) return refuse("A kept set has no time to live: send keep or ttlSeconds, not both.");
   const ttlSeconds = b.ttlSeconds === undefined ? TEST_ACCOUNT_LIMITS.ttlDefaultSeconds : b.ttlSeconds;
   const ttl = ttlProblem(ttlSeconds);
   if (ttl) return refuse(ttl);
@@ -116,9 +121,13 @@ export function planFromRequest(body: unknown): PlanResult {
   if (b.patients === true && !accounts.some((a) => a.state === "approved")) {
     return refuse("Patients need at least one approved account in the set.");
   }
+  // A kept admin is made only when the request says so by name; the word alone means nothing.
+  const keptAdmin = keep && accounts.some((a) => a.admin);
+  if (keptAdmin && b.keepAdmin !== true) return refuse(`${KEPT_ADMIN_REASON} Add --keep-admin to make one.`);
+  if (b.keepAdmin === true && !keptAdmin) return refuse("keepAdmin goes with keep and an admin account.");
   return {
     ok: true,
-    plan: { label: (b.label as string | undefined) ?? null, ttlSeconds: ttlSeconds as number, keep: false, accounts, patients: b.patients === true },
+    plan: { label: (b.label as string | undefined) ?? null, ttlSeconds: ttlSeconds as number, keep, accounts, patients: b.patients === true },
   };
 }
 

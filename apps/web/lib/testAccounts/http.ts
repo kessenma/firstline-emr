@@ -13,18 +13,21 @@ import { NextResponse } from "next/server";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import {
   TEST_ACCOUNTS_SCOPE,
+  isTestAccountEmail,
   isTestAccountLabel,
   type TestAccountsListResponse,
   type TestAccountsRemoveResponse,
+  type TestAccountsRotateResponse,
 } from "@firstline/shared/test-accounts";
 import { NO_STORE, readSmallJson, withCli, type WithCliDeps } from "@/lib/cli/keys/http";
 import type { VerifiedCli } from "@/lib/cli/keys/store";
 import { cliServerUrl } from "@/lib/cli/serverAddress";
-import { createResponse, createTestAccounts, TestAccountsRefusal, type Caller, type TestAccountsDb } from "./create";
+import { createResponse, createTestAccounts, refuseTestAccountCaller, TestAccountsRefusal, type Caller, type TestAccountsDb } from "./create";
 import { listTestAccounts } from "./list";
 import { answerAsNoRoute } from "./noRoute";
 import { planFromRequest } from "./recipe";
 import { removeTestAccounts, type RemoveWhich } from "./remove";
+import { rotateTestAccounts, type RotateWhich } from "./rotate";
 import { testAccountsOn } from "./switch";
 
 export interface TestAccountsDeps {
@@ -106,7 +109,9 @@ async function guarded(
 
 export function listRoute(request: Request, deps: Partial<TestAccountsDeps> = {}): Promise<Response> {
   return guarded(request, deps, async (caller, d) => {
-    const body: TestAccountsListResponse = { server: cliServerUrl(), sets: await listTestAccounts(await d.db(), d.now(), caller.userId) };
+    const database = await d.db();
+    await refuseTestAccountCaller(database, caller.userId, "list");
+    const body: TestAccountsListResponse = { server: cliServerUrl(), sets: await listTestAccounts(database, d.now(), caller.userId) };
     return json(body);
   });
 }
@@ -160,6 +165,31 @@ export function removeRoute(request: Request, deps: Partial<TestAccountsDeps> = 
     if (typeof which === "string") return json({ error: which }, 400);
     const { fileKeys, ...outcome } = await removeTestAccounts(await d.db(), callerOf(caller), which, { now: d.now() });
     const body: TestAccountsRemoveResponse = { ...outcome, files: await deleteRemovedFiles(fileKeys, d.deleteFile) };
+    return json(body);
+  });
+}
+
+function rotateFrom(body: unknown): RotateWhich | string {
+  if (!body || typeof body !== "object" || Array.isArray(body)) return "Send a JSON object.";
+  const b = body as Record<string, unknown>;
+  const unknown = Object.keys(b).filter((k) => !["label", "emails", "others"].includes(k));
+  if (unknown.length) return `Unknown field: ${unknown.join(", ")}.`;
+  if (!isTestAccountLabel(b.label)) return "Say which set: label.";
+  if (b.others !== undefined && typeof b.others !== "boolean") return "others is true or false.";
+  if (b.emails !== undefined) {
+    const ok = Array.isArray(b.emails) && b.emails.length > 0 && b.emails.length <= 30 && b.emails.every((e) => typeof e === "string" && e.length <= 200 && isTestAccountEmail(e));
+    if (!ok) return "emails is a list of test account addresses of the set.";
+  }
+  return { label: b.label, ...(b.emails ? { emails: b.emails as string[] } : {}), ...(b.others === true ? { others: true } : {}) };
+}
+
+/** New passwords for a set. With create, the only answer that carries passwords. */
+export function rotateRoute(request: Request, deps: Partial<TestAccountsDeps> = {}): Promise<Response> {
+  return guarded(request, deps, async (caller, d) => {
+    const which = rotateFrom(await readSmallJson(request));
+    if (typeof which === "string") return json({ error: which }, 400);
+    const outcome = await rotateTestAccounts(await d.db(), callerOf(caller), which, { now: d.now() });
+    const body: TestAccountsRotateResponse = { server: cliServerUrl(), ...outcome };
     return json(body);
   });
 }

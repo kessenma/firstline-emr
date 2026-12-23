@@ -40,6 +40,7 @@ const PLAN_COMMANDS = [
   "api-clients revoke",
   "test-accounts create",
   "test-accounts list",
+  "test-accounts rotate",
   "test-accounts remove",
 ];
 

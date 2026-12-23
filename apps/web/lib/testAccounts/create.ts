@@ -63,6 +63,23 @@ export async function madeByTestAccount(tx: Tx, userId: string): Promise<boolean
  * Who asks: an admin, through a command-line key (the routes under /api/cli) or through their
  * session (the admin dashboard's Testing section, which has no key).
  */
+/**
+ * For the requests that only read (list, status): a test account, or an account one of them
+ * made, may not look at the sets either. Create, remove and rotate ask the same inside their
+ * own transaction. `verb` finishes the sentence: "A test account can't <verb> test accounts."
+ */
+export async function refuseTestAccountCaller(database: Pick<TestAccountsDb, "execute">, userId: string, verb: string): Promise<void> {
+  const rows = (result: unknown) => ((result as { rows?: unknown[] }).rows ?? (result as unknown[])).length;
+  if (rows(await database.execute(sql`SELECT 1 AS n FROM test_accounts WHERE user_id = ${userId}::uuid`))) {
+    throw new TestAccountsRefusal(403, `A test account can't ${verb} test accounts.`);
+  }
+  const child = await database.execute(sql`
+    SELECT 1 AS n FROM users u
+      JOIN test_accounts t ON t.user_id::text = (u.admin_created_by->>'adminId')
+     WHERE u.id = ${userId}::uuid`);
+  if (rows(child)) throw new TestAccountsRefusal(403, `An account made by a test account can't ${verb} test accounts.`);
+}
+
 export interface Caller {
   userId: string;
   keyId: string | null;
@@ -162,12 +179,22 @@ export async function createTestAccounts(
       const wait = Math.max(1, Math.ceil((oldest + TEST_ACCOUNT_LIMITS.windowSeconds * 1000 - now.getTime()) / 1000));
       throw new TestAccountsRefusal(429, "Too many sets of test accounts were made in the last 10 minutes. Try again later.", wait);
     }
-    const existing = await tx.select({ label: testAccounts.label }).from(testAccounts);
+    const existing = await tx.select({ label: testAccounts.label, expiresAt: testAccounts.expiresAt }).from(testAccounts);
     if (existing.length + named.length > TEST_ACCOUNT_LIMITS.perServer) {
       throw new TestAccountsRefusal(
         409,
         `This server holds ${existing.length} test accounts; ${TEST_ACCOUNT_LIMITS.perServer} is the most. Remove some first (firstline test-accounts remove --expired).`,
       );
+    }
+    if (plan.keep) {
+      const kept = existing.filter((e) => e.expiresAt === null).length;
+      if (kept + named.length > TEST_ACCOUNT_LIMITS.keptPerServer) {
+        throw new TestAccountsRefusal(
+          409,
+          `A server holds ${TEST_ACCOUNT_LIMITS.keptPerServer} kept test accounts at most, and this one has ${kept}. ` +
+            "Find the ones nobody uses (firstline test-accounts list --stale 14d) and remove them.",
+        );
+      }
     }
     if (existing.some((e) => e.label === label)) {
       throw new TestAccountsRefusal(409, `A set labelled "${label}" exists. Remove it first, or use another label.`);

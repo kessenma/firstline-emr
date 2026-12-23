@@ -11,6 +11,7 @@
 // keys and log rows. Give it a throwaway copy.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { Pool } from "pg";
+import bcrypt from "bcryptjs";
 import { TEST_ACCOUNTS_LOG, TEST_ACCOUNT_LIMITS } from "@firstline/shared/test-accounts";
 import { seedId } from "@/lib/demo/seed";
 import type { CreatePlan } from "./recipe";
@@ -25,6 +26,7 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
   let remove: typeof import("./remove");
   let list: typeof import("./list");
   let use: typeof import("./use");
+  let rotate: typeof import("./rotate");
 
   const amira = seedId("users", "amira");
   const omar = seedId("users", "omar");
@@ -74,6 +76,7 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
     remove = await import("./remove");
     list = await import("./list");
     use = await import("./use");
+    rotate = await import("./rotate");
     await wipe();
     await pool.query("delete from cli_keys where name in ('rig-a', 'ci-o')");
     const key = async (userId: string, name: string) =>
@@ -244,6 +247,137 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
       await use.noteTestAccountUse({ id: amira, testAccount: null }, later(9));
       await use.noteTestAccountUse({ id: amira }, later(9));
       expect(await count("select count(*) n from test_accounts where last_used_at is not null")).toBe(before);
+    });
+  });
+
+  describe("kept sets", () => {
+    const triage = { kind: "triage" as const, admin: false, state: "approved" as const, specialties: [], specialtySlot: null, firstName: "Test" };
+    beforeAll(wipe);
+
+    test("a kept set has no end, says so in the list, and outlives --expired", async () => {
+      const made = await make(asAmira(), "bot-1", { keep: true });
+      expect(made.expiresAt).toBe(null);
+      const [row] = await q<{ expires_at: Date | null }>("select expires_at from test_accounts where label = 'bot-1'");
+      expect(row.expires_at).toBe(null);
+      await make(asAmira(), "short-1");
+      const tenYears = later(24 * 3650);
+      const sets = Object.fromEntries((await list.listTestAccounts(db, tenYears, amira)).map((s) => [s.label, s]));
+      expect(sets["bot-1"]).toMatchObject({ kept: true, expired: false, expiresAt: null });
+      expect(sets["short-1"]).toMatchObject({ kept: false, expired: true });
+      const out = await remove.removeTestAccounts(db, asAmira(), { expired: true }, { now: tenYears });
+      expect(out.labels).toEqual(["short-1"]);
+      expect(await labelsLeft()).toEqual(["bot-1"]);
+      // By its label it goes like any other set.
+      expect((await remove.removeTestAccounts(db, asAmira(), { label: "bot-1" }, { now: NOW })).labels).toEqual(["bot-1"]);
+    });
+
+    test("a server holds few kept accounts; sets that end by themselves are not counted", async () => {
+      await wipe();
+      const cap = TEST_ACCOUNT_LIMITS.keptPerServer;
+      await make(asAmira(), "bots-a", { keep: true, accounts: Array.from({ length: cap - 1 }, () => triage) });
+      await make(asOmar(), "bots-b", { keep: true });
+      expect(await count("select count(*) n from test_accounts where expires_at is null")).toBe(cap);
+      const refused = await refusal(() => make(asAmira(), "bots-c", { keep: true }));
+      expect(refused?.status).toBe(409);
+      expect(refused?.message).toContain(`${cap} kept test accounts`);
+      expect(refused?.message).toContain("list --stale");
+      expect(await labelsLeft()).toEqual(["bots-a", "bots-b"]);
+      await make(asAmira(), "short-2");
+      expect(await labelsLeft()).toEqual(["bots-a", "bots-b", "short-2"]);
+      await wipe();
+    });
+  });
+
+  describe("new passwords for a set", () => {
+    let made: Awaited<ReturnType<typeof make>>;
+    const versions = () =>
+      q<{ email: string; password: string; token_version: number; web_session_version: number }>(
+        "select email, password, token_version, web_session_version from users where email like 'rot-1.%' order by email",
+      );
+    beforeAll(async () => {
+      await wipe();
+      made = await make(asAmira(), "rot-1", {
+        keep: true,
+        accounts: [
+          { kind: "triage", admin: false, state: "approved", specialties: [], specialtySlot: null, firstName: "Test" },
+          { kind: "triage", admin: false, state: "pending", specialties: [], specialtySlot: null, firstName: "Test" },
+        ],
+      });
+    });
+
+    test("every account gets a new password; the old one and every old session stop", async () => {
+      const before = await versions();
+      const out = await rotate.rotateTestAccounts(db, asAmira(), { label: "rot-1" }, { now: later(1), hashRounds: 4 });
+      expect(out.label).toBe("rot-1");
+      expect(out.accounts.map((a) => a.email).sort()).toEqual(made.accounts.map((a) => a.email).sort());
+      const after = await versions();
+      for (const row of after) {
+        const was = before.find((b) => b.email === row.email)!;
+        const old = made.accounts.find((a) => a.email === row.email)!.password;
+        const fresh = out.accounts.find((a) => a.email === row.email)!.password;
+        expect(fresh).not.toBe(old);
+        expect(fresh).toHaveLength(20);
+        expect(await bcrypt.compare(old, row.password)).toBe(false);
+        expect(await bcrypt.compare(fresh, row.password)).toBe(true);
+        // Phone tokens carry token_version, web sessions web_session_version: both moved on.
+        expect(row.token_version).toBe(was.token_version + 1);
+        expect(row.web_session_version).toBe(was.web_session_version + 1);
+      }
+      const [log] = await logRows(TEST_ACCOUNTS_LOG.rotated);
+      expect(log.user_id).toBe(amira);
+      expect(log.cli_key_id).toBe(amiraKey);
+      expect(log.detail).toBe("label rot-1");
+      expect(log.counts).toEqual({ accounts: 2 });
+      // Nothing of a password is in the log.
+      const text = JSON.stringify(await q("select * from data_exchange_log where action like 'test_accounts_%'"));
+      for (const a of [...made.accounts, ...out.accounts]) expect(text.includes(a.password)).toBe(false);
+    });
+
+    test("one account of the set by its e-mail; an address outside the set is refused and nothing changes", async () => {
+      const before = await versions();
+      const target = made.accounts[0].email;
+      const out = await rotate.rotateTestAccounts(db, asAmira(), { label: "rot-1", emails: [target] }, { now: later(2), hashRounds: 4 });
+      expect(out.accounts.map((a) => a.email)).toEqual([target]);
+      const after = await versions();
+      expect(after.find((r) => r.email === target)!.password).not.toBe(before.find((r) => r.email === target)!.password);
+      expect(after.find((r) => r.email !== target)).toEqual(before.find((r) => r.email !== target)!);
+      const refused = await refusal(() => rotate.rotateTestAccounts(db, asAmira(), { label: "rot-1", emails: [target, "amira@demo.firstline.local"] }, { now: later(3) }));
+      expect(refused?.status).toBe(404);
+      expect(await versions()).toEqual(after);
+    });
+
+    test("someone else's set: refused like a removal, done with others and logged with whose it was", async () => {
+      const refused = await refusal(() => rotate.rotateTestAccounts(db, asOmar(), { label: "rot-1" }, { now: later(4) }));
+      expect(refused?.status).toBe(403);
+      expect(refused?.message).toMatch(/Amira.*key rig-a/);
+      expect(refused?.message).toContain("--others");
+      const out = await rotate.rotateTestAccounts(db, asOmar(), { label: "rot-1", others: true }, { now: later(4), hashRounds: 4 });
+      expect(out.accounts).toHaveLength(2);
+      const rows = await logRows(TEST_ACCOUNTS_LOG.rotated);
+      expect(rows[rows.length - 1].user_id).toBe(omar);
+      expect(rows[rows.length - 1].detail).toMatch(/^label rot-1; made by .*Amira.*\(key rig-a\)$/);
+    });
+
+    test("a test account, or an account one of them made, may not even list the sets", async () => {
+      const test1 = made.accounts[0].id;
+      const refused = await refusal(() => create.refuseTestAccountCaller(db, test1, "list"));
+      expect(refused).toEqual({ status: 403, message: "A test account can't list test accounts." });
+      await pool.query("update users set admin_created_by = $1 where id = $2", [JSON.stringify({ adminId: test1 }), omar]);
+      const child = await refusal(() => create.refuseTestAccountCaller(db, omar, "list"));
+      await pool.query("update users set admin_created_by = null where id = $1", [omar]);
+      expect(child).toEqual({ status: 403, message: "An account made by a test account can't list test accounts." });
+      // An ordinary admin passes.
+      expect(await refusal(() => create.refuseTestAccountCaller(db, amira, "list"))).toBe(null);
+    });
+
+    test("no such set, an ended set, a test account asking: refused", async () => {
+      expect((await refusal(() => rotate.rotateTestAccounts(db, asAmira(), { label: "nope" }, { now: NOW })))?.status).toBe(404);
+      await make(asAmira(), "rot-short");
+      const ended = await refusal(() => rotate.rotateTestAccounts(db, asAmira(), { label: "rot-short" }, { now: later(2) }));
+      expect(ended?.status).toBe(409);
+      expect(ended?.message).toContain("has ended");
+      const asTest = { userId: made.accounts[0].id, keyId: null };
+      expect((await refusal(() => rotate.rotateTestAccounts(db, asTest, { label: "rot-1" }, { now: NOW })))?.status).toBe(403);
     });
   });
 });

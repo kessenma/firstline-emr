@@ -4,11 +4,11 @@
 // without a route before anyone is looked at; then the caller; then the request's shape. The
 // database fake throws when touched, so "nothing is read or written" is part of each test.
 import { describe, expect, test } from "bun:test";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { TEST_ACCOUNTS_PATH, TEST_ACCOUNTS_REMOVE_PATH, TEST_ACCOUNTS_SCOPE } from "@firstline/shared/test-accounts";
+import { TEST_ACCOUNTS_PATH, TEST_ACCOUNTS_REMOVE_PATH, TEST_ACCOUNTS_ROTATE_PATH, TEST_ACCOUNTS_SCOPE } from "@firstline/shared/test-accounts";
 import { demoDecision } from "@/lib/demo/policy";
-import { createRoute, listRoute, otherMethod, removeRoute, type TestAccountsDeps } from "./http";
+import { createRoute, listRoute, otherMethod, removeRoute, rotateRoute, type TestAccountsDeps } from "./http";
 import {
   NEXT_ROUTER_PREFETCH_HEADER,
   NEXT_ROUTER_SEGMENT_PREFETCH_HEADER,
@@ -22,6 +22,13 @@ import { NO_ROUTE_PATH, NO_ROUTE_SEGMENT, TEST_ACCOUNTS_SEGMENT, isTestAccountsP
 const WEB = join(import.meta.dir, "..", "..");
 const BASE = "https://test.emr.example.org";
 const TOKEN = "flc_" + "made-up";
+
+/** Every route of the feature. A new one is added here, and to the switched-off proof. */
+const ROUTE_FILES = [
+  "app/api/cli/test-accounts/remove/route.ts",
+  "app/api/cli/test-accounts/rotate/route.ts",
+  "app/api/cli/test-accounts/route.ts",
+];
 
 function untouchable(): TestAccountsDeps["db"] {
   return async () => {
@@ -61,6 +68,7 @@ describe("switched off", () => {
       await listRoute(req("GET", TEST_ACCOUNTS_PATH), off),
       await createRoute(req("POST", TEST_ACCOUNTS_PATH, { accounts: [{ kind: "triage" }] }), off),
       await removeRoute(req("POST", TEST_ACCOUNTS_REMOVE_PATH, { all: true }), off),
+      await rotateRoute(req("POST", TEST_ACCOUNTS_ROTATE_PATH, { label: "a" }), off),
       await otherMethod(req("DELETE", TEST_ACCOUNTS_PATH), "GET, POST", off),
       await listRoute(req("GET", TEST_ACCOUNTS_PATH, undefined, {}), off),
     ];
@@ -68,11 +76,16 @@ describe("switched off", () => {
       expect(answer.status).toBe(404);
       expect(await answer.text()).toBe("not found page");
     }
-    expect(calls).toEqual(["noRoute GET", "noRoute POST", "noRoute POST", "noRoute DELETE", "noRoute GET"]);
+    expect(calls).toEqual(["noRoute GET", "noRoute POST", "noRoute POST", "noRoute POST", "noRoute DELETE", "noRoute GET"]);
   });
 
-  test("both route files declare every method, so none of them answers 405 while off", () => {
-    for (const file of ["app/api/cli/test-accounts/route.ts", "app/api/cli/test-accounts/remove/route.ts"]) {
+  test("every route file declares every method, so none of them answers 405 while off", () => {
+    const folder = join(WEB, "app", "api", "cli", "test-accounts");
+    const files = ["route.ts", ...readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => `${entry.name}/route.ts`)]
+      .map((name) => `app/api/cli/test-accounts/${name}`)
+      .sort();
+    expect(files).toEqual(ROUTE_FILES);
+    for (const file of files) {
       const text = readFileSync(join(WEB, file), "utf8");
       for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
         expect(`${file} ${method}: ${text.includes(`export function ${method}(`)}`).toBe(`${file} ${method}: true`);
@@ -144,6 +157,13 @@ describe("switched on: what is refused before the database is asked", () => {
       expect(`${JSON.stringify(body)}: ${answer?.status === 400}`).toBe(`${JSON.stringify(body)}: false`);
     }
     expect(asked).toHaveLength(3);
+  });
+
+  test("rotate: a label, and only addresses that are test accounts'", async () => {
+    for (const body of [{}, { label: "Not A Label" }, { label: "a", emails: [] }, { label: "a", emails: ["amira@clinic.example"] }, { label: "a", emails: "all" }, { label: "a", password: "chosen" }, { label: "a", others: 1 }]) {
+      const answer = await rotateRoute(req("POST", TEST_ACCOUNTS_ROTATE_PATH, body), deps());
+      expect(`${JSON.stringify(body)}: ${answer.status}`).toBe(`${JSON.stringify(body)}: 400`);
+    }
   });
 
   test("another method: 405 with the methods that work", async () => {

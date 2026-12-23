@@ -8,7 +8,9 @@ import { ExitCode, type CliResult } from "@firstline/shared/cli";
 import {
   TEST_ACCOUNTS_OFF_MESSAGE,
   TEST_ACCOUNTS_PATH,
+  KEPT_ADMIN_REASON,
   TEST_ACCOUNTS_REMOVE_PATH,
+  TEST_ACCOUNTS_ROTATE_PATH,
   TEST_ACCOUNT_SETS,
   type TestAccountSetView,
   type TestAccountsCreateResponse,
@@ -90,9 +92,25 @@ describe("the options, without a server", () => {
     }
   });
 
+  test("--keep: a set with no end; an admin in it needs --keep-admin; never together with --ttl", () => {
+    expect(createRequest({ account: ["clinician"], keep: true })).toEqual({ accounts: [{ kind: "clinician" }], keep: true });
+    expect(createRequest({ account: ["triage:admin"], keep: true, "keep-admin": true })).toEqual({ accounts: [{ kind: "triage", admin: true }], keep: true, keepAdmin: true });
+    // Refused here, before any request, with the reason.
+    expect(() => createRequest({ set: "basic", keep: true })).toThrow(KEPT_ADMIN_REASON);
+    expect(() => createRequest({ account: ["clinician"], keep: true, ttl: "2h" })).toThrow("--keep");
+    expect(() => createRequest({ account: ["clinician"], "keep-admin": true })).toThrow("--keep-admin");
+    const help = commandHelp(COMMANDS.find((c) => commandName(c) === "test-accounts create")!);
+    for (const text of ["--keep", "--keep-admin", "only while test accounts are switched on", "20 kept accounts", "never removed by --expired", KEPT_ADMIN_REASON]) {
+      expect(help).toContain(text);
+    }
+  });
+
   test("no option takes a password, a token or an e-mail address", () => {
     const options = COMMANDS.filter((c) => c.path[0] === "test-accounts").flatMap((c) => c.options.map((o) => o.name));
-    expect(options.sort()).toEqual(["account", "all", "expired", "force", "label", "label", "mine", "others", "out", "set", "stale", "ttl", "with-patients", "yes"]);
+    expect(options.sort()).toEqual([
+      "account", "all", "expired", "force", "force", "keep", "keep-admin", "label", "label", "label", "mine", "only", "others", "others", "out", "out",
+      "set", "stale", "ttl", "with-patients", "yes", "yes",
+    ]);
   });
 
   test("help: the three commands, the scope, and where it works", () => {
@@ -125,6 +143,17 @@ describe("the options, without a server", () => {
 });
 
 describe("firstline test-accounts create", () => {
+  test("create --keep: says kept instead of an end, and how such a set is found again", async () => {
+    const posts: unknown[] = [];
+    fl.fake.on(`POST ${TEST_ACCOUNTS_PATH}`, authed((_r, _u, body) => (posts.push(JSON.parse(body)), json(created({ label: "bot", expiresAt: null, kept: true }), 201))));
+    const io = newIo();
+    expect(await run(["test-accounts", "create", "--account", "clinician", "--label", "bot", "--keep"], io.io)).toBe(ExitCode.Ok);
+    expect(posts).toEqual([{ accounts: [{ kind: "clinician" }], label: "bot", keep: true }]);
+    expect(io.stdout()).toContain("They are kept: no end of their own.");
+    expect(io.stdout()).toContain("firstline test-accounts rotate --label bot");
+    expect(io.stdout()).not.toContain("They stop working at");
+  });
+
   test("sends the set; prints each account with its password once, and how to remove the set", async () => {
     const posts: unknown[] = [];
     fl.fake.on(`POST ${TEST_ACCOUNTS_PATH}`, authed((_r, _u, body) => (posts.push(JSON.parse(body)), json(created(), 201))));
@@ -224,6 +253,77 @@ describe("firstline test-accounts create", () => {
       expect(io.stderr()).toContain(shown);
       expect(io.stderr()).not.toContain("Couldn't reach");
     }
+  });
+});
+
+describe("firstline test-accounts rotate", () => {
+  const answer = {
+    server: "https://test.emr.example.org",
+    label: "bot",
+    accounts: [
+      { id: "u1", email: "bot.triage1@testaccount.invalid", password: PW1 },
+      { id: "u2", email: "bot.clinician1@testaccount.invalid", password: PW2 },
+    ],
+  };
+
+  test("new passwords go to the --out file only, and the request names the set and the accounts", async () => {
+    const posts: unknown[] = [];
+    fl.fake.on(`POST ${TEST_ACCOUNTS_ROTATE_PATH}`, authed((_r, _u, body) => (posts.push(JSON.parse(body)), json(answer))));
+    const file = join(outDir, "bot.json");
+    const io = newIo();
+    expect(await run(["test-accounts", "rotate", "--label", "bot", "--out", file], io.io)).toBe(ExitCode.Ok);
+    expect(posts).toEqual([{ label: "bot" }]);
+    expect(statSync(file).mode & 0o777).toBe(0o600);
+    expect(JSON.parse(readFileSync(file, "utf8"))).toEqual(answer);
+    for (const text of [io.stdout(), io.stderr()]) {
+      expect(text).not.toContain(PW1);
+      expect(text).not.toContain(PW2);
+    }
+    expect(io.stdout()).toContain("New passwords for 2 accounts of \"bot\"");
+    expect(io.stdout()).toContain("The old passwords and every session that was open have stopped working.");
+    expect(io.stdout()).toContain("A sync token already handed out");
+    // One account, by the part of its address after the label.
+    expect(await run(["test-accounts", "rotate", "--label", "bot", "--only", "clinician1", "--out", file, "--force"], newIo().io)).toBe(ExitCode.Ok);
+    expect(posts[1]).toEqual({ label: "bot", emails: ["bot.clinician1@testaccount.invalid"] });
+    const jsonIo = newIo();
+    expect(await run(["test-accounts", "rotate", "--label", "bot", "--out", file, "--force", "--json"], jsonIo.io)).toBe(ExitCode.Ok);
+    expect(jsonIo.stdout()).not.toContain(PW1);
+    expect(((JSON.parse(jsonIo.stdout()) as CliResult).data as { accounts: unknown[] }).accounts).toEqual([
+      { id: "u1", email: "bot.triage1@testaccount.invalid" },
+      { id: "u2", email: "bot.clinician1@testaccount.invalid" },
+    ]);
+  });
+
+  test("without --out the passwords are shown once; an existing file is refused before any request", async () => {
+    let posts = 0;
+    fl.fake.on(`POST ${TEST_ACCOUNTS_ROTATE_PATH}`, authed(() => (posts++, json(answer))));
+    const io = newIo();
+    expect(await run(["test-accounts", "rotate", "--label", "bot"], io.io)).toBe(ExitCode.Ok);
+    expect(io.stdout()).toContain(PW1);
+    const file = join(outDir, "there.json");
+    writeFileSync(file, "x");
+    expect(await run(["test-accounts", "rotate", "--label", "bot", "--out", file], newIo().io)).toBe(ExitCode.Usage);
+    expect(await run(["test-accounts", "rotate"], newIo().io)).toBe(ExitCode.Usage);
+    expect(await run(["test-accounts", "rotate", "--label", "bot", "--only", "bot.clinician1@testaccount.invalid"], newIo().io)).toBe(ExitCode.Usage);
+    expect(posts).toBe(1);
+  });
+
+  test("someone else's set: --others asks for the label again, like remove", async () => {
+    const posts: unknown[] = [];
+    fl.fake.on(
+      `GET ${TEST_ACCOUNTS_PATH}`,
+      authed(() => json({ server: "https://test.emr.example.org", sets: [{ label: "bot", createdBy: "Omar Said", createdByKey: "ci", mine: false, kept: true, expired: false, expiresAt: null, createdAt: "2026-12-01T00:00:00.000Z", lastUsedAt: null, accounts: [], patientCount: 0 }] })),
+    );
+    fl.fake.on(`POST ${TEST_ACCOUNTS_ROTATE_PATH}`, authed((_r, _u, body) => (posts.push(JSON.parse(body)), json(answer))));
+    const no = newIo({ tty: true, answers: ["nope"] });
+    expect(await run(["test-accounts", "rotate", "--label", "bot", "--others"], no.io)).toBe(ExitCode.Failed);
+    expect(no.stderr()).toContain("Omar Said (key ci)");
+    expect(no.stderr()).toContain("Nothing was changed.");
+    expect(posts).toEqual([]);
+    const yes = newIo({ tty: true, answers: ["bot"] });
+    expect(await run(["test-accounts", "rotate", "--label", "bot", "--others"], yes.io)).toBe(ExitCode.Ok);
+    expect(posts).toEqual([{ label: "bot", others: true }]);
+    expect(await run(["test-accounts", "rotate", "--label", "bot", "--others"], newIo().io)).toBe(ExitCode.Usage);
   });
 });
 
