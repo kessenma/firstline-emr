@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0094_patient_portal
+-- covers-journal-through: 0095_test_accounts
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -2054,6 +2054,14 @@ CREATE TABLE "chart_changes" (
 	"changes" jsonb DEFAULT '[]'::jsonb NOT NULL
 );
 
+CREATE TABLE "test_accounts" (
+	"user_id" uuid PRIMARY KEY NOT NULL,
+	"label" varchar(24) NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"created_by" uuid,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 ALTER TABLE "security_questions" ADD CONSTRAINT "security_questions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "user_follow_up_emails" ADD CONSTRAINT "user_follow_up_emails_sent_by_admin_id_users_id_fk" FOREIGN KEY ("sent_by_admin_id") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
@@ -2261,6 +2269,8 @@ ALTER TABLE "portal_settings" ADD CONSTRAINT "portal_settings_updated_by_users_i
 ALTER TABLE "portal_signin_links" ADD CONSTRAINT "portal_signin_links_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "chart_changes" ADD CONSTRAINT "chart_changes_patient_id_patients_id_fk" FOREIGN KEY ("patient_id") REFERENCES "public"."patients"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "chart_changes" ADD CONSTRAINT "chart_changes_actor_user_id_users_id_fk" FOREIGN KEY ("actor_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "test_accounts" ADD CONSTRAINT "test_accounts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+ALTER TABLE "test_accounts" ADD CONSTRAINT "test_accounts_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 CREATE INDEX "security_questions_user_id_idx" ON "security_questions" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_user_id_idx" ON "user_follow_up_emails" USING btree ("user_id");
 CREATE INDEX "user_follow_up_emails_sent_by_admin_id_idx" ON "user_follow_up_emails" USING btree ("sent_by_admin_id");
@@ -2540,3 +2550,5 @@ CREATE INDEX "portal_sessions_live_patient_idx" ON "portal_sessions" USING btree
 CREATE INDEX "portal_signin_links_live_patient_idx" ON "portal_signin_links" USING btree ("patient_id") WHERE "portal_signin_links"."used_at" IS NULL AND "portal_signin_links"."revoked_at" IS NULL;
 CREATE INDEX "chart_changes_patient_idx" ON "chart_changes" USING btree ("patient_id","occurred_at");
 CREATE INDEX "chart_changes_target_idx" ON "chart_changes" USING btree ("target_id");
+CREATE INDEX "test_accounts_label_idx" ON "test_accounts" USING btree ("label");
+CREATE INDEX "test_accounts_expires_at_idx" ON "test_accounts" USING btree ("expires_at");

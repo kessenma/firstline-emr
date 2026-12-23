@@ -48,6 +48,11 @@ const NOT_CALLS: { file: string; path: string; why: string }[] = [
   { file: "lib/pushNotifications.ts", path: "/api/push/send", why: "the notifications server's API" },
   { file: "lib/pushNotifications.ts", path: "/api/push/send-batch", why: "the notifications server's API" },
   { file: "lib/voipPush.ts", path: "/api/push/voip", why: "the notifications server's API" },
+  {
+    file: "lib/testAccounts/paths.ts",
+    path: "/api/cli/no-such-route",
+    why: "an address that must never have a route: what test accounts answer as while they are off",
+  },
 ];
 
 const isNotCall = (c: { file: string; path: string }) =>

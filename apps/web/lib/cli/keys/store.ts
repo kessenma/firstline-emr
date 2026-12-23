@@ -15,7 +15,8 @@
 //   Check: every request re-reads the token, the key and the user (CD4).
 
 import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
-import { admins, users } from "@/db/schema";
+import { admins, testAccounts, users } from "@/db/schema";
+import { testAccountEnded } from "@/lib/testAccounts/gate";
 import { cliAssertions, cliKeys, cliTokens, dataExchangeLog, type CliKeyRow } from "@/db/schema/dataExchange";
 import type { db as appDb } from "@/db";
 import {
@@ -411,14 +412,24 @@ export async function pairCliKey(db: CliDb, body: unknown, opts: { now: Date; se
 
 async function ownerState(db: Pick<CliDb, "select">, userId: string): Promise<{ activeAdmin: boolean; name: string | null }> {
   const [u] = await db
-    .select({ authorized: users.authorized, firstName: users.firstName, lastName: users.lastName, adminId: admins.id })
+    .select({
+      authorized: users.authorized,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      adminId: admins.id,
+      email: users.email,
+      testExpiresAt: testAccounts.expiresAt,
+    })
     .from(users)
     .leftJoin(admins, eq(admins.userId, users.id))
+    .leftJoin(testAccounts, eq(testAccounts.userId, users.id))
     .where(eq(users.id, userId))
     .limit(1);
   if (!u) return { activeAdmin: false, name: null };
   const name = `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || null;
-  return { activeAdmin: !!u.authorized && !!u.adminId, name };
+  // A temporary test admin past its time no longer counts as an admin (lib/testAccounts/gate.ts).
+  const ended = testAccountEnded({ email: u.email, testAccount: u.testExpiresAt ? { expiresAt: u.testExpiresAt } : null });
+  return { activeAdmin: !!u.authorized && !!u.adminId && !ended, name };
 }
 
 // ── Token (CD4) ──

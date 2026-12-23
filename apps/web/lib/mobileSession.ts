@@ -10,6 +10,7 @@
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
 import { signSessionToken } from "@/lib/sessionToken";
+import { syncTokenLifetime } from "@/lib/testAccounts/gate";
 import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 
 /** The columns of a `users` row (with its admin and settings rows) this reads. */
@@ -31,6 +32,8 @@ export interface MobileSessionAccount {
   tokenVersion?: number | null;
   admin?: unknown;
   settings?: { id: string } | null;
+  /** Set on a temporary test account only: its sync token ends with it (lib/testAccounts/gate.ts). */
+  testAccount?: { expiresAt: Date } | null;
 }
 
 export type MobileAccountType = SessionAccountType;
@@ -81,7 +84,7 @@ export function mobileSessionBody(user: MobileSessionAccount) {
         },
         JWT_SECRET,
         {
-          expiresIn: JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY,
+          expiresIn: syncTokenLifetime(user, JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY),
           issuer: JWT_CONFIG.ISSUER, // PowerSync requires 'iss' claim
           header: {
             kid: JWT_CONFIG.KID,

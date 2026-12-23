@@ -42,6 +42,7 @@ const USERS_WRITERS: Record<string, { does: "writes" | "reads"; from: string }> 
   "app/api/admin/profile-update-requests/[requestId]/route.ts": { does: "writes", from: "the approved request, after checkGatedValue" },
   "lib/demo/visitors.ts": { does: "writes", from: "DEMO_KINDS and the seeded account it copies" },
   "lib/demo/seed.ts": { does: "writes", from: "the seed's own list, written with the constants" },
+  "lib/testAccounts/create.ts": { does: "writes", from: "the constants, picked by the set's kind after planFromRequest checked it" },
   "app/api/admin-signup/send-follow-up/route.ts": { does: "reads", from: "writes the confirmation token" },
   "app/api/admin/POST/approve-users/route.ts": { does: "reads", from: "writes the approval" },
   "app/api/auth/webauthn/authenticate/verify/route.ts": { does: "reads", from: "writes the last sign-in" },

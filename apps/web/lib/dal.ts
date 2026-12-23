@@ -17,6 +17,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { noteDemoActivity } from "@/lib/demo/activity";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 import type { SessionEndReason } from "@firstline/shared/user";
 
 /**
@@ -153,7 +154,8 @@ export async function sessionEndReason(
     return token && sessionTokenIsTooOld(token) ? "too_old" : "expired";
   }
   const user = await readAccount(session.userId);
-  if (!user) return "removed";
+  // A temporary test account whose time is up is gone as far as a session can tell.
+  if (!user || testAccountEnded(user)) return "removed";
   if (!user.authorized) return "not_approved";
   if (
     session.bearerTokenVersion !== undefined &&
@@ -184,13 +186,14 @@ const readAccount = cache(async (userId: string) =>
     where: eq(users.id, userId),
     columns: {
       id: true,
+      email: true,
       authorized: true,
       accountType: true,
       tokenVersion: true,
       demoSpace: true,
     },
     extras: personSpecialtiesExtra(),
-    with: { admin: true },
+    with: { admin: true, testAccount: TEST_ACCOUNT_GATE },
   }),
 );
 
@@ -216,6 +219,9 @@ async function applyCurrentAccountState(
   const user = await readAccount(session.userId);
 
   if (!user) return null;
+  // A temporary test account past its time (or with test accounts switched off) has no
+  // session, waiting-room routes included (lib/testAccounts/gate.ts).
+  if (testAccountEnded(user)) return null;
   if (!user.authorized && !allowPending) return null;
   if (
     session.bearerTokenVersion !== undefined &&

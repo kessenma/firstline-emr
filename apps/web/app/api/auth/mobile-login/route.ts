@@ -12,6 +12,7 @@ import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -41,11 +42,13 @@ export async function POST(request: NextRequest) {
       with: {
         admin: true,
         settings: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
       extras: personSpecialtiesExtra(),
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       console.log("❌ [Mobile Auth] Sign-in refused");
       return NextResponse.json(
         { success: false, error: "Invalid email or password" },

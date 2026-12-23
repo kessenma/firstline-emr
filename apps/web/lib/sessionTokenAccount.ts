@@ -11,10 +11,17 @@ import {
   tokenVersionIsCurrent,
   type SessionTokenClaims,
 } from "@/lib/sessionToken";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 export interface SessionTokenAccount {
   claims: SessionTokenClaims;
-  account: { id: string; authorized: boolean | null; tokenVersion: number };
+  account: {
+    id: string;
+    authorized: boolean | null;
+    tokenVersion: number;
+    /** Set on a temporary test account only (lib/testAccounts/gate.ts). */
+    testAccount?: { expiresAt: Date } | null;
+  };
 }
 
 export async function accountFromSessionToken(
@@ -27,9 +34,12 @@ export async function accountFromSessionToken(
 
   const account = await db.query.users.findFirst({
     where: eq(users.id, claims.id),
-    columns: { id: true, authorized: true, tokenVersion: true },
+    columns: { id: true, email: true, authorized: true, tokenVersion: true },
+    with: { testAccount: TEST_ACCOUNT_GATE },
   });
   if (!account) return null;
+  // A temporary test account past its time: as if the account were gone.
+  if (testAccountEnded(account)) return null;
   if (!tokenVersionIsCurrent(claims, account.tokenVersion)) return null;
   if (!account.authorized && !options.allowPending) return null;
   return { claims, account };

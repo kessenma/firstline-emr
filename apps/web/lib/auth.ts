@@ -25,6 +25,7 @@ import { signSessionToken } from "@/lib/sessionToken";
 import { currentWebSessionRights } from "@/lib/webSessions";
 import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 // What a session shows for a stored account type: sessionAccountType() in
 // @firstline/shared/user. A word it does not know is shown as "Unknown", never as triage.
@@ -154,11 +155,13 @@ export const authOptions: NextAuthOptions = {
           with: {
             admin: true,
             settings: true,
+            testAccount: TEST_ACCOUNT_GATE,
           },
           extras: personSpecialtiesExtra(),
         });
 
-        if (!user) {
+        // A temporary test account past its time is answered like an account that isn't there.
+        if (!user || testAccountEnded(user)) {
           if (isDev) console.log("❌ Sign-in refused: no such account");
           throw new Error("That email does not exist in our database.");
         }

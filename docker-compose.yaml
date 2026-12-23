@@ -171,6 +171,7 @@ services:
       # Only for a public demo server with made-up patients. Leave unset.
       - DEMO_MODE=${DEMO_MODE:-}
       - DEMO_REVIEWER_PASSWORD=${DEMO_REVIEWER_PASSWORD:-}
+      - ALLOW_TEST_ACCOUNTS_ON=${ALLOW_TEST_ACCOUNTS_ON:-}
     volumes:
       # Keys of the `firstline` command line run inside this container (docker exec <web>
       # firstline …), kept across deploys.

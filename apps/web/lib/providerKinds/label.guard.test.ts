@@ -96,6 +96,7 @@ const MAY_NAME_A_KIND: Record<string, string> = {
   "apps/web/lib/backup/columnMaps.ts": "The columns a backup holds, and the order tables land in.",
   "apps/web/lib/backup/restoreService.ts": "The kinds come with the people, and a restore never empties them.",
   "apps/web/lib/demo/resetPlan.ts": "A demo reset keeps the built-in rows.",
+  "apps/web/lib/testAccounts/removalPlan.ts": "Removing test accounts leaves the built-in rows alone.",
   "apps/web/lib/demo/seed.ts": "Seeded staff state a kind.",
   "apps/web/lib/demo/visitors.ts": "A visitor's own account states none.",
 };

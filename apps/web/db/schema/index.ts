@@ -46,10 +46,12 @@ export * from "./specialties";
 export * from "./providerKinds";
 export * from "./patientPortal";
 export * from "./chartChanges";
+export * from "./testAccounts";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";
 import { users, securityQuestions, userFollowUpEmails } from "./users";
+import { testAccounts } from "./testAccounts";
 import { providerKinds } from "./providerKinds";
 import { admins } from "./admins";
 import { adminNotifications } from "./adminNotifications";
@@ -100,6 +102,11 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   admin: one(admins, {
     fields: [users.id],
     references: [admins.userId],
+  }),
+  // Set only on a temporary test account (./testAccounts); the session checks read its expiry.
+  testAccount: one(testAccounts, {
+    fields: [users.id],
+    references: [testAccounts.userId],
   }),
   // The kind of care provider the person stated (a label; ./providerKinds).
   providerKind: one(providerKinds, {

@@ -16,6 +16,7 @@ import {
   totpAttemptsBlocked,
 } from "@/lib/totpAttempts";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -70,11 +71,12 @@ export async function POST(request: NextRequest) {
     // Load user
     const user = await db.query.users.findFirst({
       where: eq(users.id, loginData.userId),
-      with: { admin: true, settings: true },
+      with: { admin: true, settings: true, testAccount: TEST_ACCOUNT_GATE },
       extras: personSpecialtiesExtra(),
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       return NextResponse.json(
         { success: false, error: "User not found" },
         { status: 404 },

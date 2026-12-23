@@ -18,6 +18,7 @@ import { renderOidcErrorPage } from './oidc-error-page';
 import { db } from '@/db/connection';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import { TEST_ACCOUNT_GATE, testAccountEnded } from '@/lib/testAccounts/gate';
 
 // Types
 export interface OidcAccount {
@@ -50,10 +51,12 @@ const findAccount: FindAccount = async (
       where: eq(users.id, id),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       console.log('OIDC: account not found, denying access');
       return undefined;
     }
@@ -107,10 +110,12 @@ export async function verifyOidcLogin(
       where: eq(users.email, email.toLowerCase()),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       return null;
     }
 
@@ -159,10 +164,12 @@ export async function verifyOidcPasskeyLogin(
       where: eq(users.id, userId),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       return null;
     }
 

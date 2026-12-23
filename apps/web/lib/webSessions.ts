@@ -10,6 +10,7 @@ import { eq, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { users } from "@/db/schema";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 export class WebSessionEndedError extends Error {
   constructor() {
@@ -51,14 +52,16 @@ async function readWebSession(
         accountType?: string | null;
         doctorSpecialty?: string[] | null;
         admin?: unknown;
+        email?: string | null;
+        testAccount?: { expiresAt: Date } | null;
       }
     | undefined;
   try {
     row = await db.query.users.findFirst({
       where: eq(users.id, userId),
-      columns: { webSessionVersion: true, accountType: true },
+      columns: { webSessionVersion: true, accountType: true, email: true },
       extras: personSpecialtiesExtra(),
-      with: { admin: { columns: { id: true } } },
+      with: { admin: { columns: { id: true } }, testAccount: TEST_ACCOUNT_GATE },
     });
   } catch (error) {
     console.error(
@@ -68,6 +71,8 @@ async function readWebSession(
     return { current: true };
   }
   if (!row) return { current: false };
+  // A temporary test account past its time: the web session ends (lib/testAccounts/gate.ts).
+  if (testAccountEnded(row)) return { current: false };
   if (webSessionVersionOf(token) !== (row.webSessionVersion ?? 0)) return { current: false };
   return {
     current: true,

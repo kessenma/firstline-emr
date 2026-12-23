@@ -53,6 +53,9 @@ export const WIPE_TABLES = [
   // visitors' own accounts still in use, and demo_visitors those visitors
   // (visitorAwareDeletes in lib/demo/visitors.ts); everything else in them goes.
   "demo_visitors",
+  // Temporary test accounts' rows (lib/testAccounts). Never written on a demo server, which
+  // refuses test accounts; listed so a reset would empty it all the same.
+  "test_accounts",
   "users",
   "admins",
   // What each person and patient holds of the specialty catalogue. The database makes these
