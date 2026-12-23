@@ -1,0 +1,404 @@
+// scripts/sync-rig/src/invariants.ts
+// What must hold when a scenario has settled. Every check compares what phones hold and what
+// people were told with what the server has; none of them re-derives a rule of the app.
+//
+//  1 old-equals-fresh   a phone that lived through the scenario holds what a brand-new phone
+//                       of the same account holds
+//  2 nothing-vanished   every local write is on the server, or the person was told, or it is
+//                       still queued
+//  3 no-duplicates      nothing was made twice
+//  4 access             a phone holds exactly the charts the server lets its account open
+//  5 shared-queue       rows of other features are still in the offline queue
+//  6 parents-first      no child reached the server before its parent; no orphans
+//  7 no-server-errors   the server never answered 5xx
+//  8 queue-drains       an online phone with a session does not keep unsent changes
+import type { PhoneDriver, PhoneRead, QueueEntry, Told } from './driver';
+import type { HttpLog } from './phone/net';
+import type { LocalWrite } from './phone/writes';
+import type { JournalEntry, PhoneSlot, RunContext } from './runner';
+import type { Role } from './scenario';
+import { WebUser } from './server';
+import { pg } from './stack';
+
+export interface Violation {
+  /** Which invariant ("1 old-equals-fresh" …) or "rig" for a failure of the rig itself. */
+  invariant: string;
+  what: string;
+  detail?: unknown;
+}
+
+type Tables = Record<string, Record<string, unknown>[]>;
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** Tables whose rows belong to one chart (they carry `patient_id` and follow chart access). */
+const CHART_TABLES = [
+  'notes', 'note_edits', 'patient_media', 'patient_list_items', 'patient_encounters', 'patient_observations',
+  'med_orders', 'rx_orders', 'rx_order_items', 'video_call_sessions', 'surgical_cases',
+];
+
+function canon(value: unknown): string {
+  if (value === null || value === undefined) return '∅';
+  if (typeof value === 'number' || typeof value === 'boolean') return String(Number(value));
+  if (value instanceof Date) return value.toISOString();
+  // jsonb from the database arrives as an object; a phone holds it as JSON text.
+  const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+  if (/^[[{]/.test(text.trim())) {
+    try {
+      const sort = (v: any): any =>
+        Array.isArray(v) ? v.map(sort) : v && typeof v === 'object' ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, sort(v[k])])) : v;
+      return JSON.stringify(sort(JSON.parse(text)));
+    } catch {
+      // not JSON after all
+    }
+  }
+  return text;
+}
+
+function byId(rows: Record<string, unknown>[] | undefined): Map<string, Record<string, unknown>> {
+  return new Map((rows ?? []).map((r) => [String(r.id), r]));
+}
+
+/** Rows that differ between two phones' copies of the synced tables. */
+export function diffTables(a: Tables, b: Tables, skip: Set<string>, aName = 'old', bName = 'fresh'): string[] {
+  const out: string[] = [];
+  for (const table of new Set([...Object.keys(a), ...Object.keys(b)])) {
+    const left = byId(a[table]);
+    const right = byId(b[table]);
+    for (const id of new Set([...left.keys(), ...right.keys()])) {
+      // patient_list rows upload as patients rows: either name covers both.
+      if (skip.has(`${table}:${id}`) || (table === 'patient_list' && skip.has(`patients:${id}`))) continue;
+      const l = left.get(id);
+      const r = right.get(id);
+      if (!l) out.push(`${table}/${id}: only on the ${bName} phone`);
+      else if (!r) out.push(`${table}/${id}: only on the ${aName} phone`);
+      else {
+        const cols = [...new Set([...Object.keys(l), ...Object.keys(r)])].filter((c) => canon(l[c]) !== canon(r[c]));
+        if (cols.length) out.push(`${table}/${id}: differs in ${cols.join(', ')}`);
+      }
+    }
+  }
+  return out;
+}
+
+const queueKeys = (queue: QueueEntry[] | undefined) => new Set((queue ?? []).map((q) => `${q.table === 'patient_list' ? 'patients' : q.table}:${q.id}`));
+
+const route = (path: string) =>
+  path.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, '{id}').replace(/\?.*$/, '');
+
+interface PhoneEnd {
+  slot: PhoneSlot;
+  read: PhoneRead;
+  disk?: { exists?: boolean; tables?: Tables; queue?: QueueEntry[] };
+}
+
+export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
+  const v: Violation[] = [];
+  const { stack, slots, journal, set } = ctx;
+  const account = (role: Role) => set.accounts[role]!;
+
+  // --- The end state of every phone --------------------------------------------------------
+  const ends: PhoneEnd[] = [];
+  for (const slot of slots) {
+    const read = await slot.driver.read();
+    slot.http.push(...read.http);
+    const end: PhoneEnd = { slot, read };
+    if (!read.dbOpen) end.disk = await slot.driver.peekDisk().catch(() => ({}));
+    ends.push(end);
+  }
+
+  // --- 1. An old phone equals a fresh phone -------------------------------------------------
+  const freshTables = new Map<Role, Tables>();
+  for (const end of ends) {
+    const role = end.slot.role;
+    if (!role || !end.read.dbOpen || !end.read.authorized) continue;
+    const freshPhone = await ctx.fresh(role);
+    if (!freshPhone) continue; // an account that can no longer sign in: see the access check
+    const deadline = Date.now() + ctx.settleMs;
+    let diff: string[] = [];
+    let last = end.read;
+    for (;;) {
+      const f = await freshPhone.read();
+      last = await end.slot.driver.read();
+      end.slot.http.push(...last.http);
+      diff = diffTables(last.tables ?? {}, f.tables ?? {}, queueKeys(last.queue));
+      freshTables.set(role, f.tables ?? {});
+      if (diff.length === 0 || Date.now() > deadline) break;
+      await sleep(400);
+    }
+    end.read = { ...last, http: [], told: last.told };
+    if (diff.length) {
+      v.push({
+        invariant: '1 old-equals-fresh',
+        what: `phone${end.slot.i} (${role}) differs from a new phone of the same account in ${diff.length} row(s)`,
+        detail: diff.slice(0, 12),
+      });
+    }
+  }
+
+  // --- 2. Nothing vanished quietly ----------------------------------------------------------
+  const allWrites: { j: JournalEntry; w: LocalWrite }[] = [];
+  for (const j of journal) {
+    if (j.write?.applied) for (const w of j.write.writes) allWrites.push({ j, w });
+    if (j.api && j.api.status >= 200 && j.api.status < 300) for (const w of j.api.writes) allWrites.push({ j, w });
+  }
+  const valuesWritten = new Map<string, Set<string>>();
+  for (const { w } of allWrites) {
+    for (const [col, value] of Object.entries(w.cols)) {
+      const key = `${w.table}:${w.id}:${col}`;
+      if (!valuesWritten.has(key)) valuesWritten.set(key, new Set());
+      valuesWritten.get(key)!.add(canon(value));
+    }
+  }
+  const deleted = new Set(allWrites.filter(({ w }) => w.kind === 'delete').map(({ w }) => `${w.table}:${w.id}`));
+  const deletedPatients = new Set(allWrites.filter(({ w }) => w.kind === 'delete' && w.table === 'patients').map(({ w }) => w.id));
+
+  // What the server kept is read from its database: phones do not get rows the sync rules
+  // leave out (a removed list entry, a member who left).
+  const serverRow = async (w: LocalWrite): Promise<Record<string, unknown> | null> => {
+    if (w.table === 'patient_care_team' && w.kind === 'insert') {
+      // Joining again re-opens the person's earlier row instead of making the phone's new one.
+      const rows = await pg(stack, 'select * from patient_care_team where patient_id::text = $1 and user_id::text = $2 and removed_at is null', [w.patientId, w.cols.user_id]);
+      return rows[0] ?? null;
+    }
+    const rows = await pg(stack, `select * from "${w.table}" where id::text = $1`, [w.id]);
+    return rows[0] ?? null;
+  };
+  const onServer = async (w: LocalWrite): Promise<string | null> => {
+    if (w.patientId && deletedPatients.has(w.patientId)) return null; // the chart was deleted later
+    const row = await serverRow(w);
+    if (w.kind === 'delete') {
+      return !row || row.removed_at || row.status === 'entered_in_error' ? null : 'the row is still on the server';
+    }
+    if (deleted.has(`${w.table}:${w.id}`)) return null; // someone deleted the row later
+    if (!row) return 'the row is not on the server';
+    for (const [col, value] of Object.entries(w.cols)) {
+      const have = canon(row[col]);
+      if (have === canon(value)) continue;
+      // Someone else wrote this column too, and the server holds one of the written values.
+      if (valuesWritten.get(`${w.table}:${w.id}:${col}`)?.has(have)) continue;
+      return `${col} on the server is not what was written (and not what anyone else wrote)`;
+    }
+    return null;
+  };
+
+  const missing = async (): Promise<{ j: JournalEntry; w: LocalWrite; why: string; fate: string }[]> => {
+    const out: { j: JournalEntry; w: LocalWrite; why: string; fate: string }[] = [];
+    for (const { j, w } of allWrites) {
+      const why = await onServer(w);
+      if (!why) continue;
+      let fate = 'vanished';
+      if (j.actor.startsWith('phone:')) {
+        const end = ends[Number(j.actor.slice(6))];
+        const queue = end.read.queue ?? end.disk?.queue ?? [];
+        const told: Told[] = end.read.told ?? [];
+        if (queueKeys(queue).has(`${w.table}:${w.id}`)) fate = 'queued';
+        else if (told.some((t) => t.kind === 'refusal' && t.recordId === w.id)) fate = 'told';
+        // The person was asked about unsent changes after this write and chose to discard them.
+        else if (told.some((t) => t.kind === 'alert' && t.pressed === 'Discard' && t.at >= j.at)) fate = 'told';
+        // A child of a refused row (its patient was refused): the refusal of the parent says so.
+        else if (w.patientId && told.some((t) => t.kind === 'refusal' && t.recordId === w.patientId)) fate = 'told';
+      }
+      out.push({ j, w, why, fate });
+    }
+    return out;
+  };
+  let gone = await missing();
+  for (const until = Date.now() + 8000; gone.some((g) => g.fate === 'vanished') && Date.now() < until; ) {
+    await sleep(500);
+    gone = await missing();
+  }
+  for (const g of gone) {
+    if (g.fate === 'vanished') {
+      v.push({
+        invariant: '2 nothing-vanished',
+        what: `${g.j.actor} ${g.j.op?.kind}: ${g.w.kind} of ${g.w.table} was not kept, and nobody was told (${g.why})`,
+        detail: { step: g.j.n, table: g.w.table, id: g.w.id, columns: Object.keys(g.w.cols), api: g.j.api?.status },
+      });
+    }
+  }
+
+  // --- 8. The queue drains ------------------------------------------------------------------
+  for (const end of ends) {
+    const { read, slot } = end;
+    if (read.dbOpen && read.authorized && read.signedIn && (read.queue?.length ?? 0) > 0) {
+      const head = read.queue![0];
+      v.push({
+        invariant: '8 queue-drains',
+        what: `phone${slot.i} (${slot.role}) is online and signed in but still holds ${read.queue!.length} unsent change(s); the first is ${head.op} ${head.table}`,
+        detail: { uploadError: read.uploadError, queue: read.queue!.slice(0, 6).map((q) => `${q.op} ${q.table}/${q.id}`) },
+      });
+    }
+  }
+
+  // --- 3. No duplicates ---------------------------------------------------------------------
+  const ourPatients = [...ctx.ids].filter(([s]) => s.startsWith('$p')).map(([, id]) => id);
+  if (ourPatients.length) {
+    const twiceOnTeam = await pg(stack,
+      `select patient_id, user_id, count(*)::int as n from patient_care_team
+       where removed_at is null and patient_id = any($1::uuid[]) group by 1, 2 having count(*) > 1`, [ourPatients]);
+    for (const r of twiceOnTeam) v.push({ invariant: '3 no-duplicates', what: `one person is on a care team ${r.n} times`, detail: r });
+    const createdTwice = await pg(stack,
+      `select note_id, count(*)::int as n from note_edits
+       where edit_type = 'created' and patient_id = any($1::uuid[]) group by 1 having count(*) > 1`, [ourPatients]);
+    for (const r of createdTwice) v.push({ invariant: '3 no-duplicates', what: `a note has ${r.n} "created" history entries`, detail: r });
+
+    // Rows on our patients that no step asked for: a retry that made a second row shows here.
+    const known = new Set([...ctx.ids.values()]);
+    // (Not patient_care_team: the server puts a patient's creator on the team by itself.)
+    for (const [table, where] of [
+      ['patient_list_items', ''], ['patient_encounters', ''], ['patient_observations', ''], ['notes', ''],
+    ] as const) {
+      const rows = await pg<{ id: string; patient_id: string }>(stack,
+        `select id::text, patient_id::text from ${table} where patient_id = any($1::uuid[]) ${where}`, [ourPatients]);
+      const extra = rows.filter((r) => !known.has(r.id));
+      if (extra.length) {
+        v.push({
+          invariant: '3 no-duplicates',
+          what: `${extra.length} row(s) in ${table} that no step of the scenario made`,
+          detail: extra.slice(0, 6),
+        });
+      }
+    }
+    const codesAsked = journal.filter((j) => j.write?.applied && j.op?.kind === 'linkcode.create').length;
+    const codes = await pg<{ n: number }>(stack,
+      `select count(*)::int as n from telegram_link_codes where patient_id = any($1::uuid[])`, [ourPatients]);
+    if ((codes[0]?.n ?? 0) > codesAsked) {
+      v.push({ invariant: '3 no-duplicates', what: `${codes[0].n} Telegram link codes on the server for ${codesAsked} made on phones` });
+    }
+  }
+
+  // --- 4. Access ------------------------------------------------------------------------------
+  for (const end of ends) {
+    const { slot, read } = end;
+    const tables = read.tables ?? end.disk?.tables;
+    if (!tables) continue;
+    const role = slot.role;
+    const held = new Set((tables.patients ?? []).map((r) => String(r.id)));
+    if (!role || !read.signedIn) {
+      // Nobody is signed in. What the file still holds is reported, not judged here.
+      continue;
+    }
+    const userId = account(role).id;
+    const scope = await pg<{ scope: string }>(stack, 'select scope from sync_scope where user_id = $1', [userId]);
+    let allowed: Set<string>;
+    if (scope[0]?.scope === 'all') {
+      allowed = new Set((await pg<{ id: string }>(stack, 'select id::text from patients where demo_space is null')).map((r) => r.id));
+    } else {
+      allowed = new Set(
+        (await pg<{ patient_id: string }>(stack,
+          'select patient_id::text from patient_access where user_id = $1 and (look_until is null or look_until > now())', [userId],
+        )).map((r) => r.patient_id),
+      );
+    }
+    const pending = queueKeys(read.queue);
+    const extra = [...held].filter((id) => !allowed.has(id) && !pending.has(`patients:${id}`));
+    const lacking = [...allowed].filter((id) => !held.has(id));
+    if (extra.length) {
+      v.push({ invariant: '4 access', what: `phone${slot.i} (${role}) holds ${extra.length} chart(s) the server does not let this account open`, detail: extra.slice(0, 6) });
+    }
+    if (lacking.length && read.dbOpen && read.connected) {
+      v.push({ invariant: '4 access', what: `phone${slot.i} (${role}) lacks ${lacking.length} chart(s) the server lets this account open`, detail: lacking.slice(0, 6) });
+    }
+    for (const table of CHART_TABLES) {
+      const stray = (tables[table] ?? []).filter((r) => r.patient_id && !held.has(String(r.patient_id)) && !pending.has(`${table}:${r.id}`));
+      if (stray.length) {
+        v.push({ invariant: '4 access', what: `phone${slot.i} (${role}) holds ${stray.length} ${table} row(s) of charts it does not hold`, detail: stray.slice(0, 4).map((r) => r.id) });
+      }
+    }
+    // The server's own access code, asked per chart of this scenario.
+    const asUser = ctx.web.get(role) ?? new WebUser(stack, account(role));
+    if (asUser && read.dbOpen && read.connected) {
+      for (const id of ourPatients.slice(0, 12)) {
+        if (deletedPatients.has(id)) continue;
+        const status = await asUser.get(`/patient/${id}`);
+        if (status === 200 && !held.has(id) && !pending.has(`patients:${id}`)) {
+          v.push({ invariant: '4 access', what: `the server opens chart ${id} for ${role}, but phone${slot.i} does not hold it` });
+        } else if ((status === 403 || status === 404) && held.has(id) && !pending.has(`patients:${id}`)) {
+          v.push({ invariant: '4 access', what: `the server refuses chart ${id} to ${role} (${status}), but phone${slot.i} holds it` });
+        }
+      }
+    }
+  }
+
+  // --- 5. The shared offline queue ------------------------------------------------------------
+  for (const end of ends) {
+    const { slot, read } = end;
+    if (slot.foreignIds.length === 0) continue;
+    const told: Told[] = read.told ?? [];
+    // The person chose to delete this phone's data: the question covers everything unsent.
+    const removedOnRequest = journal.some(
+      (j) => j.actor === `phone:${slot.i}` && j.step.do === 'signOut' && (j.result as any)?.removed === true,
+    );
+    const clearedForAnother = told.some((t) => t.kind === 'alert' && t.pressed === 'Discard');
+    const have = new Set((read.offlineQueueRows ?? []).map((r) => r.id));
+    const lost = slot.foreignIds.filter((id) => !have.has(id));
+    if (lost.length && !removedOnRequest && !clearedForAnother && read.dbOpen) {
+      v.push({
+        invariant: '5 shared-queue',
+        what: `phone${slot.i}: ${lost.length} of ${slot.foreignIds.length} queued rows of other features are gone from the offline queue`,
+        detail: lost.slice(0, 6),
+      });
+    }
+  }
+
+  // --- 6. Parents first, no orphans -----------------------------------------------------------
+  for (const slot of slots) {
+    const made = journal
+      .filter((j) => j.actor === `phone:${slot.i}` && j.write?.applied && j.op?.kind === 'patient.create')
+      .map((j) => (j.op as { id: string }).id);
+    for (const id of made) {
+      const created = slot.http.find((h) => h.method === 'POST' && route(h.path) === '/api/patient' && h.ids.includes(id) && ((h.status >= 200 && h.status < 300) || (h.realStatus ?? 0) === 200 || (h.realStatus ?? 0) === 201));
+      const early = slot.http.filter((h) => h.path.includes(`/patient/${id}/`) && !h.offline && !h.injected && (!created || h.at < created.at));
+      if (early.length) {
+        v.push({
+          invariant: '6 parents-first',
+          what: `phone${slot.i} sent ${early.length} request(s) for rows of a patient before the patient itself was on the server`,
+          detail: early.slice(0, 4).map((h) => `${h.method} ${route(h.path)} -> ${h.status}`),
+        });
+      }
+    }
+  }
+  const orphanChecks: [string, string][] = [
+    ['patient_observations without their visit', `select o.id::text from patient_observations o left join patient_encounters e on e.id = o.encounter_id where o.encounter_id is not null and e.id is null`],
+    ['notes pointing at a visit that is not there', `select n.id::text from notes n left join patient_encounters e on e.id = n.encounter_id where n.encounter_id is not null and e.id is null`],
+    ['note history without its note', `select x.id::text from note_edits x left join notes n on n.id = x.note_id where n.id is null`],
+    ['list rows without their patient', `select i.id::text from patient_list_items i left join patients p on p.id = i.patient_id where p.id is null`],
+    ['care team rows without their patient', `select t.id::text from patient_care_team t left join patients p on p.id = t.patient_id where p.id is null`],
+  ];
+  for (const [what, sql] of orphanChecks) {
+    const rows = await pg<{ id: string }>(stack, `${sql} limit 5`).catch(() => []);
+    if (rows.length) v.push({ invariant: '6 parents-first', what: `orphans on the server: ${what}`, detail: rows.map((r) => r.id) });
+  }
+
+  // --- 7. The server never answered 5xx -------------------------------------------------------
+  const logs: [string, HttpLog[]][] = [
+    ...slots.map((s) => [`phone${s.i}`, s.http] as [string, HttpLog[]]),
+    ...[...ctx.web].map(([r, w]) => [`web:${r}`, w.http] as [string, HttpLog[]]),
+  ];
+  const errors = new Map<string, { n: number; who: Set<string> }>();
+  for (const [who, list] of logs) {
+    for (const h of list) {
+      const status = h.lost ? h.realStatus ?? 0 : h.status;
+      if (status < 500 || h.injected) continue;
+      const key = `${h.method} ${route(h.path)} -> ${status}`;
+      const e = errors.get(key) ?? { n: 0, who: new Set<string>() };
+      e.n += 1;
+      e.who.add(who);
+      errors.set(key, e);
+    }
+  }
+  for (const [key, e] of errors) {
+    v.push({ invariant: '7 no-server-errors', what: `${key} (${e.n} time(s), from ${[...e.who].join(', ')})` });
+  }
+
+  return v;
+}
+
+/** For the report: phones on which nobody is signed in, and what their files still hold. */
+export async function leftOnDisk(driver: PhoneDriver): Promise<{ charts: number; rows: number } | null> {
+  const disk = await driver.peekDisk().catch(() => null);
+  if (!disk?.tables) return null;
+  const charts = (disk.tables.patients ?? []).length;
+  const rows = Object.values(disk.tables).reduce((sum, list) => sum + list.length, 0);
+  return { charts, rows };
+}
