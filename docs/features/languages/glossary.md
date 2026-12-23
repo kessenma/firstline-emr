@@ -21,11 +21,11 @@ Each row has status `machine`. Please treat a row without an `unsure` flag as un
 
 | Tag | Meaning | Rows |
 |---|---|---|
-| `[unsure: ar]`, `[unsure: de]` | doubtful and not confirmed; read these first | 43 Arabic, 34 German |
+| `[unsure: ar]`, `[unsure: de]` | doubtful and not confirmed; read these first | 43 Arabic, 35 German |
 | `[gender: ar]`, `[gender: de]` | no neutral form found; the form chosen is given | 21 Arabic, 6 German |
 | `[ar: table]` | the Arabic is what a patient table says today | 44 |
 | `[ar: table differs]` | a patient table has another Arabic word today (see below) | 10 |
-| `[src: S…]` | looked up; the address is under Sources | 54 |
+| `[src: S…]` | looked up; the address is under Sources | 53 |
 
 - 109 translated rows have no source, no table and no `unsure` flag. They are everyday words
   (Save, Password, Blood pressure) written from general knowledge and not looked up.
@@ -58,8 +58,9 @@ German:
 - Where none exists, the pair form with a slash, feminine first: "Patientin/Patient",
   "Ärztin/Arzt". Plural: "Patientinnen und Patienten". Compound words keep "Patienten-"
   ("Patientenakte").
-- No colon or star inside a word ("Patient:in"): it is not part of the official spelling (S14)
-  and reads badly aloud. This is one choice held throughout; the reviewer may pick another.
+- No colon or star inside a word ("Patient:in"): the spelling council did not recommend taking
+  such signs into the official rules, and asks that texts can be read aloud (S14). This is one
+  choice held throughout; the reviewer may pick another.
 - Clinical words are the ones a German hospital or practice uses, not word-for-word: "Patientenakte",
   "Anästhesieprotokoll", "Übergabe", "Bei Bedarf", "Hausbesuch", "Videosprechstunde".
 
@@ -99,7 +100,7 @@ The seed list checked against what the apps print:
 |---|---|---|
 | `bpm` | not printed; pulse and breathing use `/min` | `/min` |
 | `PO`, `SC` | not printed; the anesthesia routes are `IV`, `IM` and the words Inhaled, Spinal, Block, Local, Other | `IV`, `IM` |
-| PRN | not printed; the web says "As needed" | As needed |
+| PRN | not printed; "As needed" is only in the demo's made-up prescriptions | As needed |
 | `ml` | printed as `ml` and as `mL` | both |
 | not listed | `lb`, `ft`, `in`, `°F` (US setting), `cm`, `kg/m²`, `g/dL`, `mg/mL`, `%`, `EtCO2`, `HbA1c`, `BMI` | added |
 | not listed | the stored unit codes `mm[Hg]` and `Cel` | never shown; no row |
@@ -213,7 +214,7 @@ Between the plan and the code:
 | Clinician Gender Preference | تفضيل جنس مقدّم الرعاية الصحية | follows Clinician |
 | Mallampati class | تصنيف مالامباتي | spelling of the name in Arabic letters |
 
-### German (34)
+### German (35)
 
 | English | Proposed | Why unsure |
 |---|---|---|
@@ -248,6 +249,7 @@ Between the plan and the code:
 | Nurse anesthetist | Anästhesiepflegekraft | 'Anästhesiepflegekraft' or 'Fachpflegekraft für Anästhesie' |
 | Airway out (event) | Atemwegshilfe entfernt | own wording |
 | Fluid in | Flüssigkeitszufuhr | 'Flüssigkeitszufuhr' or 'Einfuhr' |
+| Prescribed Date | Ausstellungsdatum | 'Ausstellungsdatum' or 'Verordnungsdatum' |
 | Airway placed (event) | Atemweg gesichert | own wording |
 | Anesthetic officer | Anesthetic Officer | no German job title found; the English is kept |
 | Clinician Gender Preference | Bevorzugtes Geschlecht der behandelnden Person | follows Clinician; long |
@@ -271,30 +273,31 @@ Between the plan and the code:
 ## Sources looked up
 
 Looked up on 2026-12-23 through a web search. "Search result text" means the term was seen in the
-title or the excerpt the search returned; the page itself was not read through. Only S1 and S2
-were opened and read in part. A source shows that a word is in use, not that it is the best word here.
+title or the excerpt the search returned; the page itself was not opened. "Page read in part" means
+the page was opened and the words were found in the part that loaded. A source shows that a word is
+in use, not that it is the best word here.
 
 | Id | Used for | Address | Read |
 |---|---|---|---|
-| S1 | WHO surgical safety checklist manual, Arabic: the three stops, 'قائمة التحقق', 'الإجراء الجراحي', 'البضع الجراحي' | <https://www.who.int/docs/default-source/patient-safety/9789246598595-ara.pdf> | first pages read |
-| S2 | WHO surgical safety checklist, German draft: 'Vor der Induktion der Narkose', 'Vor dem ersten Schnitt', 'Bevor der Patient den Operationssaal verlässt', 'Blutverlust' | <https://cdn.who.int/media/docs/default-source/patient-safety/safe-surgery/surgical-safety-checklist-other-languages/sssl_checklist_german.pdf> | first page read |
+| S1 | WHO surgical safety checklist manual, Arabic: the three stops, 'قائمة التحقق', 'الإجراء الجراحي', 'البضع الجراحي' | <https://www.who.int/docs/default-source/patient-safety/9789246598595-ara.pdf> | page read in part |
+| S2 | WHO surgical safety checklist, German draft: 'Vor der Induktion der Narkose', 'Vor dem ersten Schnitt', 'Bevor der Patient den Operationssaal verlässt', 'Blutverlust' | <https://cdn.who.int/media/docs/default-source/patient-safety/safe-surgery/surgical-safety-checklist-other-languages/sssl_checklist_german.pdf> | page read in part |
 | S3 | Patientensicherheit Schweiz, Operation Sichere Chirurgie: 'Vor Einleitung des Anästhesieverfahrens (Sign In)', 'Vor Hautschnitt' | <https://patientensicherheit.ch/wp-content/uploads/2023/03/5_SR_5_Sichere_Chirurgie_D_160725.pdf> | search result text |
 | S4 | Deutscher Bundestag, Wissenschaftliche Dienste: 'Triage' against 'Ersteinschätzung' in emergency rooms | <https://www.bundestag.de/resource/blob/979814/WD-9-068-23-pdf.pdf> | search result text |
 | S5 | HL7 Deutschland, Basisprofile: Encounter is 'Fall / Kontakt' | <https://ig.fhir.de/basisprofile-de/1.4.0/Encounter-CodeSystem.html> | search result text |
-| S6 | KBV, Bundeseinheitlicher Medikationsplan, Anlage 3: column names (Wirkstoff, Stärke, Dosierung ...) | <https://www.kbv.de/documents/infothek/rechtsquellen/weitere-vertraege/praxen/medikationsplan/medikationsplan-anlage-3.pdf> | search result text |
-| S7 | DocCheck Flexikon: 'Bedarfsmedikation', 'bei Bedarf' | <https://flexikon.doccheck.com/de/Bedarfsmedikation> | search result text |
+| S6 | KBV, Bundeseinheitlicher Medikationsplan, Anlage 3: fields 'Wirkstoff', 'Dosierung', 'Hinweise' ('Stärke' was not in the part read) | <https://www.kbv.de/documents/infothek/rechtsquellen/weitere-vertraege/praxen/medikationsplan/medikationsplan-anlage-3.pdf> | page read in part |
+| S7 | DocCheck Flexikon: 'Bedarfsmedikation: Symptomorientierte Gabe von Arzneistoffen bei Bedarf' | <https://flexikon.doccheck.com/de/Medikation> | search result text |
 | S8 | Bundesgesundheitsministerium: 'Entlassmanagement', 'Entlassung' | <https://www.bundesgesundheitsministerium.de/service/begriffe-von-a-z/e/entlassmanagement> | search result text |
 | S9 | DGAI: 'Strukturierte Patientenübergabe in der perioperativen Phase' | <https://www.hs-osnabrueck.de/fileadmin/HSOS/Homepages/KeGL/Artikel_Strukturierte_Patientenuebergabe_in_der_perioperativen_Phase.pdf> | search result text |
 | S10 | DocCheck Flexikon: 'Vitalzeichen' (also 'Vitalparameter') | <https://flexikon.doccheck.com/de/Vitalzeichen> | search result text |
 | S11 | A German guide to the SOAP note: 'Subjektiv, Objektiv, Beurteilung, Plan' (a vendor's page, weak) | <https://tandemhealth.ai/de/ressourcen/artikel/soap-format-in-der-klinischen-dokumentation-ein-praktischer-leitfaden> | search result text |
 | S12 | German civil code § 630f: 'Patientenakte', and 'der Behandelnde' for whoever treats | <https://www.gesetze-im-internet.de/bgb/__630f.html> | search result text |
 | S13 | AMBOSS: 'Anamnese'; its form says 'Aktuelle Beschwerden'. 'Hauptbeschwerde' was not found there | <https://www.amboss.com/de/wissen/anamnese> | search result text |
-| S14 | Rat für deutsche Rechtschreibung, 2023: signs inside words (colon, star) are not part of the official spelling | <https://www.rechtschreibrat.com/berichte-und-mitteilungen/mitteilungen-detailseite/geschlechtergerechte-schreibung-erlaeuterungen-begruendung-und-kriterien/> | search result text |
+| S14 | Rat für deutsche Rechtschreibung, 2023: taking asterisk, underscore, colon or other signs inside words into the official rules was 'nicht empfohlen'; texts should be 'vorlesbar' | <https://www.rechtschreibrat.com/berichte-und-mitteilungen/mitteilungen-detailseite/geschlechtergerechte-schreibung-erlaeuterungen-begruendung-und-kriterien/> | page read in part |
 | S15 | DocCheck Flexikon: 'Blutsperre' (English: tourniquet) | <https://flexikon.doccheck.com/de/Blutsperre> | search result text |
 | S16 | Austrian midwives act: 'Hebamme' holds for all genders (the German act was not looked up) | <https://www.ris.bka.gv.at/eli/bgbl/1994/310/P1/NOR40243905> | search result text |
 | S17 | Bundesärztekammer: 'Physician Assistant' is used as a job title in Germany | <https://www.bundesaerztekammer.de/fileadmin/user_upload/BAEK/Gesundheitsfachberufe/Physician_Assistance_Papier_2026.pdf> | search result text |
 | S18 | A German thesis on anesthesia data: 'Anästhesieprotokoll' (a journal of the field also says 'Narkoseprotokoll') | <https://d-nb.info/1164768417/34> | search result text |
-| S19 | KBV: 'Videosprechstunde' (and 'Hausbesuch') | <https://www.kbv.de/praxis/digitalisierung/anwendungen/videosprechstunde> | search result text |
+| S19 | KBV: 'Videosprechstunde', 'Hausbesuch' | <https://www.kbv.de/praxis/digitalisierung/anwendungen/videosprechstunde> | page read in part |
 | S20 | BSI: 'Zwei-Faktor-Authentisierung' | <https://www.bsi.bund.de/DE/Themen/Verbraucherinnen-und-Verbraucher/Informationen-und-Empfehlungen/Cyber-Sicherheitsempfehlungen/Accountschutz/Zwei-Faktor-Authentisierung/zwei-faktor-authentisierung_node.html> | search result text |
 | S21 | DocCheck Flexikon: 'ASA-Risikoklassifikation', 'Mallampati-Klassifikation' | <https://flexikon.doccheck.com/de/Mallampati-Klassifikation> | search result text |
 | S22 | DocCheck Flexikon: 'Aufwachraum' | <https://flexikon.doccheck.com/de/Aufwachraum> | search result text |
@@ -313,10 +316,12 @@ were opened and read in part. A source shows that a word is in use, not that it 
 | S35 | WHO, Arabic: 'قياس التأكسج النبضي' (pulse oximetry) | <https://iris.who.int/bitstream/handle/10665/366149/WHO-2019-nCoV-Clinical-Oxygen-2023.1-ara.pdf> | search result text |
 | S36 | A children's hospital leaflet in Arabic: 'إحصار العصب' (nerve block) | <https://www.cincinnatichildrens.org/-/media/Cincinnati-Childrens/Home/health/n/nerve-blocks/NerveBlocks_HT_Arabic.pdf> | search result text |
 | S37 | An Arabic reference page: 'غرفة الإفاقة' (recovery room; weak source) | <https://www.edgepedia.org/ar/غرفة-الإفاقة> | search result text |
-| S38 | Google help in Arabic: 'التحقّق بخطوتين' / 'المصادقة الثنائية', 'مفتاح المرور' | <https://support.google.com/accounts/answer/185839?hl=ar> | search result text |
+| S38 | Google help in Arabic: 'التحقّق بخطوتين', also called 'المصادقة الثنائية' | <https://support.google.com/accounts/answer/185839?hl=ar> | search result text |
 | S39 | Telegram's own site in Arabic calls itself 'تيليجرام' | <https://telegram.org/?setln=ar> | search result text |
-| S40 | Egypt's health accreditation authority, standards in Arabic: 'تحريض التخدير', 'التاريخ العائلي', 'التاريخ المرضي السابق' | <https://admin.gahar.gov.eg/uploads/media/provisinoal-hospitals-2025-arabic-1.pdf> | search result text |
+| S40 | Egypt's health accreditation authority, hospital standards in Arabic: 'تحريض التخدير' | <https://admin.gahar.gov.eg/uploads/media/provisinoal-hospitals-2025-arabic-1.pdf> | search result text |
 | S41 | A field manual in Arabic (Imperial College): 'مجرى الهواء' (airway) | <https://www.imperial.ac.uk/media/imperial-college/research-centres-and-groups/centre-for-blast-injury-studies/PBIBlastInjuryManualARABIC23.pdf> | search result text |
-| S42 | Medizininformatik-Initiative, Modul Fall: 'Fall', 'Kontakt' for an encounter | <https://www.medizininformatik-initiative.de/Kerndatensatz/Modul_Fall/EinfachesAufbaumodell.html> | search result text |
+| S42 | Medizininformatik-Initiative, core data set: the encounter module is called 'Fall' | <https://www.medizininformatik-initiative.de/Kerndatensatz/Modul_Fall/EinfachesAufbaumodell.html> | search result text |
 | S43 | Médecins Sans Frontières, Arabic: speaks of 'مشاريع' and 'الميدان'; no Arabic word for a 'mission' was confirmed | <https://www.msf-me.org/ar/work-us/work-field> | search result text |
-| S44 | BDA and DGAI, equipment of the anesthesia workplace: 'Pulsoxymetrie', 'Kapnographie' | <https://www.bda.de/docman/alle-dokumente-fuer-suchindex/oeffentlich/empfehlungen/646-ausstattung-des-anaesthesiologischen-arbeitsplatzes/file.html> | search result text |
+| S44 | BDA and DGAI, equipment of the anesthesia workplace: 'Pulsoxymetrie', 'Kapnometrie oder -graphie' | <https://www.bda.de/docman/alle-dokumente-fuer-suchindex/oeffentlich/empfehlungen/646-ausstattung-des-anaesthesiologischen-arbeitsplatzes/file.html> | page read in part |
+| S45 | Google developer guide in Arabic: 'مفتاح المرور' (passkey) | <https://developers.google.com/identity/passkeys/developer-guides?hl=ar> | search result text |
+| S46 | Egypt's health accreditation authority, primary care standards in Arabic: 'التاريخ العائلي', 'التاريخ المرضي السابق' | <https://admin.gahar.gov.eg/uploads/media/phc-final---arabic.pdf> | search result text |

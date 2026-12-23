@@ -12,7 +12,7 @@ Anesthesia,التخدير,Anästhesie,,noun,The app writes 'anesthesia'; the che
 Call,المكالمة,Anruf,,noun,A voice or video call. Not the verb 'call for help'. [ar: table],machine
 Specialty,التخصص,Fachgebiet,,noun,"A clinician's field and the field a patient needs (orthopedics, pediatrics). The web also says 'Specialization'. [ar: table]",machine
 Patients,المرضى,Patientinnen und Patienten,,noun,Plural of Patient. [ar: table] [gender: de],machine
-Mission,البعثة,Einsatz,,noun,"A time-limited deployment of a team to a place. Patients and staff belong to missions. Not a task, not a mission statement. [src: S43] [unsure: ar, de]",machine
+Mission,البعثة,Einsatz,,noun,"A medical mission the organization runs (planned, active, completed). Patients and staff belong to missions. Not a task, not a mission statement. [src: S43] [unsure: ar, de]",machine
 Sent,تم الإرسال,Gesendet,,status,A message or change that reached the server.,machine
 Chart,السجل الطبي,Patientenakte,,noun,"Everything the app holds about one patient. The same thing as 'medical record' in patient texts. Ministries also say 'الملف الطبي'. [ar: table] [src: S12, S28, S29]",machine
 Messages,الرسائل,Nachrichten,,label,Chat with a patient (through the bot) and between staff.,machine
@@ -38,7 +38,7 @@ Open,جارية,Laufend,,status: visit,Visit: the phone's word for 'In progress'
 Media,الوسائط,Medien,,label,"Chart tab: photos, audio and files of the patient.",machine
 Cancel,إلغاء,Abbrechen,,button: dialog,Leaves a dialog without doing the thing. Cancelling a prescription is another row. [ar: table],machine
 Cancel,إلغاء,Stornieren,,verb: prescription,"Medication: withdraw a prescription that was already issued ('Cancel Rx', 'Cancel this prescription'). German: not 'Abbrechen'; 'Widerrufen' is the other candidate. [ar: table] [unsure: de]",machine
-Triage,الفرز,Triage,,noun,"An account type, a care team role and a note type: first look at a new patient, urgency and specialty. German emergency rooms also say 'Ersteinschätzung'; disaster medicine 'Sichtung'. [src: S4, S26]",machine
+Triage,الفرز,Triage,,noun,"An account type, a care team role and a note type: manages triage and patient flow. German emergency rooms also say 'Ersteinschätzung'; disaster medicine 'Sichtung'. [src: S4, S26]",machine
 Settings,الإعدادات,Einstellungen,,label,The app's settings screen.,machine
 Record,السجل,Protokoll,,noun: anesthesia,"Anesthesia: short for the anesthesia record ('Sign record', 'The record'). German: not 'Akte', which is the whole chart. [unsure: ar]",machine
 Record,تسجيل,Aufnehmen,,verb: audio,Calls and dictation: to capture sound ('Start recording'). Not the noun.,machine
@@ -49,12 +49,12 @@ Dashboard,لوحة المعلومات,Dashboard,,label,Two screens: the patient 
 Order,الطلب,Anordnung,,noun: medication,"Medication: a prescription or a medication request as the staff side lists it ('Rx Orders', 'Order Details'). German: not 'Bestellung'. Safety. [ar: table] [unsure: de]",machine
 Order,طلب,Anordnen,,verb,Medication: to write such an order ('Ordered by'). Needs a context mark in the source.,machine
 Order,الترتيب,Reihenfolge,,noun: sequence,"The sequence of things ('Steps, in order'). Nothing to do with medication.",machine
-Signed,موقَّع,Unterschrieben,,status,Anesthesia record: closed by the person responsible; no more changes.,machine
+Signed,موقَّع,Unterschrieben,,status,Anesthesia record: closed under a person's name.,machine
 Save,حفظ,Speichern,,button,Keeps what was typed.,machine
 Clinician,مقدّم الرعاية الصحية,Behandelnde Person,,noun,"The app's own word for whoever treats: doctor, nurse, midwife and others. Guarded in English; never 'doctor', 'physician' or 'provider'. Plural German: 'Behandelnde'. The patient tables still say 'طبيب' (doctor). [ar: table differs] [src: S12, S34] [unsure: ar, de] [gender: ar]",machine
 Denied,مرفوض,Abgelehnt,,status,Admin: result of Deny. Not the sync word 'refused'.,machine
 Done,تم,Fertig,,button,Ends a step that has no separate Save.,machine
-Passkey,مفتاح المرور,Passkey,,noun,"Sign-in without a password, kept by the device. German keeps the English word. [src: S38]",machine
+Passkey,مفتاح المرور,Passkey,,noun,"Sign-in without a password, kept by the device. German keeps the English word. [src: S45]",machine
 Ready,جاهز للتخدير,Narkosefähig,,status: anesthesia,"Anesthesia: the provider's verdict that the patient may be anesthetized ('Anesthesia: ready'). Not 'the server is ready'. [unsure: ar, de]",machine
 Encounter,الزيارة,Konsultation,,noun,"Chart, web only: the same thing as Visit, in the word of the data standard. One translation. [unsure: de]",machine
 Remove,إزالة,Entfernen,,button,"Takes a thing off a list; it may be brought back (a removed visit, a person off the care team). Not 'Delete'. [ar: table]",machine
@@ -63,14 +63,14 @@ Approved,معتمد,Genehmigt,,status,Admin: result of Approve. [unsure: ar],mac
 Prescription,الوصفة الطبية,Rezept,,noun,"Medication: what a clinician writes so a pharmacy gives the medicine. The phone says 'RX Prescription', the web 'Medication Prescription Referral'. Safety. [ar: table]",machine
 Cleared,مُجاز للجراحة,Freigegeben,,label: patient status,"Chart: triage (and, where used, anesthesia) said the patient may have the operation. Not 'deleted' or 'emptied'. [unsure: ar, de]",machine
 Allergies,الحساسية,Allergien,,label,Chart section. Safety. [ar: table],machine
-refused,مرفوض من الخادم,Vom Server abgewiesen,,status,"Phone: the server did not accept a queued change ('The server refused the change'). Not 'Denied', which a person decides.",machine
+refused,مرفوض من الخادم,Vom Server abgewiesen,,status,"Phone: the server did not accept a change ('The server refused the change'). Not 'Denied', which a person decides.",machine
 Cancelled,ملغاة,Abgesagt,,status: visit,Visit that did not take place.,machine
 Cancelled,ملغاة,Storniert,,status: prescription,Medication: a prescription that was withdrawn. [ar: table] [unsure: de],machine
 Language,اللغة,Sprache,,label,The language picker and a patient's language. [ar: table],machine
 Drug,الدواء,Medikament,,noun,Anesthesia: one entry of the drug list. Same translation as Medication. The drug names themselves are never translated. Safety.,machine
 Medications,الأدوية,Medikamente,,label,Chart tab: prescriptions and medication requests. Safety. [ar: table],machine
 Back,رجوع,Zurück,,button,Goes to the screen before.,machine
-History,التاريخ المرضي,Anamnese,,label,"Chart: what is known of the patient's health before today. Not the 'profile history' or 'call history' lists. [src: S13, S40]",machine
+History,التاريخ المرضي,Anamnese,,label,"Chart: what is known of the patient's health before today. Not the 'profile history' or 'call history' lists. [src: S13, S46]",machine
 Height,الطول,Größe,,label,Vitals and intake form. [ar: table],machine
 Completed,مكتمل,Abgeschlossen,,status,Of a mission or a request that is over.,machine
 optional,اختياري,optional,,label,After a field name: '(optional)'. [ar: table],machine
@@ -85,7 +85,7 @@ Care team,فريق الرعاية,Behandlungsteam,,noun,The staff tied to one pa
 Sign in,تسجيل الدخول,Anmelden,,button,Sign-in: the apps also say 'Login' and 'Log in' for the same thing.,machine
 Surgeon,جرّاح/جرّاحة,Chirurgin/Chirurg,,noun,"Care team role and anesthesia record. [gender: ar, de]",machine
 Gender,الجنس,Geschlecht,,label,"Patient details: Male, Female, Other, Prefer not to say.",machine
-Draft,مسودة,Entwurf,,label,A note or message that was started and not yet saved for good.,machine
+Draft,مسودة,Entwurf,,label,"Something started and not finished: a new-patient form on the phone ('Draft saved', 'Delete Draft'), an entry marked DRAFT.",machine
 Leave,مغادرة,Verlassen,,button,"Care team, mission, message thread or the demo: a staff member takes themselves out.",machine
 Plan,الخطة,Plan,,label,Note: fourth of four parts (what happens next). Also the planned kind of anesthesia.,machine
 Pre-Op,قبل العملية,Präoperativ,,label: patient status,Chart: before the operation ('Pre-Op / Cleared').,machine
@@ -133,7 +133,7 @@ Verification Code,رمز التحقق,Bestätigungscode,,noun,Sign-in: the six d
 Medicine,الدواء,Medikament,,noun,Chart section 'Medicines': what the patient takes. Same thing as Medication; one translation. Safety.,machine
 Urgent,عاجلة,Dringend,,label: priority,Chart: the third of four priorities.,machine
 Problems,المشكلات الصحية,Probleme,,label,"Chart section: the patient's illnesses, each active or resolved. German practices also say 'Dauerdiagnosen'. [unsure: de]",machine
-Coordinator,المنسّق,Koordination,,noun,"An account type and a care team role: arranges a patient's care, does not treat. German names the task, not the person. [gender: ar]",machine
+Coordinator,المنسّق,Koordination,,noun,"An account type and a care team role: coordinates the logistics of care. German names the task, not the person. [gender: ar]",machine
 First Name,الاسم الأول,Vorname,,label,Patient details. [ar: table],machine
 Medical License,ترخيص مزاولة المهنة,Berufszulassung,,noun,Profile: the document that lets a clinician practise; staff upload a picture. For doctors German says 'Approbation'. [unsure: de],machine
 Tourniquet,العاصبة,Blutsperre,,noun,"Anesthesia record: the cuff that stops blood flow to a limb ('Tourniquet up', 'Tourniquet down'). [src: S15] [unsure: ar]",machine
@@ -150,18 +150,18 @@ Quantity,الكمية,Menge,,label,Medication request: how many packs or units a
 Blood pressure,ضغط الدم,Blutdruck,,noun,Vitals. [src: S25],machine
 Chief Complaint,الشكوى الرئيسية,Hauptbeschwerde,,label,"Chart: why the patient came, in a few words. German forms also say 'Aktuelle Beschwerden'. [src: S13, S33] [unsure: de]",machine
 Patient Intake,تسجيل المرضى,Patientenaufnahme,,label: admin,Admin: settings of the form and bot texts new patients meet. Arabic follows today's 'New Patient Registration'. [ar: table],machine
-General,عام,Allgemein,,label: settings,Settings: the group of settings that fit nowhere else.,machine
-General,تخدير عام,Allgemeinanästhesie,,label: anesthesia,"Anesthesia: kind of anesthetic, the patient is fully asleep. Not the settings group.",machine
+General,عام,Allgemein,,label: category,Feedback: the category for anything else; also the stand-in name of a licence's specialty. Not the kind of anesthetic.,machine
+General,تخدير عام,Allgemeinanästhesie,,label: anesthesia,"Anesthesia: kind of anesthetic, the patient is fully asleep. Not the feedback category.",machine
 Handover,التسليم والاستلام,Übergabe,,noun,Anesthesia: the patient or the charting passes to another person ('Handover to recovery'). [src: S9] [unsure: ar],machine
 Loading...,جارٍ التحميل...,Wird geladen...,,label,Shown while data is fetched. The patient tables write it two ways today. [ar: table differs],machine
-Not assigned,غير معيَّن,Nicht zugewiesen,,label,"Chart: no mission, hospital or specialty given yet.",machine
+Not assigned,غير معيَّن,Nicht zugewiesen,,label,"Nothing was given yet (a mission, a specialty, a lead).",machine
 Routine,اعتيادية,Routine,,label: priority,Chart: the lowest of four priorities.,machine
 Video call,مكالمة فيديو,Videoanruf,,noun,"A call with picture, with a patient or a colleague. [ar: table]",machine
 Airway,مجرى الهواء,Atemweg,,noun,Anesthesia: the patient's breathing path and the check of it before the anesthetic. [src: S41],machine
 Assistant,مساعد,Assistenz,,noun: care team,Care team role: helps the lead. [gender: ar],machine
 QR Code,رمز الاستجابة السريعة,QR-Code,,noun,Medication: the square code a pharmacy scans on a prescription. [ar: table],machine
-Strength,التركيز,Stärke,,label,"Medication: how much active substance per unit (500 mg, 10 mg/mL). Safety. [src: S6] [unsure: ar]",machine
-Family history,التاريخ العائلي,Familienanamnese,,label,"Chart section: illnesses in the family. [src: S33, S40]",machine
+Strength,التركيز,Stärke,,label,"Medication: how much active substance per unit (500 mg, 10 mg/mL). Safety. [unsure: ar]",machine
+Family history,التاريخ العائلي,Familienanamnese,,label,"Chart section: illnesses in the family. [src: S33, S46]",machine
 Consulting,استشاري,Konsiliarisch,,label: care team,"Care team role: a clinician asked for an opinion, not in charge. Arabic 'استشاري' is also a senior grade in some countries. [unsure: ar, de]",machine
 Recovery,الإفاقة,Aufwachraum,,noun,"Anesthesia: where the patient wakes up after the operation ('In recovery'). Not account recovery. [src: S22, S37]",machine
 In Surgery,في الجراحة,Im OP,,label: patient status,Chart: the operation is going on ('Peri-Op / In Surgery').,machine
@@ -185,7 +185,7 @@ Link Code,رمز الربط,Verknüpfungscode,,noun,Patient side: the code a pat
 Prescribing Doctor,الطبيب الواصف,Verordnende Person,,label,Medication: same as Prescriber; the English is planned to change. Arabic is today's table text and names a doctor. [ar: table] [gender: ar],machine
 Yield Lead,التنازل عن القيادة,Leitung abgeben,,button,"Care team: the lead hands the lead to someone else. [unsure: ar, de]",machine
 Anesthesia provider,مقدّم التخدير,Anästhesie durchführende Person,,noun,"Anesthesia: whoever gives the anesthesia in this case, whatever their training. [unsure: ar, de] [gender: ar]",machine
-Call for help,طلب المساعدة,Hilfe rufen,,label,Anesthesia: first line of an emergency card.,machine
+Call for help,طلب المساعدة,Hilfe rufen,,label: event,Anesthesia record: the event written when help was called.,machine
 Checklist pause,وقفة قائمة التحقق,Checklisten-Pause,,label: event,"Anesthesia record: one of the three stops of the WHO surgical safety checklist. [src: S1] [unsure: ar, de]",machine
 Hand over,تسليم,Übergeben,,verb,Anesthesia: to pass the charting to another person.,machine
 Medical Orders,الطلبات الطبية,Medizinische Anordnungen,,label,Admin section: all prescriptions and medication requests. [unsure: de],machine
@@ -200,7 +200,7 @@ Local anesthetic limits,الحدود القصوى للمخدر الموضعي,H�
 Phone Number,رقم الهاتف,Telefonnummer,,label,Patient details. Also just 'Phone'. [ar: table],machine
 Stage of training,مرحلة التدريب,Ausbildungsstand,,label,"Profile: qualified, in training or student.",machine
 Vital Signs,العلامات الحيوية,Vitalzeichen,,noun,"Web: the long form of Vitals. One translation. [src: S10, S25]",machine
-As needed,عند اللزوم,Bei Bedarf,,label,"Medication: taken only when the symptom is there. The apps write the words, not 'PRN'. Safety. [src: S7, S30]",machine
+As needed,عند اللزوم,Bei Bedarf,,label,"Medication: taken only when the symptom is there. Today only in the demo's made-up prescriptions, as a typed frequency; the apps print no 'PRN'. Safety. [src: S7, S30]",machine
 Blood loss,فقدان الدم,Blutverlust,,label,"Anesthesia record: blood lost, in ml. [src: S2]",machine
 No Preference,بدون تفضيل,Keine Präferenz,,label,Intake form: an answer to the gender preference. Today's table says 'كلا' (no). [ar: table differs],machine
 Triage Nurse,ممرّض/ممرّضة الفرز,Triage-Pflegekraft,,noun,The long name of the Triage account type. [gender: ar],machine
@@ -209,7 +209,7 @@ Anesthesiologist,طبيب/طبيبة التخدير,Anästhesistin/Anästhesist,
 Capnography,تخطيط ثاني أكسيد الكربون,Kapnographie,,noun,Anesthesia: the monitor that reads EtCO2. [src: S44] [unsure: ar],machine
 Discharge,الخروج من المستشفى,Entlassen,,verb: patient,"Chart: to end a patient's stay; the status is 'Discharged'. Not fluid from a wound, which the app has no label for. [src: S8, S27] [unsure: ar]",machine
 Not sent yet,لم تُرسَل بعد,Noch nicht gesendet,,status,Phone: changes that are still only on this device.,machine
-Patient agreement,اتفاقية المريض,Patientenvereinbarung,,noun,"Legal: the document a patient ticks boxes on at registration. Not the privacy notice. [unsure: ar, de]",machine
+Patient agreement,اتفاقية المريض,Patientenvereinbarung,,noun,"Legal: the document whose boxes a patient ticks. Not the privacy notice. [unsure: ar, de]",machine
 Privacy notice,إشعار الخصوصية,Datenschutzhinweis,,noun,Legal: what a patient is told about their data. [ar: table],machine
 Access code,رمز الدخول,Zugangscode,,noun,Patient side: the code a patient types to open their prescription page. [ar: table],machine
 Current medicines,الأدوية الحالية,Aktuelle Medikation,,label,Chart: what the patient takes now. Safety.,machine
@@ -218,15 +218,15 @@ Home visit,زيارة منزلية,Hausbesuch,,label: visit,Visit at the patient
 Last clear fluid,آخر سائل صافٍ,Letzte klare Flüssigkeit,,label,Anesthesia: when the patient last drank. [src: S23],machine
 Last solid food,آخر طعام صلب,Letzte feste Nahrung,,label,Anesthesia: when the patient last ate. [src: S23],machine
 Nurse anesthetist,ممرّض/ممرّضة التخدير,Anästhesiepflegekraft,,noun,Anesthesia: a nurse trained to give anesthesia. [unsure: de] [gender: ar],machine
-Request for Unavailable Medications,طلب أدوية غير متوفرة,Anforderung nicht verfügbarer Medikamente,,label,"Medication: staff ask the organization for medicines the place does not have. The phone says 'Med Request', the web also 'Medical Order'.",machine
+Request for Unavailable Medications,طلب أدوية غير متوفرة,Anforderung nicht verfügbarer Medikamente,,label,"Medication: a request for medicines that are not at hand, with a quantity. The phone says 'Med Request', the web also 'Medical Order'.",machine
 Airway out,إزالة أداة مجرى الهواء,Atemwegshilfe entfernt,,label: event,"Anesthesia record: the tube or mask was taken out. [unsure: ar, de]",machine
 Fluid in,السوائل المعطاة,Flüssigkeitszufuhr,,label,"Anesthesia record: fluid given to the patient, in ml. German also says 'Einfuhr'. [unsure: de]",machine
 Heart rate,معدل ضربات القلب,Herzfrequenz,,noun,Vitals: long name; the short label is 'Pulse'.,machine
 Midwife,قابلة,Hebamme,,noun,A kind of care provider. German: one word for all genders. [src: S16] [gender: ar],machine
 Nerve block,إحصار العصب,Nervenblockade,,label: anesthesia,"Anesthesia: kind of anesthetic, around one nerve. [src: S36]",machine
-Prescribed Date,تاريخ الوصف,Verordnungsdatum,,label,Medication: the day the prescription was written. [ar: table],machine
+Prescribed Date,تاريخ الوصف,Ausstellungsdatum,,label,Medication: the day the prescription was written. German: 'Verordnungsdatum' is the other candidate. [ar: table] [unsure: de],machine
 Previous medicines,الأدوية السابقة,Frühere Medikation,,label,Chart: what the patient stopped taking. Safety.,machine
-Pulse oximeter,مقياس التأكسج النبضي,Pulsoxymeter,,noun,"Anesthesia: the monitor that reads SpO2. [src: S35, S44]",machine
+Pulse oximeter,مقياس التأكسج النبضي,Pulsoxymeter,,noun,"Anesthesia: the monitor that reads SpO2. The WHO's German checklist spells it 'Pulsoximeter'. [src: S2, S35, S44]",machine
 Respiratory rate,معدل التنفس,Atemfrequenz,,noun,"Vitals: breaths per minute. Short labels 'Resp', 'Respiration'. [src: S25]",machine
 Sign up,إنشاء حساب,Registrieren,,button,"Sign-in: a new staff member asks for an account; an admin approves it. Also 'Create Account', 'signup'.",machine
 Surgery end,نهاية الجراحة,OP-Ende,,label: event,Anesthesia record: the operation is over.,machine
