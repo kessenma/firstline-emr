@@ -757,8 +757,8 @@ importers:
         specifier: ^0.31.9
         version: 0.31.9
       drizzle-orm:
-        specifier: ^0.45.1
-        version: 0.45.1(@types/pg@8.15.6)(pg@8.16.3)
+        specifier: ^0.45.4
+        version: 0.45.4(@types/pg@8.15.6)(pg@8.16.3)
       eslint:
         specifier: 9.39.1
         version: 9.39.1
@@ -11914,8 +11914,8 @@ packages:
       - supports-color
     dev: true
 
-  /drizzle-orm@0.45.1(@types/pg@8.15.6)(pg@8.16.3):
-    resolution: {integrity: sha512-Te0FOdKIistGNPMq2jscdqngBRfBpC8uMFVwqjf6gtTVJHIQ/dosgV/CLBU2N4ZJBsXL5savCba9b0YJskKdcA==}
+  /drizzle-orm@0.45.4(@types/pg@8.15.6)(pg@8.16.3):
+    resolution: {integrity: sha512-NiM1YZpJ2UxyeE67DpDDZ+Tsw4YLX3trSlkNT7Tm9eKoUNb1LvaAaQzXgYQsWs+AQ9TUmmwMmBOCXuqqxUWKKQ==}
     peerDependencies:
       '@aws-sdk/client-rds-data': '>=3'
       '@cloudflare/workers-types': '>=4'
@@ -11923,6 +11923,7 @@ packages:
       '@libsql/client': '>=0.10.0'
       '@libsql/client-wasm': '>=0.10.0'
       '@neondatabase/serverless': '>=0.10.0'
+      '@netlify/db': '>=0.4.0'
       '@op-engineering/op-sqlite': '>=2'
       '@opentelemetry/api': ^1.4.1
       '@planetscale/database': '>=1.13'
@@ -11958,6 +11959,8 @@ packages:
       '@libsql/client-wasm':
         optional: true
       '@neondatabase/serverless':
+        optional: true
+      '@netlify/db':
         optional: true
       '@op-engineering/op-sqlite':
         optional: true
