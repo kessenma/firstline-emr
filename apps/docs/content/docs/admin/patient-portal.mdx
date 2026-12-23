@@ -141,3 +141,26 @@ Invites go out over the next minutes, not all at once; the card counts how many 
 many were sent. A patient gets the invite at most once a day, and patients who chose Telegram or
 blocked the bot are left out. Save the mission's choice before inviting. New patients who register
 on a portal mission get the same words after their registration message.
+
+## On the public demo
+
+The public demo has one mission on the portal, **Irbid Follow-up Clinic**, with two made-up
+patients: Daniel, who already writes there and has a prescription and a visit, and Tariq, who
+hasn't answered the health questions yet. Every other mission uses the Telegram chat.
+
+A demo has no Telegram to sign in through, so a portal patient's chart has **Open this patient's
+portal** under the messages. It opens the portal in a new tab, signed in as that patient: write as
+them, answer the health questions under **Documents**, then reply from the chart. Telegram notices
+aren't sent on a demo; the chart says when one would have gone. This button exists only on the
+demo, and your patients are your own copies, as everywhere on the demo.
+
+<Shot id="portaladmin-05-demo-entry" where="web" alt="A portal patient's messages in the chart on the demo, with the Portal badge, Open this patient's portal and the line about the simulated Telegram notice">
+  Local demo (DEMO_MODE=true), entered with admin rights as triage. Open the copy of Daniel
+  (Irbid Follow-up Clinic), Messaging section. Reply once from the chart, wait for the line
+  "Telegram notice simulated at …", then capture the message panel.
+</Shot>
+
+<Shot id="portaladmin-06-demo-portal" where="web-phone" alt="The portal opened from the demo button, signed in as the made-up patient, with the conversation and the composer">
+  Same visitor: tap Open this patient's portal on Tariq, then Documents → health questions, and
+  come back to Messages. Phone frame, Messages tab.
+</Shot>
