@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/test-accounts/
 // apps/web/lib/testAccounts/switch.ts
 //
 // Are temporary test accounts switched on here? The only place that reads the switch.
@@ -13,8 +14,6 @@
 //   - DEMO_MODE=true: off, whatever else is set. A public demo lets anyone in as an admin.
 //
 // No database call and no import, so every session check can ask it on each request.
-//
-// Docs: https://docs.firstline.care/command-line/test-accounts/
 
 /** A URL's origin in lower case, or null when the text isn't an http(s) address. */
 export function originOf(value: string | null | undefined): string | null {

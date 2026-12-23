@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { TEST_ACCOUNTS_PATH, TEST_ACCOUNTS_REMOVE_PATH, TEST_ACCOUNTS_SCOPE } from "@firstline/shared/test-accounts";
+import { demoDecision } from "@/lib/demo/policy";
 import { createRoute, listRoute, otherMethod, removeRoute, type TestAccountsDeps } from "./http";
 import { answerAsNoRoute, ownOrigin } from "./noRoute";
 import { NO_ROUTE_PATH, NO_ROUTE_SEGMENT, TEST_ACCOUNTS_SEGMENT, isTestAccountsPath, noRoutePathFor } from "./paths";
@@ -129,6 +130,20 @@ describe("switched on: what is refused before the database is asked", () => {
 });
 
 describe("the address without a route", () => {
+  test("a demo server's own rules treat the two addresses alike, for every method", () => {
+    // The demo policy is asked before any route. Whatever it says of an address it has no rule
+    // for, it says of both, so a demo answers them the same (and test accounts are off there).
+    for (const method of ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
+      for (const [asked, standIn] of [
+        [TEST_ACCOUNTS_PATH, noRoutePathFor(TEST_ACCOUNTS_PATH)],
+        [TEST_ACCOUNTS_REMOVE_PATH, noRoutePathFor(TEST_ACCOUNTS_REMOVE_PATH)],
+      ]) {
+        expect(`${method} ${asked}: ${demoDecision(method, asked)}`).toBe(`${method} ${asked}: ${demoDecision(method, standIn)}`);
+        expect(`${method} ${asked}: ${demoDecision(method, asked)}`).toBe(`${method} ${asked}: ${demoDecision(method, "/api/cli/some-other-unknown")}`);
+      }
+    }
+  });
+
   test("it has no route, and never gets one", () => {
     expect(NO_ROUTE_PATH).toBe("/api/cli/no-such-route");
     expect(existsSync(join(WEB, "app", "api", "cli", NO_ROUTE_SEGMENT))).toBe(false);
@@ -175,6 +190,20 @@ describe("the address without a route", () => {
     expect(answer.headers.get("x-robots-tag")).toBe("noindex");
     expect(answer.headers.get("link")).toBe("</api/cli/test-accounts>; rel=x");
     expect(await answer.text()).toBe('<html>"c":["","api","cli","test-accounts","remove"] caf\u00e9</html>');
+  });
+
+  test("a body sent whole keeps its length; a compressed or streamed one says none", async () => {
+    const text = '"c":["","api","cli","no-such-route"] caf\u00e9';
+    const length = String(Buffer.byteLength(text));
+    const whole = (async () => new Response(text, { status: 404, headers: { "content-length": length, etag: '"abc"' } })) as unknown as typeof fetch;
+    const got = await answerAsNoRoute(new Request(BASE + TEST_ACCOUNTS_PATH), { fetch: whole, origin: "http://127.0.0.1:1" });
+    expect(got.headers.get("content-length")).toBe(length);
+    expect(got.headers.get("etag")).toBe('"abc"');
+    expect(Buffer.byteLength(await got.text())).toBe(Number(length));
+    const packed = (async () => new Response(text, { status: 404, headers: { "content-length": "12", "content-encoding": "gzip" } })) as unknown as typeof fetch;
+    const other = await answerAsNoRoute(new Request(BASE + TEST_ACCOUNTS_PATH), { fetch: packed, origin: "http://127.0.0.1:1" });
+    expect(other.headers.get("content-length")).toBe(null);
+    expect(other.headers.get("content-encoding")).toBe(null);
   });
 
   test("HEAD carries no body; a failed inner request is a bare 404", async () => {

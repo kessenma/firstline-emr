@@ -48,12 +48,18 @@ export async function answerAsNoRoute(
     res.headers.forEach((value, name) => {
       if (!NOT_COPIED.has(name.toLowerCase())) out.append(name, asAsked(value));
     });
+    // A body sent whole (not compressed, not in pieces) says its length; keep saying it. The
+    // two names are the same length, so the number still fits after the name is put back.
+    const saidLength = res.headers.get("content-length");
+    const whole = saidLength !== null && !res.headers.has("content-encoding");
     if (request.method === "HEAD" || res.status === 204 || res.status === 304) {
+      if (whole && request.method === "HEAD") out.set("content-length", saidLength);
       return new Response(null, { status: res.status, headers: out });
     }
     // latin1 keeps every byte as it is; the two segments are plain ASCII of the same length.
     const bytes = Buffer.from(await res.arrayBuffer());
     const body = Buffer.from(asAsked(bytes.toString("latin1")), "latin1");
+    if (whole) out.set("content-length", String(body.byteLength));
     return new Response(body, { status: res.status, headers: out });
   } catch {
     return new Response(null, { status: 404 });

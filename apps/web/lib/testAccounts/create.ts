@@ -50,6 +50,15 @@ export async function lockTestAccounts(tx: Tx): Promise<void> {
   await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtext('firstline:test_accounts'))`);
 }
 
+/** True when an admin who is a test account created this account (the admin's create-user form). */
+export async function madeByTestAccount(tx: Tx, userId: string): Promise<boolean> {
+  const found = await tx.execute(sql`
+    SELECT 1 AS n FROM users u
+      JOIN test_accounts t ON t.user_id::text = (u.admin_created_by->>'adminId')
+     WHERE u.id = ${userId}::uuid`);
+  return ((found as { rows?: unknown[] }).rows ?? (found as unknown as unknown[])).length > 0;
+}
+
 export interface Caller {
   userId: string;
   keyId: string;
@@ -126,6 +135,9 @@ export async function createTestAccounts(
       .limit(1);
     if (!owner) throw new TestAccountsRefusal(403, "This key's admin no longer exists.");
     if (owner.testOf) throw new TestAccountsRefusal(403, "A test account can't make test accounts.");
+    if (await madeByTestAccount(tx, caller.userId)) {
+      throw new TestAccountsRefusal(403, "An account made by a test account can't make test accounts.");
+    }
 
     // Ceilings: sets per 10 minutes, accounts on the server, one set per label.
     const windowStart = new Date(now.getTime() - TEST_ACCOUNT_LIMITS.windowSeconds * 1000);

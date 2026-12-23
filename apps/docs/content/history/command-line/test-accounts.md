@@ -1,0 +1,1 @@
+- 2026-12-23: `firstline test-accounts` makes and removes sets of temporary, clearly marked accounts on a test server; off unless the server's operator switches it on. (72cea140)

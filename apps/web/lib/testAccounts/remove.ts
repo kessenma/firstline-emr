@@ -6,10 +6,10 @@
 // removed rows are deleted after the transaction has committed, best effort.
 
 import { eq, sql } from "drizzle-orm";
-import { TEST_ACCOUNTS_LOG, type TestAccountsRemoveResponse } from "@firstline/shared/test-accounts";
+import { TEST_ACCOUNTS_LOG, TEST_ACCOUNT_EMAIL_DOMAIN, type TestAccountsRemoveResponse } from "@firstline/shared/test-accounts";
 import { users } from "@/db/schema";
 import { dataExchangeLog } from "@/db/schema/dataExchange";
-import { lockTestAccounts, TestAccountsRefusal, type Caller, type TestAccountsDb } from "./create";
+import { lockTestAccounts, madeByTestAccount, TestAccountsRefusal, type Caller, type TestAccountsDb } from "./create";
 import { FILE_COLUMNS, REMOVAL_STEPS } from "./removalPlan";
 
 export type RemoveWhich = { label: string } | { expired: true } | { all: true };
@@ -41,6 +41,9 @@ export async function removeTestAccounts(
       await tx.execute(sql`SELECT 1 AS n FROM test_accounts WHERE user_id = ${caller.userId}::uuid`),
     ).length;
     if (callerIsTest) throw new TestAccountsRefusal(403, "A test account can't remove test accounts.");
+    if (await madeByTestAccount(tx, caller.userId)) {
+      throw new TestAccountsRefusal(403, "An account made by a test account can't remove test accounts.");
+    }
 
     const chosen =
       "label" in which
@@ -54,7 +57,18 @@ export async function removeTestAccounts(
     const labels = rowsOf<{ label: string }>(
       await tx.execute(sql`SELECT DISTINCT label FROM test_accounts WHERE ${chosen} ORDER BY label`),
     ).map((r) => r.label);
-    const accounts = countOf(await tx.execute(sql`INSERT INTO ta_users SELECT user_id FROM test_accounts WHERE ${chosen}`));
+    let accounts = countOf(await tx.execute(sql`INSERT INTO ta_users SELECT user_id FROM test_accounts WHERE ${chosen}`));
+    // --all also takes accounts that carry a test account's e-mail but have no row here (they
+    // came back with a restored backup). They can't sign in (gate.ts); this is how they leave.
+    if ("all" in which) {
+      accounts += countOf(
+        await tx.execute(sql`
+          INSERT INTO ta_users
+          SELECT u.id FROM users u
+           WHERE lower(btrim(u.email)) LIKE ${"%@" + TEST_ACCOUNT_EMAIL_DOMAIN}
+             AND u.id NOT IN (SELECT id FROM ta_users)`),
+      );
+    }
     // Nothing to remove: nothing is written, the log included.
     if (accounts === 0) {
       if ("label" in which) throw new TestAccountsRefusal(404, `No set of test accounts is labelled "${which.label}".`);
@@ -70,6 +84,12 @@ export async function removeTestAccounts(
              AND u.id NOT IN (SELECT id FROM ta_users)`),
       );
       if (!added) break;
+      accounts += added;
+    }
+    // The caller's own account must not be among them (it was made by an account being removed).
+    const callerGoes = rowsOf<{ n: number }>(await tx.execute(sql`SELECT 1 AS n FROM ta_users WHERE id = ${caller.userId}::uuid`)).length;
+    if (callerGoes) {
+      throw new TestAccountsRefusal(403, "This key's account was made by a test account and would be removed too. Use another admin's key.");
     }
     const patientCount = countOf(
       await tx.execute(sql`INSERT INTO ta_patients SELECT id FROM patients WHERE created_by_id IN (SELECT id FROM ta_users)`),

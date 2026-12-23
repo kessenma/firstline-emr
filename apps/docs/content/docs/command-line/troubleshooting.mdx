@@ -61,6 +61,7 @@ nothing. The exit code says the kind of problem: see
 | --- | --- |
 | Couldn't reach … for 2 minutes | The server was down or redeploying; run it again, or `firstline jobs watch <job>` |
 | Exit 6: not set up on the server | [Object storage](/services/object-storage/) isn't set up, or for OpenEMR `FHIR_CONNECTION_KEY` is missing; `firstline doctor` says which. Settings: [Service: web app](/services/web/) |
+| Test accounts are not switched on on this server … | Exit 6 too. The server's operator hasn't switched them on, it is a demo, or it is older than the feature: [Temporary test accounts](/command-line/test-accounts/) |
 
 OpenEMR messages (no connection, sign in again, certificate changed):
 [OpenEMR from the command line](/openemr/command-line/#when-something-fails).
