@@ -141,3 +141,21 @@ Watch out:  nothing was seen on a simulator or a device. The comment in `ios/.xc
             Gradle block can be removed if it does not load. A phone set to Arabic is English
             on its first start, because no profile is cached yet. A phone build must be made
             with `UI_LANGUAGES` set or it shows no picker, whatever the server offers.
+
+## 2026-12-23 · 2 first iOS simulator pass (`lang-p2-phone-sim`) · package worker
+Did:        Built the phone app for an iOS simulator with `UI_LANGUAGES=en,ar,de` (and once
+            without), ran it against a local server that offers the three, and walked sign-in,
+            home, the patient list, the chart, Add vitals, a prescription, messages, Settings
+            and the sync sheet in Arabic, part of it in German on a small phone. T12 and the
+            iOS halves of T1 and T2 are answered. Four fixes, JS only: clinical rows and three
+            kinds of scroll view in right to left (`i18n/neverMirrors.ts`), and digits typed on
+            an Arabic number pad (`i18n/typedDigits.ts`). Results, pictures by name and the
+            open list: `testing.md` → Phase 2, first iOS simulator pass.
+State:      branch `lang-p2-phone-sim`, pushed, not merged. Nothing running.
+Next:       lead checks and merges. The next phone package takes the open list there, most
+            serious first.
+Watch out:  iOS simulator only; nothing on Android or a real phone, no dark theme, no reader
+            of Arabic or German. The chart's tab strip keeps the English order in Arabic: a
+            workaround, the cause was not found. Other mirrored scroll views were not looked
+            at one by one. Text that fills its row sits on the left in Arabic. On this engine
+            `toLocaleString` with `ar-EG` or `ar-SA` gives Arabic digits.
