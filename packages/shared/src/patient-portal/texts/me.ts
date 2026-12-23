@@ -1,8 +1,9 @@
 // packages/shared/src/patient-portal/texts/me.ts
 //
 // Me: details, language, devices, notices, who can read the messages, where we talk (Phase 5),
-// and the bot's answers to the channel choice buttons. English is the source and the only
-// reviewed language; the other seven are drafts until a native speaker reads them.
+// changing my details (Phase 9), and the bot's answers to the channel choice buttons. English is
+// the source and the only reviewed language; the other seven are drafts until a native speaker
+// reads them.
 
 import type { PatientLanguage } from "../../org/types";
 import type { PortalTextEntry } from "./text";
@@ -129,6 +130,128 @@ export const TEXTS = {
     Urdu: "براہ کرم میری تفصیلات تبدیل کریں: ",
     Spanish: "Por favor, cambien mis datos: ",
     French: "Merci de modifier mes informations : ",
+  },
+
+  // ── Changing my details (Phase 9) ────────────────────────────────────────────────────────
+  editDetails: {
+    English: "Change my details",
+    Arabic: "تغيير بياناتي",
+    Farsi: "تغییر مشخصات من",
+    Pashto: "زما معلومات بدل کړئ",
+    Turkish: "Bilgilerimi değiştir",
+    Urdu: "میری تفصیلات تبدیل کریں",
+    Spanish: "Cambiar mis datos",
+    French: "Modifier mes informations",
+  },
+  editDetailsIntro: {
+    English: "You can change how to reach you, where you live and your work. Your care team sees every change.",
+    Arabic: "يمكنك تغيير طريقة الوصول إليك ومكان سكنك وعملك. يرى فريق رعايتك كل تغيير.",
+    Farsi: "می‌توانید راه تماس با خود، محل زندگی و شغلتان را تغییر دهید. تیم مراقبت شما هر تغییری را می‌بیند.",
+    Pashto: "تاسو کولی شئ له تاسو سره د اړیکې لاره، د اوسېدو ځای او خپله دنده بدله کړئ. ستاسو د پاملرنې ټیم هر بدلون ویني.",
+    Turkish: "Size nasıl ulaşılacağını, nerede yaşadığınızı ve mesleğinizi değiştirebilirsiniz. Bakım ekibiniz her değişikliği görür.",
+    Urdu: "آپ اپنے رابطے کا طریقہ، رہنے کی جگہ اور اپنا پیشہ تبدیل کر سکتے ہیں۔ آپ کی نگہداشت ٹیم ہر تبدیلی دیکھتی ہے۔",
+    Spanish: "Puede cambiar cómo contactarle, dónde vive y su trabajo. Su equipo de atención ve cada cambio.",
+    French: "Vous pouvez modifier comment vous joindre, où vous habitez et votre profession. Votre équipe de soins voit chaque modification.",
+  },
+  askCareTeamField: {
+    English: "Ask the care team to change this",
+    Arabic: "اطلب من فريق الرعاية تغيير هذا",
+    Farsi: "از تیم درمان بخواهید این را تغییر دهد",
+    Pashto: "د پاملرنې له ټیم وغواړئ چې دا بدل کړي",
+    Turkish: "Bunu değiştirmesini bakım ekibinden isteyin",
+    Urdu: "اسے تبدیل کرنے کے لیے نگہداشت کی ٹیم سے کہیں",
+    Spanish: "Pedir al equipo que cambie esto",
+    French: "Demander à l’équipe de modifier ceci",
+  },
+  phoneCode: {
+    English: "Country code",
+    Arabic: "رمز البلد",
+    Farsi: "کد کشور",
+    Pashto: "د هېواد کوډ",
+    Turkish: "Ülke kodu",
+    Urdu: "ملک کا کوڈ",
+    Spanish: "Prefijo del país",
+    French: "Indicatif du pays",
+  },
+  phoneNumber: {
+    English: "Phone number",
+    Arabic: "رقم الهاتف",
+    Farsi: "شماره تلفن",
+    Pashto: "د تلیفون شمېره",
+    Turkish: "Telefon numarası",
+    Urdu: "فون نمبر",
+    Spanish: "Número de teléfono",
+    French: "Numéro de téléphone",
+  },
+  chooseCountry: {
+    English: "Choose a country",
+    Arabic: "اختر بلداً",
+    Farsi: "یک کشور انتخاب کنید",
+    Pashto: "یو هېواد وټاکئ",
+    Turkish: "Bir ülke seçin",
+    Urdu: "ایک ملک منتخب کریں",
+    Spanish: "Elija un país",
+    French: "Choisissez un pays",
+  },
+  save: {
+    English: "Save",
+    Arabic: "حفظ",
+    Farsi: "ذخیره",
+    Pashto: "خوندي کړئ",
+    Turkish: "Kaydet",
+    Urdu: "محفوظ کریں",
+    Spanish: "Guardar",
+    French: "Enregistrer",
+  },
+  detailsSaved: {
+    English: "Saved. Your care team can see the change.",
+    Arabic: "تم الحفظ. يستطيع فريق رعايتك رؤية التغيير.",
+    Farsi: "ذخیره شد. تیم مراقبت شما این تغییر را می‌بیند.",
+    Pashto: "خوندي شو. ستاسو د پاملرنې ټیم بدلون لیدلی شي.",
+    Turkish: "Kaydedildi. Bakım ekibiniz değişikliği görebilir.",
+    Urdu: "محفوظ ہو گیا۔ آپ کی نگہداشت ٹیم یہ تبدیلی دیکھ سکتی ہے۔",
+    Spanish: "Guardado. Su equipo de atención puede ver el cambio.",
+    French: "Enregistré. Votre équipe de soins voit la modification.",
+  },
+  errorPhone: {
+    English: "Choose the country code, then write the number with digits only (6 to 10 digits).",
+    Arabic: "اختر رمز البلد، ثم اكتب الرقم بالأرقام فقط (من 6 إلى 10 أرقام).",
+    Farsi: "کد کشور را انتخاب کنید، سپس شماره را فقط با رقم بنویسید (۶ تا ۱۰ رقم).",
+    Pashto: "د هېواد کوډ وټاکئ، بیا شمېره یوازې په عددونو ولیکئ (له ۶ تر ۱۰ عددونو).",
+    Turkish: "Ülke kodunu seçin, ardından numarayı yalnızca rakamla yazın (6 ile 10 rakam).",
+    Urdu: "ملک کا کوڈ منتخب کریں، پھر نمبر صرف ہندسوں میں لکھیں (6 سے 10 ہندسے)۔",
+    Spanish: "Elija el prefijo y escriba el número solo con cifras (de 6 a 10 cifras).",
+    French: "Choisissez l’indicatif, puis écrivez le numéro avec des chiffres seulement (6 à 10 chiffres).",
+  },
+  errorEmail: {
+    English: "This doesn't look like an email address.",
+    Arabic: "لا يبدو هذا عنوان بريد إلكتروني.",
+    Farsi: "این شبیه نشانی ایمیل نیست.",
+    Pashto: "دا د برېښنالیک پته نه ښکاري.",
+    Turkish: "Bu bir e-posta adresine benzemiyor.",
+    Urdu: "یہ ای میل پتہ نہیں لگتا۔",
+    Spanish: "Esto no parece una dirección de correo electrónico.",
+    French: "Ceci ne ressemble pas à une adresse e-mail.",
+  },
+  errorCountry: {
+    English: "Choose a country from the list.",
+    Arabic: "اختر بلداً من القائمة.",
+    Farsi: "یک کشور از فهرست انتخاب کنید.",
+    Pashto: "له لړلیک څخه یو هېواد وټاکئ.",
+    Turkish: "Listeden bir ülke seçin.",
+    Urdu: "فہرست سے ایک ملک منتخب کریں۔",
+    Spanish: "Elija un país de la lista.",
+    French: "Choisissez un pays dans la liste.",
+  },
+  errorTooLong: {
+    English: "This is too long. Please make it shorter.",
+    Arabic: "هذا طويل جداً. يرجى تقصيره.",
+    Farsi: "این خیلی طولانی است. لطفاً کوتاه‌ترش کنید.",
+    Pashto: "دا ډېر اوږد دی. مهرباني وکړئ لنډ یې کړئ.",
+    Turkish: "Bu çok uzun. Lütfen kısaltın.",
+    Urdu: "یہ بہت لمبا ہے۔ براہ کرم اسے مختصر کریں۔",
+    Spanish: "Es demasiado largo. Acórtelo, por favor.",
+    French: "C’est trop long. Veuillez raccourcir.",
   },
 
   // ── Language ─────────────────────────────────────────────────────────────────────────────
