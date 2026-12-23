@@ -1,5 +1,6 @@
 "use client";
 import { useState, useRef } from "react";
+import { shownHeader } from "@/lib/i18n/tableHeaders";
 import type React from "react";
 
 import { motion, AnimatePresence } from "framer-motion";
@@ -128,7 +129,7 @@ export function DesktopTable<T>({
                 )}
                 style={{ width: column.width }}
               >
-                {column.header}
+                {shownHeader(column.header)}
               </th>
             ))}
           </tr>

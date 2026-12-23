@@ -19,6 +19,7 @@ export const LIST_CONTEXT = "patient list";
 export const CHART_LIST_CONTEXT = "chart list";
 export const SEVERITY_CONTEXT = "severity";
 export const VISIT_CONTEXT = "visit";
+export const MISSION_CONTEXT = "mission";
 
 const MARKED: readonly MessageDescriptor[] = [
   // account types as people read them (accountTypeWord)
@@ -197,6 +198,65 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("Clinician's summary"),
   msg("Transcript"),
   msg("Machine transcript of a video call. Not reviewed by a clinician."),
+  // the admin dashboard: its groups (shared/admin, ADMIN_CATEGORY_LABELS) and the titles of
+  // its sections (components/adminDashboard/sectionRegistry.ts)
+  msg("User Management"),
+  msg("Notifications"),
+  msg("Clinical Operations"),
+  msg("Patient Intake"),
+  msg("Organization"),
+  msg("Missions"),
+  msg("Analytics & Statistics"),
+  msg("System Tools"),
+  msg("Feedback"),
+  msg("Create New Clinician, Triage, or Evac User"),
+  msg("New Signups"),
+  msg("Existing Clinicians & Triage"),
+  msg("Denied Clinicians & Triage"),
+  msg("Profile Update Requests"),
+  msg("Admin Management"),
+  msg("Password Reset"),
+  msg("Staff Telegram Bot"),
+  msg("Medical Orders"),
+  msg("Care Team Conflicts"),
+  msg("Chart Access Record"),
+  msg("Telegram Bot Settings"),
+  msg("Organization Profile"),
+  msg("Privacy Settings"),
+  msg("Legal Documents"),
+  msg("Beta Features"),
+  msg("Missions Management"),
+  msg("Mission Join Requests"),
+  msg("Statistics"),
+  msg("Analytics Dashboard"),
+  msg("Server Setup"),
+  msg("PowerSync Service"),
+  msg("Translation Service"),
+  msg("Media Storage"),
+  msg("Clear Test Data"),
+  msg("Database Backups"),
+  msg("Data Exchange"),
+  msg("Verify Auth Migration"),
+  msg("User Feedback"),
+  // an account type's short name and what it does (shared/theme/role-icons.ts, ROLE_THEMES)
+  msg("Evacuation"),
+  msg("Staff"),
+  msg("Medical consultation and diagnosis"),
+  msg("Patient intake and prioritization"),
+  msg("System administration and user management"),
+  msg("Patient care and vitals"),
+  msg("Care coordination and scheduling"),
+  msg("Emergency evacuation coordination"),
+  msg("Firstline user"),
+  // how far along a mission is (stored in small letters)
+  msg("planned", { context: "mission" }),
+  msg("active", { context: "mission" }),
+  msg("completed", { context: "mission" }),
+  // the button of a setup checklist step, as the server names it (lib/admin/setupChecklist.ts)
+  msg("How to"),
+  msg("Open"),
+  msg("Check"),
+  msg("Set up"),
   // the mark of a beta feature and the anesthesia record's sentence (shared/beta-features)
   msg("Beta"),
   msg("Beta. Not yet reviewed by an anesthesiologist."),
@@ -234,6 +294,9 @@ export const priorityLabel = (stored: string): string => shown(stored);
  * hand, imported) is drawn as it is.
  */
 export const patientLanguageLabel = (stored: string | null | undefined): string | null => shown(stored);
+
+/** A mission's stored status ("planned", "active", "completed") as the reader's word. */
+export const missionStatusLabel = (stored: string): string => shown(stored, MISSION_CONTEXT);
 
 /** A stored account type as the reader's word; pass what `accountTypeWord()` gave. */
 export const accountTypeLabel = (word: string): string => shown(word);

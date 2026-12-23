@@ -17,6 +17,8 @@ import {
   labelForExportField,
 } from "@/components/patient-chart/export/exportOptions";
 import { TRANSCRIPT_NOTICE, noteSections, noteTitle } from "@/lib/fhir/notes/renderText";
+import { ADMIN_CATEGORY_LABELS } from "@firstline/shared/admin";
+import { DEFAULT_ROLE_THEME, roleThemes } from "@firstline/shared/theme";
 import {
   CHART_LIST_CONTEXT,
   LIST_CONTEXT,
@@ -76,6 +78,12 @@ describe("every word of the lists is marked", () => {
     ["visit status", Object.values(STATUS_LABELS), VISIT_CONTEXT],
     ["vital signs", Object.values(VITAL_SIGNS).map((v) => v.label).filter((l) => !SAME_EVERYWHERE.has(l)), undefined],
     ["patient languages", [...ALL_PATIENT_LANGUAGES], undefined],
+    ["admin groups", Object.values(ADMIN_CATEGORY_LABELS), undefined],
+    [
+      "account types, short name and what they do",
+      [...Object.values(roleThemes), DEFAULT_ROLE_THEME].flatMap((r) => [r.label, r.description]),
+      undefined,
+    ],
     ["export parts", Object.values(EXPORT_SECTION_LABELS), undefined],
     ["export fields", [...PATIENT_DETAIL_FIELD_KEYS, ...ADDITIONAL_FIELD_KEYS].map(labelForExportField), undefined],
     ["note titles", [...NOTE_TYPES, "another"].map(noteTitle).concat(TRANSCRIPT_NOTICE), undefined],

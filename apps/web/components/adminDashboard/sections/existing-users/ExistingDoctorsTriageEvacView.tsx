@@ -2,6 +2,8 @@
 'use client';
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel } from "@/lib/i18n/labels";
+import { t } from "@firstline/shared/i18n";
 import React, { useState, useMemo, useEffect } from 'react';
 import { Minus, Edit, Search, X, Download, Mail, FileText, Globe, Smartphone } from 'lucide-react';
 import { AlertDialog } from "@/components/ui/alert-dialog";
@@ -202,7 +204,7 @@ export default function ExistingDoctorsTriageEvacView() {
             render: (_: any, user: User) => (
                 <div className="flex items-center gap-1.5">
                     <RoleIcon accountType={user.accountType} className="w-4 h-4 shrink-0" />
-                    <span>{accountTypeWord(user.accountType)}</span>
+                    <span>{accountTypeLabel(accountTypeWord(user.accountType))}</span>
                 </div>
             )
         },
@@ -215,7 +217,7 @@ export default function ExistingDoctorsTriageEvacView() {
                         onClick={() => setDenyUser(user)}
                         variant="outline"
                         size="sm"
-                        aria-label={`Deny ${user.firstName ?? ''} ${user.lastName ?? ''}`.trim()}
+                        aria-label={t("Deny {name}", { name: `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim() }).trim()}
                     >
                         <Minus className="w-4 h-4" />
                     </Button>

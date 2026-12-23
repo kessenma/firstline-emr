@@ -7,6 +7,7 @@ import type React from "react"
 import { useEffect, useRef, useState } from "react"
 import { useResizeObserver } from "@/components/adminDashboard/hooks/use-resize-observer"
 import { Card, CardHeader, CardTitle, CardContent } from "@/components/ui/card"
+import { shown } from "@/lib/i18n/labels"
 
 interface ExpandableSectionProps {
     id: string
@@ -63,7 +64,7 @@ export function ExpandableSection({
                 >
                     <div className="flex items-center">
                         <Icon className="mr-2 h-5 w-5" />
-                        <CardTitle className="text-xl">{title}</CardTitle>
+                        <CardTitle className="text-xl">{shown(title)}</CardTitle>
                     </div>
                     <span className={`transform transition-transform ${isOpen ? "rotate-180" : ""}`}> ▼ </span>
                 </button>

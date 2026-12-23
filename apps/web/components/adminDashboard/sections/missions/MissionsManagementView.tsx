@@ -59,6 +59,7 @@ import {
 import type { MissionAttachment } from "@/db/schema/missionAttachments";
 import type { TableColumn } from "@/components/ui/Table/types";
 import { formatDob } from "@firstline/shared/patient-utils";
+import { missionStatusLabel } from "@/lib/i18n/labels";
 
 const MISSION_DATE: Intl.DateTimeFormatOptions = { year: "numeric", month: "numeric", day: "numeric" };
 
@@ -313,7 +314,7 @@ export default function MissionsManagementView() {
     };
     return (
       <span className={`px-2 py-1 rounded-full text-xs font-medium ${colors[status] || colors.planned}`}>
-        {status}
+        {missionStatusLabel(status)}
       </span>
     );
   };

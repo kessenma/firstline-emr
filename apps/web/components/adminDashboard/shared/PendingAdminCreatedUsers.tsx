@@ -1,6 +1,8 @@
 'use client';
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel } from "@/lib/i18n/labels";
+import { t } from "@firstline/shared/i18n";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -135,7 +137,7 @@ export function PendingAdminCreatedUsers({ onUserUpdate }: PendingAdminCreatedUs
         <CardTitle className="flex justify-between items-center">
           <div className="flex gap-2 items-center">
             <MailQuestion className="w-5 h-5" />
-            Pending Admin-Created Accounts
+            {t("Pending Admin-Created Accounts")}
             {pendingUsers.length > 0 && (
               <Badge variant="secondary">{pendingUsers.length}</Badge>
             )}
@@ -185,7 +187,7 @@ export function PendingAdminCreatedUsers({ onUserUpdate }: PendingAdminCreatedUs
                       <h4 className="font-medium">
                         {user.firstName} {user.lastName}
                       </h4>
-                      <Badge variant="outline">{accountTypeWord(user.accountType)}</Badge>
+                      <Badge variant="outline">{accountTypeLabel(accountTypeWord(user.accountType))}</Badge>
                       {user.doctorSpecialty && (
                         <Badge variant="secondary">{user.doctorSpecialty}</Badge>
                       )}

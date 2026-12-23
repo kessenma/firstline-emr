@@ -1,6 +1,8 @@
 'use client';
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel } from "@/lib/i18n/labels";
+import { t } from "@firstline/shared/i18n";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -48,7 +50,7 @@ interface AdminCreatedUsersProps {
 }
 
 export function AdminCreatedUsers({ 
-  title = "Admin-Created Users", 
+  title = t("Admin-Created Users"),
   showConfirmedUsers = false,
   onUserUpdate,
   className = ""
@@ -163,7 +165,7 @@ export function AdminCreatedUsers({
       header: 'Account Type',
       render: (value: string, user: AdminCreatedUser) => (
         <div className="flex flex-col gap-1">
-          <Badge variant="outline">{accountTypeWord(value)}</Badge>
+          <Badge variant="outline">{accountTypeLabel(accountTypeWord(value))}</Badge>
           {user.doctorSpecialty && (
             <Badge variant="secondary" className="text-xs">{user.doctorSpecialty}</Badge>
           )}

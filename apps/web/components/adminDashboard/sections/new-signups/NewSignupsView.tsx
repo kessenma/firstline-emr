@@ -2,6 +2,7 @@
 "use client";
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel } from "@/lib/i18n/labels";
 import React, { useState, useEffect } from "react";
 import {
   UserRoundCheck,
@@ -137,7 +138,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
       render: (value: any, user: User) => `${user.firstName} ${user.lastName}`,
     },
     { key: "email", header: "Email" },
-    { key: "accountType", header: "User Type", render: (value: string) => accountTypeWord(value) },
+    { key: "accountType", header: "User Type", render: (value: string) => accountTypeLabel(accountTypeWord(value)) },
     {
       key: "doctorSpecialty",
       header: "Clinician Specialty",
@@ -218,7 +219,7 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
                     accountType={user.accountType}
                     className="h-4 w-4 flex-shrink-0"
                   />
-                  <span className="font-medium">{accountTypeWord(user.accountType)}</span>
+                  <span className="font-medium">{accountTypeLabel(accountTypeWord(user.accountType))}</span>
                 </div>
 
                 {user.doctorSpecialty && (

@@ -3,6 +3,7 @@
 'use client';
 
 import { accountTypeWord } from "@firstline/shared/patient";
+import { accountTypeLabel } from "@/lib/i18n/labels";
 import React, { useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -50,7 +51,7 @@ export default function DeniedDoctorsTriageEvacView() {
         { key: 'firstName', header: 'First Name', width: 'w-1/4' },
         { key: 'lastName', header: 'Last Name', width: 'w-1/4' },
         { key: 'email', header: 'Email', width: 'w-1/4' },
-        { key: 'accountType', header: 'User Type', width: 'w-1/4', render: (value: string) => accountTypeWord(value) },
+        { key: 'accountType', header: 'User Type', width: 'w-1/4', render: (value: string) => accountTypeLabel(accountTypeWord(value)) },
         {
             key: 'denialDate',
             header: 'Denial Date',
