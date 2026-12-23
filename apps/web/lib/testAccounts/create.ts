@@ -59,9 +59,20 @@ export async function madeByTestAccount(tx: Tx, userId: string): Promise<boolean
   return ((found as { rows?: unknown[] }).rows ?? (found as unknown as unknown[])).length > 0;
 }
 
+/**
+ * Who asks: an admin, through a command-line key (the routes under /api/cli) or through their
+ * session (the admin dashboard's Testing section, which has no key).
+ */
 export interface Caller {
   userId: string;
-  keyId: string;
+  keyId: string | null;
+  /** The key's name, kept with a set so it still says who made it. Never a secret. */
+  keyName?: string | null;
+}
+
+/** "First Last", or null when both are empty. */
+export function personName(row: { firstName: string | null; lastName: string | null }): string | null {
+  return `${row.firstName ?? ""} ${row.lastName ?? ""}`.trim() || null;
 }
 
 const rowsOf = <T>(result: unknown): T[] => ((result as { rows?: T[] }).rows ?? (result as T[])) as T[];
@@ -96,7 +107,8 @@ interface MadePatient {
 
 export interface CreateOutcome {
   label: string;
-  expiresAt: Date;
+  /** Null for a kept set. */
+  expiresAt: Date | null;
   accounts: Array<MadeAccount & { password: string }>;
   patients: MadePatient[];
 }
@@ -121,7 +133,7 @@ export async function createTestAccounts(
     const password = generatePassword(pick);
     secrets.push({ password, hash: await bcrypt.hash(password, opts.hashRounds ?? 10) });
   }
-  const expiresAt = new Date(now.getTime() + plan.ttlSeconds * 1000);
+  const expiresAt = plan.keep ? null : new Date(now.getTime() + plan.ttlSeconds * 1000);
 
   return database.transaction(async (tx) => {
     await lockTestAccounts(tx);
@@ -213,7 +225,16 @@ export async function createTestAccounts(
       if (a.admin) {
         await tx.insert(admins).values({ userId: row.id, firstName: a.firstName, lastName: a.lastName, email: a.email, adminStartDate: now });
       }
-      await tx.insert(testAccounts).values({ userId: row.id, label, expiresAt, createdBy: caller.userId, createdAt: now });
+      await tx.insert(testAccounts).values({
+        userId: row.id,
+        label,
+        expiresAt,
+        createdBy: caller.userId,
+        createdByKey: caller.keyId,
+        createdByName: personName(owner),
+        createdByKeyName: caller.keyName ?? null,
+        createdAt: now,
+      });
       made.push({ ...a, id: row.id, held, password: secrets[i].password });
     }
 
@@ -223,14 +244,14 @@ export async function createTestAccounts(
       action: TEST_ACCOUNTS_LOG.created,
       outcome: "succeeded",
       userId: caller.userId,
-      userName: `${owner.firstName ?? ""} ${owner.lastName ?? ""}`.trim() || null,
+      userName: personName(owner),
       cliKeyId: caller.keyId,
       counts: {
         accounts: made.length,
         admins: made.filter((a) => a.admin).length,
         pending: made.filter((a) => a.state === "pending").length,
         patients: madePatients.length,
-        ttlSeconds: plan.ttlSeconds,
+        ...(plan.keep ? { kept: 1 } : { ttlSeconds: plan.ttlSeconds }),
       },
       detail: `label ${label}`,
       createdAt: now,
@@ -342,7 +363,8 @@ export async function createResponse(
   return {
     server,
     label: outcome.label,
-    expiresAt: outcome.expiresAt.toISOString(),
+    expiresAt: outcome.expiresAt ? outcome.expiresAt.toISOString() : null,
+    kept: outcome.expiresAt === null,
     accounts: outcome.accounts.map(accountView),
     patients: patientViews,
   };

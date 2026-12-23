@@ -34,6 +34,8 @@ export interface CreatePlan {
   /** Null: the server makes one up. */
   label: string | null;
   ttlSeconds: number;
+  /** A kept set: no end of its own (ttlSeconds is not used then). */
+  keep: boolean;
   accounts: Omit<PlannedAccount, "email" | "lastName">[];
   patients: boolean;
 }
@@ -116,7 +118,7 @@ export function planFromRequest(body: unknown): PlanResult {
   }
   return {
     ok: true,
-    plan: { label: (b.label as string | undefined) ?? null, ttlSeconds: ttlSeconds as number, accounts, patients: b.patients === true },
+    plan: { label: (b.label as string | undefined) ?? null, ttlSeconds: ttlSeconds as number, keep: false, accounts, patients: b.patients === true },
   };
 }
 

@@ -16,7 +16,7 @@
 
 import { and, desc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { admins, testAccounts, users } from "@/db/schema";
-import { testAccountEnded } from "@/lib/testAccounts/gate";
+import { joinedTestAccount, testAccountEnded } from "@/lib/testAccounts/gate";
 import { cliAssertions, cliKeys, cliTokens, dataExchangeLog, type CliKeyRow } from "@/db/schema/dataExchange";
 import type { db as appDb } from "@/db";
 import {
@@ -418,6 +418,7 @@ async function ownerState(db: Pick<CliDb, "select">, userId: string): Promise<{ 
       lastName: users.lastName,
       adminId: admins.id,
       email: users.email,
+      testUserId: testAccounts.userId,
       testExpiresAt: testAccounts.expiresAt,
     })
     .from(users)
@@ -428,7 +429,7 @@ async function ownerState(db: Pick<CliDb, "select">, userId: string): Promise<{ 
   if (!u) return { activeAdmin: false, name: null };
   const name = `${u.firstName ?? ""} ${u.lastName ?? ""}`.trim() || null;
   // A temporary test admin past its time no longer counts as an admin (lib/testAccounts/gate.ts).
-  const ended = testAccountEnded({ email: u.email, testAccount: u.testExpiresAt ? { expiresAt: u.testExpiresAt } : null });
+  const ended = testAccountEnded({ email: u.email, testAccount: joinedTestAccount(u.testUserId, u.testExpiresAt) });
   return { activeAdmin: !!u.authorized && !!u.adminId && !ended, name };
 }
 

@@ -18,6 +18,7 @@ import { users } from "@/db/schema";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { noteDemoActivity } from "@/lib/demo/activity";
 import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
+import { noteTestAccountUse } from "@/lib/testAccounts/use";
 import type { SessionEndReason } from "@firstline/shared/user";
 
 /**
@@ -232,6 +233,10 @@ async function applyCurrentAccountState(
   ) {
     return null;
   }
+
+  // The session is accepted. For a test account that is its last use (lib/testAccounts/use.ts);
+  // for every other account the call returns at once.
+  await noteTestAccountUse(user);
 
   const { bearerTokenVersion: _version, ...rest } = session;
   return {

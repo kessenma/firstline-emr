@@ -12,6 +12,7 @@ import {
   type SessionTokenClaims,
 } from "@/lib/sessionToken";
 import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
+import { noteTestAccountUse } from "@/lib/testAccounts/use";
 
 export interface SessionTokenAccount {
   claims: SessionTokenClaims;
@@ -20,7 +21,7 @@ export interface SessionTokenAccount {
     authorized: boolean | null;
     tokenVersion: number;
     /** Set on a temporary test account only (lib/testAccounts/gate.ts). */
-    testAccount?: { expiresAt: Date } | null;
+    testAccount?: { expiresAt: Date | null; lastUsedAt?: Date | null } | null;
   };
 }
 
@@ -42,6 +43,8 @@ export async function accountFromSessionToken(
   if (testAccountEnded(account)) return null;
   if (!tokenVersionIsCurrent(claims, account.tokenVersion)) return null;
   if (!account.authorized && !options.allowPending) return null;
+  // Accepted: a test account's last use (lib/testAccounts/use.ts). Nothing for other accounts.
+  await noteTestAccountUse(account);
   return { claims, account };
 }
 

@@ -10,6 +10,7 @@ import {
   TEST_ACCOUNTS_PATH,
   TEST_ACCOUNTS_REMOVE_PATH,
   TEST_ACCOUNT_SETS,
+  type TestAccountSetView,
   type TestAccountsCreateResponse,
 } from "@firstline/shared/test-accounts";
 import { COMMANDS, commandName } from "../commands";
@@ -39,6 +40,7 @@ function created(over: Partial<TestAccountsCreateResponse> = {}): TestAccountsCr
     server: "https://test.emr.example.org",
     label: "run-1",
     expiresAt: "2026-12-14T14:00:00.000Z",
+    kept: false,
     accounts: [
       { id: "u1", email: "run-1.admin1@testaccount.invalid", password: PW1, firstName: "Test", lastName: "Admin 1 (run-1)", kind: "triage", admin: true, state: "approved", specialties: [] },
       { id: "u2", email: "run-1.clinician1@testaccount.invalid", password: PW2, firstName: "Test", lastName: "Clinician 1 (run-1)", kind: "clinician", admin: false, state: "approved", specialties: ["Spine"] },
@@ -90,7 +92,7 @@ describe("the options, without a server", () => {
 
   test("no option takes a password, a token or an e-mail address", () => {
     const options = COMMANDS.filter((c) => c.path[0] === "test-accounts").flatMap((c) => c.options.map((o) => o.name));
-    expect(options.sort()).toEqual(["account", "all", "expired", "force", "label", "label", "out", "set", "ttl", "with-patients", "yes"]);
+    expect(options.sort()).toEqual(["account", "all", "expired", "force", "label", "label", "mine", "others", "out", "set", "stale", "ttl", "with-patients", "yes"]);
   });
 
   test("help: the three commands, the scope, and where it works", () => {
@@ -226,15 +228,126 @@ describe("firstline test-accounts create", () => {
 });
 
 describe("firstline test-accounts list and remove", () => {
-  const set = {
+  const set: TestAccountSetView = {
     label: "run-1",
     expiresAt: "2026-12-14T14:00:00.000Z",
+    kept: false,
     expired: false,
     createdAt: "2026-12-14T12:00:00.000Z",
     createdBy: "Amira Haddad",
+    createdByKey: "rig",
+    mine: true,
+    lastUsedAt: null,
     accounts: withoutPasswords(created()).accounts,
     patientCount: 4,
   };
+  const theirs: TestAccountSetView = { ...set, label: "his-1", createdBy: "Omar Said", createdByKey: "ci", mine: false };
+  const listOf = (sets: TestAccountSetView[]) => fl.fake.on(`GET ${TEST_ACCOUNTS_PATH}`, authed(() => json({ server: "https://test.emr.example.org", sets })));
+  const removed = { labels: ["his-1"], skipped: [], accounts: 2, patients: 0, rows: { users: 2 }, files: { deleted: 0, failed: 0 } };
+
+  test("list: who made each set, whether it is yours, and when it was last used", async () => {
+    listOf([
+      { ...set, lastUsedAt: "2026-12-14T12:30:00.000Z", accounts: set.accounts.map((a, i) => ({ ...a, lastUsedAt: i ? null : "2026-12-14T12:30:00.000Z" })) },
+      theirs,
+      { ...set, label: "bot", kept: true, expiresAt: null },
+    ]);
+    const io = newIo();
+    expect(await run(["test-accounts", "list"], io.io)).toBe(ExitCode.Ok);
+    const text = io.stdout();
+    for (const s of [
+      "run-1  (until 2026-12-14T14:00:00.000Z)",
+      "by Amira Haddad (key rig) · yours",
+      "by Omar Said (key ci) · not yours",
+      "Last used 2026-12-14T12:30:00.000Z",
+      "never used",
+      "bot  (kept: no end)",
+    ]) {
+      expect(text).toContain(s);
+    }
+    // Per account: the one that signed in says when, the other says never.
+    expect(text).toMatch(/run-1\.admin1@testaccount\.invalid .*last used 2026-12-14T12:30:00\.000Z/);
+    expect(text).toMatch(/run-1\.clinician1@testaccount\.invalid .*never used/);
+  });
+
+  test("list --mine and --stale: fewer sets shown, the same request", async () => {
+    const old = "2026-11-20T12:00:00.000Z";
+    listOf([
+      set,
+      theirs,
+      { ...set, label: "bot-old", kept: true, expiresAt: null, createdAt: old, lastUsedAt: old },
+      { ...theirs, label: "left-over", expired: true, createdAt: old },
+    ]);
+    const labelsOf = async (argv: string[]) => {
+      const io = newIo();
+      expect(await run(["test-accounts", "list", "--json", ...argv], io.io)).toBe(ExitCode.Ok);
+      return ((JSON.parse(io.stdout()) as CliResult).data as { sets: TestAccountSetView[] }).sets.map((x) => x.label);
+    };
+    expect(await labelsOf([])).toEqual(["run-1", "his-1", "bot-old", "left-over"]);
+    expect(await labelsOf(["--mine"])).toEqual(["run-1", "bot-old"]);
+    // The test's clock says 14 December: 24 days after the old ones were made and used.
+    expect(await labelsOf(["--stale", "14d"])).toEqual(["bot-old", "left-over"]);
+    expect(await labelsOf(["--stale", "30d"])).toEqual([]);
+    expect(await labelsOf(["--stale", "14d", "--mine"])).toEqual(["bot-old"]);
+    expect(await run(["test-accounts", "list", "--stale", "soon"], newIo().io)).toBe(ExitCode.Usage);
+    const none = newIo();
+    expect(await run(["test-accounts", "list", "--stale", "30d"], none.io)).toBe(ExitCode.Ok);
+    expect(none.stdout()).toContain("No kept or expired set has gone unused for 30d");
+  });
+
+  test("remove says which sets of other people it left, and how to take them too", async () => {
+    fl.fake.on(
+      `POST ${TEST_ACCOUNTS_REMOVE_PATH}`,
+      authed(() => json({ labels: ["run-1"], skipped: [{ label: "his-1", madeBy: "Omar Said (key ci)" }], accounts: 2, patients: 0, rows: { users: 2 }, files: { deleted: 0, failed: 0 } })),
+    );
+    const io = newIo();
+    expect(await run(["test-accounts", "remove", "--expired"], io.io)).toBe(ExitCode.Ok);
+    expect(io.stdout()).toContain("Left alone, made by other people: his-1 (Omar Said (key ci)).");
+    expect(io.stdout()).toContain("--others");
+  });
+
+  test("remove --label of someone else's set: the server's refusal as it is, exit 3", async () => {
+    const sentence = 'The set "his-1" was made by Omar Said (key ci), not by you. Ask them first, or remove it anyway with --others.';
+    fl.fake.on(`POST ${TEST_ACCOUNTS_REMOVE_PATH}`, authed(() => json({ error: sentence }, 403)));
+    const io = newIo();
+    expect(await run(["test-accounts", "remove", "--label", "his-1"], io.io)).toBe(ExitCode.KeyRefused);
+    expect(io.stderr()).toContain(sentence);
+  });
+
+  test("remove --label --others: the label is typed again, and only then is anything sent", async () => {
+    const posts: unknown[] = [];
+    listOf([set, theirs]);
+    fl.fake.on(`POST ${TEST_ACCOUNTS_REMOVE_PATH}`, authed((_r, _u, body) => (posts.push(JSON.parse(body)), json(removed))));
+    const wrong = newIo({ tty: true, answers: ["his-2"] });
+    expect(await run(["test-accounts", "remove", "--label", "his-1", "--others"], wrong.io)).toBe(ExitCode.Failed);
+    expect(wrong.stderr()).toContain("Nothing was removed.");
+    expect(posts).toEqual([]);
+    const right = newIo({ tty: true, answers: ["his-1"] });
+    expect(await run(["test-accounts", "remove", "--label", "his-1", "--others"], right.io)).toBe(ExitCode.Ok);
+    expect(right.stderr() + right.stdout()).toContain("Omar Said (key ci)");
+    expect(posts).toEqual([{ label: "his-1", others: true }]);
+    // No terminal: refused before any request unless --yes says so.
+    expect(await run(["test-accounts", "remove", "--label", "his-1", "--others"], newIo().io)).toBe(ExitCode.Usage);
+    expect(await run(["test-accounts", "remove", "--label", "his-1", "--others", "--yes"], newIo().io)).toBe(ExitCode.Ok);
+    expect(posts).toHaveLength(2);
+    // Your own set needs no typing, with or without --others.
+    const own = newIo({ tty: true, answers: [] });
+    expect(await run(["test-accounts", "remove", "--label", "run-1", "--others"], own.io)).toBe(ExitCode.Ok);
+    expect(posts[2]).toEqual({ label: "run-1", others: true });
+  });
+
+  test("remove --expired --others: the other people's sets are named before the word is asked for", async () => {
+    const posts: unknown[] = [];
+    listOf([{ ...set, expired: true }, { ...theirs, expired: true }, { ...theirs, label: "his-running" }]);
+    fl.fake.on(`POST ${TEST_ACCOUNTS_REMOVE_PATH}`, authed((_r, _u, body) => (posts.push(JSON.parse(body)), json(removed))));
+    const no = newIo({ tty: true, answers: ["yes"] });
+    expect(await run(["test-accounts", "remove", "--expired", "--others"], no.io)).toBe(ExitCode.Failed);
+    expect(no.stderr() + no.stdout()).toContain("his-1  made by Omar Said (key ci)");
+    expect(no.stderr() + no.stdout()).not.toContain("his-running");
+    expect(posts).toEqual([]);
+    const yes = newIo({ tty: true, answers: ["others"] });
+    expect(await run(["test-accounts", "remove", "--expired", "--others"], yes.io)).toBe(ExitCode.Ok);
+    expect(posts).toEqual([{ expired: true, others: true }]);
+  });
 
   test("list: each set with its accounts, and never a password", async () => {
     fl.fake.on(`GET ${TEST_ACCOUNTS_PATH}`, authed(() => json({ server: "https://test.emr.example.org", sets: [set, { ...set, label: "old", expired: true }] })));
@@ -253,7 +366,7 @@ describe("firstline test-accounts list and remove", () => {
     const posts: unknown[] = [];
     fl.fake.on(
       `POST ${TEST_ACCOUNTS_REMOVE_PATH}`,
-      authed((_r, _u, body) => (posts.push(JSON.parse(body)), json({ labels: ["run-1"], accounts: 6, patients: 5, rows: { users: 6, patients: 5, notes: 2 }, files: { deleted: 1, failed: 0 } }))),
+      authed((_r, _u, body) => (posts.push(JSON.parse(body)), json({ labels: ["run-1"], skipped: [], accounts: 6, patients: 5, rows: { users: 6, patients: 5, notes: 2 }, files: { deleted: 1, failed: 0 } }))),
     );
     const io = newIo();
     expect(await run(["test-accounts", "remove", "--label", "run-1"], io.io)).toBe(ExitCode.Ok);
@@ -267,7 +380,7 @@ describe("firstline test-accounts list and remove", () => {
 
   test("remove --all asks in a terminal; no is no", async () => {
     let posts = 0;
-    fl.fake.on(`POST ${TEST_ACCOUNTS_REMOVE_PATH}`, authed(() => (posts++, json({ labels: [], accounts: 0, patients: 0, rows: {}, files: { deleted: 0, failed: 0 } }))));
+    fl.fake.on(`POST ${TEST_ACCOUNTS_REMOVE_PATH}`, authed(() => (posts++, json({ labels: [], skipped: [], accounts: 0, patients: 0, rows: {}, files: { deleted: 0, failed: 0 } }))));
     const no = newIo({ tty: true, answers: ["n"] });
     expect(await run(["test-accounts", "remove", "--all"], no.io)).toBe(ExitCode.Failed);
     expect(no.stderr()).toContain("Nothing was removed.");

@@ -123,10 +123,27 @@ describe("switched on: what is refused before the database is asked", () => {
   });
 
   test("remove: exactly one of label, expired, all", async () => {
-    for (const body of [{}, { label: "a", all: true }, { expired: true, all: true }, { label: "Not A Label" }, { everything: true }, { expired: false }]) {
+    for (const body of [{}, { label: "a", all: true }, { expired: true, all: true }, { label: "Not A Label" }, { everything: true }, { expired: false }, { label: "a", others: "yes" }, { others: true }]) {
       const answer = await removeRoute(req("POST", TEST_ACCOUNTS_REMOVE_PATH, body), deps());
       expect(`${JSON.stringify(body)}: ${answer.status}`).toBe(`${JSON.stringify(body)}: 400`);
     }
+  });
+
+  test("remove: others is handed on as asked, and never assumed", async () => {
+    const asked: unknown[] = [];
+    const database = {
+      transaction: async () => {
+        asked.push("transaction");
+        throw new Error("stop here");
+      },
+    } as never;
+    const spy = deps({ db: async () => database });
+    for (const body of [{ label: "a" }, { label: "a", others: true }, { expired: true, others: false }]) {
+      const answer = await removeRoute(req("POST", TEST_ACCOUNTS_REMOVE_PATH, body), spy).catch(() => null);
+      // Past the shape check: the database was asked (this fake stops there).
+      expect(`${JSON.stringify(body)}: ${answer?.status === 400}`).toBe(`${JSON.stringify(body)}: false`);
+    }
+    expect(asked).toHaveLength(3);
   });
 
   test("another method: 405 with the methods that work", async () => {

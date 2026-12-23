@@ -1,5 +1,5 @@
 {
-  "id": "a9cc185a-ffb1-4df8-b83c-8d879c0dcad6",
+  "id": "c9eaed07-fce8-45ea-b666-7dad1808334b",
   "prevId": "853242e9-519e-4929-8ccc-9fb8c394237f",
   "version": "7",
   "dialect": "postgresql",
@@ -19489,11 +19489,29 @@
           "name": "expires_at",
           "type": "timestamp with time zone",
           "primaryKey": false,
-          "notNull": true
+          "notNull": false
         },
         "created_by": {
           "name": "created_by",
           "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_key": {
+          "name": "created_by_key",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_name": {
+          "name": "created_by_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_by_key_name": {
+          "name": "created_by_key_name",
+          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -19503,6 +19521,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "last_used_at": {
+          "name": "last_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -19557,6 +19581,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "created_by"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "test_accounts_created_by_key_cli_keys_id_fk": {
+          "name": "test_accounts_created_by_key_cli_keys_id_fk",
+          "tableFrom": "test_accounts",
+          "tableTo": "cli_keys",
+          "columnsFrom": [
+            "created_by_key"
           ],
           "columnsTo": [
             "id"

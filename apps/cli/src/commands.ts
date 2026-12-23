@@ -455,25 +455,37 @@ export const COMMANDS: readonly CommandSpec[] = [
   },
   {
     path: ["test-accounts", "list"],
-    summary: "List the sets of test accounts on the server (no passwords)",
+    summary: "List the sets of test accounts on the server: who made each, when it ends, when it was last used",
     args: [],
-    options: [],
+    options: [
+      { name: "mine", description: "Only the sets you made" },
+      { name: "stale", value: "age", description: "Only kept or expired sets nobody used for this long: 14d, 36h" },
+    ],
     scope: "api-clients",
-    notes: TEST_ACCOUNT_NOTES,
+    notes: [
+      ...TEST_ACCOUNT_NOTES,
+      "Last used: the later of an account's last sign-in and the last request its session was accepted for.",
+      "No passwords are listed, ever.",
+    ],
   },
   {
     path: ["test-accounts", "remove"],
-    summary: "Remove test accounts and everything they made",
+    summary: "Remove your sets of test accounts and everything they made",
     args: [],
     options: [
       { name: "label", value: "label", description: "Remove this set" },
-      { name: "expired", description: "Remove every set whose time has run out" },
-      { name: "all", description: "Remove every test account on the server (asks first)" },
-      { name: "yes", description: "With --all: remove without asking (needed when there is no terminal)" },
+      { name: "expired", description: "Remove every set of yours whose time has run out (kept sets have none)" },
+      { name: "all", description: "Remove every set you made (asks first)" },
+      { name: "others", description: "Also sets other people made: asks you to type the label again, and is logged" },
+      { name: "yes", description: "With --all or --others: remove without asking (needed when there is no terminal)" },
     ],
     oneOf: [["label", "expired", "all"]],
     scope: "api-clients",
-    notes: TEST_ACCOUNT_NOTES,
+    notes: [
+      ...TEST_ACCOUNT_NOTES,
+      "A set is yours when one of your keys made it. `list` says who made each set.",
+      "Someone else's set is refused (exit 3) unless you add --others.",
+    ],
   },
 ];
 

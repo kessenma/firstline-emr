@@ -33,7 +33,7 @@ export interface MobileSessionAccount {
   admin?: unknown;
   settings?: { id: string } | null;
   /** Set on a temporary test account only: its sync token ends with it (lib/testAccounts/gate.ts). */
-  testAccount?: { expiresAt: Date } | null;
+  testAccount?: { expiresAt: Date | null } | null;
 }
 
 export type MobileAccountType = SessionAccountType;

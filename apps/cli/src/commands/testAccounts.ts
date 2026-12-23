@@ -16,7 +16,10 @@ import {
   TEST_ACCOUNT_KINDS,
   TEST_ACCOUNT_LIMITS,
   TEST_ACCOUNT_SETS,
+  isStaleSet,
   isTestAccountLabel,
+  madeByText,
+  parseAge,
   parseTtl,
   ttlProblem,
   type TestAccountKind,
@@ -95,16 +98,29 @@ function roleText(a: Pick<TestAccountView, "kind" | "admin" | "state" | "special
   return words.join(", ");
 }
 
-export function accountLines(accounts: readonly TestAccountView[], withPasswords: boolean): string[] {
+const usedText = (at: string | null | undefined): string => (at ? `last used ${at}` : "never used");
+
+/** `withUse`: in lists, each account says when it was last used. */
+export function accountLines(accounts: readonly TestAccountView[], withPasswords: boolean, withUse = false): string[] {
   const width = Math.max(...accounts.map((a) => a.email.length), 5);
-  return accounts.map((a) => `  ${a.email.padEnd(width)}  ${withPasswords && a.password ? `${a.password}  ` : ""}${roleText(a)}`);
+  return accounts.map(
+    (a) => `  ${a.email.padEnd(width)}  ${withPasswords && a.password ? `${a.password}  ` : ""}${roleText(a)}${withUse ? ` · ${usedText(a.lastUsedAt)}` : ""}`,
+  );
+}
+
+/** "until <time>", "expired <time>" or "kept: no end". */
+export function endText(set: Pick<TestAccountSetView, "kept" | "expired" | "expiresAt">): string {
+  if (set.kept || !set.expiresAt) return "kept: no end";
+  return `${set.expired ? "expired" : "until"} ${set.expiresAt}`;
 }
 
 export function setLines(set: TestAccountSetView): string[] {
+  const used = usedText(set.lastUsedAt);
   return [
-    `${set.label}  (${set.expired ? "expired" : "until"} ${set.expiresAt})`,
-    `  Made ${set.createdAt}${set.createdBy ? ` by ${set.createdBy}` : ""} · ${set.accounts.length} accounts · ${set.patientCount} patients`,
-    ...accountLines(set.accounts, false),
+    `${set.label}  (${endText(set)})`,
+    `  Made ${set.createdAt} by ${madeByText(set)} · ${set.mine ? "yours" : "not yours"}`,
+    `  ${used.charAt(0).toUpperCase()}${used.slice(1)} · ${set.accounts.length} accounts · ${set.patientCount} patients`,
+    ...accountLines(set.accounts, false, true),
   ];
 }
 
@@ -204,14 +220,46 @@ async function create(ctx: CommandContext): Promise<ExitCodeValue> {
 }
 
 async function list(ctx: CommandContext): Promise<ExitCodeValue> {
+  const staleText = typeof ctx.options.stale === "string" ? ctx.options.stale : null;
+  const staleSeconds = staleText === null ? null : parseAge(staleText);
+  if (staleText !== null && staleSeconds === null) throw new CliError(ExitCode.Usage, "--stale is a number and a unit: 14d or 36h.");
   const s = await openSession(ctx);
   const answer = await call<TestAccountsListResponse>(s, TEST_ACCOUNTS_PATH);
-  if (!answer.sets.length) ctx.out.line(`No test accounts on ${answer.server}.`);
-  for (const set of answer.sets) {
+  const now = ctx.rt.now();
+  const sets = answer.sets
+    .filter((set) => ctx.options.mine !== true || set.mine)
+    .filter((set) => staleSeconds === null || isStaleSet(set, now, staleSeconds));
+  if (!sets.length) {
+    if (staleText !== null) ctx.out.line(`No kept or expired set has gone unused for ${staleText} on ${answer.server}.`);
+    else if (ctx.options.mine === true && answer.sets.length) ctx.out.line(`You made no set of test accounts on ${answer.server}.`);
+    else ctx.out.line(`No test accounts on ${answer.server}.`);
+  }
+  for (const set of sets) {
     for (const l of setLines(set)) ctx.out.line(l);
     ctx.out.line("");
   }
-  return ctx.out.finish(ExitCode.Ok, { data: answer });
+  return ctx.out.finish(ExitCode.Ok, { data: { ...answer, sets } });
+}
+
+/**
+ * Before `remove --others`: which sets of other people the request would take, read from the
+ * list, and the word the person has to type. A single label is typed again; for several sets
+ * they are shown first and the word is "others".
+ */
+async function confirmOthers(ctx: CommandContext, s: Session, body: TestAccountsRemoveRequest): Promise<boolean> {
+  const { sets } = await call<TestAccountsListResponse>(s, TEST_ACCOUNTS_PATH);
+  const theirs = sets.filter((set) => !set.mine && (body.label ? set.label === body.label : body.expired ? set.expired : true));
+  if (!theirs.length && !body.all) return true;
+  if (!ctx.interactive) throw new CliError(ExitCode.Usage, "--others needs a confirmation: run it in a terminal, or add --yes.");
+  if (body.label) {
+    const typed = (await ctx.rt.prompt(`The set "${body.label}" was made by ${madeByText(theirs[0])}. Type its label to remove it: `))?.trim();
+    return typed === body.label;
+  }
+  if (theirs.length) ctx.out.error("Sets other people made:");
+  for (const set of theirs) ctx.out.error(`  ${set.label}  made by ${madeByText(set)}`);
+  const what = body.all ? "every test account on this server, these included" : `these ${theirs.length} too`;
+  const typed = (await ctx.rt.prompt(`Type "others" to remove ${what}: `))?.trim().toLowerCase();
+  return typed === "others";
 }
 
 async function remove(ctx: CommandContext): Promise<ExitCodeValue> {
@@ -222,18 +270,26 @@ async function remove(ctx: CommandContext): Promise<ExitCodeValue> {
     body.label = o.label;
   } else if (o.expired === true) body.expired = true;
   else body.all = true;
+  if (o.others === true) body.others = true;
 
-  if (body.all && o.yes !== true) {
+  const notConfirmed = () => {
+    ctx.out.error("Nothing was removed.");
+    return ctx.out.finish(ExitCode.Failed, { error: "Not confirmed" });
+  };
+  if (body.all && !body.others && o.yes !== true) {
     if (!ctx.interactive) throw new CliError(ExitCode.Usage, "--all needs a confirmation: run it in a terminal, or add --yes.");
-    const a = (await ctx.rt.prompt("Remove every test account on this server, with what they made? [y/N] "))?.trim().toLowerCase();
-    if (a !== "y" && a !== "yes") {
-      ctx.out.error("Nothing was removed.");
-      return ctx.out.finish(ExitCode.Failed, { error: "Not confirmed" });
-    }
+    const a = (await ctx.rt.prompt("Remove every set of test accounts you made on this server, with what they made? [y/N] "))?.trim().toLowerCase();
+    if (a !== "y" && a !== "yes") return notConfirmed();
   }
 
   const s = await openSession(ctx);
+  if (body.others && o.yes !== true && !(await confirmOthers(ctx, s, body))) return notConfirmed();
   const answer = await call<TestAccountsRemoveResponse>(s, TEST_ACCOUNTS_REMOVE_PATH, { method: "POST", json: body });
+  const skipped = answer.skipped ?? [];
+  if (skipped.length) {
+    ctx.out.line(`Left alone, made by other people: ${skipped.map((x) => `${x.label} (${x.madeBy})`).join(", ")}.`);
+    ctx.out.line("Add --others to remove them too.");
+  }
   if (!answer.accounts) ctx.out.line("Nothing to remove.");
   else {
     ctx.out.line(`Removed ${answer.accounts} accounts and ${answer.patients} patients (${answer.labels.join(", ")}).`);

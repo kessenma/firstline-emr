@@ -91,6 +91,26 @@ describe("where a test account's end is enforced", () => {
     }
   });
 
+  test("no check takes an empty end for a missing row (a kept account has a row and no end)", () => {
+    for (const file of Object.keys(ASKS)) {
+      const text = read(file);
+      expect(`${file}: ${/ExpiresAt\s*\?\s*\{/.test(text)}`).toBe(`${file}: false`);
+      // A check that joins test_accounts by hand hands both columns to joinedTestAccount().
+      if (text.includes("leftJoin(testAccounts")) {
+        expect(`${file} joinedTestAccount: ${text.includes("joinedTestAccount(")}`).toBe(`${file} joinedTestAccount: true`);
+      }
+    }
+  });
+
+  test("an accepted session or token is noted as the account's last use where sessions are checked", () => {
+    const NOTES: Record<string, number> = { "lib/dal.ts": 1, "lib/sessionTokenAccount.ts": 1 };
+    for (const [file, times] of Object.entries(NOTES)) {
+      expect(`${file}: ${count(read(file), "noteTestAccountUse(")}`).toBe(`${file}: ${times}`);
+    }
+    // The row a check reads carries what the note needs: no second read.
+    expect(read("lib/testAccounts/gate.ts")).toContain("columns: { expiresAt: true, lastUsedAt: true }");
+  });
+
   test("files that sign behind another check call that check, and that check asks the gate", () => {
     for (const [file, entry] of Object.entries(BEHIND)) {
       expect(`${file} calls ${entry.calls}: ${read(file).includes(entry.calls)}`).toBe(`${file} calls ${entry.calls}: true`);

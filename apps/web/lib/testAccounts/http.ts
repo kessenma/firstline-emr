@@ -20,7 +20,7 @@ import {
 import { NO_STORE, readSmallJson, withCli, type WithCliDeps } from "@/lib/cli/keys/http";
 import type { VerifiedCli } from "@/lib/cli/keys/store";
 import { cliServerUrl } from "@/lib/cli/serverAddress";
-import { createResponse, createTestAccounts, TestAccountsRefusal, type TestAccountsDb } from "./create";
+import { createResponse, createTestAccounts, TestAccountsRefusal, type Caller, type TestAccountsDb } from "./create";
 import { listTestAccounts } from "./list";
 import { answerAsNoRoute } from "./noRoute";
 import { planFromRequest } from "./recipe";
@@ -105,8 +105,8 @@ async function guarded(
 }
 
 export function listRoute(request: Request, deps: Partial<TestAccountsDeps> = {}): Promise<Response> {
-  return guarded(request, deps, async (_caller, d) => {
-    const body: TestAccountsListResponse = { server: cliServerUrl(), sets: await listTestAccounts(await d.db(), d.now()) };
+  return guarded(request, deps, async (caller, d) => {
+    const body: TestAccountsListResponse = { server: cliServerUrl(), sets: await listTestAccounts(await d.db(), d.now(), caller.userId) };
     return json(body);
   });
 }
@@ -115,7 +115,7 @@ export function createRoute(request: Request, deps: Partial<TestAccountsDeps> = 
   return guarded(request, deps, async (caller, d) => {
     const planned = planFromRequest(await readSmallJson(request));
     if (!planned.ok) return json({ error: planned.error }, 400);
-    const outcome = await createTestAccounts(await d.db(), { userId: caller.userId, keyId: caller.keyId }, planned.plan, { now: d.now() });
+    const outcome = await createTestAccounts(await d.db(), callerOf(caller), planned.plan, { now: d.now() });
     return json(await createResponse(outcome, cliServerUrl(), d.reach), 201);
   });
 }
@@ -123,31 +123,43 @@ export function createRoute(request: Request, deps: Partial<TestAccountsDeps> = 
 function whichFrom(body: unknown): RemoveWhich | string {
   if (!body || typeof body !== "object" || Array.isArray(body)) return "Send a JSON object.";
   const b = body as Record<string, unknown>;
-  const unknown = Object.keys(b).filter((k) => !["label", "expired", "all"].includes(k));
+  const unknown = Object.keys(b).filter((k) => !["label", "expired", "all", "others"].includes(k));
   if (unknown.length) return `Unknown field: ${unknown.join(", ")}.`;
+  if (b.others !== undefined && typeof b.others !== "boolean") return "others is true or false.";
+  const others = b.others === true ? { others: true } : {};
   const given = [b.label !== undefined, b.expired === true, b.all === true].filter(Boolean).length;
   if (given !== 1) return "Say what to remove: exactly one of label, expired or all.";
-  if (b.label !== undefined) return isTestAccountLabel(b.label) ? { label: b.label } : "That isn't a label.";
-  return b.expired === true ? { expired: true } : { all: true };
+  if (b.label !== undefined) return isTestAccountLabel(b.label) ? { label: b.label, ...others } : "That isn't a label.";
+  return b.expired === true ? { expired: true, ...others } : { all: true, ...others };
+}
+
+/** The asking admin and the key they came through, as the sets record them. */
+function callerOf(caller: VerifiedCli): Caller {
+  return { userId: caller.userId, keyId: caller.keyId, keyName: caller.keyName };
+}
+
+/** Deletes the stored files of removed rows, after the rows are gone for good. */
+export async function deleteRemovedFiles(fileKeys: string[], deleteFile: TestAccountsDeps["deleteFile"]): Promise<{ deleted: number; failed: number }> {
+  const files = { deleted: 0, failed: 0 };
+  // A value that is a web address isn't ours.
+  for (const key of new Set(fileKeys)) {
+    if (/^https?:/i.test(key)) continue;
+    try {
+      if (await deleteFile(key)) files.deleted++;
+      else files.failed++;
+    } catch {
+      files.failed++;
+    }
+  }
+  return files;
 }
 
 export function removeRoute(request: Request, deps: Partial<TestAccountsDeps> = {}): Promise<Response> {
   return guarded(request, deps, async (caller, d) => {
     const which = whichFrom(await readSmallJson(request));
     if (typeof which === "string") return json({ error: which }, 400);
-    const { fileKeys, ...outcome } = await removeTestAccounts(await d.db(), { userId: caller.userId, keyId: caller.keyId }, which, { now: d.now() });
-    // Stored files go after the rows are gone for good. A value that is a web address isn't ours.
-    const files = { deleted: 0, failed: 0 };
-    for (const key of new Set(fileKeys)) {
-      if (/^https?:/i.test(key)) continue;
-      try {
-        if (await d.deleteFile(key)) files.deleted++;
-        else files.failed++;
-      } catch {
-        files.failed++;
-      }
-    }
-    const body: TestAccountsRemoveResponse = { ...outcome, files };
+    const { fileKeys, ...outcome } = await removeTestAccounts(await d.db(), callerOf(caller), which, { now: d.now() });
+    const body: TestAccountsRemoveResponse = { ...outcome, files: await deleteRemovedFiles(fileKeys, d.deleteFile) };
     return json(body);
   });
 }

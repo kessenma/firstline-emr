@@ -53,7 +53,7 @@ async function readWebSession(
         doctorSpecialty?: string[] | null;
         admin?: unknown;
         email?: string | null;
-        testAccount?: { expiresAt: Date } | null;
+        testAccount?: { expiresAt: Date | null } | null;
       }
     | undefined;
   try {
