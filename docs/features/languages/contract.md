@@ -23,6 +23,16 @@ Changed by package 0B (`lang-p0-tools`), which built the tool. Marked **(0B)** w
 - `export` needs `--out`; `status --strict` exits with 1 when the list of texts is stale.
 - The glossary has more kinds of word and 280 rows (→ Glossary).
 
+Changed by the package that lets the phone learn the offered languages
+(`lang-p2-phone-offer`). Marked **(2P)** where it stands:
+
+- The organization profile carries the offered staff languages, `uiLanguages` (→ The
+  organization profile's language fields).
+- The phone's profile reader keeps that field and `patientDraftLanguages`, known values only.
+- A phone bundle knows the languages it was made for: one build constant (→ Phone specifics).
+- An English-only phone bundle holds no catalog file, no status file and no language row.
+- Where a native build needs `UI_LANGUAGES`, and what makes it build again (→ Builds).
+
 ## Languages
 
 | Code | Name shown in the picker | Direction | Tag given to formatters | Patient language name |
@@ -394,6 +404,30 @@ transform(source, filename, opts?) ->
   any new file is added to the stylesheet, which changes the build with the setting unset.
 - Icons that point (back, next, chevrons, send, external link, undo): one helper flips them in
   Arabic. Icons that are things (a phone, a clock) do not flip.
+- **(2P)** While the app runs, `UI_LANGUAGES` is read in one place:
+  `offeredUiLanguages()` in `apps/web/lib/i18n/offered.ts` (no Next import, so tests load it).
+  `apps/web/lib/i18n/server.ts` hands the same function on. A test fails when another file of
+  the web app reads the setting.
+
+## The organization profile's language fields
+
+**(2P)** `GET /api/org/profile` is public and is what a phone reads before and after sign-in
+(`getPublicOrgProfile()` in `apps/web/lib/org/index.ts`; type `PublicOrgProfile` in
+`packages/shared/src/org/types.ts`).
+
+| Field | Value | Present | Absent means |
+|---|---|---|---|
+| `uiLanguages` | the offered staff languages as codes, English first: `["en","ar","de"]` | only when `UI_LANGUAGES` offers more than English | English only. With the setting unset the answer is the same bytes as before the field existed |
+| `patientDraftLanguages` | the draft patient languages switched on, by stored name: `["German"]` (Phase 1 A) | only when `PATIENT_DRAFT_LANGUAGES` lists one | no draft is on |
+
+- The server writes both from its settings at each request. Nothing a client sends changes them.
+- A client must not trust the fields. The phone's reader (`parseOrgProfile` in
+  `apps/mobile/src/utils/orgProfile.ts`) keeps a value only when it is one this app knows,
+  written exactly so (`en`, `ar`, `de`; `German`): each once, from the first 20 entries of a
+  list. Anything else is dropped, a field with nothing usable is left out, and the rest of the
+  profile is read as before. The table of inputs: `testing.md` → Phase 2.
+- A new language is added to the server's list and to the app's own list of codes. A server
+  that offers a code an app does not know is read by that app as not offering it.
 
 ## Phone specifics
 
@@ -415,29 +449,57 @@ None of it was seen on a simulator or a device.
 | bundled with `en,ar,de` | says nothing (no profile cached yet, or an older server) | English | absent |
 | bundled with `en,ar,de` | English only | English | absent |
 | bundled with `en,ar,de` | `en`, `de` | English, German | shown |
-| bundled with `en,ar` | `en`, `ar`, `de` | English, Arabic, German | shown |
+| bundled with `en,ar` | `en`, `ar`, `de` | English, Arabic **(2P)** | shown |
+| bundled with `en,ar` | `en`, `de` **(2P)** | English | absent |
 
-- The build's setting only turns the marks on. A build with marks carries the catalogs of
-  all three languages and does not know which ones its `UI_LANGUAGES` named, so among them the
-  server decides (last row). Telling the app the build's own list needs a build constant in
-  `apps/mobile/rspack.config.mjs`, the lead's file.
-- The server's list is read from the cached organization profile, field `uiLanguages`
-  (an array of codes). **That field does not exist yet**, so today every phone build offers
-  English only and shows no picker, also a build with marks. Three places outside this
-  package have to carry it:
-  1. the server's answer at `/api/org/profile` (`apps/web/lib/org/profile.ts`), from the
-     same setting the web reads;
-  2. the type `PublicOrgProfile` in `packages/shared/src/org/types.ts`;
-  3. the phone's reader `parseOrgProfile` in `apps/mobile/src/utils/orgProfile.ts`, which
-     keeps only the fields it knows and so drops a new one before it is cached.
+- **(2P)** The build knows its own languages. `apps/mobile/rspack.config.mjs` writes one
+  build constant into the bundle, `__FIRSTLINE_UI_LANGUAGES__`: the languages `UI_LANGUAGES`
+  named when the bundle was made, as text (`"en,ar,de"`), or `"en"` when the setting was unset.
+  The marker and the constant come from the same list in that file.
+  - `apps/mobile/src/i18n/buildLanguages.ts` reads it. `catalogs.ts` counts a language as
+    carried only when the build was made for it.
+  - Offered = the build's languages that the server also offers. English is always first.
+  - A bundle made with a language besides English holds both catalog files; it reads only the
+    ones it was made for.
+  - Where no bundler ran (every test) the constant does not exist and the build counts as
+    carrying all three. The marks decide there, as before.
+- **(2P)** The server's list is read from the cached organization profile, field
+  `uiLanguages` (→ The organization profile's language fields). The reader keeps known codes
+  only. A server from before the field, or with the setting unset, sends none: English, no row.
+- **(2P)** The same profile carries `patientDraftLanguages`. The profile store
+  (`apps/mobile/src/services/OrgProfileService.ts`) hands it to `setPatientDraftLanguages()`
+  with every profile it takes on: the cached one at start, a fetched one, another server's.
+  This does not depend on the build: a patient whose language is German reads as German on
+  any phone build while the server it points at has switched German on, and as English
+  otherwise.
 - Why both: a build without marks cannot translate anything, and a server set to English must
   not get a picker from a phone.
 - The build is told apart at run time by `apps/mobile/src/i18n/buildMark.tsx`: it holds one
   word of screen text and checks whether drawing it asks the translator. A test runs the real
   marker over that file.
-- The catalogs and the facade are in every bundle, also an English-only one (they are not
-  read there). The whole addition to an English-only bundle is 62 KB today, unminified; with
-  real catalogs it grows by their size. Leaving them out needs the same build constant.
+- **(2P)** An English-only bundle holds no catalog file, no review status file and no
+  language row (`LanguageRow.tsx`). The code that needs them sits in the `else` of an `if` on
+  the constant itself, which the bundler resolves; a helper function in between would keep
+  the files in, and a test fails when the `if` is written another way.
+  - Against the integration branch before this package, an English-only bundle is 712 bytes
+    larger (iOS and Android, unminified): four modules out, one in, five changed.
+  - What remains of the feature in an English-only bundle: 14 modules, about 52 KB
+    unminified. They are the facade and its engine (27 KB) and the phone's language store,
+    direction and build check (25 KB), which `App.tsx` runs at every start. They do not grow
+    with the catalogs.
+
+**(2P) Offline.** The phone reads the profile from its own storage at start and asks nobody.
+Tests: `offeredFromServer.test.ts`.
+
+| Situation | This run | Next start |
+|---|---|---|
+| first start, no profile yet, server not reached | English, no row, also on an Arabic phone | the same |
+| the first profile arrives and offers Arabic | the row appears at once; the language in use stays | the stored choice or the device language decides |
+| the server stops offering Arabic while the app runs in Arabic | the texts stay Arabic, the row goes (or lists what is left) | English; the stored choice `ar` is kept and counts again if the server offers Arabic again |
+| the phone is pointed at another server (Settings → Server) | that server's own cached profile decides at once; with none cached: English, no row | as above; the choice belongs to the phone, not to a server |
+| the answer is not a profile, or the request fails | the cached profile stays | the cached profile decides |
+| the server answers 404 (from before the profile route) | the cached profile is dropped | English, no row |
+| the cached copy is damaged | English, no row, no crash | the next good answer replaces it |
 
 **The choice.**
 
@@ -477,14 +539,23 @@ None of it was seen on a simulator or a device.
 - The full table is the test `direction.test.ts`; a copy with what the person sees is in
   `testing.md` → Phase 0, D.
 
-**Builds.** The marker reads `UI_LANGUAGES` from the environment the JS bundle is made in.
-Neither native build passes it today:
+**Builds.** **(2P)** The marker and the build constant read `UI_LANGUAGES` from the
+environment the JS bundle is made in. Unset there, the bundle is English only, whatever the
+server offers. The JS-only bundles of this plan were made and compared; **no native build has
+been run with the variable**, so the two right-hand columns for iOS and Android are read from
+the build files, not seen.
 
-| Build | Where the bundle is made | Where the variable must be |
-|---|---|---|
-| iOS (Xcode, fastlane) | the "Bundle React Native code and images" phase in `apps/mobile/ios/FajrEMR.xcodeproj/project.pbxproj`; it sources `ios/.xcode.env` and `ios/.xcode.env.local` before it calls `rock bundle` | an `export UI_LANGUAGES=…` line in `ios/.xcode.env` (versioned, every build) or `.xcode.env.local` (one machine). Whether a variable set only in the shell that starts `xcodebuild` reaches the phase was not checked |
-| Android (Gradle) | the `react { }` block of `apps/mobile/android/app/build.gradle` runs `rock bundle` through `cliFile` | the environment Gradle runs in (a running Gradle daemon keeps the environment it started with). The bundle task does not list the variable as an input, so after a change of value Gradle may reuse the old bundle: clean, or make it an input |
-| Dev server | `rock start` (`scripts/start.sh`) | the shell that starts it |
+| Build | Where the bundle is made | Where the variable must be | After a change of the value |
+|---|---|---|---|
+| iOS (Xcode, fastlane) | the "Bundle React Native code and images" phase in `apps/mobile/ios/FajrEMR.xcodeproj/project.pbxproj`. It sources `ios/.xcode.env`, then `ios/.xcode.env.local`, then calls `rock bundle`, in Debug and Release alike | an `export UI_LANGUAGES=en,ar,de` line in `ios/.xcode.env.local` (not versioned, one machine) or in `ios/.xcode.env` (versioned: every build of the branch). The line is in `.xcode.env` as a comment. Whether a variable set only in the shell that starts `xcodebuild` reaches the phase was not checked | the phase lists no output files, so Xcode runs it at every build, and both env files are its inputs: a new bundle is expected each time. Not seen |
+| Android (Gradle) | the `react { }` block of `apps/mobile/android/app/build.gradle` runs `rock bundle` through `cliFile`, in the task `createBundle<Variant>JsAndAssets` | the environment Gradle runs in. Whether a Gradle daemon that is already running takes a new value was not checked: stop it (`./gradlew --stop`) or run with `--no-daemon` | React Native's bundle task counts the source files among its inputs, not the environment, so alone it would keep the old bundle. `build.gradle` now makes the value an input of that task. Unset, the input is empty text. **Never run**: if the block does not load, remove it and clean instead |
+| Dev server | `rock start` (`scripts/start.sh`) | the shell that starts it | stop and start the dev server |
+| JS only (`rock bundle`, as the checks here) | the command itself | the shell that runs it | every run makes the bundle anew |
+
+- To check a bundle: the text `__FIRSTLINE_UI_LANGUAGES__` is in no finished bundle, and
+  `buildLanguages` in it holds the list as text (`"en"`, `"en,ar,de"`).
+- One build serves servers with different settings: build with every language that has a
+  catalog, and each server's profile narrows the list.
 
 ## Server-made text (Phase 5, D12)
 
@@ -550,4 +621,6 @@ The plan names these paths; they do not exist on `main`.
   `apps/web/components/i18n/I18nProvider.tsx`, `apps/web/components/i18n/LanguagePicker.tsx`
 - `apps/mobile/src/i18n/index.ts`, `apps/mobile/src/i18n/direction.ts`,
   `apps/mobile/src/i18n/LanguagePicker.tsx`
+- **(2P)** also `apps/web/lib/i18n/offered.ts` (the one reader of the setting at run time,
+  and the profile field), `apps/mobile/src/i18n/buildLanguages.ts` (the build constant)
 - `.gitattributes`

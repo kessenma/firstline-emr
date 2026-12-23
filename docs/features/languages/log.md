@@ -122,3 +122,22 @@ Watch out:  `PATIENT_LANGUAGES` still holds eight languages: German is in
             it yet. The German texts are in the built files in both states. No native speaker
             has read any German. The prescription page is wider than a 390 px screen in every
             language.
+
+## 2026-12-23 · 2 the phone learns the offered languages (`lang-p2-phone-offer`) · package worker
+Did:        `GET /api/org/profile` carries `uiLanguages` when the server offers more than
+            English (unset: the base's bytes). The phone's profile reader keeps it and
+            `patientDraftLanguages`, known values only, and the profile store tells the
+            patient-language rule. One build constant in `apps/mobile/rspack.config.mjs`
+            tells a bundle its own languages; an English-only bundle leaves the catalogs, the
+            status file and the language row out (+712 bytes against the base). Where a
+            native build needs the variable: `contract.md` → Phone specifics → Builds. The
+            route, the reader's table, offline behaviour, the Settings render, the bundles
+            and 24 breaks: `testing.md` → Phase 2.
+State:      branch `lang-p2-phone-offer`, pushed, not merged. Nothing running.
+Next:       lead checks and merges. The first simulator pass can now see the picker:
+            `testing.md` → Phase 0, D, items 14 to 23 first.
+Watch out:  nothing was seen on a simulator or a device. The comment in `ios/.xcode.env` and
+            the block at the end of `android/app/build.gradle` were never run (T12, T13); the
+            Gradle block can be removed if it does not load. A phone set to Arabic is English
+            on its first start, because no profile is cached yet. A phone build must be made
+            with `UI_LANGUAGES` set or it shows no picker, whatever the server offers.
