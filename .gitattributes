@@ -1,0 +1,7 @@
+# Languages (docs/features/languages): files the translation tool writes, one entry per
+# line and sorted. Two branches that each add entries merge without a conflict; the tool's
+# next run puts the file in order again. The review files (review/*.csv) are left out on
+# purpose: people edit them, and two edits of one row must show as a conflict.
+packages/shared/src/i18n/catalogs/source.jsonl merge=union
+packages/shared/src/i18n/catalogs/ar.json merge=union
+packages/shared/src/i18n/catalogs/de.json merge=union
