@@ -75,6 +75,8 @@ const WHY = {
   signUp: "Sign-up is off on the demo",
   password: "Shared accounts: no password reset or change",
   secondFactor: "Shared accounts: no authenticator or passkey setup",
+  recoveryCode:
+    "Signing in with a backup or temporary code: a demo makes neither, so there is none to use",
   ownProfile: "Shared accounts: the profile photo and Telegram link stay as seeded",
   pushDevice: "Registering a push device succeeds and stores nothing",
   patientBot: "Called by the patient bot, which a demo doesn't run; it messages a patient",
@@ -314,6 +316,7 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/auth/totp/setup", "block", WHY.secondFactor),
   write("/api/auth/totp/verify-setup", "block", WHY.secondFactor),
   write("/api/user/recovery-codes", "block", WHY.secondFactor),
+  write("/api/auth/2fa/recovery", "block", WHY.recoveryCode),
   write("/api/auth/webauthn/register/options", "block", WHY.secondFactor),
   write("/api/auth/webauthn/register/verify", "block", WHY.secondFactor),
   write("/api/auth/webauthn/passkeys/[id]", "block", WHY.secondFactor),
