@@ -109,3 +109,15 @@ Next:       lead merges after Phase 7: add the Documents and My health tabs, let
             PortalPageFrame pass children through (the `(app)` layout draws the shell).
 Watch out:  dev compiles take minutes when the Mac is loaded: compile each route once with curl
             before a browser check, or the portal's 20 s request limit gives up first.
+
+## 2026-12-23 · phase 12 (phone labels) · worker pp-p12-phone (thread 8377)
+Did:        Phone chat reads /api/patient/{id}/channel (open, foreground, new messages,
+            reconnect): Portal/Telegram badge, composer hint, notices banner, "sent on Telegram" on
+            the sender line. utils/patientChannel.ts + hooks/usePatientChannel.ts, 25 new tests.
+            Docs line + shot slot portalstaff-03 on clinicians/portal-patients.
+State:      branch `pp-p12-phone` pushed. Postgres 5531, dev server 3531 stopped; simulator released.
+Next:       simulator look: stopped on the disk rule (14.5 GB free) after sign-in, before a chart.
+Watch out:  charts on the phone need synced rows: a local look needs a sync service (Docker, not
+            allowed here) or rows written into the phone's own database. The 1.0.134 base .app in
+            scratch lacks SecureScreen (handled in JS); Data Preferences' Continue shows only after
+            the sheet's expand button.
