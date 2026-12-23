@@ -28,6 +28,7 @@ import {
   normalizeLanguage,
 } from '../../../data/languages';
 import { errorForLog } from '../../../utils/logSafe';
+import { randomCode } from '../../../utils/linkCode';
 
 // Localized patient-facing instructions (same as web linkCodeMessages.ts)
 const patientInstructions: Record<Languages, (code: string, botUsername: string) => string> = {
@@ -75,17 +76,10 @@ function getAlphabetForLanguage(language: Languages): string[] {
   return [...(ARABIC_SCRIPT_LANGUAGES.has(language) ? ARABIC_ALPHABET : LATIN_ALPHABET)];
 }
 
+// Six characters of the language's alphabet, from the platform's secure random source and
+// with every character equally likely (utils/linkCode.ts).
 function generateLocalCode(language: Languages): string {
-  const chars = getAlphabetForLanguage(language);
-  const array = new Uint8Array(6);
-  for (let i = 0; i < 6; i++) {
-    array[i] = Math.floor(Math.random() * 256);
-  }
-  let code = '';
-  for (let i = 0; i < 6; i++) {
-    code += chars[array[i] % chars.length];
-  }
-  return code;
+  return randomCode(getAlphabetForLanguage(language), 6);
 }
 
 // Bot username — the live production bot (@firstline_care_bot).
