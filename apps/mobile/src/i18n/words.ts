@@ -14,15 +14,25 @@
 // holds the list against the constants it copies.
 import { clinicalNumber, currentI18n, getLanguage, msg, t, type MessageDescriptor } from '@firstline/shared/i18n';
 
-/** A stored or shared English label in the language in use. Unknown text comes back as it is. */
-export function shown(label: string): string {
+/**
+ * A stored or shared English label in the language in use. Unknown text comes back as it is.
+ * `context` tells two meanings of one English word apart ("Open" a file, an "Open" visit).
+ */
+export function shown(label: string, context?: string): string {
   if (!label) return label;
   try {
-    return currentI18n().has(label) ? t(label) : label;
+    const opts = context ? { context } : undefined;
+    return currentI18n().has(label, opts) ? t(label, undefined, opts) : label;
   } catch {
     return label;
   }
 }
+
+/** Context of the words that say what state a visit is in (`STATUS_LABELS`). */
+export const VISIT_STATUS = 'visit status';
+
+/** Context of a patient's priority ("Moderate" is also how bad an allergy is). */
+export const PRIORITY = 'patient priority';
 
 /** The label inside a sentence. English output is the lower-cased label, as before. */
 export function shownInSentence(label: string): string {
@@ -57,11 +67,31 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('video visit'),
   msg('home visit'),
   msg('field visit'),
-  msg('Planned'),
-  msg('Open'),
-  msg('Finished'),
-  msg('Cancelled'),
-  msg('Removed'),
+  msg('Planned', { context: 'visit status' }),
+  msg('Open', { context: 'visit status' }),
+  msg('Finished', { context: 'visit status' }),
+  msg('Cancelled', { context: 'visit status' }),
+  msg('Removed', { context: 'visit status' }),
+  // A patient's status and priority (`PATIENT_STATUS_VALUES`, `PATIENT_PRIORITY_VALUES` in
+  // @firstline/shared/patient). The stored value is the English text and stays so.
+  msg('Pre-Op / Not Cleared'),
+  msg('Pre-Op / Cleared'),
+  msg('Peri-Op / In Surgery'),
+  msg('Post-Op / In-Patient'),
+  msg('Post-Op / Discharged'),
+  msg('Not Selected', { context: 'patient priority' }),
+  msg('Routine', { context: 'patient priority' }),
+  msg('Moderate', { context: 'patient priority' }),
+  msg('Urgent', { context: 'patient priority' }),
+  msg('Emergency', { context: 'patient priority' }),
+  // The kind of account as a word (`ACCOUNT_TYPE_WORDS` in @firstline/shared/patient).
+  msg('Clinician'),
+  // The word for a triage account is not listed: the phone's guard on stored account words
+  // (config/__tests__/accountWords.guard.test.ts) lets no file spell it. It stays English.
+  msg('Admin'),
+  msg('Nurse'),
+  msg('Coordinator'),
+  msg('Evac'),
   // The chart's lists (`KIND_COPY`, `SEVERITY_LABELS` in @firstline/shared/clinical).
   msg('Problems'),
   msg('Problem'),

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { shown } from '../i18n/words';
 import { t } from '@firstline/shared/i18n';
 import {
   View,
@@ -207,7 +208,7 @@ export default function HomeScreen() {
           >
             <RoleIcon accountType={user.accountType} size={14} />
             <Text style={[styles.chipText, { color: colors.text }]}>
-              {accountTypeWord(user.accountType)}
+              {shown(accountTypeWord(user.accountType))}
             </Text>
           </View>
 

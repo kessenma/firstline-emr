@@ -12,9 +12,13 @@ import {
   editItemLabel,
   removeItemQuestion,
 } from '../../components/patient-chart/clinical-lists/listWords';
-import { LISTED_LABELS, countShown, shown, shownInSentence } from '../words';
+import { LISTED_LABELS, PRIORITY, countShown, shown, shownInSentence } from '../words';
+import { ACCOUNT_TYPE_WORDS, PATIENT_PRIORITY_VALUES, PATIENT_STATUS_VALUES } from '@firstline/shared/patient';
+import { TRIAGE } from '@firstline/shared/user';
 
 const listed = new Set(LISTED_LABELS.map((m) => m.message));
+// One English word may be listed once per meaning ("Moderate": a priority, and how bad an allergy is).
+const listedWithMeaning = new Set(LISTED_LABELS.map((m) => `${m.message}\u0000${m.context ?? ''}`));
 
 afterEach(() => {
   setActiveI18n(null);
@@ -50,8 +54,15 @@ describe('labels kept in lists of constants', () => {
     for (const text of Object.values(SEVERITY_LABELS)) expect(listed).toContain(text);
   });
 
+  it("lists a patient's statuses and priorities, and the kinds of account", () => {
+    for (const text of PATIENT_STATUS_VALUES) expect(listed).toContain(text);
+    for (const text of PATIENT_PRIORITY_VALUES) expect(listedWithMeaning).toContain(`${text}\u0000${PRIORITY}`);
+    // All but the triage word, which no phone file may spell (the stored-word guard).
+    for (const [kind, text] of Object.entries(ACCOUNT_TYPE_WORDS)) if (kind !== TRIAGE) expect(listed).toContain(text);
+  });
+
   it('holds no label twice', () => {
-    expect(listed.size).toBe(LISTED_LABELS.length);
+    expect(listedWithMeaning.size).toBe(LISTED_LABELS.length);
   });
 });
 

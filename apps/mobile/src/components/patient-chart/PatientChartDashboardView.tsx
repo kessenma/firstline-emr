@@ -3,7 +3,7 @@
 // Notes section expands inline to avoid nested BottomSheetModal conflicts.
 
 import React, { useState, useCallback, useRef } from 'react';
-import { shown } from '../../i18n/words';
+import { PRIORITY, shown } from '../../i18n/words';
 import { clinicalDateOr, plural, t } from '@firstline/shared/i18n';
 import {
   View,
@@ -182,12 +182,12 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
           <View style={styles.infoPreview}>
             {summaries.info.status ? (
               <View style={[styles.pill, { backgroundColor: getStatusColor(summaries.info.status) }]}>
-                <Text style={[styles.pillText, { color: colors.textInverse }]}>{summaries.info.status}</Text>
+                <Text style={[styles.pillText, { color: colors.textInverse }]}>{shown(summaries.info.status)}</Text>
               </View>
             ) : null}
             {summaries.info.priority ? (
               <View style={[styles.pill, { backgroundColor: getPriorityColor(summaries.info.priority) }]}>
-                <Text style={[styles.pillText, { color: colors.textInverse }]}>{summaries.info.priority}</Text>
+                <Text style={[styles.pillText, { color: colors.textInverse }]}>{shown(summaries.info.priority, PRIORITY)}</Text>
               </View>
             ) : null}
             {summaries.info.hospital ? (

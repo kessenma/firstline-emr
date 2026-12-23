@@ -3,7 +3,7 @@
 // counts; open, its vitals (edit, remove), the BMI worked out from height and weight, its lab
 // results (read-only on the phone, Q80) and its notes.
 import React from 'react';
-import { shown, shownInSentence } from '../../../i18n/words';
+import { VISIT_STATUS, shown, shownInSentence } from '../../../i18n/words';
 import { t } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { ChevronDown, ChevronRight, CloudOff, Pencil, Plus, Trash2 } from 'lucide-react-native';
@@ -114,7 +114,7 @@ export const VisitCard: React.FC<Props> = ({
             </View>
             {showStatus && (
               <View style={[styles.chip, { backgroundColor: colors.surfaceTertiary }]}>
-                <Text style={[styles.chipText, { color: colors.textSecondary }]}>{shown(STATUS_LABELS[e.status])}</Text>
+                <Text style={[styles.chipText, { color: colors.textSecondary }]}>{shown(STATUS_LABELS[e.status], VISIT_STATUS)}</Text>
               </View>
             )}
             {!e.recordedById && e.source === 'clinician' && <WaitingChip colors={colors} />}

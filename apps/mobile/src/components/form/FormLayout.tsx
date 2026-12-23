@@ -302,6 +302,10 @@ export const FormFooter: React.FC<FormFooterProps> = ({
               <Text
                 style={[styles.submitText, { color: labelColor }]}
                 numberOfLines={1}
+                // German and Arabic labels are longer ("Vitalzeichen speichern"): shrink
+                // to 70% before cutting the text off.
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
               >
                 {submitLabel}
               </Text>

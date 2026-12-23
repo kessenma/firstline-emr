@@ -50,7 +50,7 @@ import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
-import { scrollsUpright } from '../../i18n/neverMirrors';
+import { inReadingOrder, runsRightToLeft, scrollsUpright, turnsWithDirection } from '../../i18n/neverMirrors';
 import { isTriage } from '@firstline/shared/user';
 
 
@@ -180,6 +180,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
     setRefreshing(false);
   };
 
+  const tabStripRef = React.useRef<ScrollView>(null);
   const tabs = [
     { id: 'patient-info', label: t('Info'), icon: User },
     { id: 'notes', label: t('Notes'), icon: FileText },
@@ -253,7 +254,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
       {/* Header */}
       <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
         <TouchableOpacity onPress={onBack} style={styles.headerButton}>
-          <ChevronLeft size={24} color={colors.text} />
+          <ChevronLeft size={24} color={colors.text} style={turnsWithDirection()} />
         </TouchableOpacity>
         <View style={styles.headerCenter}>
           <Text
@@ -360,13 +361,17 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
-              // Right to left, this strip opened on its last tabs and went empty after a
-              // redraw. Until that is solved it keeps the left-to-right order in every
-              // language (i18n/neverMirrors.ts).
+              // Right to left, a mirrored strip opened on its last tabs and went empty after a
+              // redraw (i18n/neverMirrors.ts). So the scroll view itself stays left to right;
+              // the tabs are drawn in reverse and the strip opens on its right end.
+              ref={tabStripRef}
               style={scrollsUpright()?.outer}
+              onContentSizeChange={
+                runsRightToLeft() ? () => tabStripRef.current?.scrollToEnd({ animated: false }) : undefined
+              }
               contentContainerStyle={styles.tabBarContent}
             >
-              {tabs.map(tab => {
+              {inReadingOrder(tabs).map(tab => {
                 const Icon = tab.icon;
                 const isActive = activeTab === tab.id;
                 return (
@@ -374,6 +379,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
                     key={tab.id}
                     style={[
                       styles.tab,
+                      scrollsUpright()?.inner,
                       isActive && {
                         borderBottomColor: activeColor,
                         borderBottomWidth: 3,
