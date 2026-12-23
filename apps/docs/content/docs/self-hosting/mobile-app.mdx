@@ -70,8 +70,9 @@ shows only the address.
   **Organization's address**, with the same check and confirm card as the first launch.
 - **PowerSync address (optional)** is for servers that don't state their own sync address. Without
   it the app uses `sync.` in front of your domain.
-- Switching sends or discards unsent changes (it asks first), clears the phone's copy of the old
-  organization's data and signs the person out.
+- Switching sends or discards what the phone hasn't sent yet (unsent changes, queued messages and
+  photos; it asks first), clears the phone's copy of the old organization's data and signs the
+  person out.
 - Use `https://` addresses. iOS refuses unencrypted connections to anything but a local test server.
 
 Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
