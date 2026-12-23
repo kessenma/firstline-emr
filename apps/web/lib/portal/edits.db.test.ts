@@ -18,6 +18,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { NextRequest } from "next/server";
 import { Pool } from "pg";
 import { NO_KNOWN_ALLERGIES } from "@firstline/shared/clinical";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const url = process.env.PORTAL_TEST_DATABASE_URL;
 if (url) process.env.DATABASE_URL = url;
@@ -159,8 +160,8 @@ describe.skipIf(!url)("patients change their own chart in the portal (real table
     missionId = m!.id;
     await q(`insert into portal_mission_settings (mission_id, mode) values ($1, 'portal')`, [missionId]);
     const [u] = await q<{ id: string }>(
-      `insert into users (email, first_name, last_name, account_type) values ($1, 'Care', 'Lead', 'Doctor') returning id`,
-      [`edits-${run}@example.test`],
+      `insert into users (email, first_name, last_name, account_type) values ($1, 'Care', 'Lead', $2) returning id`,
+      [`edits-${run}@example.test`, CLINICIAN],
     );
     staffId = u!.id;
     A = await seedPatient("A", "English");
