@@ -1,6 +1,5 @@
 {
 " (draft)": " (مسودة)",
-" (entered as {entered})": " (أُدخلت بصيغة {entered})",
 " (outside the usual range)": " (خارج المدى المعتاد)",
 " (range {range})": " (المدى {range})",
 " (you)": " (أنت)",
@@ -2630,7 +2629,6 @@
 "Replace the draft?": "استبدال المسودة؟",
 "Replace their changes": "استبدال تغييراته",
 "Replace with boilerplate": "الاستبدال بالنص النموذجي",
-"Replaced by: {time} {text} ({by})": "استُبدل بـ: {time} {text} ({by})",
 "Replying to patient messages is not available on mobile yet": "الرد على رسائل المرضى غير متاح على الهاتف بعد",
 "Report Issue": "الإبلاغ عن مشكلة",
 "Report bugs, request features, or ask questions": "الإبلاغ عن أخطاء، أو طلب ميزات، أو طرح أسئلة",

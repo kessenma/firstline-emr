@@ -1,6 +1,5 @@
 {
 " (draft)": " (Entwurf)",
-" (entered as {entered})": " (eingegeben als {entered})",
 " (outside the usual range)": " (außerhalb des üblichen Bereichs)",
 " (range {range})": " (Bereich {range})",
 " (you)": " (Sie)",
@@ -2630,7 +2629,6 @@
 "Replace the draft?": "Entwurf ersetzen?",
 "Replace their changes": "Deren Änderungen ersetzen",
 "Replace with boilerplate": "Durch Standardtext ersetzen",
-"Replaced by: {time} {text} ({by})": "Ersetzt durch: {time} {text} ({by})",
 "Replying to patient messages is not available on mobile yet": "Das Antworten auf Patientennachrichten ist mobil noch nicht verfügbar",
 "Report Issue": "Problem melden",
 "Report bugs, request features, or ask questions": "Fehler melden, Funktionen wünschen oder Fragen stellen",

@@ -1,0 +1,3 @@
+﻿id,audience,safety,english,form,translation,where,note,status,reviewer,reviewed_on,previous
+rd11557b7e4,clinical,," (entered as {entered})",,(أُدخلت بصيغة {entered}),Web › Patient chart › Export › Export patient chart view — apps/web/components/patient-chart/export/ExportPatientChartView.tsx,Keep as written: {entered} (v.entered).,machine,,,
+rf4f11b7d30,clinical,yes,Replaced by: {time} {text} ({by}),,استُبدل بـ: {time} {text} ({by}),Web › Patient chart › Anesthesia › Case record view — apps/web/components/patient-chart/anesthesia/CaseRecordView.tsx,"Keep as written: {by} (line.replacedBy.by); {text} (line.replacedBy.text); {time} (line.replacedBy.time) e.g. 14:05. Safety: anesthesia.",machine,,,
