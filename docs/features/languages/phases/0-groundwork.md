@@ -13,23 +13,27 @@ Owns every single-writer file of this phase, so B to E touch none.
 
 Steps:
 
-1. Dependencies: `@lingui/core` and `@lingui/message-utils` in `packages/shared`; `@babel/core`
-   (and the TypeScript and JSX syntax plugins the marker uses) as dev dependencies of
-   `packages/shared`. One lockfile change. Check `df -h /` first.
+1. Dependencies. As built: no new package. `packages/shared` got `typescript` (the marker
+   parses with it), `react` and `@types/react` as dev dependencies, at the versions the web app
+   already uses, and `react` as an optional peer. No Lingui and no Babel (`contract.md` → The
+   facade says why). One lockfile change of 9 lines.
 2. Facade under `packages/shared/src/i18n/` with the signatures in `contract.md`: `core.ts`,
-   `index.ts`, `auto.ts`, `auto.server.ts`, `numbers.ts`, `dates.ts`, `pluralRules.ts`. Add the
-   `./i18n` and `./i18n/auto` entries to the shared package's exports (with the `react-server`
-   condition for `auto`).
+   `index.ts`, `auto.ts`, `auto.server.ts`, `numbers.ts`, `dates.ts`, `pluralRules.ts`, and as
+   built also `engine.ts`, `react.ts`, `rich.ts`. The shared package's exports gained `./i18n`,
+   `./i18n/react`, `./i18n/auto` (with the `react-server` condition), `./i18n/auto.server` and
+   three entries under `./i18n-tools/`.
 3. Marker and loader under `packages/shared/i18n-tools/`, ported from the spike
    (`languages-spike/` in the lead's notes), with its tests: each kind it marks, each leftover
    reason, the skip rules, "inside functions only", and that marked output parses.
 4. Wire the loader: Turbopack rules and a webpack `pre` rule in `apps/web/next.config.mjs`; an
    rspack `pre` rule in `apps/mobile/rspack.config.mjs`. Both only when `UI_LANGUAGES` lists
    more than English.
-5. `apps/mobile/jest.config.js`: the three lines from `spike.md` S2.
+5. `apps/mobile/jest.config.js`: no change. The three lines from `spike.md` S2 were for
+   Lingui's ESM files; the facade's tests pass under the phone's jest as it is.
 6. `apps/web/lib/i18n/logicalCss.cjs` and its line in `apps/web/postcss.config.js`, only when
    the setting is on.
-7. `.gitattributes`: union merge for the one-entry-per-line generated files.
+7. `.gitattributes`: union merge for the one-entry-per-line generated files (the three
+   catalog files; not the review files).
 8. Empty generated files so B has a place to write: `source.jsonl`, `ar.json`, `de.json`,
    `ar.csv`, `de.csv`, `status.json`.
 
@@ -47,17 +51,22 @@ Tests it adds (shared, `bun test`; the facade ones also under the phone's jest):
 
 Done when:
 
-- [ ] Every check in `workers.md` gives the same failing suite names as the base.
-- [ ] With the setting unset: `next build` output and the phone bundle hold no lookup call
-      (grep), and the HTML of five pages (sign-in, home, a chart, admin, the intake form) is
-      byte for byte equal to the base.
-- [ ] With the setting on: both builds pass; the web's production build and the phone's
-      `rock bundle` hold the lookup calls (compare the count with `recon.md` R8).
-- [ ] `tsc` passes over the real apps with the loader on (not run in the spike).
-- [ ] `testing.md` T3, T5 filled in.
+- [x] Every check in `workers.md` gives the same failing suite names as the base.
+- [x] With the setting unset: `next build` output and the phone bundle hold no lookup call,
+      and the HTML of seven pages (sign-in, home, a chart, admin, the intake form, the patient
+      dashboard, new patient) is equal to the base once the build id is replaced. The phone
+      bundle is the same bytes as the base's.
+- [x] With the setting on: both builds pass; the web's production build (about 4,600 calls
+      in the browser chunks) and the phone's `rock bundle` (2,988) hold the lookup calls.
+      `recon.md` R8 has 3,852 and 2,936 for the spike's marker.
+- [x] `tsc` over the real apps' marked sources: the base's one old web error, 0 on the phone.
+- [x] `testing.md` T3, T5 filled in.
 
-- [ ] The facade broken on purpose three ways (values not filled, wrong plural form, isolates
-      dropped): each time a test fails. Then put back.
+- [x] The facade broken on purpose three ways (values not filled, wrong plural form, isolates
+      dropped), and the marker and the number parser six more ways: each time a test fails.
+      Then put back.
+
+Results, commands and what was not checked: `testing.md` → Phase 0, A.
 
 Stop if: the marker cannot run in the real web build without changing unmarked output, or the
 Turbopack loader rule is not honoured for workspace packages. Then fall back to writing the

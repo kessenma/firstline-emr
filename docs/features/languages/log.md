@@ -17,3 +17,20 @@ Watch out:  the marker has not run inside the real web build yet (T3): 0A proves
             has a stop rule. Nothing was seen on a phone (T1, T2). The CSS step was counted,
             not looked at on a real page (T4). German joining the patient language list
             changes what the patient portal's text test asks for (`workers.md` → note).
+
+## 2026-12-23 · 0A contract package (`lang-p0-contract`) · package worker
+Did:        The facade (`packages/shared/src/i18n/`), the marker and its loader
+            (`packages/shared/i18n-tools/`), the loader and the CSS step wired into the three
+            build configs behind `UI_LANGUAGES`, the setting in the server settings list, the
+            empty catalog and review files, `.gitattributes`. Baselines taken and rerun: same
+            failing names. Proofs for the setting unset and on, the marker's checks over both
+            apps, the on-purpose breaks and the table of typed numbers: `testing.md` → Phase 0, A.
+State:      branch `lang-p0-contract`, pushed, not merged. Nothing running.
+Next:       lead checks and merges into `feat/languages`; then 0B and 0C.
+Watch out:  No Lingui (D4 changed): the facade formats messages itself and reads no
+            `selectordinal` and no `, number` / `, date` / `, time`. `contract.md` lists every
+            change, marked (0A). Call the marker with the real path of a file, or its
+            compared-text rule is off. In a web build the lookup functions are renamed, so
+            `grep __t` finds nothing in either build. Tailwind reads tests under `apps/web`
+            too: a class name spelled in a new file changes the stylesheet. The web image does
+            not pass `UI_LANGUAGES` to its build yet. No Arabic or German has been on a screen.

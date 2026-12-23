@@ -39,10 +39,31 @@
     "./anesthesia": "./src/anesthesia/index.ts",
     "./anesthesia/testing": "./src/anesthesia/testing/index.ts",
     "./api-scan": "./src/api-scan/index.ts",
-    "./patient-portal": "./src/patient-portal/index.ts"
+    "./patient-portal": "./src/patient-portal/index.ts",
+    "./i18n": "./src/i18n/index.ts",
+    "./i18n/react": "./src/i18n/react.ts",
+    "./i18n/auto": {
+      "react-server": "./src/i18n/auto.server.ts",
+      "default": "./src/i18n/auto.ts"
+    },
+    "./i18n/auto.server": "./src/i18n/auto.server.ts",
+    "./i18n-tools/setting": "./i18n-tools/setting.cjs",
+    "./i18n-tools/automark": "./i18n-tools/automark.cjs",
+    "./i18n-tools/automark-loader": "./i18n-tools/automark-loader.cjs"
   },
   "devDependencies": {
-    "tsx": "^4.19.0"
+    "@types/react": "19.2.7",
+    "react": "19.2.3",
+    "tsx": "^4.19.0",
+    "typescript": "5.9.3"
+  },
+  "peerDependencies": {
+    "react": ">=19"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    }
   },
   "scripts": {
     "generate:css": "tsx scripts/generate-css-palette.ts",

@@ -1,8 +1,21 @@
 import { fileURLToPath } from "url";
+import { createRequire } from "module";
 import path from "path";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+const require = createRequire(import.meta.url);
+
+// Languages (docs/features/languages): when UI_LANGUAGES offers a language besides English,
+// a loader marks English text for translation just before the normal compile. Unset, which
+// is the default, nothing of the feature is loaded and the build is as it was.
+const i18nMarker =
+  process.env.UI_LANGUAGES && require("@firstline/shared/i18n-tools/setting").markerOn(process.env.UI_LANGUAGES)
+    ? require.resolve("@firstline/shared/i18n-tools/automark-loader")
+    : null;
+const i18nTurbopackRule = i18nMarker
+  ? { condition: { not: "foreign" }, loaders: [{ loader: i18nMarker, options: {} }] }
+  : null;
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -63,6 +76,7 @@ const nextConfig = {
         loaders: ["@svgr/webpack"],
         as: "*.js",
       },
+      ...(i18nMarker ? { "*.tsx": i18nTurbopackRule, "*.ts": i18nTurbopackRule } : {}),
     },
     // @ffmpeg/ffmpeg accepts an optional worker address at run time (`classWorkerURL`, which
     // this app never passes). Next 16.5 stops the build on an address it cannot resolve.
@@ -146,6 +160,15 @@ const nextConfig = {
         },
       ],
     });
+
+    if (i18nMarker) {
+      config.module.rules.push({
+        test: /\.tsx?$/,
+        exclude: /node_modules/,
+        enforce: "pre",
+        use: [{ loader: i18nMarker, options: {} }],
+      });
+    }
 
     return config;
   },

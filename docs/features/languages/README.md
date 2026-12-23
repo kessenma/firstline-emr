@@ -109,7 +109,7 @@ Counts come from scripts named in `recon.md`. "ran" and "read" are in `spike.md`
 | D1 | **Three UI languages: `en`, `ar`, `de`.** The patient side keeps its own list of language names and gains German. One function maps a patient language to a UI language | `patients.language` stores words like "Arabic" (F19). Not chosen: one merged list, which would touch every patient table |
 | D2 | **English text in the code is the source and the key.** A second meaning of the same words gets a context note. No translation means English | Tests, guards and docs keep working (F4). Not chosen: invented keys (O1) |
 | D3 | **On this branch the marks are added at build time.** Source files stay equal to `main`'s, except where a hand mark is needed. The same tool can write the marks into the files the day they may go to `main` | F3, F10. Not chosen: a marking commit over 620 files that conflicts daily |
-| D4 | **Engine: Lingui 6 core, ICU MessageFormat, behind one facade** (`@firstline/shared/i18n`). No macros. Screens never import Lingui | F5-F8. ICU is one format for web, phone and server text. The facade makes the engine replaceable (i18next ran too, O5) |
+| D4 | **Engine: Lingui 6 core, ICU MessageFormat, behind one facade** (`@firstline/shared/i18n`). No macros. Screens never import Lingui. **Changed in 0A:** no Lingui; the facade formats ICU messages itself (`engine.ts`). Why: `contract.md` → The facade | F5-F8. ICU is one format for web, phone and server text. The facade makes the engine replaceable (i18next ran too, O5) |
 | D5 | **One review file per language is the source of truth for translations** (a CSV a spreadsheet opens). The catalogs the apps load are generated from it and checked by a test | The owner's native speakers need a file, not a tool (Q5). Not chosen: PO files (need an editor), a hosted service |
 | D6 | **A ratchet, not zero.** A test fails when the list of source strings is stale; rerunning the tool adds new strings as "not translated". A status file counts untranslated and unread rows per language and audience | New text from `main` shows up by itself. Not chosen: failing the build on any missing translation |
 | D7 | **A language is a draft until its patient-facing and safety-critical rows are read.** The picker says "draft, not yet reviewed". German patient texts are off until switched on per language. The seven patient languages in use today stay as they are (Q3, Q4) | Phase 0 keeps today's behaviour. Not chosen: switching off Arabic for patients until reviewed |
@@ -330,14 +330,15 @@ tests, one browser look or one bundle. No simulator, no store build in this orde
 `lang-p0-contract`, off `feat/languages`. It owns every single-writer file of Phase 0, so no
 later package edits a config file. Full list in `phases/0-groundwork.md` → A. In short:
 
-1. Dependencies and the lockfile (`@lingui/core`, `@lingui/message-utils`, `@babel/core` for
-   the tool).
+1. Dependencies and the lockfile (planned: `@lingui/core`, `@lingui/message-utils`,
+   `@babel/core` for the tool; built: none of them, see D4 and `phases/0-groundwork.md`).
 2. `packages/shared/src/i18n/` facade with the signatures in `contract.md`, English only,
    with tests under `bun test` and the phone's jest.
 3. `packages/shared/i18n-tools/`: the marker and its loader, ported from the spike with tests.
 4. The loader wired into `apps/web/next.config.mjs` (Turbopack and webpack) and
    `apps/mobile/rspack.config.mjs`, off unless `UI_LANGUAGES` lists more than English.
-5. The three jest lines, the logical CSS step in `apps/web/postcss.config.js`, the plural shim.
+5. The logical CSS step in `apps/web/postcss.config.js`, the plural rules (built: the three
+   jest lines turned out not to be needed).
 6. Proof: English output byte for byte equal with the loader on and off (rendered HTML of five
    pages, the phone bundle's strings), all suites as before.
 
