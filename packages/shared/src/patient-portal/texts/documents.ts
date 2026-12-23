@@ -542,6 +542,16 @@ export const TEXTS = {
     Spanish: "Se muestran tal como las escribió su equipo de atención. No se traducen.",
     French: "Elles sont affichées telles que votre équipe soignante les a écrites. Elles ne sont pas traduites.",
   },
+  noteAsWritten: {
+    English: "Shown as your care team wrote it. It is not translated.",
+    Arabic: "تُعرض كما كتبها فريق رعايتك، ولا تُترجم.",
+    Farsi: "همان‌طور که تیم مراقبت شما نوشته نمایش داده می‌شود و ترجمه نمی‌شود.",
+    Pashto: "لکه څنګه چې ستاسو د پاملرنې ټیم لیکلی، همداسې ښودل کېږي. نه ژباړل کېږي.",
+    Turkish: "Bakım ekibinizin yazdığı gibi gösterilir. Çevrilmez.",
+    Urdu: "یہ ویسے ہی دکھایا جاتا ہے جیسے آپ کی نگہداشت ٹیم نے لکھا۔ اس کا ترجمہ نہیں ہوتا۔",
+    Spanish: "Se muestra tal como la escribió su equipo de atención. No se traduce.",
+    French: "Elle est affichée telle que votre équipe soignante l'a écrite. Elle n'est pas traduite.",
+  },
   noteWrittenByOn: {
     English: "Written by {name} on {date}",
     Arabic: "كتبها {name} في {date}",

@@ -198,7 +198,7 @@ export function NoteShareControls({ note, currentUserId }: ControlsProps) {
           <DialogHeader>
             <DialogTitle>{dialog === "share" ? "Share this note with the patient?" : "Stop sharing this note?"}</DialogTitle>
             <DialogDescription asChild>
-              <div className="space-y-2 text-sm text-muted-foreground">
+              <div className="flex flex-col gap-2 text-sm text-muted-foreground">
                 {dialog === "share" ? (
                   <>
                     <p>

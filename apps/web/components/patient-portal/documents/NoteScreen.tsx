@@ -68,7 +68,7 @@ export function NoteScreen({ id, language }: { id: string; language: PatientLang
             ))}
           </article>
 
-          <p className="text-sm text-muted-foreground">{t("notesAsWritten")}</p>
+          <p className="text-sm text-muted-foreground">{t("noteAsWritten")}</p>
         </>
       )}
     </div>

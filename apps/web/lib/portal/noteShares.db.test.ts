@@ -328,11 +328,13 @@ describe.skipIf(!url)("sharing notes with portal patients on the real tables", (
         [A.soap],
       );
       expect(edits!.kinds).toEqual(["shared", "shared", "unshared"]);
-      const access = await q<{ action: string }>(
-        `select action from chart_access_log where patient_id = $1 and reason like $2 order by occurred_at`,
+      const access = await q<{ action: string; reason: string }>(
+        `select action, reason from chart_access_log where patient_id = $1 and reason like $2 order by occurred_at`,
         [A.id, `%note ${A.soap}%`],
       );
       expect(access.map((r) => r.action)).toEqual(["share-note", "share-note", "unshare-note"]);
+      // The unshare row names the version it withdrew: the second share.
+      expect(access[2]!.reason).toBe(access[1]!.reason);
       const counts = await recordCounts(allNoteIds());
       expect(await unshare(A, A.soap, "sharer")).toEqual({ ok: false, status: 409, code: "not_shared" });
       expect(await recordCounts(allNoteIds())).toEqual(counts);

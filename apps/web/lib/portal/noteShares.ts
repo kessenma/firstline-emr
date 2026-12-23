@@ -233,6 +233,8 @@ async function writeEntry(
   actor: ShareActor,
   kind: "shared" | "unshared",
   source: ChartAccessSource,
+  /** Unsharing: the share it withdraws (the record names that version). */
+  withdrawn?: ShareEntry,
 ): Promise<{ id: string; createdAt: Date }> {
   // clock_timestamp(), not the transaction's start: the newest entry decides the state, and two
   // quick clicks must never get the same time.
@@ -254,7 +256,12 @@ async function writeEntry(
     patientId: note.patientId,
     action: kind === "shared" ? "share-note" : "unshare-note",
     source,
-    reason: chartAccessNoteReason({ noteType: note.noteType, noteDate: note.date, noteId: note.id, versionId: entry!.id }),
+    reason: chartAccessNoteReason({
+      noteType: note.noteType,
+      noteDate: note.date,
+      noteId: note.id,
+      versionId: withdrawn?.id ?? entry!.id,
+    }),
     occurredAt: entry!.createdAt,
   });
   return entry!;
@@ -309,8 +316,9 @@ export async function unshareNote(f: {
   return db.transaction(async (tx) => {
     const note = await lockNote(tx, f.patientId, f.noteId);
     if (!note) return { ok: false as const, status: 404 as const };
-    if (!(await shareInForce(tx, note.id))) return { ok: false as const, status: 409 as const, code: "not_shared" as const };
-    await writeEntry(tx, note, f.actor, "unshared", f.source);
+    const share = await shareInForce(tx, note.id);
+    if (!share) return { ok: false as const, status: 409 as const, code: "not_shared" as const };
+    await writeEntry(tx, note, f.actor, "unshared", f.source, share);
     return { ok: true as const, share: null, authorNotified: false };
   });
 }
