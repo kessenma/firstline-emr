@@ -37,7 +37,9 @@ jobs:
 
       - name: 📝 Note docs pages whose code changed (pull request)
         if: github.event_name == 'pull_request'
-        run: node apps/docs/scripts/code-refs.mjs --since "origin/${{ github.base_ref }}"
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: node apps/docs/scripts/code-refs.mjs --since "origin/$BASE_REF"
 
       - name: 📝 Note docs pages whose code changed (push)
         if: github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000'
