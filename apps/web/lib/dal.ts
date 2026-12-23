@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/security-model/
 // apps/web/lib/dal.ts
 import "server-only";
 import { cache } from "react";
