@@ -7,6 +7,7 @@ import {
   validateUpdateEncounter,
   validateUpdateObservation,
 } from '@firstline/shared/visits';
+import { UploadRefusedError } from '../uploadOutcome';
 import { UploadRetryError } from '../uploadRoutes';
 import {
   MAX_VISIT_NOT_FOUND_RETRIES,
@@ -218,12 +219,17 @@ describe('uploadVisitChange', () => {
     expect(calls[1].body.localDate).toBe('2026-12-13');
   });
 
-  it('drops other refusals (409 for a removed visit, 400) without a second request', async () => {
-    const a = deps([{ status: 409, body: { code: 'encounter_removed' } }]);
-    await expect(uploadVisitChange('patient_observations', { op: 'PUT', id: VITAL, opData: tempInsert }, a.d)).resolves.toBe('drop');
+  it('throws UploadRefusedError for other refusals (409 for a removed visit, 400), without a second request', async () => {
+    // The 409's body is read once to look for its code; the sentence must still be there.
+    const a = deps([{ status: 409, body: { error: 'That visit was removed', code: 'encounter_removed' } }]);
+    const refusal = await uploadVisitChange('patient_observations', { op: 'PUT', id: VITAL, opData: tempInsert }, a.d).catch(e => e);
+    expect(refusal).toBeInstanceOf(UploadRefusedError);
+    expect(refusal).toMatchObject({ status: 409, serverMessage: 'That visit was removed' });
     expect(a.calls).toHaveLength(1);
     const b = deps([{ status: 400 }]);
-    await expect(uploadVisitChange('patient_encounters', { op: 'PUT', id: VISIT, opData: visitInsert }, b.d)).resolves.toBe('drop');
+    await expect(
+      uploadVisitChange('patient_encounters', { op: 'PUT', id: VISIT, opData: visitInsert }, b.d),
+    ).rejects.toMatchObject({ name: 'UploadRefusedError', status: 400, serverMessage: 'The server refused it (400).' });
   });
 
   it('throws UploadRetryError on network errors and 5xx, so the batch stays queued', async () => {
@@ -237,7 +243,7 @@ describe('uploadVisitChange', () => {
 
   it('never logs values, only ids and statuses', async () => {
     const { d, log } = deps([{ status: 400, body: { error: 'Temperature 36.8 bad' } }]);
-    await uploadVisitChange('patient_observations', { op: 'PUT', id: VITAL, opData: tempInsert }, d);
+    await uploadVisitChange('patient_observations', { op: 'PUT', id: VITAL, opData: tempInsert }, d).catch(() => undefined);
     const lines = [...log.log.mock.calls, ...log.warn.mock.calls].flat().join('\n');
     expect(lines).toContain(VITAL);
     expect(lines).not.toMatch(/36\.8|Temperature/);
@@ -263,7 +269,7 @@ describe('uploadVisitChange', () => {
     const refused = deps([{ status: 403 }]);
     refused.d.onVisitRemoved = jest.fn();
     refused.d.onVisitRemovalRefused = jest.fn();
-    await expect(uploadVisitChange('patient_encounters', remove, refused.d)).resolves.toBe('drop');
+    await expect(uploadVisitChange('patient_encounters', remove, refused.d)).rejects.toBeInstanceOf(UploadRefusedError);
     expect(refused.d.onVisitRemovalRefused).toHaveBeenCalledWith(VISIT);
     expect(refused.d.onVisitRemoved).not.toHaveBeenCalled();
 
@@ -290,7 +296,7 @@ describe('uploadVisitChange', () => {
     const refused = deps([{ status: 403 }]);
     refused.d.onReadingRemoved = jest.fn();
     refused.d.onReadingRemovalRefused = jest.fn();
-    await expect(uploadVisitChange('patient_observations', remove, refused.d)).resolves.toBe('drop');
+    await expect(uploadVisitChange('patient_observations', remove, refused.d)).rejects.toBeInstanceOf(UploadRefusedError);
     expect(refused.d.onReadingRemovalRefused).toHaveBeenCalledWith(VITAL);
     expect(refused.d.onReadingRemoved).not.toHaveBeenCalled();
 

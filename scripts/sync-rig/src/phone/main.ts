@@ -68,7 +68,7 @@ uploadRefusalStore.subscribe((list: readonly any[]) => {
     const key = `${r.table}:${r.op}:${r.recordId}:${r.at}`;
     if (seenRefusals.has(key)) continue;
     seenRefusals.add(key);
-    tell('refusal', { table: r.table, op: r.op, recordId: r.recordId, status: r.status, message: r.message });
+    tell('refusal', { table: r.table, op: r.op, recordId: r.recordId, status: r.status, message: r.message, entry: r.entry, patientName: r.patientName });
   }
 });
 let alertsTold = 0;

@@ -121,6 +121,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/mobile/src/services/powersync/PowerSyncService.ts`, `processListItemChange` and `processVisitChange`: they ignore the `'drop'` outcome that `uploadListItemChange` and `uploadVisitChange` return. Only a thrown `UploadRefusedError` reaches `uploadRefusalStore.record` (same file, `processTableChanges`). |
 | Whose bug | The phone app |
 | How sure | Seen in the rig and confirmed by reading the code. The audit's DB-6 says refusals are listed in the sync sheet; these three tables are not. |
+| Status | Fixed on branch `fix/refused-upload-is-told`. `uploadListItemChange` and `uploadVisitChange` now throw `UploadRefusedError` like every other upload, so the sync sheet lists the refusal with the kind of entry, the patient and the server's sentence ("An allergy for … wasn't saved on the server: …"). The case must pass now, and the entry is gone from `findings.json`. Seen in jest and in the rig; not tried on a device. |
 
 ### F2. A Telegram link code made offline is never sent
 
