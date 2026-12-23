@@ -7,6 +7,8 @@ const __dirname = path.dirname(__filename);
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // `next dev` would otherwise write an AGENTS.md into this folder.
+  agentRules: false,
   transpilePackages: ["@firstline/shared"],
   reactStrictMode: false, // Disabled to prevent excessive reloads when switching tabs
   skipTrailingSlashRedirect: true,
