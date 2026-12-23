@@ -23,3 +23,15 @@ Next:       lead merges alone, reruns every check on `patient-portal`, dispatche
 Watch out:  restore matches rows on `id`, so the three tables keyed by mission, patient or scope
             got an `id` primary key; `actor_user_id` set null on account removal is an UPDATE the
             append-only trigger lets through; 5 of 16 seeded patients have no chat (`none`).
+
+## 2026-12-23 · phase 0 (seam) · worker pp-p0-seam
+Did:        `deliverToPatient()` in `lib/patient-channel/deliver.ts`; the five senders moved onto it,
+            one commit each; recorder before/after byte for byte equal (3 files); guard
+            `lib/portal/portalBoundary.test.ts`; `deliver.test.ts` catches the three breaks.
+State:      branch `pp-p0-seam` pushed; scratch Postgres 5521 stopped; dev server and fake bot
+            stopped. Template DB `pp0_tpl` kept on the scratch Postgres (port 5521) for reruns.
+Next:       lead merges, applies the contract wording in the report's Mismatches.
+Watch out:  text sends store through `sendTelegramText` itself, so "skip addMessageToThread" can
+            only be broken on the media path inside the seam; photo/audio keep their own caption
+            rules and sender-name fallbacks ("System" / "Unknown Sender").
+

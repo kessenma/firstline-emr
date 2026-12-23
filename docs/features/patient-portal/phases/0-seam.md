@@ -23,7 +23,7 @@ Must not touch: `apps/web/lib/telegram-send.ts` (call it, don't change it), sche
 
 ## Checklist
 
-- [ ] Record "before" first, on the untouched branch: seed a scratch DB
+- [x] Record "before" first, on the untouched branch: seed a scratch DB
   (`testing.md` → Environments) and run the recorder (cwd `apps/web`: `PORTAL_RECORD_DATABASE_URL=<scratch>
   PORTAL_RECORD_OUT=<scratch dir> bun test lib/patient-channel/recordSends.db.test.ts`, with
   `TELEGRAM_BOT_TOKEN` set to a short fake value). Write the recorder in its own first commit, run
@@ -37,14 +37,14 @@ Must not touch: `apps/web/lib/telegram-send.ts` (call it, don't change it), sche
   every Bot API request the fake received (method, path without the token, JSON body), (b) every
   `telegram_messages` row and JSON list entry those sends made, with ids and times masked, (c)
   each route's HTTP status and body (ids and times masked). Keep the files in scratch.
-- [ ] `deliver.ts`: `deliverToPatient(input)` as in the contract. In this phase it always takes the
+- [x] `deliver.ts`: `deliverToPatient(input)` as in the contract. In this phase it always takes the
   Telegram path and moves each route's existing lines in unchanged (same order of calls, same
   error classes, send-photo's `ignoreApiUrlSetting`). `channel` is always `"telegram"`.
-- [ ] Move the five callers onto it, one commit per caller. Each route keeps its own checks
+- [x] Move the five callers onto it, one commit per caller. Each route keeps its own checks
   (session, chart rule, demo gate, validation) and its own answer shape.
-- [ ] Record "after" with the same recorder and a fresh copy of the same seed; `cmp` all three files with the "before" ones:
+- [x] Record "after" with the same recorder and a fresh copy of the same seed; `cmp` all three files with the "before" ones:
   byte for byte equal.
-- [ ] Guard `portalBoundary.test.ts` (source scan, like `telegramBoundary.test.ts`):
+- [x] Guard `portalBoundary.test.ts` (source scan, like `telegramBoundary.test.ts`):
   1. `sendTelegramText` and `callTelegramBotApi` are called only in `apps/web/lib/telegram-send.ts`
      and `apps/web/lib/patient-channel/deliver.ts`, plus an allow-list with file, count and
      reason. Today's allow-list is empty for content; template senders that use the package are
@@ -53,12 +53,12 @@ Must not touch: `apps/web/lib/telegram-send.ts` (call it, don't change it), sche
      `apps/web/lib/portal/bot/`) imports `@/lib/telegram-send` (passes trivially now; it is there
      for later phases).
   3. The allow-list isn't stale (each listed file still has the call).
-- [ ] Break the seam three ways and show a suite failing each time, then put it back: (1) skip
+- [x] Break the seam three ways and show a suite failing each time, then put it back: (1) skip
   `addMessageToThread` in the Telegram path, (2) send to a wrong chat id, (3) drop the signature
   follow-up. Paste the failing test names in the report. If no existing suite notices, add the
   test to `deliver.test.ts` (recording `fetch` + a fake `addMessageToThread`, the way
   `apps/web/lib/telegramBoundary.test.ts` and the sender tests stub them).
-- [ ] List every call site moved, grouped by what it sends, with counts (expect 5 files, and say
+- [x] List every call site moved, grouped by what it sends, with counts (expect 5 files, and say
   how many `deliverToPatient` calls each has).
 
 ## Done when
