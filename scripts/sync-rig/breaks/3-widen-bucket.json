@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "name": "break-widen-bucket",
+  "break": "widen-bucket",
+  "caughtBy": "4 access",
+  "note": "A chart of another specialty gets a note. A doctor who may not open that chart must not hold the note. Broken, the stack's copy of the sync rules has a bucket that sends every note to every phone.",
+  "phones": ["doctorA", "admin"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S2" } },
+    { "do": "api", "as": "admin", "op": { "kind": "api.note.save", "id": "$n1", "patientId": "$p1", "text": "a note on a chart doctor A may not open", "draft": false } },
+    { "do": "settle" }
+  ]
+}
