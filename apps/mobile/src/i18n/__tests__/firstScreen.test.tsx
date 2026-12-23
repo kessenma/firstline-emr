@@ -5,7 +5,7 @@
 import React from 'react';
 import { Text } from 'react-native';
 import { act, render } from '@testing-library/react-native';
-import { LRI, PDI, getLanguage, isRtl } from '@firstline/shared/i18n';
+import { LRI, PDI, getLanguage, isRtl, plural, stripIsolates } from '@firstline/shared/i18n';
 import { __t } from '@firstline/shared/i18n/auto';
 import { Clinical } from '@firstline/shared/i18n/react';
 import { startLanguage } from '../index';
@@ -27,7 +27,15 @@ jest.mock('../buildMark', () => ({ buildIsMarked: () => true }));
 jest.mock('../device', () => ({ deviceLanguageTags: () => ['en-US'] }));
 jest.mock('../catalogs', () => ({
   CARRIED_LANGUAGES: ['en', 'ar', 'de'],
-  bundledCatalog: (lang: string) => (lang === 'ar' ? { Save: 'حفظ', 'Dose: {dose}': 'الجرعة: {dose}' } : null),
+  bundledCatalog: (lang: string) =>
+    lang === 'ar'
+      ? {
+          Save: 'حفظ',
+          'Dose: {dose}': 'الجرعة: {dose}',
+          '{count, plural, one {# patient} other {# patients}}':
+            '{count, plural, zero {لا مرضى} one {مريض واحد} two {مريضان} few {# مرضى} many {# مريضًا} other {# مريض}}',
+        }
+      : null,
   reviewStatusFile: () => ({}),
 }));
 
@@ -35,11 +43,21 @@ const fetchSpy = jest.fn();
 const realFetch = global.fetch;
 global.fetch = fetchSpy as unknown as typeof fetch;
 
+// The phone's engine has neither (spike S3). They are gone before the language starts, so
+// nothing in the start or in the first frame can lean on them.
+const intl = Intl as unknown as Record<string, unknown>;
+const realPluralRules = intl.PluralRules;
+const realLocale = intl.Locale;
+intl.PluralRules = undefined;
+intl.Locale = undefined;
+
 // As in App.tsx: after the imports, before any component exists.
 const started = startLanguage();
 
 afterAll(() => {
   global.fetch = realFetch;
+  intl.PluralRules = realPluralRules;
+  intl.Locale = realLocale;
 });
 
 describe('the first screen', () => {
@@ -48,6 +66,12 @@ describe('the first screen', () => {
     expect(getLanguage()).toBe('ar');
     expect(isRtl()).toBe(true);
     expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
+  it('the plural rules are in place at once, on an engine without Intl.PluralRules', () => {
+    expect(intl.PluralRules).toBeUndefined();
+    const forms = [0, 1, 2, 3, 11, 100].map((n) => stripIsolates(plural(n, { one: '# patient', other: '# patients' })));
+    expect(forms).toEqual(['لا مرضى', 'مريض واحد', 'مريضان', '3 مرضى', '11 مريضًا', '100 مريض']);
   });
 
   it('is Arabic from its first frame and never shows English', async () => {
