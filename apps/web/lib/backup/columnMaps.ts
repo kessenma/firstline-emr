@@ -1283,6 +1283,76 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
     },
     jsonColumns: [],
   },
+
+  // The patient portal (db/schema/patientPortal.ts, db/schema/chartChanges.ts). Links to
+  // accounts (updated_by, actor_user_id) are left out on purpose (lib/backup/tables.ts).
+  portal_settings: {
+    columns: {
+      id: "id",
+      default_mode: "defaultMode",
+      idle_minutes: "idleMinutes",
+      max_hours: "maxHours",
+      notice_choice: "noticeChoice",
+      notice_based_on: "noticeBasedOn",
+      updated_at: "updatedAt",
+    },
+    jsonColumns: [],
+  },
+  portal_mission_settings: {
+    columns: {
+      id: "id",
+      mission_id: "missionId",
+      mode: "mode",
+      idle_minutes: "idleMinutes",
+      max_hours: "maxHours",
+      notice_choice: "noticeChoice",
+      notice_based_on: "noticeBasedOn",
+      updated_at: "updatedAt",
+    },
+    jsonColumns: [],
+  },
+  portal_notice_texts: {
+    columns: {
+      id: "id",
+      scope_key: "scopeKey",
+      language: "language",
+      text: "text",
+      updated_at: "updatedAt",
+    },
+    jsonColumns: [],
+  },
+  portal_patient_state: {
+    columns: {
+      id: "id",
+      patient_id: "patientId",
+      channel_choice: "channelChoice",
+      choice_at: "choiceAt",
+      choice_via: "choiceVia",
+      read_through: "readThrough",
+      last_opened_at: "lastOpenedAt",
+      last_doorbell_at: "lastDoorbellAt",
+      doorbell_state: "doorbellState",
+      portal_reply_at: "portalReplyAt",
+    },
+    jsonColumns: [],
+  },
+  chart_changes: {
+    columns: {
+      id: "id",
+      patient_id: "patientId",
+      occurred_at: "occurredAt",
+      actor: "actor",
+      actor_name: "actorName",
+      via: "via",
+      target: "target",
+      target_id: "targetId",
+      item_kind: "itemKind",
+      action: "action",
+      changes: "changes",
+    },
+    jsonColumns: [],
+    jsonTextColumns: ["changes"],
+  },
 };
 
 /**
@@ -1361,6 +1431,12 @@ export const TABLE_RESTORE_ORDER: string[] = [
   "imported_practitioners",
   "fhir_jobs",
   "data_exchange_log",
+  // The patient portal (server-only): after users, missions and patients.
+  "portal_settings",
+  "portal_mission_settings",
+  "portal_notice_texts",
+  "portal_patient_state",
+  "chart_changes",
 ];
 
 /**

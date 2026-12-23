@@ -1,22 +1,19 @@
 // app/api/telegram-thread/[telegramChatId]/send-audio/route.ts
 import { clearPatientMessageNotice } from "@/lib/notifications/patientMessageNotices";
 import { NextResponse } from "next/server";
-import { randomUUID } from "crypto";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import {
   validateTelegramChatId,
   validateRequiredFields,
 } from "@/lib/validation";
+import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
 import {
-  getTelegramThreadByChatId,
-  addMessageToThread,
-} from "@/lib/telegram-db-helpers";
-import {
-  callTelegramBotApi,
-  telegramSendAvailable,
-} from "@/lib/telegram-send";
-import type { TelegramMessage } from "@/db/schema";
+  deliverToPatient,
+  TelegramMediaRefusedError,
+  TelegramNotConfiguredError,
+  type DeliverResult,
+} from "@/lib/patient-channel/deliver";
 
 export const dynamic = "force-dynamic";
 
@@ -89,91 +86,60 @@ export async function POST(
       `${firstName || ""} ${lastName || ""}`.trim() || "Unknown Sender";
     const senderId = id || null;
 
-    // Create caption with sender signature
-    const updatedCaption = caption
-      ? `${caption} - Sent by ${senderName}`
-      : `Audio message - Sent by ${senderName}`;
-
     console.log(
       `[POST /api/telegram-thread/:telegramChatId/send-audio] Sending audio to Telegram chat ${telegramChatId}`,
     );
 
-    // Check Telegram bot token
-    if (!(await telegramSendAvailable())) {
-      console.error(
-        "[POST /api/telegram-thread/:telegramChatId/send-audio] Telegram bot token is missing",
-      );
-      return NextResponse.json(
-        { error: "Telegram bot token is not configured" },
-        { status: 500 },
-      );
+    // The caption is signed " - Sent by Name" (lib/patient-channel/deliver.ts keeps it so).
+    let delivered: DeliverResult;
+    try {
+      delivered = await deliverToPatient({
+        chatId: telegramChatId,
+        patientId: thread.patientId ?? null,
+        sender: { name: senderName, id: senderId },
+        delivery: { kind: "audio", mediaUrl, caption },
+      });
+    } catch (sendError) {
+      if (sendError instanceof TelegramNotConfiguredError) {
+        console.error(
+          "[POST /api/telegram-thread/:telegramChatId/send-audio] Telegram bot token is missing",
+        );
+        return NextResponse.json(
+          { error: "Telegram bot token is not configured" },
+          { status: 500 },
+        );
+      }
+      if (sendError instanceof TelegramMediaRefusedError) {
+        console.error(
+          "[POST /api/telegram-thread/:telegramChatId/send-audio] Telegram API error:",
+          {
+            status: sendError.status,
+            statusText: sendError.statusText,
+            body: sendError.details,
+            mediaUrl: mediaUrl,
+          },
+        );
+        return NextResponse.json(
+          {
+            error: "Failed to send audio to Telegram",
+            details: sendError.details,
+            mediaURL: mediaUrl,
+          },
+          { status: sendError.status },
+        );
+      }
+      throw sendError;
     }
-
-    // Send audio to Telegram Bot API
-    const telegramResponse = await callTelegramBotApi("sendAudio", {
-      chat_id: telegramChatId,
-      audio: mediaUrl,
-      caption: updatedCaption,
-    });
-
-    if (!telegramResponse.ok) {
-      const errorText = await telegramResponse.text();
-      console.error(
-        "[POST /api/telegram-thread/:telegramChatId/send-audio] Telegram API error:",
-        {
-          status: telegramResponse.status,
-          statusText: telegramResponse.statusText,
-          body: errorText,
-          mediaUrl: mediaUrl,
-        },
-      );
-      return NextResponse.json(
-        {
-          error: "Failed to send audio to Telegram",
-          details: errorText,
-          mediaURL: mediaUrl,
-        },
-        { status: telegramResponse.status },
-      );
-    }
-
-    const telegramData = await telegramResponse.json();
 
     console.log(
       `[POST /api/telegram-thread/:telegramChatId/send-audio] Audio sent to Telegram successfully`,
     );
 
-    // Remove query parameters from media URL for storage (extract base URL from signed URL)
-    const publicMediaUrl = mediaUrl.split("?")[0];
-
-    // Save message to database
-    const newMessage: TelegramMessage = {
-      id: randomUUID(),
-      text: updatedCaption || "Audio message",
-      sender: senderName,
-      senderId: senderId,
-      timestamp: new Date(),
-      type: "audio",
-      mediaUrl: publicMediaUrl,
-    };
-
-    try {
-      await addMessageToThread(telegramChatId, newMessage);
-      console.log(
-        `[POST /api/telegram-thread/:telegramChatId/send-audio] Audio message saved to database`,
-      );
-    } catch (dbError) {
-      console.error(
-        "[POST /api/telegram-thread/:telegramChatId/send-audio] Failed to save message to database:",
-        dbError,
-      );
-      // Continue even if DB save fails - audio was sent to Telegram
-    }
-
+    const newMessage = delivered.savedMessage;
     return NextResponse.json({
       success: true,
       message: "Audio sent and saved successfully",
-      telegramResponse: telegramData,
+      telegramResponse: delivered.telegramResponse,
       savedMessage: {
         id: newMessage.id,
         text: newMessage.text,

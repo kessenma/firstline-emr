@@ -183,6 +183,21 @@ export const WIPE_TABLES = [
   "admin_setup_checklist",
   "backups",
   "backup_restores",
+  // The patient portal (docs/features/patient-portal): settings, per-patient state, sign-ins,
+  // bot notices, message routes and the chart change record. A reset empties all of them; with
+  // no settings row every patient talks over Telegram, and the seed writes a portal mission's
+  // settings again (Phase 10). The chart change record allows the reset's deletes.
+  "portal_settings",
+  "portal_mission_settings",
+  "portal_notice_texts",
+  "portal_patient_state",
+  "portal_sessions",
+  "portal_signin_links",
+  "portal_pairings",
+  "portal_code_attempts",
+  "portal_notices",
+  "portal_message_meta",
+  "chart_changes",
 ] as const;
 
 /** One foreign key: rows of `child` point at rows of `parent`. */
