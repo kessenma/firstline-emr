@@ -10,6 +10,7 @@ const TEXT: Record<PatientLanguage, { privacy: string; poweredBy: string }> = {
   Urdu: { privacy: "رازداری کا نوٹس", poweredBy: "تعاون:" },
   Spanish: { privacy: "Aviso de privacidad", poweredBy: "Con tecnología de" },
   French: { privacy: "Avis de confidentialité", poweredBy: "Propulsé par" },
+  German: { privacy: "Datenschutzhinweis", poweredBy: "Betrieben mit" },
 }
 
 export function patientFooterText(language: unknown) {

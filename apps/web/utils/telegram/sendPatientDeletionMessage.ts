@@ -2,6 +2,7 @@
 
 import TelegramBot from "node-telegram-bot-api";
 import { isDemo } from "@/lib/demo/config";
+import { isDraftPatientLanguageOff } from "@firstline/shared/constants/patientDraftLanguages";
 
 // Lazy-initialized to avoid crashing during Next.js build (no env vars at build time)
 let _bot: TelegramBot | null = null;
@@ -34,6 +35,11 @@ const deletionMessages = {
 📢 *د ناروغ معلومات ړنګ شول: {name}*
 ❌ ستاسو ټول معلومات زموږ له سیسټم څخه بشپړ لرې شوي دي.
     `,
+    // Machine draft (docs/features/languages): no native speaker has read it yet.
+    german: `
+📢 *Patientendaten gelöscht: {name}*
+❌ Ihre Daten wurden vollständig aus unserem System entfernt.
+    `,
 } as const;
 
 type SupportedLanguages = keyof typeof deletionMessages; // ✅ Restricts valid languages
@@ -49,8 +55,9 @@ export async function sendPatientDeletionMessage(chatId: string, patientName: st
     if (await isDemo()) return;
 
     // Ensure language is valid, default to English if not found
-    const supportedLanguages: SupportedLanguages[] = ["arabic", "farsi", "pashto", "english"];
-    const patientLanguage = supportedLanguages.includes(language.toLowerCase() as SupportedLanguages)
+    // A draft language (German) counts only while the server has switched it on.
+    const supportedLanguages: SupportedLanguages[] = ["arabic", "farsi", "pashto", "english", "german"];
+    const patientLanguage = !isDraftPatientLanguageOff(language) && supportedLanguages.includes(language.toLowerCase() as SupportedLanguages)
         ? (language.toLowerCase() as SupportedLanguages)
         : "english";
 

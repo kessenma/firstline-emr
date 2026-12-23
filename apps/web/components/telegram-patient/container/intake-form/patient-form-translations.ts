@@ -12,6 +12,7 @@ import {
   LanguagesListFarsi,
   LanguagesListPashto,
 } from "@/data/languages.enum";
+import { isPatientLanguageSwitchedOn } from "@firstline/shared/constants/patientDraftLanguages";
 
 // Updated type for the language strings used in the component
 export type LanguageString =
@@ -22,7 +23,34 @@ export type LanguageString =
   | "Turkish"
   | "Urdu"
   | "Spanish"
-  | "French";
+  | "French"
+  | "German";
+
+/** The eight languages the patient pages always offer, in menu order. */
+const ESTABLISHED_LANGUAGE_STRINGS: readonly LanguageString[] = [
+  "English",
+  "Arabic",
+  "Farsi",
+  "Pashto",
+  "Turkish",
+  "Urdu",
+  "Spanish",
+  "French",
+];
+
+/** Draft languages (docs/features/languages), offered only while the server switches them on. */
+const DRAFT_LANGUAGE_STRINGS: readonly LanguageString[] = ["German"];
+
+/**
+ * The languages a patient menu lists: the eight, then each draft language that is switched
+ * on (PATIENT_DRAFT_LANGUAGES). With the setting unset this is the eight of before.
+ */
+export function offeredLanguageStrings(): LanguageString[] {
+  return [
+    ...ESTABLISHED_LANGUAGE_STRINGS,
+    ...DRAFT_LANGUAGE_STRINGS.filter((l) => isPatientLanguageSwitchedOn(l)),
+  ];
+}
 
 // Helper function to convert Languages enum to LanguageString
 export function languageEnumToString(lang: Languages | string): LanguageString {
@@ -51,6 +79,10 @@ export function languageEnumToString(lang: Languages | string): LanguageString {
     case Languages.FRENCH:
     case "French":
       return "French";
+    case Languages.GERMAN:
+    case "German":
+      // A draft: read as English until the server switches it on.
+      return isPatientLanguageSwitchedOn("German") ? "German" : "English";
     default:
       return "English";
   }
@@ -75,6 +107,8 @@ export function stringToLanguageEnum(lang: LanguageString): Languages {
       return Languages.SPANISH;
     case "French":
       return Languages.FRENCH;
+    case "German":
+      return Languages.GERMAN;
     default:
       return Languages.ENGLISH;
   }
@@ -165,6 +199,7 @@ export const translations: TranslationsType = {
     Urdu: "زبان",
     Spanish: "Idioma",
     French: "Langue",
+    German: "Sprache",
   },
   firstName: {
     English: "First Name",
@@ -175,6 +210,7 @@ export const translations: TranslationsType = {
     Urdu: "پہلا نام",
     Spanish: "Nombre",
     French: "Prénom",
+    German: "Vorname",
   },
   lastName: {
     English: "Last Name",
@@ -185,6 +221,7 @@ export const translations: TranslationsType = {
     Urdu: "آخری نام",
     Spanish: "Apellido",
     French: "Nom de famille",
+    German: "Nachname",
   },
   dob: {
     English: "Date of Birth",
@@ -195,6 +232,7 @@ export const translations: TranslationsType = {
     Urdu: "تاریخ پیدائش",
     Spanish: "Fecha de nacimiento",
     French: "Date de naissance",
+    German: "Geburtsdatum",
   },
   phone: {
     English: "Phone Number",
@@ -205,6 +243,7 @@ export const translations: TranslationsType = {
     Urdu: "فون نمبر",
     Spanish: "Número de teléfono",
     French: "Numéro de téléphone",
+    German: "Telefonnummer",
   },
   country: {
     English: "Country",
@@ -215,6 +254,7 @@ export const translations: TranslationsType = {
     Urdu: "ملک",
     Spanish: "País",
     French: "Pays",
+    German: "Land",
   },
   city: {
     English: "City",
@@ -225,6 +265,7 @@ export const translations: TranslationsType = {
     Urdu: "شہر",
     Spanish: "Ciudad",
     French: "Ville",
+    German: "Stadt",
   },
   chiefComplaint: {
     English: "What is your medical complaint? please provide details.",
@@ -235,6 +276,7 @@ export const translations: TranslationsType = {
     Urdu: "آپ کی طبی شکایت کیا ہے؟ براہ کرم تفصیلات فراہم کریں.",
     Spanish: "¿Cuál es su queja médica? Por favor, proporcione detalles.",
     French: "Quelle est votre plainte médicale ? Veuillez fournir des détails.",
+    German: "Welche gesundheitlichen Beschwerden haben Sie? Bitte beschreiben Sie sie genau.",
   },
   genderPreference: {
     label: {
@@ -246,6 +288,7 @@ export const translations: TranslationsType = {
       Urdu: "ڈاکٹر کے جنس کی ترجیح",
       Spanish: "Preferencia de género del médico",
       French: "Préférence de genre du médecin",
+      German: "Bevorzugtes Geschlecht der behandelnden Person",
     },
     options: {
       English: ["Female", "Male", "No Preference"],
@@ -256,6 +299,7 @@ export const translations: TranslationsType = {
       Urdu: ["خاتون", "مرد", "کوئی ترجیح نہیں"],
       Spanish: ["Femenino", "Masculino", "Sin preferencia"],
       French: ["Féminin", "Masculin", "Pas de préférence"],
+      German: ["Weiblich", "Männlich", "Keine Präferenz"],
     },
   },
   currentMedications: {
@@ -268,6 +312,7 @@ export const translations: TranslationsType = {
       Urdu: "کیا آپ فی الحال کوئی دوائی لے رہے ہیں؟",
       Spanish: "¿Está tomando algún medicamento actualmente?",
       French: "Prenez-vous actuellement des médicaments ?",
+      German: "Nehmen Sie zurzeit Medikamente?",
     },
     options: {
       English: ["Yes", "No"],
@@ -278,6 +323,7 @@ export const translations: TranslationsType = {
       Urdu: ["ہاں", "نہیں"],
       Spanish: ["Sí", "No"],
       French: ["Oui", "Non"],
+      German: ["Ja", "Nein"],
     },
     // One entry per medicine (OpenEMR plan P1-C). Non-English strings need a check.
     itemPlaceholder: {
@@ -289,6 +335,7 @@ export const translations: TranslationsType = {
       Urdu: "دوائی کا نام",
       Spanish: "Nombre del medicamento",
       French: "Nom du médicament",
+      German: "Name des Medikaments",
     },
     addAnother: {
       English: "Add another medicine",
@@ -299,6 +346,7 @@ export const translations: TranslationsType = {
       Urdu: "ایک اور دوائی شامل کریں",
       Spanish: "Añadir otro medicamento",
       French: "Ajouter un autre médicament",
+      German: "Weiteres Medikament hinzufügen",
     },
   },
   allergies: {
@@ -311,6 +359,7 @@ export const translations: TranslationsType = {
       Urdu: "کیا آپ کو کوئی الرجی ہے؟",
       Spanish: "¿Tiene alguna alergia?",
       French: "Avez-vous des allergies ?",
+      German: "Haben Sie Allergien?",
     },
     options: {
       English: ["Yes", "No allergies"],
@@ -321,6 +370,7 @@ export const translations: TranslationsType = {
       Urdu: ["ہاں", "کوئی الرجی نہیں"],
       Spanish: ["Sí", "Sin alergias"],
       French: ["Oui", "Pas d'allergies"],
+      German: ["Ja", "Keine Allergien"],
     },
     // One entry per allergy (OpenEMR plan P1-C). Non-English strings need a check.
     itemPlaceholder: {
@@ -332,6 +382,7 @@ export const translations: TranslationsType = {
       Urdu: "آپ کو کس چیز سے الرجی ہے؟",
       Spanish: "¿A qué es alérgico?",
       French: "À quoi êtes-vous allergique ?",
+      German: "Wogegen sind Sie allergisch?",
     },
     addAnother: {
       English: "Add another allergy",
@@ -342,6 +393,7 @@ export const translations: TranslationsType = {
       Urdu: "ایک اور الرجی شامل کریں",
       Spanish: "Añadir otra alergia",
       French: "Ajouter une autre allergie",
+      German: "Weitere Allergie hinzufügen",
     },
   },
   // Button that removes one entry from a list (P1-C). Non-English strings need a check.
@@ -356,6 +408,7 @@ export const translations: TranslationsType = {
       Urdu: "قد اور وزن (اختیاری)",
       Spanish: "Estatura y peso (opcional)",
       French: "Taille et poids (facultatif)",
+      German: "Größe und Gewicht (optional)",
     },
     height: {
       English: "Height",
@@ -366,6 +419,7 @@ export const translations: TranslationsType = {
       Urdu: "قد",
       Spanish: "Estatura",
       French: "Taille",
+      German: "Größe",
     },
     weight: {
       English: "Weight",
@@ -376,6 +430,7 @@ export const translations: TranslationsType = {
       Urdu: "وزن",
       Spanish: "Peso",
       French: "Poids",
+      German: "Gewicht",
     },
     units: {
       English: "Units",
@@ -386,6 +441,7 @@ export const translations: TranslationsType = {
       Urdu: "اکائیاں",
       Spanish: "Unidades",
       French: "Unités",
+      German: "Einheiten",
     },
     invalid: {
       English: "Enter a number above zero",
@@ -396,6 +452,7 @@ export const translations: TranslationsType = {
       Urdu: "صفر سے بڑا عدد درج کریں",
       Spanish: "Introduzca un número mayor que cero",
       French: "Saisissez un nombre supérieur à zéro",
+      German: "Geben Sie eine Zahl über null ein",
     },
   },
   removeEntry: {
@@ -407,6 +464,7 @@ export const translations: TranslationsType = {
     Urdu: "ہٹائیں",
     Spanish: "Quitar",
     French: "Retirer",
+    German: "Entfernen",
   },
   isPatient: {
     English: "I confirm I am filling this form out on my own.",
@@ -417,6 +475,7 @@ export const translations: TranslationsType = {
     Urdu: "میں تصدیق کرتا ہوں کہ میں یہ فارم اپنی طرف سے بھر رہا ہوں.",
     Spanish: "Confirmo que estoy llenando este formulario por mi cuenta.",
     French: "Je confirme que je remplis ce formulaire de mon propre chef.",
+    German: "Ich bestätige, dass ich dieses Formular für mich selbst ausfülle.",
   },
   patientRelation: {
     English: "What is your relation to the patient?",
@@ -427,6 +486,7 @@ export const translations: TranslationsType = {
     Urdu: "آپ کا مریض کے ساتھ کیا رشتہ ہے؟",
     Spanish: "¿Cuál es su relación con el paciente?",
     French: "Quelle est votre relation avec le patient ?",
+    German: "In welcher Beziehung stehen Sie zur Patientin oder zum Patienten?",
   },
   submitting: {
     English: ["Submit New Patient", "Submitting..."],
@@ -437,6 +497,7 @@ export const translations: TranslationsType = {
     Urdu: ["نئے مریض کو جمع کرائیں", "جمع کیا جا رہا ہے..."],
     Spanish: ["Enviar Nuevo Paciente", "Enviando..."],
     French: ["Soumettre un nouveau patient", "Soumission en cours..."],
+    German: ["Anmeldung absenden", "Wird gesendet..."],
   },
   loading: {
     English: "Loading patient data...",
@@ -447,6 +508,7 @@ export const translations: TranslationsType = {
     Urdu: "مریض کا ڈیٹا لوڈ ہو رہا ہے...",
     Spanish: "Cargando datos del paciente...",
     French: "Chargement des données du patient...",
+    German: "Patientendaten werden geladen...",
   },
   // New addition from SubmittedPatientView.tsx
   submittedMessage: {
@@ -464,6 +526,7 @@ export const translations: TranslationsType = {
       "Gracias por enviar. Por favor, espere a que nuestro equipo revise su información.",
     French:
       "Merci de l'avoir soumis. Veuillez attendre que notre équipe examine vos informations.",
+    German: "Vielen Dank für Ihre Angaben. Bitte warten Sie, bis unser Team Ihre Daten geprüft hat.",
   },
   // New addition from TelegramPatientFormContainer.tsx
   header: {
@@ -475,6 +538,7 @@ export const translations: TranslationsType = {
     Urdu: "مریض کی معلومات فارم",
     Spanish: "Formulario de Información del Paciente",
     French: "Formulaire d'information du patient",
+    German: "Patientenformular",
   },
   languageButtons: {
     English: "English",
@@ -485,6 +549,7 @@ export const translations: TranslationsType = {
     Urdu: "اردو",
     Spanish: "Español",
     French: "Français",
+    German: "Deutsch",
   },
 };
 

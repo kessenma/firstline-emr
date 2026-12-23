@@ -1,6 +1,6 @@
 // apps/web/components/telegram-patient/container/intake-form/view/LanguageSelector.tsx
 "use client"
-import { translations, type LanguageString } from "@/components/telegram-patient/container/intake-form/patient-form-translations"
+import { offeredLanguageStrings, translations, type LanguageString } from "@/components/telegram-patient/container/intake-form/patient-form-translations"
 
 interface LanguageSelectorProps {
     currentLanguage: string
@@ -8,7 +8,8 @@ interface LanguageSelectorProps {
 }
 
 export function LanguageSelector({ currentLanguage, onLanguageChange }: LanguageSelectorProps) {
-    const languages: LanguageString[] = ["English", "Arabic", "Farsi", "Pashto", "Turkish", "Urdu", "Spanish", "French"]
+    // The eight languages, then each draft language the server has switched on.
+    const languages: LanguageString[] = offeredLanguageStrings()
 
     return (
         <div className="flex flex-wrap justify-center space-x-2 space-y-2 border-b pb-2 w-full px-2">

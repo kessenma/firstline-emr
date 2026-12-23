@@ -16,7 +16,7 @@ import {
     type PatientRxTranslationKey,
 } from '@firstline/shared/medications';
 import { formatDob } from "@firstline/shared/patient-utils";
-import { Languages, LanguagesList, normalizeLanguage } from '@firstline/shared/constants/languages';
+import { Languages, normalizeLanguage, offeredLanguagesList } from '@firstline/shared/constants/languages';
 import {
     Card,
     CardContent,
@@ -51,6 +51,7 @@ const LANGUAGE_LABEL_KEY: Record<Languages, PatientRxTranslationKey> = {
     [Languages.URDU]: 'urdu',
     [Languages.SPANISH]: 'spanish',
     [Languages.FRENCH]: 'french',
+    [Languages.GERMAN]: 'german',
 };
 
 const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
@@ -135,7 +136,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
-                        {LanguagesList.map((option) => (
+                        {offeredLanguagesList().map((option) => (
                             <DropdownMenuItem
                                 key={option}
                                 onClick={() => setLanguage(option)}

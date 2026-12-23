@@ -3,6 +3,7 @@
 // Boilerplate for the patient documents in every intake language. English is
 // the base; the other 7 are translations that no native speaker has checked
 // yet, which the admin dashboard says before an admin publishes them (plan D8).
+// German is a ninth, a machine draft behind PATIENT_DRAFT_LANGUAGES (see its entry).
 //
 // Wording keeps {{org.name}} standing alone (no suffixes or articles fused onto
 // it), because Turkish, Arabic and others change those with the name's sound.
@@ -447,5 +448,61 @@ Vos informations sont stockées sur des serveurs contrôlés par {{org.name}}. L
 Vous pouvez demander à voir vos informations, à les corriger ou à les supprimer. Certaines informations peuvent devoir être conservées dans votre dossier médical.
 
 ${contact("Contact")}`,
+  },
+
+  // A machine draft (docs/features/languages, plan D15): no native speaker and no lawyer has
+  // read it. Like the other translations it starts with "translation checked" off, and it is
+  // offered only while PATIENT_DRAFT_LANGUAGES lists German.
+  German: {
+    agreement: `# Anmeldebedingungen für Patientinnen und Patienten
+
+Mit Ihrer Anmeldung bei {{org.name}} erklären Sie sich mit Folgendem einverstanden:
+
+- Ihre Daten werden an Mitglieder und zugelassenes medizinisches Personal von {{org.name}} weitergegeben, damit sie Sie behandeln können.
+- Ihre Daten können an andere Vereine oder Nichtregierungsorganisationen weitergegeben werden, die bei Ihrem Anliegen helfen oder bei Bedarf Medikamente bereitstellen können.
+- {{org.name}} und das Personal dürfen Sie per SMS oder über Messaging-Apps wie Telegram zu Ihrer Behandlung kontaktieren, einschließlich Untersuchungsergebnissen, Rezepten und Terminen.
+
+## Fragen
+
+Sie erreichen {{org.name}} unter {{org.email}}.
+`,
+    checkboxes: [
+      box("declare_true", "Ich erkläre, dass meine Angaben in diesem Formular wahr sind."),
+      box("request_services", "Ich bitte {{org.name}} um eine medizinische Beratung aus der Ferne."),
+      box("agree_terms", "Ich habe die Anmeldebedingungen oben gelesen und stimme ihnen zu."),
+      box(
+        "contact_consent",
+        "Ich willige ein, dass meine Ärztin oder mein Arzt und andere Mitarbeitende von {{org.name}} mich per SMS oder über eine Messaging-App wie Telegram zu meiner Behandlung kontaktieren dürfen, einschließlich Untersuchungsergebnissen, Rezepten, Terminen und Abrechnung.",
+      ),
+    ],
+    privacy: `# Datenschutzhinweis für Patientinnen und Patienten
+
+Dieser Hinweis erklärt, was {{org.name}} mit Ihren Daten macht.
+
+## Welche Daten wir erheben
+
+- Ihren Namen, Ihr Geburtsdatum, Ihre Telefonnummer, Ihre Stadt und Ihr Land.
+- Ihre Gesundheitsdaten: Ihre Beschwerden, Erkrankungen und früheren Operationen, Erkrankungen in der Familie, Medikamente, Allergien, Notizen Ihres Behandlungsteams sowie Fotos oder Sprachnachrichten, die Sie senden.
+- Ihre Nachrichten mit dem Behandlungsteam.
+
+## Wofür wir sie verwenden
+
+- Um Sie medizinisch zu behandeln und nachzubetreuen.
+- Um Sie zu Ihrer Behandlung zu kontaktieren.
+- Um die Behandlung zu dokumentieren, die Sie erhalten haben.
+
+## Wer sie sehen kann
+
+Nur das Personal von {{org.name}}, das Sie behandelt, kann Ihre Daten sehen. Wir können sie an andere Organisationen weitergeben, die bei Ihrer Behandlung helfen oder Medikamente bereitstellen, wie in den Anmeldebedingungen beschrieben. {{org.name}} kann Ihre Daten auch in ein anderes System für Patientenakten kopieren, das {{org.name}} betreibt, zum Beispiel OpenEMR. Wir verkaufen Ihre Daten nicht.
+
+## Wie sie aufbewahrt werden
+
+Ihre Daten werden auf Servern gespeichert, die {{org.name}} kontrolliert. Der Zugriff ist geschützt und auf das Personal beschränkt, das ihn braucht.
+
+## Ihre Rechte
+
+Sie können Auskunft über Ihre Daten verlangen. Sie können auch verlangen, dass Ihre Daten berichtigt oder gelöscht werden. Manche Daten müssen möglicherweise als Teil der Patientenakte aufbewahrt werden.
+
+${contact("Kontakt")}`,
   },
 };

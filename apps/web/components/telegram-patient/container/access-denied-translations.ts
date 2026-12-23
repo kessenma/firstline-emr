@@ -31,6 +31,7 @@ export const accessDeniedTranslations: AccessDeniedTranslationsType = {
         Urdu: "رسائی مسترد کردی گئی",
         Spanish: "Acceso denegado",
         French: "Accès refusé",
+        German: "Zugriff verweigert",
     },
     description: {
         English: "We could not verify your access to this patient form.",
@@ -41,6 +42,7 @@ export const accessDeniedTranslations: AccessDeniedTranslationsType = {
         Urdu: "ہم آپ کی اس مریض کے فارم تک رسائی کی توثیق نہیں کر سکے۔",
         Spanish: "No pudimos verificar su acceso a este formulario de paciente.",
         French: "Nous n'avons pas pu vérifier votre accès à ce formulaire de patient.",
+        German: "Wir konnten Ihren Zugang zu diesem Patientenformular nicht bestätigen.",
     },
     instruction: {
         English: "Our patient links have updated security. Please text the following command to our bot to receive your link:",
@@ -51,6 +53,7 @@ export const accessDeniedTranslations: AccessDeniedTranslationsType = {
         Urdu: "ہمارے مریض کے لنکس میں سیکیورٹی اب بہتر ہوگئی ہے۔ براہ کرم نیچے دیا گیا کمانڈ ہمارے بوٹ کو بھیجیں تاکہ آپ کا لنک حاصل ہو سکے:",
         Spanish: "Los enlaces de pacientes tienen seguridad actualizada. Por favor, envíe el siguiente comando a nuestro bot para recibir su enlace:",
         French: "Les liens patients ont été mis à jour pour plus de sécurité. Veuillez envoyer la commande suivante à notre bot pour recevoir votre lien :",
+        German: "Unsere Links für Patientinnen und Patienten sind jetzt besser geschützt. Bitte senden Sie den folgenden Befehl an unseren Bot, um Ihren Link zu erhalten:",
     },
     codeLabel: {
         English: "/url",
@@ -61,6 +64,7 @@ export const accessDeniedTranslations: AccessDeniedTranslationsType = {
         Urdu: "/url",
         Spanish: "/url",
         French: "/url",
+        German: "/url",
     },
     copyButton: {
         English: "Copy",
@@ -71,6 +75,7 @@ export const accessDeniedTranslations: AccessDeniedTranslationsType = {
         Urdu: "کاپی کریں",
         Spanish: "Copiar",
         French: "Copier",
+        German: "Kopieren",
     },
     copiedConfirmation: {
         English: "Copied!",
@@ -81,6 +86,7 @@ export const accessDeniedTranslations: AccessDeniedTranslationsType = {
         Urdu: "کاپی ہوگیا!",
         Spanish: "¡Copiado!",
         French: "Copié !",
+        German: "Kopiert!",
     },
     openTelegram: {
         English: "Open Telegram",
@@ -91,6 +97,7 @@ export const accessDeniedTranslations: AccessDeniedTranslationsType = {
         Urdu: "ٹیلیگرام کھولیں",
         Spanish: "Abrir Telegram",
         French: "Ouvrir Telegram",
+        German: "Telegram öffnen",
     },
 }
 

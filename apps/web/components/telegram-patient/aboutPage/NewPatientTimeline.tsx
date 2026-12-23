@@ -11,12 +11,13 @@ import StepItem from "./StepItem";
 import { newPatientTranslations, TranslationContent } from "./NewPatientTranslations";
 import AnimatedLogo from "@/components/telegram-patient/aboutPage/AnimatedLogo";
 import { useLanguageStore } from "@/stores/useLanguageStore";
+import { isPatientLanguageSwitchedOn } from "@firstline/shared/constants/patientDraftLanguages";
 import { withOrg } from "@firstline/shared/org";
 import { useOrg } from "@/components/org/OrgProvider";
 
 
 interface NewPatientWithTimelineProps {
-    initialLanguage?: 'english' | 'arabic' | 'pashto' | 'farsi';
+    initialLanguage?: 'english' | 'arabic' | 'pashto' | 'farsi' | 'german';
 }
 
 export default function NewPatientTimeline({ initialLanguage = 'english' }: NewPatientWithTimelineProps) {
@@ -37,6 +38,8 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
             case 'Arabic': return 'arabic';
             case 'Pashto': return 'pashto';
             case 'Farsi': return 'farsi';
+            // A draft language: English unless the server has switched it on.
+            case 'German': return isPatientLanguageSwitchedOn('German') ? 'german' : 'english';
             default: return 'english';
         }
     };
@@ -48,6 +51,7 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
             case 'arabic': return 'Arabic';
             case 'pashto': return 'Pashto';
             case 'farsi': return 'Farsi';
+            case 'german': return 'German';
             default: return 'English';
         }
     };
@@ -90,7 +94,7 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
         }
     }, [isStepsInView, controls]);
 
-    const isRTL = language !== 'english';
+    const isRTL = language !== 'english' && language !== 'german';
 
     const renderedSteps = useMemo(() => {
         return content.steps.map((step, index) => (

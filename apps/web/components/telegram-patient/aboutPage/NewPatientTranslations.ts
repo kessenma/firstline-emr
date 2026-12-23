@@ -27,6 +27,8 @@ interface Translations {
     arabic: TranslationContent;
     pashto: TranslationContent;
     farsi: TranslationContent;
+    /** A machine draft: shown only while PATIENT_DRAFT_LANGUAGES lists German. */
+    german: TranslationContent;
 }
 
 export const newPatientTranslations: Translations = {
@@ -128,6 +130,32 @@ export const newPatientTranslations: Translations = {
         buttonText: "با تیم ما در تلگرام گفتگو کنید",
         helpText: "نیاز به کمک دارید؟",
         contactInfo: "اگر مشکلی دارید یا به کمک بیشتری نیاز دارید، لطفاً یک ایمیل به {email} ارسال کنید.",
+        telegramLink: getTelegramBotUrl(),
+    },
+    // Machine draft (docs/features/languages): no native speaker has read it yet.
+    german: {
+        title: "Anmeldung für neue Patientinnen und Patienten",
+        subtitlePart1: "Wenn Sie eine medizinische Beratung brauchen und sich bei unserer kostenlosen Telemedizin-App",
+        subtitlePart2: "{org}",
+        subtitlePart3: "anmelden möchten, folgen Sie bitte diesen Schritten:",
+        steps: [
+            {
+                title: "Tippen Sie auf die Schaltfläche unten, um mit dem Telegram-Chatbot von {org} zu schreiben",
+                description: "Schreiben Sie unserem Team über Telegram. So können wir uns einfach und schnell austauschen.",
+            },
+            {
+                title: "Senden Sie uns eine Nachricht",
+                description: "Nach dem Tippen auf die Schaltfläche öffnet sich unser Telegram-Chat. Senden Sie uns eine Nachricht. Sie erhalten dann einen Link zu unserem Anmeldeformular.",
+            },
+            {
+                title: "Schließen Sie Ihre Anmeldung ab",
+                description: "Wenn Sie das Anmeldeformular abgesendet haben, erhalten Sie eine Bestätigung. Danach meldet sich ein Mitglied unseres medizinischen Teams bei Ihnen.",
+            },
+        ],
+        getStarted: "Möchten Sie beginnen?",
+        buttonText: "Über Telegram mit unserem Team schreiben",
+        helpText: "Brauchen Sie Hilfe?",
+        contactInfo: "Wenn Sie Probleme haben oder weitere Hilfe brauchen, schreiben Sie uns eine E-Mail an {email}.",
         telegramLink: getTelegramBotUrl(),
     },
 };
