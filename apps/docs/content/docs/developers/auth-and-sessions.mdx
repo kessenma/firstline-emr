@@ -75,8 +75,7 @@ token kind follows the same pattern.
 
 Who is asked is decided in <Source path="apps/web/lib/signInSecondStep.ts" />, which the web, phone
 and admin sign-in routes share: an account with an authenticator app always; passkeys and Telegram
-approval when `REQUIRE_2FA_LOGIN` is on (admin sign-in asks for a passkey whatever the switch).
-With the switch on, an account without a second step gets
+approval when `REQUIRE_2FA_LOGIN` is on. With the switch on, an account without a second step gets
 a setup period, then `2FA_SETUP_REQUIRED` and a setup token. The settings are listed in the
 [security checklist](/self-hosting/security-checklist/#sign-in-settings).
 
