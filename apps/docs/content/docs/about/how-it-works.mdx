@@ -61,8 +61,9 @@ it through Telegram; staff use the web app or the iPhone app.
 - Staff sign in to the web app with NextAuth (<Source path="apps/web/lib/auth.ts" />). The iPhone
   app gets its own tokens from the same API. Passkeys and two-factor codes are available, and new
   accounts wait for an admin to approve them.
-- What leaves your server: patient chats pass through Telegram, and push notifications go through
-  Apple's push service. Translation and video run on your own server.
+- What leaves your server: patient chats pass through Telegram (for portal patients only notices,
+  sign-in links and fixed bot texts), and push notifications go through Apple's push service.
+  Translation and video run on your own server.
 - Other systems can read records over a read-only FHIR R4 API once an admin registers them (code
   in <Source path="apps/web/lib/fhir/api/" />; see [FHIR API](/openemr/api/)).
 - The web code follows a View + ViewModel split (`*View.tsx` / `*ViewModel.ts`), as it did in 2025.
@@ -97,6 +98,21 @@ Telegram ──► Notifications server (Go) ──► photos, video, voice ─�
    it through offline sync.
 6. Staff replies go from the API to Telegram, normally signed with the sender's name
    (<Source path="apps/web/app/api/telegram-thread/" />).
+
+### With the patient portal
+
+For patients of a mission that uses the [patient portal](/admin/patient-portal/), every staff send
+goes through one function that picks the patient's channel
+(<Source path="apps/web/lib/patient-channel/deliver.ts" />). On the portal path the message is
+only stored, in the same tables as Telegram messages, so the chart, live updates, phones and
+translation work as before; the patient reads it at `/portal` on the same server
+(<Source path="apps/web/app/portal/" />, API in <Source path="apps/web/app/api/portal/" />), and
+what they write there is stored the same way, without Telegram. The notifications server knocks
+the web app every few seconds (<Source path="apps/notifications-server/portal_tick.go" />), and
+the web app sends any due notice, which only says that something is new, through the Telegram
+bot (<Source path="apps/web/lib/portal/notices/" />). The bot also relays sign-in requests to the
+web app (<Source path="apps/notifications-server/portal.go" />). What Telegram carries in each
+case: [Data and privacy](/leadership/data-and-privacy/).
 
 ## How offline sync works
 
