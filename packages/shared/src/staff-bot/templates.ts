@@ -78,6 +78,13 @@ export const STAFF_BOT_TEMPLATES: Record<string, Template> = {
 
   // Push types (pushData.type)
   notification: PATIENT, // new case for a specialty
+  // Someone shared a note you wrote with the patient's portal (patient portal Phase 14). The
+  // note's text is never in the notice; the body names the note kind and date only.
+  note_shared: {
+    minimal: "A note you wrote was shared with a patient",
+    standard: (i) =>
+      i.sender ? `${i.sender} shared a note you wrote with a patient` : "A note you wrote was shared with a patient",
+  },
   account_approved: {
     minimal: "Your account has been approved",
     standard: () => "Your account has been approved. You can now use the app.",

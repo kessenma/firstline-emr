@@ -110,7 +110,15 @@ export interface ListNotesResponse {
   notes: NoteBase[];
 }
 
-export type NoteEditType = 'created' | 'updated' | 'published';
+/**
+ * 'shared' / 'unshared': the note was shared with the patient's portal or taken back (patient
+ * portal Phase 14). Written by the server only; a 'shared' entry's snapshot is what the patient
+ * reads. They are not edits of the text, so contributor counts leave them out.
+ */
+export type NoteEditType = 'created' | 'updated' | 'published' | 'shared' | 'unshared';
+
+/** Entries that change a note's text (contributors count these; share entries don't). */
+export const NOTE_TEXT_EDIT_TYPES: readonly NoteEditType[] = ['created', 'updated', 'published'];
 
 export interface NoteEditBase {
   id: string;

@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0094_patient_portal
+-- covers-journal-through: 0095_shared_notes
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -13,7 +13,7 @@ CREATE TYPE "public"."patient_gender" AS ENUM('Male', 'Female', 'Other', 'Prefer
 CREATE TYPE "public"."priority" AS ENUM('Not Selected', 'Routine', 'Moderate', 'Urgent', 'Emergency');
 CREATE TYPE "public"."rx_order_status" AS ENUM('not reviewed', 'partially filled', 'declined', 'completed');
 CREATE TYPE "public"."status" AS ENUM('Pre-Op / Not Cleared', 'Pre-Op / Cleared', 'Peri-Op / In Surgery', 'Post-Op / In-Patient', 'Post-Op / Discharged');
-CREATE TYPE "public"."note_edit_type" AS ENUM('created', 'updated', 'published');
+CREATE TYPE "public"."note_edit_type" AS ENUM('created', 'updated', 'published', 'shared', 'unshared');
 CREATE TYPE "public"."note_type" AS ENUM('procedure', 'subjective', 'blank', 'triage', 'patient_call');
 CREATE TYPE "public"."device_environment" AS ENUM('dev', 'prod');
 CREATE TYPE "public"."device_platform" AS ENUM('ios', 'android', 'ios_voip');
@@ -2022,6 +2022,7 @@ CREATE TABLE "portal_settings" (
 	"max_hours" integer DEFAULT 12 NOT NULL,
 	"notice_choice" varchar(16) DEFAULT 'plain' NOT NULL,
 	"notice_based_on" varchar(16),
+	"share_notes" boolean DEFAULT false NOT NULL,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "portal_settings_one_row" CHECK ("portal_settings"."id" = 'org')

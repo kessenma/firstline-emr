@@ -16,6 +16,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   char,
   check,
   index,
@@ -65,6 +66,8 @@ export const portalSettings = pgTable(
       .default("plain"),
     // The boilerplate a custom text was started from (its fallback for an empty language).
     noticeBasedOn: varchar("notice_based_on", { length: 16 }).$type<NoticeBoilerplate>(),
+    // "Clinicians may share notes with patients" (Phase 14). Off until an admin turns it on.
+    shareNotes: boolean("share_notes").notNull().default(false),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: at("updated_at").defaultNow().notNull(),
   },

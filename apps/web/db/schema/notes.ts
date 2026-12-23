@@ -142,14 +142,20 @@ export const notes = pgTable(
   }),
 );
 
-// Edit type enum for note audit trail
+// Edit type enum for note audit trail.
+// shared / unshared: the note was shared with the patient's portal, or taken back
+// (docs/features/patient-portal/phases/14-shared-notes.md). A `shared` row's snapshot is the
+// version the patient reads; the note's newest shared/unshared row is its share state. Only the
+// server writes these (lib/portal/noteShares.ts); phones can't upload note_edits.
 export const noteEditTypeEnum = pgEnum("note_edit_type", [
   "created",
   "updated",
   "published",
+  "shared",
+  "unshared",
 ]);
 
-// Note Edits — audit trail for every create/update/publish action
+// Note Edits — audit trail for every create/update/publish/share action
 export const noteEdits = pgTable(
   "note_edits",
   {
