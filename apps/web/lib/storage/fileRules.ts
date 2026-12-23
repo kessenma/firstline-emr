@@ -1,0 +1,277 @@
+// apps/web/lib/storage/fileRules.ts
+//
+// What a file is, told from its first bytes.
+//
+// A file's type is read from its content. `sniffFile` knows the first bytes
+// of the pictures, sound, video and documents Firstline stores, and
+// `servedFileType` turns that into the content type a stored file is served
+// with (lib/storage/fileResponse.ts). The type a client states for a file
+// (`file.type`, the name's extension) is never served as it is.
+//
+// No storage or database imports, so everything here is unit-tested.
+
+// ─────────────────────────────────────────────────────────────────────────
+// File types, from the first bytes
+// ─────────────────────────────────────────────────────────────────────────
+
+/** How many leading bytes the checks look at. */
+export const FILE_START_BYTES = 4096;
+
+export type FileFormat =
+  | "jpeg" | "png" | "gif" | "webp" | "heic" | "heif" | "avif" | "bmp" | "tiff"
+  | "pdf"
+  | "wav" | "mp3" | "aac" | "flac" | "caf" | "amr" | "aiff" | "m4a"
+  | "ogg" | "webm" | "mp4" | "3gp"
+  | "mov"
+  | "zip" | "ole";
+
+const IMAGE_TYPES: Partial<Record<FileFormat, string>> = {
+  jpeg: "image/jpeg",
+  png: "image/png",
+  gif: "image/gif",
+  webp: "image/webp",
+  heic: "image/heic",
+  heif: "image/heif",
+  avif: "image/avif",
+  bmp: "image/bmp",
+  tiff: "image/tiff",
+};
+
+/** Formats that only ever hold sound. */
+const AUDIO_ONLY_TYPES: Partial<Record<FileFormat, string>> = {
+  wav: "audio/wav",
+  mp3: "audio/mpeg",
+  aac: "audio/aac",
+  flac: "audio/flac",
+  caf: "audio/x-caf",
+  amr: "audio/amr",
+  aiff: "audio/aiff",
+  m4a: "audio/mp4",
+};
+
+/** Containers that hold sound alone or sound with pictures: [as audio, as video]. */
+const EITHER_TYPES: Partial<Record<FileFormat, [string, string]>> = {
+  ogg: ["audio/ogg", "video/ogg"],
+  webm: ["audio/webm", "video/webm"],
+  mp4: ["audio/mp4", "video/mp4"],
+  "3gp": ["audio/3gpp", "video/3gpp"],
+};
+
+const VIDEO_ONLY_TYPES: Partial<Record<FileFormat, string>> = {
+  mov: "video/quicktime",
+};
+
+const PDF_TYPE = "application/pdf";
+
+/** What is sent for a file that is none of the types below: the browser saves it. */
+export const DOWNLOAD_ONLY_TYPE = "application/octet-stream";
+
+/**
+ * The content types a browser may show in place: plain pictures, sound, video
+ * and PDF. Nothing here can carry a script that runs in a page (no HTML, no
+ * SVG, no XML).
+ */
+export const SHOWN_IN_PLACE_TYPES: ReadonlySet<string> = new Set([
+  ...Object.values(IMAGE_TYPES),
+  ...Object.values(AUDIO_ONLY_TYPES),
+  ...Object.values(EITHER_TYPES).flat(),
+  ...Object.values(VIDEO_ONLY_TYPES),
+  PDF_TYPE,
+]);
+
+function ascii(bytes: Uint8Array, at: number, text: string): boolean {
+  if (bytes.length < at + text.length) return false;
+  for (let i = 0; i < text.length; i++) {
+    if (bytes[at + i] !== text.charCodeAt(i)) return false;
+  }
+  return true;
+}
+
+function startsWith(bytes: Uint8Array, signature: number[]): boolean {
+  if (bytes.length < signature.length) return false;
+  return signature.every((b, i) => bytes[i] === b);
+}
+
+/** Brands of the ISO media container ("ftyp" box) that name something other than MP4. */
+function isoBrandFormat(brand: string): FileFormat {
+  if (["heic", "heix", "hevc", "hevx", "heim", "heis"].includes(brand)) return "heic";
+  if (brand === "mif1" || brand === "msf1") return "heif";
+  if (brand === "avif" || brand === "avis") return "avif";
+  if (brand === "M4A " || brand === "M4B ") return "m4a";
+  if (brand === "qt  ") return "mov";
+  if (brand.startsWith("3gp") || brand.startsWith("3g2")) return "3gp";
+  return "mp4";
+}
+
+/**
+ * A PDF header ("%PDF-1.7") in the first 1024 bytes. PDF readers accept a
+ * header that is not at the very start, and some scanners write files that way.
+ */
+function hasPdfHeader(bytes: Uint8Array): boolean {
+  const end = Math.min(bytes.length, 1024) - 8;
+  for (let at = 0; at <= end; at++) {
+    if (bytes[at] !== 0x25 || !ascii(bytes, at, "%PDF-")) continue;
+    const digit = (b: number) => b >= 0x30 && b <= 0x39;
+    if (digit(bytes[at + 5]) && bytes[at + 6] === 0x2e && digit(bytes[at + 7])) return true;
+  }
+  return false;
+}
+
+/** An MPEG audio frame header (MP3 and its older layers) or an AAC stream header. */
+function mpegAudio(bytes: Uint8Array): FileFormat | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || (bytes[1] & 0xe0) !== 0xe0) return null;
+  // FF FE and FF FF open UTF-16 text and padding, not a sound file anyone records today.
+  if (bytes[1] >= 0xfe) return null;
+  const version = (bytes[1] >> 3) & 0x03;
+  const layer = (bytes[1] >> 1) & 0x03;
+  const rate = (bytes[2] >> 2) & 0x03;
+  if (layer === 0) {
+    // AAC in an ADTS stream: 12 sync bits, layer 00, a known sample rate.
+    return (bytes[1] & 0xf0) === 0xf0 && ((bytes[2] >> 2) & 0x0f) < 13 ? "aac" : null;
+  }
+  const bitrate = bytes[2] >> 4;
+  if (version === 1 || bitrate === 0x0f || bitrate === 0 || rate === 3) return null;
+  return "mp3";
+}
+
+/**
+ * The format of a file, from its first bytes; null when they are none of the
+ * formats Firstline knows. Give it the first `FILE_START_BYTES` of the file
+ * (fewer when the file is shorter).
+ */
+export function sniffFile(start: Uint8Array): FileFormat | null {
+  const b = start;
+  if (startsWith(b, [0xff, 0xd8, 0xff])) return "jpeg";
+  if (startsWith(b, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return "png";
+  if (ascii(b, 0, "GIF87a") || ascii(b, 0, "GIF89a")) return "gif";
+  if (ascii(b, 0, "RIFF") || ascii(b, 0, "RF64")) {
+    if (ascii(b, 8, "WEBP")) return ascii(b, 0, "RIFF") ? "webp" : null;
+    if (ascii(b, 8, "WAVE")) return "wav";
+    return null;
+  }
+  if (ascii(b, 0, "%PDF-")) return "pdf";
+  if (ascii(b, 4, "ftyp") && b.length >= 12) {
+    return isoBrandFormat(String.fromCharCode(b[8], b[9], b[10], b[11]));
+  }
+  // QuickTime files written without a "ftyp" box start with one of these.
+  if (["moov", "mdat", "wide"].some((box) => ascii(b, 4, box)) && b[0] === 0) return "mov";
+  if (ascii(b, 0, "OggS")) return "ogg";
+  if (startsWith(b, [0x1a, 0x45, 0xdf, 0xa3])) {
+    // Matroska family: only the WebM kind is known here. Its name sits in the header.
+    const header = String.fromCharCode(...b.subarray(0, Math.min(b.length, 64)));
+    return header.includes("webm") ? "webm" : null;
+  }
+  if (ascii(b, 0, "fLaC")) return "flac";
+  if (ascii(b, 0, "caff")) return "caf";
+  if (ascii(b, 0, "#!AMR")) return "amr";
+  if (ascii(b, 0, "FORM") && (ascii(b, 8, "AIFF") || ascii(b, 8, "AIFC"))) return "aiff";
+  // An ID3v2 tag: version 2 to 4, then four size bytes that each stay under 0x80.
+  if (ascii(b, 0, "ID3") && b.length >= 10 && b[3] >= 2 && b[3] <= 4 && b[4] === 0 && b.subarray(6, 10).every((x) => x < 0x80)) {
+    return "mp3";
+  }
+  if (startsWith(b, [0x49, 0x49, 0x2a, 0x00]) || startsWith(b, [0x4d, 0x4d, 0x00, 0x2a])) return "tiff";
+  if (
+    ascii(b, 0, "BM") &&
+    b.length >= 18 &&
+    [12, 40, 52, 56, 64, 108, 124].includes(b[14]) &&
+    b[15] === 0 && b[16] === 0 && b[17] === 0
+  ) {
+    return "bmp";
+  }
+  if (startsWith(b, [0x50, 0x4b, 0x03, 0x04])) return "zip";
+  if (startsWith(b, [0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1])) return "ole";
+  if (hasPdfHeader(b)) return "pdf";
+  return mpegAudio(b);
+}
+
+/**
+ * The content type of a sniffed format, or null for a format that is not a
+ * picture, sound, video or PDF. `prefer` settles the containers that hold
+ * either sound alone or video.
+ */
+export function mediaTypeOf(format: FileFormat, prefer: "audio" | "video"): string | null {
+  if (format === "pdf") return PDF_TYPE;
+  const either = EITHER_TYPES[format];
+  if (either) return prefer === "audio" ? either[0] : either[1];
+  return IMAGE_TYPES[format] ?? AUDIO_ONLY_TYPES[format] ?? VIDEO_ONLY_TYPES[format] ?? null;
+}
+
+function extensionOf(name: string): string {
+  const last = name.split(/[\\/]/).pop() ?? "";
+  const dot = last.lastIndexOf(".");
+  return dot > 0 ? last.slice(dot + 1).toLowerCase() : "";
+}
+
+// ─────────────────────────────────────────────────────────────────────────
+// What a stored file is served as
+// ─────────────────────────────────────────────────────────────────────────
+
+const AUDIO_EXTENSIONS = new Set(["m4a", "mp3", "wav", "ogg", "oga", "opus", "aac", "weba", "flac", "amr"]);
+
+/** Stored types written by older clients, and the type they stand for. */
+const TYPE_ALIASES: Record<string, string> = {
+  "audio/x-m4a": "audio/mp4",
+  "audio/m4a": "audio/mp4",
+  "audio/x-wav": "audio/wav",
+  "audio/wave": "audio/wav",
+  "audio/vnd.wave": "audio/wav",
+  "audio/mp3": "audio/mpeg",
+  "audio/opus": "audio/ogg",
+  "audio/x-aac": "audio/aac",
+  "audio/x-flac": "audio/flac",
+  "audio/x-aiff": "audio/aiff",
+  "video/x-m4v": "video/mp4",
+};
+
+const EXTENSION_MEDIA_TYPES: Record<string, string> = {
+  ogg: "audio/ogg",
+  oga: "audio/ogg",
+  opus: "audio/ogg",
+  mp3: "audio/mpeg",
+  m4a: "audio/mp4",
+  aac: "audio/aac",
+  wav: "audio/wav",
+  mp4: "video/mp4",
+  mov: "video/quicktime",
+  webm: "video/webm",
+};
+
+/**
+ * The content type a stored file is served with, and whether a browser may
+ * show it in place.
+ *
+ * The type comes from the file's first bytes. Sound and video in a format with
+ * no fixed first bytes keep a stored sound or video type; a picture or a PDF
+ * always shows its own first bytes, so a stored "image/…" or PDF type the
+ * content does not back is not passed on. Everything else is sent as a plain
+ * download.
+ */
+export function servedFileType(input: {
+  /** The file's first bytes; null or empty when they could not be read. */
+  start: Uint8Array | null | undefined;
+  /** The type recorded in storage (what an uploader once stated, for older files). */
+  storedType: string | null | undefined;
+  /** The file's name or key, for its extension. */
+  name: string;
+}): { contentType: string; inPlace: boolean } {
+  const download = { contentType: DOWNLOAD_ONLY_TYPE, inPlace: false };
+  const rawStored = (input.storedType ?? "").split(";")[0].trim().toLowerCase();
+  const stored = TYPE_ALIASES[rawStored] ?? rawStored;
+  const extension = extensionOf(input.name);
+  const soundHint = stored.startsWith("audio/") || (!stored.startsWith("video/") && AUDIO_EXTENSIONS.has(extension));
+
+  const format = input.start && input.start.length > 0 ? sniffFile(input.start) : null;
+  if (format) {
+    const contentType = mediaTypeOf(format, format === "ogg" || soundHint ? "audio" : "video");
+    return contentType ? { contentType, inPlace: true } : download;
+  }
+
+  const isMedia = (type: string) =>
+    (type.startsWith("audio/") || type.startsWith("video/")) && SHOWN_IN_PLACE_TYPES.has(type);
+  if (isMedia(stored)) return { contentType: stored, inPlace: true };
+  const byExtension = EXTENSION_MEDIA_TYPES[extension];
+  if (byExtension && (stored === "" || stored === DOWNLOAD_ONLY_TYPE || stored === "binary/octet-stream")) {
+    return { contentType: byExtension, inPlace: true };
+  }
+  return download;
+}
