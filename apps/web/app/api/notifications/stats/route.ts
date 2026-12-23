@@ -1,12 +1,22 @@
 // apps/web/app/api/notifications/stats/route.ts
 import { NextResponse } from "next/server";
+import { verifySessionFromRequest } from "@/lib/dal";
 import { notificationsServerHeaders } from "@/lib/notificationsServer";
 
 /**
  * Statistics endpoint for push notifications
  * Returns aggregated stats about notification delivery
  */
-export async function GET() {
+export async function GET(request: Request) {
+  // Service status is server administration: admins only.
+  const session = await verifySessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!session.isAdmin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  }
+
   try {
     const notificationsServerUrl =
       process.env.NOTIFICATIONS_SERVER_URL ||

@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "name": "refused-list-entry-not-told",
+  "note": "A doctor adds a list entry offline; the chart's specialty changes meanwhile, so the server refuses the entry (404). The entry leaves the phone and the sync sheet lists nothing.",
+  "expect": ["2 nothing-vanished"],
+  "phones": ["admin", "doctorA"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "settle" },
+    { "do": "net", "phone": 1, "api": "down", "sync": "down" },
+    { "do": "write", "phone": 1, "op": { "kind": "list.add", "id": "$i1", "patientId": "$p1", "listKind": "allergy", "text": "made-up allergy" } },
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.specialties", "id": "$p1", "specialties": ["S2"] } },
+    { "do": "net", "phone": 1, "api": "up", "sync": "up" },
+    { "do": "settle" }
+  ]
+}
