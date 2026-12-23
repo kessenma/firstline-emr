@@ -85,7 +85,7 @@ This table is the core of the plan. Every public sentence about compliance must 
 | F6 | Web sessions set no lifetime of their own (`session: { strategy: "jwt" }`), phone tokens last 30 days (`AUTH_TOKEN_EXPIRY`), and there is no sign-out after inactivity | `apps/web/lib/auth.ts`, `apps/web/lib/jwt-config.ts` | "Automatic logoff" is not covered today. Confirm the web lifetime in Phase 1 |
 | F7 | Two-step sign-in is optional until `REQUIRE_2FA_LOGIN` is set | `self-hosting/security-checklist.mdx` | Already disclosed. The mapping says so plainly, and Q9 asks about the default |
 | F8 | Every patient syncs to every staff phone | `leadership/data-and-privacy.mdx` | Already disclosed. It goes in the mapping under access control |
-| F9 | `openemr`, the fix branches and the anesthesia work are on `main` (20 Dec 2026). Not there yet: `feat/2fa-recovery` (sign-in) and `feat/demo-intake-form`, which holds `fix-intake-form` (the patient form). Both conflict with `main` | `git branch -r --no-merged origin/main`, `git merge-tree` | Kyle picks which go in first (Q15); the assessment starts after that (D3, Q12) |
+| F9 | `openemr`, the fix branches and the anesthesia work are on `main`. On 23 Dec 2026 (`main` at `fe64de1e`) still not there: `feat/2fa-recovery` (sign-in; 30 conflicts, and the specialties cutover is about to change how accounts are stored), `fix-intake-form` (the patient form; 2 conflicts) and `feat/demo-intake-form`, which holds it (4 conflicts). `site-wording` merges cleanly | `git branch -r --no-merged origin/main`, `git merge-tree` | Kyle picks which go in first (Q15); the assessment starts after that (D3, Q12). Two-step sign-in recovery is ported after the cutover, as its own job |
 | F10 | ASVS 5.0.0 (30 May 2025) keeps Levels 1 to 3. MASVS 2 dropped its levels; the testing guide now has profiles MAS-L1, MAS-L2 and MAS-R | owasp.org, mas.owasp.org | Say "ASVS 5.0 Level 1" and "MAS-L1 profile", never "MASVS L1" |
 | F11 | The SRA Tool is for small and medium healthcare providers, and is a Windows app or a workbook | healthit.gov | It suits Firstline's customers, not Firstline (Options) |
 | F12 | A stricter HIPAA Security Rule was proposed on 6 Jan 2025 and is not final. Reports give July 2027 as the target. It would make two-step sign-in and encryption at rest mandatory | Federal Register notice; target date from secondary reports, check before quoting | Map against today's rule, and note per row what the proposal would change |
@@ -290,7 +290,7 @@ Board: `compliance` on the survey page.
 
 | # | Question | Recommended default |
 | --- | --- | --- |
-| Q15 | Which branches should this session merge into `main` before the audit? (tick any) | Nothing is merged until Kyle ticks something |
+| Q15 | Which branches should this session merge into `main` before the audit? (tick any; asked again on 23 Dec 2026) | Suggested: `site-wording`, `fix-intake-form`, the dependency update branch and the two plan documents (`docs/account-deletion-plan`, `docs/demo-telegram-plan`). Nothing is merged until Kyle answers |
 
 ## Rules for agents working on this
 
