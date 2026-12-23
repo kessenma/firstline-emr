@@ -14,7 +14,7 @@ result. A result against the "expected" column is a stop (see `workers.md` → S
 | T3 | The marker runs inside the real web build (Turbopack and webpack) and the real phone bundle with types passing | yes | 0A | yes. Ran: both web production builds and the phone bundle pass with the marker on; `tsc` over the marked sources gives the base's one old web error and 0 on the phone (→ Phase 0, A) |
 | T4 | Real web pages mirror with the CSS step alone, except transforms, slide-ins and placed pop-ups | yes | 0C | open |
 | T5 | With the setting unset, builds are equal to `main` (no lookup call, same HTML) | equal | 0A | equal, against the base of the branch (97579809). Phone bundle: the same bytes. Web: same file names, same stylesheet, 2,448 of 2,449 compiled files the same (the one holds the new row of the settings list); seven pages the same once the build id is replaced (→ Phase 0, A) |
-| T6 | The review CSV opens with Arabic intact in a spreadsheet and survives a save | yes | 0B | open |
+| T6 | The review CSV opens with Arabic intact in a spreadsheet and survives a save | yes | 0B | yes in LibreOffice Calc 7.4.7.2 (headless, in a container): 8 saved files of 1,275 rows each import to the same bytes; a save in an old code page is refused whole. Not run: Numbers (it waits at a first-run screen whose button accepts a licence), Excel, Google Sheets; nobody has looked at the sheet on a screen (→ Phase 0, B) |
 | T7 | A browser's own page translation leaves `translate="no"` values alone | yes | 1B | open |
 | T8 | An Arabic web font with an open licence covers the letters and marks the texts use | yes | Phase 2 web package | open |
 | T9 | Print preview in Arabic keeps doses left to right | yes | 1B | open |
@@ -244,6 +244,162 @@ prints grouping, an exponent or a trailing zero; numbers, dates and counts come 
 digits in all three languages with the device formatter made to answer in Arabic digits;
 `parseClinicalNumber` agrees with `parseMeasureNumber` (`packages/shared/src/visits/units.ts`)
 on that function's own test cases.
+
+#### B. Tool and review files (`lang-p0-tools`, 2026-12-23)
+
+Everything below ran on the Mac. No app was built or started. Base: 673c265f.
+
+**Checks**
+
+| Check | Command | Base | After 0B |
+|---|---|---|---|
+| Shared tests | `cd packages/shared && bun test src` | 890 pass, 0 fail, 59 files | 956 pass, 0 fail, 61 files (3.8 s) |
+| The tool | `node packages/shared/i18n-tools/cli.cjs check` | (no tool) | passes: 4,740 English texts, 4,716 rows per language |
+| Docs references | `node apps/docs/scripts/code-refs.mjs` | passes | passes (1,959 references) |
+| Web, phone and CLI suites | | | not run: no app file changed, and only the shared package is installed in this worktree |
+
+New tests: `packages/shared/src/i18n/review/tool.test.ts` (62, on a made-up repository) and
+`packages/shared/src/i18n/catalogs/source.test.ts` (4, on this repository).
+
+**What `extract` finds** (next to 0A's table above and `recon.md` R8)
+
+| | Web | Phone | Both |
+|---|---|---|---|
+| Files read by the marker | 1,261 | 696 (with `apps/mobile/App.tsx`) | |
+| Files with marks | 378 | 265 | |
+| Marks | 4,572 | 2,987 | 7,559 |
+| Distinct English texts | 3,159 | 2,146 | 4,609 once merged; 696 are in both apps |
+| Left for a hand mark | 402 | 210 | 612 |
+
+- Hand marks: 12 (the month names, context `month`). No `t`, `plural` or `<T>` in the apps yet.
+- Patient tables: 30 files read, 191 English texts, 185 distinct; 119 of them are in no screen.
+  5 values were not read: 4 in `packages/shared/src/legal-content/templates/patient.ts`, 1 in
+  `apps/web/components/telegram-patient/aboutPage/NewPatientTranslations.ts` (not a plain
+  string, template or function). The patient portal's text files are still empty on this branch.
+- All together: 4,740 English texts, 22,340 words. 24 have nothing to translate (units,
+  `iOS`, `Android`, `Telegram`, `YYYY-MM-DD`, `Firstline {displayVersion}` ...) and get no row.
+- Near duplicates (the same words, other case, spacing or punctuation): 245 groups holding 528
+  texts, so 283 rows are translated and read once more than needed. Examples: "Save draft" /
+  "Save Draft" / "save draft"; "Draft" / "DRAFT" / " (draft)"; "Next" / "next".
+- `extract` takes about 3 seconds.
+
+**Who reads a text, and how much it matters** (4,716 texts to translate)
+
+| Audience | Texts | Words | Of them safety |
+|---|---|---|---|
+| patient | 240 | 1,660 | 118 |
+| clinical | 2,609 | 11,552 | 795 |
+| admin | 1,138 | 5,505 | 190 |
+| it | 729 | 3,623 | 50 |
+| all | 4,716 | 22,340 | 1,153 |
+
+- The first file (`--only patient,safety`): 1,275 texts, 7,383 words. Patient texts alone: 240.
+- Safety texts by reason (a text can have several): anesthesia 383, sign-in 335, medication
+  289, key term 180, deleting 137, clinical list 55, order 42, dose 27, allergy 16, consent 4.
+- The rules are in `contract.md` → Audience of a string. They are word and path rules: a
+  text can be classed too high ("Sort order" is an `order` text). None was read one by one.
+
+**The ratchet (D6)**, on a scratch copy of the source trees:
+
+| Step | Result |
+|---|---|
+| `status --strict` on the copy | "the list of texts is up to date with the code", exit 0 |
+| One `<p>` with a new sentence added to `apps/web/app/not-found.tsx` | |
+| `status --strict` | "OUT OF DATE: the code holds 1 texts that are not in the list", names the text and its file and line, exit 1 |
+| `I18N_ROOT=<copy> bun test src/i18n/catalogs` | 1 fail ("source.jsonl equals a fresh extract", shows the text), 3 pass |
+| `extract` on the copy | 1 text added; 1 row added to each review file, state `new` |
+| The same test again | 4 pass |
+
+A text that only moved to another line or file does not make the list stale (a test holds that).
+
+**A real spreadsheet (T6)**
+
+On a scratch copy, 184 Arabic texts of the patient tables were taken as drafts
+(`extract --take-table-texts`) and 10 German drafts were imported, so the files held Arabic,
+umlauts and typographic quotes. `export <lang> --only patient,safety` wrote 1,275 rows per
+language. LibreOffice Calc 7.4.7.2 opened each file and saved it:
+
+| Saved as | Arabic | German |
+|---|---|---|
+| CSV, defaults (every text cell quoted, byte order mark kept) | 1,275 rows, 0 taken, 0 refused, review file the same bytes | the same |
+| CSV, UTF-8 chosen (no byte order mark) | the same | the same |
+| `.xlsx`, that opened and saved as CSV with semicolons | the same | the same |
+| CSV, opened with "detect special numbers" on | the same | the same |
+| CSV in Windows-1252 | the whole file refused: "not saved as Unicode" | the same |
+| The semicolon file with two rows changed by a script (text, `Reviewed`, a name, `12/23/2026`) | exactly those 2 rows taken, now `reviewed` | the same, from the default file |
+
+- The first run found a fault in the tool: a table text that began with a line break came
+  back as an edit. Translations are now stored trimmed and composed; a test holds it.
+- Numbers 15.3 is installed. Its first start shows a "What's New" screen whose only button also
+  accepts the licence, so it was closed without clicking. Nothing was run in it.
+- Not run: Excel, Google Sheets. The space put in front of a cell that starts with `=`, `+`,
+  `-` or `@` was not seen working in Excel. Nobody looked at the Arabic on a screen: "intact"
+  means the bytes came back the same.
+
+**What a spreadsheet or a reviewer can do to a file**: the table in
+`packages/shared/src/i18n/review/README.md`. Each row of it is a test in `tool.test.ts`.
+
+**Broken on purpose** (`breaks.cjs`: one change to the tool, the tool's tests, the file put back)
+
+| Break | Tests that fail |
+|---|---|
+| A translation may drop a value of the English | 2: "a placeholder dropped, renamed or hidden by an apostrophe"; `check` "a review file edited by hand" |
+| A reviewed row may be replaced by an unmarked text | 1: "a reviewed row is never replaced by a text without a review mark" |
+| A never-translate term may be translated | 2: "a never-translate term translated ..."; "Telegram in Arabic letters ..." |
+| A plural form may lose its number sign | 1: "a plural form: a broken one is refused ..." |
+| A plural is written with a form missing | 3: "Arabic plural: six rows in, one message out ..." and two more |
+| A translation that does not parse is taken | 2 |
+| The list of texts is never stale | 1: "a new English text in the code makes the list stale until extract is rerun" |
+| A changed English text does not carry the old translation | 1: "the old row leaves, the new row is new with the old translation as `previous`" |
+| Rows whose text is gone are dropped with their translation | 1: the same test |
+| Only commas separate cells | 2: the semicolon file, the UTF-16 tab file |
+| A file in an old code page is read anyway | 1 |
+| A row pasted twice with two texts: the first wins | 1 |
+| An unknown status word counts as no mark | 1 |
+| The unit `in` is found in any sentence | 3 |
+| A catalog may differ from the review file | 1: `check` "a catalog edited by hand" |
+| The marker on and off comparison ignores the text | 1 (0 at first: the test now also covers attributes and calls) |
+| A formula-like cell is written as it is | 3 |
+| The ids are the same in both languages | 3: "the Arabic file given as German ..." |
+
+The five the package asked for, as a person would meet them:
+
+| Done to the files | Caught by |
+|---|---|
+| A translation drops `{unit}` | `import`: "{unit} of the English is missing", row not taken. Typed into `de.csv` by hand: `check` fails with the same line |
+| A reviewed row's English changes in the code | the ratchet test fails; `extract` moves the row to `de.gone.csv`, the new text is `new` with the old translation in `previous` |
+| `Telegram` or `mg` translated | `import`: `"Telegram" must stay as written (never translated)`; by hand: `check` fails |
+| An older copy of the file overwrites a reviewed row | `import`: "the row is reviewed in the repository ... The reviewed text was kept" |
+| A plural form with a broken brace, or without `#` | `import`: "does not parse as a message", "the number sign # is missing" |
+
+**The marker on and off**: every file the marker changes was compared with its unmarked self
+(`english.compareApps(root, 1)`): 643 files, 7,559 marks, 0 differ. The test does every eighth.
+
+**How noisy is the glossary report?** No Arabic or German draft exists yet, so it was read on
+the 184 Arabic texts of the patient tables: 130 hold a glossary term, 209 uses of a term, 46
+reported (22%). Read by term: 14 point at a real difference (10 times "clinician" written as
+"doctor"; "Date of Birth" as "age"; "Submit" as a verb form; "No Preference" as "no"); 13 are
+another meaning of the English word ("Open" and "Ready" as states against the verb and the
+everyday word); 13 are another form of the word (a verb where the glossary has the noun:
+Send, Cancelled, Denied); 6 were not judged. So about one in three is worth a look. German
+was not measured. It stays a report.
+
+The same texts break a rule that is reported, not refused: 11 notes, a never-translate term
+written in Arabic letters (`Telegram` 9 times, `SMS` once, `OpenEMR` once). Five English texts have two Arabic texts in different
+tables (City, Close, Country, Date of Birth, Name).
+
+**Commands**
+
+| To | Run |
+|---|---|
+| Refresh the lists after a merge of `main` | `node packages/shared/i18n-tools/cli.cjs extract`, then `check`, then commit the changed files under `packages/shared/src/i18n/catalogs/` and `packages/shared/src/i18n/review/` |
+| See where things stand | `node packages/shared/i18n-tools/cli.cjs status` |
+| Make the first file for a native speaker | `node packages/shared/i18n-tools/cli.cjs export ar --only patient,safety --out ~/Desktop/firstline-ar.csv` |
+| Take a reviewed file back in | `node packages/shared/i18n-tools/cli.cjs import ar ~/Downloads/firstline-ar.csv --reviewer "A. B."`, then `check`, then commit |
+
+Not checked: Numbers, Excel, Google Sheets; a reviewer's real file; `source.jsonl` after a
+real merge of `main` (the union merge can leave a text twice until `extract` is rerun: `check`
+says so); whether the classes are right text by text; the web, phone and CLI suites.
 
 ### Phase 1
 

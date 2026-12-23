@@ -34,3 +34,28 @@ Watch out:  No Lingui (D4 changed): the facade formats messages itself and reads
             `grep __t` finds nothing in either build. Tailwind reads tests under `apps/web`
             too: a class name spelled in a new file changes the stylesheet. The web image does
             not pass `UI_LANGUAGES` to its build yet. No Arabic or German has been on a screen.
+
+## 2026-12-23 · 0B tool and review files (`lang-p0-tools`) · package worker
+Did:        The tool `packages/shared/i18n-tools/cli.cjs` (extract, export, import, status,
+            check) and its parts, the list of English texts, both review files, the status
+            file, a guide for reviewers, tests. Counts on this branch, next to 0A's (web 4,572
+            marks, phone 2,987) and `recon.md` R8's: the same marks; 3,159 and 2,146 distinct
+            texts, 4,609 once merged, 696 in both apps; with 12 hand marks and 119 texts only
+            the patient tables hold: 4,740. 24 have nothing to translate; 4,716 rows per
+            language, all `new`. 245 groups of near duplicates (283 rows more than needed).
+            Classes: patient 240, clinical 2,609, admin 1,138, it 729; safety 1,153; the first
+            file for a reviewer (patient or safety) is 1,275 rows, 7,383 words.
+            Details: `testing.md` → Phase 0, B.
+State:      branch `lang-p0-tools`, pushed, not merged. Nothing running.
+Next:       lead checks and merges; after each merge of `main`:
+            `node packages/shared/i18n-tools/cli.cjs extract`, then `check`, commit.
+Watch out:  The shared test "source.jsonl equals a fresh extract" fails after any merge that
+            adds, removes or reclasses an English text, until `extract` is rerun: that is the
+            ratchet. A changed line number alone does not fail it. Row ids hold the language:
+            the Arabic file cannot be taken in as German. Rows stay `new`: the patient
+            tables' Arabic is only shown in the note (`extract --take-table-texts` makes
+            drafts of it). `status.json` says `draft: true` for both languages; the pickers
+            read `languages.<lang>.draft`. The spreadsheet check ran in LibreOffice only;
+            Numbers waits at a first-run screen that accepts a licence, Excel is not here.
+            The glossary report in `check` is noisy (about one in three hits is real).
+            `review/README.md` is the page to send with a file.
