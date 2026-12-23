@@ -395,12 +395,18 @@ export function SignedOut({
   clinic,
   reasonText,
   botName,
+  portalGone = false,
 }: {
   language: PatientLanguage
   clinic: string
   /** endTextFor(...): why the sign-in ended, in the page's language, with the mission's numbers. */
   reasonText: string
   botName: string | null
+  /**
+   * The clinic stopped using the portal for this patient (`mode_changed`): no "open the portal
+   * again" and no sign-in with a number, which would only end on "the portal isn't used".
+   */
+  portalGone?: boolean
 }) {
   const t = useText(language)
   const telegram = botUrl(botName)
@@ -413,12 +419,14 @@ export function SignedOut({
           <p className="text-lg" data-portal-end-reason="">
             {reasonText}
           </p>
-          <p className="text-muted-foreground">{t("signInAgain", { clinic })}</p>
+          {!portalGone && <p className="text-muted-foreground">{t("signInAgain", { clinic })}</p>}
         </div>
         {telegram && <TelegramButton href={telegram} label={t("openTelegram")} />}
-        <a href={`${PORTAL_ROUTES.pages.signIn}${langQuery(language)}`} className="text-sm text-primary hover:underline">
-          {t("useNumberInstead")}
-        </a>
+        {!portalGone && (
+          <a href={`${PORTAL_ROUTES.pages.signIn}${langQuery(language)}`} className="text-sm text-primary hover:underline">
+            {t("useNumberInstead")}
+          </a>
+        )}
       </div>
     </PortalShell>
   )
