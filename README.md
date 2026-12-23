@@ -35,7 +35,7 @@ apps/
   auth                  Zitadel SSO + oauth2-proxy
   object-storage        S3-compatible storage (RustFS)
   livekit-server        WebRTC SFU for staff calling
-  analytics             Self-hosted analytics
+  analytics             Drizzle Gateway (database browser) for admins
 packages/
   shared                Shared types, media/audio utilities, legal copy
 ```
