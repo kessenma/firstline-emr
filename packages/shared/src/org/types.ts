@@ -6,6 +6,7 @@
 
 import type { LegalDocument } from "../legal-content/types";
 import type { DemoInfo } from "../demo/types";
+import type { UiLanguage } from "../i18n/core";
 import {
   DRAFT_PATIENT_LANGUAGE_NAMES,
   isPatientLanguageSwitchedOn,
@@ -179,6 +180,12 @@ export interface PublicOrgProfile {
    * name: ["German"]. Absent when none is on, and on older servers: then no draft is offered.
    */
   patientDraftLanguages?: string[];
+  /**
+   * Languages the server offers to staff (UI_LANGUAGES), as codes with English first:
+   * ["en", "ar", "de"]. Absent when English is the only one, and on older servers: a phone
+   * then offers English only, whatever its build carries.
+   */
+  uiLanguages?: UiLanguage[];
   /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".

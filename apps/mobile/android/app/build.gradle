@@ -132,3 +132,16 @@ dependencies {
         implementation jscFlavor
     }
 }
+
+// Languages (docs/features/languages, contract.md → Phone specifics → Builds).
+// The JS bundle is built with languages only when UI_LANGUAGES names more than English in
+// the environment Gradle runs in. The bundle task does not count the environment among its
+// inputs, so after a change of the value it would keep the bundle it made before. This makes
+// the value an input of the bundle tasks (createBundle<Variant>JsAndAssets). Unset, the
+// input is empty text and the bundle is the one made without this block.
+// Not run yet: no Gradle build was allowed when this was written (testing.md, T13).
+tasks.configureEach { task ->
+    if (task.name.startsWith("createBundle") && task.name.endsWith("JsAndAssets")) {
+        task.inputs.property("uiLanguages", System.getenv("UI_LANGUAGES") ?: "")
+    }
+}

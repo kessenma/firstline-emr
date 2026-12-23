@@ -20,6 +20,8 @@ result. A result against the "expected" column is a stop (see `workers.md` → S
 | T9 | Print preview in Arabic keeps doses left to right | yes | 1B | open |
 | T10 | iOS shows translated system dialogs once the languages are declared | yes | Phase 6 | open |
 | T11 | The catalog script per language is cached and does not slow the first page | under 100 KB compressed for the staff catalog | 0C | cached: yes (`immutable`, one year, gzip, the same bytes for every reader). Size: open, no real catalog exists yet. Estimate from the 3,154 different messages the marker finds in the web app and the shared package: about 44 KB gzip with Latin text, about 75 KB with Arabic letters (→ Phase 0, C) |
+| T12 | iOS: a native build takes `UI_LANGUAGES` from `ios/.xcode.env` or `.xcode.env.local`, and a build after a change of the value has a new bundle | yes: the bundle phase sources both files and lists no outputs, so it runs at every build | first simulator pass | open. 2P read the project file; no Xcode build was run |
+| T13 | Android: the block at the end of `android/app/build.gradle` loads, and after a change of `UI_LANGUAGES` the bundle task runs again instead of reporting up to date | yes | first simulator pass | open. 2P wrote the block and ran no Gradle build. If it does not load, remove it: nothing depends on it |
 
 ## Baselines
 
@@ -710,7 +712,46 @@ its own case, fonts, text inputs (which side typed text starts on).
 13. The two native builds get `UI_LANGUAGES` (`contract.md` → Phone specifics → Builds):
     count the lookup calls in the bundle each build made.
 
+Added by the package that lets the phone learn the offered languages (→ Phase 2). With it
+the picker can appear for the first time, so these come before 1 to 12:
+
+14. T12 and T13 first. Build once with `UI_LANGUAGES=en,ar,de` and once without, on each
+    platform, without cleaning in between. In the app's bundle, `buildLanguages` holds
+    `"en,ar,de"` or `"en"`, and the text `__FIRSTLINE_UI_LANGUAGES__` is nowhere. A Debug
+    build on iOS embeds a bundle too; with the dev server running, the dev server's own
+    environment decides instead.
+15. Does `android/app/build.gradle` still load with its new last block? If Gradle stops
+    there, remove the block and clean between builds.
+16. A build with languages against a server with `UI_LANGUAGES=en,ar,de`: sign in, open
+    Settings. Is the Language row there, after Units? Against a server with the setting
+    unset: no row, and Settings looks as on `main`.
+17. A fresh install, never connected: English, no row. Connect to the server: does the row
+    appear without a restart (the profile is fetched at start and when the app comes to the
+    front, at most once a minute)?
+18. A phone set to Arabic, fresh install, build with languages: the first start is English.
+    After the profile arrived, the next start is Arabic text in a left-to-right layout with
+    the notice, and the start after that is mirrored. Is that acceptable, or should the
+    profile be awaited once on first start?
+19. Arabic in use, then the server's setting changed to `en,de`: the next time the app comes
+    to the front (a profile older than a minute is fetched again) the row lists English and
+    German and the texts stay Arabic; after a restart the app is English, mirrored once,
+    with the notice. Set the server back: Arabic returns one start after the fetch.
+20. Settings → Server, to a server that offers nothing: the row goes at once. Back: it
+    returns at once from the cached profile, also in flight mode.
+21. A build made with `en,de` against a server offering three: the row shows English and
+    German only.
+22. An English-only build against a server offering three, on a phone that never ran a
+    build with languages: no row, and the same layout as a build of `main`.
+23. A patient stored as German on a server with `PATIENT_DRAFT_LANGUAGES=German`: where the
+    phone shows or uses a patient's language (patient information, the bulk and single
+    patient forms, the Telegram link code, the language sheet), is it German? With the
+    setting unset on the server and after the next profile fetch: English, and German is
+    not in the menus. This needs no build with languages.
+
 **Known gaps of this package**
+
+Closed since by `lang-p2-phone-offer` (→ Phase 2): the first, the third and the fourth of
+this list.
 
 - No server sends `uiLanguages`, and the phone's profile reader drops it: the picker cannot
   appear yet (above).
@@ -864,3 +905,189 @@ privacy page or the access-denied page at either width.
 - `packages/shared/src/i18n/review/de.csv`: the review file tool is not on this branch, so the
   German rows were not added to it.
 - No patient text holds emergency instructions today, in any language. None was added.
+
+### Phase 2
+
+#### The phone learns the offered languages (`lang-p2-phone-offer`, 2026-12-23)
+
+Base: `feat/languages` at 00804ac5. **Nothing was seen on a simulator or a device**: no
+Xcode build, no Gradle build, no `adb`. Everything below is jest, `bun test`, `tsc`, the
+profile route on a scratch database, and JS-only bundles. The two native build edits are
+unproven (T12, T13).
+
+**Suites, base and after**
+
+| Check | Base | After | Failing names |
+|---|---|---|---|
+| Phone jest (`--maxWorkers=2`) | suites 2 failed, 205 passed; tests 3 failed, 2,170 passed | suites 2 failed, 209 passed; tests 3 failed, 2,290 passed | the same: `__tests__/App.test.tsx` (does not load), 3 tests of `SharedComponents.test.tsx` |
+| Phone types | 0 errors | 0 errors | none |
+| Shared tests | 999 pass, 0 fail | 999 pass, 0 fail | none |
+| Web tests of the touched parts (`lib/i18n`, `lib/patientDraftLanguages.test.ts`, three files of `lib/org`) | not counted | 82 pass, 0 fail, 8 files | none |
+| Web types | 1 error | 1 error | `scripts/migrate-license-keys.ts(237,11)` TS2322 |
+
+- New phone suites: `orgProfile.languages.test.ts`, `offeredFromServer.test.ts`,
+  `buildLanguages.test.ts`, `SettingsSheet.languages.test.tsx`. New web suite:
+  `lib/i18n/offered.test.ts`.
+- `apps/web/lib/org/logo.test.ts` does not load in this worktree ("Could not load the sharp
+  module", see Baselines). It was not touched and not run.
+
+**The profile route.** `next dev` on a scratch database, `GET /api/org/profile` three times
+per setting, the bytes compared with the base's answer under the same setting.
+
+| `UI_LANGUAGES` | `PATIENT_DRAFT_LANGUAGES` | Answer | Against the base |
+|---|---|---|---|
+| unset | unset | 431 bytes, no language field | the same bytes |
+| `en` | unset | 431 bytes | the same bytes |
+| `fr,xx` (no known code) | unset | 431 bytes | the same bytes |
+| unset | `German` | 466 bytes, `"patientDraftLanguages":["German"]` | the same bytes |
+| `en,ar,de` | unset | 462 bytes, `"uiLanguages":["en","ar","de"]` before `dataShape` | new field only |
+| `de` | `German` | 492 bytes, `"patientDraftLanguages":["German"],"uiLanguages":["en","de"]` | new field only |
+
+Headers as before (`cache-control: public, max-age=60`).
+
+**The phone's reader against a broken or hostile profile.** `parseOrgProfile`, test
+`apps/mobile/src/utils/__tests__/orgProfile.languages.test.ts`. "Left out" means the stored
+profile has no such key, which the app reads as English only. In every row the rest of the
+profile is read as without the field, and the reader does not throw.
+
+| `uiLanguages` in the answer | Kept |
+|---|---|
+| `["en","ar","de"]` | `en`, `ar`, `de` |
+| `["de","ar","en"]` | `de`, `ar`, `en` (the app puts English first when it offers) |
+| `["en"]` | `en` (offers nothing more) |
+| `[]` | left out |
+| the text `"en,ar,de"` | left out |
+| an object `{ "ar": true, "de": true }`, or one shaped like a list | left out |
+| `null`, a number, `true` | left out |
+| other spellings: `AR`, `" de"`, `"de "`, `ar-JO`, `ar_EG`, `arabic`, `Deutsch`, `DE` | left out |
+| `["en","fr","xx","tr","ar"]` (codes this app does not have) | `en`, `ar` |
+| `["ar","ar","ar","de","ar","de"]` | `ar`, `de` (each once) |
+| entries that are not text: `7`, `null`, `true`, `{}`, `["ar"]`, then `"de"` | `de` |
+| a list inside the list: `[["en","ar","de"]]` | left out |
+| names every object has: `__proto__`, `constructor`, `toString`, `hasOwnProperty`, then `"de"` | `de` |
+| a code with markup, a zero byte, a line break or a direction mark attached, then `"de"` | `de` |
+| look-alike letters (a Cyrillic `а` in `ar`, full-width `ａｒ`, a Cyrillic `е` in `de`) | left out |
+| one entry of 100,000 characters, then `"de"` | `de` |
+| 100,000 entries, all `"ar"` | `ar` |
+| 19 unknown codes, then `"ar"` | `ar` (inside the first 20 entries) |
+| 20 unknown codes, then `"ar","de"` | left out (only the first 20 entries are read) |
+| a list of a million empty places | left out |
+| a value that fails whenever it is read (no server can send one) | left out |
+
+| `patientDraftLanguages` in the answer | Kept |
+|---|---|
+| `["German"]` | `German` |
+| `["German","German"]` | `German` |
+| `german`, `GERMAN`, `" German "`, `de`, `Deutsch` | left out |
+| `["English","Arabic","French"]` (not drafts: this field cannot switch them) | left out |
+| `["Klingon","German"]` | `German` |
+| the text `"German"`, an object, `[]`, `null` | left out |
+| entries that are not text | left out |
+| 100,000 entries, all `"German"` | `German` |
+| 20 other names, then `"German"` | left out |
+| a value that fails whenever it is read | left out |
+
+- For every `uiLanguages` row and each of four builds (`en`; `en,de`; `en,ar`; `en,ar,de`):
+  what is offered starts with English, holds nothing the build lacks and nothing the server
+  did not say; a build without marks offers English.
+- The cached copy goes through the same reader, so a damaged or edited copy in the phone's
+  storage is treated as an answer from the network is.
+
+**Offline and other servers.** Test `apps/mobile/src/i18n/__tests__/offeredFromServer.test.ts`:
+the real profile store, reader and language store; stand-ins for storage, network, the
+server address, the device language and the build.
+
+| Situation | What the phone does |
+|---|---|
+| first start, no profile yet, server not reached | English, no language row, also on a phone set to Arabic; nothing is awaited |
+| the first profile arrives and offers languages | they are offered at once (the row appears); the language in use changes at the next start |
+| the cached profile offers Arabic, Arabic is in use, the server stops offering it | this run keeps its Arabic text and the row goes; from the next start the app is English; the stored choice `ar` is kept |
+| the server offers Arabic again | the kept choice counts again, one start after the profile arrived |
+| the server keeps German and drops Arabic | English at the next start; German can be picked |
+| an answer that is not a profile, or a failed request | nothing changes, the cached profile stays |
+| a server from before the profile route (404) | no profile; English only from the next start |
+| the phone is pointed at another server (Settings → Server) | that server's own cached profile decides at once; each server's copy is kept; the choice belongs to the phone |
+| a patient's German | read as German only while the server the phone points at has switched it on; this does not need a build with languages |
+| a damaged copy in the phone's storage | English, no crash; the next good answer replaces it |
+
+**Settings.** Test `apps/mobile/src/screens/settings/__tests__/SettingsSheet.languages.test.tsx`:
+the real Settings sheet, row, language store, profile store and reader. The profile is put
+into the phone's storage as the store caches it. "Build with languages" in jest means the
+build check answers yes and the build constant is set; the real marker does not run there.
+
+| Build | Profile | Language row |
+|---|---|---|
+| with languages (`en,ar,de`) | offers `en`, `ar`, `de` | there, after Units: English, العربية, Deutsch |
+| with languages | from a server with the setting unset | absent |
+| with languages | offers `en` only | absent |
+| with languages | none yet | absent |
+| without languages | offers three | absent |
+| made with `en,de` | offers three | there: English, Deutsch |
+| with languages | offers `en`, `de` | there: English, Deutsch |
+| with languages | a broken or hostile list (5 kinds) | absent |
+
+With no row, the texts of Settings are the same list in every case; with the row, only the
+row's texts are added.
+
+**Bundles** (`rock bundle`, JS only, `--dev false --minify false`, iOS and Android), split
+into modules and compared with the base's bundle made with the same setting.
+
+| Bundle | Base | After | Difference | Lookup calls (`__t`, `__tx`) |
+|---|---|---|---|---|
+| iOS, unset | 26,346,294 | 26,347,006 | +712 | 0, 0 |
+| Android, unset | 26,391,828 | 26,392,540 | +712 | 0, 0 |
+| iOS, `en,ar,de` | 26,415,805 | 26,420,828 | +5,023 | 2,915, 77 (as before) |
+| Android, `en,ar,de` | 26,461,339 | 26,466,362 | +5,023 | 2,915, 77 (as before) |
+
+- Setting unset, by module (the same on both platforms): 5,383 of the base's 5,392 modules
+  on iOS have the same bytes, and the code around the modules is the same.
+  - Out (4): `LanguageRow.tsx` (2,602 bytes), the two catalog files (68 bytes each, both
+    empty today), the review status file (1,095).
+  - In (1): `buildLanguages.ts` (1,099).
+  - Changed (5): `LanguagePicker.tsx` +102, `catalogs.ts` +434, `OrgProfileService.ts` +909,
+    the profile reader +1,889, the shared patient-language rule +112 (a comment).
+  - So the +712 is 4,545 bytes of new code (most of it the reader and the profile store,
+    which every build needs) less 3,833 bytes left out. The catalogs are empty today: what
+    is left out grows with them.
+- What remains of the feature in an English-only bundle: 14 modules, 52,116 bytes. The
+  facade and its engine are 27,081 of them; the rest is the phone's language store,
+  direction, build check and the picker's empty shell. `App.tsx` runs them at every start.
+- Setting on: the picker's modules are in (`LanguagePicker.tsx`, `LanguageRow.tsx`, the
+  catalogs, the status file, the marked probe), 5 modules changed and 1 added, none gone.
+- The constant: `buildLanguages` holds `"en"`, `"en,ar,de"` or `"en,de"` as text, and the
+  name `__FIRSTLINE_UI_LANGUAGES__` is in no bundle. A bundle made with `en,de` differs from
+  one made with `en,ar,de` in that one module only (3 bytes); it holds the Arabic file and
+  never reads it.
+
+**Broken on purpose.** One change at a time, the tests run, the file put back. 24 changes
+tried, 24 caught by tests; three of them shown again by the other checks.
+
+| Change | Caught by |
+|---|---|
+| server: the field is sent also when English is the only language | 2 tests of `offered.test.ts`; and the route: 452 bytes instead of the base's 431 |
+| server: the field lists every known language, not the offered ones | 3 tests of `offered.test.ts` |
+| server: the profile leaves the field out | 1 test of `offered.test.ts` |
+| server: a second file reads the setting | 1 test of `offered.test.ts` |
+| phone: the reader drops `uiLanguages` again | 28 tests in 3 suites, the Settings render among them |
+| phone: the reader keeps any text as a code; or other spellings; or text for a list; or repeats; or reads a list to its end; or has no net; or stores an empty list | 2 to 12 tests each, `orgProfile.languages.test.ts` first |
+| phone: any name switches a draft patient language on | 4 tests |
+| phone: the profile store does not tell the patient-language rule (new profile; at start; a profile without the field) | 3, 1 and 2 tests of `offeredFromServer.test.ts` |
+| phone: a silent server counts as offering everything | 30 tests in 7 suites |
+| phone: the build's own languages are ignored; or a build that says nothing counts as English only | 10 and 11 tests |
+| phone: the app reads the constant under another name than the bundler writes | 18 tests |
+| phone: the catalogs sit behind a helper function | 1 test; and the bundle: 2 modules left out instead of 4 |
+| phone: the language row is loaded in an English-only bundle | 2 tests |
+| bundler: the constant always says `en,ar,de` | 1 test |
+| bundler: the constant is not defined | 1 test; and the bundle: its name is still in it, on 5 lines |
+
+**Open**
+
+- T1, T2, T12, T13 and the list "The first simulator pass must check" (→ Phase 0, D, items
+  14 to 23).
+- A phone set to Arabic starts in English on its first start: no profile is cached yet and
+  nothing is awaited. One start after the profile arrived it is Arabic.
+- A bundle made with one extra language holds both catalog files. Leaving a single one out
+  needs one condition per file.
+- The bulk upload and the speech tag for German on the phone were not looked at (→ Phase 1,
+  A, Open).
+- No English text was added, so the list of texts is as it was.
