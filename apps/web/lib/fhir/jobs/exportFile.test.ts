@@ -23,6 +23,10 @@ describe("export file answer", () => {
     expect(res.headers.get("content-type")).toBe("application/fhir+ndjson");
     expect(res.headers.get("cache-control")).toBe("no-store");
     expect(res.headers.get("content-length")).toBe(String(body.length));
+    // Sent like every stored file: saved as a download, never drawn as a page.
+    expect(res.headers.get("content-disposition")).toStartWith('attachment; filename="Patient.ndjson"');
+    expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
     expect(res.headers.get("location")).toBeNull();
     expect(await res.text()).toBe(body);
     expect(signed).toEqual([]);

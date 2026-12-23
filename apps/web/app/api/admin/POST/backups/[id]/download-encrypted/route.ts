@@ -7,6 +7,7 @@ import { backups } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
+import { storedFileResponse } from "@/lib/storage/fileResponse";
 import { encryptBackup } from "@/lib/backup/encryptionService";
 import { BACKUP_MIN_PASSPHRASE_LENGTH, BACKUP_FILE_EXTENSION } from "@firstline/shared/backup";
 
@@ -68,13 +69,11 @@ export async function POST(
     const baseName = backup.fileName?.replace(/\.json$/i, "") || "backup";
     const downloadName = `${baseName}${BACKUP_FILE_EXTENSION}`;
 
-    return new Response(new Uint8Array(encrypted), {
-      status: 200,
-      headers: {
-        "Content-Type": "application/octet-stream",
-        "Content-Disposition": `attachment; filename="${downloadName}"`,
-        "Content-Length": String(encrypted.length),
-      },
+    return storedFileResponse(new Uint8Array(encrypted), {
+      fileName: downloadName,
+      file: { made: "backup-copy" },
+      size: encrypted.length,
+      cacheControl: "no-store",
     });
   } catch (error) {
     console.error("Download encrypted backup error:", error);
