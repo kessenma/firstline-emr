@@ -463,6 +463,38 @@ export const TEXTS = {
     Spanish: "Videollamada: unirse",
     French: "Appel vidéo : rejoindre",
   },
+  // A prescription the care team sent: its card in the conversation (the server stores the line
+  // in the patient's language; the staff chart shows the same line).
+  prescriptionCard: {
+    English: "New prescription from {name}",
+    Arabic: "وصفة طبية جديدة من {name}",
+    Farsi: "نسخه جدید از {name}",
+    Pashto: "نوې نسخه له {name} څخه",
+    Turkish: "{name} tarafından yeni reçete",
+    Urdu: "{name} کی طرف سے نیا نسخہ",
+    Spanish: "Nueva receta de {name}",
+    French: "Nouvelle ordonnance de {name}",
+  },
+  prescriptionCardTitle: {
+    English: "Prescription",
+    Arabic: "وصفة طبية",
+    Farsi: "نسخه",
+    Pashto: "نسخه",
+    Turkish: "Reçete",
+    Urdu: "نسخہ",
+    Spanish: "Receta",
+    French: "Ordonnance",
+  },
+  openPrescription: {
+    English: "Open",
+    Arabic: "فتح",
+    Farsi: "باز کردن",
+    Pashto: "پرانیستل",
+    Turkish: "Aç",
+    Urdu: "کھولیں",
+    Spanish: "Abrir",
+    French: "Ouvrir",
+  },
   waitingForYou: {
     English: "Waiting for you",
     Arabic: "بانتظارك",

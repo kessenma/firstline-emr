@@ -9,10 +9,12 @@
 
 import type React from "react"
 import { useEffect, useRef, useState } from "react"
-import { AlertCircle, FileText, Image as ImageIcon, Languages, Loader2, Pause, Play, Video } from "lucide-react"
+import Link from "next/link"
+import { AlertCircle, FileText, Image as ImageIcon, Languages, Loader2, Pause, Pill, Play, Video } from "lucide-react"
 import { PORTAL_ROUTES, type PortalMessage } from "@firstline/shared/patient-portal"
 import type { PatientLanguage } from "@firstline/shared/org"
 import { buttonVariants } from "@/components/ui/button"
+import { DOCUMENT_PAGES } from "@/lib/portal/documentsRules"
 import { cn } from "@/lib/utils"
 import { usePortal } from "./PortalAppShell"
 import { dateLocale, useHydrated } from "./portalClient"
@@ -309,6 +311,34 @@ function CallCard({ url, text }: { url: string; text: string }) {
   )
 }
 
+function PrescriptionCard({ id, text }: { id: string; text: string }) {
+  const { t } = usePortal()
+  return (
+    <div className="w-64 max-w-full rounded-2xl rounded-es-md border border-border bg-card p-4 shadow-xs" data-portal-prescription="">
+      <div className="flex items-center gap-3">
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+          <Pill className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold">{t("chat", "prescriptionCardTitle")}</p>
+          {text && (
+            <p className="text-sm text-muted-foreground" dir="auto">
+              {text}
+            </p>
+          )}
+        </div>
+      </div>
+      <Link
+        href={DOCUMENT_PAGES.prescription(id)}
+        className={cn(buttonVariants({ size: "lg" }), "mt-3 h-12 w-full text-base no-underline")}
+        data-portal-open-prescription=""
+      >
+        {t("chat", "openPrescription")}
+      </Link>
+    </div>
+  )
+}
+
 function FileBubble({ src, kind, caption, mine }: { src: string; kind: "video" | "file"; caption: string; mine: boolean }) {
   const { t } = usePortal()
   const Icon = kind === "video" ? Video : FileText
@@ -325,10 +355,11 @@ function FileBubble({ src, kind, caption, mine }: { src: string; kind: "video" |
   )
 }
 
-/** The body of a message (no row): text, translation, photo, voice note, file or call card. */
+/** The body of a message (no row): text, translation, photo, voice note, file, call or prescription card. */
 function MessageBody({ m }: { m: PortalMessage }) {
   const mine = m.from === "me"
   if (m.card?.kind === "call") return <CallCard url={m.card.url} text={m.translatedText ?? m.text} />
+  if (m.card?.kind === "prescription") return <PrescriptionCard id={m.card.id} text={m.text} />
   if (m.mediaKey && m.type === "image") return <PhotoBubble src={mediaUrl(m.mediaKey)} caption={m.text} mine={mine} />
   if (m.mediaKey && m.type === "audio") return <VoiceBubble src={mediaUrl(m.mediaKey)} mine={mine} seed={m.id} />
   if (m.mediaKey && (m.type === "video" || m.type === "file")) {
