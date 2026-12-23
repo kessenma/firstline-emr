@@ -27,6 +27,15 @@ export const ANESTHESIA_BACKUP_TABLES = [
   "case_controlled_drugs",
 ] as const;
 
+/** The patient portal's backed-up tables, parents first. */
+export const PATIENT_PORTAL_BACKUP_TABLES = [
+  "portal_settings",
+  "portal_mission_settings",
+  "portal_notice_texts",
+  "portal_patient_state",
+  "chart_changes",
+] as const;
+
 /**
  * Data exchange tables (OpenEMR compatibility). `external_identifiers` and
  * `imported_practitioners` keep re-imports and sends matching after a restore; `fhir_jobs` and
@@ -77,6 +86,13 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // server. In the backup so that a person's kind finds its row on a server whose release has
   // fewer kinds; a restore adds rows and never empties this table (restoreService.ts).
   "provider_kinds",
+  // The patient portal (docs/features/patient-portal, README → Data model): the organization's
+  // and each mission's settings, admins' own notice texts, each patient's choice and doorbell
+  // state, and the chart change record. Sign-ins, sign-in links, pairings, code attempts, bot
+  // notices and message routes are never backed up (short-lived or derivable).
+  // Links to accounts (`updated_by`, `actor_user_id`) are not in the column maps: a clinical
+  // backup carries no accounts, and `actor_name` keeps who made a change.
+  ...PATIENT_PORTAL_BACKUP_TABLES,
 ] as const;
 
 /**
