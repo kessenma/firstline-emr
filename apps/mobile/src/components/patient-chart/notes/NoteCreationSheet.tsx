@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -238,7 +239,7 @@ export const NoteCreationSheet: React.FC<NoteCreationSheetProps> = ({
     if (isFormValidRef.current) handlePublish();
   }, [handlePublish]);
 
-  const title = vm.editingNoteId ? 'Edit Note' : 'New Note';
+  const title = vm.editingNoteId ? t('Edit Note') : t('New Note');
 
   const autoSaveAccessory = useMemo(() => (
     <AutoSaveIndicator

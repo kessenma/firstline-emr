@@ -10,6 +10,7 @@ import type {
   StaffBotMode,
   StaffBotQuietHoursBehavior,
 } from '@firstline/shared/staff-bot';
+import { plural } from '@firstline/shared/i18n';
 
 export const MODE_TEXT: Record<StaffBotMode, { label: string; help: string }> = {
   bot_only: {
@@ -61,7 +62,7 @@ export const LOG_FILTERS: Array<{ value: string; label: string }> = [
   { value: 'dropped', label: 'Not sent' },
 ];
 
-const plural = (n: number) => (n === 1 ? 'person' : 'people');
+
 
 /** "Of 7 approved staff: 0 by Apple push only, …" */
 export function coverageSentence(c: StaffBotAdminOverview['coverage']): string {
@@ -98,11 +99,14 @@ export function deliveryKindLabel(kind: string): string {
 export function actionDoneText(action: StaffBotAdminAction, count: number): string {
   switch (action) {
     case 'test':
-      return `Test sent to ${count} connected ${plural(count)}.`;
+      return plural(count, { one: 'Test sent to # connected person.', other: 'Test sent to # connected people.' });
     case 'disconnect':
-      return `Disconnected ${count} ${plural(count)}.`;
+      return plural(count, { one: 'Disconnected # person.', other: 'Disconnected # people.' });
     case 'remind':
-      return `Reminder sent to ${count} ${plural(count)} who haven't connected.`;
+      return plural(count, {
+        one: "Reminder sent to # person who haven't connected.",
+        other: "Reminder sent to # people who haven't connected.",
+      });
   }
 }
 

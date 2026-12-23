@@ -2,6 +2,7 @@
 // View component for patient dashboard screen - handles UI rendering
 
 import React, { useState } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -171,11 +172,11 @@ export const PatientDashboardScreenView: React.FC = () => {
   );
 
   const getPageTitle = () => {
-    if (filters.showFollowUps) return 'Patient Follow-Ups';
-    if (filters.showUnassignedSpecialty) return 'Unassigned Specialty';
-    if (filters.viewMode === 'discharged') return 'Discharged Patients';
-    if (filters.viewMode === 'all') return 'All Patients';
-    return 'Patient Dashboard';
+    if (filters.showFollowUps) return t('Patient Follow-Ups');
+    if (filters.showUnassignedSpecialty) return t('Unassigned Specialty');
+    if (filters.viewMode === 'discharged') return t('Discharged Patients');
+    if (filters.viewMode === 'all') return t('All Patients');
+    return t('Patient Dashboard');
   };
 
   return (

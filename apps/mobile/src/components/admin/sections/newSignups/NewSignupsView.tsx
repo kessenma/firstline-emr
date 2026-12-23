@@ -2,6 +2,7 @@
 // Main view component for New Signups section - uses shared UserCard and theme
 
 import React, { useState } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -113,7 +114,10 @@ export default function NewSignupsView() {
     setConfirmDialog({
       visible: true,
       title: 'Confirm Approval',
-      message: `Are you sure you want to approve ${selectedUserIds.length} user${selectedUserIds.length > 1 ? 's' : ''}?`,
+      message: plural(selectedUserIds.length, {
+        one: 'Are you sure you want to approve # user?',
+        other: 'Are you sure you want to approve # users?',
+      }),
       variant: 'success',
       confirmLabel: `Approve (${selectedUserIds.length})`,
       onConfirm: async () => {

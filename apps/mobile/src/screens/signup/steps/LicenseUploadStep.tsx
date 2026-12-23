@@ -1,4 +1,5 @@
 import React from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -88,11 +89,9 @@ export const LicenseUploadStep: React.FC = () => {
     <View style={styles.container}>
       <Text style={styles.title}>Medical Licenses</Text>
       <Text style={styles.subtitle}>
-        Upload your medical license
-        {formData.doctorSpecialty.length > 1 ? 's' : ''} for{' '}
         {formData.doctorSpecialty.length > 1
-          ? 'each of your specialties'
-          : 'your specialty'}
+          ? t('Upload your medical licenses for each of your specialties')
+          : t('Upload your medical license for your specialty')}
       </Text>
 
       {formData.doctorSpecialty.length > 1 && (

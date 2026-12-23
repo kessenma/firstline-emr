@@ -9,6 +9,7 @@
 // without leaving the section.
 
 import React, { useState } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ChevronDown, ChevronRight, FileText, CircleAlert } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
@@ -92,7 +93,7 @@ export const PreviousTranscriptsList: React.FC<PreviousTranscriptsListProps> = (
                 </Text>
                 <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
                   {segmentCount > 0
-                    ? `${segmentCount} exchange${segmentCount === 1 ? '' : 's'}`
+                    ? plural(segmentCount, { one: '# exchange', other: '# exchanges' })
                     : 'No speech captured'}
                   {transcript.draft ? ' · Draft' : ''}
                 </Text>

@@ -2,6 +2,7 @@
 // Main view component for Denied Users section with user management capabilities
 
 import React, { useState } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -50,9 +51,10 @@ export default function DeniedUsersView() {
 
     Alert.alert(
       'Confirm Reinstatement',
-      `Are you sure you want to reinstate ${selectedUserIds.length} user${
-        selectedUserIds.length > 1 ? 's' : ''
-      }? They will be able to access the system again.`,
+      plural(selectedUserIds.length, {
+        one: 'Are you sure you want to reinstate # user? They will be able to access the system again.',
+        other: 'Are you sure you want to reinstate # users? They will be able to access the system again.',
+      }),
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -64,9 +66,10 @@ export default function DeniedUsersView() {
               await reinstateUsers(selectedUserIds);
               Alert.alert(
                 'Success',
-                `Successfully reinstated ${selectedUserIds.length} user${
-                  selectedUserIds.length > 1 ? 's' : ''
-                }.`,
+                plural(selectedUserIds.length, {
+                  one: 'Successfully reinstated # user.',
+                  other: 'Successfully reinstated # users.',
+                }),
               );
             } catch (err) {
               Alert.alert(

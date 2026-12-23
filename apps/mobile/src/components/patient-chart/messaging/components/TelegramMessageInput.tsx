@@ -2,6 +2,7 @@
 // Extended message input with image picker and audio recorder
 
 import React, { useState, useRef, useEffect, useCallback } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   TextInput,
@@ -60,7 +61,7 @@ export const TelegramMessageInput: React.FC<TelegramMessageInputProps> = ({
   showTranslateButton = false,
   sending = false,
   disabled = false,
-  placeholder = 'Type a message...',
+  placeholder = t('Type a message...'),
 }) => {
   const colors = useThemeColors();
   // Demo server: the camera, the gallery and the recorder work as usual (what they make

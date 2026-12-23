@@ -22,6 +22,7 @@
 // `error` shows above the buttons, in sight of the button that was just tapped, instead of at the
 // top of a long form.
 import React, { useCallback, useEffect, useRef } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   ActivityIndicator,
   Keyboard,
@@ -252,9 +253,9 @@ export interface FormFooterProps {
 /** Cancel and Save, 48 pt tall, the same in every form. */
 export const FormFooter: React.FC<FormFooterProps> = ({
   onCancel,
-  cancelLabel = 'Cancel',
+  cancelLabel = t('Cancel'),
   onSubmit,
-  submitLabel = 'Save',
+  submitLabel = t('Save'),
   submitting = false,
   submitDisabled = false,
   submitIcon,

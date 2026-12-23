@@ -5,6 +5,7 @@
 // text and a join button, not chart data.
 
 import React, { useMemo } from 'react';
+import { plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -212,8 +213,8 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
           const count = Array.isArray(content.segments) ? content.segments.length : 0;
           preview =
             count > 0
-              ? `Call transcript · ${count} exchange${count === 1 ? '' : 's'}`
-              : 'Call transcript — no speech captured';
+              ? plural(count, { one: 'Call transcript · # exchange', other: 'Call transcript · # exchanges' })
+              : t('Call transcript — no speech captured');
         } else {
           preview = JSON.stringify(content);
         }

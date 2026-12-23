@@ -3,6 +3,8 @@
 // web chart: active rows, inactive rows folded away (previous medicines always open), "No
 // known allergies" as one tap, and "Add allergy" disabled while that row is active.
 import React, { useState } from 'react';
+import { addItemLabel } from './listWords';
+import { shown } from '../../../i18n/words';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ChevronDown, ChevronRight, Plus, ShieldCheck } from 'lucide-react-native';
 import type { KindCopy, ListItemKind, ListItemRow } from '@firstline/shared/clinical';
@@ -45,7 +47,7 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-          {copy.title}
+          {shown(copy.title)}
           {active.length > 0 ? (
             <Text style={[styles.count, { color: colors.textSecondary }]}>{`  (${active.length})`}</Text>
           ) : null}
@@ -69,12 +71,12 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
             onPress={() => vm.startAdd(kind)}
             disabled={addDisabled}
             accessibilityRole="button"
-            accessibilityLabel={`Add ${copy.noun}`}
+            accessibilityLabel={addItemLabel(kind)}
             accessibilityState={{ disabled: addDisabled }}
             testID={`add-${kind}`}
           >
             <Plus size={16} color={colors.primary} />
-            <Text style={[styles.buttonText, { color: colors.primary }]}>{`Add ${copy.noun}`}</Text>
+            <Text style={[styles.buttonText, { color: colors.primary }]}>{addItemLabel(kind)}</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -86,7 +88,7 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
       )}
 
       {active.length === 0 ? (
-        <Text style={[styles.empty, { color: colors.textSecondary }]}>{copy.empty}</Text>
+        <Text style={[styles.empty, { color: colors.textSecondary }]}>{shown(copy.empty)}</Text>
       ) : (
         <View style={styles.rows}>{active.map(renderRow)}</View>
       )}
@@ -105,7 +107,7 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
               <ChevronRight size={16} color={colors.textSecondary} />
             )}
             <Text style={[styles.inactiveTitle, { color: colors.textSecondary }]}>
-              {`${copy.inactiveTitle} (${inactive.length})`}
+              {`${shown(copy.inactiveTitle)} (${inactive.length})`}
             </Text>
           </TouchableOpacity>
           {showInactive && inactive.map(renderRow)}

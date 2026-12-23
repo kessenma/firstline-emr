@@ -2,6 +2,7 @@
 // One row of a clinical list: text, code (read-only), "From old record" and other source
 // labels, the detail line, the note, and the row's actions.
 import React from 'react';
+import { shown } from '../../../i18n/words';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
 import { Ban, Pencil, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react-native';
 import {
@@ -106,7 +107,7 @@ export const ListItemRowView: React.FC<Props> = ({
                 <Ban size={14} color={colors.primary} />
               )
             }
-            label={inactive ? copy.markActive : copy.markInactive}
+            label={shown(inactive ? copy.markActive : copy.markInactive)}
             color={colors.primary}
             disabled={busy}
             onPress={() => onToggleActive(item)}

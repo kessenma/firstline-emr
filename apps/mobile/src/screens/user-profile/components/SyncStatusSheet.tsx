@@ -2,6 +2,8 @@
 // Field doctors can compare counts with colleagues to verify they have the same data.
 
 import React, { useState, useEffect, useRef } from 'react';
+import { countShown } from '../../../i18n/words';
+import { t, plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -144,17 +146,17 @@ interface TableDisplayInfo {
 }
 
 function getRelativeTime(date: Date | undefined): string {
-  if (!date) return 'Never';
+  if (!date) return t('Never');
   const diffMs = Date.now() - date.getTime();
   const diffSec = Math.floor(diffMs / 1000);
-  if (diffSec < 10) return 'Just now';
-  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffSec < 10) return t('Just now');
+  if (diffSec < 60) return t('{diffSec}s ago', { diffSec });
   const diffMin = Math.floor(diffSec / 60);
-  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffMin < 60) return t('{diffMin}m ago', { diffMin });
   const diffHr = Math.floor(diffMin / 60);
-  if (diffHr < 24) return `${diffHr}h ago`;
+  if (diffHr < 24) return t('{diffHr}h ago', { diffHr });
   const diffDay = Math.floor(diffHr / 24);
-  return `${diffDay}d ago`;
+  return t('{diffDay}d ago', { diffDay });
 }
 
 export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
@@ -199,29 +201,29 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
 
   // Connection status — using theme colors
   let statusColor: string = colors.textSecondary; // offline/gray
-  let statusText = 'Offline';
+  let statusText = t('Offline');
   if (isConnected && isSyncing) {
     statusColor = colors.warning;
     if (isDownloading) {
       if (isApplyingChanges) {
-        statusText = 'Applying changes...';
+        statusText = t('Applying changes...');
       } else if (downloadPercent != null) {
-        statusText = `Downloading data... ${downloadPercent}%`;
+        statusText = t('Downloading data... {percent}%', { percent: downloadPercent });
       } else {
-        statusText = 'Downloading data...';
+        statusText = t('Downloading data...');
       }
     } else {
-      statusText = 'Uploading changes...';
+      statusText = t('Uploading changes...');
     }
   } else if (isConnected) {
     statusColor = colors.success;
-    statusText = 'Connected';
+    statusText = t('Connected');
   } else if (isConnecting) {
     statusColor = colors.warning;
-    statusText = 'Connecting...';
+    statusText = t('Connecting...');
   } else if (connectionTimedOut) {
     statusColor = colors.error;
-    statusText = 'Connection Failed';
+    statusText = t('Connection Failed');
   }
 
   const [isReconnecting, setIsReconnecting] = useState(false);
@@ -234,7 +236,7 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
     try {
       await PowerSyncService.getInstance().reconnect();
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Reconnect failed';
+      const message = err instanceof Error ? err.message : t('Reconnect failed');
       setReconnectError(message);
       console.error('Reconnect failed:', err);
     } finally {
@@ -325,18 +327,18 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
   const iconSize = 18;
 
   const tables: TableDisplayInfo[] = [
-    { key: 'users', label: 'Users', icon: <Users size={iconSize} color={iconColor} /> },
-    { key: 'patients', label: 'Patients', icon: <FileText size={iconSize} color={iconColor} /> },
-    { key: 'notes', label: 'Clinical Notes', icon: <FileText size={iconSize} color={iconColor} /> },
-    { key: 'rx_orders', label: 'Prescriptions', icon: <Pill size={iconSize} color={iconColor} /> },
-    { key: 'med_orders', label: 'Medication Orders', icon: <Syringe size={iconSize} color={iconColor} /> },
-    { key: 'patient_media', label: 'Patient Photos', icon: <Image size={iconSize} color={iconColor} /> },
-    { key: 'internal_message_threads', label: 'Staff Threads', icon: <MessagesSquare size={iconSize} color={iconColor} /> },
-    { key: 'internal_messages', label: 'Staff Messages', icon: <MessageCircle size={iconSize} color={iconColor} /> },
-    { key: 'telegram_threads', label: 'Patient Threads', icon: <Send size={iconSize} color={iconColor} /> },
-    { key: 'telegram_messages', label: 'Patient Messages', icon: <Send size={iconSize} color={iconColor} /> },
-    { key: 'missions', label: 'Missions', icon: <Globe size={iconSize} color={iconColor} /> },
-    { key: 'patient_care_team', label: 'Care Team', icon: <UserCheck size={iconSize} color={iconColor} /> },
+    { key: 'users', label: t('Users'), icon: <Users size={iconSize} color={iconColor} /> },
+    { key: 'patients', label: t('Patients'), icon: <FileText size={iconSize} color={iconColor} /> },
+    { key: 'notes', label: t('Clinical Notes'), icon: <FileText size={iconSize} color={iconColor} /> },
+    { key: 'rx_orders', label: t('Prescriptions'), icon: <Pill size={iconSize} color={iconColor} /> },
+    { key: 'med_orders', label: t('Medication Orders'), icon: <Syringe size={iconSize} color={iconColor} /> },
+    { key: 'patient_media', label: t('Patient Photos'), icon: <Image size={iconSize} color={iconColor} /> },
+    { key: 'internal_message_threads', label: t('Staff Threads'), icon: <MessagesSquare size={iconSize} color={iconColor} /> },
+    { key: 'internal_messages', label: t('Staff Messages'), icon: <MessageCircle size={iconSize} color={iconColor} /> },
+    { key: 'telegram_threads', label: t('Patient Threads'), icon: <Send size={iconSize} color={iconColor} /> },
+    { key: 'telegram_messages', label: t('Patient Messages'), icon: <Send size={iconSize} color={iconColor} /> },
+    { key: 'missions', label: t('Missions'), icon: <Globe size={iconSize} color={iconColor} /> },
+    { key: 'patient_care_team', label: t('Care Team'), icon: <UserCheck size={iconSize} color={iconColor} /> },
   ];
 
   return (
@@ -404,8 +406,10 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
           )}
           {downloadProgress != null && (
             <Text style={[styles.lastSyncText, { color: colors.textSecondary }]}>
-              {downloadProgress.downloadedOperations.toLocaleString()} of{' '}
-              {downloadProgress.totalOperations.toLocaleString()} operations
+              {t('{done} of {total} operations', {
+                done: countShown(downloadProgress.downloadedOperations),
+                total: countShown(downloadProgress.totalOperations),
+              })}
             </Text>
           )}
           <Text style={[styles.lastSyncText, { color: colors.textSecondary }]}>
@@ -467,7 +471,7 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
         {pendingCount > 0 && (
           <View style={[styles.pendingBanner, { backgroundColor: colors.warning + '12', borderColor: colors.warning + '30' }]}>
             <Text style={[styles.pendingText, { color: colors.text }]}>
-              {pendingCount} change{pendingCount !== 1 ? 's' : ''} pending upload
+              {plural(pendingCount, { one: '# change pending upload', other: '# changes pending upload' })}
             </Text>
           </View>
         )}

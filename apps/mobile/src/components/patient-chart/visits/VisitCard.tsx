@@ -3,6 +3,8 @@
 // counts; open, its vitals (edit, remove), the BMI worked out from height and weight, its lab
 // results (read-only on the phone, Q80) and its notes.
 import React from 'react';
+import { shown, shownInSentence } from '../../../i18n/words';
+import { t } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { ChevronDown, ChevronRight, CloudOff, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import type { ObservationRow, UnitSystem } from '@firstline/shared/visits';
@@ -80,8 +82,8 @@ export const VisitCard: React.FC<Props> = ({
   const showStatus = e.status !== 'finished';
   const line = vitalsLine(vitals, 4, unitSystem);
   const counts = [
-    labs.length ? `Labs ${labs.length}` : null,
-    notes.length ? `Notes ${notes.length}` : null,
+    labs.length ? t('Labs {count}', { count: labs.length }) : null,
+    notes.length ? t('Notes {count}', { count: notes.length }) : null,
   ]
     .filter(Boolean)
     .join(' · ');
@@ -108,11 +110,11 @@ export const VisitCard: React.FC<Props> = ({
           <View style={styles.titleLine}>
             <Text style={[styles.date, { color: colors.text }]}>{time ? `${day}, ${time}` : day}</Text>
             <View style={[styles.chip, { borderColor: colors.border, borderWidth: 1 }]}>
-              <Text style={[styles.chipText, { color: colors.text }]}>{CLASS_LABELS[e.class]}</Text>
+              <Text style={[styles.chipText, { color: colors.text }]}>{shown(CLASS_LABELS[e.class])}</Text>
             </View>
             {showStatus && (
               <View style={[styles.chip, { backgroundColor: colors.surfaceTertiary }]}>
-                <Text style={[styles.chipText, { color: colors.textSecondary }]}>{STATUS_LABELS[e.status]}</Text>
+                <Text style={[styles.chipText, { color: colors.textSecondary }]}>{shown(STATUS_LABELS[e.status])}</Text>
               </View>
             )}
             {!e.recordedById && e.source === 'clinician' && <WaitingChip colors={colors} />}
@@ -148,7 +150,7 @@ export const VisitCard: React.FC<Props> = ({
               return (
                 <View key={o.id} style={[styles.row, { borderColor: colors.border }]} testID={`vital-${o.id}`}>
                   <View style={styles.rowText}>
-                    <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{o.text}</Text>
+                    <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{shown(o.text)}</Text>
                     {observationMeasure(o, unitSystem) && o.valueNum !== null ? (
                       // In the viewer's units; tap for the value as entered (Q74).
                       <MeasureValue
@@ -185,7 +187,7 @@ export const VisitCard: React.FC<Props> = ({
                             style={[styles.iconButton, { borderColor: colors.border }]}
                             onPress={() => onEditVital(o)}
                             accessibilityRole="button"
-                            accessibilityLabel={`Edit ${o.text.toLowerCase()}`}
+                            accessibilityLabel={t('Edit {name}', { name: shownInSentence(o.text) })}
                           >
                             <Pencil size={16} color={colors.primary} />
                           </TouchableOpacity>
@@ -193,7 +195,7 @@ export const VisitCard: React.FC<Props> = ({
                             style={[styles.iconButton, { borderColor: colors.border }]}
                             onPress={() => onRemoveVital(o)}
                             accessibilityRole="button"
-                            accessibilityLabel={`Remove ${o.text.toLowerCase()}`}
+                            accessibilityLabel={t('Remove {name}', { name: shownInSentence(o.text) })}
                           >
                             <Trash2 size={16} color={removeColor} />
                           </TouchableOpacity>
@@ -232,7 +234,7 @@ export const VisitCard: React.FC<Props> = ({
               {labs.map((o) => (
                 <View key={o.id} style={[styles.row, { borderColor: colors.border }]} testID={`lab-${o.id}`}>
                   <View style={styles.rowText}>
-                    <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{o.text}</Text>
+                    <Text style={[styles.rowLabel, { color: colors.textSecondary }]}>{shown(o.text)}</Text>
                     <Text style={[styles.rowValue, { color: colors.text }]}>{formatObservationValue(o)}</Text>
                     {o.referenceRangeText ? (
                       <Text style={[styles.meta, { color: colors.textSecondary }]}>{`Range ${o.referenceRangeText}`}</Text>

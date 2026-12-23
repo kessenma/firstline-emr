@@ -2,6 +2,7 @@
 // Main view component for patient chart with tabbed or dashboard interface
 
 import React from 'react';
+import { plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -180,12 +181,12 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   };
 
   const tabs = [
-    { id: 'patient-info', label: 'Info', icon: User },
-    { id: 'notes', label: 'Notes', icon: FileText },
-    { id: 'medications', label: 'Meds', icon: Pill },
-    { id: 'images', label: 'Media', icon: Image },
-    { id: 'messaging', label: 'Messages', icon: MessageSquare },
-    { id: 'video', label: 'Video', icon: Video },
+    { id: 'patient-info', label: t('Info'), icon: User },
+    { id: 'notes', label: t('Notes'), icon: FileText },
+    { id: 'medications', label: t('Meds'), icon: Pill },
+    { id: 'images', label: t('Media'), icon: Image },
+    { id: 'messaging', label: t('Messages'), icon: MessageSquare },
+    { id: 'video', label: t('Video'), icon: Video },
   ];
 
   const renderTabContent = () => {
@@ -316,8 +317,8 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               style={[styles.conflictBannerSub, { color: colors.warningDark }]}
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
-              An admin will resolve this conflict.
-              {isCurrentUserLead ? ' You can yield lead below.' : ''}
+              {t('An admin will resolve this conflict.')}
+              {isCurrentUserLead ? ` ${t('You can yield lead below.')}` : ''}
             </Text>
           </View>
         </View>
@@ -333,7 +334,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
               style={[styles.careTeamBarText, { color: colors.primary }]}
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
-              {careTeam.length} team member{careTeam.length !== 1 ? 's' : ''}
+              {plural(careTeam.length, { one: '# team member', other: '# team members' })}
             </Text>
           </View>
           {careTeam.filter(m => m.isLead).map(m => (
@@ -342,7 +343,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
                 style={[styles.careTeamLeadText, { color: colors.surface }]}
                 maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
-                Lead: {m.userName || m.userEmail || 'Unknown'}
+                {t('Lead: {name}', { name: m.userName || m.userEmail || t('Unknown') })}
               </Text>
             </View>
           ))}

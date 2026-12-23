@@ -2,6 +2,7 @@
 // Main view component for Admin Management section
 
 import React, { useState } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -160,7 +161,7 @@ export default function AdminManagementView() {
           <Text
             style={[styles.headerSubtitle, { color: colors.textSecondary }]}
           >
-            {adminCount} {adminCount === 1 ? 'admin' : 'admins'}
+            {plural(adminCount, { one: '# admin', other: '# admins' })}
           </Text>
         </View>
       </CardContent>

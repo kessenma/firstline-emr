@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -489,7 +490,7 @@ export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
               <Text style={[styles.uploadButtonText, { color: colors.textInverse }]}>
                 {uploading
                   ? `Uploading (${uploadProgress.current}/${uploadProgress.total})...`
-                  : `Upload ${patients.length} Patient${patients.length !== 1 ? 's' : ''}`}
+                  : plural(patients.length, { one: 'Upload # Patient', other: 'Upload # Patients' })}
               </Text>
             </View>
           </Button>

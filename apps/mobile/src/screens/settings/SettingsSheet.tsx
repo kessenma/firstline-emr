@@ -2,6 +2,7 @@
 // Settings bottom sheet for profile screen preferences
 
 import React, { useEffect, useRef, useState } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -291,7 +292,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           <StartHereView
             content={startHereContent}
             isAdmin={startHere.isAdmin}
-            back={{ label: 'Settings', onPress: () => setShowStartHere(false) }}
+            back={{ label: t('Settings'), onPress: () => setShowStartHere(false) }}
             onOpenTab={(tab) => {
               // A step that leads into the app: Settings closes, then the tab opens.
               onClose();
@@ -353,15 +354,15 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               size="small"
               options={[
                 {
-                  label: 'Tabs',
+                  label: t('Tabs'),
                   value: 'tabs',
-                  description: 'Classic tab navigation',
+                  description: t('Classic tab navigation'),
                   icon: <GalleryHorizontalEnd size={20} color={colors.primary} strokeWidth={2} />,
                 },
                 {
-                  label: 'Dashboard',
+                  label: t('Dashboard'),
                   value: 'dashboard',
-                  description: 'Summary cards with sheets',
+                  description: t('Summary cards with sheets'),
                   icon: <Rows3 size={20} color={colors.primary} strokeWidth={2} />,
                 },
               ]}
@@ -375,7 +376,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               size="small"
               options={[
                 {
-                  label: 'Metric',
+                  label: t('Metric'),
                   value: 'metric',
                   description: 'kg, cm, °C',
                   icon: <Ruler size={20} color={colors.primary} strokeWidth={2} />,

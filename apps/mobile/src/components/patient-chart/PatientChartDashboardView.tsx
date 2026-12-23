@@ -3,6 +3,8 @@
 // Notes section expands inline to avoid nested BottomSheetModal conflicts.
 
 import React, { useState, useCallback, useRef } from 'react';
+import { shown } from '../../i18n/words';
+import { plural, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -204,7 +206,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
         {/* History, Allergies & Medicines — active allergies first, then counts per list */}
         <SectionSummaryCard
           icon={<ClipboardList size={20} color={colors.primary} />}
-          title={CLINICAL_LISTS_TITLE}
+          title={shown(CLINICAL_LISTS_TITLE)}
           color={colors.primary}
           onPress={() => openSection('clinical-lists')}
         >
@@ -282,10 +284,14 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
         >
           {!notesExpanded ? (
             <Text style={[styles.previewText, { color: colors.textSecondary }]}>
-              {summaries.notes.publishedCount} published
-              {summaries.notes.draftCount > 0 ? `, ${summaries.notes.draftCount} draft` : ''}
+              {summaries.notes.draftCount > 0
+                ? t('{published} published, {drafts} draft', {
+                    published: summaries.notes.publishedCount,
+                    drafts: summaries.notes.draftCount,
+                  })
+                : t('{published} published', { published: summaries.notes.publishedCount })}
               {summaries.notes.latestDate
-                ? ` \u00B7 Latest: ${formatDate(summaries.notes.latestDate)}`
+                ? ` \u00B7 ${t('Latest: {date}', { date: formatDate(summaries.notes.latestDate) })}`
                 : ''}
             </Text>
           ) : (
@@ -414,9 +420,9 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
           onPress={() => openSection('medications')}
         >
           <Text style={[styles.previewText, { color: colors.textSecondary }]}>
-            {summaries.meds.rxCount} Rx order{summaries.meds.rxCount !== 1 ? 's' : ''}
+            {plural(summaries.meds.rxCount, { one: '# Rx order', other: '# Rx orders' })}
             {summaries.meds.medCount > 0
-              ? `, ${summaries.meds.medCount} med order${summaries.meds.medCount !== 1 ? 's' : ''}`
+              ? `, ${plural(summaries.meds.medCount, { one: '# med order', other: '# med orders' })}`
               : ''}
           </Text>
         </SectionSummaryCard>
@@ -477,9 +483,9 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
           <Text style={[styles.previewText, { color: colors.textSecondary }]}>
             {summaries.video.callCount === 0
               ? 'No calls yet'
-              : `${summaries.video.callCount} call${summaries.video.callCount !== 1 ? 's' : ''}` +
+              : plural(summaries.video.callCount, { one: '# call', other: '# calls' }) +
                 (summaries.video.lastCallAt
-                  ? ` · Last: ${formatDate(summaries.video.lastCallAt)}`
+                  ? ` · ${t('Last: {date}', { date: formatDate(summaries.video.lastCallAt) })}`
                   : '')}
           </Text>
         </SectionSummaryCard>
@@ -492,7 +498,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
         ref={sheetRef}
         visible={activeSection !== null}
         onClose={closeSection}
-        title={config?.title || ''}
+        title={config ? shown(config.title) : ''}
         snapPoint={config?.snapPoint || 90}
         showHandle={true}
         showCloseButton={true}

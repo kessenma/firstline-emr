@@ -3,6 +3,7 @@
 // denying takes the account off care teams and conversations; approving it again within
 // DENIAL_RESTORE_DAYS puts them back (server: lib/account/approveAccounts.ts).
 import { DENY_CONSEQUENCES_NOTE } from '@firstline/shared/user';
+import { plural, t } from '@firstline/shared/i18n';
 
 export { DENY_CONSEQUENCES_NOTE };
 
@@ -10,6 +11,6 @@ export { DENY_CONSEQUENCES_NOTE };
 export function denyConfirmMessage(who: { name?: string; count?: number }): string {
   const name = who.name?.trim();
   const count = who.count ?? 1;
-  const question = name ? `Deny ${name}?` : `Deny ${count} ${count === 1 ? 'person' : 'people'}?`;
+  const question = name ? t('Deny {name}?', { name }) : plural(count, { one: 'Deny # person?', other: 'Deny # people?' });
   return `${question} ${DENY_CONSEQUENCES_NOTE}`;
 }

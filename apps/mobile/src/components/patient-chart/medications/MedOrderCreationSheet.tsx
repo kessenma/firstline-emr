@@ -1,6 +1,7 @@
 // apps/mobile/src/components/patient-chart/medications/MedOrderCreationSheet.tsx
 
 import React, { useCallback } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -59,7 +60,10 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
             </Text>
           </View>
           <Text style={[styles.infoText, { color: colors.textTertiary }]}>
-            Patient: {patientInfo?.patientName || 'Unknown'} | City: {vm.form.patientCity || 'N/A'}
+            {t('Patient: {name} | City: {city}', {
+              name: patientInfo?.patientName || t('Unknown'),
+              city: vm.form.patientCity || t('N/A'),
+            })}
           </Text>
         </View>
 
@@ -82,7 +86,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
             <View key={index} style={[styles.medicationCard, { backgroundColor: colors.surfaceSecondary }]}>
               <View style={styles.medicationHeader}>
                 <Text style={[styles.medicationTitle, { color: colors.text }]}>
-                  Medication {index + 1}
+                  {t('Medication {number}', { number: index + 1 })}
                 </Text>
                 {vm.form.medications.length > 1 && (
                   <TouchableOpacity
