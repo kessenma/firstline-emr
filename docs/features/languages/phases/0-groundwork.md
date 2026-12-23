@@ -90,11 +90,27 @@ Tests: the list in `contract.md` → "Tests that keep it honest", plus:
 
 Done when:
 
-- [ ] `extract` on the branch lists the marker's strings and the hand-marked ones; counts are
+- [x] `extract` on the branch lists the marker's strings and the hand-marked ones; counts are
       in the log next to `recon.md` R8's.
-- [ ] `status` prints per language and audience: new, machine, reviewed, and "draft: yes".
-- [ ] The review CSV opens in a spreadsheet with Arabic intact (`testing.md` T6; LibreOffice
-      or Numbers on the Mac is enough, say which).
+- [x] `status` prints per language and audience: new, machine, reviewed, and "draft: yes".
+- [x] The review CSV opens in a spreadsheet with Arabic intact (`testing.md` T6; LibreOffice
+      or Numbers on the Mac is enough, say which). LibreOffice Calc 7.4.7.2, headless: the
+      saved files import to the same bytes. Numbers was not run, and nobody has looked at the
+      sheet on a screen.
+
+As built (2026-12-23):
+
+- The tool is `cli.cjs` and ten small files beside it (`contract.md` → The tool).
+- One reader covers every patient table shape found (language key above or below the text;
+  strings, templates, functions, lists). 5 values in 2 files are not read.
+- The patient tables' Arabic is shown to the reviewer in the note. Rows stay `new`;
+  `extract --take-table-texts` turns those texts into drafts when the drafts package wants them.
+- Also built: audience and safety classes, the reviewer's context (place in words, neighbour
+  texts, values with examples, glossary words), rows kept aside when their text leaves, a guide
+  for reviewers (`packages/shared/src/i18n/review/README.md`).
+- Tests beyond the four above: every spreadsheet shape and reviewer slip in the guide's table,
+  the ratchet, `check`'s refusals. Results, the on-purpose breaks and what was not checked:
+  `testing.md` → Phase 0, B.
 
 ## C. Web wiring · `lang-p0-web`
 

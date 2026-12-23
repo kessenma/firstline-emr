@@ -14,6 +14,15 @@ change is marked **(0A)** where it stands:
   that are stored or compared (→ The marker).
 - No jest config lines are needed. `.gitattributes` covers the three catalog files only.
 
+Changed by package 0B (`lang-p0-tools`), which built the tool. Marked **(0B)** where it stands:
+
+- A row's id also holds the language, so a file of one language cannot be taken in as the other.
+- The audience of a text is the most exposed of all its places, not that of its first file.
+- Rows whose English text is gone are kept aside in `review/<lang>.gone.csv`, not deleted.
+- The patient tables' texts are shown in the note; they become drafts only when asked for.
+- `export` needs `--out`; `status --strict` exits with 1 when the list of texts is stale.
+- The glossary has more kinds of word and 280 rows (→ Glossary).
+
 ## Languages
 
 | Code | Name shown in the picker | Direction | Tag given to formatters | Patient language name |
@@ -158,10 +167,11 @@ All under `packages/shared/` so the web image, the phone bundle and the tests se
 
 | File | Made by | Holds |
 |---|---|---|
-| `packages/shared/src/i18n/catalogs/source.jsonl` | tool `extract` | every English message: text, context, where it appears (file and line, up to 5), kind, audience. One line each, sorted |
+| `packages/shared/src/i18n/catalogs/source.jsonl` | tool `extract` | every English message: text, context, where it appears (file and line, up to 5), kind, audience. One line each, sorted. **(0B)** also: plural forms, safety reasons, the apps it is in, the count of places, `skip` when there is nothing to translate, the source of each value, the patient tables' texts |
+| `packages/shared/src/i18n/review/ar.gone.csv`, `packages/shared/src/i18n/review/de.gone.csv` | tool `extract` **(0B)** | rows whose English text left the apps while they held a translation. Written only when there is such a row. If the text comes back, so does the row |
 | `packages/shared/src/i18n/review/ar.csv`, `packages/shared/src/i18n/review/de.csv` | tool `export` / `import`; people edit them | **source of truth for translations** and their review state |
 | `packages/shared/src/i18n/catalogs/ar.json`, `packages/shared/src/i18n/catalogs/de.json` | tool `import` | what the apps load: `{ "<English>␟<context>": "<translation>" }`, one entry per line, sorted. Never edited by hand |
-| `packages/shared/src/i18n/review/status.json` | tool `status --write` | counts per language and audience |
+| `packages/shared/src/i18n/review/status.json` | tool `status --write`, and every `extract` and `import` **(0B)** | counts per language and audience: `languages.<lang>.draft`, `.rows`, `.unreadPatientOrSafety`, `.all`, `.safety`, `.audience.<name>` (each `new`, `machine`, `reviewed`, `question`), and `source` |
 | `packages/shared/src/i18n/glossary.csv` | people, through the tool's `check` | one translation per term |
 | `.gitattributes` | lead | `merge=union` for `source.jsonl`, `ar.json`, `de.json`. Not for the review files: two edits of one row must show as a conflict **(0A)** |
 
@@ -184,20 +194,24 @@ UTF-8 with a byte order mark, comma separated, one header row, no line breaks in
 
 | Column | Meaning |
 |---|---|
-| `id` | short stable id of the row (hash of English + context + plural form). Never edited |
+| `id` | short stable id of the row (`r` and ten hex digits: hash of language + English + context + plural form **(0B)**). Never edited |
 | `audience` | `patient`, `clinical`, `admin`, `it` |
 | `safety` | `yes` for doses, orders, allergies, anesthesia, consent; else empty |
 | `english` | the source text. Never edited |
 | `form` | empty, or the plural form this row is (`one`, `other`; Arabic: `zero`, `one`, `two`, `few`, `many`, `other`) |
 | `translation` | the text in this language |
-| `where` | where it appears: area and screen, in words, plus the first file |
-| `note` | context for the translator (what `{name}` stands for; glossary term used) |
+| `where` | where it appears: area and screen, in words, plus the first file (`Web › Patient chart › Medications › Dose card — apps/web/…`). The file that is sent out adds the texts next to it on screen **(0B)** |
+| `note` | context for the translator, written by the tool: the meaning, the plural form and its numbers, each value with an example, terms to keep as written, why it is a safety text, what patients see today. The file that is sent out adds the glossary's words. What a person adds stands at the end, after `//` **(0B)** |
 | `status` | `new` (no translation), `machine` (machine draft, unread), `reviewed`, `question` (reviewer is unsure; note says why) |
 | `reviewer` | initials or a name the reviewer agrees to see in a public repository |
 | `reviewed_on` | date |
 | `previous` | the translation the row had before its English changed (a suggestion) |
 
 Order of rows: `safety` first, then `patient`, `clinical`, `admin`, `it`; inside each by `where`.
+
+**(0B)** How a cell is written: quotes only where needed; a line break as `\n`, a tab as `\t`,
+a backslash as `\\`; a cell that starts with `=`, `+`, `-` or `@` gets a space in front, so a
+spreadsheet does not read it as a formula (the reader takes the space away). Lines end in `\n`.
 
 Rules the tool holds:
 
@@ -207,6 +221,25 @@ Rules the tool holds:
 - A term the glossary marks "never translate" must appear unchanged in the translation.
 - `import` writes the canonical file again (sorted, quoted the same way), so a file that came
   back from a spreadsheet makes a small diff.
+
+**(0B)** Also held, each with a test:
+
+- A translation parses with the facade's own formatter. `#` may be left out of a plural
+  form only where one number is meant (`zero`, `one`, `two`).
+- Never in a translation: Arabic or Persian digits, direction control characters
+  (U+202A to U+202E, U+2066 to U+2069: the apps add these), Arabic letters in the German file.
+- A translation is stored trimmed and with composed letters; space at the ends of the English
+  is put back when the catalog is written.
+- A plural reaches the catalog only when every form of the language has a text.
+- A text only the patient tables hold stays out of the catalogs. Its values are written the
+  table's way (`{org}`, `{{org.name}}`) and must be the same ones.
+- A text with nothing to translate (only never-translate terms, product names, a format hint
+  such as `YYYY-MM-DD`) gets no row.
+- A returned file is read by row id and column name, whatever its shape. A row that cannot be
+  taken is listed with the reason and changes nothing; a reviewed row is never replaced by a
+  text without a review mark. The full table: `packages/shared/src/i18n/review/README.md`.
+- A patient table's text that breaks a rule (Telegram in Arabic letters) is reported by
+  `check`, not refused.
 
 ### Draft state of a language (D7)
 
@@ -219,18 +252,38 @@ Rules the tool holds:
 
 ### Audience of a string
 
-From its first file, by this table (the tool holds it):
+By the files it is in, by this table (the tool holds it, in
+`packages/shared/i18n-tools/classify.cjs`). **(0B)** A text used in several places takes the
+most exposed audience: patient, then clinical, then admin, then it.
 
 | Path starts with | Audience |
 |---|---|
-| patient tables (`recon.md` R2), `apps/web/components/telegram-patient/`, `apps/web/components/rxQrCode/`, `apps/web/components/patient-chart/videocall/PatientVideoCall.tsx`, `packages/shared/src/patient-portal/` | patient |
-| `apps/web/components/adminDashboard/`, `apps/mobile/src/components/admin/`, `apps/mobile/src/screens/admin/`, `packages/shared/src/admin/` | admin |
-| `packages/shared/src/server-config/`, `apps/web/app/setup/`, admin sections `powersync`, `data-exchange`, `translation-service`, `database-backups`, `image-storage`, `server-setup` | it |
+| patient tables (`recon.md` R2), `apps/web/components/telegram-patient/`, `apps/web/components/rxQrCode/`, `apps/web/components/patient-chart/videocall/PatientVideoCall.tsx`, `packages/shared/src/patient-portal/`. **(0B)** also `apps/web/components/org/PatientFooter.tsx`, `apps/web/components/legal/`, and the pages `apps/web/app/telegram-patient/`, `apps/web/app/patient-privacy/`, `apps/web/app/new-patient/telegram/`, `apps/web/app/rx-order/patient/`, `apps/web/app/call/` | patient |
+| `apps/web/components/adminDashboard/`, `apps/mobile/src/components/admin/`, `apps/mobile/src/screens/admin/`, `packages/shared/src/admin/`. **(0B)** also `apps/web/app/admin/` | admin |
+| `packages/shared/src/server-config/`, `apps/web/app/setup/`, admin sections `powersync`, `data-exchange`, `translation-service`, `database-backups`, `image-storage`, `server-setup`. **(0B)** also `verify-auth-migration` and the phone's names for the same sections | it |
 | everything else | clinical |
 
 `safety = yes`: files under `anesthesia`, `Medications`, `medications`, `rxQrCode`,
 `clinical-lists`, allergy and consent components, and any message holding `{dose}`, `{unit}` or
 `{drug}`.
+
+**(0B)** As built, a text is a safety text for one or more of these reasons; the note of its
+row names them:
+
+| Reason | By place | By words |
+|---|---|---|
+| `anesthesia` | a path with `anesthesia` | anesthesia, sedation, airway, intubation, tourniquet, fasting |
+| `medication` | medication, prescription and medical order folders, `rxQrCode` | prescribe, medication, medicine, drug, refill, pharmacy, dispense |
+| `dose` | | `{dose}`, `{unit}`, `{drug}`, `{strength}`, `{amount}`, `{rate}`; dose, dosage, mg, mcg, mL, strength, infusion, bolus |
+| `order` | | order, ordered |
+| `allergy` | | allergy, allergic |
+| `clinical list` | `clinical-lists`, allergy components | |
+| `consent` | consent components, legal texts | consent |
+| `sign-in` | sign-in, two-step, forgotten password and session screens | locked, too many attempts, sign in or out, password, verification code, passkey, recovery code |
+| `deleting` | delete patients, clear test data | delete, erase, wipe, permanently, cannot be undone, discard, revoke, deactivate, overwrite |
+| `key term` | | a glossary term whose note says "Safety" |
+
+The first file for a native speaker is `export <lang> --only patient,safety`.
 
 ## The tool
 
@@ -238,11 +291,11 @@ From its first file, by this table (the tool holds it):
 
 | Command | Does |
 |---|---|
-| `extract` | Runs the marker over `apps/web`, `apps/mobile/src`, `packages/shared/src` (no tests), adds hand-marked strings and the patient tables, writes `source.jsonl`. Adds new rows to each review file as `new`, moves vanished ones out |
-| `export <lang> [--only patient,safety]` | Writes a review file for sending |
-| `import <lang> <file>` | Reads a returned file, applies changed rows, regenerates the catalog |
-| `status [--write]` | Counts: strings, hand-mark leftovers per area, `new` / `machine` / `reviewed` per language and audience, draft or not |
-| `check` | ICU parses, placeholders match, glossary rules, no clinical formats in messages, catalogs equal to the review files |
+| `extract` | Runs the marker over `apps/web`, `apps/mobile/src`, `packages/shared/src` (no tests), adds hand-marked strings and the patient tables, writes `source.jsonl`. Adds new rows to each review file as `new`, moves vanished ones out. **(0B)** Also reads `apps/mobile/App.tsx`; writes the catalogs and `status.json`; `--dry-run`; `--take-table-texts` puts the patient tables' texts into empty rows as `machine` |
+| `export <lang> --out <file> [--only patient,safety] [--status new,machine]` | Writes a review file for sending. **(0B)** `--out` is needed, so the file does not land in the repository |
+| `import <lang> <file> [--reviewer <name>] [--date <day>] [--dry-run]` | Reads a returned file, applies changed rows, regenerates the catalog. **(0B)** Prints what was taken and what was not; rows not taken are written to `<file>.not-imported.csv`; exits with 1 when any row was not taken |
+| `status [--write] [--strict]` | Counts: strings, hand-mark leftovers per area, `new` / `machine` / `reviewed` per language and audience, draft or not. **(0B)** Says whether `source.jsonl` is still what the code holds; `--strict` exits with 1 when it is not |
+| `check` | ICU parses, placeholders match, glossary rules, no clinical formats in messages, catalogs equal to the review files. **(0B)** Reads the committed files only. Reports, without failing: glossary words not used, numbers that differ, patient table texts that break a rule |
 | `mark --write <path>` | Phase 8 only: writes the marks into source files |
 
 Tests that keep it honest (in `packages/shared`, run by `bun test`):
@@ -252,6 +305,17 @@ Tests that keep it honest (in `packages/shared`, run by `bun test`):
 - `check` passes.
 - With the marker on and English active, a sample of real files renders the same text as with
   the marker off.
+
+**(0B)** As built: `packages/shared/src/i18n/catalogs/source.test.ts` holds these three on this
+repository (the third compares each marked file with its unmarked self after compiling, every
+eighth file; `english.compareApps(root, 1)` does all). `packages/shared/src/i18n/review/tool.test.ts`
+runs the tool on a small made-up repository: the round trip, every spreadsheet shape, every
+refusal. Every command takes `--root <dir>`, and the tests `I18N_ROOT`, to work on another checkout.
+
+The tool's parts, all beside `cli.cjs`: `sources.cjs` (finds the texts), `tables.cjs` (reads the
+patient tables), `classify.cjs` (audience, safety, the place in words), `glossary.cjs`,
+`rows.cjs` (rows, what a translation must hold, catalogs, counts), `returned.cjs` (takes a
+returned file in), `checks.cjs`, `csv.cjs`, `repo.cjs` (the files and the steps), `english.cjs`.
 
 ## The marker (build step)
 
@@ -355,6 +419,25 @@ transform(source, filename, opts?) ->
 (`yes` or empty), `part` (noun, verb, label), `note`, `status`. One row per meaning. Written
 before any bulk translation (Phase 0 E). A seed of the first terms is in `glossary.md`.
 
+**(0B)** As it is (280 rows, written by 0E) and as the tool reads it:
+
+- `part` is one of `noun`, `verb`, `label`, `button`, `status`, `unit`, `abbreviation`, `name`.
+  A context may follow a colon (`noun: medication`). `term_en` and `part` together are one
+  meaning; `check` refuses the same meaning twice.
+- The file starts with a byte order mark. Unit keys are case sensitive (`ml` and `mL`).
+- Tags at the end of `note`: `[unsure: de]`, `[gender: ar]`, `[src: S12]`, `[ar: table]`. A note
+  with the word "Safety" makes every text holding the term a safety text.
+- A never-translate row has empty `ar` and `de`. A unit is looked for only where a unit stands:
+  after a number or a value (`5 mg`, `{dose} mg`), between brackets or slashes, or as the whole
+  text. So the unit `in` is not found inside a sentence.
+- Drug names are read from `packages/shared/src/anesthesia/catalog.ts` as never-translate
+  terms, not copied into the glossary. Two entries name a kind of drug and are translated like
+  any word: "Antibiotic", "Lipid emulsion 20%".
+- `Telegram` is never translated in the catalog. The patient tables write it in Arabic letters
+  today: `check` reports those texts and does not fail on them.
+- `check` reports a translated row whose English holds a glossary term while the translation
+  lacks the glossary's word. It is a report: `testing.md` → Phase 0, B says how noisy it is.
+
 ## Files this feature creates
 
 The plan names these paths; they do not exist on `main`.
@@ -374,6 +457,13 @@ The plan names these paths; they do not exist on `main`.
 - `packages/shared/src/i18n/glossary.csv`
 - `packages/shared/i18n-tools/automark.cjs`, `packages/shared/i18n-tools/automark-loader.cjs`,
   `packages/shared/i18n-tools/cli.cjs`
+- **(0B)** also `packages/shared/i18n-tools/sources.cjs`, `packages/shared/i18n-tools/tables.cjs`,
+  `packages/shared/i18n-tools/classify.cjs`, `packages/shared/i18n-tools/glossary.cjs`,
+  `packages/shared/i18n-tools/rows.cjs`, `packages/shared/i18n-tools/returned.cjs`,
+  `packages/shared/i18n-tools/checks.cjs`, `packages/shared/i18n-tools/csv.cjs`,
+  `packages/shared/i18n-tools/repo.cjs`, `packages/shared/i18n-tools/english.cjs`,
+  `packages/shared/src/i18n/review/README.md`, `packages/shared/src/i18n/review/tool.test.ts`,
+  `packages/shared/src/i18n/catalogs/source.test.ts`
 - `apps/web/lib/i18n/server.ts`, `apps/web/lib/i18n/logicalCss.cjs`,
   `apps/web/components/i18n/I18nProvider.tsx`, `apps/web/components/i18n/LanguagePicker.tsx`
 - `apps/mobile/src/i18n/index.ts`, `apps/mobile/src/i18n/direction.ts`,
