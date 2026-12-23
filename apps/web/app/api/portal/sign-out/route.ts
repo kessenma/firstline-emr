@@ -22,7 +22,13 @@ export async function POST(request: NextRequest) {
       clearSessionCookie(auth.response);
       return auth.response;
     }
+    const sentBody = Number(request.headers.get("content-length") ?? "0") > 0;
     const body = await jsonObject(request);
+    // A body that was sent but can't be read (cut off mid-request) is refused rather than taken
+    // as "this device only": the patient may have asked to sign out everywhere.
+    if (sentBody && body === null) {
+      return NextResponse.json({ error: "Could not read the request", code: "bad_request" }, { status: 400 });
+    }
     if (body?.everywhere === true) {
       await endPatientSessions(auth.session.patientId, "signed_out_everywhere");
     } else {
