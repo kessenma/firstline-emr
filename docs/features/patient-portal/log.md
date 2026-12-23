@@ -35,3 +35,20 @@ Watch out:  text sends store through `sendTelegramText` itself, so "skip addMess
             only be broken on the media path inside the seam; photo/audio keep their own caption
             rules and sender-name fallbacks ("System" / "Unknown Sender").
 
+## 2026-12-23 · phase 3 (Go bot) · worker pp-p3-bot (thread 8377)
+Did:        `portal.go` (/portal, pairing claim before link codes, pp: tap relay, replies with
+            URL-refusal fallback), `portal_tick.go` (tick knocker, health `patient_portal`),
+            save-message `reply`, main.go wiring; tests on a fake Bot API + httptest web; docs.
+State:      branch `pp-p3-bot`, pushed; Go tests 40 -> 70 pass (16 DB skips) on Go 1.27 and 1.23;
+            nothing running.
+Next:       lead merges; Phase 2 web routes take chatId/fromId as decimal strings (contract
+            leaves the JSON types open); pp:open goes to /link, not /callback.
+Watch out:  old notices arrive as "inaccessible" callback messages (date 0): read the chat from
+            them. `go test -v` output glues "--- PASS" onto a Printf without newline (api.go).
+
+## 2026-12-23 · lead (thread 8377)
+Did:        Merged phases 1, 0, 3 into `patient-portal`; phase 1 pushed to main alone (c0500b05,
+            migration 0094 applied on production), then phase 0 + proxy entries + the private-chat
+            link-code fix (b94fd0e6). Phase 3 (Go) and its docs section wait on the branch until
+            the portal is usable (phase 4): the notifications server isn't auto-deployed anyway.
+Next:       wave 2 (phases 2, 4, 8).

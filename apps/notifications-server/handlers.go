@@ -29,11 +29,12 @@ func handleTextMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	}
 
 	// Save message to backend
-	_, err := apiClient.SaveMessage(ctx, chatID, telegramMsg)
+	saved, err := apiClient.SaveMessage(ctx, chatID, telegramMsg)
 	if err != nil {
 		log.Printf("❌ Failed to save text message: %v", err)
 		return
 	}
+	sendSaveReply(ctx, b, msg.Chat.ID, saved)
 
 	log.Printf("✅ Text message processed for chat %s", chatID)
 }
@@ -101,11 +102,12 @@ func handlePhotoMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 		ChatID:    chatID,
 	}
 
-	_, err = apiClient.SaveMessage(ctx, chatID, telegramMsg)
+	saved, err := apiClient.SaveMessage(ctx, chatID, telegramMsg)
 	if err != nil {
 		log.Printf("❌ Failed to save image message: %v", err)
 		return
 	}
+	sendSaveReply(ctx, b, msg.Chat.ID, saved)
 
 	log.Printf("✅ Image message processed for chat %s", chatID)
 }
@@ -171,11 +173,12 @@ func handleVideoMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 		ChatID:    chatID,
 	}
 
-	_, err = apiClient.SaveMessage(ctx, chatID, telegramMsg)
+	saved, err := apiClient.SaveMessage(ctx, chatID, telegramMsg)
 	if err != nil {
 		log.Printf("❌ Failed to save video message: %v", err)
 		return
 	}
+	sendSaveReply(ctx, b, msg.Chat.ID, saved)
 
 	log.Printf("✅ Video message processed for chat %s", chatID)
 }
@@ -259,11 +262,12 @@ func handleAudioMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 		ChatID:    chatID,
 	}
 
-	_, err = apiClient.SaveMessage(ctx, chatID, telegramMsg)
+	saved, err := apiClient.SaveMessage(ctx, chatID, telegramMsg)
 	if err != nil {
 		log.Printf("❌ Failed to save audio message: %v", err)
 		return
 	}
+	sendSaveReply(ctx, b, msg.Chat.ID, saved)
 
 	log.Printf("✅ Audio message processed for chat %s", chatID)
 }

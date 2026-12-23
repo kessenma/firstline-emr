@@ -6,7 +6,7 @@ description: The notifications server, which runs your patient Telegram bot, sen
 The notifications server is a small Go program with three jobs:
 
 - **The patient Telegram bot.** It receives patients' messages, photos and voice notes, saves them to
-  the web app, and sends patients their intake-form link.
+  the web app, and sends patients their intake-form link, plus [portal sign-in](#patient-portal).
 - **Push notifications** to staff iPhones, through Apple's push service (via Gorush), including the
   ring for incoming calls.
 - **Automatic sending to OpenEMR.** It asks the web app every 15 seconds to send what changed, if an
@@ -92,6 +92,26 @@ and says when to ask again (every 15 seconds, sooner while patients are due). Th
 - When the web app can't be reached, the server waits 15 seconds, then 30, 60 and so on up to 5
   minutes. It never logs answers or the key.
 
+## Patient portal
+
+Nothing changes here until an admin switches a mission to the patient portal. The web app writes
+every portal text, in the patient's language; the bot relays.
+
+- **`/portal`** (or `/start portal`): a one-time sign-in link from the web app, as a button with no
+  link preview (in the text instead if Telegram refuses the address, e.g. local `http`).
+- **Sign-in codes:** a typed 6-digit number (Western or Arabic-Indic digits) or the sign-in QR
+  (`/start pp_<code>`) goes to the web app before link codes are checked. Any other number is
+  handled and saved as today.
+- **Buttons** (Yes, No, Open my portal) go to the web app, which decides. Taps in groups are ignored.
+- **The notice timer** POSTs `/api/portal-bot/tick` about every 15 seconds, like automatic sending;
+  the web app sends due notices. It runs only with `TELEGRAM_BOT_TOKEN` set.
+- **An older web app** answers 404: `/portal` gets a "try again in a few minutes" text and the timer
+  asks every 5 minutes.
+
+The log never holds a code, a sign-in link, message text or a name. Code:
+<Source path="apps/notifications-server/portal.go" />,
+<Source path="apps/notifications-server/portal_tick.go" />.
+
 ## Check it works
 
 - The container log shows `Telegram bot started successfully`.
@@ -102,9 +122,10 @@ and says when to ask again (every 15 seconds, sooner while patients are due). Th
   ```
 
   `"status":"healthy"` means every part you've set up is working. `components` lists each part
-  (`database`, `patient_bot`, `staff_bot`, `apns`, `openemr_auto_send`) as `ok`, `down` or
-  `not_configured`. `openemr_auto_send` is `ok` when the web app answered in the last 5 minutes and
-  `not_configured` while automatic sending is off (or the web app is older); it never makes the server unhealthy, because
+  (`database`, `patient_bot`, `staff_bot`, `apns`, `openemr_auto_send`, `patient_portal`) as `ok`,
+  `down` or `not_configured`. `openemr_auto_send` is `ok` when the web app answered in the last 5
+  minutes and `not_configured` while automatic sending is off (or the web app is older);
+  `patient_portal` does the same for the notice timer. Neither makes the server unhealthy, because
   restarting this server can't fix the web app. In the admin
   dashboard, **Notifications → Push Notifications Monitoring** shows the same check.
 - Message your bot from a personal Telegram account. The conversation should appear in the web app,

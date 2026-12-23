@@ -22,6 +22,7 @@ type FollowUpCron struct {
 	config    *Config
 }
 
+// A future caller must first ask the web app for each patient's channel (portal patients: F12).
 func NewFollowUpCron(b *bot.Bot, api *APIClient, cfg *Config) *FollowUpCron {
 	return &FollowUpCron{
 		bot:       b,
