@@ -57,7 +57,8 @@ shown in v1", which this phase replaces for shared notes only); `apps/web/db/sch
   (no Telegram path from the sharing code).
 - Routes: `apps/web/app/api/patient/[id]/note-shares/route.ts` (GET, chart), 
   `apps/web/app/api/patient/[id]/notes/[noteId]/share/route.ts` (POST share, DELETE unshare),
-  `apps/web/app/api/admin/portal/note-sharing/route.ts` (GET, PUT), `apps/web/app/api/portal/notes/route.ts`
+  the `shareNotes` field of the existing `apps/web/app/api/admin/portal/settings/route.ts` (as built;
+  no separate route), `apps/web/app/api/portal/notes/route.ts`
   (GET), `apps/web/app/api/portal/notes/[id]/route.ts` (GET).
 - Staff UI: `apps/web/components/patient-chart/PatientNotes/NoteSharing.tsx` (badge, Share, Unshare),
   used in `PreviousNotesView.tsx` and `CombinedNotesView.tsx`; `NoteContributors.tsx` leaves share
