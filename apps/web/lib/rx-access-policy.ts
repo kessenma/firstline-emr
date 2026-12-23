@@ -20,7 +20,8 @@
 // telegram-thread/link-patient/route.ts) reset on every deploy and do not hold
 // across replicas, which makes them decoration rather than defence.
 
-import { createHash, randomInt, timingSafeEqual, randomBytes } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
+import { randomDigits, randomHex } from "@/lib/randomCodes";
 import { dobToDateOnly } from "@firstline/shared/patient-utils";
 
 /**
@@ -60,20 +61,19 @@ export function backoffForFailureCount(consecutiveFailures: number): number {
 }
 
 /**
- * A 6-digit code from a CSPRNG.
+ * A 6-digit code from the cryptographic random source (lib/randomCodes.ts).
  *
- * `randomInt` rather than `Math.random()`: this is the only secret protecting
- * the record, and a predictable PRNG would make the throttle above pointless.
- * Leading zeros are preserved — "004821" is a valid code and must not become
- * "4821", or a sixth of the keyspace silently disappears.
+ * This is the only secret protecting the record, and a predictable generator
+ * would make the throttle above pointless. Leading zeros are preserved —
+ * "004821" is a valid code and must not become "4821", or a sixth of the
+ * keyspace silently disappears.
  */
 export function generateAccessCode(): string {
-  const max = 10 ** RX_ACCESS_POLICY.CODE_DIGITS;
-  return String(randomInt(0, max)).padStart(RX_ACCESS_POLICY.CODE_DIGITS, "0");
+  return randomDigits(RX_ACCESS_POLICY.CODE_DIGITS);
 }
 
 export function generateCodeSalt(): string {
-  return randomBytes(16).toString("hex");
+  return randomHex(16);
 }
 
 export function hashAccessCode(code: string, salt: string): string {

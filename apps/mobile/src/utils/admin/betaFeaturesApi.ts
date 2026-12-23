@@ -18,6 +18,7 @@ import {
   type LimitTableChoiceInput,
   type LimitTableResponse,
 } from '@firstline/shared/anesthesia';
+import { serverAnswerError } from '../logSafe';
 
 export interface AdminCallDeps {
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
@@ -49,7 +50,7 @@ async function call<T>(deps: AdminCallDeps, endpoint: string, body?: unknown): P
     headers,
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  if (!response.ok) throw new Error(refusalText(response.status, await response.text()));
+  if (!response.ok) throw serverAnswerError(refusalText(response.status, await response.text()), response.status);
   return (await response.json()) as T;
 }
 

@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "name": "break-skip-table",
+  "break": "skip-table",
+  "caughtBy": "2 nothing-vanished",
+  "note": "A doctor writes a note. Broken, the notes table is out of the phone's upload map: the change is skipped and the note never reaches the server.",
+  "phones": ["doctorA"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "settle" },
+    { "do": "write", "phone": 0, "op": { "kind": "note.create", "id": "$n1", "patientId": "$p1", "text": "a note that must arrive", "draft": false } },
+    { "do": "settle" }
+  ]
+}

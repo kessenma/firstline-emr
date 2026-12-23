@@ -139,8 +139,9 @@ lanes in the <Source path="apps/mobile/ios/fastlane/Fastfile">Fastfile</Source>.
 Don't promise a launch date until the first version is approved.
 
 **Android:** release builds need your own upload key. Create one with `keytool`, pass it to Gradle as
-the `ROCK_UPLOAD_*` properties, and turn on Play App Signing so Google holds the key that signs what
-users install. Never commit the keystore.
+the `ROCK_UPLOAD_*` properties in `~/.gradle/gradle.properties` on the build machine (or as
+`ORG_GRADLE_PROJECT_ROCK_UPLOAD_*` environment variables), and turn on Play App Signing so Google
+holds the key that signs what users install. Never commit the keystore or its passwords.
 
 ## Upstream docs
 

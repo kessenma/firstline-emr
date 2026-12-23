@@ -28,6 +28,12 @@ S3-compatible service.
   first (media isn't seeded) and set OBJECT_STORAGE_QUOTA_BYTES so the usage bar shows a share.
 </Shot>
 
+<Illustration
+  name="file-access"
+  alt="Staff laptops and phones fetch files from storage with short-lived links, through the server's public HTTPS address, which the web app uses too; the notifications server reaches storage directly inside the server."
+  caption="Browsers and phones load files straight from storage through links that expire."
+/>
+
 ## How it runs (RustFS on your server)
 
 | Item | Details |
@@ -95,6 +101,18 @@ mc ls firstline
 Set the same `OBJECT_STORAGE_*` variables on the web app and the notifications server. Optionally set
 `OBJECT_STORAGE_QUOTA_BYTES` on the web app: S3 storage can't report free disk space, so the admin
 usage bar measures against this budget.
+
+The web app also limits how large one uploaded file may be. Change a limit by setting it, in megabytes,
+on the web app:
+
+| Variable | Applies to | Default |
+| --- | --- | --- |
+| `UPLOAD_MAX_PHOTO_MB` | A photo for a patient chat, a staff conversation or a profile | 25 |
+| `UPLOAD_MAX_AUDIO_MB` | A voice note, or the audio of a video call | 100 |
+| `UPLOAD_MAX_DOCUMENT_MB` | A file added to a patient chart (a photo or a scanned PDF), or a document attached to a staff conversation | 50 |
+
+A larger file is refused with a message that names the limit. Backups and import files have limits of
+their own (see [Backups](/self-hosting/backups/) and [Import](/openemr/import/)).
 
 </Step>
 </Steps>

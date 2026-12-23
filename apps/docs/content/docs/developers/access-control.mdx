@@ -12,6 +12,7 @@ code:
   - apps/web/lib/patient/chartAccessDb.ts
   - apps/web/lib/patient/chartLooks.ts
   - apps/web/lib/patient/chartAccessRoutes.test.ts
+  - apps/web/lib/patient/createExisting.ts
   - apps/web/lib/server/ensureCareTeamMembership.ts
   - apps/web/db/schema/chartAccess.ts
   - apps/web/db/schema/patientCareTeam.ts
@@ -26,6 +27,12 @@ code:
 
 Who may open what is decided in a few shared places, and a new route calls them rather than
 writing its own check. The plain-language version is [Roles: who does what](/leadership/roles/).
+
+<Illustration
+  name="chart-access-checks"
+  alt="A request from the web app or the phone passes three checks in order: who is calling, what kind of account it is, and whether the chart's rule lets them open it. Then the chart opens."
+  caption="A chart route checks who is calling, what kind of account it is, and whether the chart rule lets them open it."
+/>
 
 ## Three questions
 
@@ -73,6 +80,19 @@ From <Source path="apps/web/lib/patient/chartAccessDb.ts" />:
 
 Triage staff are added to a care team when they edit a patient
 (<Source path="apps/web/lib/server/ensureCareTeamMembership.ts" />), so the team shows who triaged.
+
+### A create for an id that exists
+
+A client may choose the id of the patient it creates: the phone makes patients offline and sends
+the same create again when the answer got lost. So `POST /api/patient` and
+`POST /api/patient/drafts/publish` can meet an id that is already a patient's. Such a request
+changes nothing (<Source path="apps/web/lib/patient/createExisting.ts" />):
+
+- the chart rule comes first, with the same 404 as on the edit route;
+- the person who created the patient, sending the same create again, gets the create's answer, so
+  a retry is safe;
+- anyone else who can open the chart gets 409. The phone answers a 409 by sending the change to
+  `PATCH /api/patient/{id}`, where the edit route's checks apply.
 
 ## Other records
 

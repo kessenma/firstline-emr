@@ -15,6 +15,7 @@ import { getApiUrl } from '../config';
 import { apnsDiagnostics } from './APNsDiagnostics';
 import { serverSupportsApplePush } from './StaffBotService';
 import { orgProfileStore } from './OrgProfileService';
+import { errorForLog } from '../utils/logSafe';
 
 /** Sign-out waits at most this long for the server to drop this device from push. */
 const UNREGISTER_TIMEOUT_MS = 5000;
@@ -111,7 +112,7 @@ class PushNotificationService {
       this.initialized = true;
       console.log('✅ Push notifications initialized');
     } catch (error) {
-      console.error('❌ Failed to initialize push notifications:', error);
+      console.error('❌ Failed to initialize push notifications:', errorForLog(error));
     }
   }
 
@@ -152,7 +153,7 @@ class PushNotificationService {
       const storedToken = await TokenStorage.getDeviceToken();
       console.log('💾 Stored token exists:', !!storedToken);
       if (storedToken) {
-        console.log('💾 Stored token preview:', storedToken.substring(0, 20) + '...');
+        console.log('💾 Stored token length:', storedToken.length);
         console.log('💾 Is simulator token:', storedToken.startsWith('SIMULATOR_'));
       }
 
@@ -179,7 +180,7 @@ class PushNotificationService {
           if (nativeTokenResult?.hasToken && nativeTokenResult.token) {
             console.log('✅ Found previously delivered token in native storage!');
             console.log(`📱 Token age: ${nativeTokenResult.ageSeconds?.toFixed(1)}s`);
-            console.log(`📱 Token preview: ${nativeTokenResult.token.substring(0, 20)}...`);
+            console.log(`📱 Token length: ${nativeTokenResult.token.length}`);
 
             await apnsDiagnostics.clearStoredToken();
             this.handleTokenRegistration(nativeTokenResult.token);
@@ -188,7 +189,7 @@ class PushNotificationService {
             console.log('ℹ️ No previously delivered token in native storage');
           }
         } catch (nativeError) {
-          console.log('⚠️ Could not check native storage:', nativeError);
+          console.log('⚠️ Could not check native storage:', errorForLog(nativeError));
         }
       }
 
@@ -210,8 +211,7 @@ class PushNotificationService {
       const token = await this.pollForToken(10000, 500);
 
       if (token) {
-        console.log('✅ APNs token received:', token.substring(0, 20) + '...');
-        console.log('📏 Token length:', token.length);
+        console.log('✅ APNs token received, length:', token.length);
         await apnsDiagnostics.clearStoredToken();
         this.handleTokenRegistration(token);
         return token;
@@ -228,14 +228,14 @@ class PushNotificationService {
       } else if (!__DEV__ && options?.force) {
         console.log('❌ Token registration timed out in PRODUCTION');
         const debugToken = `SIMULATOR_PROD_DEBUG_${Date.now()}`;
-        console.log('⚠️ Generating DEBUG token for diagnostics:', debugToken);
+        console.log('⚠️ Generating a made-up token for diagnostics');
         return debugToken;
       }
 
       console.log('ℹ️ Returning null');
       return null;
     } catch (error) {
-      console.error('❌ Failed to get device token:', error);
+      console.error('❌ Failed to get device token:', errorForLog(error));
       return null;
     }
   }
@@ -263,10 +263,7 @@ class PushNotificationService {
   private async handleTokenRegistration(deviceToken: string) {
     try {
       console.log('📝 handleTokenRegistration called');
-      console.log(
-        '🎫 Token to register:',
-        deviceToken.substring(0, 30) + '...',
-      );
+      console.log('🎫 Token to register, length:', deviceToken.length);
       console.log(
         '🔍 Is simulator token:',
         deviceToken.startsWith('SIMULATOR_'),
@@ -319,7 +316,7 @@ class PushNotificationService {
       TokenStorage.setDeviceToken(deviceToken);
       console.log('💾 Token stored locally');
     } catch (error) {
-      console.error('❌ Failed to handle token registration:', error);
+      console.error('❌ Failed to handle token registration:', errorForLog(error));
       throw error;
     }
   }
@@ -329,7 +326,7 @@ class PushNotificationService {
     notifee.onForegroundEvent(({ type, detail }) => {
       switch (type) {
         case EventType.PRESS:
-          console.log('📱 Notification pressed:', detail.notification);
+          console.log('📱 Notification pressed, type:', detail.notification?.data?.type ?? 'none');
           this.handleNotificationTap(detail.notification);
           break;
         case EventType.DISMISSED:
@@ -341,7 +338,7 @@ class PushNotificationService {
     // Background event handler
     notifee.onBackgroundEvent(async ({ type, detail }) => {
       if (type === EventType.PRESS) {
-        console.log('📱 Background notification pressed:', detail.notification);
+        console.log('📱 Background notification pressed, type:', detail.notification?.data?.type ?? 'none');
         this.handleNotificationTap(detail.notification);
       }
     });
@@ -386,12 +383,12 @@ class PushNotificationService {
         data: notification.data,
       });
     } catch (error) {
-      console.error('❌ Failed to display notification:', error);
+      console.error('❌ Failed to display notification:', errorForLog(error));
     }
   }
 
   private handleNotificationTap(notification: any) {
-    console.log('[PushNotification] Handle tap:', notification);
+    console.log('[PushNotification] Handle tap, type:', notification?.data?.type ?? 'none');
     this.openNotificationTarget(notification?.data || {});
   }
 
@@ -477,7 +474,7 @@ class PushNotificationService {
       // Default: go to Notifications tab
       nav.navigate('Notifications');
     } catch (error) {
-      console.error('Error handling notification tap:', error);
+      console.error('Error handling notification tap:', errorForLog(error));
     }
   }
 
@@ -506,13 +503,9 @@ class PushNotificationService {
           },
         },
       );
-      console.log('✅ Device token registered with backend:', response.data);
+      console.log('✅ Device token registered with backend:', response.status);
     } catch (error) {
-      console.error('❌ Failed to register device token:', error);
-      if (axios.isAxiosError(error)) {
-        console.error('  - Response status:', error.response?.status);
-        console.error('  - Response data:', error.response?.data);
-      }
+      console.error('❌ Failed to register device token:', errorForLog(error));
     }
   }
 

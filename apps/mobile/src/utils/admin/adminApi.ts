@@ -50,6 +50,7 @@ import type {
   TwoFactorResetRequestList,
   TwoFactorResetRequestView,
 } from '@firstline/shared/2fa';
+import { serverAnswerError } from '../logSafe';
 
 class AdminApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -76,7 +77,7 @@ class AdminApiClient {
       const demoMessage = demoBlockedMessage(response.status, text);
       if (demoMessage) throw new DemoBlockedError(demoMessage);
       // The server's own sentence when it sent one; never a raw body (a 404 is an HTML page).
-      throw new Error(failureMessage(response.status, text, 'Request failed'));
+      throw serverAnswerError(failureMessage(response.status, text, 'Request failed'), response.status);
     }
     return response.json();
   }

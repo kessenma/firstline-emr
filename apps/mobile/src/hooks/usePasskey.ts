@@ -10,6 +10,7 @@ import {
   passkeyVerifyBody,
   type PasskeyRegistrationOptions,
 } from '../utils/passkeyRegistrationRequest';
+import { errorForLog, errorSaying, serverAnswerError } from '../utils/logSafe';
 
 interface AuthenticateResult {
   verified: boolean;
@@ -83,7 +84,7 @@ export function usePasskey() {
 
         if (!optionsRes.ok) {
           const errorData = await optionsRes.json();
-          throw new Error(errorData.error || 'Failed to get registration options');
+          throw serverAnswerError(errorData.error || 'Failed to get registration options', optionsRes.status);
         }
 
         const optionsData = await optionsRes.json();
@@ -101,7 +102,7 @@ export function usePasskey() {
           credential = await Passkey.create(options);
           console.log('[Passkey] Native passkey created successfully');
         } catch (nativeErr: any) {
-          console.error('[Passkey] Native creation failed:', nativeErr.message, nativeErr);
+          console.error('[Passkey] Native creation failed:', errorForLog(nativeErr));
 
           // If native creation fails and we had excludeCredentials, retry without them.
           // iCloud Keychain syncs passkeys across devices, and iOS may throw a generic
@@ -142,8 +143,8 @@ export function usePasskey() {
 
         if (!verifyRes.ok) {
           const errorData = await verifyRes.json();
-          console.error('[Passkey] Server verification failed:', errorData);
-          throw new Error(errorData.error || 'Failed to verify registration');
+          console.error('[Passkey] Server verification failed:', verifyRes.status);
+          throw serverAnswerError(errorData.error || 'Failed to verify registration', verifyRes.status);
         }
 
         console.log('[Passkey] Registration complete!');
@@ -151,7 +152,7 @@ export function usePasskey() {
       } catch (err: any) {
         const errorMessage = err.message || 'Passkey registration failed';
         setError(errorMessage);
-        throw new Error(errorMessage);
+        throw errorSaying(errorMessage, err);
       } finally {
         setIsLoading(false);
       }
@@ -190,8 +191,9 @@ export function usePasskey() {
 
         if (!optionsRes.ok) {
           const errorData = await optionsRes.json();
-          throw new Error(
-            errorData.error || 'No passkey found for this account'
+          throw serverAnswerError(
+            errorData.error || 'No passkey found for this account',
+            optionsRes.status,
           );
         }
 
@@ -221,14 +223,14 @@ export function usePasskey() {
 
         if (!verifyRes.ok) {
           const errorData = await verifyRes.json();
-          throw new Error(errorData.error || 'Passkey authentication failed');
+          throw serverAnswerError(errorData.error || 'Passkey authentication failed', verifyRes.status);
         }
 
         return await verifyRes.json();
       } catch (err: any) {
         const errorMessage = err.message || 'Passkey authentication failed';
         setError(errorMessage);
-        throw new Error(errorMessage);
+        throw errorSaying(errorMessage, err);
       } finally {
         setIsLoading(false);
       }

@@ -295,7 +295,7 @@ function selfHosting() {
   return s;
 }
 
-export const SCENES = [
+const CORE = [
   { name: "welcome", height: 256, draw: welcome,
     title: "A clinician at a laptop, triage staff with a phone and a patient with a phone and a chat bubble, all linked to one server in the middle." },
   { name: "patient-journey", height: 180, draw: journey,
@@ -321,3 +321,11 @@ export const SCENES = [
   { name: "server-parts", height: 256, draw: selfHosting,
     title: "An IT person beside one server holding eight blocks: the web app, database and file storage drawn solid, and five optional services drawn dashed." },
 ];
+
+// More pictures, one file per docs section (each exports a default array of the same shape).
+import CLINICAL from "./scenes-clinical.mjs";
+import ADMIN from "./scenes-admin.mjs";
+import HOSTING from "./scenes-hosting.mjs";
+import TECH from "./scenes-tech.mjs";
+
+export const SCENES = [...CORE, ...CLINICAL, ...ADMIN, ...HOSTING, ...TECH];

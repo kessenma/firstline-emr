@@ -18,7 +18,7 @@
 // Every answer is counted in fhir_api_usage once the client is known. Errors are OAuth JSON
 // (`error`, `error_description`), never key material; the console gets the error class only.
 
-import { randomBytes } from "node:crypto";
+import { randomToken } from "@/lib/randomCodes";
 import { and, desc, eq, gt, sql } from "drizzle-orm";
 import { fhirApiClients, fhirApiTokens } from "@/db/schema";
 import type { db as appDb } from "@/db";
@@ -176,7 +176,7 @@ async function issueToken(db: TokenDb, clientId: string, requested: string, now:
     const granted = grantScopes(requested, client.resourceTypes);
     if (!granted) return { kind: "scope" } as const;
 
-    const token = randomBytes(32).toString("base64url");
+    const token = randomToken(32);
     await tx.insert(fhirApiTokens).values({
       tokenHash: hashToken(token),
       clientId,

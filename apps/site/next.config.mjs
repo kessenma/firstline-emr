@@ -5,6 +5,9 @@ const config = {
   trailingSlash: true,
   images: { unoptimized: true },
   reactStrictMode: true,
+  // `next dev` would otherwise write an AGENTS.md into this folder.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   // @firstline/shared ships TypeScript source
   transpilePackages: ['@firstline/shared'],
 };

@@ -25,6 +25,7 @@ import { OrgLogo } from '../components/org/OrgLogo';
 import { StaffBotCard } from '../components/StaffBotCard';
 import { getCachedServerInfo, serverSupportsApplePush } from '../services/StaffBotService';
 import { useServerInfo } from '../hooks/useServerInfo';
+import { errorForLog } from '../utils/logSafe';
 
 interface WaitingRoomScreenProps {
   user: SessionUser;
@@ -71,7 +72,7 @@ export default function WaitingRoomScreen({
         console.log('⏳ [WaitingRoom] User still pending approval');
       }
     } catch (error) {
-      console.error('❌ [WaitingRoom] Error checking authorization:', error);
+      console.error('❌ [WaitingRoom] Error checking authorization:', errorForLog(error));
     } finally {
       isCheckingRef.current = false;
     }
@@ -145,7 +146,7 @@ export default function WaitingRoomScreen({
         }
       } catch (error) {
         setNotificationsDenied(true);
-        console.log('⚠️ [WaitingRoom] Push notification registration failed:', error);
+        console.log('⚠️ [WaitingRoom] Push notification registration failed:', errorForLog(error));
       }
     };
 

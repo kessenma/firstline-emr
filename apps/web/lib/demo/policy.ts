@@ -301,7 +301,6 @@ const OTHER_RULES: DemoRule[] = [
 
   // ── Accounts ──────────────────────────────────────────────────────────────
   write("/api/auth/signup", "block", WHY.signUp),
-  write("/api/auth/email/welcome", "block", WHY.signUp),
   write("/api/admin-signup/confirm-account", "block", WHY.signUp),
   write("/api/admin-signup/validate-token", "block", WHY.signUp),
   write("/api/admin-signup/send-follow-up", "block", WHY.accounts),

@@ -9,7 +9,8 @@
 // no known owner get the same 404 as a missing file.
 
 import type { MediaViewer } from "./mediaAccess";
-import { contentTypeForKey, inlineContentDisposition, resolveS3Key } from "./mediaProxy";
+import { readStreamStart, storedFileResponse, type StoredFileAnswer } from "./fileResponse";
+import { resolveS3Key } from "./mediaProxy";
 
 export interface MediaRouteDeps {
   getViewer(request: Request): Promise<MediaViewer | null>;
@@ -24,6 +25,8 @@ export interface MediaRouteDeps {
     contentLength: number | undefined;
   } | null>;
   objectExists(key: string): Promise<{ exists: boolean; size: number; contentType?: string }>;
+  /** The file's first bytes, for telling its type without the body; null when unreadable. */
+  getObjectStart(key: string): Promise<Uint8Array | null>;
 }
 
 const SIGNED_URL_TTL_SECONDS = 3600;
@@ -31,15 +34,19 @@ const SIGNED_URL_TTL_SECONDS = 3600;
 const json = (body: unknown, status: number) => Response.json(body, { status });
 const notFound = () => json({ error: "File not found" }, 404);
 
-function proxyHeaders(key: string, contentType: string | undefined): Record<string, string> {
+/** What the streamed answer says about the file at `key` (headers: fileResponse.ts). */
+function streamedFile(
+  key: string,
+  start: Uint8Array | null,
+  storedType: string | undefined,
+  size: number | undefined,
+): StoredFileAnswer {
   return {
-    "Content-Type": contentType || contentTypeForKey(key),
-    "Content-Disposition": inlineContentDisposition(key),
+    fileName: key.split("/").pop() || "file",
+    file: { uploaded: { start, storedType } },
+    size,
     // Signed-in content: the browser may keep it, shared caches may not.
-    "Cache-Control": "private, max-age=3600",
-    "X-Content-Type-Options": "nosniff",
-    // Only Firstline's own pages may frame the file.
-    "Content-Security-Policy": "frame-ancestors 'self'",
+    cacheControl: "private, max-age=3600",
   };
 }
 
@@ -86,11 +93,11 @@ export function createMediaRoute(deps: MediaRouteDeps) {
       if (params.get("proxy") === "true") {
         const object = await deps.getObjectStream(key);
         if (!object) return notFound();
-        const headers = proxyHeaders(key, object.contentType);
-        if (object.contentLength !== undefined) {
-          headers["Content-Length"] = String(object.contentLength);
-        }
-        return new Response(object.body, { status: 200, headers });
+        const { start, body } = await readStreamStart(object.body);
+        return storedFileResponse(
+          body,
+          streamedFile(key, start, object.contentType, object.contentLength),
+        );
       }
 
       const signedUrl = await deps.getSignedUrl(key, SIGNED_URL_TTL_SECONDS);
@@ -107,13 +114,8 @@ export function createMediaRoute(deps: MediaRouteDeps) {
       if ("response" in auth) return new Response(null, { status: auth.response.status });
       const head = await deps.objectExists(auth.key);
       if (!head.exists) return new Response(null, { status: 404 });
-      return new Response(null, {
-        status: 200,
-        headers: {
-          ...proxyHeaders(auth.key, head.contentType),
-          "Content-Length": String(head.size),
-        },
-      });
+      const start = await deps.getObjectStart(auth.key).catch(() => null);
+      return storedFileResponse(null, streamedFile(auth.key, start, head.contentType, head.size));
     } catch (error) {
       console.error("[get-signed-url] HEAD error:", error);
       return new Response(null, { status: 500 });

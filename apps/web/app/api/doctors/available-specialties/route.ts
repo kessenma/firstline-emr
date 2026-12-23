@@ -1,13 +1,20 @@
 // apps/web/app/api/doctors/available-specialties/route.ts
 import { NextResponse } from "next/server";
+import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { eq, and } from "drizzle-orm";
 import { CLINICIAN } from "@firstline/shared/user";
 import { personHasSpecialtyList, personHoldsSpecialty, personSpecialtyNames } from "@/lib/specialties/read";
 
-export async function GET() {
+// Which specialties have a clinician, for the patient list's specialty picker: staff only.
+export async function GET(request: Request) {
   try {
+    const session = await verifySessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     // Query all authorized doctors with their specialties
     const doctors = await db
       .select({
@@ -55,6 +62,11 @@ export async function GET() {
 // Endpoint to check if a specific specialty has doctors
 export async function POST(request: Request) {
   try {
+    const session = await verifySessionFromRequest(request);
+    if (!session) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const { specialty } = await request.json();
 
     if (!specialty) {

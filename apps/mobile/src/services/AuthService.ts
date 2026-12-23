@@ -15,10 +15,19 @@ import { pushNotificationService } from './PushNotificationService';
 import type { SessionUser } from '../types/session';
 import type { DemoEntryRequest } from '../utils/demoWizard';
 import { isClinician, isTriage } from '@firstline/shared/user';
+import { errorForLog, lastFour, serverAnswerError } from '../utils/logSafe';
 
 interface LoginCredentials {
   email: string;
   password: string;
+}
+
+/** For the log: which of the sign-in answers came back, never the answer itself. */
+function signInAnswerKind(answer: { success?: unknown; requires2FA?: unknown; requires2FASetup?: unknown } | null): string {
+  if (answer?.success) return 'signed in';
+  if (answer?.requires2FA) return 'second step asked';
+  if (answer?.requires2FASetup) return 'second-step setup asked';
+  return 'refused';
 }
 
 interface LoginResponse {
@@ -108,7 +117,7 @@ export class AuthService {
    */
   async login(credentials: LoginCredentials): Promise<LoginResponse> {
     try {
-      console.log('📱 Mobile login attempt for:', credentials.email);
+      console.log('📱 Mobile login attempt');
       console.log('Base URL:', this.baseUrl);
 
       const loginUrl = `${this.baseUrl}/api/auth/mobile-login`;
@@ -135,14 +144,14 @@ export class AuthService {
         clearTimeout(timeoutId);
       } catch (fetchError) {
         clearTimeout(timeoutId);
-        console.error('❌ Network fetch error:', fetchError);
+        console.error('❌ Network fetch error:', errorForLog(fetchError));
         console.error(
           '❌ Error name:',
           fetchError instanceof Error ? fetchError.name : 'Unknown',
         );
         console.error(
           '❌ Error message:',
-          fetchError instanceof Error ? fetchError.message : 'Unknown',
+          errorForLog(fetchError),
         );
 
         // Provide more specific error messages
@@ -166,13 +175,12 @@ export class AuthService {
         const errorData = await loginResponse
           .json()
           .catch(() => ({ error: 'Login failed' }));
-        console.log('Mobile auth error response:', errorData);
         if (isAppTooOldAnswer(loginResponse.status, errorData)) return this.tooOld();
-        throw new Error(errorData.error || 'Login failed');
+        throw serverAnswerError(errorData.error || 'Login failed', loginResponse.status);
       }
 
       const responseData = await loginResponse.json();
-      console.log('Mobile auth response data:', JSON.stringify(responseData));
+      console.log('Mobile auth answer:', signInAnswerKind(responseData));
 
       if (!responseData.success) {
         // Check for 2FA requirement (not an error, just needs additional step)
@@ -191,26 +199,22 @@ export class AuthService {
             error: responseData.error || 'Two-factor authentication setup is required.',
           };
         }
-        throw new Error(responseData.error || 'Login failed');
+        throw serverAnswerError(responseData.error || 'Login failed', loginResponse.status);
       }
 
       const user = this.storeSignIn(responseData);
 
-      console.log('✅ Mobile login successful for:', user.email);
+      console.log('✅ Mobile login successful, user:', lastFour(user.id));
 
       return {
         success: true,
         user,
       };
     } catch (error) {
-      console.error('❌ Mobile login error:', error);
+      console.error('❌ Mobile login error:', errorForLog(error));
       console.error(
         '❌ Error type:',
         error instanceof Error ? error.constructor.name : typeof error,
-      );
-      console.error(
-        '❌ Error details:',
-        JSON.stringify(error, Object.getOwnPropertyNames(error)),
       );
 
       // TODO: Implement offline login with PowerSync when ready
@@ -231,7 +235,7 @@ export class AuthService {
     email: string,
   ): Promise<LoginResponse> {
     try {
-      console.log('📱 Mobile passkey login attempt for:', email);
+      console.log('📱 Mobile passkey login attempt');
       console.log('Base URL:', this.baseUrl);
 
       const loginUrl = `${this.baseUrl}/api/auth/mobile-login`;
@@ -258,7 +262,7 @@ export class AuthService {
         clearTimeout(timeoutId);
       } catch (fetchError) {
         clearTimeout(timeoutId);
-        console.error('❌ Network fetch error:', fetchError);
+        console.error('❌ Network fetch error:', errorForLog(fetchError));
 
         if (fetchError instanceof Error) {
           if (fetchError.name === 'AbortError') {
@@ -280,28 +284,27 @@ export class AuthService {
         const errorData = await loginResponse
           .json()
           .catch(() => ({ error: 'Passkey login failed' }));
-        console.log('Mobile auth error response:', errorData);
         if (isAppTooOldAnswer(loginResponse.status, errorData)) return this.tooOld();
-        throw new Error(errorData.error || 'Passkey login failed');
+        throw serverAnswerError(errorData.error || 'Passkey login failed', loginResponse.status);
       }
 
       const responseData = await loginResponse.json();
-      console.log('Mobile auth response data:', JSON.stringify(responseData));
+      console.log('Mobile auth answer:', signInAnswerKind(responseData));
 
       if (!responseData.success) {
-        throw new Error(responseData.error || 'Passkey login failed');
+        throw serverAnswerError(responseData.error || 'Passkey login failed', loginResponse.status);
       }
 
       const user = this.storeSignIn(responseData);
 
-      console.log('✅ Mobile passkey login successful for:', user.email);
+      console.log('✅ Mobile passkey login successful, user:', lastFour(user.id));
 
       return {
         success: true,
         user,
       };
     } catch (error) {
-      console.error('❌ Mobile passkey login error:', error);
+      console.error('❌ Mobile passkey login error:', errorForLog(error));
 
       return {
         success: false,
@@ -387,13 +390,13 @@ export class AuthService {
       this.currentUser = user;
 
       console.log('✅ User data saved to secure storage');
-      console.log('👤 User:', user.email);
+      console.log('👤 User:', lastFour(user.id));
       console.log('🔐 Auth token length:', authToken.length);
       if (powerSyncToken) {
         console.log('🔐 PowerSync token length:', powerSyncToken.length);
       }
     } catch (storageError) {
-      console.error('❌ Failed to save tokens to storage:', storageError);
+      console.error('❌ Failed to save tokens to storage:', errorForLog(storageError));
       throw new Error('Failed to save authentication data');
     }
 
@@ -509,10 +512,10 @@ export class AuthService {
     keepDemoVisitorId(this.baseUrl, data.visitor);
     try {
       const user = this.storeSignIn(data);
-      console.log('✅ Entered the demo as:', user.email);
+      console.log('✅ Entered the demo, user:', lastFour(user.id));
       return { success: true, user };
     } catch (storeError) {
-      console.error('[Demo] Could not keep the demo session:', storeError);
+      console.error('[Demo] Could not keep the demo session:', errorForLog(storeError));
       return { success: false, reason: 'refused', error: DEMO_UNAVAILABLE_MESSAGE };
     }
   }
@@ -536,7 +539,7 @@ export class AuthService {
         await TokenStorage.flush();
         console.log('✅ All authentication data cleared from secure storage');
       } catch (storageError) {
-        console.error('❌ Failed to clear secure storage:', storageError);
+        console.error('❌ Failed to clear secure storage:', errorForLog(storageError));
       }
 
       // Also clear legacy storage for backward compatibility
@@ -544,19 +547,19 @@ export class AuthService {
         storageUtils.clearAuth();
         console.log('✅ Legacy storage cleared');
       } catch (storageError) {
-        console.error('❌ Failed to clear legacy storage:', storageError);
+        console.error('❌ Failed to clear legacy storage:', errorForLog(storageError));
       }
 
       console.log('Logged out successfully');
     } catch (error) {
-      console.error('Logout error:', error);
+      console.error('Logout error:', errorForLog(error));
       // Still clear local session even if something fails
       this.currentUser = null;
 
       try {
         storageUtils.clearAuth();
       } catch (storageError) {
-        console.error('Failed to clear MMKV:', storageError);
+        console.error('Failed to clear MMKV:', errorForLog(storageError));
       }
     }
   }
@@ -585,7 +588,7 @@ export class AuthService {
         return null;
       }
 
-      console.log('✅ Valid session found for:', storedUser.email);
+      console.log('✅ Valid session found, user:', lastFour(storedUser.id));
       console.log('📅 Auth token:', TokenStorage.getTokenExpiryInfo('auth'));
       console.log(
         '📅 PowerSync token:',
@@ -595,7 +598,7 @@ export class AuthService {
       this.currentUser = storedUser;
       return storedUser;
     } catch (error) {
-      console.error('❌ Error checking stored session:', error);
+      console.error('❌ Error checking stored session:', errorForLog(error));
       return null;
     }
   }
@@ -625,7 +628,7 @@ export class AuthService {
         return { success: false, error: 'No user data in stored session' };
       }
 
-      console.log('✅ Found stored user:', storedUser.email);
+      console.log('✅ Found stored user:', lastFour(storedUser.id));
       console.log('📅 Auth token:', TokenStorage.getTokenExpiryInfo('auth'));
       console.log(
         '📅 PowerSync token:',
@@ -644,7 +647,7 @@ export class AuthService {
       this.currentUser = storedUser;
       return { success: true, user: storedUser };
     } catch (error) {
-      console.error('❌ Error restoring session:', error);
+      console.error('❌ Error restoring session:', errorForLog(error));
       TokenStorage.clearAll();
       return {
         success: false,
@@ -706,7 +709,7 @@ export class AuthService {
 
       return { authorized: !!data.authorized };
     } catch (error) {
-      console.error('❌ Error checking authorization:', error);
+      console.error('❌ Error checking authorization:', errorForLog(error));
       return {
         authorized: false,
         error: error instanceof Error ? error.message : 'Network error',
@@ -748,7 +751,7 @@ export class AuthService {
     error?: string;
   }> {
     try {
-      console.log('📱 Mobile signup attempt for:', data.email);
+      console.log('📱 Mobile signup attempt');
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000);
@@ -801,7 +804,7 @@ export class AuthService {
 
       return { success: false, error: result.message || 'Signup failed' };
     } catch (error) {
-      console.error('❌ Signup error:', error);
+      console.error('❌ Signup error:', errorForLog(error));
       if (error instanceof Error && error.name === 'AbortError') {
         return { success: false, error: 'Connection timeout - please check your internet connection' };
       }
@@ -855,7 +858,7 @@ export class AuthService {
       console.error('❌ License upload failed:', response.status);
       return false;
     } catch (error) {
-      console.error('❌ License upload error:', error);
+      console.error('❌ License upload error:', errorForLog(error));
       return false;
     }
   }
@@ -882,7 +885,7 @@ export class AuthService {
 
       return { exists: false };
     } catch (error) {
-      console.error('❌ Email check error:', error);
+      console.error('❌ Email check error:', errorForLog(error));
       return { exists: false, error: error instanceof Error ? error.message : 'Failed to check email' };
     }
   }

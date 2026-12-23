@@ -25,12 +25,9 @@ import {
   PATIENT_MEDIA_SOURCE,
 } from "@/db/schema";
 import { storageService } from "@/lib/storage";
+import { UPLOAD_TAKES, checkUploadedFile, uploadBody } from "@/lib/storage/fileRules";
 import { verifyCaptureToken } from "@/lib/server/videoCall";
-import {
-  PHOTO_CAPTURE_CONTENT_TYPE,
-  PHOTO_CAPTURE_MAX_BYTES,
-  isInviteExpired,
-} from "@firstline/shared/video-call";
+import { PHOTO_CAPTURE_MAX_BYTES, isInviteExpired } from "@firstline/shared/video-call";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 export async function POST(request: NextRequest) {
@@ -88,7 +85,15 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const formData = await request.formData();
+    // No more of the request is read than one captured photo needs.
+    const upload = await uploadBody(request, {
+      maxBytes: PHOTO_CAPTURE_MAX_BYTES,
+      tooLargeMessage: "File is too large",
+    });
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: 413 });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File | null;
 
     if (!file) {
@@ -100,9 +105,13 @@ export async function POST(request: NextRequest) {
     }
 
     // Only images. This endpoint is reachable by a patient's browser, so the
-    // content type is an assertion, not a fact — but it costs nothing to
-    // refuse anything that isn't claiming to be an image.
-    if (file.type && !file.type.startsWith("image/")) {
+    // stated content type is an assertion, not a fact: the file's own first
+    // bytes decide, and the type found there is the one stored.
+    const checked =
+      file.type && !file.type.startsWith("image/")
+        ? null
+        : await checkUploadedFile(file, UPLOAD_TAKES.photo);
+    if (!checked?.ok) {
       return NextResponse.json(
         { error: "Only images can be captured" },
         { status: 415 },
@@ -118,7 +127,7 @@ export async function POST(request: NextRequest) {
     const result = await storageService.upload({
       file,
       fileName: `video-consult-${Date.now()}.jpg`,
-      contentType: file.type || PHOTO_CAPTURE_CONTENT_TYPE,
+      contentType: checked.contentType,
       basePath: `patient-media/${callSession.patientId}`,
       metadata: {
         patientId: callSession.patientId,

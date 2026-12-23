@@ -36,6 +36,7 @@ import { MediaThumbnail } from '../../../ui/MediaThumbnail';
 import { FullScreenMediaViewer } from '../../../ui/FullScreenMediaViewer';
 import type { MediaThumbnailItem } from '../../../ui/MediaThumbnail';
 import { BottomSheet } from '../../../BottomSheet';
+import { errorForLog } from '../../../../utils/logSafe';
 
 interface SyncDiagnostics {
   tableCounts: Record<string, number>;
@@ -265,7 +266,7 @@ export default function UserFeedbackView() {
         setFeedback(normalized);
       }
     } catch (err) {
-      console.error('[UserFeedbackView] API fallback fetch error:', err);
+      console.error('[UserFeedbackView] API fallback fetch error:', errorForLog(err));
     }
   }, [statusFilter]);
 
@@ -357,7 +358,7 @@ export default function UserFeedbackView() {
         });
         setAttachmentPreviews(next);
       } catch (error) {
-        console.error('[UserFeedbackView] Failed to resolve attachment previews:', error);
+        console.error('[UserFeedbackView] Failed to resolve attachment previews:', errorForLog(error));
       } finally {
         if (!isCancelled) {
           setIsLoadingAttachments(false);
@@ -429,7 +430,7 @@ export default function UserFeedbackView() {
         Alert.alert('Error', data.error || 'Failed to update');
       }
     } catch (err) {
-      console.error('[UserFeedbackView] Update error:', err);
+      console.error('[UserFeedbackView] Update error:', errorForLog(err));
       Alert.alert('Error', 'Failed to update feedback');
     } finally {
       setIsUpdating(false);
@@ -473,7 +474,7 @@ export default function UserFeedbackView() {
         Alert.alert('Error', data.error || 'Failed to create thread');
       }
     } catch (err) {
-      console.error('[UserFeedbackView] Create thread error:', err);
+      console.error('[UserFeedbackView] Create thread error:', errorForLog(err));
       Alert.alert('Error', 'Failed to create chat thread');
     } finally {
       setIsCreatingThread(false);

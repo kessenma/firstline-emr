@@ -78,6 +78,17 @@ export const DEMO_NOTICE = "Made-up patients. Yours alone, cleared after a day w
 export const DEMO_BANNER_CLOSE_LABEL = "Close the demo banner";
 
 /**
+ * The small mark in the header while the banner is closed (web and phone), so a screen still
+ * says it is a demo: its word, its accessible name, and what tapping it does (shows the banner
+ * again).
+ */
+export const DEMO_MARK_TEXT = {
+  word: "Demo",
+  label: "Demo account",
+  hint: "Shows the demo banner again",
+} as const;
+
+/**
  * The e-mail domain of a visitor's own demo account. Never a real address. Clients use it to
  * leave other visitors' accounts out of staff lists and care teams.
  */

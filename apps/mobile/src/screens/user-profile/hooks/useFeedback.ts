@@ -7,6 +7,7 @@ import DeviceInfo from 'react-native-device-info';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { assertUploadAllowed } from '../../../services/demoUploads';
+import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 
 export interface FeedbackAttachment {
   uri: string;
@@ -129,8 +130,9 @@ export function useFeedback(): UseFeedbackReturn {
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(
+          throw serverAnswerError(
             errorData.error || 'Failed to submit feedback',
+            response.status,
           );
         }
 
@@ -169,7 +171,7 @@ export function useFeedback(): UseFeedbackReturn {
         setMyFeedback(data.feedback || []);
       }
     } catch (err) {
-      console.error('Failed to fetch feedback:', err);
+      console.error('Failed to fetch feedback:', errorForLog(err));
     } finally {
       setIsLoadingFeedback(false);
     }

@@ -3,6 +3,7 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { randomDigits } from "@/lib/randomCodes";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -54,10 +55,8 @@ export async function POST(request: NextRequest) {
 
     console.log("User found:", user.id);
 
-    // Generate 6-digit verification code
-    const verificationCode = Math.floor(
-      100000 + Math.random() * 900000,
-    ).toString();
+    // A 6-digit code, 100000 to 999999 as it has always been shown.
+    const verificationCode = randomDigits(6, { leadingZero: false });
 
     // Save the verification code and expiration to the database
     const expirationDate = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
