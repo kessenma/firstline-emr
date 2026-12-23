@@ -5,8 +5,9 @@
 // header, the page's language and direction, and at the bottom the Help link (docs, English) and
 // the patient footer. Sets the language store so the footer follows the page's language.
 //
-// It draws over the app's own frame (fixed, full screen) so the staff navigation never shows on
-// a patient page, whoever is signed in to the staff app in the same browser.
+// The staff frame never shows on a patient page (components/nav/LayoutWrapper.tsx renders /portal
+// and /portal/... bare), whoever is signed in to the staff app in the same browser; the document
+// itself scrolls.
 "use client"
 
 import type React from "react"
@@ -37,10 +38,10 @@ export function PortalShell({ language, header, className, children }: ShellProp
     <div
       dir={rtl ? "rtl" : "ltr"}
       lang={LANGUAGE_TAGS[language]}
-      className="fixed inset-0 z-[60] overflow-y-auto bg-background"
+      className="min-h-dvh bg-background"
       data-portal-shell=""
     >
-      <div className="flex min-h-full flex-col bg-muted/40">
+      <div className="flex min-h-dvh flex-col bg-muted/40">
         <div className="mx-auto flex w-full max-w-md grow flex-col bg-background sm:my-6 sm:rounded-2xl sm:border sm:border-border sm:shadow-sm">
           {header && (
             <div className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur sm:rounded-t-2xl">

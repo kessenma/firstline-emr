@@ -43,6 +43,14 @@ const LayoutWrapper: React.FC<LayoutWrapperProps> = ({ children }) => {
     pathname.startsWith("/admin-signup/") &&
     pathname !== "/admin-signup/verify";
 
+  // The patient portal draws its own frame (components/patient-portal/): no staff navigation or
+  // footer, whoever is signed in to the staff app in the same browser, and the document itself
+  // scrolls (sticky header, tab bar and composer).
+  const isPatientPortal = pathname === "/portal" || pathname.startsWith("/portal/");
+  if (isPatientPortal) {
+    return <>{children}</>;
+  }
+
   if (isAdminSignupToken || isTelegramPatient) {
     return (
       <div className="fixed inset-0 w-full h-full overflow-auto">

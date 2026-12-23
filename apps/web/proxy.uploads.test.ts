@@ -59,6 +59,8 @@ describe("proxy matcher and uploads", () => {
       "/api/admin/POST/backups/upload-encrypted",
       "/api/setup/upload-and-preview",
       "/api/patient/x1/upload-photo",
+      "/api/portal/messages/upload-photo",
+      "/api/portal/messages/upload-audio",
     ]) {
       expect(paths).toContain(p);
     }
@@ -86,6 +88,9 @@ describe("proxy matcher and uploads", () => {
     "/api/patient/x1/upload-photos",
     "/api/admin/POST/backups/restore",
     "/api/admin/POST/backups/upload/x1",
+    "/api/portal/messages",
+    "/api/portal/messages/upload-photos",
+    "/api/portal/messages/upload-photo/x1",
     "/xapi/feedback",
   ])("%s goes through the proxy", (path) => {
     expect(proxyRuns(path)).toBe(true);

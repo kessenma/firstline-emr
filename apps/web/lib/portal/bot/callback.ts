@@ -1,8 +1,9 @@
 // apps/web/lib/portal/bot/callback.ts
 //
 // POST /api/portal-bot/callback: a tap on a `pp:` button, relayed by the bot (contract → Bot ↔
-// web). Phase 2 answers the pairing question only (`pp:y:<id>` / `pp:n:<id>`); Phases 5 and 6 add
-// the channel choice. `pp:open` never comes here: the bot sends it to /api/portal-bot/link.
+// web). Phase 2 answers the pairing question (`pp:y:<id>` / `pp:n:<id>`); Phase 5 the channel
+// choice (`pp:ch:portal` / `pp:ch:telegram`, bot/choice.ts). `pp:open` never comes here: the bot
+// sends it to /api/portal-bot/link.
 //
 // Only the chat that claimed the pairing may answer it, once (pairing.ts checks the chat id);
 // the tap must come from that chat's own user (bot chats are private: chat id = user id). The
@@ -17,6 +18,7 @@ import {
 import type { PatientLanguage } from "@firstline/shared/org";
 import { patientForChat } from "@/lib/portal/session/access";
 import { answerPairing } from "@/lib/portal/session/pairing";
+import { answerChannelChoice } from "./choice";
 
 export function pairingAnswered(language: PatientLanguage, approved: boolean, deviceLabel: string): BotCallbackAnswer {
   const text = approved
@@ -36,6 +38,8 @@ export async function answerCallback(input: {
   data: unknown;
 }): Promise<BotCallbackAnswer> {
   const tap = parsePortalCallback(input.data);
+  // The channel choice of a Patient chooses mission (Phase 5): bot/choice.ts.
+  if (tap?.kind === "choose") return answerChannelChoice({ ...input, channel: tap.channel });
   if (!tap || tap.kind !== "pairing") return { answer: "" };
   const patient = await patientForChat(input.chatId);
   const language = patient?.language ?? "English";
