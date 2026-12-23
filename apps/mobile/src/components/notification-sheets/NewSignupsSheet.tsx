@@ -2,6 +2,7 @@
 // Bottom sheet for new signup notifications — shows pending signups with approve/deny
 
 import React, { useState } from 'react';
+import { plural } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -121,7 +122,7 @@ export function NewSignupsSheet({
       ) : (
         <>
           <Text style={[styles.countText, { color: colors.textSecondary }]}>
-            {users.length} pending signup{users.length !== 1 ? 's' : ''}
+            {plural(users.length, { one: '# pending signup', other: '# pending signups' })}
           </Text>
           {users.map(user => (
             <UserCard

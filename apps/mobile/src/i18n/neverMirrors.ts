@@ -40,3 +40,23 @@ export function keepsLtr(): ViewStyle | undefined {
 export function scrollsUpright(): { outer: ViewStyle; inner: ViewStyle } | undefined {
   return runsRightToLeft() ? { outer: LTR, inner: RTL } : undefined;
 }
+
+const TURNED: ViewStyle = { transform: [{ scaleX: -1 }] };
+
+/**
+ * Style for an icon that points along the reading direction: back, forward, send. In a
+ * right-to-left run it is turned to point the other way. Icons that are things (a phone, a
+ * clock, a pill) never take it.
+ */
+export function turnsWithDirection(): ViewStyle | undefined {
+  return runsRightToLeft() ? TURNED : undefined;
+}
+
+/**
+ * The items of a sideways strip that sits in a left-to-right scroll view (`scrollsUpright().outer`),
+ * in the order to draw them: reversed in a right-to-left run, so the first item is at the
+ * right edge. The strip then has to open on its far end (`scrollToEnd`).
+ */
+export function inReadingOrder<T>(items: readonly T[]): T[] {
+  return runsRightToLeft() ? [...items].reverse() : [...items];
+}

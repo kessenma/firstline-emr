@@ -2,6 +2,7 @@
 // Bottom sheet for viewing medical licenses
 
 import React, { useEffect } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -42,11 +43,11 @@ export const MedicalLicenseSheet: React.FC<MedicalLicenseSheetProps> = ({
   const formatDate = (dateString: string | Date | undefined) => {
     if (!dateString) return '';
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return clinicalDateOr(date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
-    });
+    }), date);
   };
 
   const getStatusIcon = (status: MedicalLicense['status']) => {

@@ -1,3 +1,5 @@
+import { shown } from '../../i18n/words';
+import { addAnotherLabel } from '../patient-chart/clinical-lists/listWords';
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
   View,
@@ -259,9 +261,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       </Text>
 
       <ListEntriesField
-        label={KIND_COPY.problem.title}
+        label={shown(KIND_COPY.problem.title)}
         noun={KIND_COPY.problem.noun}
-        placeholder={KIND_COPY.problem.textPlaceholder}
+        addAnotherLabel={addAnotherLabel('problem')}
+        placeholder={shown(KIND_COPY.problem.textPlaceholder)}
         values={vm.form.problems}
         onChange={(next) => vm.updateField('problems', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -270,9 +273,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       />
 
       <ListEntriesField
-        label={KIND_COPY.surgery.title}
+        label={shown(KIND_COPY.surgery.title)}
         noun={KIND_COPY.surgery.noun}
-        placeholder={KIND_COPY.surgery.textPlaceholder}
+        addAnotherLabel={addAnotherLabel('surgery')}
+        placeholder={shown(KIND_COPY.surgery.textPlaceholder)}
         values={vm.form.surgeries}
         onChange={(next) => vm.updateField('surgeries', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -288,9 +292,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       />
 
       <ListEntriesField
-        label={KIND_COPY.family_history.title}
+        label={shown(KIND_COPY.family_history.title)}
         noun={KIND_COPY.family_history.noun}
-        placeholder={KIND_COPY.family_history.textPlaceholder}
+        addAnotherLabel={addAnotherLabel('family_history')}
+        placeholder={shown(KIND_COPY.family_history.textPlaceholder)}
         values={vm.form.familyHistory}
         onChange={(next) => vm.updateField('familyHistory', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -320,9 +325,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
 
       {vm.form.allergyAnswer === 'yes' && (
         <ListEntriesField
-          label={KIND_COPY.allergy.title}
+          label={shown(KIND_COPY.allergy.title)}
           noun={KIND_COPY.allergy.noun}
-          placeholder={KIND_COPY.allergy.textPlaceholder}
+        addAnotherLabel={addAnotherLabel('allergy')}
+          placeholder={shown(KIND_COPY.allergy.textPlaceholder)}
           values={vm.form.allergies}
           onChange={(next) => vm.updateField('allergies', next)}
           maxLength={ENTRY_MAX_LENGTH}
@@ -344,6 +350,7 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
         <ListEntriesField
           label="Current medicines"
           noun={KIND_COPY.medication.noun}
+        addAnotherLabel={addAnotherLabel('medication')}
           placeholder="Medicine (name and dose)"
           values={vm.form.medications}
           onChange={(next) => vm.updateField('medications', next)}

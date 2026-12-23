@@ -1,6 +1,7 @@
 // apps/mobile/src/components/patient-chart/medications/RxOrderCreationSheet.tsx
 
 import React, { useCallback } from 'react';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -63,10 +64,18 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
             </Text>
           </View>
           <Text style={[styles.infoText, { color: colors.textTertiary }]}>
-            Patient: {patientInfo?.patientName || 'Unknown'} | City: {vm.form.city || 'N/A'}
+            {t('Patient: {name} | City: {city}', {
+              name: patientInfo?.patientName || t('Unknown'),
+              city: vm.form.city || t('N/A'),
+            })}
           </Text>
           <Text style={[styles.infoText, { color: colors.textTertiary }]}>
-            Valid Till: {vm.form.validTill.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+            {t('Valid Till: {date}', {
+              date: clinicalDateOr(
+                vm.form.validTill.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }),
+                vm.form.validTill,
+              ),
+            })}
           </Text>
         </View>
 
@@ -90,7 +99,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
             <View key={index} style={[styles.prescriptionCard, { backgroundColor: colors.surfaceSecondary }]}>
               <View style={styles.prescriptionHeader}>
                 <Text style={[styles.prescriptionTitle, { color: colors.text }]}>
-                  Prescription {index + 1}
+                  {t('Prescription {number}', { number: index + 1 })}
                 </Text>
                 {vm.form.prescriptions.length > 1 && (
                   <TouchableOpacity

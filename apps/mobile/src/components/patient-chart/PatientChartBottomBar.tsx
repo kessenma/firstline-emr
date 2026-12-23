@@ -2,6 +2,7 @@
 // Bottom action bar for patient chart: back, view toggle, care team, send, refresh.
 
 import React from 'react';
+import { turnsWithDirection } from '../../i18n/neverMirrors';
 import { View, TouchableOpacity, StyleSheet, Text } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -100,7 +101,7 @@ export const PatientChartBottomBar: React.FC<PatientChartBottomBarProps> = ({
         {onBack && (
           <BarButton onPress={onBack}>
             <View style={styles.labeledButton}>
-              <ChevronLeft size={iconSize} color={colors.textSecondary} />
+              <ChevronLeft size={iconSize} color={colors.textSecondary} style={turnsWithDirection()} />
               {isTablet && <Text style={[styles.buttonLabel, { color: colors.textSecondary }]}>Back</Text>}
             </View>
           </BarButton>
@@ -151,7 +152,7 @@ export const PatientChartBottomBar: React.FC<PatientChartBottomBarProps> = ({
 
         <BarButton onPress={onSendPress} disabled={disabled}>
           <View style={styles.labeledButton}>
-            <Send size={iconSize} color={colors.textSecondary} />
+            <Send size={iconSize} color={colors.textSecondary} style={turnsWithDirection()} />
             {isTablet && <Text style={[styles.buttonLabel, { color: colors.textSecondary }]}>Send</Text>}
           </View>
         </BarButton>

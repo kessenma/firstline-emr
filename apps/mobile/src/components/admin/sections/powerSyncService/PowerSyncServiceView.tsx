@@ -2,6 +2,7 @@
 // View for PowerSync service health monitoring
 
 import React, { useMemo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -211,7 +212,7 @@ export default function PowerSyncServiceView() {
                     Last Activity
                   </Text>
                   <Text style={[styles.infoValue, { color: colors.text }]}>
-                    {new Date(healthData.touched_at).toLocaleTimeString()}
+                    {clinicalDateOr(new Date(healthData.touched_at).toLocaleTimeString(), new Date(healthData.touched_at), 'time')}
                   </Text>
                 </View>
               )}
@@ -298,7 +299,7 @@ export default function PowerSyncServiceView() {
                     Last Sync
                   </Text>
                   <Text style={[styles.infoValue, { color: colors.text }]}>
-                    {localSyncStatus.lastSyncTime.toLocaleTimeString()}
+                    {clinicalDateOr(localSyncStatus.lastSyncTime.toLocaleTimeString(), localSyncStatus.lastSyncTime, 'time')}
                   </Text>
                 </View>
               )}
@@ -353,7 +354,7 @@ export default function PowerSyncServiceView() {
                   </View>
                 </View>
                 <Text style={[styles.issueDate, { color: colors.textTertiary }]}>
-                  {new Date(issue.created_at).toLocaleDateString()}
+                  {clinicalDateOr(new Date(issue.created_at).toLocaleDateString(), new Date(issue.created_at))}
                 </Text>
                 {issue.syncDiagnostics && (
                   <View style={styles.issueDiagRow}>

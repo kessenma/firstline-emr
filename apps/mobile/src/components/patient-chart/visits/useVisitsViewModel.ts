@@ -5,6 +5,8 @@
 // confirmation. Every write is checked with the shared rules first, then written to the local
 // PowerSync tables (works offline; the connector uploads it, Q80).
 import { useCallback, useMemo, useRef, useState } from 'react';
+import { shown, shownInSentence } from '../../../i18n/words';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
 import { Alert } from 'react-native';
 import type { EncounterRow, ObservationRow, UnitSystem, VitalSignKey } from '@firstline/shared/visits';
 import { RESTORE_WINDOW_MINUTES, VITAL_SIGNS } from '@firstline/shared/visits';
@@ -97,13 +99,13 @@ export interface VisitsInput {
 function formatDay(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return clinicalDateOr(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), d);
 }
 
 function formatTime(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '';
-  return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return clinicalDateOr(d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }), d, 'time');
 }
 
 export function useVisitsViewModel(input: VisitsInput, overrides: Partial<VisitsDeps> = {}) {
@@ -135,8 +137,8 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
       return null;
     } catch (err) {
       return err instanceof Error && err.message
-        ? `Couldn't save on this phone: ${err.message}`
-        : "Couldn't save on this phone.";
+        ? t('Couldn\'t save on this phone: {message}', { message: err.message })
+        : t('Couldn\'t save on this phone.');
     }
   }, []);
 
@@ -153,7 +155,7 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
   const startEdit = useCallback((observation: ObservationRow) => {
     const filled = draftFromVital(observation);
     if (!filled) {
-      depsRef.current.notify("Can't change this here", 'Only vital signs can be changed on the phone.');
+      depsRef.current.notify(t('Can\'t change this here'), t('Only vital signs can be changed on the phone.'));
       return;
     }
     setForm({
@@ -216,21 +218,23 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
   const askRemove = useCallback(
     async (observation: ObservationRow) => {
       const ok = await depsRef.current.confirm(
-        `Remove this ${observation.text.toLowerCase()} reading?`,
-        `It will be marked as entered in error and leave the chart. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes once the phone has sent it.`,
+        t('Remove this {name} reading?', { name: shownInSentence(observation.text) }),
+        t('It will be marked as entered in error and leave the chart. You can undo this for {minutes} minutes once the phone has sent it.', {
+          minutes: RESTORE_WINDOW_MINUTES,
+        }),
         'Remove',
       );
       if (!ok) return;
       const plan = planRemoveVital(observation, depsRef.current.now().toISOString());
       if (!plan.ok || !plan.statement) {
-        if (!plan.ok) depsRef.current.notify("Couldn't remove the reading", plan.error);
+        if (!plan.ok) depsRef.current.notify(t('Couldn\'t remove the reading'), plan.error);
         return;
       }
       setBusyId(observation.id);
       const failure = await run([plan.statement]);
       setBusyId(null);
       if (failure) {
-        depsRef.current.notify("Couldn't remove the reading", failure);
+        depsRef.current.notify(t('Couldn\'t remove the reading'), failure);
         return;
       }
       if (formRef.current.visible && formRef.current.observation?.id === observation.id) {
@@ -239,7 +243,7 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
       depsRef.current.readingUndo.removedLocally(
         observation.id,
         observation.patientId || patientId,
-        `the ${observation.text.toLowerCase()} reading of ${formatDay(observation.effectiveAt)}`,
+        t('the {name} reading of {day}', { name: shownInSentence(observation.text), day: formatDay(observation.effectiveAt) }),
       );
     },
     [run, patientId],
@@ -248,10 +252,12 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
   /** Remove a whole visit (with its readings), after a confirmation; undo comes later (Q95). */
   const askRemoveVisit = useCallback(
     async (encounter: EncounterRow) => {
-      const label = `the visit of ${formatDay(encounter.startAt)}`;
+      const label = t('the visit of {day}', { day: formatDay(encounter.startAt) });
       const ok = await depsRef.current.confirm(
-        'Remove this visit?',
-        `Its vitals and lab results are removed with it. You can undo this for ${RESTORE_WINDOW_MINUTES} minutes once the phone has sent it.`,
+        t('Remove this visit?'),
+        t('Its vitals and lab results are removed with it. You can undo this for {minutes} minutes once the phone has sent it.', {
+          minutes: RESTORE_WINDOW_MINUTES,
+        }),
         'Remove',
       );
       if (!ok) return;
@@ -261,7 +267,7 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
       const failure = await run([plan.statement]);
       setBusyId(null);
       if (failure) {
-        depsRef.current.notify("Couldn't remove the visit", failure);
+        depsRef.current.notify(t('Couldn\'t remove the visit'), failure);
         return;
       }
       depsRef.current.undo.removedLocally(encounter.id, encounter.patientId || patientId, label);
@@ -275,18 +281,20 @@ export function useVisitsViewModel(input: VisitsInput, overrides: Partial<Visits
     if (form.targetEncounterId) {
       const e = encounters.find((x) => x.id === form.targetEncounterId);
       return e
-        ? `Adds to the ${VISIT_NOUNS[e.class]} of ${formatDay(e.startAt)}.`
-        : 'That visit is no longer on this phone.';
+        ? t('Adds to the {visit} of {day}.', { visit: shown(VISIT_NOUNS[e.class]), day: formatDay(e.startAt) })
+        : t('That visit is no longer on this phone.');
     }
     const day = findDayVisit(encounters, depsRef.current.now());
     return day
-      ? `Goes into today's ${VISIT_NOUNS[day.class]} (started ${formatTime(day.startAt)}).`
-      : 'Starts a new in-person visit for today.';
+      ? t("Goes into today's {visit} (started {time}).", { visit: shown(VISIT_NOUNS[day.class]), time: formatTime(day.startAt) })
+      : t('Starts a new in-person visit for today.');
   }, [form.mode, form.targetEncounterId, form.visible, encounters]);
 
   const warnings = useMemo(() => draftWarnings(form.draft), [form.draft]);
   const bmiPreview = useMemo(() => draftBmi(form.draft), [form.draft]);
-  const editTitle = form.editKey ? `Edit ${VITAL_SIGNS[form.editKey].label.toLowerCase()}` : 'Edit vital';
+  const editTitle = form.editKey
+    ? t('Edit {name}', { name: shownInSentence(VITAL_SIGNS[form.editKey].label) })
+    : t('Edit vital');
 
   return {
     patientId,

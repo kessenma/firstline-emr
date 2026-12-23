@@ -1,6 +1,7 @@
 // apps/mobile/src/components/patient-chart/medications/MedicationCard.tsx
 
 import React from 'react';
+import { plural, t } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import {
   AlertTriangle,
@@ -65,8 +66,9 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
               {isRx ? 'RX Prescription' : 'Med Request'}
             </Text>
             <Text style={[styles.countLabel, { color: colors.textTertiary }]}>
-              {itemCount} {isRx ? 'prescription' : 'medication'}
-              {itemCount !== 1 ? 's' : ''}
+              {isRx
+                ? plural(itemCount, { one: '# prescription', other: '# prescriptions' })
+                : plural(itemCount, { one: '# medication', other: '# medications' })}
             </Text>
           </View>
         </View>
@@ -186,7 +188,7 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
 
           {itemCount === 0 && (
             <Text style={[styles.emptyMeds, { color: colors.textTertiary }]}>
-              No {isRx ? 'prescriptions' : 'medications'} listed.
+              {isRx ? t('No prescriptions listed.') : t('No medications listed.')}
             </Text>
           )}
         </View>

@@ -5,6 +5,7 @@
 // or holds unsent changes that someone has to decide about first. Pure, so it is tested.
 
 import { isSameServer } from './serverAddress';
+import { plural } from '@firstline/shared/i18n';
 
 export type LocalDataReason =
   /** The next server isn't the one the local data came from. */
@@ -77,5 +78,5 @@ export function decideLocalData(input: LocalDataInputs): LocalDataDecision {
 
 /** "1 change" / "3 changes". */
 export function changesLabel(count: number): string {
-  return `${count} ${count === 1 ? 'change' : 'changes'}`;
+  return plural(count, { one: '# change', other: '# changes' });
 }

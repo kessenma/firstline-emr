@@ -4,6 +4,7 @@
 // When offline, queues messages locally and sends when back online
 
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import { usePowerSyncQuery, useSyncConnection } from '../../../hooks/powersync';
 import { usePowerSync } from '../../../hooks/powersync';
 import { TABLES } from '../../../db';
@@ -859,24 +860,24 @@ export function useThreadDetailViewModel({
       (now.getTime() - messageDate.getTime()) / (1000 * 60 * 60);
 
     if (diffInHours < 24) {
-      return messageDate.toLocaleTimeString('en-US', {
+      return clinicalDateOr(messageDate.toLocaleTimeString('en-US', {
         hour: 'numeric',
         minute: '2-digit',
         hour12: true,
-      });
+      }), messageDate, 'time');
     } else if (diffInHours < 7 * 24) {
-      return messageDate.toLocaleDateString('en-US', {
+      return clinicalDateOr(messageDate.toLocaleDateString('en-US', {
         weekday: 'short',
         hour: 'numeric',
         minute: '2-digit',
-      });
+      }), messageDate, 'dateTime');
     } else {
-      return messageDate.toLocaleDateString('en-US', {
+      return clinicalDateOr(messageDate.toLocaleDateString('en-US', {
         month: 'short',
         day: 'numeric',
         hour: 'numeric',
         minute: '2-digit',
-      });
+      }), messageDate, 'dateTime');
     }
   }, []);
 

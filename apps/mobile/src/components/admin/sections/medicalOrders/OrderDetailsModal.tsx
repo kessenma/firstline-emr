@@ -1,4 +1,5 @@
 import React from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -40,13 +41,13 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
 
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return clinicalDateOr(date.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    });
+    }), date, 'dateTime');
   };
 
   const getStatusColor = () => {

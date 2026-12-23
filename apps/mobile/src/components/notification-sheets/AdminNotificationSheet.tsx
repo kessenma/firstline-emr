@@ -2,6 +2,7 @@
 // Bottom sheet for admin notifications — shows rich content with optional CTA
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -110,13 +111,13 @@ export function AdminNotificationSheet({
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    return clinicalDateOr(new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    });
+    }), new Date(dateString), 'dateTime');
   };
 
   // Simple markdown line rendering (bullets, numbers, plain text)

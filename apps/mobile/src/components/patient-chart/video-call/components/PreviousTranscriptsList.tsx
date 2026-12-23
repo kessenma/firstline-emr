@@ -9,6 +9,7 @@
 // without leaving the section.
 
 import React, { useState } from 'react';
+import { clinicalDateOr, plural } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ChevronDown, ChevronRight, FileText, CircleAlert } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
@@ -25,12 +26,12 @@ interface PreviousTranscriptsListProps {
 function formatCallDate(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return 'Unknown date';
-  return date.toLocaleString(undefined, {
+  return clinicalDateOr(date.toLocaleString(undefined, {
     month: 'short',
     day: 'numeric',
     hour: 'numeric',
     minute: '2-digit',
-  });
+  }), date, 'dateTime');
 }
 
 function formatDuration(seconds: number | null): string {
@@ -92,7 +93,7 @@ export const PreviousTranscriptsList: React.FC<PreviousTranscriptsListProps> = (
                 </Text>
                 <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
                   {segmentCount > 0
-                    ? `${segmentCount} exchange${segmentCount === 1 ? '' : 's'}`
+                    ? plural(segmentCount, { one: '# exchange', other: '# exchanges' })
                     : 'No speech captured'}
                   {transcript.draft ? ' · Draft' : ''}
                 </Text>

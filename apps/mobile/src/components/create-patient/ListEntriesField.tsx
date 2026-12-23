@@ -30,6 +30,8 @@ export interface ListEntriesFieldProps {
   placeholder: string;
   /** Singular noun for the buttons and spoken labels ("medicine"). */
   noun: string;
+  /** The whole "Add another medicine" sentence, translated. Without it: "Add another " + noun. */
+  addAnotherLabel?: string;
   maxLength?: number;
   maxEntries?: number;
   /** Prefix for test ids, e.g. "medication". */
@@ -43,6 +45,7 @@ export function ListEntriesField({
   onChange,
   placeholder,
   noun,
+  addAnotherLabel,
   maxLength = 255,
   maxEntries = 30,
   testID,
@@ -148,13 +151,13 @@ export function ListEntriesField({
           { borderColor: colors.border, opacity: canAdd ? 1 : 0.5 },
         ]}
         accessibilityRole="button"
-        accessibilityLabel={`Add another ${noun}`}
+        accessibilityLabel={addAnotherLabel ?? `Add another ${noun}`}
         accessibilityState={{ disabled: !canAdd }}
         testID={testID ? `${testID}-add` : undefined}
       >
         <Plus size={16} color={colors.primary} />
         <Text style={[styles.addText, { color: colors.primary }]}>
-          Add another {noun}
+          {addAnotherLabel ?? `Add another ${noun}`}
         </Text>
       </TouchableOpacity>
     </View>

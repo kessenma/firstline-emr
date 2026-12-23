@@ -1376,3 +1376,63 @@ Not run: the phone's tests; any simulator or device.
 Of the "still wrong in Arabic" list above: the sign-in sentence and the value breaking after
 its number on a visit's line are fixed. The Mission select, the prescription page's dialog,
 table and width, the print view's BMI line and the anesthesia print sheet are as they were.
+
+### Phase 3
+
+#### Second iOS simulator pass (`lang-p3-phone-seen`, 2026-12-23)
+
+iPhone 18 Pro simulator (402 pt), JS bundle swapped into the app of the first pass; no
+native build. Own local server with the seed's made-up accounts, and one made-up anesthesia
+case made by `scripts/anesthesia/e2e.ts`. The page for people: `seen-phone.md`.
+
+**Open list of the first pass**
+
+| # | Item | Result |
+|---|---|---|
+| 1 | Tab strip in the English order | fixed: drawn from the right in a left-to-right scroll view; the lost content of a mirrored scroll view is still unexplained |
+| 2 | Other sideways scroll views | the anesthesia page was seen and fixed (below); admin, media viewer and pickers not seen |
+| 3 | Text on the left in Arabic | fixed in `i18n/startAligned.tsx`; cause: the app declares English only to iOS |
+| 4 | Arrows | 13 back and send arrows turn; four places not seen and not turned |
+| 5, 6 | Plural `s`, verb + English noun | fixed: 32 plurals, 20 whole sentences per list |
+| 7 | Add vitals save button cut off | fixed: the footer label shrinks to 70% |
+| 8 | Dates in the English form | fixed: 50 calls through `clinicalDateOr` |
+| 9 | Much still English | the areas of `seen-phone.md` read in both languages; the anesthesia record, notifications and the admin checklist do not |
+| 10 | Speciality off the card's edge | not looked at |
+
+**Found in this pass**
+
+| What | Fixed | Pictures before / after |
+|---|---|---|
+| Anesthesia page in Arabic: time header mirrored, graph drawn from the left | the page is left to right in every language; a test pins it | c03 / c04, c07 |
+| What is typed and placeholders on the left of a field in Arabic | `TextInput` gets the right edge by name | c11 / c13, c16 |
+| The tab strip jumped back to its start when a tab was chosen (from the first fix) | scrolls to its end once | c18 / c21 |
+| `problem: weiteren Eintrag hinzufügen` in the new-patient form | one sentence per list | d09 / f01 |
+| Profile labels, `Last synced:`, `N/A`, gender, call-note choices in English | marked or drawn through the label helper | c22, c25, c27 / c24, f04, f05 |
+| A patient with no date of birth shows a date in the chart | no: not a language fault, reported to the lead | b07 |
+
+**Checks**
+
+| Check | Base (1b76de12) | Branch |
+|---|---|---|
+| Phone jest | 2,322 tests pass, 3 fail (the brief's numbers) | 2,339 pass, 3 fail; 214 of 216 suites pass |
+| Failing suites | `__tests__/App.test.tsx`, `SharedComponents.test.tsx` | the same two |
+| Phone types | 0 errors | 0 errors |
+| Shared tests | 999 pass | 999 pass |
+| `cli.cjs check` | not run on the base | passes: 4,952 English texts, ar 5,087 rows, de 4,959 rows |
+| English-only bundle, not minified: lookup calls | 0 | 0 |
+| English-only bundle: size | 26,352,968 bytes | 26,392,932 bytes |
+| English-only bundle: modules | 5,391 | 5,396: 5 new (start alignment, the label helper, the list sentences, two parts of the `T` component), 97 changed (they now call `t`, `plural`, `clinicalDateOr`, `shown` or the arrow helper) |
+
+The base's jest numbers are the ones this package's brief gives; the base was not run again.
+`scripts/anesthesia/e2e.ts` printed 28 passed, 1 failed on the own server: it expects the
+word "doctors" in a refusal that says "clinicians". Not caused by this package; not fixed.
+
+**Not done**
+
+- Android, a real phone, a film of the start.
+- The media viewer, a video call, the sign-up steps, the admin sections, a chart with
+  visits or prescriptions in it.
+- German: the add-allergy sheet, notes, messages, media, the sync sheet, and the profile
+  after its fix.
+- Two of the three dark pictures were not read.
+- No reader of Arabic or German checked the wording or the reading order.

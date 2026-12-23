@@ -32,6 +32,8 @@ import {
   type ListItemSyncRow,
   type UpdateListItemRequest,
 } from '@firstline/shared/clinical';
+import { shown } from '../../../i18n/words';
+import { t } from '@firstline/shared/i18n';
 
 export const LIST_ITEMS_TABLE = 'patient_list_items';
 
@@ -80,7 +82,7 @@ function nkaBlocksAdd(kind: ListItemKind, items: readonly ListItemRow[]): string
   if (kind !== 'allergy') return null;
   return allergyState(items).canAddAllergy
     ? null
-    : 'Recorded as no known allergies. Remove that entry or mark it inactive to add an allergy.';
+    : t('Recorded as no known allergies. Remove that entry or mark it inactive to add an allergy.');
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -111,7 +113,7 @@ export function draftDateError(kind: ListItemKind, draft: ListItemDraft): string
   ];
   for (const [label, value] of checks) {
     if (label && value !== '' && !isRealDate(value)) {
-      return `${label}: enter the date as YYYY-MM-DD, or leave it empty.`;
+      return t('{label}: enter the date as YYYY-MM-DD, or leave it empty.', { label: shown(label) });
     }
   }
   return null;
@@ -143,7 +145,7 @@ export function planNoKnownAllergies(
   newId?: () => string,
 ): WritePlan {
   if (!allergyState(items).canRecordNka) {
-    return { ok: false, error: 'An allergy is already recorded as active.' };
+    return { ok: false, error: t('An allergy is already recorded as active.') };
   }
   const input: ListItemInput = noKnownAllergiesInput();
   const checked = validateCreateListItems({ items: [input] });
@@ -178,7 +180,7 @@ export function planToggleActive(
   nowIso: string,
 ): WritePlan {
   if (!canToggleActive(item, items)) {
-    return { ok: false, error: 'Remove or mark the active allergies inactive first.' };
+    return { ok: false, error: t('Remove or mark the active allergies inactive first.') };
   }
   return planPatch(item, statusChange(item, today), nowIso);
 }

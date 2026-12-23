@@ -2,6 +2,7 @@
 // Test screen to verify PowerSync admin data synchronization
 
 import React, { useEffect, useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -278,7 +279,7 @@ export default function PowerSyncTestScreen() {
           <Text style={styles.statusLabel}>Last Synced:</Text>
           <Text style={styles.statusValue}>
             {syncStatus?.lastSyncedAt
-              ? new Date(syncStatus.lastSyncedAt).toLocaleTimeString()
+              ? clinicalDateOr(new Date(syncStatus.lastSyncedAt).toLocaleTimeString(), new Date(syncStatus.lastSyncedAt), 'time')
               : 'Never'}
           </Text>
         </View>
@@ -379,7 +380,7 @@ export default function PowerSyncTestScreen() {
                   </Text>
                   <Text style={styles.queueItemMeta}>
                     Retry: {item.retry_count} • Created:{' '}
-                    {new Date(item.created_at).toLocaleString()}
+                    {clinicalDateOr(new Date(item.created_at).toLocaleString(), new Date(item.created_at), 'dateTime')}
                   </Text>
                 </View>
               );
@@ -403,7 +404,7 @@ export default function PowerSyncTestScreen() {
                 <Text style={styles.userEmail}>{user.email}</Text>
                 <Text style={styles.userMeta}>
                   {accountTypeWord(user.account_type)} •{' '}
-                  {new Date(user.created_at).toLocaleDateString()}
+                  {clinicalDateOr(new Date(user.created_at).toLocaleDateString(), new Date(user.created_at))}
                 </Text>
               </View>
               <View style={[styles.badge, { backgroundColor: colors.warning + '20' }]}>

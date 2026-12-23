@@ -3,6 +3,7 @@
 // from the phone's local copy (works offline), and "Add vitals" (Q80: the phone adds vitals,
 // not labs). Must sit inside VisitsProvider, next to VitalsFormSheet.
 import React, { useState } from 'react';
+import { shown } from '../../../i18n/words';
 import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
 import { Plus, Undo2 } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
@@ -31,7 +32,7 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
     <View style={styles.headerRow}>
       {showTitle ? (
         <Text style={[styles.blockTitle, { color: colors.text }]} accessibilityRole="header">
-          {VISITS_TITLE}
+          {shown(VISITS_TITLE)}
         </Text>
       ) : (
         <View />
@@ -152,7 +153,7 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
           {vm.unlinked.map((o) => (
             <View key={o.id} style={styles.unlinkedRow}>
               <Text style={[styles.unlinkedLabel, { color: colors.textSecondary }]}>
-                {`${o.text} · ${formatDay(o.effectiveAt)}`}
+                {`${shown(o.text)} · ${formatDay(o.effectiveAt)}`}
               </Text>
               <Text style={[styles.unlinkedValue, { color: colors.text }]}>{formatObservationValue(o, vm.unitSystem)}</Text>
             </View>

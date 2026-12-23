@@ -2,6 +2,7 @@
 // View for password reset functionality
 
 import React, { useState } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -125,23 +126,23 @@ export const PasswordResetView: React.FC = () => {
   const formatDate = (date: string | Date | undefined) => {
     if (!date) return 'N/A';
     const d = new Date(date);
-    return d.toLocaleDateString('en-US', {
+    return clinicalDateOr(d.toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
       day: 'numeric',
-    });
+    }), d);
   };
 
   const formatDateTime = (date: string | Date | undefined) => {
     if (!date) return 'N/A';
     const d = new Date(date);
-    return d.toLocaleString('en-US', {
+    return clinicalDateOr(d.toLocaleString('en-US', {
       year: 'numeric',
       month: 'short',
       day: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    });
+    }), d, 'dateTime');
   };
 
   return (

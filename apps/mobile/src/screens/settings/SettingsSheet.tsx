@@ -1,7 +1,9 @@
 // apps/mobile/src/components/SettingsSheet.tsx
 // Settings bottom sheet for profile screen preferences
 
+import { shown } from '../../i18n/words';
 import React, { useEffect, useRef, useState } from 'react';
+import { t } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -291,7 +293,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
           <StartHereView
             content={startHereContent}
             isAdmin={startHere.isAdmin}
-            back={{ label: 'Settings', onPress: () => setShowStartHere(false) }}
+            back={{ label: t('Settings'), onPress: () => setShowStartHere(false) }}
             onOpenTab={(tab) => {
               // A step that leads into the app: Settings closes, then the tab opens.
               onClose();
@@ -353,15 +355,15 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               size="small"
               options={[
                 {
-                  label: 'Tabs',
+                  label: t('Tabs'),
                   value: 'tabs',
-                  description: 'Classic tab navigation',
+                  description: t('Classic tab navigation'),
                   icon: <GalleryHorizontalEnd size={20} color={colors.primary} strokeWidth={2} />,
                 },
                 {
-                  label: 'Dashboard',
+                  label: t('Dashboard'),
                   value: 'dashboard',
-                  description: 'Summary cards with sheets',
+                  description: t('Summary cards with sheets'),
                   icon: <Rows3 size={20} color={colors.primary} strokeWidth={2} />,
                 },
               ]}
@@ -375,7 +377,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               size="small"
               options={[
                 {
-                  label: 'Metric',
+                  label: t('Metric'),
                   value: 'metric',
                   description: 'kg, cm, °C',
                   icon: <Ruler size={20} color={colors.primary} strokeWidth={2} />,
@@ -411,19 +413,19 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 size="small"
                 options={[
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.off,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.off),
                     value: 'off',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.off,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.off),
                   },
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.post_call,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.post_call),
                     value: 'post_call',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.post_call,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.post_call),
                   },
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.live,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.live),
                     value: 'live',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.live,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.live),
                   },
                 ]}
               />

@@ -11,6 +11,7 @@
 // phone's text size, or rows and columns would stop lining up. The event list under the grid
 // is ordinary text and grows freely.
 import React, { useMemo, useRef, useState } from 'react';
+import { keepsLtr, scrollsUpright } from '../../../i18n/neverMirrors';
 import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Svg, { Line } from 'react-native-svg';
 import { useThemeColors } from '../../../contexts/ThemeContext';
@@ -76,7 +77,10 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-page-view">
       <View
-        style={[styles.sheet, { borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
+        // The page never mirrors. The graph is drawn from the left edge (x is minutes), so in a
+        // right-to-left run a mirrored time header put every pressure and pulse mark under the
+        // wrong time. Left to right in every language, as on the paper form.
+        style={[styles.sheet, { borderColor: colors.borderStrong, backgroundColor: colors.surface }, keepsLtr()]}
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
       >
         {/* Fixed left column: what each row is. */}
@@ -118,7 +122,7 @@ export const PageView: React.FC<{ record: CaseRecord; nowMs: number }> = ({ reco
         <ScrollView
           horizontal
           ref={scroller}
-          style={styles.scroller}
+          style={[styles.scroller, scrollsUpright()?.outer]}
           showsHorizontalScrollIndicator
           onContentSizeChange={() => scroller.current?.scrollToEnd({ animated: false })}
           testID="anesthesia-page-scroller"

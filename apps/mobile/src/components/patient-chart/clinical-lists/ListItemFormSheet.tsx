@@ -8,6 +8,9 @@
 // the sheet's children: the Portal detaches React context (chart CLAUDE.md, BottomSheet).
 // Mount it next to ClinicalListsView, never inside another sheet.
 import React from 'react';
+import { addItemLabel, editItemLabel } from './listWords';
+import { shown } from '../../../i18n/words';
+import { t } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import {
   ALLERGY_SEVERITIES,
@@ -123,7 +126,7 @@ export const ListItemFormSheet: React.FC = () => {
   const code = !pickCode && form.mode === 'edit' && form.item ? displayCode(form.item) : null;
   const showEnd =
     !!copy.endDateLabel && (form.mode === 'edit' || (form.kind === 'medication' && draft.inactive));
-  const title = form.mode === 'add' ? `Add ${copy.noun}` : `Edit ${copy.noun}`;
+  const title = form.mode === 'add' ? addItemLabel(form.kind) : editItemLabel(form.kind);
 
   return (
     <BottomSheet
@@ -146,18 +149,18 @@ export const ListItemFormSheet: React.FC = () => {
           <FormFooter
             onCancel={vm.closeForm}
             onSubmit={() => void vm.submitForm()}
-            submitLabel={form.mode === 'add' ? `Add ${copy.noun}` : 'Save'}
+            submitLabel={form.mode === 'add' ? addItemLabel(form.kind) : t('Save')}
             submitting={form.saving}
             submitTestID="list-item-save"
           />
         }
       >
         <Field
-          label={copy.textLabel}
+          label={shown(copy.textLabel)}
           value={draft.text}
           onChange={(v) => set('text', v)}
           colors={colors}
-          placeholder={copy.textPlaceholder}
+          placeholder={shown(copy.textPlaceholder)}
           maxLength={2000}
           autoFocus={form.mode === 'add'}
           testID="list-item-text"
@@ -234,7 +237,7 @@ export const ListItemFormSheet: React.FC = () => {
                           { color: selected ? colors.textInverse : colors.text },
                         ]}
                       >
-                        {s === '' ? 'Not recorded' : SEVERITY_LABELS[s]}
+                        {s === '' ? t('Not recorded') : shown(SEVERITY_LABELS[s])}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -270,7 +273,7 @@ export const ListItemFormSheet: React.FC = () => {
 
         {copy.startDateLabel && (
           <DateField
-            label={copy.startDateLabel}
+            label={shown(copy.startDateLabel)}
             value={draft.startDate}
             onChange={(v) => set('startDate', v)}
             colors={colors}
@@ -278,7 +281,7 @@ export const ListItemFormSheet: React.FC = () => {
         )}
         {showEnd && copy.endDateLabel && (
           <DateField
-            label={copy.endDateLabel}
+            label={shown(copy.endDateLabel)}
             value={draft.endDate}
             onChange={(v) => set('endDate', v)}
             colors={colors}

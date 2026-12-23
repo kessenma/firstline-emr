@@ -2,6 +2,7 @@
 // Mobile-optimized patient dashboard table component for React Native
 
 import React, { useState, useCallback } from 'react';
+import { PRIORITY, shown } from '../i18n/words';
 import {
   View,
   Text,
@@ -149,7 +150,7 @@ export const MobilePatientDashboardTable: React.FC<
                 { color: statusColors.text },
               ]}
             >
-              {status}
+              {shown(status)}
             </Text>
           </View>
           {priority !== 'Not Selected' && (
@@ -165,7 +166,7 @@ export const MobilePatientDashboardTable: React.FC<
                   { color: priorityColors.text },
                 ]}
               >
-                {priority}
+                {shown(priority, PRIORITY)}
               </Text>
             </View>
           )}

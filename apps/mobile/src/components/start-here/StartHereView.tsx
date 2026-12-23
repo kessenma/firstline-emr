@@ -11,6 +11,7 @@
 // in the words the viewer uses. Nothing on this page charts anything, and nothing here is a
 // dose, an alarm or advice.
 import React from 'react';
+import { turnsWithDirection } from '../../i18n/neverMirrors';
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft, ExternalLink } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
@@ -95,7 +96,7 @@ export const StartHereView: React.FC<{
           accessibilityLabel={`Back to ${back.label}`}
           testID="start-here-back"
         >
-          <ChevronLeft size={20} color={colors.text} />
+          <ChevronLeft size={20} color={colors.text} style={turnsWithDirection()} />
           <Text style={[styles.backText, { color: colors.text }]}>{back.label}</Text>
         </TouchableOpacity>
       ) : null}

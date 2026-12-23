@@ -2,6 +2,7 @@
 // View component for admin notifications section
 
 import React, { useEffect } from 'react';
+import { clinicalDateOr } from '@firstline/shared/i18n';
 import {
   View,
   Text,
@@ -91,13 +92,13 @@ export function NotificationsView() {
   // Format date
   const formatDate = (dateString: string) => {
     const date = new Date(dateString);
-    return date.toLocaleDateString('en-US', {
+    return clinicalDateOr(date.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric',
       hour: '2-digit',
       minute: '2-digit',
-    });
+    }), date, 'dateTime');
   };
 
   // Get recipients text

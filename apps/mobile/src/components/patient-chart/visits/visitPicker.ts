@@ -5,6 +5,8 @@
 // that posts straight to the server, what to do when the chosen visit is still only on this
 // phone. Pure, tested in __tests__/visitPicker.test.ts.
 import type { EncounterRow } from '@firstline/shared/visits';
+import { clinicalDateOr, t } from '@firstline/shared/i18n';
+import { shown } from '../../../i18n/words';
 import { CLASS_LABELS, findDayVisit } from './visitsLogic';
 
 /** The picker's value for "no visit" (SingleSelectField needs a string). */
@@ -20,7 +22,7 @@ type PickerVisit = Pick<EncounterRow, 'id' | 'startAt' | 'class' | 'status' | 'r
 function formatDay(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  return clinicalDateOr(d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }), d);
 }
 
 /** Made on this phone and not yet on the server (the server fills recorded_by). */
@@ -30,7 +32,7 @@ export function isVisitOnlyOnPhone(e: Pick<EncounterRow, 'recordedById' | 'sourc
 
 /** "Dec 14, 2026 · In person · Cough", as the web's visitLabel. */
 export function visitOptionLabel(e: PickerVisit): string {
-  const parts = [formatDay(e.startAt), CLASS_LABELS[e.class] ?? e.class];
+  const parts = [formatDay(e.startAt), shown(CLASS_LABELS[e.class] ?? e.class)];
   if (e.reasonText) parts.push(e.reasonText);
   return parts.join(' · ');
 }
@@ -42,8 +44,8 @@ export function visitOptionLabel(e: PickerVisit): string {
  */
 export function visitOptions(encounters: readonly PickerVisit[], current: string | null): VisitOption[] {
   const visits = encounters.filter((e) => e.status !== 'entered_in_error');
-  const out: VisitOption[] = [{ label: 'No visit', value: NO_VISIT }];
-  if (current && !visits.some((e) => e.id === current)) out.push({ label: 'A removed visit', value: current });
+  const out: VisitOption[] = [{ label: t('No visit'), value: NO_VISIT }];
+  if (current && !visits.some((e) => e.id === current)) out.push({ label: t('A removed visit'), value: current });
   for (const e of visits) out.push({ label: visitOptionLabel(e), value: e.id });
   return out;
 }
@@ -102,7 +104,7 @@ export function rxVisitStep(
   return {
     kind: 'fail',
     message: ctx.visitOnlyOnPhone
-      ? "The visit hasn't reached the server yet. Try again in a moment, or choose No visit."
-      : "That visit is no longer on the server. Choose another visit or No visit.",
+      ? t('The visit hasn\'t reached the server yet. Try again in a moment, or choose No visit.')
+      : t('That visit is no longer on the server. Choose another visit or No visit.'),
   };
 }
