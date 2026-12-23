@@ -10,7 +10,7 @@ import QRCode from "qrcode";
 import { getLinkCodeMessages, normalizeLanguage } from "@/utils/telegram/linkCodeMessages";
 import {
   Languages,
-  LanguagesList,
+  offeredLanguagesList,
   isRtlLanguage,
 } from "@firstline/shared/constants/languages";
 
@@ -24,6 +24,7 @@ const nativeLabels: Record<Languages, string> = {
   [Languages.URDU]: "اردو",
   [Languages.SPANISH]: "Español",
   [Languages.FRENCH]: "Français",
+  [Languages.GERMAN]: "Deutsch",
 };
 
 
@@ -221,7 +222,7 @@ export default function TelegramLinkCodeCard({
 
             {showLanguagePicker && (
               <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 overflow-hidden">
-                {LanguagesList.map((lang) => (
+                {offeredLanguagesList().map((lang) => (
                   <button
                     key={lang}
                     onClick={() => {

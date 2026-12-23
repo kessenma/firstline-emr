@@ -732,4 +732,135 @@ its own case, fonts, text inputs (which side typed text starts on).
 
 ### Phase 1
 
-(empty)
+#### A. German on the patient side (`lang-p1-patient-german`, 2026-12-23)
+
+Base: `feat/languages` at 0cf26d15. Every German text is a machine draft. No native speaker
+has read any of it.
+
+**What was built**
+
+- German has an entry in 23 of the 25 patient tables (202 texts). Not touched: the message
+  translation route and the patient portal's notices (other owners).
+- A patient is served in German only while the server setting `PATIENT_DRAFT_LANGUAGES` lists
+  it (`German` or `de`). The setting is read on the server. The browser learns it from one
+  field of the organization profile, present only when a draft language is on.
+- `PATIENT_LANGUAGES` and `LanguagesList` still hold the eight languages. German is in
+  `ALL_PATIENT_LANGUAGES`, the `Languages` enum and the `PatientLanguage` type. Menus ask
+  `offeredPatientLanguages()` or `offeredLanguagesList()`. This differs from step 1 of the
+  phase file, which says to add German to `PATIENT_LANGUAGES`: see "Open" below.
+
+**Counts**
+
+| Check | Base | After |
+|---|---|---|
+| Shared tests (`bun test src`) | 890 pass, 0 fail | 933 pass, 0 fail |
+| Web tests (`bun test`) | 3172 pass, 631 skip, 0 fail | 3201 pass, 631 skip, 0 fail |
+| Web types | 1 error (`scripts/migrate-license-keys.ts`) | the same 1 error |
+| German texts against English, by script | | 23 tables, 203 English, 202 German, 0 placeholder problems |
+| `code-refs` | | all resolve |
+
+The one English text without a German partner is the speech tag list (`LANGUAGE_TO_BCP47`),
+left as it was: see "Open".
+
+**How German could reach a patient with the setting unset, and what happens**
+
+The rule in every row: the patient gets English, and the stored value is not changed.
+
+| Way in | What the patient gets (unset) | Stored value | Held by |
+|---|---|---|---|
+| `patients.language` is "German" (imported, typed by staff, or set while the setting was on) | English on every page and in every bot text | kept as "German" | `apps/web/lib/patientDraftLanguages.test.ts` ("a stored German"), `packages/shared/src/org/germanPatientLanguage.test.ts` |
+| Other spellings in the record: "german", "GERMAN", " German " | English | kept | same |
+| The tag "de" in the record | English. With the setting on, the reader that takes two-letter tags reads it as German, as it reads "ar" as Arabic | kept | same |
+| A link with `?lang=German` (prescription page, privacy page, legal documents) | English | nothing stored | web test ("setting unset"), the page compare below |
+| A German choice kept in the browser from the time the setting was on | English. The menu shows eight languages | the browser keeps its value | web test ("a German choice kept in the browser"), seen in a browser |
+| The browser's or the device's own language is German | English: no patient page reads it | nothing stored | web test ("no patient page reads the device's or the browser's language"), pages fetched with `Accept-Language: de` |
+| A bot user whose Telegram language is German (the bot asks the web for a new thread in "German") | English | the thread is stored as English, because the value was a guess by the app, not a choice | web test ("the menus and lists that may offer German ask the switch") |
+| A FHIR import carrying `de` | English | stored as "German" (as before this work), exported again as `de` | web test ("a FHIR import carrying de") |
+| Staff picks a language for a patient (chart, link code card, bulk upload) | the menus list eight languages; a file row saying "German" is refused as before | | web test ("the menus and lists"), `germanPatientLanguage.test.ts` |
+| The admin's legal documents and intake prompts | eight languages listed; a German document cannot be published | | web test, the page compare (admin routes) |
+| Staff's own spoken languages | the eight, in both states | | web test ("staff's own spoken languages stay the eight") |
+
+**Setting unset: the proofs**
+
+Both sides built in the same folder (`bun --bun next build`), served with the setting unset,
+against one scratch database with one patient stored as "German".
+
+| Proof | Result |
+|---|---|
+| Answers of every reader of a patient text (45 readers and lists, 823 answers, for the eight languages, nine spellings of German and five other values) | the two files are equal byte for byte |
+| Pages and routes as served: prescription page, pharmacy page, video-call page, privacy page and both legal documents for twelve language values each; intake form, page about registering, access-denied page; the same with `Accept-Language: de`; organization profile; sign-in; admin and chart pages (84 files) | 27 equal byte for byte (every JSON answer); 57 equal once the build id, signed tokens and the names of chunk files are replaced; 0 different |
+| Built code, module by module (Turbopack regroups chunks when an import is added, so file names say little) | browser: 660 modules, 638 unchanged, 3 gained only an import line, 16 changed. Server: 4,430 modules, 4,329 unchanged, 21 differ only in chunk names, 32 gained only an import line, 38 changed. Each changed module holds a file this package edited (a table, a reader, a menu, the settings list). Two large merged modules (admin, chart) were judged by their first difference only |
+| A real browser with a German choice stored and a patient stored as "German" | intake form, prescription page (`?lang=German`), video-call page, privacy page: English. Menus: eight, eight and four languages |
+
+The German texts are in the built files in both states: they sit in the same tables as the
+other languages. What the proofs hold is that nothing serves them while the setting is unset.
+
+One thing an admin can see with the setting unset: `PATIENT_DRAFT_LANGUAGES` is a new row in
+the Server setup list.
+
+**Setting on: seen in a browser** (390 and 1280 wide; pictures are with the lead, not in the
+repo)
+
+- Intake form: menu with Deutsch, every label, the opened medication, allergy and relation
+  parts, the confirmation step with the German registration terms and four consent boxes, the
+  "sent" state. A walk through it stored the patient as "German" and the consent as read in
+  German.
+- Prescription page: code step, wrong code, the prescription, details, cancel reasons, the
+  menu with nine languages. Drug names, doses, frequencies, dates and the status are shown as
+  stored.
+- Video-call page: the call notes consent and the "call ended" state. The states inside a
+  call were not reached (no call server on the scratch stack); tests hold their texts.
+- Privacy page, page about registering, access-denied page.
+- Arabic on the intake form, the prescription page, the video-call page and the access-denied
+  page: right to left as before.
+
+**Text that is clipped or leaves the screen**
+
+| Where | What | German only? |
+|---|---|---|
+| Prescription page at 390 | the card is wider than the screen: the title, the Diagnosis column and the details are cut on the right | No: English and French too. German is about 18 px wider. Left for package B |
+| Page about registering at 390 and 1280 | the page scrolls sideways | No: English too. Left for package B |
+| Prescription page at 390, German | the label "Sprache wählen" pushed the title off the screen | Yes. Fixed: the label is now "Sprache" |
+
+No German text was cut on the intake form, the confirmation step, the video-call page, the
+privacy page or the access-denied page at either width.
+
+**English a patient still sees in every language** (not in a table; left for package B)
+
+| Text | File |
+|---|---|
+| "Select an option" (country), country names except in Arabic, Farsi and Pashto | `intake-form/patient-form-translations.ts` (`getCountryOptions`), the select field |
+| "Patient ID" | `intake-form/view/form-ui/PatientIdAccordion.tsx`, `existing-patient/SubmittedPatientView.tsx` |
+| "Name:" | `existing-patient/SubmittedPatientView.tsx` |
+| "Enter your relation to the patient" | `intake-form/view/form-ui/PatientRelationFields.tsx` |
+| The messages for a field left empty ("First name is required" and ten more) | `intake-form/view-model/NewPatientFormTelegramViewModel.tsx` |
+| "Language Selection", "Close", "Toggle menu" (read by screen readers) | `intake-form/view/LanguageSelector.tsx`, the drawer, the page header |
+| "This video call link is not valid." and "Try again" when the link is wrong | the video-call page does not know the patient's language yet |
+| "MM/DD/YYYY" | the date field |
+
+**Other things seen**
+
+- The footer follows the language kept in the browser, not the page's own language. A page
+  opened with `?lang=English` after a German choice shows a German footer. The same happens
+  with French on the base.
+- The page about registering sets the kept language back to English each time it opens, for
+  every language.
+- The intake form stores the chosen answer for "clinician gender preference" as shown: in
+  German "Weiblich", as "Femme" is stored in French.
+- The date under a legal document is written by the browser's formatter in the document's
+  language ("1. Dezember 2026"). That function was there before.
+
+**Open**
+
+- The phase file says to add German to `PATIENT_LANGUAGES`. It is in a second list instead,
+  so that every reader of the first list stays as it was, the portal's text test among them.
+  The lead decides whether to merge the two lists once German is no longer a draft.
+- The phone does not learn the setting yet. German stays off there. The profile route now
+  carries the field the phone would read.
+- With the setting on, the bulk patient upload still refuses a row saying "German": it reads the
+  list of eight.
+- `LANGUAGE_TO_BCP47` (the speech tag for call notes) has no German entry: a call with a
+  patient stored as "German" is written down with the English tag, as before.
+- `packages/shared/src/i18n/review/de.csv`: the review file tool is not on this branch, so the
+  German rows were not added to it.
+- No patient text holds emergency instructions today, in any language. None was added.

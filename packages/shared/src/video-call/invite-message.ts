@@ -10,6 +10,8 @@
 // end of this one turns "tap the link" into "copy the message, then edit the
 // signature out of it".
 
+import { isDraftPatientLanguageOff } from '../constants/patientDraftLanguages';
+
 const inviteBodies = {
   english:
     'Your clinician is ready for a video call. Tap the link below to join:',
@@ -24,6 +26,7 @@ const inviteBodies = {
     'Su médico está listo para una videollamada. Toque el enlace de abajo para unirse:',
   french:
     'Votre médecin est prêt pour un appel vidéo. Appuyez sur le lien ci-dessous pour rejoindre :',
+  german: 'Ihre behandelnde Person ist bereit für einen Videoanruf. Tippen Sie auf den Link unten, um teilzunehmen:',
 } as const;
 
 /**
@@ -37,7 +40,8 @@ export function buildInviteMessage(
   inviteUrl: string,
   language?: string | null,
 ): string {
-  const key = (language ?? '').trim().toLowerCase();
+  // A draft language that is not switched on is written in English.
+  const key = isDraftPatientLanguageOff(language) ? 'english' : (language ?? '').trim().toLowerCase();
   const body =
     inviteBodies[key as keyof typeof inviteBodies] ?? inviteBodies.english;
   return `${body}\n${inviteUrl}`;

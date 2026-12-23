@@ -79,7 +79,8 @@ export type PatientRxTranslationKey =
   | 'turkish'
   | 'urdu'
   | 'spanish'
-  | 'french';
+  | 'french'
+  | 'german';
 
 /**
  * Keys whose non-English values are machine translations that a native speaker
@@ -106,6 +107,7 @@ const languageNames = {
   urdu: 'اردو',
   spanish: 'Español',
   french: 'Français',
+  german: 'Deutsch',
 } as const;
 
 export const patientRxTranslations: PatientRxTranslations = {
@@ -582,6 +584,65 @@ export const patientRxTranslations: PatientRxTranslations = {
     lastNameLabel: 'Nom de famille',
     openPrescription: "Ouvrir l'ordonnance",
     verificationFailed: 'Ces informations ne correspondent pas à cette ordonnance.',
+    ...languageNames,
+  },
+  [Languages.GERMAN]: {
+    // Machine draft (docs/features/languages): no native speaker has read it yet. Served
+    // only while PATIENT_DRAFT_LANGUAGES lists German.
+    cancelPrescription: 'Dieses Rezept stornieren',
+    cancelPrescriptionHelp: 'Wenn Sie dieses Rezept nicht mehr brauchen, können Sie es stornieren. Ihr Behandlungsteam wird informiert.',
+    cancelReasonQuestion: 'Warum stornieren Sie das Rezept?',
+    cancelOptionalNote: 'Möchten Sie Ihrem Behandlungsteam noch etwas mitteilen? (optional)',
+    cancelConfirm: 'Mein Rezept stornieren',
+    cancelKeep: 'Behalten',
+    cancelledTitle: 'Dieses Rezept wurde storniert',
+    cancelledBody: 'Wenn Sie dieses Medikament weiterhin brauchen, wenden Sie sich bitte an Ihre Ärztin oder Ihren Arzt.',
+    cancelFailed: 'Das Rezept konnte nicht storniert werden. Bitte versuchen Sie es erneut.',
+    prescriptionDetails: 'Rezeptdetails',
+    rxOrderCompleted: 'Rezept abgeschlossen',
+    contactDoctorRefill: 'Wenn Sie ein neues Rezept brauchen, wenden Sie sich bitte an Ihre Ärztin oder Ihren Arzt.',
+    expandQrCode: 'QR-Code vergrößern',
+    qrCode: 'QR-Code',
+    scanQrCode: 'Scannen Sie diesen QR-Code für Ihr Rezept',
+    qrCodeNotAvailable: 'QR-Code nicht verfügbar',
+    qrCodeDispensed: 'Dieses Rezept wurde bereits eingelöst. Der QR-Code ist deshalb nicht mehr aktiv.',
+    diagnosis: 'Diagnose',
+    medication: 'Medikament',
+    dosage: 'Dosierung',
+    frequency: 'Häufigkeit',
+    prescriptions: 'Rezepte',
+    orderDetails: 'Angaben zum Rezept',
+    patientInformation: 'Patientendaten',
+    doctorInformation: 'Ärztliche Angaben',
+    name: 'Name',
+    dateOfBirth: 'Geburtsdatum',
+    country: 'Land',
+    city: 'Stadt',
+    doctorSpecialty: 'Fachgebiet',
+    prescribingDoctor: 'Verordnende Person',
+    prescribedDate: 'Ausstellungsdatum',
+    validTill: 'Gültig bis',
+    rxStatus: 'Status des Rezepts',
+    notSpecified: 'Nicht angegeben',
+    loading: 'Wird geladen...',
+    error: 'Fehler',
+    noPrescriptionFound: 'Kein Rezept gefunden',
+    selectLanguage: 'Sprache',
+    patientAndDoctorInfo: 'Patientendaten und ärztliche Angaben',
+    close: 'Schließen',
+    enterAccessCode: 'Geben Sie Ihren Zugangscode ein',
+    accessCodeHelp: 'Ihre Ärztin oder Ihr Arzt hat Ihnen einen 6-stelligen Code im Chat geschickt, direkt nach diesem Link.',
+    accessCodeLabel: 'Zugangscode',
+    unlock: 'Rezept ansehen',
+    wrongCode: 'Dieser Code ist nicht richtig. Bitte sehen Sie in Ihrem Chat nach und versuchen Sie es erneut.',
+    attemptsRemaining: 'Verbleibende Versuche vor einer kurzen Wartezeit',
+    tooManyAttempts: 'Zu viele Versuche. Bitte warten Sie, bevor Sie es erneut versuchen.',
+    askDoctorForNewCode: 'Bitten Sie Ihre Ärztin oder Ihren Arzt um einen neuen Code.',
+    verifyPatient: 'Patientendaten prüfen',
+    verifyPatientHelp: 'Geben Sie den Nachnamen und das Geburtsdatum der Patientin oder des Patienten ein, um dieses Rezept zu öffnen.',
+    lastNameLabel: 'Nachname',
+    openPrescription: 'Rezept öffnen',
+    verificationFailed: 'Diese Angaben passen nicht zu diesem Rezept.',
     ...languageNames,
   },
 };

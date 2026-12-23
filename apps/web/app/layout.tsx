@@ -11,6 +11,7 @@ import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/b
 import { demoProfileField } from "@/lib/demo/info";
 import { enabledBetaFeatures } from "@/lib/betaFeatures";
 import { requestI18n } from "@/lib/i18n/server";
+import { patientDraftProfileField } from "@/lib/patientDraftLanguages";
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
@@ -51,6 +52,8 @@ export default async function RootLayout({
     ...toPublicProfile(await getOrgProfile()),
     ...(betaFeatures.length > 0 ? { betaFeatures } : {}),
     ...(await demoProfileField()),
+    // Present only when PATIENT_DRAFT_LANGUAGES switches a draft patient language on.
+    ...patientDraftProfileField(),
   };
   // Languages (docs/features/languages): `boot` exists only when UI_LANGUAGES offers more than
   // English. Without it nothing is passed on and the page is the one it always was.

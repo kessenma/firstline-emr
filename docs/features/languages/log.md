@@ -100,3 +100,25 @@ Watch out:  nothing was seen on a simulator or a device: T1 and T2 are open, and
             runs while `App.tsx` loads; in a build with languages it may read the device's
             language there, a native call the first simulator pass must see not crash. A
             build with marks cannot tell which languages its `UI_LANGUAGES` named.
+
+## 2026-12-23 · 1A German on the patient side (`lang-p1-patient-german`) · package worker
+Did:        German in 23 patient tables (202 texts, all machine drafts): intake form,
+            prescription page, video-call page, access-denied page, page about registering,
+            the bot texts the web writes, cancellation reasons, patient legal templates. The
+            server setting `PATIENT_DRAFT_LANGUAGES` and one rule for it
+            (`packages/shared/src/constants/patientDraftLanguages.ts`): unset, every reader of a
+            patient's language answers English for German and every menu lists the eight
+            languages. Tests for each way in, the setting-unset proofs and the browser look:
+            `testing.md` → Phase 1, A.
+State:      branch `lang-p1-patient-german`, pushed, not merged. Nothing running.
+Next:       lead checks and merges; package B takes the patient pages right to left, the
+            draft note and the English still written into components (list in `testing.md`).
+Watch out:  `PATIENT_LANGUAGES` still holds eight languages: German is in
+            `ALL_PATIENT_LANGUAGES`, against step 1 of the phase file. A new reader of a
+            patient's language must go through `toPatientLanguage` or `normalizeLanguage`, or
+            ask `isPatientLanguageSwitchedOn`; a new table with a German entry must be added
+            to the list in `apps/web/lib/patientDraftLanguages.test.ts`. The browser learns the
+            setting from the organization profile at first render; the phone does not learn
+            it yet. The German texts are in the built files in both states. No native speaker
+            has read any German. The prescription page is wider than a 390 px screen in every
+            language.

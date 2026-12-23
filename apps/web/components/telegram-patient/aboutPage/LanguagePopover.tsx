@@ -1,6 +1,9 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { useLanguageStore } from "@/stores/useLanguageStore";
+import { isPatientLanguageSwitchedOn } from "@firstline/shared/constants/patientDraftLanguages";
+
+type LocalLanguage = "english" | "arabic" | "pashto" | "farsi" | "german";
 import {
     Popover,
     PopoverContent,
@@ -10,13 +13,14 @@ import {
 const LanguagePopover = () => {
     const { language: globalLanguage, setLanguage: setGlobalLanguage } = useLanguageStore();
 
-    const handleLanguageSelect = (lang: "english" | "arabic" | "pashto" | "farsi") => {
+    const handleLanguageSelect = (lang: LocalLanguage) => {
         // Map local language to global format before setting
         const globalLangFormat = {
             english: 'English',
             arabic: 'Arabic',
             pashto: 'Pashto',
-            farsi: 'Farsi'
+            farsi: 'Farsi',
+            german: 'German'
         } as const;
 
         setGlobalLanguage(globalLangFormat[lang]);
@@ -29,6 +33,8 @@ const LanguagePopover = () => {
             case 'Arabic': return 'arabic';
             case 'Pashto': return 'pashto';
             case 'Farsi': return 'farsi';
+            // A draft language: English unless the server has switched it on.
+            case 'German': return isPatientLanguageSwitchedOn('German') ? 'german' : 'english';
             default: return 'english';
         }
     };
@@ -45,6 +51,8 @@ const LanguagePopover = () => {
                 return "پښتو";
             case "farsi":
                 return "فارسی";
+            case "german":
+                return "Deutsch";
             default:
                 return "English";
         }
@@ -55,6 +63,8 @@ const LanguagePopover = () => {
         { value: "arabic", label: "عربي" },
         { value: "pashto", label: "پښتو" },
         { value: "farsi", label: "فارسی" },
+        // Offered only while PATIENT_DRAFT_LANGUAGES lists German (docs/features/languages).
+        ...(isPatientLanguageSwitchedOn('German') ? [{ value: "german", label: "Deutsch" }] : []),
     ];
 
     return (
@@ -79,7 +89,7 @@ const LanguagePopover = () => {
                             onClick={(e) => {
                                 e.preventDefault();
                                 e.stopPropagation();
-                                handleLanguageSelect(lang.value as "english" | "arabic" | "pashto" | "farsi");
+                                handleLanguageSelect(lang.value as LocalLanguage);
                             }}
                             className="w-full px-3 py-2 text-sm text-left hover:bg-muted transition-colors first:rounded-t-md last:rounded-b-md"
                         >

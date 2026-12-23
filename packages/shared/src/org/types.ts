@@ -6,8 +6,16 @@
 
 import type { LegalDocument } from "../legal-content/types";
 import type { DemoInfo } from "../demo/types";
+import {
+  DRAFT_PATIENT_LANGUAGE_NAMES,
+  isPatientLanguageSwitchedOn,
+} from "../constants/patientDraftLanguages";
 
-/** The 8 languages the patient intake form offers. English is the base. */
+/**
+ * The 8 languages the patient intake form always offers. English is the base.
+ * Draft languages are not in this list: see `ALL_PATIENT_LANGUAGES` and
+ * `offeredPatientLanguages()` below.
+ */
 export const PATIENT_LANGUAGES = [
   "English",
   "Arabic",
@@ -19,7 +27,25 @@ export const PATIENT_LANGUAGES = [
   "French",
 ] as const;
 
-export type PatientLanguage = (typeof PATIENT_LANGUAGES)[number];
+/**
+ * Patient languages that are machine drafts (docs/features/languages, plan D7). Each has an
+ * entry in every patient text table, and is offered and served only while the server setting
+ * PATIENT_DRAFT_LANGUAGES lists it (`../constants/patientDraftLanguages`).
+ */
+export const DRAFT_PATIENT_LANGUAGES = DRAFT_PATIENT_LANGUAGE_NAMES;
+
+/** Every language a patient text table holds: the eight, then the drafts. */
+export const ALL_PATIENT_LANGUAGES = [...PATIENT_LANGUAGES, ...DRAFT_PATIENT_LANGUAGES] as const;
+
+export type PatientLanguage = (typeof ALL_PATIENT_LANGUAGES)[number];
+
+/**
+ * The languages offered right now: the eight, then each draft language that is switched on.
+ * With PATIENT_DRAFT_LANGUAGES unset this equals `PATIENT_LANGUAGES`.
+ */
+export function offeredPatientLanguages(): PatientLanguage[] {
+  return ALL_PATIENT_LANGUAGES.filter((l) => isPatientLanguageSwitchedOn(l));
+}
 
 /** Legal documents are written in English first; other languages are translations of it. */
 export const BASE_LANGUAGE: PatientLanguage = "English";
@@ -36,17 +62,27 @@ export const LANGUAGE_TAGS: Record<PatientLanguage, string> = {
   Urdu: "ur",
   Spanish: "es",
   French: "fr",
+  German: "de",
 };
 
+/** One of the offered languages, exactly spelled. A draft language that is off is not one. */
 export function isPatientLanguage(value: unknown): value is PatientLanguage {
-  return typeof value === "string" && (PATIENT_LANGUAGES as readonly string[]).includes(value);
+  return (
+    typeof value === "string" &&
+    (ALL_PATIENT_LANGUAGES as readonly string[]).includes(value) &&
+    isPatientLanguageSwitchedOn(value)
+  );
 }
 
-/** Accepts "arabic", "Arabic", "ARABIC"; anything else is English. */
+/**
+ * Accepts "arabic", "Arabic", "ARABIC"; anything else is English. So is a draft language
+ * the server has not switched on: the stored value stays, it is only read as English.
+ */
 export function toPatientLanguage(value: unknown): PatientLanguage {
   if (typeof value !== "string") return BASE_LANGUAGE;
-  const match = PATIENT_LANGUAGES.find((l) => l.toLowerCase() === value.trim().toLowerCase());
-  return match ?? BASE_LANGUAGE;
+  const wanted = value.trim().toLowerCase();
+  const match = ALL_PATIENT_LANGUAGES.find((l) => l.toLowerCase() === wanted);
+  return match && isPatientLanguageSwitchedOn(match) ? match : BASE_LANGUAGE;
 }
 
 /** Sizes the server makes from an uploaded logo (square PNGs). */
@@ -138,6 +174,11 @@ export interface PublicOrgProfile {
    * Absent on older servers: every beta feature is then off.
    */
   betaFeatures?: string[];
+  /**
+   * Draft patient languages the server has switched on (PATIENT_DRAFT_LANGUAGES), by stored
+   * name: ["German"]. Absent when none is on, and on older servers: then no draft is offered.
+   */
+  patientDraftLanguages?: string[];
   /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".
