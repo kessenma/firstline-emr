@@ -63,6 +63,14 @@ jobs:
         working-directory: packages/shared
         run: bun test
 
+      # The runner image ships a mysql client in /usr/bin, which setupScript.test.ts keeps
+      # on PATH for its "plain install without a mysql client" cases. A laptop has none.
+      - name: 🙈 Hide the runner's mysql client
+        run: |
+          for c in mysql mariadb; do
+            if [ -e "/usr/bin/$c" ]; then sudo mv "/usr/bin/$c" "/usr/bin/$c.hidden"; fi
+          done
+
       - name: 🧪 apps/cli
         working-directory: apps/cli
         run: bun test src
