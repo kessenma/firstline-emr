@@ -15,7 +15,6 @@ import type { PatientLanguage } from "@firstline/shared/org"
 import { PORTAL_ROUTES, type PortalListItem } from "@firstline/shared/patient-portal"
 import { parseItemUpdate, parseNewItem, problemTexts, type EditableKind } from "@/lib/portal/edits"
 import { buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { PortalDialog } from "../PortalDialog"
 import { usePortal } from "../PortalAppShell"
@@ -60,9 +59,11 @@ export function ItemDialog({
   const extraField = allergy ? "reaction" : "doseText"
 
   const title =
-    mode.kind === "add"
-      ? t("health", allergy ? "addAllergy" : "addMedicine")
-      : t("health", allergy ? "editAllergy" : "editMedicine")
+    view === "confirm"
+      ? t("health", allergy ? "removeAllergy" : "stopMedicine")
+      : mode.kind === "add"
+        ? t("health", allergy ? "addAllergy" : "addMedicine")
+        : t("health", allergy ? "editAllergy" : "editMedicine")
 
   async function submit(body: Record<string, unknown>, url: string, method: "POST" | "PATCH") {
     setBusy(true)
@@ -103,7 +104,8 @@ export function ItemDialog({
     mode.kind === "edit" &&
     submit({ status: "inactive" }, `${HEALTH_ITEMS_URL}/${encodeURIComponent(mode.item.id)}`, "PATCH")
 
-  const inputClass = "h-12 text-base"
+  const inputClass =
+    "h-12 w-full rounded-md border border-input bg-background px-3 text-base shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
 
   return (
     <PortalDialog
@@ -113,12 +115,14 @@ export function ItemDialog({
       title={title}
       description={
         view === "confirm" && mode.kind === "edit"
-          ? t("health", allergy ? "removeAllergyConfirm" : "stopMedicineConfirm", { item: mode.item.text })
+          ? // The item's name is isolated so an English name reads right inside a right-to-left text.
+            t("health", allergy ? "removeAllergyConfirm" : "stopMedicineConfirm", { item: `\u2068${mode.item.text}\u2069` })
           : undefined
       }
     >
       {view === "form" ? (
         <form
+          noValidate
           className="flex flex-col gap-4"
           onSubmit={(e) => {
             e.preventDefault()
@@ -130,7 +134,7 @@ export function ItemDialog({
             <label htmlFor={`${ids}-text`} className="text-sm font-medium">
               {t("health", allergy ? "allergyNameLabel" : "medicineNameLabel")}
             </label>
-            <Input
+            <input
               id={`${ids}-text`}
               value={text}
               onChange={(e) => setText(e.target.value)}
@@ -146,7 +150,7 @@ export function ItemDialog({
             <label htmlFor={`${ids}-extra`} className="text-sm font-medium">
               {t("health", allergy ? "reactionLabel" : "doseLabel")}
             </label>
-            <Input
+            <input
               id={`${ids}-extra`}
               value={extra}
               onChange={(e) => setExtra(e.target.value)}

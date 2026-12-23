@@ -20,7 +20,6 @@ import {
   problemTexts,
 } from "@/lib/portal/edits"
 import { buttonVariants } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
 import { cn } from "@/lib/utils"
 import { PortalDialog } from "../PortalDialog"
 import { usePortal } from "../PortalAppShell"
@@ -110,6 +109,7 @@ export function DetailsDialog({
       description={t("me", "editDetailsIntro")}
     >
       <form
+        noValidate
         className="flex flex-col gap-4"
         onSubmit={(e) => {
           e.preventDefault()
@@ -137,14 +137,14 @@ export function DetailsDialog({
               </select>
             </div>
             <div className="min-w-0 grow">
-              <Input
+              <input
                 id={`${ids}-phone`}
                 aria-label={t("me", "phoneNumber")}
                 type="tel"
                 inputMode="tel"
                 value={number}
                 onChange={(e) => setNumber(e.target.value)}
-                className="h-12 text-base"
+                className={FIELD}
                 autoComplete="tel-national"
                 data-portal-field="phone"
                 {...described("phone")}
@@ -155,13 +155,13 @@ export function DetailsDialog({
         </fieldset>
         <div className="flex flex-col gap-1.5">
           {label("email", t("me", "email"))}
-          <Input
+          <input
             id={`${ids}-email`}
             type="email"
             dir="ltr"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="h-12 text-base"
+            className={FIELD}
             autoComplete="email"
             data-portal-field="email"
             {...described("email")}
@@ -170,11 +170,11 @@ export function DetailsDialog({
         </div>
         <div className="flex flex-col gap-1.5">
           {label("city", t("me", "city"))}
-          <Input
+          <input
             id={`${ids}-city`}
             value={city}
             onChange={(e) => setCity(e.target.value)}
-            className="h-12 text-base"
+            className={FIELD}
             autoComplete="address-level2"
             data-portal-field="city"
             {...described("city")}
@@ -202,11 +202,11 @@ export function DetailsDialog({
         </div>
         <div className="flex flex-col gap-1.5">
           {label("occupation", t("me", "occupation"))}
-          <Input
+          <input
             id={`${ids}-occupation`}
             value={occupation}
             onChange={(e) => setOccupation(e.target.value)}
-            className="h-12 text-base"
+            className={FIELD}
             autoComplete="organization-title"
             data-portal-field="occupation"
             {...described("occupation")}
