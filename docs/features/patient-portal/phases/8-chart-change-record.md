@@ -31,27 +31,27 @@ Needs from lead: the history route in `apps/web/lib/patient/chartAccessRoutes.te
 
 ## Checklist
 
-- [ ] Record "before" answers first (the skill's "Answers as on the base with the feature off"
+- [x] Record "before" answers first (the skill's "Answers as on the base with the feature off"
   recipe): for a seeded DB, a script makes the same set of staff requests (patient PATCH of
   several fields, list item create/edit/remove, legacy text from an old client) and saves status
   and body. After the change the answers must be the same (times masked), and the only new rows
   in the database are `chart_changes` rows.
-- [ ] Every write path to `patient_list_items` and to the patient detail fields goes through the
+- [x] Every write path to `patient_list_items` and to the patient detail fields goes through the
   helpers. Grep proof: list every `update(patients)` and `insert/update(patientListItems)` call in
   `apps/web/app` and `apps/web/lib` before and after, each either moved into a helper or listed
   with a reason (status changes, care team, dashboard rows and other non-detail fields stay where
   they are; say which fields count as "details": README F29).
-- [ ] Change rows hold only changed fields, before and after; no row for a request that changes
+- [x] Change rows hold only changed fields, before and after; no row for a request that changes
   nothing.
-- [ ] Phone writes (PowerSync uploads hit the same routes) are recorded with via `phone`.
-- [ ] History in the web chart: per list item and for the details block, newest first: when, who
+- [x] Phone writes (PowerSync uploads hit the same routes) are recorded with via `phone`.
+- [x] History in the web chart: per list item and for the details block, newest first: when, who
   (staff name and role, or "the patient"), what changed. A "From patient" chip when the newest
   change was the patient's.
-- [ ] Demo: the seed writes no change rows; visitor edits make rows that the reset wipes.
+- [x] Demo: the seed writes no change rows; visitor edits make rows that the reset wipes.
 
 ## Docs (same package; rules: `docs.md`)
 
-- [ ] `apps/docs/content/docs/clinicians/patient-chart.mdx`: the History link (what it lists: who, when, before and
+- [x] `apps/docs/content/docs/clinicians/patient-chart.mdx`: the History link (what it lists: who, when, before and
   after, for staff and patient changes alike, web and phone). New shot slot with the next free
   `chart-` number (web).
 

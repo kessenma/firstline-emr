@@ -52,3 +52,14 @@ Did:        Merged phases 1, 0, 3 into `patient-portal`; phase 1 pushed to main 
             link-code fix (b94fd0e6). Phase 3 (Go) and its docs section wait on the branch until
             the portal is usable (phase 4): the notifications server isn't auto-deployed anyway.
 Next:       wave 2 (phases 2, 4, 8).
+
+## 2026-12-23 · phase 8 (change record) · worker pp-p8-change-record (thread 8377)
+Did:        `lib/patient/chartChanges.ts` + `patientDetails.ts`; every list and patient-detail
+            write records its real changes (staff web/phone, intake form, import); History
+            dialog per list row and for the details block, "From patient" mark; docs section.
+State:      branch `pp-p8-change-record`, pushed; scratch Postgres 5525 and dev server 3525
+            stopped (template DB `pp_p8_tpl` kept on 5525's data dir for reruns).
+Next:       lead adds the history route to `chartAccessRoutes.test.ts` (report: Needs from lead).
+Watch out:  import undo keeps a patient another table points at, so the record's own import rows
+            had to be ignored there (`lib/fhir/import/undo.ts`); a date of birth must be compared
+            by calendar day or every web save of Patient info looks like a change.
