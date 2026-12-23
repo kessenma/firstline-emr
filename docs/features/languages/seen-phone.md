@@ -118,13 +118,125 @@ and is legible, the other two were not read.
 
 | What | Why it was left |
 |---|---|
-| The anesthesia record's labels and sentences | About 70 labels in the shared catalog and the summary lines made in code; the web uses the same. One package for both apps |
-| The word for a triage account on the phone | The guard on stored account words lets no phone file spell it; the guard was not touched |
+| The anesthesia record's labels and sentences | Done in Phase 4 (below). Was: About 70 labels in the shared catalog and the summary lines made in code; the web uses the same. One package for both apps |
+| The word for a triage account on the phone | Done in Phase 4 (below). Was: The guard on stored account words lets no phone file spell it; the guard was not touched |
 | Notifications and the setup checklist | Text from the server |
 | `MM/DD/YYYY` in the date field | A typed format: a decision, not a translation |
-| A row label of the anesthesia page cut before its unit (`Made-up local anesthetic (m…`) | English too; the total beside it shows the unit |
+| A row label of the anesthesia page cut before its unit (`Made-up local anesthetic (m…`) | Done in Phase 4 (below). Was: English too; the total beside it shows the unit |
 | A line that mixes English words and an Arabic date reads left to right | Goes away when the words around the date are translated |
 | A patient with no date of birth shows today's or tomorrow's date in the chart | Not a language fault: `PatientChartContext.tsx` falls back to the current time. Seen in Arabic; by the code it is the same in English |
 | Declaring Arabic and German to iOS | Native change (Phase 6) |
 
 Pictures and what each shows: outside the repository, with the lead.
+
+## Phase 4: the anesthesia record on the phone
+
+Package `lang-p4-phone-anes`. Walked on an iOS simulator in Arabic and German with one
+made-up patient and four cases (a signed one from the seed, one charted and signed from the
+Arabic screen, one started from the Arabic screen and left running, one local-only).
+Machine drafts; no native reader has looked.
+
+### How much reads now
+
+| Measure | Before | After |
+|---|---|---|
+| Arabic, on-screen texts of the record (script over saved screen lists; names, drug names and typed text left out) | 55% (start-a-case screen, the only one opened before) | 95% over 42 screen lists (1,265 of 1,330 texts); 98% without the page of Stanford's manual |
+| German | not measured here (the package brief said about a third of the record) | every label read on 8 screen lists and 2 pictures is German; not counted by script (no sure test for a German word) |
+| Places the tool lists for a hand mark, anesthesia folders | 56 | 36 |
+| Literals the marker does not see, anesthesia folders | 161 in 32 files | 68 in 23 files (most are constants now drawn through `said()` / `recordWord()`) |
+
+What stays as written in both languages, by rule: drug names, doses, units, routes (`IV`,
+`Local`), times, the page's marks (`AS`, `C1`, `SP`, `AE`, `HELP`), typed text, names.
+
+### How it is wired
+
+- `apps/mobile/src/utils/anesthesia/reader.ts`: `screenReader()` is passed as the last
+  argument of the shared builders; `recordWord()` draws a word of the record's lists;
+  `recordValue()` keeps a value with its unit whole; `said()` draws a sentence kept in a
+  constant. Constants and stored values stay English.
+- Five shared builders got the translator argument (English without it): `forms.ts`,
+  `localAnestheticLimits.ts`, `reminders.ts`, `rounds.ts`, `setup.ts`.
+- Stored sentences are drawn, not changed: `Complication: yes. <typed>` and
+  `A handed charting to B` are read back by shape and shown in the language.
+
+### Seen and fixed on the simulator
+
+| What | Where | Fix |
+|---|---|---|
+| The app's number pad was mirrored in Arabic (3 2 1) | round, dose, fluid | rows keep 1 2 3 from the left (`keepsLtr`) |
+| A number was drawn after its unit (`mmHg 118`, `ml 150`) | round, fluid, dose boxes | the box is one value, never mirrored |
+| The After tab went empty after a recovery round was saved (Arabic) | `KeyboardForm` | scroll view kept left to right, content right to left (`scrollsUpright`) |
+| The chosen tab `Zusammenfassung` was cut at the edge (German, five tabs) | `components/ui/Tabs.tsx` | a strip wider than the screen scrolls to the chosen tab |
+| A row label cut before its unit (`Made-up local an… (mg)`) | the page | name and unit drawn apart; the unit is never cut |
+| `Checklist pause 1`, `Hide keyboard`, `No drug chosen` in English | pause title, forms | marked |
+
+### Saving from the Arabic screen
+
+Read back from Postgres after charting in Arabic: technique `General`, staffing `provider`,
+monitor reasons `Broken` and `Not needed for this case`, checklist answers `Yes`, `No`,
+`Yes, and equipment/assistance available`, `responds_to_voice` `yes`, fluid kind
+`blood_loss`, routes `Local` and `IV`, unit `mg`, event kinds (`anesthesia_start`, `spinal`,
+`help_called`, `anesthesia_end`, `recovery_note`), note `Complication: yes. <typed>`, case
+status `signed`. No Arabic in any stored cell.
+
+### Word contexts (one meaning, one row, as on the web)
+
+| Word | Was on the phone | Now | Rows |
+|---|---|---|---|
+| Not Selected, Routine, Moderate, Urgent, Emergency (priority) | context `patient priority` | plain, as the web | 5 rows per language aside; same drafts |
+| Mild, Moderate, Severe (allergy) | plain | context `severity` | German `Moderate` for an allergy: `Mittel` → `Mäßig` |
+| Planned, Open, Finished, Cancelled, Removed (visit) | context `visit status` | context `visit` | `Open` re-drafted with its old text (`Laufend`, `جارية`) |
+| Signed, Running, Planned, In recovery (anesthesia case) | plain copies in `words.ts` | the record's word (context `anesthesia`) | copies removed from the list |
+| Triage (account) | not listed | listed once, with an entry in the guard's list, as the web | uses the web's row |
+
+Not aligned yet: the chart-list words (`Problems`, `Surgery`, `Stopped` and others: the web
+marks them with `chart list`, the phone plainly, 16 call sites) and the kinds of a visit.
+
+### Drafts changed after reading the screens
+
+| Row | Language | Before | After | Why |
+|---|---|---|---|---|
+| `r2b5ae27ea0` `last {readings} ({time})` | ar | `آخر جولة {readings} ({time})` | `آخر جولة: {readings} ({time})` | the head word ran into the first reading |
+| `r3c2c6df2c2` `last {readings} ({time}, {elapsed} ago)` | ar | no colon | colon added | same |
+| `rfbdc76f807` `… switch it on under Beta features.` | ar | `«الميزات التجريبية»` | `«الميزات التجريبية (بيتا)»` | quotes the label as the screen shows it |
+| `rbdee446535` `Stanford's manual, unchanged. …` | ar | `مراجعته التجريبية` | `مراجعته التجريبية (بيتا)` | glossary word for Beta |
+
+### Left
+
+| What | Why |
+|---|---|
+| `{drug}: {total} in all` has no Arabic draft (handover summary shows it in English) | The tool reads `in` after a value as the unit inch and refuses a row without it. Needs a rule in the tool or another wording |
+| `Couldn't save the entry.`, `Couldn't start the case.` | Fallbacks handed to `setErrors()`, which the stored-value guard has not judged |
+| The list separator inside a controlled-drug line is `, ` in Arabic too | Joined in code; a small thing for a reader |
+| Stanford's three attribution lines in the manual's credits | Kept whole in English with the licence |
+| A typed monitor reason shows the stored English of a one-tap reason in its field | It is what will be saved |
+| The page of a case that spans days opens before its last entries | Same in German and English; not a language fault |
+| Leftovers of the last package: spoken labels, `Drafts`, `From patient`, language names, `N/A`, arrows, sideways scroll views, the `MM/DD/YYYY` hint | Not reached in this package |
+| German on add-allergy, notes, messages, media, sync sheet, profile | Not opened in this package |
+
+### Server texts on the phone: two ways (nothing built)
+
+How they arrive: the setup checklist is built on the server as English `title`, `detail`
+and `action` per step (`apps/web/lib/admin/setupChecklist.ts`); each step has a fixed id. A
+notification's `title` and `message` are written in English when it is sent
+(`apps/web/lib/NotificationService.ts`), stored, synced to the phone, and also sent as the
+push text.
+
+| Way | What changes | Cost |
+|---|---|---|
+| A. The server sends a key and values; the app words it | Checklist: the phone words each step from its id. Notifications: a type and values (names, counts) stored beside the text; the app composes the line | Checklist is small (about 10 steps, 30 texts moved to shared). Notifications need a template per type, a column for type and values, and old rows keep their English. Push text shown by iOS when the app is closed still comes from the server |
+| B. The server writes in the reader's language | The server learns each person's language (today only the device knows it), and composes with the shared catalogs when it sends | A stored language per user; one text per reader for a notice to many; text frozen in the language of the day; server strings must be marked and drafted; logs and audits may hold non-English text |
+
+A for the checklist and B for push text can be combined. The owner decides.
+
+### For a native reader, first
+
+1. The limit check lines: `Höchstdosis`, `الحد الأقصى`, `{percent}% من الحد الأقصى`, and the
+   question before saving over the limit.
+2. Charting words: `Protokollführung` / `التدوين`, and the neutral Arabic form
+   `تدوين هذه الحالة بواسطة {name}` (chosen because the name's gender is unknown).
+3. Controlled-drug words: `aufgezogen` / `المسحوب`, `verworfen` / `المُتلَف`, `Zeugin/Zeuge` /
+   `الشاهد`.
+4. Arabic plurals in `# things are missing`, `# steps of this template…`, `(# times)`.
+5. `Credits` = `Quellenangabe` / `حقوق المصدر`: a guess for the attribution page.
+6. `ALS NÄCHSTES: {step}` on the big button, and `Blutsperre angelegt seit {time}`.
