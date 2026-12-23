@@ -33,7 +33,7 @@
     "postcss": "^8.5.35",
     "prettier": "^3.4.2",
     "tailwindcss": "^4.1.17",
-    "turbo": "^2.5.0"
+    "turbo": "^2.11.16"
   },
   "packageManager": "pnpm@8.15.4",
   "engines": {
