@@ -12,6 +12,7 @@ import { pressPad, type PadKey } from '@firstline/shared/anesthesia';
 import { fluidTotals, formatAmount } from '@firstline/shared/anesthesia';
 import type { CaseRecord, FluidKind } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
+import { keepsLtr } from '../../../i18n/neverMirrors';
 import { recordValue, recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 
@@ -78,7 +79,7 @@ export const FluidPanel: React.FC<{
         {/* Why it did not save, right above the volume: the body scrolls here when it appears. */}
         <Notes lines={error ? [error] : []} tone="error" />
         <SectionLabel>Volume</SectionLabel>
-        <View style={[styles.valueBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
+        <View style={[styles.valueBox, { borderColor: colors.text, backgroundColor: colors.surface }, keepsLtr()]}>
           <Text style={[styles.value, { color: colors.text }]} testID="anesthesia-fluid-volume">{volume || '_'}</Text>
           <Text style={[styles.unit, { color: colors.text }]}>ml</Text>
         </View>

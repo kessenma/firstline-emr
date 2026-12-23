@@ -33,6 +33,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../../utils/theme';
 import { fieldWithButton, keyboardOverlap, revealOffset } from '../../../utils/keyboard';
 import { HIDE_KEYBOARD_LABEL, measureInWindow, measureOnScreen, useKeyboardTop } from '../../form/keyboard';
+import { shown as inLanguage } from '../../../i18n/words';
 
 // Shared with every form of the app (components/form/FormLayout.tsx); re-exported for the
 // anesthesia record's own imports and tests.
@@ -176,10 +177,10 @@ export const KeyboardForm: React.FC<{
               onPress={() => Keyboard.dismiss()}
               style={[styles.hide, { borderColor: colors.borderStrong }]}
               accessibilityRole="button"
-              accessibilityLabel={HIDE_KEYBOARD_LABEL}
+              accessibilityLabel={inLanguage(HIDE_KEYBOARD_LABEL)}
               testID="anesthesia-hide-keyboard"
             >
-              <Text style={[styles.hideText, { color: colors.text }]}>{HIDE_KEYBOARD_LABEL}</Text>
+              <Text style={[styles.hideText, { color: colors.text }]}>{inLanguage(HIDE_KEYBOARD_LABEL)}</Text>
             </TouchableOpacity>
           ) : null}
           {shownPad ? (

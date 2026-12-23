@@ -35,6 +35,7 @@ import type { AnesCase, CaseRecord, RoundNumberKey } from '@firstline/shared/ane
 import { t } from '@firstline/shared/i18n';
 import { formatAmount } from '@firstline/shared/anesthesia';
 import { shown } from '../../../i18n/words';
+import { keepsLtr } from '../../../i18n/neverMirrors';
 import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 
@@ -158,7 +159,7 @@ export const RoundPanel: React.FC<{
                   <Text style={[styles.fieldHint, { color: colors.textSecondary }]}>{hintFor(f.key)}</Text>
                 ) : null}
               </View>
-              <View style={styles.fieldRight}>
+              <View style={[styles.fieldRight, keepsLtr()]}>
                 <Text style={[styles.fieldValue, { color: colors.text }]} testID={`anesthesia-round-${f.key}`}>
                   {draft[f.key] || (isActive ? '_' : '')}
                 </Text>

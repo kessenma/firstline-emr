@@ -71,6 +71,7 @@ import { formatAmount, perKgText, totalForDrug } from '@firstline/shared/anesthe
 import type { CaseRecord } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
 import { recordValue, recordWord, said, screenReader } from '../../../utils/anesthesia/reader';
+import { keepsLtr } from '../../../i18n/neverMirrors';
 import { LimitCheckBlock, LimitInfoSheet } from './LimitCheck';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 
@@ -446,10 +447,10 @@ export const DosePanel: React.FC<{
           ) : null}
 
           <SectionLabel>Dose</SectionLabel>
-          <View style={[styles.doseBox, { borderColor: colors.text, backgroundColor: colors.surface }]}>
+          <View style={[styles.doseBox, { borderColor: colors.text, backgroundColor: colors.surface }, keepsLtr()]}>
             {/* The drug's name stays beside the number, wherever the form is scrolled to. */}
             <Text style={[styles.doseDrug, { color: colors.text }]} testID="anesthesia-dose-drug">
-              {hasDrug ? (def?.antibiotic && draft.which.trim() ? `${def.name}: ${draft.which.trim()}` : drugName) : 'No drug chosen'}
+              {hasDrug ? (def?.antibiotic && draft.which.trim() ? `${def.name}: ${draft.which.trim()}` : drugName) : t('No drug chosen')}
             </Text>
             <Text style={[styles.doseValue, { color: colors.text }]} testID="anesthesia-dose-value">
               {shownDose}

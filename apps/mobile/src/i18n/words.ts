@@ -160,4 +160,6 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('Messages'),
   msg('Visits'),
   msg('History, Allergies & Medicines'),
+  // The button that puts the keyboard away (`HIDE_KEYBOARD_LABEL` in components/form/keyboard).
+  msg('Hide keyboard'),
 ];

@@ -74,7 +74,7 @@ export const ChecklistPanel: React.FC<{
   return (
     <>
       <Panel
-        title={pause.title}
+        title={recordWord(pause.title)}
         onClose={onClose}
         testID="anesthesia-checklist-panel"
         accessory={

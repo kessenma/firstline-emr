@@ -26,6 +26,7 @@ import { borderRadius, spacing, typography } from '../../../utils/theme';
 import type { ButtonVariant } from '../../../utils/buttonColors';
 import { BETA_BADGE, BETA_LINE } from '../../../utils/anesthesia/feature';
 import { said } from '../../../utils/anesthesia/reader';
+import { keepsLtr } from '../../../i18n/neverMirrors';
 import { backTimed, formatClock, isoAt } from '@firstline/shared/anesthesia';
 import type { PadKey } from '@firstline/shared/anesthesia';
 
@@ -155,7 +156,8 @@ export const Keypad: React.FC<{
   return (
     <View style={[styles.pad, compact && styles.padCompact]} testID="anesthesia-keypad">
       {PAD_ROWS.map((row) => (
-        <View key={row.join('')} style={styles.padRow}>
+        // 1 2 3 from the left in every language, like the phone's own number pad.
+        <View key={row.join('')} style={[styles.padRow, keepsLtr()]}>
           {row.map((key) => {
             const off = key === '.' && !decimals;
             return (

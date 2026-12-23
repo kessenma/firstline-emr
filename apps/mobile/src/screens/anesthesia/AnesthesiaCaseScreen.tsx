@@ -64,7 +64,7 @@ import { afterHandoverLine, chartingAsLine, chartingView, lastChartingChange } f
 import { emptyRecoveryNote, type RecoveryNoteDraft } from '../../utils/anesthesia/after';
 import { controlledLog } from '../../utils/anesthesia/controlledDrugs';
 import { templateFor } from '../../utils/anesthesia/lists';
-import { phoneRecordLines, type PhoneLine, type ReplaceForm } from '../../utils/anesthesia/recordView';
+import { chartingEventShown, phoneRecordLines, type PhoneLine, type ReplaceForm } from '../../utils/anesthesia/recordView';
 import { toAnesCase } from '../../utils/anesthesia/rows';
 import { runningNow } from '../../utils/anesthesia/running';
 import { FEATURE_OFF, unsentMark } from '../../utils/anesthesia/unsent';
@@ -354,7 +354,7 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
       {charting && !signed ? (
         <ChartingBar
           charting={charting}
-          takeOverLine={takeOver?.detail ? `${formatClock(takeOver.happenedAt)}: ${takeOver.detail}` : null}
+          takeOverLine={takeOver?.detail ? `${formatClock(takeOver.happenedAt)}: ${chartingEventShown(takeOver.detail)}` : null}
           canTakeOver={canWrite}
           onTakeOver={() => (charting.state === 'nobody' ? void guard(() => takeCharting(anesCase.id)) : setTakeOverOpen(true))}
         />

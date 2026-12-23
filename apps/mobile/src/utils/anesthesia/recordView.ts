@@ -108,13 +108,28 @@ export function phoneRecordLines(input: {
   for (const e of controlledDrugs) lines.push(own('controlledDrugs', e, t('Controlled drug log. {entry}', { entry: controlledEntryText(e) })));
   for (const e of chartingEvents) {
     // The server's own event: its sentence is the line, and it is on the server by definition.
-    lines.push({ ...own('charting', e, e.detail?.trim() || t('Charting changed hands')), marks: [], notOnServer: false });
+    lines.push({ ...own('charting', e, chartingEventShown(e.detail)), marks: [], notOnServer: false });
   }
 
   return lines
     .map((l, i) => ({ l, i, ms: toMs(l.happenedAt) ?? 0 }))
     .sort((a, b) => a.ms - b.ms || a.i - b.i)
     .map((x) => x.l);
+}
+
+/**
+ * The server's sentence for a change of who is charting, as the screen shows it. What is stored
+ * is English always ("A handed charting to B", "B took over charting from A"); the names are
+ * values and stay as written. A sentence in another shape comes back as stored.
+ */
+export function chartingEventShown(detail: string | null | undefined): string {
+  const stored = detail?.trim() ?? '';
+  if (!stored) return t('Charting changed hands');
+  const handed = /^(.+) handed charting to (.+)$/.exec(stored);
+  if (handed) return t('{from} handed charting to {to}', { from: handed[1], to: handed[2] });
+  const took = /^(.+) took over charting from (.+)$/.exec(stored);
+  if (took) return t('{name} took over charting from {from}', { name: took[1], from: took[2] });
+  return stored;
 }
 
 /** Which forms can chart the replacement of a struck entry. Steps and pauses are charted again from Now. */
