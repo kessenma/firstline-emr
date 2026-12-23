@@ -5,7 +5,7 @@ Delete the folder once the real build starts.
 
 | # | Question | Run | Result |
 |---|---|---|---|
-| 001 | Can a patient sign in with only their Telegram chat as proof (a one-time link, or a code on another device approved in Telegram), safely? | `bun test spikes/patient-portal/001-signin` | 17 pass |
+| 001 | Can a patient sign in with only their Telegram chat as proof (a one-time link, or a code on another device approved in Telegram), safely? | Ported to `apps/web/lib/portal/session/` (Phase 2); its checks run there as DB tests | 17 pass |
 | 002 | Can the portal trust Telegram's signed hand-offs (Mini App `initData`, Login URL button) with just the bot token? | `bun test spikes/patient-portal/002-telegram-signed-data` | 9 pass, plus a cross-check against a published library |
 | 003 | Can portal messages use the chat storage staff already read, without calling Telegram? | `bun spikes/patient-portal/003-message-seam/check.ts` | Yes; found an existing lost-message race (fixed on its own branch) |
 
