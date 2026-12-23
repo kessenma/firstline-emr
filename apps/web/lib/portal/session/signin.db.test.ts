@@ -219,6 +219,58 @@ describe.skipIf(!url)("portal sign-in on the real tables", () => {
       expect((await read.checkPortalSession(b.token)).ok).toBe(true);
     });
 
+    test("signed out from another device: the ended device says so, the one that pressed it its own text", async () => {
+      const { NextRequest } = await import("next/server");
+      const { sessionCookieName } = await import("./cookie");
+      const { serverOrigin } = await import("./requestChecks");
+      const { endTextFor, signedOutReason } = await import("./endTexts");
+      const { signOutDevice } = await import("../me");
+      const signOutRoute = await import("@/app/api/portal/sign-out/route");
+      const cookie = sessionCookieName();
+      // What /portal/signed-out says for a browser holding `token` (null: its cookie was cleared)
+      // that was sent there with `?reason=` (app/portal/signed-out/page.tsx).
+      const pageText = async (token: string | null, addressReason: "signed_out" | "signed_out_everywhere" | null) => {
+        const facts = token ? await read.peekPortalSession({ get: () => ({ value: token }) }) : null;
+        const ended = signedOutReason(facts?.reason, addressReason);
+        return endTextFor({ ...ended, idleMinutes: 30, maxHours: 12, clinic: "Hope Clinic", language: "English" });
+      };
+      const pressSignOut = async (token: string, everywhere: boolean) => {
+        const res = await signOutRoute.POST(
+          new NextRequest("http://localhost:3590/api/portal/sign-out", {
+            method: "POST",
+            headers: { cookie: `${cookie}=${token}`, origin: serverOrigin()!, "content-type": "application/json" },
+            body: JSON.stringify({ everywhere }),
+          }),
+        );
+        expect(res.status).toBe(204);
+        // The browser that pressed it loses its cookie, so its page reads the address.
+        expect(res.headers.get("set-cookie") ?? "").toContain(`${cookie}=;`);
+        expect(res.headers.get("set-cookie") ?? "").toContain("Max-Age=0");
+      };
+      const elsewhere = "You were signed out from another device.";
+
+      const p = await newPatient();
+      // Sign out on another device's row of the devices list (Me → Your devices).
+      const a = await signIn(p);
+      const b = await signIn(p);
+      const check = await read.checkPortalSession(a.token);
+      if (!check.ok) throw new Error("device A should be signed in");
+      expect(await signOutDevice(check.session, b.sessionId)).toBe(true);
+      expect(await pageText(b.token, null)).toBe(elsewhere);
+      expect((await read.checkPortalSession(a.token)).ok).toBe(true);
+
+      // Sign out everywhere, pressed on A: A reads its own text, C the other-device one.
+      const c = await signIn(p);
+      await pressSignOut(a.token, true);
+      expect(await pageText(null, "signed_out_everywhere")).toBe("You signed out on every device.");
+      expect(await pageText(c.token, null)).toBe(elsewhere);
+
+      // Sign out on this device only: its own text, as before.
+      const d = await signIn(p);
+      await pressSignOut(d.token, false);
+      expect(await pageText(null, "signed_out")).toBe("You signed out.");
+    });
+
     test("a live check slides last_seen_at and stamps last_opened_at", async () => {
       const p = await newPatient();
       const s = await signIn(p);

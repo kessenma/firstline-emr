@@ -27,7 +27,7 @@ import {
   sessionCookieName,
 } from "./cookie";
 import { mayUsePortal } from "./access";
-import { endTextFor } from "./endTexts";
+import { endTextFor, signedOutReason } from "./endTexts";
 import { linkReply, notUsedReply, signInLinkUrl } from "../bot/link";
 import { pairingQuestion } from "../bot/pairing";
 import { pairingAnswered, pairingClosed } from "../bot/callback";
@@ -288,5 +288,35 @@ describe("sign-in texts", () => {
     expect(fillText(portalText("signIn", "endIdle", "English"), { minutes: 30 })).toBe(
       "You were signed out after 30 minutes without use.",
     );
+  });
+
+  test("signed out from another device: its own text; the device that signed out keeps its own", () => {
+    // Where the signed-out page got the reason decides: the cookie's row (another device ended
+    // it), or the address (this device's own Sign out, which cleared its cookie).
+    expect(signedOutReason("signed_out", null)).toEqual({ reason: "signed_out", endedElsewhere: true });
+    expect(signedOutReason("signed_out_everywhere", "signed_out")).toEqual({ reason: "signed_out_everywhere", endedElsewhere: true });
+    expect(signedOutReason(null, "signed_out")).toEqual({ reason: "signed_out", endedElsewhere: false });
+    expect(signedOutReason(undefined, null)).toEqual({ reason: null, endedElsewhere: false });
+    const at = (reason: "signed_out" | "signed_out_everywhere", endedElsewhere: boolean, language: (typeof PATIENT_LANGUAGES)[number] = "English") =>
+      endTextFor({ reason, idleMinutes: 45, maxHours: 8, clinic: "Hope Clinic", language, endedElsewhere });
+    expect(at("signed_out", false)).toBe("You signed out.");
+    expect(at("signed_out_everywhere", false)).toBe("You signed out on every device.");
+    expect(at("signed_out", true)).toBe("You were signed out from another device.");
+    expect(at("signed_out_everywhere", true)).toBe("You were signed out from another device.");
+    // Not given: as before (the device's own sign-out).
+    expect(endTextFor({ reason: "signed_out", idleMinutes: 45, maxHours: 8, clinic: "Hope Clinic", language: "English" })).toBe(
+      "You signed out.",
+    );
+    // Only the two sign-outs change; every other reason reads the same wherever it is read.
+    for (const reason of ["idle", "max_age", "mode_changed", "relinked", "admin_ended", null] as const) {
+      const args = { reason, idleMinutes: 45, maxHours: 8, clinic: "Hope Clinic", language: "English" as const };
+      expect(endTextFor({ ...args, endedElsewhere: true }), String(reason)).toBe(endTextFor(args));
+    }
+    for (const language of PATIENT_LANGUAGES) {
+      const elsewhere = at("signed_out", true, language);
+      expect(elsewhere, language).toBe(portalText("signIn", "endElsewhere", language));
+      expect(elsewhere, language).not.toBe(at("signed_out", false, language));
+      expect(elsewhere, language).not.toBe(at("signed_out_everywhere", false, language));
+    }
   });
 });
