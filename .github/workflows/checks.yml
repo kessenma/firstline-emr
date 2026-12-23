@@ -72,6 +72,9 @@ jobs:
         run: |
           # Actions runs bash with -e; keep going after tsc fails so the errors get counted.
           set +e -uo pipefail
+          # Set up Node turns every tsc error line into a red note on the run. The known
+          # one would show there on a green job, so this step writes its own note instead.
+          echo "::remove-matcher owner=tsc::"
           log="$RUNNER_TEMP/web-types.log"
           pnpm check-types --pretty false 2>&1 | tee "$log"
           rc=${PIPESTATUS[0]}
