@@ -8,6 +8,7 @@ import { KIND_COPY, SEVERITY_LABELS, sourceLabel } from "@firstline/shared/clini
 import { ACCOUNT_TYPE_WORDS, PATIENT_PRIORITY_VALUES, PATIENT_STATUS_VALUES } from "@firstline/shared/patient";
 import { CARE_TEAM_SCOPES, VIEW_MODES } from "@firstline/shared/patient-dashboard";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
+import { ALL_PATIENT_LANGUAGES } from "@firstline/shared/org";
 import { CLASS_LABELS, STATUS_LABELS } from "@/components/patient-chart/visits/visitsHelpers";
 import {
   CHART_LIST_CONTEXT,
@@ -16,6 +17,7 @@ import {
   VISIT_CONTEXT,
   accountTypeLabel,
   isMarkedLabel,
+  patientLanguageLabel,
   patientStatusLabel,
   priorityLabel,
   shown,
@@ -42,6 +44,7 @@ describe("every word of the lists is marked", () => {
     ["visit class", Object.values(CLASS_LABELS), VISIT_CONTEXT],
     ["visit status", Object.values(STATUS_LABELS), VISIT_CONTEXT],
     ["vital signs", Object.values(VITAL_SIGNS).map((v) => v.label).filter((l) => !SAME_EVERYWHERE.has(l)), undefined],
+    ["patient languages", [...ALL_PATIENT_LANGUAGES], undefined],
   ];
   for (const [name, words, context] of lists) {
     test(name, () => {
@@ -56,6 +59,9 @@ describe("English, as in every test", () => {
     for (const status of PATIENT_STATUS_VALUES) expect(patientStatusLabel(status)).toBe(status);
     for (const priority of PATIENT_PRIORITY_VALUES) expect(priorityLabel(priority)).toBe(priority);
     expect(accountTypeLabel("Clinician")).toBe("Clinician");
+    for (const language of ALL_PATIENT_LANGUAGES) expect(patientLanguageLabel(language)).toBe(language);
+    expect(patientLanguageLabel("Dari, typed by hand")).toBe("Dari, typed by hand");
+    expect(patientLanguageLabel(null)).toBeNull();
   });
 
   test("the chart list words are the shared object itself", () => {

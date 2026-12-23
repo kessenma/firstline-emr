@@ -35,9 +35,11 @@ import {
   hasPharmacyQrCode,
   type RxOrder,
 } from "@firstline/shared/medications";
-import { MESSAGING_CHANNELS, getPatientChannel } from "@firstline/shared/messaging";
-import { formatDob } from "@firstline/shared/patient-utils";
+import { channelLabels, getPatientChannel } from "@firstline/shared/messaging";
+import { dobToDateOnly, formatDob } from "@firstline/shared/patient-utils";
 import { Clinical } from "@firstline/shared/i18n/react";
+import { clinicalDateOr, currentI18n, t } from "@firstline/shared/i18n";
+import { patientLanguageLabel } from "@/lib/i18n/labels";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import Tooltip from "@/components/form/Tooltip";
 import CancelPrescriptionDialog from "./CancelPrescriptionDialog";
@@ -79,15 +81,17 @@ function RxOrderDrawerContent({
   // state lives on the wrapper and the button is dimmed rather than disabled.
   const [hoveringSend, setHoveringSend] = useState(false);
 
+  // The channel's lines and the dates are written for whoever reads this screen.
+  const reader = currentI18n();
   const channel = getPatientChannel(patientInfo);
-  const descriptor = channel ? MESSAGING_CHANNELS[channel] : null;
+  const descriptor = channel ? channelLabels(channel, reader) : null;
 
   if (!patientInfo || !rxOrder) {
     return null;
   }
 
   const sendLabel = !descriptor
-    ? "No messaging channel"
+    ? t("No messaging channel")
     : sendState === "sending"
       ? descriptor.sendingLabel
       : sendState === "failed"
@@ -119,7 +123,7 @@ function RxOrderDrawerContent({
             >
               <Tooltip
                 showTooltip={hoveringSend && alreadySent}
-                tooltipText={`${delivery.summary}. Click again to send it once more.`}
+                tooltipText={t("{summary}. Click again to send it once more.", { summary: delivery.summary })}
               >
                 <button
                   onClick={() => void sendToPatient()}
@@ -199,7 +203,7 @@ function RxOrderDrawerContent({
 
           {patientRxUrl && !descriptor && (
             <p className="mt-3 text-center text-xs text-muted-foreground">
-              {MESSAGING_CHANNELS.telegram.unreachableLabel}.
+              {channelLabels("telegram", reader).unreachableLabel}.
             </p>
           )}
         </DrawerHeader>
@@ -227,11 +231,16 @@ function RxOrderDrawerContent({
                     DoB:
                   </strong>{" "}
                   <Clinical>
-                    {formatDob(patientInfo.dob, undefined, {
-                      year: "numeric",
-                      month: "numeric",
-                      day: "numeric",
-                    })}
+                    {clinicalDateOr(
+                      formatDob(patientInfo.dob, undefined, {
+                        year: "numeric",
+                        month: "numeric",
+                        day: "numeric",
+                      }),
+                      dobToDateOnly(patientInfo.dob),
+                      "date",
+                      reader,
+                    )}
                   </Clinical>
                 </p>
                 <p className="flex items-center">
@@ -246,7 +255,7 @@ function RxOrderDrawerContent({
                   <strong className="text-card-foreground mr-2">
                     Language:
                   </strong>{" "}
-                  {patientInfo.language}
+                  {patientLanguageLabel(patientInfo.language)}
                 </p>
                 <p className="flex items-center">
                   <MapPin className="h-4 w-4 mr-2 text-primary" />
@@ -283,7 +292,7 @@ function RxOrderDrawerContent({
                   <strong className="text-card-foreground mr-2">
                     Prescribed By:
                   </strong>{" "}
-                  Dr. {rxOrder.prescribingDr}
+                  {t("Dr. {name}", { name: rxOrder.prescribingDr })}
                 </p>
                 <p className="flex items-center">
                   <IdCard className="h-4 w-4 mr-2 text-primary" />
@@ -297,14 +306,14 @@ function RxOrderDrawerContent({
                   <strong className="text-card-foreground mr-2">
                     Prescribed Date:
                   </strong>{" "}
-                  <Clinical>{formatMedicationDateOnly(rxOrder.prescribedDate)}</Clinical>
+                  <Clinical>{formatMedicationDateOnly(rxOrder.prescribedDate, undefined, reader)}</Clinical>
                 </p>
                 <p className="flex items-center">
                   <Clock className="h-4 w-4 mr-2 text-primary" />
                   <strong className="text-card-foreground mr-2">
                     Valid Till:
                   </strong>{" "}
-                  <Clinical>{formatMedicationDateOnly(rxOrder.validTill)}</Clinical>
+                  <Clinical>{formatMedicationDateOnly(rxOrder.validTill, undefined, reader)}</Clinical>
                 </p>
               </div>
             </div>

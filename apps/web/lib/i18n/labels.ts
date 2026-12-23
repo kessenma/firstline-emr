@@ -128,6 +128,16 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("The file holds patient data. Keep it as safe as a paper chart, share it only with people caring for this patient, and delete it when you are done."),
   // what a FHIR export leaves out (lib/fhir/export/leavesOut.ts)
   msg("The file leaves out photos and other media, Telegram messages, video calls, staff chat and draft notes."),
+  // the language a patient speaks, by its stored name (ALL_PATIENT_LANGUAGES)
+  msg("English"),
+  msg("Arabic"),
+  msg("Farsi"),
+  msg("Pashto"),
+  msg("Turkish"),
+  msg("Urdu"),
+  msg("Spanish"),
+  msg("French"),
+  msg("German"),
   // the mark of a beta feature and the anesthesia record's sentence (shared/beta-features)
   msg("Beta"),
   msg("Beta. Not yet reviewed by an anesthesiologist."),
@@ -158,6 +168,13 @@ export const patientStatusLabel = (stored: string): string => shown(stored);
 
 /** A stored patient priority ("Urgent", "Not Selected") as the reader's words. */
 export const priorityLabel = (stored: string): string => shown(stored);
+
+/**
+ * The language a patient speaks ("Arabic") as the reader's word. The stored name is what the
+ * patient pages and the bot read: it is never changed. A name outside the list (typed by
+ * hand, imported) is drawn as it is.
+ */
+export const patientLanguageLabel = (stored: string | null | undefined): string | null => shown(stored);
 
 /** A stored account type as the reader's word; pass what `accountTypeWord()` gave. */
 export const accountTypeLabel = (word: string): string => shown(word);
