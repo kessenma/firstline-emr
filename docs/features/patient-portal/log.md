@@ -52,3 +52,13 @@ Did:        Merged phases 1, 0, 3 into `patient-portal`; phase 1 pushed to main 
             link-code fix (b94fd0e6). Phase 3 (Go) and its docs section wait on the branch until
             the portal is usable (phase 4): the notifications server isn't auto-deployed anyway.
 Next:       wave 2 (phases 2, 4, 8).
+
+## 2026-12-23 · phase 2 (sign-in) · worker pp-p2-sign-in (thread 8377)
+Did:        `lib/portal/session/` (links, pairing, sessions, requirePortalSession, sweep), sign-in
+            and bot routes, `/portal` pages (link landing, code screen, signed-out, placeholder),
+            signIn texts in 8 languages, docs page `patients/portal/`; 43 DB checks, 39 e2e checks.
+State:      branch `pp-p2-sign-in`, pushed. Scratch Postgres 5523 and dev server 3523 stopped.
+Next:       lead merges alone (new entry and session kind); LayoutWrapper and decide.db.test
+            items under "Needs from lead".
+Watch out:  `decide.db.test.ts` ends the shared pool; `signin.db.test.ts` revives it to pass after
+            it in one run. A headless tab reports `document.hidden` (pairing polls pause).

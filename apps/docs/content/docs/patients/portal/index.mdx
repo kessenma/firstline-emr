@@ -1,0 +1,78 @@
+---
+title: Opening your portal
+description: How patients open their clinic's patient portal from Telegram or on another device, how long a sign-in lasts, and how to sign out.
+---
+
+Some clinics talk with patients in a patient portal instead of a Telegram chat. If yours does, you
+open the portal with Telegram. There is no password to remember.
+
+## From Telegram on your phone
+
+1. Send **/portal** to your clinic's bot in Telegram.
+2. The bot answers with an **Open my portal** button. Tap it.
+3. The page shows your clinic's name. Tap **Open my portal**.
+
+The link works once, for 10 minutes. Don't forward it to anyone. If it was already used or is too
+old, the page says so: send **/portal** again for a new one.
+
+<Shots>
+  <Shot id="portal-03-bot-link" where="telegram" alt="The bot's answer to /portal, with the Open my portal button">
+    Telegram chat with the local demo's bot, from a Telegram account linked to a patient of a mission
+    set to Portal. Send /portal. Show the bot's answer and its Open my portal button. Needs the bot
+    running locally against the dev server.
+  </Shot>
+  <Shot id="portal-01-link-landing" where="web-phone" alt="The link page with the clinic's name and the Open my portal button">
+    Open the link from portal-03 in a phone-width browser (390 px). Show the clinic logo, "Welcome",
+    the clinic's name and the Open my portal button, before tapping it.
+  </Shot>
+</Shots>
+
+## On another device
+
+On a computer or tablet:
+
+1. Open your clinic's portal address (it ends in **/portal**). The screen shows a 6-digit number
+   and a QR code.
+2. Send the number to your clinic's bot in Telegram, or scan the QR code with your phone's camera.
+3. The bot asks **Sign in on** and names the browser, for example **Chrome · Windows**. Tap
+   **Yes, it's me** only if that screen is in front of you now.
+4. The screen signs you in by itself.
+
+The number changes after 5 minutes. If you tap **No**, nobody is signed in. After 5 numbers that
+don't match, the bot asks you to wait 15 minutes.
+
+<Shots>
+  <Shot id="portal-02-code-screen" where="web-phone" alt="The sign-in screen with the 6-digit number, the QR code and Open Telegram">
+    Local dev server with NEXT_PUBLIC_TELEGRAM_BOT_NAME set. Open /portal/sign-in in a phone-width
+    browser (390 px). Show the number, the Open Telegram button, the QR code and "Waiting for you to
+    confirm in Telegram…".
+  </Shot>
+  <Shot id="portal-04-bot-question" where="telegram" alt="The bot asking Sign in on Chrome · Windows, with Yes, it's me and No">
+    Same chat as portal-03. Send the number shown in portal-02 to the bot. Show the question with its
+    Yes, it's me and No buttons.
+  </Shot>
+</Shots>
+
+## How long you stay signed in
+
+Your clinic decides. Unless it changed this, you are signed out after **30 minutes** without use,
+and after **12 hours** at most, even while you use it. The portal shows your clinic's number of
+minutes. When you are signed out, the page tells you why. Open the portal again from Telegram.
+
+## Signing out
+
+- **Sign out** ends the sign-in on this device. Use it on a shared phone or a clinic tablet.
+- **Sign out everywhere** ends it on every phone and computer.
+
+Your sign-ins also end when your clinic stops using the portal for your care, or when the Telegram
+account linked to you at the clinic changes.
+
+## Your devices
+
+Each sign-in is named after its browser and device, such as **Safari · iPhone**. That is the name
+the bot shows when it asks you to approve a sign-in.
+
+## Related
+
+- [Getting care through Telegram](/patients/for-patients/)
+- [Data and privacy](/leadership/data-and-privacy/)

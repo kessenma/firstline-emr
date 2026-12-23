@@ -78,7 +78,7 @@ These fall back to Firstline's own domain, or `localhost`, when empty. Set all o
 | `NEXTAUTH_URL`, `NEXT_PUBLIC_API_URL` | Web app | `https://emr.example.org` | Sign-in, email links and prescription links fail |
 | `WEBAUTHN_RP_ID` | Web app | `emr.example.org` | Passkeys don't work (default `localhost`) |
 | `WEBAUTHN_ORIGIN` | Web app | `https://emr.example.org` | Falls back to `NEXTAUTH_URL` |
-| `NEXT_PUBLIC_TELEGRAM_BOT_NAME` | Web app (build time) | Your bot's username, without `@` | Links point patients at Firstline's own bot |
+| `NEXT_PUBLIC_TELEGRAM_BOT_NAME` | Web app (build time) | Your bot's username, without `@` | Links point patients at Firstline's own bot; the patient portal's sign-in screen shows no QR code and no **Open Telegram** button |
 | `EMAIL_FROM_ADDRESS` | Web app | An address on your verified Resend domain | Emails use Firstline's sending domain and are rejected |
 | `PUBLIC_URL` | Notifications server | `https://emr.example.org` | Patients' intake links point at `firstline.care` |
 | `LIVEKIT_WEBHOOK_BASE_URL` | LiveKit | `https://emr.example.org` | Call-end events go to `firstline.care`, so your call records don't close |
