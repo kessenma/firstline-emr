@@ -28,6 +28,7 @@ import {
   PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { careTeamChangeRefusal } from "@/lib/patient/careTeamChanges";
+import { enumValueProblem } from "@/lib/enumField";
 import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 const UUID_REGEX =
@@ -143,6 +144,11 @@ export async function POST(request: NextRequest) {
         { error: "patientId, userId, and role are required" },
         { status: 400 },
       );
+    }
+    // The role goes into an enum column: a value outside its list is a 400, not a 500.
+    const roleProblem = enumValueProblem("role", role, patientCareTeam.role);
+    if (roleProblem) {
+      return NextResponse.json({ error: roleProblem, field: "role" }, { status: 400 });
     }
 
     if (typeof patientId !== "string" || !UUID_REGEX.test(patientId)) {
@@ -359,7 +365,14 @@ export async function PATCH(request: NextRequest) {
 
     const updateData: Record<string, unknown> = { updatedAt: new Date() };
     if (isLead !== undefined) updateData.isLead = Boolean(isLead);
-    if (role !== undefined) updateData.role = role;
+    if (role !== undefined) {
+      // The role goes into an enum column: a value outside its list is a 400, not a 500.
+      const roleProblem = enumValueProblem("role", role, patientCareTeam.role);
+      if (roleProblem) {
+        return NextResponse.json({ error: roleProblem, field: "role" }, { status: 400 });
+      }
+      updateData.role = role;
+    }
     if (removedAt !== undefined)
       updateData.removedAt = removedAt ? new Date(removedAt) : null;
 

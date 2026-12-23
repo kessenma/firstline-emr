@@ -183,10 +183,12 @@ Six causes, all ordinary bugs.
 |---|---|
 | What a user sees | Nothing with today's apps: they only send values from the lists. A script or an older client that sends `"role": "Surgeon"` (the list says `surgeon`) or an unknown priority or status gets "Internal Server Error" and no hint what was wrong. Nothing is saved. |
 | How often | Not from the random scenarios once the generator used the lists. Found while writing the rig; rule 7 caught it. |
-| Smallest scenario | `scripts/sync-rig/cases/out-of-list-value-answers-500.json` |
+| Smallest scenario | `scripts/sync-rig/cases/out-of-list-value-answers-400.json` (named `…-answers-500` before the fix) |
 | Where | `POST /api/patient/care-team` (`role`), `PATCH /api/patient/{id}` (`priority`, `status`): the value reaches a Postgres enum column unchecked |
 | Whose bug | The server |
 | How sure | Seen (repeated by hand with the seeded admin: 500 each time, the row unchanged). The routes' code was not read line by line. |
+| Fixed | On branch `fix/out-of-list-values-answer-400`, in the two routes named above: the care team's `role` (join and change) and a patient's `priority`, `status`, `baselineAmbu` and a prescription's `rxStatus` are checked against the column's own list (`apps/web/lib/enumField.ts`) and answered 400 with the field named. |
+| Still 500 | The same slip, seen on a scratch stack and not fixed: `POST /api/patient` (`priority`, `status`, `baselineAmbu`), `POST /api/patient/{id}/notes/doctor-notes` (`noteType`), `POST /api/admin/POST/create-mission` (`status`), `POST /api/admin/POST/create-user` and `POST /api/auth/signup` (`gender`, and the account type `Evac`, which both accept and the database's list lacks). No screen of the phone or the web puts typed text into these fields. Found by reading only, not sent: `POST /api/admin/POST/update-mission` (`status`), `POST /api/patient/drafts/publish` (`priority`, `status`), `POST /api/admin-signup/confirm-account` (`gender`). |
 
 Apart from that, rule 7 saw no 5xx answer from the server in these runs.
 
