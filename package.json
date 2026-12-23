@@ -2,13 +2,9 @@
   "name": "firstline-emr",
   "private": true,
   "scripts": {
-    "startBot": "turbo run start:bot --filter=telegram-bot",
-    "cronBot": "turbo run cron:bot --filter=telegram-bot",
-    "startWebSocket": "turbo run start:websocket --filter=websocket-server",
     "build": "turbo run build",
     "buildWeb": "turbo run build --filter=web",
     "buildMobile": "turbo run build --filter=mobile",
-    "dev:all": "turbo run dev start:bot start:websocket --parallel",
     "dev": "turbo run dev",
     "devWeb": "turbo run dev --filter=web",
     "devDocs": "turbo run dev --filter=docs",
