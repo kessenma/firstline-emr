@@ -73,6 +73,9 @@ const POST_BASELINE_FILES = [
   "specialties.sql",
   // The built-in kinds of care provider (rows only; no function, no trigger).
   "provider_kinds.sql",
+  // The patient portal: the chart change record's append-only trigger and the organization's
+  // one portal settings row.
+  "patient_portal.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");

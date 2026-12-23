@@ -88,8 +88,8 @@ In your fork, change everything that names Firstline's own app:
 ## Signing
 
 Firstline builds and uploads with [Fastlane](https://fastlane.tools). The lanes are in the
-[Fastfile](https://github.com/kessenma/firstline-emr/tree/main/apps/mobile/ios/fastlane/Fastfile) in Firstline's repository, and the scripts that call them are in
-[apps/mobile/scripts](https://github.com/kessenma/firstline-emr/tree/main/apps/mobile/scripts). Your
+<Source path="apps/mobile/ios/fastlane/Fastfile">Fastfile</Source> in Firstline's repository, and the scripts that call them are in
+<Source path="apps/mobile/scripts/" />. Your
 fork has the same files.
 
 Signing uses [Fastlane Match](https://docs.fastlane.tools/actions/match/), which keeps the
@@ -121,7 +121,7 @@ pnpm deploy:ios:rock-release   # build, sign and upload for App Store review
 ```
 
 The build number goes up automatically. Under the hood these run the `rock_beta` and `rock_release`
-lanes in the [Fastfile](https://github.com/kessenma/firstline-emr/tree/main/apps/mobile/ios/fastlane/Fastfile).
+lanes in the <Source path="apps/mobile/ios/fastlane/Fastfile">Fastfile</Source>.
 
 ## After you upload
 
