@@ -86,7 +86,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-22.1";
+export const SEED_VERSION = "2026-12-23.1";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -459,7 +459,7 @@ export async function seedDemo(
         createdBy: staff.amira.id,
       })
       .returning();
-    await db.insert(t.missions).values({
+    const [followUpMission] = await db.insert(t.missions).values({
       id: id("missions", "irbid"),
       name: "Irbid Follow-up Clinic",
       country: "Jordan",
@@ -470,6 +470,30 @@ export async function seedDemo(
       endDate: daysFromNow(37),
       hospitals: [{ name: "Irbid Community Clinic", visibility: "public" }],
       createdBy: staff.amira.id,
+    }).returning();
+
+    // ── Patient portal (docs/features/patient-portal, Phase 10) ─────────────
+    // The organization's settings as a new server has them (everyone on Telegram), and the
+    // follow-up clinic switched to the portal: its one patient (Daniel) reads and writes there.
+    // A fresh install already has this row (db/migrations/patient_portal.sql): same values.
+    const portalDefaults = {
+      defaultMode: "telegram" as const,
+      idleMinutes: 30,
+      maxHours: 12,
+      noticeChoice: "plain" as const,
+      noticeBasedOn: null,
+      updatedBy: null,
+    };
+    await db
+      .insert(t.portalSettings)
+      .values({ id: "org", ...portalDefaults })
+      .onConflictDoUpdate({ target: t.portalSettings.id, set: { ...portalDefaults, updatedAt: new Date() } });
+    await db.insert(t.portalMissionSettings).values({
+      id: id("portal_mission_settings", "irbid"),
+      missionId: followUpMission.id,
+      mode: "portal",
+      updatedBy: staff.amira.id,
+      updatedAt: daysAgo(2),
     });
 
     // ── Patients ─────────────────────────────────────────────────────────────
@@ -487,6 +511,8 @@ export async function seedDemo(
       priority: Priority;
       specialties: string[];
       telegram?: boolean;
+      // In the follow-up clinic, which uses the patient portal (needs `telegram`).
+      portal?: boolean;
       lead?: string; // staff key of the lead surgeon
       // History told at intake: by the patient on the Telegram form, else by staff at
       // registration. A patient who filled the form and lists no allergy gets the
@@ -660,6 +686,7 @@ export async function seedDemo(
         priority: "Routine",
         specialties: [S.FOOT_AND_ANKLE, S.SPORTS_ARTHROSCOPY],
         telegram: true,
+        portal: true,
         lead: "sara",
       },
       {
@@ -778,6 +805,23 @@ export async function seedDemo(
         priority: "Not Selected",
         specialties: [],
         telegram: true,
+        submitted: false,
+      },
+      // A patient of the follow-up clinic (portal) who hasn't answered the health questions yet:
+      // a visitor opens his portal from the chart and fills in the intake form as him.
+      {
+        firstName: "Tariq",
+        lastName: "",
+        gender: "Male",
+        age: 0,
+        city: "",
+        language: "English",
+        complaint: "",
+        status: "Pre-Op / Not Cleared",
+        priority: "Not Selected",
+        specialties: [],
+        telegram: true,
+        portal: true,
         submitted: false,
       },
     ];
@@ -906,7 +950,7 @@ export async function seedDemo(
           patientRelation: submitted && p.age < 16 ? "Parent" : null,
           genderPreference: submitted ? "No preference" : null,
           telegramChatId: p.telegram ? String(chat++) : null,
-          missionId: mission.id,
+          missionId: p.portal ? followUpMission.id : mission.id,
           hasSubmittedInfo: submitted,
           triagedBy:
             p.specialties.length > 0
@@ -1411,8 +1455,37 @@ export async function seedDemo(
         ],
         { encounterId: preOpVisit.id },
       ),
+      // Daniel (portal): sent to him, so his portal lists it under Documents.
+      rx(
+        byName("Daniel"),
+        "sara",
+        "not reviewed",
+        2,
+        [
+          ["Post-op pain", "Paracetamol", "1 g", "Every 6 hours"],
+          ["Swelling", "Ibuprofen", "400 mg", "Every 8 hours with food"],
+        ],
+        { patientLinkSentAt: daysAgo(1, 20) },
+      ),
     ];
     await db.insert(t.rxOrders).values(rxRows);
+    // Daniel (portal): his pre-op check, so his portal has a visit summary.
+    const daniel = byName("Daniel");
+    const danielVisitAt = daysAgo(3);
+    await db.insert(t.patientEncounters).values({
+      id: id("patient_encounters", `${daniel.id}:preop`),
+      patientId: daniel.id,
+      class: "AMB" as const,
+      status: "finished" as const,
+      startAt: danielVisitAt,
+      endAt: new Date(danielVisitAt.getTime() + 20 * 60_000),
+      reasonText: "Pre-op check before the ankle operation",
+      missionId: daniel.missionId,
+      note: null,
+      source: "clinician" as const,
+      recordedById: staff.sara.id,
+      recordedByName: name("sara"),
+    });
     // One row per prescribed drug, as every prescription write does (lib/rx/items.ts).
     for (const order of rxRows) {
       const items = planRxItems(order);
@@ -1477,7 +1550,36 @@ export async function seedDemo(
           "My daughter is six and her elbow has been broken for two months",
         ],
       ],
-      Daniel: [["patient", "Gracias por la ayuda", 26, "Thanks for the help"]],
+      // Tariq (portal) has written in the portal only.
+      Tariq: [
+        ["patient", "Hello, the clinic told me to write here.", 3],
+        [
+          "huda",
+          "Welcome Tariq. Please answer the health questions under Documents, so the team can look at your case.",
+          2,
+        ],
+      ],
+      // Daniel uses the portal: the first message came over Telegram, before the clinic
+      // switched; the rest were written in the portal (portal_message_meta below).
+      Daniel: [
+        ["patient", "Gracias por la ayuda", 26, "Thanks for the help"],
+        [
+          "sara",
+          "Hello Daniel, we now write to you in the portal. Your prescription for after the operation is under Documents.",
+          6,
+        ],
+        [
+          "patient",
+          "Perfecto, ya lo veo. ¿Tengo que dejar de comer antes de la operación?",
+          5,
+          "Perfect, I can see it. Do I have to stop eating before the operation?",
+        ],
+        [
+          "sara",
+          "Yes: nothing to eat after midnight before the operation. Water is fine until 6 in the morning.",
+          4,
+        ],
+      ],
     };
     for (const p of patients.filter((x) => x.telegramChatId)) {
       const msgs = threads[p.firstName ?? ""] ?? [];
@@ -1521,6 +1623,13 @@ export async function seedDemo(
           translatedText: translated ?? null,
           createdAt: message.timestamp,
         });
+        if (p.missionId === followUpMission.id && hoursAgo < 24) {
+          await db.insert(t.portalMessageMeta).values({
+            messageId: message.id,
+            via: isPatient ? "portal" : "staff_portal",
+            createdAt: message.timestamp,
+          });
+        }
         copies.push(message);
       }
       if (copies.length) {

@@ -59,7 +59,7 @@ function recordingTx() {
 
 const idsOf = (inserted: Map<string, Row[]>) =>
   Object.fromEntries(
-    [...inserted].map(([table, rows]) => [table, rows.map((r) => r.id as string).sort()]),
+    [...inserted].map(([table, rows]) => [table, rows.map((r) => (r.id ?? r.messageId) as string).sort()]),
   );
 
 const UUID_V5 = /^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
@@ -86,11 +86,13 @@ describe("seedDemo", () => {
     for (const [table, list] of first.inserted) {
       for (const row of list) {
         rows += 1;
-        // staff_bot_settings is the one-row table with id 1.
+        // staff_bot_settings is the one-row table with id 1, portal_settings the one row "org";
+        // portal_message_meta is keyed by its message.
         if (table === "staff_bot_settings") expect(row.id).toBe(1);
-        else expect(`${table}: ${UUID_V5.test(String(row.id))}`).toBe(`${table}: true`);
+        else if (table === "portal_settings") expect(row.id).toBe("org");
+        else expect(`${table}: ${UUID_V5.test(String(row.id ?? row.messageId))}`).toBe(`${table}: true`);
       }
-      const ids = list.map((r) => r.id);
+      const ids = list.map((r) => r.id ?? r.messageId);
       expect(`${table}: ${new Set(ids).size}`).toBe(`${table}: ${ids.length}`);
     }
     expect(first.inserted.size).toBeGreaterThanOrEqual(24);

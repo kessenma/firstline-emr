@@ -23,6 +23,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { sql, type SQL } from "drizzle-orm";
 import type { SeedTx } from "./seed";
 import { visitorIdleCutoff } from "./visitorRules";
+import { copyPortalRowsIntoSpace, putBackPortalRows, setAsidePortalRows } from "./portalSpaces";
 
 type Tx = SeedTx;
 
@@ -342,6 +343,7 @@ async function copyRows(tx: Tx, space: string, swaps: readonly AccountSwap[]): P
       select ${values} from ${sql.identifier(table)} src where ${templateFilter(table)}
       on conflict do nothing`);
   }
+  await copyPortalRowsIntoSpace(tx, space);
   await rebuildCareTeams(tx, space);
 
   const [row] = rowsOf<{ n: number }>(
@@ -436,6 +438,7 @@ export async function setAsideSpaces(tx: Tx, now: Date): Promise<number> {
       select * from ${sql.identifier(table)}
        where demo_space in (${liveSpacesSql(now)})`);
   }
+  await setAsidePortalRows(tx, liveSpacesSql(now));
   return row?.n ?? 0;
 }
 
@@ -468,5 +471,6 @@ export async function putBackSpaces(tx: Tx): Promise<number> {
       on conflict do nothing`);
     rows += (result as { rowCount?: number }).rowCount ?? 0;
   }
+  rows += await putBackPortalRows(tx);
   return rows;
 }

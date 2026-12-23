@@ -445,6 +445,14 @@ describe("whoever the visitor entered as", () => {
     expect(countsAsDemoWrite("POST", "/api/demo/me")).toBe(false);
   });
 
+  test("the portal's demo entry reaches its route, which applies the chart rule", () => {
+    expect(demoDecision("POST", "/api/demo/portal-entry")).toBe("allow");
+    expect(demoDecision("GET", "/api/demo/portal-entry")).toBe("allow");
+    expect(demoRuleFor("/api/demo/portal-entry")?.write).toBe("allow");
+    // A sign-in, like entering: what the visitor then writes in the portal counts.
+    expect(countsAsDemoWrite("POST", "/api/demo/portal-entry")).toBe(false);
+  });
+
   test("admin rights don't open what the demo blocks: the routes that give them to others stay blocked", () => {
     for (const path of [
       "/api/admin/POST/admin-mgmt-add",

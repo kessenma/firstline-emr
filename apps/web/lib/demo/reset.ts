@@ -98,11 +98,21 @@ async function readState(
     : null;
 }
 
-/** Wiped tables that hold at least one row. */
+/**
+ * Rows a fresh install writes itself (a migration, not a person): they don't make a database
+ * "hold data". The patient portal's organization settings row (db/migrations/patient_portal.sql).
+ */
+const BUILT_IN_ROWS: Readonly<Record<string, string>> = {
+  portal_settings: "id = 'org'",
+};
+
+/** Wiped tables that hold at least one row (other than BUILT_IN_ROWS). */
 async function tablesWithRows(tx: SeedTx): Promise<string[]> {
-  const parts = WIPE_TABLES.map(
-    (table) => `select '${table}' as name where exists (select 1 from "${table}")`,
-  );
+  const parts = WIPE_TABLES.map((table) => {
+    const builtIn = BUILT_IN_ROWS[table];
+    const where = builtIn ? ` where not (${builtIn})` : "";
+    return `select '${table}' as name where exists (select 1 from "${table}"${where})`;
+  });
   const result = await tx.execute(sql.raw(parts.join(" union all ")));
   return rowsOf<{ name: string }>(result).map((r) => r.name);
 }

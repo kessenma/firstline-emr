@@ -93,6 +93,8 @@ const WHY = {
   ownAdminRights:
     "A visitor gives or takes the admin rights of their own demo account. The route takes the account from the session and refuses a seeded one",
   accessRecord: "The chart access record: visitors' own opens and looks, real, the reset empties it",
+  portalEntry:
+    "Opens the portal of a patient whose chart the visitor may open, as that patient (demo only: no Telegram to sign in through). The reset ends the sessions",
   accessRetention: "How long the chart access record is kept applies to every visitor: view only",
 } as const;
 
@@ -379,6 +381,8 @@ const OTHER_RULES: DemoRule[] = [
   // everything outside /api/admin; these are listed so that what they may do is written down.
   write("/api/demo/visitor", "allow", WHY.ownDemoAccount),
   write("/api/demo/me", "allow", WHY.ownAdminRights),
+  // The patient portal's demo entry (Phase 10): answers 404 unless the server is a demo.
+  both("/api/demo/portal-entry", "allow", "allow", WHY.portalEntry),
 ];
 
 export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];
