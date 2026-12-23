@@ -67,6 +67,14 @@ describe('where it is used', () => {
     expect(count(field, '<View style={[styles.row, keepsLtr()]}>')).toBe(1);
   });
 
+  it('the anesthesia page: the time header and the graph under it run the same way', () => {
+    // The graph is an SVG drawn from the left; the rows around it must not mirror away from it.
+    const page = source('components/patient-chart/anesthesia/PageView.tsx');
+    expect(count(page, 'backgroundColor: colors.surface }, keepsLtr()]}')).toBe(1);
+    expect(count(page, 'style={[styles.scroller, scrollsUpright()?.outer]}')).toBe(1);
+    expect(count(page, 'scrollsUpright()?.inner')).toBe(0);
+  });
+
   it('the scroll views of a bottom sheet and the chart tab strip', () => {
     expect(count(source('components/form/FormLayout.tsx'), 'scrollsUpright()')).toBe(1);
     expect(count(source('components/BottomSheet.tsx'), 'scrollsUpright()')).toBe(1);

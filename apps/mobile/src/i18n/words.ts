@@ -84,6 +84,18 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('Moderate', { context: 'patient priority' }),
   msg('Urgent', { context: 'patient priority' }),
   msg('Emergency', { context: 'patient priority' }),
+  // The anesthesia record: its tabs and the state of a case (AnesthesiaCaseScreen,
+  // AnesthesiaCasesScreen).
+  msg('Watcher'),
+  msg('Now'),
+  msg('Page'),
+  msg('After'),
+  msg('Summary'),
+  msg('During'),
+  msg('Signed'),
+  msg('Running'),
+  msg('Planned'),
+  msg('Waiting to sync'),
   // The kind of account as a word (`ACCOUNT_TYPE_WORDS` in @firstline/shared/patient).
   msg('Clinician'),
   // The word for a triage account is not listed: the phone's guard on stored account words

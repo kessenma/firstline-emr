@@ -3,6 +3,7 @@
 // where they come from (plan D22). Read-only here: an admin chooses the table for everyone,
 // in the admin dashboard under Beta features. No table chosen means the check is off.
 import React from 'react';
+import { turnsWithDirection } from '../../i18n/neverMirrors';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { ChevronLeft } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -23,7 +24,7 @@ const LimitsBody: React.FC<{ onBack: () => void }> = ({ onBack }) => {
     <>
       <View style={[styles.header, { borderBottomColor: colors.border }]}>
         <TouchableOpacity onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-          <ChevronLeft size={28} color={colors.text} />
+          <ChevronLeft size={28} color={colors.text} style={turnsWithDirection()} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">Local anesthetic limits</Text>
       </View>
