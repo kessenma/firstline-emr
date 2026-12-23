@@ -53,3 +53,25 @@ Watch out:  T4 came out against the plan: parts built on Radix stay left to righ
             level stays English; a server page that is not `async` needs `withRequestI18n()`.
             The setting must be given at build time and at run time. All Arabic and German seen
             so far is 41 hand-made strings.
+
+## 2026-12-23 · 0D phone wiring package (`lang-p0-phone`) · package worker
+Did:        The phone's language store, direction rule and Settings row
+            (`apps/mobile/src/i18n/`, nine files, 154 tests); two lines in `App.tsx`, one in
+            `SettingsSheet.tsx`. The offered-languages rule ("build and server must agree"),
+            what a failed start means, the direction rule and where each native build needs
+            `UI_LANGUAGES`: `contract.md` → Phone specifics. Bundles with the setting unset
+            and on for iOS and Android, the direction table, the start order, the storage
+            keys, Arabic and German renders, the hand-pass counts for Phase 2 and the list
+            for the first simulator pass: `testing.md` → Phase 0, D.
+State:      branch `lang-p0-phone`, pushed, not merged. Nothing running.
+Next:       lead decides who adds `uiLanguages` to the organization profile (server, shared
+            type, the phone's profile reader); until then no phone shows the picker. Lead
+            reruns the tool after the merge (three new English texts).
+Watch out:  nothing was seen on a simulator or a device: T1 and T2 are open, and Android's
+            own "is this phone right to left" check in React Native 0.84 does not read the
+            phone's language, so its answer on a real phone is unknown. With the setting
+            unset the bundle is no longer the base's bytes: it grows by 62 KB (the feature's
+            files, the facade, the empty catalogs), with no lookup call. `startLanguage()`
+            runs while `App.tsx` loads; in a build with languages it may read the device's
+            language there, a native call the first simulator pass must see not crash. A
+            build with marks cannot tell which languages its `UI_LANGUAGES` named.

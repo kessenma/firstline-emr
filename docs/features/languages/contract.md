@@ -340,6 +340,88 @@ transform(source, filename, opts?) ->
 - Phase 6 adds the native declarations (F17) so system dialogs follow and the system's per-app
   language setting works.
 
+**(0D)** What the phone wiring package built. Tests are in `apps/mobile/src/i18n/__tests__/`.
+None of it was seen on a simulator or a device.
+
+**Offered languages: the build and the server must agree.**
+
+| Build | Server the phone points at | Offered | Picker row |
+|---|---|---|---|
+| `UI_LANGUAGES` unset when bundled | anything | English | absent |
+| bundled with `en,ar,de` | says nothing (no profile cached yet, or an older server) | English | absent |
+| bundled with `en,ar,de` | English only | English | absent |
+| bundled with `en,ar,de` | `en`, `de` | English, German | shown |
+| bundled with `en,ar` | `en`, `ar`, `de` | English, Arabic, German | shown |
+
+- The build's setting only turns the marks on. A build with marks carries the catalogs of
+  all three languages and does not know which ones its `UI_LANGUAGES` named, so among them the
+  server decides (last row). Telling the app the build's own list needs a build constant in
+  `apps/mobile/rspack.config.mjs`, the lead's file.
+- The server's list is read from the cached organization profile, field `uiLanguages`
+  (an array of codes). **That field does not exist yet**, so today every phone build offers
+  English only and shows no picker, also a build with marks. Three places outside this
+  package have to carry it:
+  1. the server's answer at `/api/org/profile` (`apps/web/lib/org/profile.ts`), from the
+     same setting the web reads;
+  2. the type `PublicOrgProfile` in `packages/shared/src/org/types.ts`;
+  3. the phone's reader `parseOrgProfile` in `apps/mobile/src/utils/orgProfile.ts`, which
+     keeps only the fields it knows and so drops a new one before it is cached.
+- Why both: a build without marks cannot translate anything, and a server set to English must
+  not get a picker from a phone.
+- The build is told apart at run time by `apps/mobile/src/i18n/buildMark.tsx`: it holds one
+  word of screen text and checks whether drawing it asks the translator. A test runs the real
+  marker over that file.
+- The catalogs and the facade are in every bundle, also an English-only one (they are not
+  read there). The whole addition to an English-only bundle is 62 KB today, unminified; with
+  real catalogs it grows by their size. Leaving them out needs the same build constant.
+
+**The choice.**
+
+- Per phone, not per account and not per server. MMKV key `ui_language`, written only when the
+  person picks. Sign-out, a switch of account or server and leaving the demo keep it: nothing
+  in the app empties the key-value store, and a test fails if that changes.
+- Start: the stored choice if it is offered here, else the first of the device's languages
+  that is offered, else English. The device's language is never stored.
+- A stored choice that is not offered (another server, an older build) is passed over and
+  kept; it counts again where the language is offered.
+- `startLanguage()` runs while `App.tsx` loads, before any component exists: storage and the
+  cached profile only, nothing awaited, no network. The catalog is read from the bundle in the
+  same call, so the first frame is in the stored language.
+- What "failed" can mean on the phone, and what happens:
+
+  | Case | The app |
+  |---|---|
+  | stored value damaged or not one of our codes | counts as no choice; the value is left alone |
+  | storage cannot be read | English |
+  | chosen language not in this build, or not offered by this server | device language if offered, else English |
+  | catalog file unreadable, empty, or with entries that are not text | the language and its direction stay; text without a usable entry is English, each one a left-to-right run |
+
+**Direction.** This replaces the one-line rule above.
+
+- `decideDirection()` in `direction.ts` is pure. `directionEffect.ts` is the only file that
+  calls `I18nManager` or shows the notice.
+- Both switches follow the app's language: Arabic sets `allowRTL(true)` and `forceRTL(true)`,
+  English and German set both to `false`. So an Arabic phone does not mirror an English app.
+- React Native reads the switches when the app starts. After a pick the texts drawn from then
+  on change at once; the layout changes when the app is closed and opened again. The notice
+  ("Close and reopen the app") says so. The app does not restart itself.
+- MMKV key `ui_direction_asked` (`rtl` or `ltr`) holds what was last asked for. With it a
+  start can tell "asked, and it did not hold" (ask again, no notice) from "never asked" (ask,
+  and show the notice if this run is the other way), so nobody sees the notice at every start.
+- An English-only build never calls `I18nManager` on a phone that never asked. On a phone that
+  ran a build with languages before, it gives React Native its defaults back once.
+- The full table is the test `direction.test.ts`; a copy with what the person sees is in
+  `testing.md` → Phase 0, D.
+
+**Builds.** The marker reads `UI_LANGUAGES` from the environment the JS bundle is made in.
+Neither native build passes it today:
+
+| Build | Where the bundle is made | Where the variable must be |
+|---|---|---|
+| iOS (Xcode, fastlane) | the "Bundle React Native code and images" phase in `apps/mobile/ios/FajrEMR.xcodeproj/project.pbxproj`; it sources `ios/.xcode.env` and `ios/.xcode.env.local` before it calls `rock bundle` | an `export UI_LANGUAGES=…` line in `ios/.xcode.env` (versioned, every build) or `.xcode.env.local` (one machine). Whether a variable set only in the shell that starts `xcodebuild` reaches the phase was not checked |
+| Android (Gradle) | the `react { }` block of `apps/mobile/android/app/build.gradle` runs `rock bundle` through `cliFile` | the environment Gradle runs in (a running Gradle daemon keeps the environment it started with). The bundle task does not list the variable as an input, so after a change of value Gradle may reuse the old bundle: clean, or make it an input |
+| Dev server | `rock start` (`scripts/start.sh`) | the shell that starts it |
+
 ## Server-made text (Phase 5, D12)
 
 - Error answers: `{ error: "<English as today>", code: "<area>.<what>", params?: {…} }`. Codes are
