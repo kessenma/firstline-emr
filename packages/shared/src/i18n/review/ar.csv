@@ -1472,6 +1472,8 @@ r5b00f0c48f,clinical,,One of the list entries is not valid. Shorten or remove it
 r5a0ad97dee,clinical,,Please fill in all required fields.,,,Phone › Hooks › Use patient draft view model — apps/mobile/src/hooks/usePatientDraftViewModel.ts,,new,,,
 r1e5e566ef4,clinical,,AI model downloads are set to WiFi only. Switch to WiFi or allow cellular downloads in settings.,,,Phone › Hooks › Use voice dictation models — apps/mobile/src/hooks/useVoiceDictationModels.ts,,new,,,
 rcb188492a4,clinical,,WiFi Required,,,Phone › Hooks › Use voice dictation models — apps/mobile/src/hooks/useVoiceDictationModels.ts,,new,,,
+r28e5c30425,clinical,,Close and reopen the app,,,Phone › I18n › Direction effect — apps/mobile/src/i18n/directionEffect.ts,,new,,,
+r5c7fa5c203,clinical,,The change of language is complete after that.,,,Phone › I18n › Direction effect — apps/mobile/src/i18n/directionEffect.ts,,new,,,
 ra9d16ab620,clinical,,[Unreadable call summary],,,Phone › Messages › Call summary message — apps/mobile/src/components/messages/CallSummaryMessage.tsx,,new,,,
 r6614b83b11,clinical,,· video,,,Phone › Messages › Call summary message — apps/mobile/src/components/messages/CallSummaryMessage.tsx,,new,,,
 rdee715bf32,clinical,,Create,,,Phone › Messages › Compose message modal — apps/mobile/src/components/messages/ComposeMessageModal.tsx,,new,,,
