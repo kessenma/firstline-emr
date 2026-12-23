@@ -41,47 +41,47 @@ signed out on `main` (it doesn't exist there) and `/portalx` is not public; `"/p
 
 ## Checklist
 
-- [ ] Port spike 001 to `apps/web/lib/portal/session/` on the real tables (Drizzle, `getPool()`
+- [x] Port spike 001 to `apps/web/lib/portal/session/` on the real tables (Drizzle, `getPool()`
   for raw atomic updates). Keep its 17 checks as DB tests (env-gated like the other `*.db.test.ts`,
   variable `PORTAL_TEST_DATABASE_URL`), including the 20-way race and 500 parallel pairings.
-- [ ] Session lengths come from the patient's mission settings (or the org's), clamped to
+- [x] Session lengths come from the patient's mission settings (or the org's), clamped to
   `SESSION_BOUNDS`, stored on the session row at sign-in.
-- [ ] `requirePortalSession`: checks in the contract (channel no longer portal → signed out); slides `last_seen_at`;
+- [x] `requirePortalSession`: checks in the contract (channel no longer portal → signed out); slides `last_seen_at`;
   updates `portal_patient_state.last_opened_at`.
-- [ ] Every POST checks `Origin` against `getServerBaseUrl()`; 403 otherwise.
-- [ ] Link landing `/portal/open`: reads the token from `location.hash`, shows the clinic name and
+- [x] Every POST checks `Origin` against `getServerBaseUrl()`; 403 otherwise.
+- [x] Link landing `/portal/open`: reads the token from `location.hash`, shows the clinic name and
   one button; POST; on success `history.replaceState` drops the fragment and goes to `/portal`.
-- [ ] Pairing: code, QR (`t.me/<bot>?start=pp_<code>`; bot name from
+- [x] Pairing: code, QR (`t.me/<bot>?start=pp_<code>`; bot name from
   `NEXT_PUBLIC_TELEGRAM_BOT_NAME`; without it, no QR and the text says "send the number to
   <clinic>'s Telegram bot"), "Open Telegram" button, poll every 2 s, new code after 5 min.
-- [ ] Bot routes: `/api/portal-bot/link` (README Flow A, answers in the patient's language),
+- [x] Bot routes: `/api/portal-bot/link` (README Flow A, answers in the patient's language),
   `/api/portal-bot/pairing/claim` (D23: `{matched: false}` without a reply when the chat isn't
   linked or can't use the portal; counts wrong codes), `/api/portal-bot/callback` for
   `pp:y:`/`pp:n:` (only the chat that claimed the pairing may answer; edit text "Signed in on
   <device>" / "Not signed in").
-- [ ] Channel check: a patient may get a link or a pairing only when
+- [x] Channel check: a patient may get a link or a pairing only when
   `channelForPatient` (`apps/web/lib/patient-channel/decide.ts`, Phase 1) answers `portal`, or
   the mission is `chooser` (they may sign in to choose). Tests set the facts in the scratch DB.
-- [ ] Rate limits: pairing starts per IP (in memory, like `apps/web/lib/passwordChangeLimit.ts`);
+- [x] Rate limits: pairing starts per IP (in memory, like `apps/web/lib/passwordChangeLimit.ts`);
   link issue ≤ 3 live; wrong codes 5 per chat per 15 min.
-- [ ] `portalCallerChecks.test.ts`: every route under `apps/web/app/api/portal/` calls
+- [x] `portalCallerChecks.test.ts`: every route under `apps/web/app/api/portal/` calls
   `requirePortalSession` (sign-in routes listed as the exceptions, with reasons) and never
   `verifySessionFromRequest`/`getServerSession`; every route under
   `apps/web/app/api/portal-bot/` calls `validateApiKey` and reads no session of any kind.
-- [ ] Texts (`signIn.ts`): every sign-in, sign-out, expiry and error text in all 8 languages,
+- [x] Texts (`signIn.ts`): every sign-in, sign-out, expiry and error text in all 8 languages,
   English reviewed, others marked unreviewed. Expiry texts state the mission's numbers.
-- [ ] Sweep: expired links, pairings and attempts older than a day are deleted by the tick route
+- [x] Sweep: expired links, pairings and attempts older than a day are deleted by the tick route
   later (Phase 6); for now a function `sweepPortalSignIn()` with a test.
 
 ## Docs (same package; rules: `docs.md`)
 
-- [ ] Create `apps/docs/content/docs/patients/portal/index.mdx` "Opening your portal": open from Telegram, on another device (code and QR), how long you stay signed in (the mission
+- [x] Create `apps/docs/content/docs/patients/portal/index.mdx` "Opening your portal": open from Telegram, on another device (code and QR), how long you stay signed in (the mission
   sets it), signing out and "sign out everywhere", the device list. ~300 words. Shot slots
   `portal-01-…` (link landing, web-phone), `portal-02-…` (code screen, web-phone),
   `portal-03-…` and `portal-04-…` (bot link reply and the Yes/No question, telegram).
-- [ ] `apps/docs/content/docs/admin/danger-zone.mdx`: deleting a patient also ends their portal sign-ins (one line).
-- [ ] `apps/docs/content/docs/self-hosting/domains.mdx`: `NEXT_PUBLIC_TELEGRAM_BOT_NAME` also feeds the sign-in QR.
-- [ ] The portal footer's "Help" link from `PORTAL_DOCS_LINKS.patientHelp`; create
+- [x] `apps/docs/content/docs/admin/danger-zone.mdx`: deleting a patient also ends their portal sign-ins (one line).
+- [x] `apps/docs/content/docs/self-hosting/domains.mdx`: `NEXT_PUBLIC_TELEGRAM_BOT_NAME` also feeds the sign-in QR.
+- [x] The portal footer's "Help" link from `PORTAL_DOCS_LINKS.patientHelp`; create
   `apps/web/lib/portal/docsLinks.test.ts` (`docs.md` → In-app help links) with that entry.
 - Needs from lead: `patients/portal/meta.json` ("Using the portal", pages `index`) and
   `portal` in `apps/docs/content/docs/patients/meta.json`.

@@ -63,3 +63,13 @@ Next:       lead adds the history route to `chartAccessRoutes.test.ts` (report: 
 Watch out:  import undo keeps a patient another table points at, so the record's own import rows
             had to be ignored there (`lib/fhir/import/undo.ts`); a date of birth must be compared
             by calendar day or every web save of Patient info looks like a change.
+
+## 2026-12-23 · phase 2 (sign-in) · worker pp-p2-sign-in (thread 8377)
+Did:        `lib/portal/session/` (links, pairing, sessions, requirePortalSession, sweep), sign-in
+            and bot routes, `/portal` pages (link landing, code screen, signed-out, placeholder),
+            signIn texts in 8 languages, docs page `patients/portal/`; 43 DB checks, 39 e2e checks.
+State:      branch `pp-p2-sign-in`, pushed. Scratch Postgres 5523 and dev server 3523 stopped.
+Next:       lead merges alone (new entry and session kind); LayoutWrapper and decide.db.test
+            items under "Needs from lead".
+Watch out:  `decide.db.test.ts` ends the shared pool; `signin.db.test.ts` revives it to pass after
+            it in one run. A headless tab reports `document.hidden` (pairing polls pause).
