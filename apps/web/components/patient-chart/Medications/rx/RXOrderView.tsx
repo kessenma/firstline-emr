@@ -26,7 +26,7 @@ interface RXOrderViewProps {
   patientInfo: {
     patientName: string;
     phoneNumber: string;
-    dob: Date;
+    dob: Date | null;
     city: string;
   };
   onNewRxOrderSaved: (rxOrder: RxOrder) => void;

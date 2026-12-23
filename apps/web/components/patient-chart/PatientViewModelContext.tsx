@@ -10,7 +10,7 @@ import React, {
   useMemo,
 } from "react";
 import { useParams } from "next/navigation";
-import { dobToLocalDate, parsePatientPhone } from "@firstline/shared/patient-utils";
+import { chartPatientInfo } from "./chartPatientInfo";
 import { PatientInfoViewModel } from "./patient-info/PatientInfoViewModel";
 import type { Patient } from "@/db/schema/patients";
 import type { ListNotesResponse, NoteBase as Note } from "@firstline/shared/patient";
@@ -25,7 +25,8 @@ export interface PatientInfo {
   patientName: string;
   city: string;
   gender: string;
-  dob: Date;
+  /** Null when the patient has no date of birth on record. Screens show "N/A" (lib/patients/dobDisplay.ts). */
+  dob: Date | null;
   country: string;
   language: string;
   phone: {
@@ -139,29 +140,7 @@ export const PatientDashboardProvider: React.FC<{ children: ReactNode }> = ({
   const toggleExpand = () => setIsExpanded((prev) => !prev);
 
   const formatPatientInfo = useCallback((patientData: Patient, id: string) => {
-    const patientInfo: PatientInfo = {
-      patientName: `${patientData.firstName} ${patientData.lastName}`,
-      city: patientData.city || "",
-      country: patientData.country || "",
-      language: patientData.language || "",
-      gender: patientData.gender || "",
-      // Local midnight of the stored calendar date: new Date(dob) is the day before west of UTC.
-      dob: dobToLocalDate(patientData.dob) ?? new Date(),
-      phone: {
-        countryCode: parsePatientPhone(patientData.phone)?.countryCode || "",
-        phoneNumber: parsePatientPhone(patientData.phone)?.phoneNumber || "",
-      },
-      patientID: id,
-      telegramChatId: patientData.telegramChatId || "",
-      doctorEmail: patientData.careTeam?.find(m => m.isLead && m.role === "surgeon")?.email,
-      missionId: patientData.missionId || undefined,
-      leadSurgeon: (() => {
-        const lead = patientData.careTeam?.find(m => m.isLead && m.role === "surgeon");
-        return lead ? { userId: lead.userId, firstName: lead.firstName, lastName: lead.lastName, email: lead.email } : null;
-      })(),
-    };
-
-    setPatientInfo(patientInfo); // Update patientInfo in context
+    setPatientInfo(chartPatientInfo(patientData, id)); // Update patientInfo in context
     setPatientViewModel(new PatientInfoViewModel(patientData));
   }, []);
 

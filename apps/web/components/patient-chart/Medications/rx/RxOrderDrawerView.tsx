@@ -36,7 +36,7 @@ import {
   type RxOrder,
 } from "@firstline/shared/medications";
 import { MESSAGING_CHANNELS, getPatientChannel } from "@firstline/shared/messaging";
-import { formatDob } from "@firstline/shared/patient-utils";
+import { dobDisplay } from "@/lib/patients/dobDisplay";
 import { TelegramIcon } from "@/components/icons/TelegramIcon";
 import Tooltip from "@/components/form/Tooltip";
 import CancelPrescriptionDialog from "./CancelPrescriptionDialog";
@@ -225,11 +225,8 @@ function RxOrderDrawerContent({
                   <strong className="text-card-foreground mr-2">
                     DoB:
                   </strong>{" "}
-                  {formatDob(patientInfo.dob, undefined, {
-                    year: "numeric",
-                    month: "numeric",
-                    day: "numeric",
-                  })}
+                  {/* The stored day as 1/10/1992, or "N/A" for a patient with no date of birth. */}
+                  {dobDisplay(patientInfo.dob, undefined, "M/d/yyyy")}
                 </p>
                 <p className="flex items-center">
                   <Phone className="h-4 w-4 mr-2 text-primary" />

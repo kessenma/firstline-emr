@@ -92,6 +92,20 @@ describe("Rx share drawer", () => {
     expect(html).toContain("2/11/1974");
   });
 
+  // The chart once put the current moment here for a patient with no date of birth. No date
+  // now reads as the web says it elsewhere (lib/patients/dobDisplay.ts): "N/A".
+  test("a patient with no date of birth: the drawer says N/A, and no date", async () => {
+    const stored = patientInfo.dob;
+    (patientInfo as { dob: Date | null }).dob = null;
+    try {
+      const html = await render();
+      const line = html.slice(html.indexOf("DoB:"), html.indexOf("Phone:")).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+      expect(line).toBe("DoB: N/A");
+    } finally {
+      patientInfo.dob = stored;
+    }
+  });
+
   // The global `* { margin: 0 }` cancels space-x/space-y, which ran the labels together
   // ("Copy LinkSend on TelegramCancel Rx") and stacked the cards with no gap.
   test("action buttons and cards are spaced with gap, not space-x/y", async () => {

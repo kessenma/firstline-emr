@@ -416,7 +416,7 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
                           patientInfo={{
                             patientName: patientInfo?.patientName || "",
                             phoneNumber: patientInfo?.phone?.phoneNumber || "",
-                            dob: dobToLocalDate(patientInfo?.dob) ?? new Date(),
+                            dob: dobToLocalDate(patientInfo?.dob),
                             city: patientInfo?.city || "",
                           }}
                           onNewRxOrderSaved={addRxOrder}
