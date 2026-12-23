@@ -86,3 +86,14 @@ Next:       lead adds the policy and chart-access lines and the meta.json entrie
             settingsDocsLinks.test.ts into Phase 2's docsLinks.test.ts, merges.
 Watch out:  forgetMissionPortal must run before delete-mission clears patients' mission_id;
             the chart's message list now carries `storedId` (the stored message id) per item.
+
+## 2026-12-23 · phase 5 (messages, Me, language) · worker pp-p5-chat (thread 8377)
+Did:        Messages (pages, polling, text/photo/voice, Join card), Me, language menu (from now
+            on through applyPatientDetails), channel choice in portal and bot, media proxy, read
+            and presence, `(app)` layout; texts in 8 languages; docs page `patients/portal/messages`.
+State:      branch `pp-p5-chat` pushed. Scratch Postgres 5526, dev server 3526, fake Bot API and
+            fake S3 stopped. The fake Bot API got no call during the whole run.
+Next:       lead merges after Phase 7: add the Documents and My health tabs, let Phase 7's
+            PortalPageFrame pass children through (the `(app)` layout draws the shell).
+Watch out:  dev compiles take minutes when the Mac is loaded: compile each route once with curl
+            before a browser check, or the portal's 20 s request limit gives up first.
