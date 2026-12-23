@@ -108,6 +108,9 @@ const MARKED: readonly MessageDescriptor[] = [
   msg("Blood pressure"),
   msg("Height"),
   msg("Weight"),
+  // the mark of a beta feature and the anesthesia record's sentence (shared/beta-features)
+  msg("Beta"),
+  msg("Beta. Not yet reviewed by an anesthesiologist."),
 ];
 
 const keyOf = (text: string, context?: string) => (context ? `${context}\u241f${text}` : text);

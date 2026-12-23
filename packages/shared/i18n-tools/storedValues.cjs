@@ -435,6 +435,10 @@ function readFile(source, rel, shared) {
         if (COMPARE_METHODS.test(last)) return report(p, "compared", `a translated text is looked for with .${last}()`);
         if (named(SHOW_CALLS, name) || SET_CALLS.test(last) || LIST_BUILDERS.test(last) || last === "set" || last === "localeCompare") return;
         if (named(PASS_THROUGH, name)) { node = p; continue; }
+        // A function of this file: go on inside it, at the parameter the text is given to.
+        const local = ts.isIdentifier(callee) ? functions.find((f) => f.name === callee.text) : undefined;
+        const param = local ? local.fn.parameters[p.arguments.indexOf(node)] : undefined;
+        if (param && ts.isIdentifier(param.name)) return followName(param.name, param.name.text, strict, depth, isList);
         if (!strict) return;
         return report(p, "unknown", `a translated text is given to ${name || "a call"}(), which nobody judged`);
       }

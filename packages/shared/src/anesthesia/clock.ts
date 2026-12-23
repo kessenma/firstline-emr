@@ -3,6 +3,8 @@
 // (`toISOString()`), and they are read back through `syncTimestamp`, the helper the app uses
 // for stored timestamps, so a space-separated SQLite or Postgres form parses on Hermes too.
 import { syncTimestamp } from '../clinical';
+import { clinicalDate, type I18n } from '../i18n';
+import { RECORD_ENGLISH, i18nFor } from './reader';
 
 export const MINUTE_MS = 60_000;
 
@@ -28,11 +30,12 @@ export function formatClock(iso: string | null | undefined): string {
   return `${two(d.getHours())}:${two(d.getMinutes())}`;
 }
 
-/** "3 Mar 2026" on this phone's calendar. */
-export function formatDay(iso: string | null | undefined): string {
+/** "3 Mar 2026" on this phone's calendar. For a reader of another language the month is theirs. */
+export function formatDay(iso: string | null | undefined, i18n: I18n = RECORD_ENGLISH): string {
   const ms = toMs(iso);
   if (ms === null) return '';
   const d = new Date(ms);
+  if (i18n.lang !== 'en') return clinicalDate(d, 'date', i18n);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   return `${d.getDate()} ${months[d.getMonth()]} ${d.getFullYear()}`;
 }
@@ -73,9 +76,10 @@ export function isLateEntry(happenedAt: string, enteredAt: string): boolean {
 }
 
 /** "14:05", or "14:05, typed 14:31" for an entry made later than it happened. */
-export function entryTimeLabel(happenedAt: string, enteredAt: string): string {
+export function entryTimeLabel(happenedAt: string, enteredAt: string, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
   const at = formatClock(happenedAt);
-  return isLateEntry(happenedAt, enteredAt) ? `${at}, typed ${formatClock(enteredAt)}` : at;
+  return isLateEntry(happenedAt, enteredAt) ? t('{at}, typed {typed}', { at, typed: formatClock(enteredAt) }) : at;
 }
 
 /** "today", "yesterday", "2 days ago", from two instants on this phone's calendar. */

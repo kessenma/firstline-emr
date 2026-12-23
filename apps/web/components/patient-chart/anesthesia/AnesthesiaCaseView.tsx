@@ -10,6 +10,7 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowLeft, Loader2, Printer } from "lucide-react";
 import { useReactToPrint } from "react-to-print";
+import { currentI18n } from "@firstline/shared/i18n";
 import { SHEET_WIDTH, sheetScale } from "@/lib/anesthesia/pageLayout";
 import {
   caseView,
@@ -33,6 +34,9 @@ export interface AnesthesiaCaseViewProps {
   weightKg: number | null;
   weightLine: string;
   allergyLine: string;
+  /** The same two lines in the record's own English, for the printed sheet. Left out: the lines above. */
+  printWeightLine?: string;
+  printAllergyLine?: string;
   patient: PrintPatient;
   organization: string;
   onBack: () => void;
@@ -44,6 +48,7 @@ export const CASE_PRINT_PAGE_STYLE =
 
 export function AnesthesiaCaseView(props: AnesthesiaCaseViewProps) {
   const { caseId, templates, drugs, patientAssessments, weightKg, weightLine, allergyLine, patient, organization, onBack } = props;
+  const reader = currentI18n();
   const [record, setRecord] = useState<CaseRecordResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -62,8 +67,17 @@ export function AnesthesiaCaseView(props: AnesthesiaCaseViewProps) {
   }, [caseId]);
 
   const view = useMemo(
-    () => (record ? caseView({ response: record, templates, drugs, patientAssessments, weightKg, nowMs: Date.now() }) : null),
-    [record, templates, drugs, patientAssessments, weightKg],
+    () => (record ? caseView({ response: record, templates, drugs, patientAssessments, weightKg, nowMs: Date.now(), reader }) : null),
+    [record, templates, drugs, patientAssessments, weightKg, reader],
+  );
+  // The sheet is printed in English for the host hospital (plan D15), whatever language the
+  // screen is in: it gets the record's own wording, never the reader's.
+  const printView = useMemo(
+    () =>
+      !record || !view || reader.lang === "en"
+        ? view
+        : caseView({ response: record, templates, drugs, patientAssessments, weightKg, nowMs: Date.now() }),
+    [record, view, templates, drugs, patientAssessments, weightKg, reader],
   );
 
   // The sheet is laid out off screen at its paper width, so its height can be measured and a
@@ -102,15 +116,15 @@ export function AnesthesiaCaseView(props: AnesthesiaCaseViewProps) {
         </div>
       )}
       {view && <CaseRecordView view={view} weightLine={weightLine} allergyLine={allergyLine} />}
-      {view && (
+      {printView && (
         // Not shown on screen. Only the sheet inside is handed to the printer.
         <div style={{ position: "fixed", left: -20000, top: 0, visibility: "hidden", pointerEvents: "none" }} aria-hidden>
           <div ref={sheetRef} style={{ width: SHEET_WIDTH }}>
             <AnesthesiaPrintSheet
-              view={view}
+              view={printView}
               patient={patient}
-              weightLine={weightLine}
-              allergyLine={allergyLine}
+              weightLine={props.printWeightLine ?? weightLine}
+              allergyLine={props.printAllergyLine ?? allergyLine}
               organization={organization}
               printedAt={dayAndClock(new Date().toISOString())}
               width={SHEET_WIDTH}

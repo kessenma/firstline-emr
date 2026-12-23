@@ -11,6 +11,8 @@
 //   apply. It charts nothing by itself.
 // - Drug names come from docs/features/anesthesia/research/01-clinical.md section 5. Units and
 //   routes are a draft for the reviewer; that section names the drugs, not how they are written.
+import { RECORD_ENGLISH, i18nFor } from './reader';
+import type { I18n } from '../i18n';
 import type {
   FluidKind,
   MonitorKey,
@@ -44,15 +46,16 @@ export const SURGEON_LED_ALONE_LABEL = 'Surgeon-led';
  * screen reads "Surgeon-led, with a watcher"; a case recorded with no separate person watching
  * must not say so, so it reads "Surgeon-led" and the screen shows NO_SEPARATE_WATCHER with it.
  */
-export function staffingLabel(mode: StaffingMode, options: { noSeparateWatcher?: boolean } = {}): string {
-  if (mode === 'surgeon_led' && options.noSeparateWatcher) return SURGEON_LED_ALONE_LABEL;
-  return STAFFING_MODES.find((m) => m.key === mode)?.label ?? mode;
+export function staffingLabel(mode: StaffingMode, options: { noSeparateWatcher?: boolean } = {}, i18n: I18n = RECORD_ENGLISH): string {
+  const { word } = i18nFor(i18n);
+  if (mode === 'surgeon_led' && options.noSeparateWatcher) return word(SURGEON_LED_ALONE_LABEL);
+  return word(STAFFING_MODES.find((m) => m.key === mode)?.label ?? mode);
 }
 
 /** The staffing on one line, for a list: "Surgeon-led · No separate person watching". */
-export function staffingLine(mode: StaffingMode, options: { noSeparateWatcher?: boolean } = {}): string {
-  const label = staffingLabel(mode, options);
-  return options.noSeparateWatcher ? `${label} · ${NO_SEPARATE_WATCHER}` : label;
+export function staffingLine(mode: StaffingMode, options: { noSeparateWatcher?: boolean } = {}, i18n: I18n = RECORD_ENGLISH): string {
+  const label = staffingLabel(mode, options, i18n);
+  return options.noSeparateWatcher ? `${label} · ${i18nFor(i18n).word(NO_SEPARATE_WATCHER)}` : label;
 }
 
 // --- Monitors ---

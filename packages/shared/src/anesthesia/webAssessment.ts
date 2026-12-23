@@ -9,6 +9,8 @@
 //
 // It records what a person picked or typed. It scores nothing and judges nothing: a fasting
 // time is shown as a time and a length, never as "long enough".
+import { RECORD_ENGLISH, i18nFor } from './reader';
+import { clinicalDate, type I18n } from '../i18n';
 import { TECHNIQUES } from './catalog';
 import { formatClock, formatDay, formatMinutes, toMs } from './clock';
 import { active, byHappened } from './entries';
@@ -352,17 +354,35 @@ export function asaClassText(row: Pick<AnesthesiaAssessmentRow, 'asaClass' | 'as
 }
 
 /** "19 Dec 2026 22:00" on this device's clock. */
-export function dayAndClock(iso: string | null | undefined): string {
-  return toMs(iso) === null ? '' : `${formatDay(iso)} ${formatClock(iso)}`;
+export function dayAndClock(iso: string | null | undefined, i18n: I18n = RECORD_ENGLISH): string {
+  const ms = toMs(iso);
+  if (ms === null) return '';
+  // Another language: the facade's date and time, one value with one direction.
+  if (i18nFor(i18n).translated) return clinicalDate(new Date(ms), 'dateTime', i18n);
+  return `${formatDay(iso, i18n)} ${formatClock(iso)}`;
 }
 
 /** "19 Dec 2026 22:00 (10 h 05 min before the assessment)". A time and a length, nothing more. */
-export function fastingText(at: string | null, assessedAt: string): string {
+export function fastingText(at: string | null, assessedAt: string, i18n: I18n = RECORD_ENGLISH): string {
+  const { t } = i18nFor(i18n);
   const ms = toMs(at);
   const then = toMs(assessedAt);
-  if (ms === null) return 'not recorded';
-  const before = then !== null && then >= ms ? ` (${formatMinutes(then - ms)} before the assessment)` : '';
-  return `${dayAndClock(at)}${before}`;
+  if (ms === null) return t('not recorded');
+  if (then === null || then < ms) return dayAndClock(at, i18n);
+  return t('{when} ({length} before the assessment)', { when: dayAndClock(at, i18n), length: formatMinutes(then - ms) });
+}
+
+/**
+ * The stored plan as it is drawn. English: the stored text. Another language: the technique's
+ * word in that language, then what was typed, held as typed. Nothing is stored from this.
+ */
+export function planShown(plan: string | null | undefined, i18n: I18n = RECORD_ENGLISH): string {
+  const { word, value, translated } = i18nFor(i18n);
+  const text = (plan ?? '').trim();
+  if (!text || !translated) return text;
+  const { technique, planNote } = planParts(text);
+  if (!technique) return value(text);
+  return planNote ? `${word(technique)}${PLAN_SEPARATOR}${value(planNote)}` : word(technique);
 }
 
 export interface AssessmentLine {
@@ -374,46 +394,53 @@ const choiceLabel = (options: readonly AssessmentChoice[], value: unknown): stri
   options.find((o) => o.value === asText(value))?.label ?? null;
 
 /** A stored assessment as labelled lines, for the chart and the printed page. */
-export function assessmentLines(row: AnesthesiaAssessmentRow): AssessmentLine[] {
+export function assessmentLines(row: AnesthesiaAssessmentRow, i18n: I18n = RECORD_ENGLISH): AssessmentLine[] {
+  const { t, word, value, translated } = i18nFor(i18n);
   const lines: AssessmentLine[] = [];
 
   const asa = asaClassText(row);
   const asaLabel = ASA_CLASS_OPTIONS.find((o) => o.value === row.asaClass)?.label;
+  const asaMeaning = asaLabel ? (row.asaEmergency ? t('{meaning}, emergency', { meaning: word(asaLabel) }) : word(asaLabel)) : '';
   lines.push({
-    label: 'ASA class',
-    value: asa ? `${asa}${asaLabel ? ` (${asaLabel}${row.asaEmergency ? ', emergency' : ''})` : ''}` : 'not recorded',
+    label: t('ASA class'),
+    value: asa ? `${value(asa)}${asaMeaning ? ` (${asaMeaning})` : ''}` : t('not recorded'),
   });
 
   const airway: string[] = [];
   for (const item of AIRWAY_ITEMS) {
     const label = choiceLabel(item.options, row.airway?.[item.key]);
     if (!label) continue;
-    airway.push(item.key === 'mallampati' ? `Mallampati ${label}` : `${item.label}: ${label.toLowerCase()}`);
+    // English writes the choice in small letters after the item; another language keeps its own spelling.
+    airway.push(
+      item.key === 'mallampati'
+        ? t('Mallampati {choice}', { choice: word(label) })
+        : `${word(item.label)}: ${translated ? word(label) : label.toLowerCase()}`,
+    );
   }
   const airwayNote = asText(row.airway?.[ASSESSMENT_NOTE_KEY]).trim();
-  if (airwayNote) airway.push(airwayNote);
-  lines.push({ label: 'Airway', value: airway.length > 0 ? airway.join(' · ') : 'not recorded' });
+  if (airwayNote) airway.push(value(airwayNote));
+  lines.push({ label: t('Airway'), value: airway.length > 0 ? airway.join(' · ') : t('not recorded') });
 
-  lines.push({ label: 'Last solid food', value: fastingText(row.lastSolidsAt, row.happenedAt) });
-  lines.push({ label: 'Last clear fluid', value: fastingText(row.lastClearFluidsAt, row.happenedAt) });
+  lines.push({ label: t('Last solid food'), value: fastingText(row.lastSolidsAt, row.happenedAt, i18n) });
+  lines.push({ label: t('Last clear fluid'), value: fastingText(row.lastClearFluidsAt, row.happenedAt, i18n) });
 
-  const yes = HISTORY_ITEMS.filter((i) => row.history?.[i.key] === 'yes').map((i) => i.label);
-  const no = HISTORY_ITEMS.filter((i) => row.history?.[i.key] === 'no').map((i) => i.label);
+  const yes = HISTORY_ITEMS.filter((i) => row.history?.[i.key] === 'yes').map((i) => word(i.label));
+  const no = HISTORY_ITEMS.filter((i) => row.history?.[i.key] === 'no').map((i) => word(i.label));
   const history: string[] = [];
-  if (yes.length > 0) history.push(`Yes: ${yes.join(', ')}`);
-  if (no.length > 0) history.push(`No: ${no.join(', ')}`);
+  if (yes.length > 0) history.push(t('Yes: {items}', { items: yes.join(', ') }));
+  if (no.length > 0) history.push(t('No: {items}', { items: no.join(', ') }));
   const historyNote = asText(row.history?.[ASSESSMENT_NOTE_KEY]).trim();
-  if (historyNote) history.push(historyNote);
-  lines.push({ label: 'History', value: history.length > 0 ? history.join(' · ') : 'not recorded' });
+  if (historyNote) history.push(value(historyNote));
+  lines.push({ label: t('History'), value: history.length > 0 ? history.join(' · ') : t('not recorded') });
 
-  lines.push({ label: 'Plan', value: row.plan?.trim() || 'not recorded' });
-  lines.push({ label: 'Consent', value: row.consentNoted ? 'Noted' : 'Not noted' });
-  if (row.note?.trim()) lines.push({ label: 'Note', value: row.note.trim() });
+  lines.push({ label: t('Plan'), value: planShown(row.plan, i18n) || t('not recorded') });
+  lines.push({ label: t('Consent'), value: row.consentNoted ? t('Noted') : t('Not noted') });
+  if (row.note?.trim()) lines.push({ label: t('Note'), value: row.note.trim() });
   return lines;
 }
 
 /** "Ready · Dr Omar Farouk, 19 Dec 2026 14:05" or "Not ready · …". */
-export function readyLine(row: Pick<AnesthesiaAssessmentRow, 'ready' | 'authorName' | 'happenedAt'>): string {
-  const who = [row.authorName?.trim(), dayAndClock(row.happenedAt)].filter(Boolean).join(', ');
-  return `${row.ready ? READY_LABEL : NOT_READY_LABEL}${who ? ` · ${who}` : ''}`;
+export function readyLine(row: Pick<AnesthesiaAssessmentRow, 'ready' | 'authorName' | 'happenedAt'>, i18n: I18n = RECORD_ENGLISH): string {
+  const who = [row.authorName?.trim(), dayAndClock(row.happenedAt, i18n)].filter(Boolean).join(', ');
+  return `${i18nFor(i18n).word(row.ready ? READY_LABEL : NOT_READY_LABEL)}${who ? ` · ${who}` : ''}`;
 }

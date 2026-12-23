@@ -1376,3 +1376,40 @@ Not run: the phone's tests; any simulator or device.
 Of the "still wrong in Arabic" list above: the sign-in sentence and the value breaking after
 its number on a visit's line are fixed. The Mission select, the prescription page's dialog,
 table and width, the print view's BMI line and the anesthesia print sheet are as they were.
+
+#### The guard, the anesthesia record, dialogs and dates (`lang-p3-web-anes`, 2026-12-23)
+
+Base `6bbf95c4`. Pictures and what was read on them: `pictures-p3-web-anes/READINGS.md` (outside
+the repo). What a reader still finds wrong: `seen-web.md` → The anesthesia record, marked.
+
+**1. A translated text used as a stored or compared value**
+
+| Check | Result |
+|---|---|
+| New scan `packages/shared/i18n-tools/storedValues.cjs`, run by `src/i18n/storedValues.guard.test.ts` | reads web, phone and shared (313 files); fails on a text translated when a file loads, compared, used as a key, as `value=` or `name=` of a control, stored under a field's name, given to a sending or saving call, or handed to a prop or call nobody judged |
+| `t()` on `CLEARED_STATUS` | fails: `module-scope` |
+| `t()` on one `PATIENT_STATUS_VALUES` entry | fails: `module-scope` |
+| a translated option as the `value=` of the status filter | fails: `attribute` |
+| a translated word compared in the take-case cell | fails: `compared` |
+| a translated label in the body of the triage request | fails: `sent` |
+| The 152 hand marks of the last package | 4 places reported, all shown text; the scan learned those shapes, no app code changed |
+| Known and allowed | 7 lines in `anesthesia/webAssessment.ts`: `{ label, value }` pairs that are both drawn |
+
+What the scan cannot see is written at the top of the test file.
+
+**2. The anesthesia record**
+
+| Check | Result |
+|---|---|
+| Shared tests | 1,040 pass, 0 fail (base 1,000; 14 guard, 26 reader) |
+| Web tests | 3,239 pass, 631 skip, 0 fail (base 3,234; 5 new). No existing test changed |
+| Types | web: the 1 old error in `scripts/migrate-license-keys.ts`; shared: none |
+| Phone tests for the anesthesia folders (the phone shares them) | 19 suites, 284 tests pass (`jest --maxWorkers=2 anesthesia`). The rest of the phone suite was not run |
+| Tool | `check` passes: 5,047 English texts, ar 5,071 rows, de 5,031 rows. 0 reviewed |
+| Seen in a browser (dev server, `UI_LANGUAGES=en,ar,de`) | section, assessment form and signed case in Arabic and German at 1280 and 390: 49 pictures. Which were read by eye, and which only as an earlier take or a text dump, is in `READINGS.md` |
+| Saved from the Arabic screen | one assessment and one correction; the stored row holds `"teeth": "loose"`, `"mallampati": "2"`, plan `Spinal: Bupivacaine 0.5% 3 mL`: English keys and values |
+| Drug, dose, unit, route, time, mark | read on every entry in both languages: none translated, none reordered (`Ketamine 163 mg IV`, `128/82`, `500 ml`, `C1 AS IND`) |
+| Share of the three screens in the language (letters; data counts as English) | Arabic 24% before, 85% after. German 25% before, at least 71% after (the count takes a German line with a value in it for English) |
+
+Not seen: a running case, rounds in recovery, a controlled-drug line, a local anesthetic limit,
+an addendum after signing, the printed sheet on paper, a screen reader.

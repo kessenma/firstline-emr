@@ -23,7 +23,8 @@
 //   unknown        a prop or a call nobody has judged (translated text only)
 //
 // It follows a text through `?:`, `||`, `??`, `+`, templates, `.trim()`-like calls, a variable
-// of the same function, and a function that returns it (by name, into the files that import it).
+// of the same function, a parameter of a function in the same file, and a function that
+// returns it (by name, into the files that import it).
 //
 // What it cannot see:
 //   - a text returned inside an object or a list (`shownKindCopy(kind).title`), and then used
@@ -56,7 +57,12 @@ const ROOT = process.env.I18N_ROOT || join(import.meta.dir, "..", "..", "..", ".
  * Places that break the rule on purpose, by file: how many, and why. A new one fails the
  * test; so does fixing one without taking it out here.
  */
-const KNOWN: Record<string, { count: number; why: string }> = {};
+const KNOWN: Record<string, { count: number; why: string }> = {
+  "packages/shared/src/anesthesia/webAssessment.ts": {
+    count: 7,
+    why: "assessmentLines() gives pairs of { label, value } that are both drawn: `value` is the line beside the label, not a stored field. The stored assessment is not touched.",
+  },
+};
 
 const HEAD = `import { t, msg, plural } from "@firstline/shared/i18n";\nimport { shown } from "@/lib/i18n/labels";\n`;
 const LABELS = { labelFns: ["apps/web/lib/i18n/labels#shown"] };
@@ -111,6 +117,8 @@ describe("a translated text used as a value is found", () => {
     expect(inside(`p.router.push("/patients?status=" + t("Active"));`)).toEqual(["sent"]);
     expect(inside(`return <Select onValueChange={() => p.onChange(t("Active"))} />;`)).toEqual(["sent"]);
     expect(inside(`return p.db.insert(p.table).values({ comment: t("Cleared") });`)).toEqual(["sent"]);
+    // through a function of the same file
+    expect(atTop(`const save = (note: string) => fetch("/api/x", { method: "POST", body: JSON.stringify({ note }) });\nexport const go = () => save(t("Cleared"));`)).toEqual(["sent"]);
   });
 
   test("a place nobody judged", () => {
@@ -129,6 +137,7 @@ describe("a translated text that is shown is left alone", () => {
     expect(inside(`p.toast.error(t("Could not save"));\np.setError(t("Could not save"));`)).toEqual([]);
     expect(inside(`const line = [t("Dose"), p.dose].filter(Boolean).join(" · ");\nreturn <p>{line}</p>;`)).toEqual([]);
     expect(inside(`return \`\${t("Dose")}: \${p.dose}\`;`)).toEqual([]);
+    expect(atTop(`const row = (text: string) => ({ text });\nexport const rows = () => [row(t("Dose"))];`)).toEqual([]);
   });
 
   test("the stored value next to its word", () => {

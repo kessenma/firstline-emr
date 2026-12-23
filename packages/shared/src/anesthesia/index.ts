@@ -17,6 +17,7 @@ export * from './grid';
 export * from './localAnestheticLimits';
 export * from './limitChoiceSave';
 export * from './missing';
+export * from './reader';
 export * from './reminders';
 export * from './rounds';
 export * from './setup';

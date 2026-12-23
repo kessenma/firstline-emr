@@ -10,26 +10,36 @@
 "use client";
 
 import React from "react";
-import { Clinical } from "@firstline/shared/i18n/react";
+import { isRtl, t } from "@firstline/shared/i18n";
+import { Clinical, T } from "@firstline/shared/i18n/react";
 import { CHECKLIST_CREDIT, type CaseView, type EntryLine } from "@firstline/shared/anesthesia";
+import { RecordText } from "@/components/i18n/RecordText";
 import { AssessmentCard } from "./AssessmentCard";
-import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
+import { AnesthesiaPageGrid, PAGE_KEY_TEXT } from "./AnesthesiaPageGrid";
 import { BetaBadge, BetaNoteLine } from "./BetaBadge";
 
 const card = "flex flex-col gap-3 rounded-lg border border-border bg-card p-4 text-card-foreground";
 const heading = "text-lg font-semibold text-foreground";
 const label = "text-xs text-muted-foreground";
 
-function Fact({ name, value }: { name: string; value: string }) {
+function Fact({ title, value }: { title: string; value: string }) {
   return (
     <div className="flex min-w-0 flex-col">
-      <span className={label}>{name}</span>
+      <span className={label}>{title}</span>
       <span className="text-sm text-foreground">{value}</span>
     </div>
   );
 }
 
+/** "7 of 7 ticked at 02:02, Dr. Omar Khalil": one sentence for each shape, so a translator can order it. */
+function pauseDoneLine(p: CaseView["pauses"][number]): string {
+  const values = { summary: p.summary ?? "", time: p.time ?? "", name: p.by ?? "" };
+  if (p.by) return p.struck ? t("{summary} at {time}, {name} (struck through)", values) : t("{summary} at {time}, {name}", values);
+  return p.struck ? t("{summary} at {time} (struck through)", values) : t("{summary} at {time}", values);
+}
+
 function Entry({ line }: { line: EntryLine }) {
+  const replacedText = line.replacedBy ? `${line.replacedBy.time} ${line.replacedBy.text}` : "";
   return (
     <li
       className={`grid grid-cols-1 gap-x-4 gap-y-1 border-b border-border py-2 last:border-b-0 ${line.struck ? "md:grid-cols-2" : ""}`}
@@ -42,9 +52,10 @@ function Entry({ line }: { line: EntryLine }) {
         </span>
         <div className="flex min-w-0 flex-col">
           <span className={`text-sm ${line.struck ? "text-muted-foreground line-through" : "text-foreground"}`}>
-            <Clinical>{line.text}</Clinical>
+            <RecordText>{line.text}</RecordText>
           </span>
-          <span className={label}>
+          {/* It starts with a person's name: on a right-to-left screen the line says its direction. */}
+          <span className={label} dir={isRtl() ? "rtl" : undefined}>
             {line.by}
             {line.addendum ? " · added after the record was signed" : ""}
             {line.corrects ? ` · corrects: ${line.corrects}` : ""}
@@ -56,11 +67,7 @@ function Entry({ line }: { line: EntryLine }) {
           <span className={label}>{line.struckNote ?? "Struck through"}</span>
           {line.replacedBy ? (
             <span className="text-sm text-foreground">
-              {"Replaced by: "}
-              <Clinical>{`${line.replacedBy.time} ${line.replacedBy.text}`}</Clinical>
-              {" ("}
-              <bdi>{line.replacedBy.by}</bdi>
-              {")"}
+              <T>Replaced by: <RecordText>{replacedText}</RecordText> (<bdi>{line.replacedBy.by}</bdi>)</T>
             </span>
           ) : (
             <span className="text-sm text-foreground">Not replaced.</span>
@@ -91,14 +98,14 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
         </div>
         <BetaNoteLine />
         <div className="grid grid-cols-2 gap-x-4 gap-y-3 md:grid-cols-4">
-          <Fact name="Date" value={header.day} />
-          <Fact name="Technique" value={header.technique} />
-          <Fact name="Staffing" value={header.mode} />
-          <Fact name="Template" value={header.template} />
-          <Fact name="Weight (from the chart)" value={weightLine} />
-          <Fact name="Allergies (from the chart)" value={allergyLine} />
-          <Fact name="Charted by" value={header.chartedBy} />
-          {header.hospital && <Fact name="Hospital" value={header.hospital} />}
+          <Fact title={t("Date")} value={header.day} />
+          <Fact title={t("Technique")} value={header.technique} />
+          <Fact title={t("Staffing")} value={header.mode} />
+          <Fact title={t("Template")} value={header.template} />
+          <Fact title={t("Weight (from the chart)")} value={weightLine} />
+          <Fact title={t("Allergies (from the chart)")} value={allergyLine} />
+          <Fact title={t("Charted by")} value={header.chartedBy} />
+          {header.hospital && <Fact title={t("Hospital")} value={header.hospital} />}
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div className="flex flex-col gap-1" data-case-people>
@@ -119,7 +126,11 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
             <span className="text-sm font-semibold text-foreground">Monitors</span>
             {header.monitors.map((m) => (
               <span key={m.key} className="text-sm text-foreground">
-                {m.inUse ? `${m.label}: in use` : `${m.label}: not in use (${m.reason || "no reason given"})`}
+                {m.inUse
+                  ? t("{monitor}: in use", { monitor: m.label })
+                  : m.reason
+                    ? t("{monitor}: not in use ({reason})", { monitor: m.label, reason: m.reason })
+                    : t("{monitor}: not in use (no reason given)", { monitor: m.label })}
               </span>
             ))}
           </div>
@@ -138,14 +149,15 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
       <section className={card} data-case-page>
         <h4 className={heading}>The page</h4>
         <AnesthesiaPageGrid page={view.page} columnWidth={44} fit />
-        <p className={label}>{PAGE_KEY_LINE}</p>
+        <p className={label}>{t(PAGE_KEY_TEXT)}</p>
         {view.page.events.length > 0 && (
           <ul className="grid grid-cols-1 gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3" data-case-page-events>
             {view.page.events.map((e, i) => (
               <li key={i} className="text-sm text-foreground">
                 <span className="font-medium tabular-nums">
-                  <Clinical>{`${e.time}  ${e.mark}  `}</Clinical>
+                  <Clinical>{isRtl() ? `${e.time}  ${e.mark}` : `${e.time}  ${e.mark}  `}</Clinical>
                 </span>
+                {isRtl() ? " " : null}
                 <span>{e.label}</span>
               </li>
             ))}
@@ -208,7 +220,7 @@ export function CaseRecordView({ view, weightLine, allergyLine }: CaseRecordView
               <span className="text-sm font-semibold text-foreground">{p.title}</span>
               <span className={label}>{p.when}</span>
               <span className="text-sm text-foreground">
-                {p.time === null ? "Not done." : `${p.summary} at ${p.time}${p.by ? `, ${p.by}` : ""}${p.struck ? " (struck through)" : ""}`}
+                {p.time === null ? t("Not done.") : pauseDoneLine(p)}
               </span>
               {p.time !== null && (
                 <ul className="flex flex-col gap-1 pt-1">
