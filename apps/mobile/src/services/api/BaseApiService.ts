@@ -5,6 +5,7 @@ import { FeatureFlags, FeatureFlagUtils } from '../../config/featureFlags';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { demoBlockedMessage } from '../../utils/demoBlocked';
+import { addressForLog, errorForLog } from '../../utils/logSafe';
 
 // API Request/Response Types
 export interface ApiRequestOptions {
@@ -101,7 +102,7 @@ export abstract class BaseApiService {
       } catch (error) {
         console.warn(
           `PowerSync request failed for ${endpoint}, falling back to HTTP`,
-          error,
+          errorForLog(error),
         );
 
         if (FeatureFlagUtils.isHttpFallbackEnabled()) {
@@ -215,7 +216,7 @@ export abstract class BaseApiService {
             return await this.applyResponseInterceptors(response);
           }
         } catch (retryError) {
-          console.warn(`Retry attempt ${attempt} failed:`, retryError);
+          console.warn(`Retry attempt ${attempt} failed:`, errorForLog(retryError));
           finalError = retryError as ApiError;
         }
       }
@@ -232,7 +233,7 @@ export abstract class BaseApiService {
           return await this.applyResponseInterceptors(cachedResponse);
         }
       } catch (cacheError) {
-        console.warn('Cache fallback failed:', cacheError);
+        console.warn('Cache fallback failed:', errorForLog(cacheError));
       }
     }
 
@@ -365,7 +366,7 @@ export abstract class BaseApiService {
   ): void {
     if (__DEV__) {
       console.log(
-        `📡 ${source.toUpperCase()} ${options.method || 'GET'} ${endpoint}`,
+        `📡 ${source.toUpperCase()} ${options.method || 'GET'} ${addressForLog(endpoint)}`,
       );
     }
   }
@@ -376,10 +377,7 @@ export abstract class BaseApiService {
     source: 'http' | 'powersync',
   ): void {
     if (__DEV__) {
-      console.log(
-        `✅ ${source.toUpperCase()} response for ${endpoint}:`,
-        response.data,
-      );
+      console.log(`✅ ${source.toUpperCase()} response for ${addressForLog(endpoint)}`);
     }
   }
 

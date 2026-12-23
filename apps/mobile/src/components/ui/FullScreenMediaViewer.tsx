@@ -23,7 +23,6 @@ import {
   Text,
   StatusBar,
   Dimensions,
-  Linking,
   ActivityIndicator,
   SafeAreaView,
   ScrollView,
@@ -66,6 +65,7 @@ import {
 } from '../../utils/mediaDisplayability';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { PrivacyCover } from '../PrivacyCover';
+import { openServerLink } from '../../utils/serverLinks';
 
 /**
  * A media item plus the optional metadata the viewer can act on: `fileName` and
@@ -112,14 +112,10 @@ function clampWorklet(value: number, min: number, max: number): number {
   return Math.min(Math.max(value, min), max);
 }
 
+// Hands the file's address to the system. The address comes from the server, so only a
+// web address is opened (utils/serverLinks.ts); a file kept on the phone is not.
 async function openExternally(uri: string): Promise<void> {
-  try {
-    if (await Linking.canOpenURL(uri)) {
-      await Linking.openURL(uri);
-    }
-  } catch (err) {
-    console.warn('[FullScreenMediaViewer] cannot open URL:', err);
-  }
+  await openServerLink(uri);
 }
 
 export const FullScreenMediaViewer: React.FC<FullScreenMediaViewerProps> = ({

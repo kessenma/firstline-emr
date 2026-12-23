@@ -4,11 +4,12 @@
 // while waiting for Start in Telegram, and refetches when the app comes back
 // to the foreground (the user usually returns from Telegram).
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { AppState, Linking } from 'react-native';
+import { AppState } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { StaffBotLinkTokenResponse, StaffBotMe } from '@firstline/shared/staff-bot';
 import { staffBotApi, StaffBotApiError } from '../services/StaffBotService';
 import { TokenStorage } from '../services/TokenStorage';
+import { openServerLink } from '../utils/serverLinks';
 
 export const STAFF_BOT_ME_KEY = ['staffBotMe'] as const;
 
@@ -75,9 +76,8 @@ export function useStaffBot(enabled: boolean = true) {
   const onError = (e: unknown) => setMessage(errorText(e));
 
   const openTelegram = useCallback(async (deepLink: string) => {
-    try {
-      await Linking.openURL(deepLink);
-    } catch {
+    // The link comes from the server: only a scheme on the list is opened (utils/serverLinks.ts).
+    if (!(await openServerLink(deepLink))) {
       setMessage("Couldn't open Telegram. Send the code below to the bot instead.");
     }
   }, []);

@@ -10,6 +10,7 @@ import { TABLES } from '../../../../db';
 import { CTranslate2 } from '../../../../native/CTranslate2/NativeCTranslate2';
 import { TranslationModelService } from '../../../../services/TranslationModelService';
 import type { TelegramMessage } from '../utils/telegramTypes';
+import { errorForLog, serverAnswerError } from '../../../../utils/logSafe';
 
 // Detect if text contains Arabic characters
 const isArabic = (text: string): boolean =>
@@ -92,7 +93,7 @@ export function useTelegramMessageSending({
         const data = await response.json();
         return data.translatedText || data.translation || text;
       } catch (err) {
-        console.error('[SendTranslation] Error:', err);
+        console.error('[SendTranslation] Error:', errorForLog(err));
         throw err;
       }
     },
@@ -181,7 +182,7 @@ export function useTelegramMessageSending({
 
         if (!response.ok) {
           const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.error || errorData.message || `Send failed: ${response.status}`);
+          throw serverAnswerError(errorData.error || errorData.message || `Send failed: ${response.status}`, response.status);
         }
 
         const data = await response.json();
@@ -264,7 +265,7 @@ export function useTelegramMessageSending({
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || errorData.message || `Send failed: ${response.status}`);
+        throw serverAnswerError(errorData.error || errorData.message || `Send failed: ${response.status}`, response.status);
       }
 
       const data = await response.json();

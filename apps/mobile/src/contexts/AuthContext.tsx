@@ -43,6 +43,7 @@ import { appTooOld } from '../services/appTooOld';
 import { orgProfileStore } from '../services/OrgProfileService';
 import { dataShapeStanding } from '../utils/dataShape';
 import type { SessionUser } from '../types/session';
+import { errorForLog, lastFour } from '../utils/logSafe';
 
 // How long login will wait for the first sync before carrying on without it.
 // Generous, because the whole patient + notes corpus lands in that first sync
@@ -95,7 +96,7 @@ function persistUser(user: SessionUser): void {
   try {
     TokenStorage.setUser(user);
   } catch (error) {
-    console.error('[AuthContext] Could not store the user:', error);
+    console.error('[AuthContext] Could not store the user:', errorForLog(error));
   }
   authService.setCurrentUser(user);
 }
@@ -148,7 +149,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (idx >= 0) remaining.splice(idx, 1);
         setPendingTranslationModelDownloads(remaining);
       } catch (err) {
-        console.warn('[AuthContext] Queued model download failed:', direction, err);
+        console.warn('[AuthContext] Queued model download failed:', direction, errorForLog(err));
         setPendingTranslationModelDownloads(remaining);
         return;
       }
@@ -215,7 +216,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           try {
             await db.waitForFirstSync({ signal: controller.signal });
           } catch (syncErr) {
-            console.warn('[AuthContext] waitForFirstSync failed:', syncErr);
+            console.warn('[AuthContext] waitForFirstSync failed:', errorForLog(syncErr));
           } finally {
             clearTimeout(timeoutId);
           }
@@ -239,7 +240,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             syncNetworkController.setWifiOnlyPreference(serverValue === 1, userId);
           }
         } catch (seedErr) {
-          console.warn('[AuthContext] Could not seed data_sync_wifi_only:', seedErr);
+          console.warn('[AuthContext] Could not seed data_sync_wifi_only:', errorForLog(seedErr));
         }
 
         syncNetworkController.start();
@@ -278,7 +279,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         void startDataSyncForUser(sessionUser.id).catch((error) => {
           console.warn(
             '[AuthContext] ⚠️ Deferred PowerSync init failed:',
-            error instanceof Error ? error.message : error,
+            errorForLog(error),
           );
         });
       }, 1000);
@@ -312,14 +313,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
         if (result.success && isUsableSessionUser(result.user)) {
           const restored = withoutTokens(result.user);
-          console.log('[AuthContext] Session restored for:', restored.email);
+          console.log('[AuthContext] Session restored, user:', lastFour(restored.id));
           applyUser(restored);
           maybeStartSync(restored);
 
           // Push for the restored user, once the app has settled.
           setTimeout(() => {
             pushNotificationService.initialize().catch((error) => {
-              console.error('Failed to initialize push notifications:', error);
+              console.error('Failed to initialize push notifications:', errorForLog(error));
             });
           }, 3000);
         } else if (result.success) {
@@ -329,7 +330,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           console.log('[AuthContext] No session to restore:', result.error);
         }
       } catch (error) {
-        console.error('[AuthContext] Error restoring the session:', error);
+        console.error('[AuthContext] Error restoring the session:', errorForLog(error));
       } finally {
         if (!cancelled) setIsRestoring(false);
       }
@@ -342,7 +343,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(
     async (userData: SessionUser) => {
       const signedIn = withoutTokens(userData);
-      console.log('[AuthContext] Signed in:', signedIn.email);
+      console.log('[AuthContext] Signed in, user:', lastFour(signedIn.id));
       persistUser(signedIn);
       // The sign-in answer is fresh from the server: no rights check needed right now.
       lastRightsAtRef.current = Date.now();
@@ -364,14 +365,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       try {
         await pushNotificationService.unregisterDeviceToken();
       } catch (error) {
-        console.warn('[AuthContext] Removing this device from push failed:', error);
+        console.warn('[AuthContext] Removing this device from push failed:', errorForLog(error));
       }
 
       // Tokens next, so nothing sends another request as this person.
       try {
         await authService.logout();
       } catch (error) {
-        console.error('[AuthContext] Clearing the stored session failed:', error);
+        console.error('[AuthContext] Clearing the stored session failed:', errorForLog(error));
       }
 
       lastRightsAtRef.current = null;
@@ -385,7 +386,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       } catch (error) {
         console.warn(
           '[AuthContext] Closing the local database failed (non-blocking):',
-          error instanceof Error ? error.message : error,
+          errorForLog(error),
         );
       }
 
@@ -396,7 +397,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           await clearLocalData();
           console.log('[AuthContext] Removed the local data from this phone');
         } catch (error) {
-          console.error('[AuthContext] Removing the local data failed:', error);
+          console.error('[AuthContext] Removing the local data failed:', errorForLog(error));
         }
       }
       console.log('[AuthContext] Signed out');
@@ -459,7 +460,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await run;
     } catch (error) {
-      console.warn('[AuthContext] Rights check failed:', error);
+      console.warn('[AuthContext] Rights check failed:', errorForLog(error));
     } finally {
       rightsInFlightRef.current = null;
     }

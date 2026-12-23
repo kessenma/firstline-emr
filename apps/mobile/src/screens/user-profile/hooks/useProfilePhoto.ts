@@ -9,6 +9,7 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { profilePhotoDeleteRequest } from '../../../utils/profilePhoto';
 import { assertUploadAllowed } from '../../../services/demoUploads';
 import type { PhotoUploadResult } from '../types';
+import { errorForLog } from '../../../utils/logSafe';
 
 interface UseProfilePhotoReturn {
   isUploading: boolean;
@@ -75,8 +76,7 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
         });
 
         if (!response.ok) {
-          const errorText = await response.text();
-          console.error('❌ Failed to upload photo:', response.status, errorText);
+          console.error('❌ Failed to upload photo:', response.status);
           throw new Error('Failed to upload profile photo');
         }
 
@@ -91,7 +91,7 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
         Alert.alert('Success', 'Profile photo updated successfully!');
         return { success: true, imageUrl: data.imageUrl };
       } catch (err) {
-        console.error('❌ Error uploading photo:', err);
+        console.error('❌ Error uploading photo:', errorForLog(err));
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to upload photo';
         setError(errorMessage);
@@ -121,8 +121,7 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
       const response = await fetch(url, init);
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('❌ Failed to delete photo:', response.status, errorText);
+        console.error('❌ Failed to delete photo:', response.status);
         throw new Error('Failed to delete profile photo');
       }
 
@@ -136,7 +135,7 @@ export function useProfilePhoto(): UseProfilePhotoReturn {
       Alert.alert('Success', 'Profile photo deleted successfully');
       return true;
     } catch (err) {
-      console.error('❌ Error deleting photo:', err);
+      console.error('❌ Error deleting photo:', errorForLog(err));
       const errorMessage =
         err instanceof Error ? err.message : 'Failed to delete photo';
       setError(errorMessage);

@@ -10,6 +10,7 @@ import {
   translationDownloadErrorMessage,
 } from '../utils/translationModelError';
 import { orgProfileStore } from './OrgProfileService';
+import { errorForLog } from '../utils/logSafe';
 
 // Lazy-load native modules to avoid crashing app startup if not linked yet.
 type RNFS = typeof import('@dr.pogodin/react-native-fs');
@@ -295,7 +296,7 @@ export class TranslationModelService {
       const errorMsg = translationDownloadErrorMessage(err, orgProfileStore.isDemo());
       console.error(
         `[TranslationModel] Download failed for ${direction}:`,
-        err instanceof Error ? err.message : 'Unknown error',
+        errorForLog(err),
       );
 
       this.persistModelInfo({
@@ -342,7 +343,7 @@ export class TranslationModelService {
     } catch (err) {
       console.error(
         `[TranslationModel] Error deleting ${direction}:`,
-        err,
+        errorForLog(err),
       );
     }
 

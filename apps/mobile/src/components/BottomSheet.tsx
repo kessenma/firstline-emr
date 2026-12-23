@@ -310,7 +310,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
 
   const handleSheetChange = useCallback((index: number) => {
     if (!isMounted.current) return;
-    console.log(`📋 [BottomSheet] onChange idx=${index} (title="${title}", locked=${locked})`);
+    console.log(`📋 [BottomSheet] onChange idx=${index} (locked=${locked})`);
     setCurrentIndex(index);
     // Folded down to the pill: screens keep their buttons above it (hooks/useBottomChrome.ts).
     minimizedSheets.set(tabBarKey, index === 0);
@@ -327,7 +327,7 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
   }, [hideTabBar, showTabBar, onIndexChange, hideTabBarWhileOpen, tabBarKey]);
 
   const handleDismiss = useCallback(() => {
-    console.log(`📋 [BottomSheet] onDismiss fired (title="${title}")`);
+    console.log('📋 [BottomSheet] onDismiss fired');
     // Cancel safety timer — dismiss completed naturally
     if (closeTimer.current) {
       clearTimeout(closeTimer.current);

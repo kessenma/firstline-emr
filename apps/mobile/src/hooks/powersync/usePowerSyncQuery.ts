@@ -112,7 +112,7 @@ export function usePowerSyncQuery<T = any>(
           onErrorRef.current?.(err);
           onSettledRef.current?.(undefined, err);
 
-          console.error('❌ PowerSync watch failed:', sql, params, err);
+          console.error('❌ PowerSync watch failed:', sql, `(${params.length} values)`, err);
 
           // Handle retries by restarting the watch
           if (shouldRetry(retry, err)) {
