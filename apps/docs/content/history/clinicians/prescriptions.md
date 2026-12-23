@@ -6,5 +6,7 @@
 - 2026-08-12: Patients can cancel a prescription from their link, and the care team is told. (`2026_08_12_02_rx_order_cancellation.sql`)
 - 2026-08-12: Prescriptions go to the patient on Telegram as a link, with a 6-digit access code in its own message. (`2026_08_12_01_rx_order_delivery_and_access.sql`)
 - 2026-08-11: The phones of a patient's care team sync that patient's medication orders. (`2026_08_11_01_rx_orders_updated_at_and_care_team_medication_views.sql`)
+- 2026-03-21: The phone app shows a patient's medications. (Fajr EMR)
+- 2025-05-25: MedFlow had prescriptions sent as a link with a QR code, with one page for the patient and one for the pharmacy. (MedFlow)
 
-Entries before November 2026 come from dated migration names: the public repository's git history starts on 2026-11-16.
+Entries before November 2026 come from dated migration names and from the predecessor projects MedFlow and Fajr EMR: the public repository's git history starts on 2026-11-16.

@@ -2,13 +2,9 @@
   "name": "firstline-emr",
   "private": true,
   "scripts": {
-    "startBot": "turbo run start:bot --filter=telegram-bot",
-    "cronBot": "turbo run cron:bot --filter=telegram-bot",
-    "startWebSocket": "turbo run start:websocket --filter=websocket-server",
     "build": "turbo run build",
     "buildWeb": "turbo run build --filter=web",
     "buildMobile": "turbo run build --filter=mobile",
-    "dev:all": "turbo run dev start:bot start:websocket --parallel",
     "dev": "turbo run dev",
     "devWeb": "turbo run dev --filter=web",
     "devDocs": "turbo run dev --filter=docs",
@@ -30,10 +26,10 @@
     "eslint": "^9.20.1",
     "husky": "^8.0.3",
     "lint-staged": "^13.0.0",
-    "postcss": "^8.5.6",
+    "postcss": "^8.5.35",
     "prettier": "^3.4.2",
     "tailwindcss": "^4.1.17",
-    "turbo": "^2.5.0"
+    "turbo": "^2.11.16"
   },
   "packageManager": "pnpm@8.15.4",
   "engines": {
@@ -43,11 +39,11 @@
     "@types/react": "19.2.7",
     "@types/react-dom": "19.2.3",
     "csstype": "3.2.3",
-    "zod": "^4.1.12"
+    "zod": "^4.6.7"
   },
   "pnpm": {
     "overrides": {
-      "zod": "^4.1.12"
+      "zod": "^4.6.7"
     },
     "patchedDependencies": {
       "buffer-equal-constant-time@1.0.1": "patches/buffer-equal-constant-time@1.0.1.patch",

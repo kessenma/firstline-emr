@@ -31,6 +31,12 @@ HTTPS certificates once DNS points at the server and ports 80 and 443 are open. 
   the server IP and any real domain.
 </Shot>
 
+<Illustration
+  name="hostname-routing"
+  alt="Six web addresses, each with a padlock, all lead to one proxy on the server, which passes each to its own service: the web app, file storage, the Coolify dashboard, and dashed optional services for offline sync, video and sign-in."
+  caption="Every hostname points at the same server, where Coolify's proxy holds the certificates and passes each request to its service."
+/>
+
 ## Hostnames
 
 | Hostname | Service | How it's routed | Needed |
