@@ -86,6 +86,7 @@ server, public address, two-factor key) and lists every setting with what's miss
 | Patients' Telegram messages don't arrive | The patient bot token or name is missing, or the notifications server is down | Server Setup → Patient Telegram bot; a name change needs a redeploy |
 | The staff bot says it isn't running | The token is missing or wrong | Admin → Staff bot shows the last error |
 | Automatic sending says the background sender isn't running | The notifications server is down, or its `FIRSTLINE_SERVICE_KEY` differs from the web app's | Its log and health check: see [Automatic sending to OpenEMR](/services/telegram-bot/#automatic-sending-to-openemr). Meanwhile an open Data Exchange page sends |
+| Portal patients get no Telegram notice of new messages | The notifications server is down, or its `FIRSTLINE_SERVICE_KEY` differs from the web app's | Its log and health check (component `patient_portal`). Messages are still kept; patients see them when they open the portal |
 | You can't log in to Coolify | Lost password | On the server: `docker exec -ti coolify php artisan root:reset-password` |
 | The server is out of disk | Old Docker images from earlier builds | `docker system prune -a` removes images no container uses |
 

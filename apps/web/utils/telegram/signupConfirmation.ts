@@ -15,8 +15,13 @@ function getBot(): TelegramBot {
     return _bot;
 }
 
-// Function to send-text a Telegram message
-export async function sendPatientRegistrationMessage(chatId: string, message: string): Promise<void> {
+// Function to send-text a Telegram message. `replyMarkup`: buttons under it (the patient
+// portal's [Open my portal] or its choice, after registration on a portal mission).
+export async function sendPatientRegistrationMessage(
+    chatId: string,
+    message: string,
+    replyMarkup?: TelegramBot.InlineKeyboardMarkup,
+): Promise<void> {
     if (!chatId || !message) {
         console.error(`Invalid input: chatId=${chatId}, message=${message}`);
         return;
@@ -26,7 +31,7 @@ export async function sendPatientRegistrationMessage(chatId: string, message: st
     if (await isDemo()) return;
 
     try {
-        await getBot().sendMessage(chatId, message);
+        await getBot().sendMessage(chatId, message, replyMarkup ? { reply_markup: replyMarkup } : undefined);
         console.log(`Message sent to chat ID ${chatId}`);
     } catch (error) {
         console.error(`Failed to send Telegram message to chat ID ${chatId}:`, error);

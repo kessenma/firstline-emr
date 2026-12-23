@@ -3,7 +3,8 @@
 // Sent on Telegram after a patient submits the intake form. {org} is the
 // organization's name (lib/org); keep it standing alone in every language.
 
-import { withOrg } from "@firstline/shared/org";
+import { toPatientLanguage, withOrg } from "@firstline/shared/org";
+import { introButtons, introText } from "@/lib/portal/notices/texts";
 
 const registrationMessages = {
     english: `
@@ -36,4 +37,28 @@ Vous avez soumis avec succès votre inscription en tant que patient à {org}. Un
 export function getRegistrationMessage(language: string, orgName: string): string {
     const key = language.toLowerCase() as keyof typeof registrationMessages;
     return withOrg(registrationMessages[key] ?? registrationMessages.english, orgName);
+}
+
+/**
+ * The confirmation as it is sent. For a patient whose mission uses the patient portal it ends
+ * with the privacy statement (docs/features/patient-portal/README.md → Privacy wording rules)
+ * and buttons: [Open my portal] on a portal mission, the choice on a "Patient chooses" mission.
+ * `portal` null: today's message, unchanged, without buttons.
+ */
+export function registrationConfirmation(
+    language: string,
+    orgName: string,
+    portal: "portal" | "chooser" | null,
+): { text: string; replyMarkup?: { inline_keyboard: { text: string; callback_data: string }[][] } } {
+    const message = getRegistrationMessage(language, orgName);
+    if (!portal) return { text: message };
+    const patientLanguage = toPatientLanguage(language);
+    return {
+        text: `${message.trimEnd()}\n\n${introText(portal, patientLanguage, orgName)}`,
+        replyMarkup: {
+            inline_keyboard: introButtons(portal, patientLanguage).map((row) =>
+                row.map((b) => ({ text: b.text, callback_data: b.data })),
+            ),
+        },
+    };
 }

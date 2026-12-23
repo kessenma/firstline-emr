@@ -78,6 +78,7 @@ const WHY = {
   ownProfile: "Shared accounts: the profile photo and Telegram link stay as seeded",
   pushDevice: "Registering a push device succeeds and stores nothing",
   patientBot: "Called by the patient bot, which a demo doesn't run; it messages a patient",
+  portalInvite: "Inviting a mission's patients to the portal messages each of them: shown, not sent",
   codeListNotice: "Closing the code list reminder: real, on the shared admin account",
   exchangeView: "Data exchange: view only. Lists, settings and made-up charts",
   exchangeFiles: "Data exchange files: imports and exports store files, and a demo stores none",
@@ -254,6 +255,12 @@ const ADMIN_RULES: DemoRule[] = [
   // Patient portal settings (Phase 4): real on seeded missions, the reset restores them.
   both("/api/admin/portal/settings", "allow", "allow", WHY.missions),
   both("/api/admin/portal/missions/[missionId]", "allow", "allow", WHY.missions),
+  // Patient portal notices (Phase 6): the notice text is a setting a visitor may change (the
+  // reset restores it) and its preview only reads; inviting a mission's patients messages them,
+  // so it is shown but blocked.
+  both("/api/admin/portal/notice-texts", "allow", "allow", WHY.missions),
+  write("/api/admin/portal/notice-texts/preview", "allow", WHY.missions),
+  both("/api/admin/portal/missions/[missionId]/invite", "allow", "block", WHY.portalInvite),
   write("/api/admin/data-exchange/auto-send/start", "block", WHY.openemr),
   write("/api/admin/data-exchange/auto-send/tick", "block", WHY.openemr),
   // FHIR API clients: the (empty) list and its exports are shown; registering, editing and

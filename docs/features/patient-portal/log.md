@@ -109,3 +109,14 @@ Next:       lead merges after Phase 7: add the Documents and My health tabs, let
             PortalPageFrame pass children through (the `(app)` layout draws the shell).
 Watch out:  dev compiles take minutes when the Mac is loaded: compile each route once with curl
             before a browser check, or the portal's 20 s request limit gives up first.
+
+## 2026-12-23 · phase 6 (notices) · worker pp-p6-notices (thread 8377)
+Did:        `lib/portal/notices/` (rules, queue + store, tick, texts, noticeTexts), `bot/doorbell.ts`
+            (the one sender), tick/notice-texts/preview/invite routes, notice editor in the org and
+            mission cards, invites, mode-change notice, Telegram reply, registration add-on, docs.
+State:      branch `pp-p6-notices` pushed. Scripted run on 5527 with the Go bot and a fake Bot API:
+            dev server on 3627 (3527 belonged to another package). Everything stopped afterwards.
+Next:       lead: check `SERVICE_KNOCKS` in resetPlan.ts (used instead of POSTS_THAT_ONLY_READ,
+            whose test demands read-only routes), merge.
+Watch out:  `bot.ts` (texts) and `bot/callback.ts` are also touched by Phase 5: small merges.
+            `closedLoop.test.ts` mocks the queue itself; deliver.test's queue mock lasts all run.

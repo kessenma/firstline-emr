@@ -44,10 +44,24 @@ For a portal patient, everything you send from the chart goes to the portal:
 
 Nothing is sent to Telegram but the short notice that something is new.
 
+## When the patient is told
+
+You don't have to do anything: after you send, Telegram tells the patient that something is new.
+
+- The notice goes about **2 minutes** after your first message, so a few messages in a row make
+  one notice.
+- **No notice while the patient has the portal open**, and none if they read your message first.
+- If they haven't opened the portal since the last notice, the next one waits **6 hours**. At most
+  4 notices a day.
+
+The notice never holds your message, your name or the patient's. Admins choose its words. See
+[Notice texts](/admin/patient-portal/#notice-texts).
+
 ## "Sent on Telegram"
 
 A portal patient may still write to the bot in Telegram, out of habit. Their message lands in the
-chart like any other, marked **sent on Telegram**. Your reply still goes to the portal.
+chart like any other, marked **sent on Telegram**. Your reply still goes to the portal, and the bot
+answers them (at most every 10 minutes) with a thank-you and a button to the portal.
 
 ## "Notices can't reach this patient"
 

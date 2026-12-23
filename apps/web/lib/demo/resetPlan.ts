@@ -388,13 +388,21 @@ export const POSTS_THAT_ONLY_READ: readonly string[] = [
   "/api/doctors/available-specialties",
 ];
 
+/**
+ * The patient portal's notice timer: the notifications server knocks it about every 15 s with
+ * the service key (docs/features/patient-portal, D21). It sends notices that visitors' own
+ * changes queued (a staff message, an invite), so a knock is not a change of its own; counted,
+ * it would keep every demo "written" and reset it each night for nothing.
+ */
+export const SERVICE_KNOCKS: readonly string[] = ["/api/portal-bot/tick"];
+
 export function countsAsDemoWrite(method: string, pathname: string): boolean {
   const verb = method.toUpperCase();
   if (verb === "GET" || verb === "HEAD" || verb === "OPTIONS") return false;
   if (!pathname.startsWith("/api/")) return false;
   if (NEVER_A_WRITE.some((prefix) => pathname.startsWith(prefix))) return false;
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : pathname;
-  return !POSTS_THAT_ONLY_READ.includes(path);
+  return !POSTS_THAT_ONLY_READ.includes(path) && !SERVICE_KNOCKS.includes(path);
 }
 
 /**

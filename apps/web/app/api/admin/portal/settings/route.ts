@@ -34,7 +34,10 @@ export async function PUT(request: NextRequest) {
   }
   try {
     const { settings, outcome } = await saveOrgSettings(parsed.patch, session.userId);
-    return NextResponse.json({ ...settings, endedSessions: outcome.endedSessions }, { headers: noStore });
+    return NextResponse.json(
+      { ...settings, endedSessions: outcome.endedSessions, modeChangedNotices: outcome.modeChangedNotices },
+      { headers: noStore },
+    );
   } catch (error) {
     console.error("[admin][portal][settings][PUT]", errorSummary(error));
     return NextResponse.json({ message: "Could not save the portal settings." }, { status: 500 });

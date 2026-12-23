@@ -25,6 +25,8 @@ only the marked phase changes if the answer differs.
 | R2-Q11 | Translations before a native speaker has checked them? | Ship the drafts, marked for checking | no | Phases 2-9 |
 | R2-Q12 | Phone app labels | In the next build that goes out anyway | no | Phase 12 |
 | R2-Q13 | Reading the portal's docs before they go live | A private preview before the merge, pages listed for you | no | Phase 11 |
+| P6-Q1 | Does the 4-a-day notice limit count invites and the "Telegram again" notice? | No: only notices of new messages count; invites go at most once a day anyway | no | Phase 6 |
+| P6-Q2 | May the admin's own notice text hold a phone number or a call to action? | Yes, any words without braces (other than `{clinic}`) or web addresses, up to 300 characters | no | Phase 6 |
 
 ### Decided by the plan (say if you disagree)
 
