@@ -25,6 +25,7 @@ import { TextFormField } from "@/components/ui/TextFormField";
 import { PharmacyIdentityGate, type PharmacyGateError } from './PharmacyIdentityGate';
 import CancelPrescriptionDialog from '@/components/patient-chart/Medications/rx/CancelPrescriptionDialog';
 import { describePrescriptionCancellation } from '@firstline/shared/medications';
+import { Clinical } from "@firstline/shared/i18n/react";
 
 const PharmacyView = ({ uuid }: { uuid: string }) => {
     const [rxOrder, setRxOrder] = useState<RxOrder | null>(null);
@@ -272,13 +273,13 @@ const PharmacyView = ({ uuid }: { uuid: string }) => {
                                 <div>
                                     <Label>Prescribed Date</Label>
                                     <div className="border-border p-2 rounded-md border-t-2 border-r-2">
-                                        <p>{new Date(rxOrder.prescribedDate).toLocaleDateString()}</p>
+                                        <p><Clinical>{new Date(rxOrder.prescribedDate).toLocaleDateString()}</Clinical></p>
                                     </div>
                                 </div>
                                 <div>
                                     <Label>Valid Till</Label>
                                     <div className="border-border p-2 rounded-md border-t-2 border-r-2">
-                                        <p>{new Date(rxOrder.validTill).toLocaleDateString()}</p>
+                                        <p><Clinical>{new Date(rxOrder.validTill).toLocaleDateString()}</Clinical></p>
                                     </div>
                                 </div>
                                 <div>
