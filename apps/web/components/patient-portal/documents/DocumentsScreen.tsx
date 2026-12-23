@@ -138,33 +138,42 @@ function HealthQuestions({ intake, t, language }: { intake: PortalIntake; t: T; 
     <div className="px-4 py-4">
       <div className="flex items-start gap-3">
         <IconCircle icon={ClipboardList} className="bg-amber-500/15 text-amber-700 dark:text-amber-400" />
-        <div className="min-w-0 grow space-y-1">
+        <div className="min-w-0 grow space-y-1" data-portal-intake={intake.answered ? "answered" : "open"}>
           <p className="text-base">
             {intake.sentAt ? t("intakeSentOn", { date: formatPortalDate(intake.sentAt, language) }) : t("intakeNotSent")}
           </p>
-          {intake.submittedAt && (
-            <p className="text-sm text-muted-foreground">
-              {t("intakeAnsweredOn", { date: formatPortalDate(intake.submittedAt, language) })}
+          {intake.answered && (
+            <p className="text-base">
+              {intake.submittedAt
+                ? t("intakeAnsweredOn", { date: formatPortalDate(intake.submittedAt, language) })
+                : t("intakeAnswered")}
             </p>
           )}
-          <p className="text-sm text-muted-foreground">{t("intakeHint")}</p>
+          <p className="text-sm text-muted-foreground">
+            {intake.answered ? t("intakeAnsweredHint") : t("intakeOpenHint")}
+          </p>
         </div>
       </div>
-      {failed && (
-        <p role="alert" className="mt-3 text-sm text-destructive">
-          {portalText("signIn", "errorGeneric", language)}
-        </p>
+      {/* Once answered, the form only says "thanks for submitting" (as from Telegram): no button. */}
+      {!intake.answered && (
+        <>
+          {failed && (
+            <p role="alert" className="mt-3 text-sm text-destructive">
+              {portalText("signIn", "errorGeneric", language)}
+            </p>
+          )}
+          <button
+            type="button"
+            onClick={() => void openForm()}
+            disabled={opening}
+            className={cn(buttonVariants({ size: "lg" }), "mt-3 h-12 w-full text-base")}
+            data-portal-open-form=""
+          >
+            {opening && <Loader2 className="me-2 h-5 w-5 animate-spin" aria-hidden />}
+            {t("openForm")}
+          </button>
+        </>
       )}
-      <button
-        type="button"
-        onClick={() => void openForm()}
-        disabled={opening}
-        className={cn(buttonVariants({ size: "lg" }), "mt-3 h-12 w-full text-base")}
-        data-portal-open-form=""
-      >
-        {opening && <Loader2 className="me-2 h-5 w-5 animate-spin" aria-hidden />}
-        {t("openForm")}
-      </button>
     </div>
   )
 }

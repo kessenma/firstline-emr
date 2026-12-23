@@ -86,3 +86,15 @@ Next:       lead adds the policy and chart-access lines and the meta.json entrie
             settingsDocsLinks.test.ts into Phase 2's docsLinks.test.ts, merges.
 Watch out:  forgetMissionPortal must run before delete-mission clears patients' mission_id;
             the chart's message list now carries `storedId` (the stored message id) per item.
+
+## 2026-12-23 · phase 7 (documents and health) · worker pp-p7-documents (thread 8377)
+Did:        Routes documents, prescriptions/[id], intake (POST), health; lib/portal/documents.ts +
+            documentsRules.ts; pages /portal/documents, …/prescriptions/[id], /portal/health;
+            documents and health texts in 8 languages; docs page patients/portal/documents.
+State:      branch `pp-p7-documents`, pushed. Scratch Postgres 5528 and dev server 3528 stopped
+            (template DB `pp7_tpl` kept in ~/.hermes/pp-lead/pg-5528 for reruns).
+Next:       lead adds the four types to types.ts, the page addresses to PORTAL_ROUTES and
+            `documents` to portal/meta.json; Phase 5's layout replaces PortalPageFrame's shell.
+Watch out:  once a patient has sent the intake form, the form shows only "thanks for
+            submitting" (no answers), so the portal hides "Open the form" then. Under heavy
+            machine load `next dev` compiles a route for minutes: warm routes with curl first.

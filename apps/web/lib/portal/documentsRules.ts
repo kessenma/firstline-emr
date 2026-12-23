@@ -86,6 +86,11 @@ export interface PortalIntake {
   sentAt: string | null;
   /** When the patient last sent answers; null when never. */
   submittedAt: string | null;
+  /**
+   * The care team has the patient's answers (`patients.has_submitted_info`): the form then shows
+   * only "thanks for submitting", as it does from Telegram, so the portal offers no button.
+   */
+  answered: boolean;
 }
 
 /** GET `/api/portal/documents`. */

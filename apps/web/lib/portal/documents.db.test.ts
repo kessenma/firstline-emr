@@ -234,12 +234,19 @@ describe.skipIf(!url)("portal documents and My health on the real tables", () =>
       for (const hidden of ["secret note", "obs note", "Hemoglobin", B.visitNew, "Reason B"]) expect(text).not.toContain(hidden);
     });
 
-    test("intake: sent and answered dates from the patient's own tokens", async () => {
-      expect(await docs.portalIntakeState(A.id)).toEqual({ sentAt: null, submittedAt: null });
+    test("intake: sent and answered dates from the patient's own tokens; answered as the form decides", async () => {
+      expect(await docs.portalIntakeState(A.id)).toEqual({ sentAt: null, submittedAt: null, answered: false });
       expect(await docs.portalIntakeState(B.id)).toEqual({
         sentAt: "2026-12-01T08:00:00.000Z",
         submittedAt: "2026-12-02T08:00:00.000Z",
+        answered: false,
       });
+      await q(`update patients set has_submitted_info = true where id = $1`, [B.id]);
+      try {
+        expect((await docs.portalIntakeState(B.id)).answered).toBe(true);
+      } finally {
+        await q(`update patients set has_submitted_info = false where id = $1`, [B.id]);
+      }
     });
 
     test("My health: active allergies (no known allergies in French), medicines, problems; patient items marked", async () => {
@@ -273,7 +280,7 @@ describe.skipIf(!url)("portal documents and My health on the real tables", () =>
       const body = (await res.json()) as { prescriptions: { id: string }[]; visits: { id: string }[]; intake: Json };
       expect(body.prescriptions.map((p) => p.id)).toEqual([A.rxSent, A.rxCancelled]);
       expect(body.visits.map((v) => v.id)).toEqual([A.visitNew, A.visitOld]);
-      expect(body.intake).toEqual({ sentAt: null, submittedAt: null });
+      expect(body.intake).toEqual({ sentAt: null, submittedAt: null, answered: false });
       const text = JSON.stringify(body);
       for (const id of [B.rxSent, B.rxCancelled, B.rxUnsent, B.visitNew, B.visitOld, A.rxUnsent, A.visitRemoved]) {
         expect(text).not.toContain(id);

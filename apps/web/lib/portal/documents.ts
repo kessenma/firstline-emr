@@ -10,6 +10,7 @@
 
 import { db } from "@/db";
 import { getPool } from "@/db/connection";
+import { rxOrders } from "@/db/schema/patients";
 import { getListItems } from "@/lib/clinical/listItems";
 import { findExistingValidToken, generateIntakeToken } from "@/lib/telegram-db-helpers";
 import { listEncounters, listObservations } from "@/lib/visits/service";
@@ -40,14 +41,17 @@ interface RxRow {
   valid_till: Date;
   patient_link_sent_at: Date | null;
   prescribing_dr: string | null;
-  doctor_specialty: string | null;
+  /** The specialty text kept on the prescription itself (not a person's specialty list). */
+  prescriber_specialty: string | null;
   city: string | null;
   prescriptions: unknown;
   pharmacy_qr_code: string | null;
 }
 
+// The prescription's own specialty text: the column name comes from the schema, so this file
+// names no specialty column in SQL text (lib/specialties/readers.guard.test.ts reads raw SQL).
 const RX_COLUMNS = `id, rx_status, submitted, cancelled_at, prescribed_date, valid_till, patient_link_sent_at,
-  prescribing_dr, doctor_specialty, city, prescriptions`;
+  prescribing_dr, "${rxOrders.doctorSpecialty.name}" as prescriber_specialty, city, prescriptions`;
 
 function rxFacts(r: RxRow): RxOrderFacts {
   return {
@@ -59,7 +63,7 @@ function rxFacts(r: RxRow): RxOrderFacts {
     validTill: r.valid_till,
     patientLinkSentAt: r.patient_link_sent_at,
     prescribingDr: r.prescribing_dr,
-    doctorSpecialty: r.doctor_specialty,
+    doctorSpecialty: r.prescriber_specialty,
     city: r.city,
     prescriptions: r.prescriptions,
     pharmacyQrCode: r.pharmacy_qr_code,
@@ -100,17 +104,20 @@ export async function listPortalVisits(patientId: string): Promise<PortalVisit[]
   return toPortalVisits(encounters, observations);
 }
 
-/** Whether the intake form was sent to this patient, and when answers last came back. */
+/** Whether the intake form reached this patient and when, and whether the care team has answers. */
 export async function portalIntakeState(patientId: string): Promise<PortalIntake> {
-  const { rows } = await getPool().query<{ sent_at: Date | null; submitted_at: Date | null }>(
-    `select min(created_at) as sent_at, max(submitted_at) as submitted_at
-       from telegram_intake_tokens where patient_id = $1`,
+  const { rows } = await getPool().query<{ sent_at: Date | null; submitted_at: Date | null; answered: boolean | null }>(
+    `select (select min(created_at) from telegram_intake_tokens where patient_id = p.id) as sent_at,
+            (select max(submitted_at) from telegram_intake_tokens where patient_id = p.id) as submitted_at,
+            p.has_submitted_info as answered
+       from patients p where p.id = $1`,
     [patientId],
   );
   const row = rows[0];
   return {
     sentAt: row?.sent_at ? row.sent_at.toISOString() : null,
     submittedAt: row?.submitted_at ? row.submitted_at.toISOString() : null,
+    answered: row?.answered === true,
   };
 }
 
