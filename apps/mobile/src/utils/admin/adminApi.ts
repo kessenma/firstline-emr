@@ -42,6 +42,14 @@ import type {
   StorageCategoryGroup,
 } from '@firstline/shared/admin';
 import { isClinician, isTriage } from '@firstline/shared/user';
+import type {
+  AdminTwoFactorPolicySummary,
+  AdminTwoFactorResetResult,
+  AdminTwoFactorSummary,
+  TwoFactorResetCodeResult,
+  TwoFactorResetRequestList,
+  TwoFactorResetRequestView,
+} from '@firstline/shared/2fa';
 
 class AdminApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -260,6 +268,60 @@ class AdminApiClient {
     return this.request('/admin/POST/send-password-reset-email', {
       method: 'POST',
       body: JSON.stringify(req),
+    });
+  }
+
+  /**
+   * A person's second sign-in step, as an administrator sees it, with the organization's
+   * reset setting and a request waiting for a second administrator (newer servers).
+   */
+  async getTwoFactorSummary(
+    userId: string,
+  ): Promise<AdminTwoFactorSummary & AdminTwoFactorPolicySummary> {
+    return this.request(`/admin/GET/two-factor?userId=${encodeURIComponent(userId)}`);
+  }
+
+  /** Reset a person's second sign-in step; the answer holds one temporary code. */
+  async resetTwoFactor(userId: string): Promise<AdminTwoFactorResetResult> {
+    return this.request('/admin/POST/reset-two-factor', {
+      method: 'POST',
+      body: JSON.stringify({ userId }),
+    });
+  }
+
+  // Two-factor resets that need a second administrator (organization setting "two_admins")
+
+  /** Requests waiting for a second administrator, or approved and the code not made. */
+  async getTwoFactorResetRequests(): Promise<TwoFactorResetRequestList> {
+    return this.request('/admin/GET/two-factor-reset-requests');
+  }
+
+  /** Ask for a reset after confirming who the person is. */
+  async askTwoFactorReset(
+    userId: string,
+  ): Promise<{ request: TwoFactorResetRequestView; notified: number }> {
+    return this.request('/admin/POST/two-factor-reset-requests', {
+      method: 'POST',
+      body: JSON.stringify({ userId, identityConfirmed: true }),
+    });
+  }
+
+  /** Approve (the reset happens now) or decline another administrator's request. */
+  async decideTwoFactorReset(
+    requestId: string,
+    decision: 'approve' | 'decline',
+  ): Promise<{ request: TwoFactorResetRequestView }> {
+    return this.request('/admin/POST/two-factor-reset-requests/decide', {
+      method: 'POST',
+      body: JSON.stringify({ requestId, decision }),
+    });
+  }
+
+  /** Make the temporary code after approval; shown once. */
+  async makeTwoFactorResetCode(requestId: string): Promise<TwoFactorResetCodeResult> {
+    return this.request('/admin/POST/two-factor-reset-requests/code', {
+      method: 'POST',
+      body: JSON.stringify({ requestId }),
     });
   }
 

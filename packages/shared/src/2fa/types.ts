@@ -1,7 +1,11 @@
 // packages/shared/src/2fa/types.ts
 // Shared 2FA types used by both web and mobile
 
-export type TwoFactorMethod = "passkey" | "totp" | "telegram";
+/**
+ * Second steps offered at sign-in. "recovery": the account has an unused
+ * backup code or an administrator's temporary code (./recovery.ts).
+ */
+export type TwoFactorMethod = "passkey" | "totp" | "telegram" | "recovery";
 
 /** POST /api/auth/2fa/telegram/start */
 export interface TelegramApprovalStarted {
@@ -39,6 +43,8 @@ export interface TwoFactorVerifyRequest {
   loginToken: string;
   totpCode?: string;
   passkeyToken?: string;
+  /** A backup code or an administrator's temporary code. */
+  recoveryCode?: string;
 }
 
 export interface TwoFactorVerifyResponse {

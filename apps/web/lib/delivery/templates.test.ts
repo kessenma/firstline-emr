@@ -25,6 +25,8 @@ const SAFE_TITLE_KEYS = new Set([
   "new_user_signup",
   "profile_update_request",
   "system_notification",
+  "two_factor_reset_request",
+  "two_factor_reset_decided",
 ]);
 
 const CATEGORIES = ["internal_message", "patient_message", "patient_action", "call", "missed_call"];

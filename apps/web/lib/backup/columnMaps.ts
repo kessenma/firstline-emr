@@ -788,6 +788,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       push_detail_level: "pushDetailLevel",
       block_screenshots: "blockScreenshots",
       leads_delete_patients: "leadsDeletePatients",
+      two_factor_reset_policy: "twoFactorResetPolicy",
       updated_by: "updatedBy",
       updated_at: "updatedAt",
     },

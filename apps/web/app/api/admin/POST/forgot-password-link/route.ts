@@ -8,6 +8,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { v4 as uuidv4 } from "uuid";
+import { sendAccountNotice } from "@/lib/staff-bot/accountNotices";
 
 const BASE_URL = process.env.NEXTAUTH_URL;
 
@@ -64,6 +65,8 @@ export async function POST(request: NextRequest) {
       .where(eq(users.id, userId));
 
     console.log("Reset link created for user:", userId, "expires:", expiration);
+    // Tell the person in Telegram when linked; never fails the reset.
+    await sendAccountNotice(user.id, "password_reset_link");
 
     return NextResponse.json({
       resetLink,

@@ -277,7 +277,8 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: typography.fontSize.sm,
-    lineHeight: typography.lineHeight.relaxed,
+    // React Native reads lineHeight in points, not as a multiple.
+    lineHeight: typography.fontSize.sm * typography.lineHeight.relaxed,
   },
   closeButton: {
     padding: spacing.xs,

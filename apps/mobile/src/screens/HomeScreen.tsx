@@ -30,6 +30,10 @@ import { androidStatusBarInset } from '../utils/statusBarInset';
 import { useBottomChromeInset } from '../hooks/useBottomChrome';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { isClinician, isKnownAccountType, isTriage } from '@firstline/shared/user';
+import { useSetUpAgain } from '../hooks/useSetUpAgain';
+import { openSheetAtOnce, setUpAgainCard } from '../utils/setUpAgain';
+import { SetUpAgainNotice } from '../components/auth/SetUpAgainNotice';
+import { TotpManagementSheet } from './user-profile/components/TotpManagementSheet';
 
 interface QuickAction {
   icon: any;
@@ -76,6 +80,24 @@ export default function HomeScreen() {
   // The FAB and the last rows stay above the tab bar and a minimized sheet's pill (UI-7): a
   // fixed 80 pt let the bar cover the FAB's lower edge on Android.
   const bottomChrome = useBottomChromeInset({ insideSafeAreaView: true });
+
+  // After a sign-in with a backup code: set up the authenticator again (D10). When the days
+  // are over, the authenticator sheet opens by itself before anything else.
+  const setUpAgain = useSetUpAgain(!!user);
+  const setUpCard = setUpAgainCard(setUpAgain.status);
+  const [totpSheetOpen, setTotpSheetOpen] = useState(false);
+  const totpSheetOpenedRef = useRef(false);
+  useEffect(() => {
+    if (
+      openSheetAtOnce(setUpAgain.status, {
+        openedBefore: totpSheetOpenedRef.current,
+        otherSheetShown: showDataOnboarding || !hasCompletedDataOnboarding(),
+      })
+    ) {
+      totpSheetOpenedRef.current = true;
+      setTotpSheetOpen(true);
+    }
+  }, [setUpAgain.status, showDataOnboarding]);
 
   // Early return if no user (shouldn't happen but good for safety)
   if (!user) {
@@ -241,6 +263,11 @@ export default function HomeScreen() {
           )}
         </View>
 
+        {/* Set up the authenticator again after a backup code (D10) */}
+        {setUpCard && (
+          <SetUpAgainNotice card={setUpCard} onSetUp={() => setTotpSheetOpen(true)} />
+        )}
+
         {/* Quick Actions */}
         <View style={styles.actionsSection}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>
@@ -324,6 +351,18 @@ export default function HomeScreen() {
             translationModelWifiOnly: payload.translationModelWifiOnly,
           });
         }}
+      />
+
+      {/* Set up the authenticator again after a backup code (D10) */}
+      <TotpManagementSheet
+        visible={totpSheetOpen}
+        onClose={() => {
+          setTotpSheetOpen(false);
+          void setUpAgain.refresh();
+        }}
+        onChanged={() => void setUpAgain.refresh()}
+        userEmail={user.email}
+        notice={setUpCard?.text}
       />
 
     </SafeAreaView>

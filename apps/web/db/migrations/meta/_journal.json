@@ -659,6 +659,20 @@
       "when": 1797944858115,
       "tag": "0093_provider_kinds",
       "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1798011257758,
+      "tag": "0094_two_factor_recovery_codes",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1798011268851,
+      "tag": "0095_two_factor_reset_policy",
+      "breakpoints": true
     }
   ]
 }

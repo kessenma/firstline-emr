@@ -8,6 +8,17 @@ import { verifyTotpCode } from "@/lib/totp";
 import { db } from "@/db/connection";
 import { totpCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import {
+  TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
+  clearTotpFailures,
+  recordTotpFailure,
+  totpAttemptsBlocked,
+} from "@/lib/totpAttempts";
+
+// Wrong codes here are counted apart from sign-in's (same limit), so tries on
+// this page can't block the person's sign-in, and sign-in's limit can't be
+// side-stepped through this page.
+const attemptKey = (userId: string) => `verify-tool:${userId}`;
 
 export async function POST(request: NextRequest) {
   try {
@@ -47,6 +58,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    if (totpAttemptsBlocked(attemptKey(user.id))) {
+      return NextResponse.json(
+        { ok: false, error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
+        { status: 429 },
+      );
+    }
+
     let isValid: boolean;
     try {
       isValid = verifyTotpCode(
@@ -66,12 +84,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (!isValid) {
+      recordTotpFailure(attemptKey(user.id));
       return NextResponse.json({
         ok: false,
         error: "Code did not validate. The secret decrypted, but the code is wrong or expired.",
       });
     }
 
+    clearTotpFailures(attemptKey(user.id));
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("TOTP verify-test error:", error);
