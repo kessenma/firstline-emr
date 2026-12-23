@@ -52,3 +52,16 @@ Did:        Merged phases 1, 0, 3 into `patient-portal`; phase 1 pushed to main 
             link-code fix (b94fd0e6). Phase 3 (Go) and its docs section wait on the branch until
             the portal is usable (phase 4): the notifications server isn't auto-deployed anyway.
 Next:       wave 2 (phases 2, 4, 8).
+
+## 2026-12-23 · phase 4 (settings and channel) · worker pp-p4-settings (thread 8377)
+Did:        Settings routes + lib (D26 ends sign-ins in the same save), mission and org cards,
+            portal path in deliverToPatient (no Bot API call; Phase 0 recording byte-identical),
+            save-message `telegram` mark, channel route + chart badge/hint/banner/mark, two docs
+            pages + seven one-line links. Browser-checked on 5524/3524 with the fake Bot API.
+State:      branch `pp-p4-settings` pushed. Web tests 3174/640/1: the 1 is demo policy coverage,
+            fixed by the two lines under Needs from lead. Fake bot, dev server and scratch
+            Postgres 5524 stopped.
+Next:       lead adds the policy and chart-access lines and the meta.json entries, folds
+            settingsDocsLinks.test.ts into Phase 2's docsLinks.test.ts, merges.
+Watch out:  forgetMissionPortal must run before delete-mission clears patients' mission_id;
+            the chart's message list now carries `storedId` (the stored message id) per item.
