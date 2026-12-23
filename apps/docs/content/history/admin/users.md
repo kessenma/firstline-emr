@@ -5,3 +5,7 @@
 - 2026-12-21: Admin views show a person's profile history, page by page. (18d9b429)
 - 2026-12-20: Changes to account type and specialty go through an admin. (19e3a91d)
 - 2026-12-14: Admins can sign a user out of all phones from Existing Users. (a950f3df)
+- 2025-10-25: Admins can view a doctor's uploaded medical license in the admin dashboard. (Fajr EMR)
+- 2025-08-25: New admins sign up through an admin sign-up link. (Fajr EMR)
+
+Entries before November 2026 come from dated migration names and from the predecessor projects MedFlow and Fajr EMR: the public repository's git history starts on 2026-11-16.
