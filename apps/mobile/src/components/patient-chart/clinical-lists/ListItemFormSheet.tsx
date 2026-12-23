@@ -9,7 +9,7 @@
 // Mount it next to ClinicalListsView, never inside another sheet.
 import React from 'react';
 import { addItemLabel, editItemLabel } from './listWords';
-import { shown } from '../../../i18n/words';
+import { SEVERITY, shown } from '../../../i18n/words';
 import { t } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import {
@@ -237,7 +237,7 @@ export const ListItemFormSheet: React.FC = () => {
                           { color: selected ? colors.textInverse : colors.text },
                         ]}
                       >
-                        {s === '' ? t('Not recorded') : shown(SEVERITY_LABELS[s])}
+                        {s === '' ? t('Not recorded') : shown(SEVERITY_LABELS[s], SEVERITY)}
                       </Text>
                     </TouchableOpacity>
                   );

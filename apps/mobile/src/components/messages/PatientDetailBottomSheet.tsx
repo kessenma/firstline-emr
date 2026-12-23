@@ -5,7 +5,7 @@
 // text and a join button, not chart data.
 
 import React, { useMemo } from 'react';
-import { PRIORITY, shown } from '../../i18n/words';
+import { shown } from '../../i18n/words';
 import { clinicalDateOr, plural, t } from '@firstline/shared/i18n';
 import {
   View,
@@ -329,7 +329,7 @@ export const PatientDetailBottomSheet: React.FC<PatientDetailBottomSheetProps> =
               ) : null}
               {patient.priority && patient.priority !== 'Not Selected' ? (
                 <Badge variant={getPriorityVariant(patient.priority)}>
-                  {shown(patient.priority, PRIORITY)}
+                  {shown(patient.priority)}
                 </Badge>
               ) : null}
               {patient.telegramChatId ? (

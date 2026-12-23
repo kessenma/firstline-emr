@@ -28,11 +28,14 @@ export function shown(label: string, context?: string): string {
   }
 }
 
-/** Context of the words that say what state a visit is in (`STATUS_LABELS`). */
-export const VISIT_STATUS = 'visit status';
+// Contexts are the web's (apps/web/lib/i18n/labels.ts), so one meaning has one translation row
+// on both apps. A patient's priority is marked plainly there, and so it is here.
 
-/** Context of a patient's priority ("Moderate" is also how bad an allergy is). */
-export const PRIORITY = 'patient priority';
+/** Context of the words that say what state a visit is in (`STATUS_LABELS`). */
+export const VISIT_STATUS = 'visit';
+
+/** Context of how bad an allergy is ("Moderate" alone is a patient's priority). */
+export const SEVERITY = 'severity';
 
 /** The label inside a sentence. English output is the lower-cased label, as before. */
 export function shownInSentence(label: string): string {
@@ -67,11 +70,11 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('video visit'),
   msg('home visit'),
   msg('field visit'),
-  msg('Planned', { context: 'visit status' }),
-  msg('Open', { context: 'visit status' }),
-  msg('Finished', { context: 'visit status' }),
-  msg('Cancelled', { context: 'visit status' }),
-  msg('Removed', { context: 'visit status' }),
+  msg('Planned', { context: 'visit' }),
+  msg('Open', { context: 'visit' }),
+  msg('Finished', { context: 'visit' }),
+  msg('Cancelled', { context: 'visit' }),
+  msg('Removed', { context: 'visit' }),
   // A patient's status and priority (`PATIENT_STATUS_VALUES`, `PATIENT_PRIORITY_VALUES` in
   // @firstline/shared/patient). The stored value is the English text and stays so.
   msg('Pre-Op / Not Cleared'),
@@ -79,22 +82,20 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('Peri-Op / In Surgery'),
   msg('Post-Op / In-Patient'),
   msg('Post-Op / Discharged'),
-  msg('Not Selected', { context: 'patient priority' }),
-  msg('Routine', { context: 'patient priority' }),
-  msg('Moderate', { context: 'patient priority' }),
-  msg('Urgent', { context: 'patient priority' }),
-  msg('Emergency', { context: 'patient priority' }),
-  // The anesthesia record: its tabs and the state of a case (AnesthesiaCaseScreen,
-  // AnesthesiaCasesScreen).
+  msg('Not Selected'),
+  msg('Routine'),
+  msg('Moderate'),
+  msg('Urgent'),
+  msg('Emergency'),
+  // The anesthesia record: its tabs (AnesthesiaCaseScreen). The state of a case ("Signed",
+  // "Running", "Planned") is a word of the record: @firstline/shared/anesthesia reader.ts
+  // marks it, and utils/anesthesia/reader.ts draws it.
   msg('Watcher'),
   msg('Now'),
   msg('Page'),
   msg('After'),
   msg('Summary'),
   msg('During'),
-  msg('Signed'),
-  msg('Running'),
-  msg('Planned'),
   msg('Waiting to sync'),
   // A person's gender as stored (profile and patient details).
   msg('Male'),
@@ -111,8 +112,10 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('Transcribes as you talk and shows captions. Uses more battery during the call.'),
   // The kind of account as a word (`ACCOUNT_TYPE_WORDS` in @firstline/shared/patient).
   msg('Clinician'),
-  // The word for a triage account is not listed: the phone's guard on stored account words
-  // (config/__tests__/accountWords.guard.test.ts) lets no file spell it. It stays English.
+  // The word people read for a triage account. This file spells it once, with an entry in
+  // the guard's list (testing/accountWords.allow.ts), as the web's labels.ts does: it is only
+  // drawn through `shown()`, never stored, sent or compared.
+  msg('Triage'),
   msg('Admin'),
   msg('Nurse'),
   msg('Coordinator'),
@@ -150,9 +153,9 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('Mark current'),
   msg('Started'),
   msg('Stopped'),
-  msg('Mild'),
-  msg('Moderate'),
-  msg('Severe'),
+  msg('Mild', { context: 'severity' }),
+  msg('Moderate', { context: 'severity' }),
+  msg('Severe', { context: 'severity' }),
   // Titles of the chart's sections (`SECTION_CONFIG`, `VISITS_TITLE`, `CLINICAL_LISTS_TITLE`).
   msg('Patient Info'),
   msg('Medications'),

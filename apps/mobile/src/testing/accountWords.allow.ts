@@ -34,6 +34,7 @@ export const ALLOWED_ACCOUNT_WORDS: readonly AllowedAccountWord[] = [
   { file: 'apps/mobile/src/components/admin/sections/existingUsers/ExistingUsersView.tsx', word: T, kind: 'literal', count: 1, why: "The label of the admin's staff filter tab; the tab's key beside it is the constant." },
   { file: 'apps/mobile/src/components/admin/sections/statistics/StatisticsView.tsx', word: T, kind: 'literal', count: 1, why: 'The label of a slice in the account type chart, not a stored value.' },
   { file: 'apps/mobile/src/components/admin/sections/notifications/NotificationsView.tsx', word: T, kind: 'literal', count: 1, why: 'A word in the "sent to" line of a notice, not a stored value.' },
+  { file: 'apps/mobile/src/i18n/words.ts', word: T, kind: 'literal', count: 1, why: 'The word people read, marked for translation with msg(). It is never stored, sent or compared: shown() only draws it. The same entry as the web has for lib/i18n/labels.ts.' },
   { file: 'apps/mobile/src/components/tablet/tabletTableColumns.ts', word: T, kind: 'literal', count: 1, why: "The heading of the tablet list's triage note column, not an account type." },
   // The scanner of the read word, and its test.
   { file: 'apps/mobile/src/testing/clinicianWordScan.ts', word: D, kind: 'literal', count: 1, why: READ_WORD_SCAN },

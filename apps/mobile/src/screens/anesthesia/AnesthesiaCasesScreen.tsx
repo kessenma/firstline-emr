@@ -46,7 +46,7 @@ const CaseRow: React.FC<{ listed: ListedCase; lists: AnesthesiaLists; onOpen: ()
     >
       <View style={styles.rowTop}>
         <Text style={[styles.rowTitle, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
-        <Badge variant={signed ? 'secondary' : 'outline'}>{anesCase.status === 'recovery' ? shown(STATUS_LABELS.recovery) : recordWord(STATUS_LABELS[anesCase.status] ?? 'Running')}</Badge>
+        <Badge variant={signed ? 'secondary' : 'outline'}>{recordWord(STATUS_LABELS[anesCase.status] ?? 'Running')}</Badge>
       </View>
       <Text style={[styles.rowText, { color: colors.textSecondary }]}>
         {`${formatDay(anesCase.createdAt)} ${formatClock(anesCase.createdAt)} · ${staffingLine(anesCase.staffingMode, anesCase, screenReader())}`}
