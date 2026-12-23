@@ -16,6 +16,7 @@ export {
 } from "./legal";
 
 import { getStaffDocumentVersionIds } from "./legal";
+import { patientDraftProfileField } from "@/lib/patientDraftLanguages";
 import { getOrgProfile, toPublicProfile } from "./profile";
 import { serverDataShape } from "@/lib/dataShape";
 import { demoProfileField } from "@/lib/demo/info";
@@ -46,6 +47,8 @@ export async function getPublicOrgProfile(): Promise<PublicOrgProfile> {
     betaFeatures,
     ...clearance,
     ...demo,
+    // Present only when PATIENT_DRAFT_LANGUAGES switches a draft patient language on.
+    ...patientDraftProfileField(),
     dataShape: serverDataShape(),
   };
 }

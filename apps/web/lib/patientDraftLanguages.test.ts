@@ -45,6 +45,9 @@ import { getLinkCodeMessages } from "@/utils/telegram/linkCodeMessages";
 import { getRegistrationMessage } from "@/utils/telegram/postRegistrationConfirmation";
 import { getRegistrationLinkMessage } from "@/utils/telegram/registrationLinkMessage";
 import { readStoredLanguage } from "@/stores/useLanguageStore";
+import { patientFromFhir, patientToFhir } from "@/lib/fhir/patient";
+import { toPatientLanguage } from "@firstline/shared/org";
+import { normalizeLanguage } from "@firstline/shared/constants/languages";
 
 const WEB = resolve(import.meta.dir, "..");
 const REPO = resolve(WEB, "../..");
@@ -313,6 +316,73 @@ describe("setting on: German is written", () => {
     const stored = { language: "German" as const, setLanguage: () => {} };
     expect(readStoredLanguage(stored)).toBe(stored);
     expect(languageEnumToString("German")).toBe("German");
+  });
+});
+
+describe("a stored German: read as English until switched on, and never rewritten", () => {
+  // How a record comes to hold it: an import, staff typing it, a choice made while the
+  // setting was on. Spellings as a spreadsheet or another system may write them.
+  const STORED = ["German", "german", "GERMAN", " German "];
+
+  test("setting unset: every reader answers English", () => {
+    for (const stored of STORED) {
+      expect(toPatientLanguage(stored)).toBe("English");
+      expect(normalizeLanguage(stored)).toBe(Languages.ENGLISH);
+      expect(getRegistrationMessage(stored, "Hope Clinic")).toBe(getRegistrationMessage("English", "Hope Clinic"));
+      expect(patientFooterText(stored)).toEqual(patientFooterText("English"));
+      expect(getLinkCodeMessages(stored).linkPending).toBe(getLinkCodeMessages("English").linkPending);
+    }
+    // The tag: one of the two readers takes two-letter tags for every language ("ar" is
+    // Arabic there), so "de" follows the switch like the name does. The other reader takes
+    // names only. A longer tag or the language's own name is English in both states.
+    for (const tag of ["de", "DE"]) {
+      expect(normalizeLanguage(tag)).toBe(Languages.ENGLISH);
+      expect(toPatientLanguage(tag)).toBe("English");
+      on();
+      expect(normalizeLanguage(tag)).toBe(Languages.GERMAN);
+      expect(toPatientLanguage(tag)).toBe("English");
+      delete process.env.PATIENT_DRAFT_LANGUAGES;
+    }
+    for (const other of ["de-DE", "Deutsch"]) {
+      expect(toPatientLanguage(other)).toBe("English");
+      expect(normalizeLanguage(other)).toBe(Languages.ENGLISH);
+      on();
+      expect(toPatientLanguage(other)).toBe("English");
+      expect(normalizeLanguage(other)).toBe(Languages.ENGLISH);
+      delete process.env.PATIENT_DRAFT_LANGUAGES;
+    }
+  });
+
+  test("switched on, then off again: German, then English, from the same stored value", () => {
+    const stored = "German";
+    on();
+    expect(toPatientLanguage(stored)).toBe("German");
+    expect(patientFooterText(stored)).toEqual(patientFooterText("German"));
+    delete process.env.PATIENT_DRAFT_LANGUAGES;
+    expect(toPatientLanguage(stored)).toBe("English");
+    expect(patientFooterText(stored)).toEqual(patientFooterText("English"));
+    expect(stored).toBe("German");
+  });
+
+  test("a FHIR import carrying de: stored as German (as before this work), read as English", () => {
+    const incoming = {
+      resourceType: "Patient" as const,
+      id: "p-de-1",
+      name: [{ family: "Muster", given: ["Erika"] }],
+      communication: [{ language: { coding: [{ system: "urn:ietf:bcp:47", code: "de-DE" }] } }],
+    };
+    const { value } = patientFromFhir(incoming, { serverUrl: "https://emr.example.org/" });
+    expect(value.language).toBe("German");
+    expect(toPatientLanguage(value.language)).toBe("English");
+    expect(normalizeLanguage(value.language)).toBe(Languages.ENGLISH);
+    // and an export of that record still says de, whatever the setting: the value is kept
+    const out = patientToFhir(
+      { id: "11111111-1111-4111-8111-111111111111", firstName: "Erika", lastName: "Muster", language: value.language },
+      { serverUrl: "https://emr.example.org/" },
+    );
+    expect(out.communication?.[0]?.language?.coding?.[0]?.code).toBe("de");
+    on();
+    expect(toPatientLanguage(value.language)).toBe("German");
   });
 });
 
