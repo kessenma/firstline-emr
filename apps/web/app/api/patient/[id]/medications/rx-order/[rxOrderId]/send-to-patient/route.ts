@@ -17,9 +17,9 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { resolveSenderIdentity } from "@/lib/telegram-sender-identity";
 import {
-  sendTelegramText,
+  deliverToPatient,
   TelegramNotConfiguredError,
-} from "@/lib/telegram-send";
+} from "@/lib/patient-channel/deliver";
 import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
 import {
   buildPrescriptionTelegramPayload,
@@ -154,13 +154,16 @@ export async function POST(
 
     // Send before writing anything: a stamp without a delivered message is a
     // worse lie than a delivered message without a stamp.
-    await sendTelegramText({
+    await deliverToPatient({
       chatId: telegramChatId,
-      text: built.payload.text,
-      senderName,
-      senderId,
-      signatureMode: built.payload.signatureMode,
-      followUps: built.payload.followUps,
+      patientId: patient.id,
+      sender: { name: senderName, id: senderId },
+      delivery: {
+        kind: "text",
+        text: built.payload.text,
+        signatureMode: built.payload.signatureMode,
+        followUps: built.payload.followUps,
+      },
     });
 
     await db

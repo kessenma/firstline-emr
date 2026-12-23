@@ -3,6 +3,28 @@
 What packages must agree on. The lead writes the shared code for it in Phase 1 and changes it
 only through a "Needs from lead" request. Names here are the names in code.
 
+## Corrections after wave 1 (these win over the sections below)
+
+- **Seam sender**: `sender` is the name and id the route resolved (photo/audio fall back to
+  "System"/"Unknown Sender"; a pharmacist's cancellation signs as the clinic), not always
+  `resolveSenderIdentity(session)`. Caption rules live in `apps/web/lib/patient-channel/deliver.ts`
+  (photo `\n\n-- Name`; audio ` - Sent by Name`, or `Audio message - Sent by Name`); the portal path
+  reuses them. New error class `TelegramMediaRefusedError` (extends `TelegramSendError`, carries
+  `status`, `statusText`, `details`). `deliver.ts` re-exports the error classes and `SignatureMode`.
+- **Tables**: `portal_mission_settings`, `portal_patient_state` and `portal_notice_texts` have an
+  `id` primary key (restores match on `id`); the natural keys (`mission_id`, `patient_id`,
+  `(scope_key, language)`) are unique indexes. `chart_changes.changes` is `jsonb`. The trigger
+  refuses an UPDATE that changes anything recorded (same-value rewrites and `actor_user_id` set
+  null pass). Deleting a mission must also delete its `portal_notice_texts` rows (Phase 4).
+- **Channel of seeded patients**: patients without a Telegram chat answer `none`, as today.
+- **Bot ↔ web JSON**: Go sends `chatId` and `fromId` as decimal strings and `messageId` as a number;
+  `editText` and `reply` are optional in answers. `pp:open` goes to `/link`, never to `/callback`.
+  `normalizePairingCode` accepts Western, Arabic-Indic (٠-٩) and Persian (۰-۹) digits and any
+  whitespace including no-break space; deep links send only the 6 digits.
+- **Buttons**: Telegram accepts `http(s)` and `tg://` button URLs but refuses localhost; the bot
+  falls back to the link in the text.
+- **Bot fixed texts**: link codes are accepted only in private chats (fix on `main`, cfb94c99).
+
 Shared code: `packages/shared/src/patient-portal/` (export `@firstline/shared/patient-portal`).
 
 | File (Phase 1 creates) | Holds |

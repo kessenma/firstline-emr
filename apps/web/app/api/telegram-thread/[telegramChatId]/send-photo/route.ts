@@ -1,22 +1,19 @@
 // app/api/telegram-thread/[telegramChatId]/send-photo/route.ts
 import { clearPatientMessageNotice } from "@/lib/notifications/patientMessageNotices";
 import { NextResponse } from "next/server";
-import { randomUUID } from "crypto";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import {
   validateTelegramChatId,
   validateRequiredFields,
 } from "@/lib/validation";
+import { getTelegramThreadByChatId } from "@/lib/telegram-db-helpers";
 import {
-  getTelegramThreadByChatId,
-  addMessageToThread,
-} from "@/lib/telegram-db-helpers";
-import {
-  callTelegramBotApi,
-  telegramSendAvailable,
-} from "@/lib/telegram-send";
-import type { TelegramMessage } from "@/db/schema";
+  deliverToPatient,
+  TelegramMediaRefusedError,
+  TelegramNotConfiguredError,
+  type DeliverResult,
+} from "@/lib/patient-channel/deliver";
 
 export const dynamic = "force-dynamic";
 
@@ -89,87 +86,52 @@ export async function POST(
       `${firstName || ""} ${lastName || ""}`.trim() || "System";
     const senderId = id || null;
 
-    // Create caption with sender signature
-    const updatedCaption = caption
-      ? `${caption}\n\n-- ${senderName}`
-      : `-- ${senderName}`;
-
     console.log(
       `[POST /api/telegram-thread/:telegramChatId/send-photo] Sending photo to Telegram chat ${telegramChatId}`,
     );
 
-    // Check Telegram bot token
-    if (!(await telegramSendAvailable())) {
-      console.error(
-        "[POST /api/telegram-thread/:telegramChatId/send-photo] Telegram bot token is missing",
-      );
-      return NextResponse.json(
-        { error: "Telegram bot token is not configured" },
-        { status: 500 },
-      );
+    // The caption is signed "-- Name" and the photo goes to Telegram's own servers, whatever
+    // TELEGRAM_BOT_API_URL says (lib/patient-channel/deliver.ts keeps both as they were).
+    let delivered: DeliverResult;
+    try {
+      delivered = await deliverToPatient({
+        chatId: telegramChatId,
+        patientId: thread.patientId ?? null,
+        sender: { name: senderName, id: senderId },
+        delivery: { kind: "photo", mediaUrl, caption },
+      });
+    } catch (sendError) {
+      if (sendError instanceof TelegramNotConfiguredError) {
+        console.error(
+          "[POST /api/telegram-thread/:telegramChatId/send-photo] Telegram bot token is missing",
+        );
+        return NextResponse.json(
+          { error: "Telegram bot token is not configured" },
+          { status: 500 },
+        );
+      }
+      if (sendError instanceof TelegramMediaRefusedError) {
+        console.error(
+          "[POST /api/telegram-thread/:telegramChatId/send-photo] Telegram API error:",
+          sendError.details,
+        );
+        return NextResponse.json(
+          { error: "Failed to send photo to Telegram", details: sendError.details },
+          { status: sendError.status },
+        );
+      }
+      throw sendError;
     }
-
-    // Send photo to Telegram Bot API. This route has always used Telegram's
-    // own servers, whatever TELEGRAM_BOT_API_URL says; kept as it was.
-    const telegramResponse = await callTelegramBotApi(
-      "sendPhoto",
-      {
-        chat_id: telegramChatId,
-        photo: mediaUrl,
-        caption: updatedCaption,
-      },
-      { ignoreApiUrlSetting: true },
-    );
-
-    if (!telegramResponse.ok) {
-      const errorText = await telegramResponse.text();
-      console.error(
-        "[POST /api/telegram-thread/:telegramChatId/send-photo] Telegram API error:",
-        errorText,
-      );
-      return NextResponse.json(
-        { error: "Failed to send photo to Telegram", details: errorText },
-        { status: telegramResponse.status },
-      );
-    }
-
-    const telegramData = await telegramResponse.json();
 
     console.log(
       `[POST /api/telegram-thread/:telegramChatId/send-photo] Photo sent to Telegram successfully`,
     );
 
-    // Remove query parameters from media URL for storage
-    const publicMediaUrl = mediaUrl.split("?")[0];
-
-    // Save message to database
-    const newMessage: TelegramMessage = {
-      id: randomUUID(),
-      text: updatedCaption || "Image",
-      sender: senderName,
-      senderId: senderId,
-      timestamp: new Date(),
-      type: "image",
-      mediaUrl: publicMediaUrl,
-    };
-
-    try {
-      await addMessageToThread(telegramChatId, newMessage);
-      console.log(
-        `[POST /api/telegram-thread/:telegramChatId/send-photo] Photo message saved to database`,
-      );
-    } catch (dbError) {
-      console.error(
-        "[POST /api/telegram-thread/:telegramChatId/send-photo] Failed to save message to database:",
-        dbError,
-      );
-      // Continue even if DB save fails - photo was sent to Telegram
-    }
-
+    const newMessage = delivered.savedMessage;
     return NextResponse.json({
       success: true,
       message: "Photo sent and saved successfully",
-      telegramResponse: telegramData,
+      telegramResponse: delivered.telegramResponse,
       savedMessage: {
         id: newMessage.id,
         text: newMessage.text,

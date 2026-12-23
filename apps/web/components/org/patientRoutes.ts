@@ -8,6 +8,7 @@ export const PATIENT_ROUTE_PREFIXES = [
   "/rx-order",
   "/call",
   "/patient-privacy",
+  "/portal",
 ] as const;
 
 export function isPatientRoute(pathname: string | null | undefined): boolean {

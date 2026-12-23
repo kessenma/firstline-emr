@@ -30,3 +30,11 @@ beta switch: every mission starts on Telegram, and portal routes refuse other pa
 ```markdown
 - The portal's demo-only entry (`/api/demo/portal-entry`) answers 404 unless `isDemo()`.
 ```
+
+## `apps/notifications-server/CLAUDE.md` (from Phase 3)
+
+- In the `/health` line, the component list becomes `database`, `patient_bot`, `staff_bot`,
+  `apns`, `openemr_auto_send`, `patient_portal`, plus: "`patient_portal` (the portal's notice
+  timer, `portal_tick.go`) never makes the server unhealthy."
+- Under Key Files: "`portal.go` — patient portal relays (`/portal`, sign-in codes, `pp:` taps,
+  replies); `portal_tick.go` — knocks `/api/portal-bot/tick`."
