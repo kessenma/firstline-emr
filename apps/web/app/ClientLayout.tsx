@@ -27,6 +27,28 @@ import { DemoMediaSession } from "@/components/demo/DemoMediaSession";
 import { BANNER_CLOSED_BOOT } from "@/components/demo/bannerClose";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 import type { ThemeMode } from "@/lib/theme/bootTheme";
+import { I18nProvider } from "@/components/i18n/I18nProvider";
+import { LanguagePicker } from "@/components/i18n/LanguagePicker";
+import type { I18nBoot } from "@/lib/i18n/languages";
+
+/**
+ * Languages (docs/features/languages). Without `boot` (UI_LANGUAGES unset or English only) the
+ * app is returned as it is. With it, the app gets its language, and the sign-in page a menu
+ * to change it; the signed-in screens get theirs with the shell (plan Phase 2).
+ */
+function withLanguage(boot: I18nBoot | undefined, pathname: string | null, app: React.ReactNode) {
+  if (!boot) return app;
+  return (
+    <I18nProvider boot={boot}>
+      {app}
+      {pathname === "/auth/login" ? (
+        <div className="fixed bottom-4 left-4 z-50">
+          <LanguagePicker />
+        </div>
+      ) : null}
+    </I18nProvider>
+  );
+}
 
 export default function ClientLayout({
   children,
@@ -34,6 +56,7 @@ export default function ClientLayout({
   initialDataTheme,
   bootThemeMode = "system",
   org,
+  i18n,
 }: {
   children: React.ReactNode;
   initialHtmlClass?: string;
@@ -41,6 +64,8 @@ export default function ClientLayout({
   /** Decided by the root layout: the saved choice when signed in, else "system". */
   bootThemeMode?: ThemeMode;
   org: PublicOrgProfile;
+  /** Language, direction and the offered languages; absent unless UI_LANGUAGES offers more than English. */
+  i18n?: I18nBoot;
 }) {
   const toastState = useToastState();
   const api = createApiWrapper(toastState.setToast);
@@ -59,7 +84,8 @@ export default function ClientLayout({
   return (
     <html
       suppressHydrationWarning
-      lang="en"
+      lang={i18n ? i18n.lang : "en"}
+      dir={i18n ? i18n.dir : undefined}
       data-theme={initialDataTheme || undefined}
       className={`h-full w-full ${dmSerifText.variable} ${aleo.variable} ${figtree.variable} ${initialHtmlClass || ""}`}
     >
@@ -88,8 +114,15 @@ export default function ClientLayout({
   ${BANNER_CLOSED_BOOT}
 })();`}
         </Script>
+        {/* The catalog of the page's language, loaded before the app starts. English has none. */}
+        {i18n?.catalogSrc ? (
+          <Script id="i18n-catalog" src={i18n.catalogSrc} strategy="beforeInteractive" />
+        ) : null}
       </head>
       <body className="flex flex-col w-full h-full">
+        {withLanguage(
+          i18n,
+          pathname,
           <Providers>
             <OrgProvider profile={org}>
             <ThemeProvider>
@@ -110,7 +143,8 @@ export default function ClientLayout({
               </GlobalContextProvider>
             </ThemeProvider>
             </OrgProvider>
-          </Providers>
+          </Providers>,
+        )}
       </body>
     </html>
   );

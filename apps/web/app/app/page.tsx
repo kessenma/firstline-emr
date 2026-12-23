@@ -18,12 +18,14 @@ import {
   serverHostLabel,
 } from "@/lib/org/serverUrl"
 import { OrgLogo } from "@/components/org/OrgLogo"
+import { requestI18n } from "@/lib/i18n/server"
 
 export const dynamic = "force-dynamic"
 
 export async function generateMetadata() {
   const org = await getOrgProfile()
-  return { title: `${org.displayName} on your phone` }
+  const { t } = await requestI18n()
+  return { title: t("{displayName} on your phone", { displayName: org.displayName }) }
 }
 
 function StoreLink({ href, store }: { href: string | null; store: string }) {
@@ -42,6 +44,7 @@ function StoreLink({ href, store }: { href: string | null; store: string }) {
 }
 
 export default async function AppConnectPage() {
+  await requestI18n() // the page's text waits for the request's language
   const org = await getOrgProfile()
   const host = serverHostLabel(getServerBaseUrl())
   const invite = appInviteUrl()

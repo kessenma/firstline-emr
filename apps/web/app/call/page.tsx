@@ -5,6 +5,7 @@
 // the query string is the only credential.
 import { Suspense } from "react";
 import dynamicImport from "next/dynamic";
+import { withRequestI18n } from "@/lib/i18n/server";
 
 // Force dynamic rendering - prevents static generation at build time
 export const dynamic = "force-dynamic";
@@ -27,4 +28,5 @@ const VideoPage = () => (
   </Suspense>
 );
 
-export default VideoPage;
+// The fallback text waits for the request's language (docs/features/languages).
+export default withRequestI18n(VideoPage);
