@@ -54,6 +54,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/auth/mobile-login/route.ts", kind: "before-sign-in", why: "The phone's sign-in itself." },
   { file: "app/api/auth/mobile-login/verify-2fa/route.ts", kind: "before-sign-in", why: SIGN_IN },
   { file: "app/api/auth/totp/verify/route.ts", kind: "before-sign-in", why: SIGN_IN },
+  { file: "app/api/auth/2fa/recovery/route.ts", kind: "before-sign-in", why: SIGN_IN },
   { file: "app/api/auth/2fa/telegram/start/route.ts", kind: "before-sign-in", why: SIGN_IN },
   { file: "app/api/auth/2fa/telegram/status/route.ts", kind: "before-sign-in", why: SIGN_IN },
   { file: "app/api/auth/webauthn/authenticate/options/route.ts", kind: "before-sign-in", why: SIGN_IN },
