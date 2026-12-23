@@ -1,6 +1,7 @@
 // apps/web/components/patient-chart/videocall/CallHistoryList.tsx
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState } from "react";
 import { PhoneMissed, Video, Loader2, Check } from "lucide-react";
 import {
@@ -21,13 +22,14 @@ interface CallHistoryListProps {
 const formatWhen = (iso: string | null): string => {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleString(undefined, {
+    const english = new Date(iso).toLocaleString(undefined, {
       month: "short",
       day: "numeric",
       year: "numeric",
       hour: "numeric",
       minute: "2-digit",
     });
+    return clinicalDateOr(english, new Date(iso), "dateTime");
   } catch {
     return iso;
   }

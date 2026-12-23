@@ -2,7 +2,7 @@
 // apps/web/components/patient-dashboard/utils/column-definitions.tsx
 "use client";
 
-import { t } from "@firstline/shared/i18n";
+import { clinicalDateOr, t } from "@firstline/shared/i18n";
 import type React from "react";
 
 import { StatusDropdown } from "../filters/StatusDropdown";
@@ -356,7 +356,7 @@ export function getTableColumns({
       key: "createdAt",
       header: t("Created At"),
       render: (value: string) =>
-        value ? new Date(value).toLocaleString() : "",
+        value ? clinicalDateOr(new Date(value).toLocaleString(), new Date(value), "dateTime") : "",
       width: "150px",
     },
   ];

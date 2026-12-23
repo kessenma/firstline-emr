@@ -1491,3 +1491,32 @@ an addendum after signing, the printed sheet on paper, a screen reader.
 Not seen: removing a visit or a result (the box and the undo line were not opened, only tested
 as text), the cancel-prescription box, the join-as-lead box of the care team, an order for a
 medicine that is not in stock being sent.
+
+**4. Dates the web formats itself**
+
+Done after merging `feat/languages`, which had already routed the shared helpers
+(`medications/utils.ts`, `patient-utils/formatting.ts`, `calls/utils.ts`, `anesthesia/clock.ts`).
+Those were not touched again.
+
+| Check | Result |
+|---|---|
+| Routed through `clinicalDateOr` | 25 places in 17 web files: the chart's visits, results, notes, the print view of the chart, Telegram messages, call history, the consent line, the undo time; the patient list's date cells; staff messages; notifications. A date of birth on a screen goes through the new `dobShown` (3 places) |
+| English | keeps the expression it had, passed as the first argument. New test `lib/i18n/webDates.test.ts` holds a visit's date, the undo time and a date of birth to what English showed |
+| Other languages | `22 Dez 2026, 07:23`; Arabic `22 ديسمبر 2026, 07:23` with Latin digits (5 tests) |
+| Shared tests | 1,041 pass, 0 fail |
+| Web tests | 3,246 pass, 631 skip, 0 fail. No existing test changed |
+| Types | web: the 1 old error; shared: none |
+| Guard and tool | pass; no text added or gone |
+| Seen in a browser | an open visit, the earlier notes and the earlier medicines in Arabic and German at 1280. Arabic reads day, month, year, time from the right; values beside a date keep their order (`7.2 ×10³/µL` is held left to right) |
+
+Not routed, on purpose:
+
+| Place | Why |
+|---|---|
+| The date and time field of a new note (`BlankNoteView`, `ProcedureNoteView`, `SubjectiveNoteView`) | it is the value of a form field; whether it is stored was not traced |
+| `dobDisplay` | stays English: the printed anesthesia sheet uses it. Screens use `dobShown` |
+| The two date pickers (`DatePickerFormField`, `calendar-with-controls`) | month and weekday names come from the picker's own library |
+| About 90 places under `adminDashboard`, the profile pages, the pharmacy and prescription pages a patient opens, `app/setup` | not reached |
+
+Not seen in a browser after this step: notifications, staff messages, the patient list's date
+cells, the print view of the chart, call history, the consent line, a date of birth.

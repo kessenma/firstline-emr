@@ -1,5 +1,6 @@
 "use client";
 
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import React, { useState, useCallback, useRef, useEffect } from "react";
 import {
   Dialog,
@@ -365,7 +366,7 @@ export function PatientSearchDialog({
                       )}
                     </div>
                     <div className="text-[10px] text-muted-foreground whitespace-nowrap">
-                      {new Date(patient.createdAt).toLocaleDateString()}
+                      {clinicalDateOr(new Date(patient.createdAt).toLocaleDateString(), new Date(patient.createdAt))}
                     </div>
                   </div>
                 </button>

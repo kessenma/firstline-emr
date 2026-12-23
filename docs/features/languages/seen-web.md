@@ -425,3 +425,14 @@ the page is scrolled to a form. English was not compared for this.
   learned these four shapes; no phone code was changed.
 - Phone tests for the anesthesia folders after the merge: 19 suites, 284 tests pass. The rest
   of the phone suite was not run here.
+
+## Dates on the web (`lang-p3-web-anes`)
+
+- The chart, the patient list, staff messages and notifications print a date through
+  `clinicalDateOr`: English as before, the other languages `22 Dez 2026, 07:23`.
+- English and the other languages do not show the same parts. English keeps what each place
+  showed (some without the year, some with seconds, some 12-hour). The other languages always
+  get day, month as a word, year and a 24-hour time.
+- A stored date of birth is shown as the calendar day it is, in every language (`dobShown`).
+- Still English: the admin pages, the profile pages, the date pickers, the date field of a new
+  note. See `testing.md` → Dates the web formats itself.

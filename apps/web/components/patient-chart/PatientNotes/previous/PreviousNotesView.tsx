@@ -1,5 +1,5 @@
 // apps/web/components/patient-chart/PatientNotes/PreviousNotesView.tsx
-import { t } from "@firstline/shared/i18n";
+import { clinicalDateOr, t } from "@firstline/shared/i18n";
 import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useCallback, Dispatch, SetStateAction } from "react";
 import {
@@ -95,7 +95,7 @@ function NoteEditHistory({ noteId, patientId }: { noteId: string; patientId: str
                       </span>
                     )}
                     <span className="text-muted-foreground">
-                      {" "}{edit.editType} · {new Date(edit.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      {" "}{edit.editType} · {clinicalDateOr(new Date(edit.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }), new Date(edit.createdAt), "dateTime")}
                     </span>
                   </div>
                 ))
@@ -253,7 +253,7 @@ export function PreviousNotesView({
                     </div>
                     <p className="mt-2 text-right text-muted-foreground">
                       {note.date
-                        ? new Date(note.date).toLocaleString()
+                        ? clinicalDateOr(new Date(note.date).toLocaleString(), new Date(note.date), "dateTime")
                         : "Date Unavailable"}
                     </p>
                     <p className="mt-2 text-center text-muted-foreground">
@@ -463,7 +463,7 @@ export function PreviousNotesView({
                   </div>
                   <p className="mt-2 text-right text-muted-foreground">
                     {note.date
-                      ? new Date(note.date).toLocaleString()
+                      ? clinicalDateOr(new Date(note.date).toLocaleString(), new Date(note.date), "dateTime")
                       : "Date Unavailable"}
                   </p>
                   <p className="mt-2 text-center text-muted-foreground">
