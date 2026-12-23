@@ -37,6 +37,27 @@ let realError: typeof console.error;
 let realLog: typeof console.log;
 let deliver: typeof import("./deliver");
 
+// The portal part: channel facts per patient id, and what the seam noted and queued.
+type Facts = import("./decide").PatientChannelFacts;
+const PORTAL_PATIENT = "0a0a0a0a-0000-4000-8000-00000000000a";
+const CHOOSER_TELEGRAM_PATIENT = "0b0b0b0b-0000-4000-8000-00000000000b";
+const TELEGRAM_PATIENT = "0c0c0c0c-0000-4000-8000-00000000000c";
+const LOOKUP_FAILS = "0d0d0d0d-0000-4000-8000-00000000000d";
+const facts = (missionMode: Facts["missionMode"], choice: Facts["choice"] = null): Facts => ({
+  found: true,
+  hasTelegramChat: true,
+  missionMode,
+  orgDefaultMode: "telegram",
+  choice,
+});
+const FACTS: Record<string, Facts> = {
+  [PORTAL_PATIENT]: facts("portal"),
+  [CHOOSER_TELEGRAM_PATIENT]: facts("chooser", "telegram"),
+  [TELEGRAM_PATIENT]: facts("telegram"),
+};
+let noted: Array<{ ids: string[]; via: string }> = [];
+let doorbells: string[] = [];
+
 beforeAll(async () => {
   const realPath = `${new URL("../telegram-db-helpers.ts", import.meta.url).pathname}?real`;
   const real = (await import(realPath)) as Helpers;
@@ -47,6 +68,31 @@ beforeAll(async () => {
       if (failSave) throw new Error("made-up database failure");
       stored.push({ chatId, message });
       return { chatId };
+    },
+  }));
+  const realDecide = (await import(`${new URL("./decide.ts", import.meta.url).pathname}?real`)) as typeof import("./decide");
+  mock.module("@/lib/patient-channel/decide", () => ({
+    ...realDecide,
+    readChannelFacts: async (patientId: string) => {
+      if (handedOver) return realDecide.readChannelFacts(patientId);
+      if (patientId === LOOKUP_FAILS) throw new Error("made-up database failure");
+      return FACTS[patientId] ?? realDecide.readChannelFacts(patientId);
+    },
+  }));
+  const realVia = (await import(`${new URL("../portal/messageVia.ts", import.meta.url).pathname}?real`)) as Helpers;
+  mock.module("@/lib/portal/messageVia", () => ({
+    ...realVia,
+    recordMessageVia: async (ids: string[], via: string) => {
+      if (handedOver) return realVia.recordMessageVia(ids, via);
+      noted.push({ ids, via });
+    },
+  }));
+  const realQueue = (await import(`${new URL("../portal/notices/queue.ts", import.meta.url).pathname}?real`)) as Helpers;
+  mock.module("@/lib/portal/notices/queue", () => ({
+    ...realQueue,
+    queueDoorbell: async (patientId: string) => {
+      if (handedOver) return realQueue.queueDoorbell(patientId);
+      doorbells.push(patientId);
     },
   }));
   deliver = await import("./deliver");
@@ -63,6 +109,8 @@ beforeEach(() => {
   process.env.TELEGRAM_BOT_TOKEN = "1:test";
   calls = [];
   stored = [];
+  noted = [];
+  doorbells = [];
   refuse = 0;
   failSave = false;
   realFetch = globalThis.fetch;
@@ -256,4 +304,100 @@ test("every kind reaches only the thread's own chat, and is stored in that threa
     expect(calls.map((c) => c.body.chat_id)).toEqual([chatId, chatId, chatId, chatId, chatId]);
     expect(stored.map((s) => s.chatId)).toEqual([chatId, chatId, chatId, chatId, chatId]);
   }
+});
+
+// ── The portal path (Phase 4): the closed loop, D8 ──────────────────────────────────────────
+
+/** Every send the web app makes to a patient, in the shapes its five callers use. */
+const EVERY_SEND: Array<[string, import("./deliver").PatientDelivery]> = [
+  ["text", { kind: "text", text: "Please rest your leg.", originalMessage: "Before translation." }],
+  ["video-call invite", { kind: "text", text: "https://call.example.org/made-up-room", signatureMode: "separate" }],
+  ["photo", { kind: "photo", mediaUrl: PHOTO, caption: "Your X-ray" }],
+  ["photo without caption", { kind: "photo", mediaUrl: PHOTO }],
+  ["audio", { kind: "audio", mediaUrl: AUDIO, caption: "Exercises" }],
+  ["audio without caption", { kind: "audio", mediaUrl: AUDIO }],
+  ["prescription", { kind: "text", text: "https://example.org/rx/1", signatureMode: "separate", followUps: ["123456"] }],
+  ["cancellation", { kind: "text", text: "Your prescription was cancelled. Made-up reason.", signatureMode: "inline" }],
+];
+
+const forPatient = (patientId: string, delivery: import("./deliver").PatientDelivery) => ({
+  ...input(delivery),
+  patientId,
+});
+/** What a stored message says, without its id and time. */
+const shape = (m: TelegramMessage) => {
+  const { id: _id, timestamp: _t, ...rest } = m;
+  return rest;
+};
+
+describe("portal patient", () => {
+  test("no Bot API call of any kind across text, photo, audio, prescription and cancellation", async () => {
+    const answers: string[] = [];
+    for (const [name, delivery] of EVERY_SEND) {
+      const result = await deliver.deliverToPatient(forPatient(PORTAL_PATIENT, delivery));
+      answers.push(`${name}: ${result.channel}`);
+      expect(result.telegramResponse).toBeUndefined();
+    }
+    expect(calls).toEqual([]);
+    expect(answers).toEqual(EVERY_SEND.map(([name]) => `${name}: portal`));
+    expect(doorbells).toEqual(EVERY_SEND.map(() => PORTAL_PATIENT));
+  });
+
+  test("stores exactly what the Telegram path stores, signature rules included", async () => {
+    for (const [, delivery] of EVERY_SEND) {
+      stored = [];
+      await deliver.deliverToPatient(forPatient(TELEGRAM_PATIENT, delivery));
+      const byTelegram = stored.map((s) => [s.chatId, shape(s.message)]);
+      stored = [];
+      const result = await deliver.deliverToPatient(forPatient(PORTAL_PATIENT, delivery));
+      expect(stored.map((s) => [s.chatId, shape(s.message)])).toEqual(byTelegram);
+      expect(result.savedMessage).toBe(stored[0].message);
+    }
+  });
+
+  test("each stored message is noted staff_portal, nothing staff_telegram", async () => {
+    await deliver.deliverToPatient(forPatient(PORTAL_PATIENT, EVERY_SEND[6][1]));
+    expect(stored.map((s) => s.message.text)).toEqual(["https://example.org/rx/1", "123456", "-- Omar Khalil"]);
+    expect(noted).toEqual([{ ids: stored.map((s) => s.message.id), via: "staff_portal" }]);
+  });
+
+  test("works without a bot token (nothing is sent anyway)", async () => {
+    process.env.TELEGRAM_BOT_TOKEN = "";
+    const result = await deliver.deliverToPatient(forPatient(PORTAL_PATIENT, EVERY_SEND[2][1]));
+    expect(result.channel).toBe("portal");
+    expect(calls).toEqual([]);
+    expect(stored.length).toBe(1);
+  });
+
+  test("a failed save is an error (nobody would see the message), still nothing sent", async () => {
+    failSave = true;
+    const error = await deliver.deliverToPatient(forPatient(PORTAL_PATIENT, EVERY_SEND[0][1])).catch((e) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(calls).toEqual([]);
+    expect(doorbells).toEqual([]);
+  });
+
+  test("the channel can't be read: nothing is sent", async () => {
+    const error = await deliver.deliverToPatient(forPatient(LOOKUP_FAILS, EVERY_SEND[0][1])).catch((e) => e);
+    expect(error).toBeInstanceOf(Error);
+    expect(calls).toEqual([]);
+    expect(stored).toEqual([]);
+  });
+});
+
+describe("Telegram path notes", () => {
+  test("a chooser patient on Telegram: sent as today, every stored message noted staff_telegram", async () => {
+    const result = await deliver.deliverToPatient(forPatient(CHOOSER_TELEGRAM_PATIENT, EVERY_SEND[6][1]));
+    expect(result.channel).toBe("telegram");
+    expect(texts()).toEqual(["https://example.org/rx/1", "123456", "-- Omar Khalil"]);
+    expect(noted).toEqual([{ ids: stored.map((s) => s.message.id), via: "staff_telegram" }]);
+    expect(doorbells).toEqual([]);
+  });
+
+  test("a patient of a Telegram mission, or a thread without a patient: no notes", async () => {
+    await deliver.deliverToPatient(forPatient(TELEGRAM_PATIENT, EVERY_SEND[0][1]));
+    await deliver.deliverToPatient({ ...input(EVERY_SEND[2][1]), patientId: null });
+    expect(calls.length).toBe(2);
+    expect(noted).toEqual([]);
+  });
 });

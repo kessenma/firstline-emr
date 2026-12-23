@@ -1,5 +1,6 @@
 // app/api/telegram-thread/[telegramChatId]/save-message/route.ts
 import { notifyPatientMessage } from "@/lib/notifications/patientMessageNotices";
+import { markSentOnTelegram } from "@/lib/portal/messageVia";
 import { NextRequest, NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { verifySessionFromRequest } from "@/lib/dal";
@@ -140,6 +141,8 @@ export async function PATCH(request: NextRequest) {
         type: newMessage.type,
         text: newMessage.text,
       });
+      // A portal patient wrote in Telegram: the chart marks it "sent on Telegram" (Q5).
+      await markSentOnTelegram(thread.patientId ?? null, newMessage.id);
     }
 
     // Real-time WebSocket broadcasting removed
