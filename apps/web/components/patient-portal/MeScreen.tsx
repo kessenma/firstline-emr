@@ -1,8 +1,9 @@
 // apps/web/components/patient-portal/MeScreen.tsx
 //
-// Me (look from the prototype's PatientScreens.tsx → MeScreen, picture 10): my details (read
-// only in Phase 5; Phase 9 adds edits, until then "Ask the care team to change something" opens
-// the composer with a short request), the language, Telegram notices (ok / can't reach you),
+// Me (look from the prototype's PatientScreens.tsx → MeScreen, picture 10): my details (Phase 9:
+// "Change my details" edits phone, email, city, country and work through PATCH /api/portal/me;
+// name and date of birth show "Ask the care team to change this", which opens the composer with
+// a short request), the language, Telegram notices (ok / can't reach you),
 // "Where we talk" for Patient chooses missions, the devices signed in (this one first, sign out
 // one, sign out everywhere), and who can read the messages, with the privacy line.
 "use client"
@@ -10,7 +11,7 @@
 import type React from "react"
 import { useState } from "react"
 import Link from "next/link"
-import { Globe, Laptop, Loader2, LockKeyhole, LogOut, MessageCircle, ShieldCheck, Smartphone, UserRound } from "lucide-react"
+import { CheckCircle2, Globe, Laptop, Loader2, LockKeyhole, LogOut, MessageCircle, Pencil, ShieldCheck, Smartphone, UserRound } from "lucide-react"
 import type { PatientLanguage } from "@firstline/shared/org"
 import { MESSAGING_CHANNELS } from "@firstline/shared/messaging"
 import {
@@ -25,7 +26,9 @@ import { buttonVariants } from "@/components/ui/button"
 import { TelegramIcon } from "@/components/icons/TelegramIcon"
 import { PatientFooter } from "@/components/org/PatientFooter"
 import { cn } from "@/lib/utils"
+import { countryName } from "@/lib/portal/edits"
 import { LanguageMenu } from "./LanguageSwitch"
+import { DetailsDialog } from "./me/DetailsDialog"
 import { PortalDialog } from "./PortalDialog"
 import { usePortal } from "./PortalAppShell"
 import { initialsOf } from "./conversationState"
@@ -51,14 +54,23 @@ function Section({ title, icon: Icon, children, id }: { title: string; icon?: Re
   )
 }
 
-function DetailRow({ label, value, ltr }: { label: string; value: string | null; ltr?: boolean }) {
+function DetailRow({ label, value, ltr, askHref }: { label: string; value: string | null; ltr?: boolean; askHref?: string }) {
   const { t } = usePortal()
   return (
-    <div className="flex items-baseline justify-between gap-4 py-2.5">
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className={cn("text-end text-base font-medium", !value && "font-normal text-muted-foreground")}>
-        {value ? <bdi dir={ltr ? "ltr" : undefined}>{value}</bdi> : t("me", "notGiven")}
-      </dd>
+    <div className="py-2.5">
+      <div className="flex items-baseline justify-between gap-4">
+        <dt className="text-sm text-muted-foreground">{label}</dt>
+        <dd className={cn("text-end text-base font-medium", !value && "font-normal text-muted-foreground")}>
+          {value ? <bdi dir={ltr ? "ltr" : undefined}>{value}</bdi> : t("me", "notGiven")}
+        </dd>
+      </div>
+      {askHref && (
+        // Name and date of birth: only the care team changes them (D12); the link opens the
+        // composer with a short request.
+        <Link href={askHref} className="mt-0.5 block text-end text-sm text-primary underline-offset-2 hover:underline" data-portal-ask-change="">
+          {t("me", "askCareTeamField")}
+        </Link>
+      )}
     </div>
   )
 }
@@ -90,6 +102,9 @@ export function MeScreen({ initial }: { initial: PortalMe }) {
   const [busy, setBusy] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
   const [confirm, setConfirm] = useState<null | "everywhere" | "telegram">(null)
+  const [editing, setEditing] = useState(false)
+  const [detailsSaved, setDetailsSaved] = useState(false)
+  const askHref = `${PORTAL_ROUTES.pages.home}/messages?ask=details`
   // "5 minutes ago" needs the patient's clock: shown once hydrated.
   const hydrated = useHydrated()
   const clinic = info.clinic.name
@@ -144,22 +159,45 @@ export function MeScreen({ initial }: { initial: PortalMe }) {
 
       <Section title={t("me", "details")} icon={UserRound} id="details">
         <dl className="divide-y divide-border">
-          <DetailRow label={t("me", "name")} value={name} />
-          <DetailRow label={t("me", "dob")} value={formatDob(d.dob, language)} />
+          <DetailRow label={t("me", "name")} value={name} askHref={askHref} />
+          <DetailRow label={t("me", "dob")} value={formatDob(d.dob, language)} askHref={askHref} />
           <DetailRow label={t("me", "phone")} value={d.phone} ltr />
           <DetailRow label={t("me", "email")} value={d.email} ltr />
           <DetailRow label={t("me", "city")} value={d.city} />
-          <DetailRow label={t("me", "country")} value={d.country} />
+          <DetailRow label={t("me", "country")} value={d.country ? countryName(d.country, language) : null} />
           <DetailRow label={t("me", "occupation")} value={d.occupation} />
         </dl>
-        <Link
-          href={`${PORTAL_ROUTES.pages.home}/messages?ask=details`}
-          className={cn(buttonVariants({ variant: "outline" }), "mt-3 h-auto min-h-11 w-full whitespace-normal py-2 text-base no-underline")}
-          data-portal-ask-change=""
+        {detailsSaved && (
+          <p role="status" className="mt-2 flex items-start gap-2 text-sm text-emerald-800 dark:text-emerald-300" data-portal-details-saved="">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+            <span>{t("me", "detailsSaved")}</span>
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => {
+            setDetailsSaved(false)
+            setEditing(true)
+          }}
+          className={cn(buttonVariants({ variant: "outline" }), "mt-3 h-auto min-h-11 w-full gap-1.5 whitespace-normal py-2 text-base")}
+          data-portal-edit-details=""
         >
-          {t("me", "askToChange")}
-        </Link>
+          <Pencil className="h-4 w-4" aria-hidden />
+          {t("me", "editDetails")}
+        </button>
       </Section>
+      {editing && (
+        <DetailsDialog
+          details={d}
+          language={language}
+          onClose={() => setEditing(false)}
+          onSaved={(fresh) => {
+            setMe(fresh)
+            setEditing(false)
+            setDetailsSaved(true)
+          }}
+        />
+      )}
 
       <Section title={t("me", "language")} icon={Globe} id="language">
         <div className="flex items-center justify-between gap-4">
