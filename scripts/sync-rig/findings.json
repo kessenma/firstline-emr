@@ -24,5 +24,11 @@
     "title": "Queued sends of other features are dropped without a question when another person signs in",
     "case": "queued-sends-lost-on-account-switch",
     "causes": ["^5 shared-queue \\| another person signed in$"]
+  },
+  {
+    "id": "F6",
+    "title": "Signing out while an upload is under way drops the part of the batch not yet sent",
+    "case": "racy/sign-out-during-upload-drops-rest",
+    "causes": ["^2 nothing-vanished \\| .* \\| the row is not on the server \\| never sent, the person signed out later$"]
   }
 ]

@@ -197,7 +197,18 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     if (deleted.has(`${w.table}:${w.id}`)) return null; // someone deleted the row later
     // An account the admin denied later is taken off its care teams by the server.
     if (!row && w.table === 'patient_care_team' && ctx.deniedUsers.has(String(w.cols.user_id ?? j.userId))) return null;
+    // The person left that team later (on any device): the join is not lost, it was undone.
+    if (!row && w.table === 'patient_care_team' && w.kind === 'insert') {
+      const leftLater = journal.some(
+        (x) => x.n > j.n && x.userId === j.userId && (x.op?.kind === 'team.leave' || x.op?.kind === 'api.team.leave') &&
+          (x.op as { patientId: string }).patientId === w.patientId && (x.write?.applied || ((x.api?.status ?? 0) >= 200 && (x.api?.status ?? 0) < 300)),
+      );
+      if (leftLater) return null;
+    }
     if (!row) return 'the row is not on the server';
+    // The same person joined that team again later (another device, another role): that join
+    // decides what the row says.
+    if (w.table === 'patient_care_team' && w.kind === 'insert' && joins.some((x) => x.n > j.n && x.key === `${w.patientId}:${j.userId}`)) return null;
     for (const [col, value] of Object.entries(w.cols)) {
       const have = canon(row[col]);
       if (have === canon(value)) continue;
@@ -242,6 +253,11 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
         const sent = slots[Number(g.j.actor.slice(6))].http.filter((h) => h.ids.includes(g.w.id) && !h.offline && h.status !== 0);
         const last = sent[sent.length - 1];
         if (last) answer = `last answer ${last.status}${last.injected ? ' (made by the rig)' : ''}`;
+        // Never sent, and the person signed out of that phone afterwards: an upload that was
+        // under way when the session's token went is one way to get here.
+        else if (journal.some((x) => x.n > g.j.n && x.actor === g.j.actor && x.step.do === 'signOut' && (x.result as { status?: string })?.status === 'ok')) {
+          answer = 'never sent, the person signed out later';
+        }
       }
       v.push({
         invariant: '2 nothing-vanished',
