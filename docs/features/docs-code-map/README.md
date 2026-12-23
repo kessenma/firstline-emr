@@ -74,7 +74,7 @@ Found during mapping. Not fixed in this branch (it only touches frontmatter); se
   line. New modes: `--pages <file>`, `--history-draft <page>`, `--write-comments`.
 - **Contributors and developers** section (public-safe pages). The security-related pages
   (security model, sign-in internals, access control, audit records, demo mode) are drafted
-  but held back for Kyle's review.
+  on a local branch on the Mac mini (`docs-dev-security`, not pushed) until Kyle has read them.
 - **Agent rules** (AGENTS.md, CLAUDE.md, apps/docs/CLAUDE.md): on branch `docs-agent-rules`,
   not merged until Kyle approves.
 
@@ -90,5 +90,7 @@ Found during mapping. Not fixed in this branch (it only touches frontmatter); se
    `--history-draft` lists candidate commits, so catching up later is cheap too.
 5. **CI already notes pages whose code changed** (`--since` on every PR and push). With code
    maps on every page, that note now reaches every feature page, not just IT pages.
-6. **Review in batches.** Once a month (or before a release), run `--history-draft` for the
+6. **Docs redeploy only when quoted code changes.** Links in code maps don't need a rebuild, so
+   the deploy workflow rebuilds the docs for `include`/`RepoValues` changes only.
+7. **Review in batches.** Once a month (or before a release), run `--history-draft` for the
    pages CI noted and fold anything missing into the history files.
