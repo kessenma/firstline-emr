@@ -1,0 +1,239 @@
+name: Checks
+
+# What the Tests workflow (tests.yml) does not run, on every change, as a report:
+#
+#   apps/web                  pnpm check-types (tsc)
+#   apps/notifications-server go vet, on the Go version its Dockerfile builds with
+#   whole repository          Semgrep with the public rule packs listed in the scan step
+#
+# REPORT ONLY for now. A failing check shows red on its own job and blocks nothing: no
+# other workflow waits for this one (the Deploy workflow does not need it) and no branch
+# rule names it. Blocking on new high-severity scan results comes later, after the first
+# results are sorted.
+#
+# Each job writes its counts to the run's summary page and to its own log. No secrets are
+# used, so every job runs from a fork's pull request as well.
+
+on:
+  push:
+    branches:
+      - main
+      - "ci/**"
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  web-types:
+    name: web (type check)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: 📦 Set up pnpm
+        uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
+        with:
+          version: 8.15.4
+
+      - name: ⬢ Set up Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      # Same Bun as tests.yml (see the note there). The check-types script starts tsc
+      # through it.
+      - name: 🥟 Set up Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: 1.4.5
+
+      # web... includes @firstline/shared; the mobile tree is left out.
+      - name: 📦 Install dependencies
+        run: pnpm install --frozen-lockfile --filter 'web...'
+
+      # scripts/migrate-license-keys.ts has one type error that has been there for a
+      # long time (the repo's testing notes list it as "already there"). It is counted
+      # and shown, and it does not turn this job red. Any other error does. When that
+      # file is fixed or removed, delete the allowance below.
+      - name: 🔎 apps/web check-types
+        working-directory: apps/web
+        run: |
+          # Actions runs bash with -e; keep going after tsc fails so the errors get counted.
+          set +e -uo pipefail
+          # Set up Node turns every tsc error line into a red note on the run. The known
+          # one would show there on a green job, so this step writes its own note instead.
+          echo "::remove-matcher owner=tsc::"
+          log="$RUNNER_TEMP/web-types.log"
+          pnpm check-types --pretty false 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+
+          total=$(grep -cE '(^|\): )error TS[0-9]+:' "$log")
+          known=$(grep -cE '^scripts/migrate-license-keys\.ts\([0-9]+,[0-9]+\): error TS[0-9]+:' "$log")
+          other=$((total - known))
+
+          {
+            echo "### web: type check"
+            echo ""
+            echo "| Type errors | Count |"
+            echo "| --- | --- |"
+            echo "| In \`scripts/migrate-license-keys.ts\` (known, does not fail the job) | $known |"
+            echo "| Everywhere else | $other |"
+            echo ""
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+          if [ "$other" -gt 0 ]; then
+            echo "::error::$other type error(s) outside scripts/migrate-license-keys.ts"
+            exit 1
+          fi
+          if [ "$rc" -ne 0 ] && [ "$total" -eq 0 ]; then
+            echo "::error::The type check stopped (exit $rc) without reporting a type error. See the log."
+            exit 1
+          fi
+          if [ "$known" -eq 0 ]; then
+            echo "::notice::scripts/migrate-license-keys.ts has no type error any more: the allowance in checks.yml can go."
+          fi
+          echo "Type check: $known known, $other elsewhere."
+
+  go-vet:
+    name: notifications-server (go vet)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    env:
+      # Like the golang build image: use the installed Go, never fetch another one.
+      GOTOOLCHAIN: local
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      # The image is built with the Go named in the Dockerfile's first stage, so the
+      # check uses that one too and follows it when the Dockerfile changes.
+      - name: 🐹 Read the Go version from the Dockerfile
+        id: go
+        working-directory: apps/notifications-server
+        run: |
+          version=$(sed -nE 's/^FROM golang:([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/p' Dockerfile | head -n 1)
+          if [ -z "$version" ]; then
+            echo "::error::No golang base image found in apps/notifications-server/Dockerfile"
+            exit 1
+          fi
+          echo "Dockerfile builds with Go $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: 🐹 Set up Go
+        uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
+        with:
+          go-version: ${{ steps.go.outputs.version }}
+          cache-dependency-path: apps/notifications-server/go.sum
+
+      - name: 🔎 apps/notifications-server go vet
+        working-directory: apps/notifications-server
+        run: |
+          set +e -uo pipefail
+          log="$RUNNER_TEMP/go-vet.log"
+          go vet ./... 2>&1 | tee "$log"
+          rc=${PIPESTATUS[0]}
+
+          # One line per report: file:line:col: message.
+          reports=$(grep -cE '^[^ #].*\.go:[0-9]+(:[0-9]+)?: ' "$log")
+          {
+            echo "### notifications-server: go vet"
+            echo ""
+            echo "| Go | Reports | Result |"
+            echo "| --- | --- | --- |"
+            echo "| $(go env GOVERSION | sed 's/^go//') | $reports | $([ "$rc" -eq 0 ] && echo clean || echo "exit $rc") |"
+            echo ""
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          exit "$rc"
+
+  semgrep:
+    name: Semgrep (report only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      # The version the first scan ran with, so counts can be compared with it. The rule
+      # packs themselves come from the public registry and change over time.
+      SEMGREP_VERSION: 1.189.0
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: 📦 Install Semgrep
+        run: pipx install "semgrep==$SEMGREP_VERSION"
+
+      # Findings never fail this step (no --error): the job is red only when the scan
+      # itself cannot run.
+      - name: 🔎 Scan
+        run: |
+          semgrep scan --metrics=off \
+            --config p/default --config p/owasp-top-ten --config p/typescript \
+            --config p/react --config p/nextjs --config p/golang --config p/jwt \
+            --config p/dockerfile \
+            --exclude node_modules --exclude '*.min.js' \
+            --exclude 'apps/mobile/ios/Pods' --exclude 'apps/mobile/vendor' \
+            --timeout 20 --max-target-bytes 1500000 \
+            --json --output "$RUNNER_TEMP/semgrep.json"
+
+      - name: 📊 Upload the results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: semgrep-results-${{ github.run_number }}
+          path: ${{ runner.temp }}/semgrep.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Counts only. What was found, and where, is in the uploaded file.
+      - name: 📝 Result counts
+        if: always()
+        env:
+          RESULTS: ${{ runner.temp }}/semgrep.json
+        run: |
+          set -o pipefail
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import collections, json, os
+
+          print("### Semgrep (report only)")
+          print()
+          path = os.environ["RESULTS"]
+          if not os.path.exists(path):
+              print("The scan wrote no results file.")
+          else:
+              with open(path) as f:
+                  data = json.load(f)
+              results = data.get("results", [])
+              by_severity = collections.Counter(r.get("extra", {}).get("severity", "UNKNOWN") for r in results)
+              scanned = len(data.get("paths", {}).get("scanned", []))
+              print("| Results | Count |")
+              print("| --- | --- |")
+              for severity in ("ERROR", "WARNING", "INFO"):
+                  print(f"| {severity} | {by_severity.pop(severity, 0)} |")
+              for severity in sorted(by_severity):
+                  print(f"| {severity} | {by_severity[severity]} |")
+              print(f"| **All** | **{len(results)}** |")
+              print()
+              print(f"Files scanned: {scanned}. Spots the scanner could not read: {len(data.get('errors', []))}.")
+              print(f"Semgrep {data.get('version', os.environ.get('SEMGREP_VERSION', ''))}.")
+              print()
+              print("These are raw counts, not sorted into real and false alarms. Nothing here blocks a change.")
+          print()
+          PY

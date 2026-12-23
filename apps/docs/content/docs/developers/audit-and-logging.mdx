@@ -87,7 +87,7 @@ secrets.
 Three tests read the source and fail on a console line that looks personal:
 <Source path="apps/web/lib/routeLogs.test.ts" />, <Source path="apps/web/lib/authLogs.test.ts" /> and
 <Source path="apps/web/lib/patientDeleteLogs.test.ts" />. Each checks the files on its list, so add
-a route there when you add logging to it. CI doesn't run them yet: `pnpm --filter web test`.
+a route there when you add logging to it. CI runs them and blocks nothing yet: `pnpm --filter web test`.
 
 For the operator's side (who may read container logs), see the [security
 checklist](/self-hosting/security-checklist/#logs).
