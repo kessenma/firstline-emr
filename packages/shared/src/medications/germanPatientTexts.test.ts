@@ -143,7 +143,7 @@ describe("the cancellation message", () => {
     );
     expect(buildCancellationMessage({ language: "German", role: "pharmacist" })).toBe(
       [
-        "Ihre Apotheke konnte Ihr Rezept nicht einlösen. Deshalb wurde es storniert.",
+        "Ihre Apotheke konnte das Medikament nicht ausgeben. Deshalb wurde Ihr Rezept storniert.",
         "Wenn Sie dieses Medikament weiterhin brauchen, wenden Sie sich bitte an Ihre behandelnde Person.",
       ].join("\n"),
     );

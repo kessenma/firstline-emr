@@ -254,7 +254,7 @@ const cancellationBodies: Record<
   [Languages.GERMAN]: {
     // Machine draft (docs/features/languages): no native speaker has read it yet.
     doctor: 'Ihre behandelnde Person hat Ihr Rezept storniert. Bitte gehen Sie damit nicht zur Apotheke.',
-    pharmacist: 'Ihre Apotheke konnte Ihr Rezept nicht einlösen. Deshalb wurde es storniert.',
+    pharmacist: 'Ihre Apotheke konnte das Medikament nicht ausgeben. Deshalb wurde Ihr Rezept storniert.',
     closing: 'Wenn Sie dieses Medikament weiterhin brauchen, wenden Sie sich bitte an Ihre behandelnde Person.',
     reasonLabel: 'Grund',
   },
