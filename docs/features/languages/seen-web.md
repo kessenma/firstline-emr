@@ -15,8 +15,9 @@ worker reads both languages as a machine does. Every row is still `machine`.
   390 wide.
 - About 180 pictures, kept outside the repository with a `READINGS.md`. Each picture has a
   dump of every text on the page. A script reads the dumps against the catalogs.
-- Opened and read by eye: 22 pictures. The others were read through their text dump only.
-  `READINGS.md` says which.
+- Opened and read by eye: about 25 (about 17 in the first look, not written down by name; 8 after the hand marks, named there).
+  The others were read through their text dump only: a dump does not see overlap, wrapping
+  or an icon touching a word.
 
 ## How much reads in the language
 
@@ -42,7 +43,20 @@ Before this package (base `cf8105ff`):
 
 After the hand marks of this package:
 
-Not measured yet.
+Only the screens walked a second time, the same pictures on both sides, of all letters
+(data counts as English). The dialogs, the print views, the admin sections and the other
+areas were not walked again; nothing was marked there.
+
+| Area | Pictures per language | Arabic before | Arabic after | German before | German after |
+|---|---|---|---|---|---|
+| Sign-in, sign-up, after sign-up | 6 | 61% | 72% | 57% | 60% |
+| Home | 2 | 37% | 92% | 41% | 90% |
+| Patient list | 2 | 22% | 39% | 23% | 42% |
+| Chart, its sections | 18 | 45% | 65% | 48% | 63% |
+| Profile and settings | 2 | 70% | 75% | 73% | 74% |
+
+Most of what is left on the patient list and the chart is data: names, places, complaints,
+notes, drug names, dates.
 
 ## Why text is still English
 
@@ -118,10 +132,10 @@ way on Arabic and German screens (`Dec 22, 2026, 7:23 AM`): the screens do not c
 
 | Where | What comes out | Needs |
 |---|---|---|
-| Chart lists | `إضافة problem`, `problem hinzufügen`: `{noun}` is an English word | One text per noun |
+| Chart lists | Was `إضافة problem`, `problem hinzufügen`. Now the noun is translated: `Problem hinzufügen`, `إضافة مشكلة`. `Remove this {noun}?` is still built from parts: German needs the article, Arabic the gender | One text per noun |
 | Anesthesia record, monitors | Two lines read `Pulse oximeter: مستخدَم`, three read `ECG: not in use (Not available here)` | The shared lines marked |
 | Sign-in | `عرض (لمقدّمي الرعاية الصحية والفرز)` then the link: one phrase in two rows | One sentence with the link inside |
-| Counts | `14 patients`, `7 lab results · 0 notes · 1 prescription`, `Visits(2)` | Plurals; Arabic needs six forms |
+| Counts | Was `14 patients`, `7 lab results · 0 notes · 1 prescription`. Now plurals with the six Arabic forms: `14 مريضًا`, `لا نتائج مختبر · ملاحظة واحدة`. `Visits(2)` and the counts in the menu are still joined | The joined ones marked |
 
 ## Hand marks added
 
@@ -131,14 +145,88 @@ Rows drafted for them, in both languages, through the tool:
 |---|---|---|
 | marks-1 | 124 | 104 |
 | undrafted | 4 | 4 |
+| picker | 1 | 1 |
 
 What was marked, and what is left, per area: see "Where the marking stopped" below.
 
-Not done yet.
+### Where the marking stopped
+
+Hand marks before: 14. Now: 152. Places the tool still lists for a hand mark: 604 before,
+596 now (most marks here were on labels kept in lists of constants, which the tool does not
+count as places).
+
+| Area | Marked | Left, and why |
+|---|---|---|
+| Sign-in, sign-up | The sentence before the sign-up button, the words before the terms link, the sentence with a link after signing up | `Waiting… {seconds}` on the Telegram approval; two hand plurals on the licence step and one on the mission step; "Session expired" (the code compares this text); the sign-up forms past the password step were not seen |
+| Shell and home | The menu's names, the six cards on the home page with their descriptions, the regions line, the account type | The count inside "Messages (3)" and "Notifications (3)" is joined in code; "Save current page", "Change Account Type" |
+| Patient list | Page titles, column titles, the count as a plural, the tabs (Active, Discharged, All Patients, My Cases, I'm Lead, All), status and priority through label functions | Names of the saved views ("My urgent cases", "Unassigned leads"), "Select Specialties", "1 conflict", "2 specialties", "Not Assigned", "N/A", the filter chips (`Hospital: {name}`); the language a patient speaks is a stored value and has no label function yet |
+| Chart | Section titles, the words of the five lists, allergy severity, where a row came from, the names of the vitals, kind and state of a visit, "Last visit: …", the counts on a visit's line as plurals | The short names on a visit's line (Temp, Resp, BP): Arabic needs a clinician's choice; "Remove this {noun}?" and "Add {noun}" stay sentences built from parts (German needs the article, Arabic the gender); the dialogs, the export box, the print view |
+| Anesthesia record | Nothing | Not started. 76 places are left in `components/patient-chart`, most of them here |
+| Create patient, messages, notifications, admin | Nothing | Not started |
+
+Rules kept: no stored value, key or compared text is marked. `apps/web/lib/i18n/labels.ts`
+marks the words with `msg()` and a label function looks the word up where it is drawn.
+`labels.test.ts` fails when one of the lists gains a word that is not marked.
+
+### English is unchanged
+
+Two builds in the same folder with `UI_LANGUAGES` unset: the base `cf8105ff` and this branch.
+
+| What | Result |
+|---|---|
+| Words a browser draws: 20 screens at 1280 and at 390, signed in (40 dumps, 5,017 lines: text, labels, placeholders, options, every clinical value with its attributes) | 26 equal. 14 differ only in the one-line style on the 10 values of a visit's line (see Small fixes) |
+| Served pages of the earlier proof set (57 HTML pages, 27 JSON answers) | JSON: 27 of 27 equal byte for byte. HTML: the text between tags and every tag outside scripts equal on 55. The other two (the patient privacy page, English and German) differ in where a streamed part arrived, once in each direction; the Arabic one is equal |
+| Script tags | One more on 53 pages: the label file is a new module |
+| Built server modules | 4,431 before, 4,439 now. 4,412 the same. 8 new (the label file, the language card, and facade parts now loaded on more pages). 19 changed: the two catalogs, the status file, and the pages edited here |
+| Web tests | 3,234 pass, 631 skip, 0 fail (base 3,212 pass: 22 new tests) |
+| Shared tests | 1,000 pass (base 999: 1 new test) |
+| Types | web: the 1 old error in `scripts/migrate-license-keys.ts`; shared: none |
+| Tool | `check` passes: 4,845 English texts, ar 4,846 rows, de 4,826 rows |
+
+Not run: the phone's tests. `react.ts` gained a prop the phone ignores.
+
+### What catches a stored value marked by hand
+
+Tried on purpose, then put back: `CLEARED_STATUS = t('Pre-Op / Cleared')` in
+`packages/shared/src/anesthesia/webClearance.ts` and `t('Pre-Op / Cleared')` inside
+`PATIENT_STATUS_VALUES`.
+
+| Check | Result |
+|---|---|
+| Shared type check | Fails for the typed list: `enums.ts(15,3): Type 'string' is not assignable to type 'PatientStatus'`. Says nothing about `CLEARED_STATUS` |
+| `cli.cjs status --strict` and the shared test "source.jsonl equals a fresh extract" | Fail, but only because the list of texts is stale. After `extract` both pass |
+| `cli.cjs check` | Passes |
+| Web tests (3,234) and the other shared tests | Pass: in a test the language is English, so the value is the same |
+
+So: a hand mark on a plain stored constant is not caught by any test. It shows only as a new
+line in `source.jsonl` for whoever reads the diff. A check for it is still to be written.
+
+One guard did catch a real slip in this package: `accountWords.guard.test.ts` failed when the
+label file spelled the stored word for a triage account. That commit was pushed with the test
+failing, because only part of the web tests had been run; the next commit lists the word in the
+guard's list with its reason.
 
 ## Small fixes
 
-Not done yet.
+| Item on the "still wrong" list | State |
+|---|---|
+| The sign-in page's one English sentence | Fixed: "Do not have an account?" is marked and drafted |
+| A value breaking after its number at 390 | Fixed on a visit's line with `<Clinical oneLine>` (a small prop on the facade, said in `contract.md`). In English too the line now breaks before a value, not inside it. Not yet used anywhere else |
+| The language menu for a signed-in person | Done: a card above Units on the profile page, drawn only when more than one language is offered. Both languages show their draft note. Changing it was tried in the browser (German to Arabic, the page came back right to left) |
+| Create patient, Mission: `- Active Intake` moves in front of the name | Not done. It is text joined inside an `<option>`; it needs the mark and a choice of where the note goes |
+| Prescription page: the QR dialog's close button, the table's column titles, the card 18 px too wide at 390 | Not done, not looked at again |
+| Print view's BMI line, the anesthesia print sheet | Not done |
+
+Seen new in this walk and not fixed:
+
+- Home at 390 in Arabic: the card's icon touches the first letter of its title, and the fixed
+  header lies over the top of the greeting.
+- Patient list at 1280 in Arabic: the hospital menu in a row shows the end of the name
+  (`…spital`), and the column title `اللغة التي يتحدث بها` wraps to four lines.
+- Notifications at 390: the page is wider than the screen (49 px in Arabic, 75 px in German).
+- A visit's line in Arabic mixes directions: the name and values run left to right, the
+  counts at the end right to left.
+- German tabs on the patient list read `Alle` twice (All Patients, and All of whose cases).
 
 ## For a native reviewer, now that screens exist
 

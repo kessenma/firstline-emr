@@ -1225,3 +1225,23 @@ Changes to English, on purpose:
   prop; a unit or a field name it does not know; `%`, times and durations.
 - It found one place the first search had missed (the record number in the send table),
   now fixed. Its list of known leftovers is empty.
+
+#### The web app seen with the real drafts (`lang-p3-web-seen`, 2026-12-23)
+
+Base: `feat/languages` at cf8105ff. The full record is [seen-web.md](seen-web.md).
+
+| What | Result |
+|---|---|
+| Seen | Production build with `UI_LANGUAGES=en,ar,de`, scratch database, Arabic and German at 1280 and 390: about 180 pictures, each with a dump of its texts. About 25 read by eye |
+| Web tests | 3,234 pass, 631 skip, 0 fail (base 3,212 pass; 22 new) |
+| Shared tests | 1,000 pass (base 999; 1 new) |
+| Types | web: the 1 old error in `scripts/migrate-license-keys.ts`; shared: none |
+| Tool | `check` passes: 4,845 English texts, ar 4,846 rows, de 4,826 rows. Hand marks 14 before, 152 now |
+| English, `UI_LANGUAGES` unset | 40 browser dumps of 20 screens: 26 equal, 14 differ only in the one-line style of the values on a visit's line. Served proof pages: text and tags equal on 55 of 57, the other two differ in streaming order only |
+| A stored value marked by hand, on purpose | Only the type check caught it, and only inside a typed list. No test did. See seen-web.md |
+
+Not run: the phone's tests; any simulator or device.
+
+Of the "still wrong in Arabic" list above: the sign-in sentence and the value breaking after
+its number on a visit's line are fixed. The Mission select, the prescription page's dialog,
+table and width, the print view's BMI line and the anesthesia print sheet are as they were.
