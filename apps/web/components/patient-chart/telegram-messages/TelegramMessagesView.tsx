@@ -31,6 +31,7 @@ import {
   PortalComposerHint,
   usePatientChannel,
 } from "./PortalChannelBadge";
+import { DemoPortalEntry } from "./DemoPortalEntry";
 
 interface TelegramMessagesViewProps {
   messages: TelegramMessage[];
@@ -281,6 +282,11 @@ export const TelegramMessagesView: React.FC<TelegramMessagesViewProps> = ({
               hideTitle={isEmbedded}
             />
             <PortalChannelBadge view={patientChannel} className="px-1 pt-1" />
+            <DemoPortalEntry
+              patientId={threadInfo?.patientId ?? patientDetails?.id ?? null}
+              view={patientChannel}
+              refreshKey={messages.length}
+            />
           </CardHeader>
           <CardContent className="overflow-hidden flex-1 p-0 min-h-0 flex flex-col">
             <NoticesBlockedBanner view={patientChannel} />
