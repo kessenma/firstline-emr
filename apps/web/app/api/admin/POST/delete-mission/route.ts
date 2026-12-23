@@ -13,6 +13,7 @@ import { addMessageToInternalThread } from "@/lib/internal-messages-helpers";
 import { storageService } from "@/lib/storage";
 import { notificationService } from "@/lib/NotificationService";
 import { deleteMissionRecorded } from "@/lib/fhir/api/deletions";
+import { forgetMissionPortal } from "@/lib/portal/settings";
 
 export async function POST(request: NextRequest) {
   try {
@@ -74,6 +75,10 @@ export async function POST(request: NextRequest) {
         isAdminAction: true,
       });
     }
+
+    // Patient portal: the mission's own notice texts go, and its patients, who now follow the
+    // organization default, leave the portal if that default doesn't use it (sign-ins end).
+    await forgetMissionPortal(missionId);
 
     // Clear mission_id from any patients tagged to this mission
     await db
