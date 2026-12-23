@@ -69,7 +69,9 @@ describe("the address", () => {
     expect(h).toMatch(/^[0-9a-f]{32}$/);
     expect(h).toBe(hashAddress(key, "203.0.113.7"));
     expect(h).not.toBe(hashAddress(key, "203.0.113.8"));
-    expect(h).not.toContain("203");
+    // Not the address itself. (Checking for "203" alone failed now and then: a random hex
+    // string contains those three digits about once in 150 runs.)
+    expect(h).not.toContain("203.0.113.7");
   });
 
   test("another day's key gives another value for the same address", () => {

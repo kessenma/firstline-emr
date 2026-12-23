@@ -6,7 +6,7 @@
 // object storage under branding/{hash}/ (plan D10).
 
 import crypto from "node:crypto";
-import sharp from "sharp";
+import sharp, { type Metadata } from "sharp";
 import { LOGO_SIZES, rgbToHex, rgbToHsl } from "@firstline/shared/org";
 import { storageService } from "@/lib/storage";
 import type { OrgLogoKeys } from "@/db/schema";
@@ -34,7 +34,7 @@ const TRANSPARENT = { r: 0, g: 0, b: 0, alpha: 0 };
 
 export async function processLogo(input: Buffer): Promise<ProcessedLogo> {
   if (input.length > MAX_LOGO_BYTES) throw new LogoError("The file is bigger than 5 MB.");
-  let meta: sharp.Metadata;
+  let meta: Metadata;
   try {
     // limitInputPixels guards against decompression bombs (a tiny file that
     // expands to gigabytes of pixels).

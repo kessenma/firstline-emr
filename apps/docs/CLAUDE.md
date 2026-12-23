@@ -69,13 +69,42 @@ deleted file fails the build instead of shipping a dead link.
 | `<RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" />` | The string values of an exported array, object or enum, as a list (`inline` for a sentence). Put the list form on its own line |
 
 - Link to files, never to line numbers. Quote with regions, not copied snippets.
-- Use code references on IT and "how it works" pages. Leadership, clinician, patient and pharmacist
-  pages stay free of code.
+- Use `Source`/`include`/`RepoValues` in the body of IT, developer and "how it works" pages.
+  Leadership, clinician, patient and pharmacist pages keep code out of the body: their code goes in
+  the frontmatter code map below, which renders collapsed at the bottom.
 - Before a refactor: `pnpm --filter docs refs --list apps/web/lib/` lists the pages that reference a path.
   `node scripts/code-refs.mjs --since main` lists pages whose referenced files changed on a branch (CI
   adds these as notes on pull requests and pushes).
 - The Markdown copies (Copy Markdown, `/llms.mdx`, `llms-full.txt`) turn `Source` and `RepoValues` into
   plain Markdown (`lib/code-refs-markdown.ts`).
+
+## Code map, Docs: comments and history
+
+Every feature page lists the code behind it in frontmatter. The page shows it in a collapsed "For
+developers" box (`components/code-map.tsx`), grouped automatically by path (`lib/code-map.mjs`):
+
+```yaml
+keyFiles:            # 1-4 files to start from; each gets a "Docs:" comment pointing here
+  - apps/web/app/api/rx-order-qr-code/patient/[uuid]/route.ts
+code:                # what else a developer would open; folders end in "/"
+  - apps/web/components/rxQrCode/
+  - apps/web/db/schema/medOrders.ts
+  - docs/features/messaging/
+```
+
+- Prefer a folder when the whole folder is the feature (new files are then covered). Aim for 5-25
+  entries. Don't list shared infrastructure (`dal.ts`, `db/index.ts`) on every page.
+- Key files: the route, screen or view model a developer should open first. Not JSON, Markdown or
+  migrations (applied migrations are never edited), and nothing under `apps/docs/`. `pnpm --filter docs refs --write-comments` adds,
+  updates and removes the `// Docs:` comments to match; the check fails when they disagree.
+- History: `content/history/<page path>.md`, shown at `/<page>/history/` (not in the sidebar or
+  search) and collected at `/changelog/`. Lines `- YYYY-MM-DD: One plain sentence. (abc1234)`,
+  newest first. Only big changes: a feature added or removed, a changed workflow, a new table or
+  service. `pnpm --filter docs refs --history-draft <page>` lists candidate feat/fix commits.
+  Lines from before this repo (November 2026) end in `(Fajr EMR)` or `(MedFlow)` instead of a hash:
+  those repos are private, so their hashes would be dead links. Security work is described as what
+  was built, never as the weakness it closed.
+- `pnpm --filter docs refs --pages <file>` names the pages that cover a file.
 
 ## Known noise
 

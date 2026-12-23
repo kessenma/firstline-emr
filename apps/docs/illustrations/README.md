@@ -9,13 +9,15 @@ can't (where data goes, what works offline, who shares a chart).
 | Path | What |
 | --- | --- |
 | `illustrations/parts.mjs` | Shared parts (people, phone, laptop, server, database, chart sheet, speech bubble, small icons) and the style block |
-| `illustrations/scenes.mjs` | One function per picture, with its name, height and SVG `<title>` |
+| `illustrations/scenes.mjs` | One function per picture, with its name, height and SVG `<title>`; the first twelve pictures, and the list of all of them |
+| `illustrations/scenes-<section>.mjs` | More pictures, one file per docs section (`clinical`, `admin`, `hosting`, `tech`); each exports a default array of the same shape and may define small parts it alone needs |
 | `illustrations/build.mjs` | Writes `public/illustrations/<name>.svg` and `components/illustration-sizes.ts` |
 | `components/illustration.tsx` | The `<Illustration>` figure used in pages |
 
 Edit `parts.mjs` or `scenes.mjs`, then run `pnpm --filter docs illustrations` and commit the
 generated SVGs and `illustration-sizes.ts` with the change. Add `-- --preview /tmp/sheet.html` to get
-a review sheet of every picture in light and dark.
+a review sheet of every picture in light and dark, and
+`-- --only scenes-admin.mjs --preview /tmp/sheet.html` for one file's pictures only (writes nothing else).
 
 ## Conventions
 
