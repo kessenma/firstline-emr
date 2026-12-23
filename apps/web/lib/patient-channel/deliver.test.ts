@@ -309,6 +309,8 @@ test("every kind reaches only the thread's own chat, and is stored in that threa
 // ── The portal path (Phase 4): the closed loop, D8 ──────────────────────────────────────────
 
 /** Every send the web app makes to a patient, in the shapes its five callers use. */
+const RX_ORDER = "0e0e0e0e-0000-4000-8000-00000000000e";
+const RX_TELEGRAM = { text: "https://example.org/rx/1", signatureMode: "separate" as const, followUps: ["123456"] };
 const EVERY_SEND: Array<[string, import("./deliver").PatientDelivery]> = [
   ["text", { kind: "text", text: "Please rest your leg.", originalMessage: "Before translation." }],
   ["video-call invite", { kind: "text", text: "https://call.example.org/made-up-room", signatureMode: "separate" }],
@@ -316,7 +318,7 @@ const EVERY_SEND: Array<[string, import("./deliver").PatientDelivery]> = [
   ["photo without caption", { kind: "photo", mediaUrl: PHOTO }],
   ["audio", { kind: "audio", mediaUrl: AUDIO, caption: "Exercises" }],
   ["audio without caption", { kind: "audio", mediaUrl: AUDIO }],
-  ["prescription", { kind: "text", text: "https://example.org/rx/1", signatureMode: "separate", followUps: ["123456"] }],
+  ["prescription", { kind: "prescription", rxOrderId: RX_ORDER, language: "Arabic", telegram: RX_TELEGRAM }],
   ["cancellation", { kind: "text", text: "Your prescription was cancelled. Made-up reason.", signatureMode: "inline" }],
 ];
 
@@ -343,8 +345,9 @@ describe("portal patient", () => {
     expect(doorbells).toEqual(EVERY_SEND.map(() => PORTAL_PATIENT));
   });
 
-  test("stores exactly what the Telegram path stores, signature rules included", async () => {
+  test("stores exactly what the Telegram path stores, signature rules included (a prescription aside)", async () => {
     for (const [, delivery] of EVERY_SEND) {
+      if (delivery.kind === "prescription") continue;
       stored = [];
       await deliver.deliverToPatient(forPatient(TELEGRAM_PATIENT, delivery));
       const byTelegram = stored.map((s) => [s.chatId, shape(s.message)]);
@@ -355,9 +358,40 @@ describe("portal patient", () => {
     }
   });
 
+  test("a prescription is one card in the patient's language: no link, no access code, no signature", async () => {
+    const result = await deliver.deliverToPatient(forPatient(PORTAL_PATIENT, EVERY_SEND[6][1]));
+    expect(calls).toEqual([]);
+    expect(stored.length).toBe(1);
+    expect(stored[0].chatId).toBe(CHAT);
+    expect(shape(stored[0].message)).toEqual({
+      text: "وصفة طبية جديدة من Omar Khalil",
+      // The chart shows staff the English line (the way it shows a text sent translated).
+      originalMessage: "New prescription from Omar Khalil",
+      sender: "Omar Khalil",
+      senderId: "made-up-user-id",
+      type: "text",
+      portalCard: { kind: "prescription", id: RX_ORDER },
+    });
+    const everything = JSON.stringify(stored);
+    expect(everything).not.toContain("123456");
+    expect(everything).not.toContain("example.org/rx");
+    expect(everything).not.toContain("-- Omar Khalil");
+    expect(result).toEqual({ channel: "portal", savedMessage: stored[0].message });
+    expect(noted).toEqual([{ ids: [stored[0].message.id], via: "staff_portal" }]);
+    expect(doorbells).toEqual([PORTAL_PATIENT]);
+  });
+
+  test("an English-speaking patient's card has no separate staff line", async () => {
+    await deliver.deliverToPatient(
+      forPatient(PORTAL_PATIENT, { kind: "prescription", rxOrderId: RX_ORDER, language: "English", telegram: RX_TELEGRAM }),
+    );
+    expect(stored.map((s) => s.message.text)).toEqual(["New prescription from Omar Khalil"]);
+    expect(stored[0].message.originalMessage).toBeUndefined();
+  });
+
   test("each stored message is noted staff_portal, nothing staff_telegram", async () => {
-    await deliver.deliverToPatient(forPatient(PORTAL_PATIENT, EVERY_SEND[6][1]));
-    expect(stored.map((s) => s.message.text)).toEqual(["https://example.org/rx/1", "123456", "-- Omar Khalil"]);
+    await deliver.deliverToPatient(forPatient(PORTAL_PATIENT, EVERY_SEND[1][1]));
+    expect(stored.map((s) => s.message.text)).toEqual(["https://call.example.org/made-up-room", "-- Omar Khalil"]);
     expect(noted).toEqual([{ ids: stored.map((s) => s.message.id), via: "staff_portal" }]);
   });
 
@@ -386,6 +420,23 @@ describe("portal patient", () => {
 });
 
 describe("Telegram path notes", () => {
+  test("a Telegram patient's prescription: byte for byte the text send it always was", async () => {
+    for (const patientId of [TELEGRAM_PATIENT, CHOOSER_TELEGRAM_PATIENT, null]) {
+      calls = [];
+      stored = [];
+      await deliver.deliverToPatient({ ...input({ kind: "text", ...RX_TELEGRAM }), patientId });
+      const asText = { calls: JSON.stringify(calls), stored: JSON.stringify(stored.map((s) => [s.chatId, shape(s.message)])) };
+      calls = [];
+      stored = [];
+      const result = await deliver.deliverToPatient({ ...input(EVERY_SEND[6][1]), patientId });
+      expect(JSON.stringify(calls)).toBe(asText.calls);
+      expect(JSON.stringify(stored.map((s) => [s.chatId, shape(s.message)]))).toBe(asText.stored);
+      expect(texts()).toEqual(["https://example.org/rx/1", "123456", "-- Omar Khalil"]);
+      expect(result.channel).toBe("telegram");
+      expect(JSON.stringify(stored)).not.toContain("portalCard");
+    }
+  });
+
   test("a chooser patient on Telegram: sent as today, every stored message noted staff_telegram", async () => {
     const result = await deliver.deliverToPatient(forPatient(CHOOSER_TELEGRAM_PATIENT, EVERY_SEND[6][1]));
     expect(result.channel).toBe("telegram");

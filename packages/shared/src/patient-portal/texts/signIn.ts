@@ -440,6 +440,18 @@ export const TEXTS = {
     Spanish: "Ha cerrado la sesión en todos los dispositivos.",
     French: "Vous vous êtes déconnecté sur tous vos appareils.",
   },
+  // This device was signed out from another one (Sign out on that device's list, or Sign out
+  // everywhere pressed there).
+  endElsewhere: {
+    English: "You were signed out from another device.",
+    Arabic: "تم تسجيل خروجك من جهاز آخر.",
+    Farsi: "از دستگاه دیگری از حساب خارج شدید.",
+    Pashto: "تاسو له بلې وسیلې څخه وایستل شوئ.",
+    Turkish: "Oturumunuz başka bir cihazdan kapatıldı.",
+    Urdu: "آپ کو کسی دوسرے ڈیوائس سے سائن آؤٹ کر دیا گیا۔",
+    Spanish: "Se cerró su sesión desde otro dispositivo.",
+    French: "Vous avez été déconnecté depuis un autre appareil.",
+  },
   endIdle: {
     English: "You were signed out after {minutes} minutes without use.",
     Arabic: "تم تسجيل خروجك بعد {minutes} دقيقة دون استخدام.",

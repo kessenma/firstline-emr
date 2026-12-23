@@ -2,12 +2,14 @@
 //
 // Pure rules of the portal conversation (docs/features/patient-portal/phases/5-portal-chat.md):
 // how a stored chat message becomes a PortalMessage, which stored address is a file the portal
-// may show, which staff text is a video-call invite (a Join card), and the ids that make a
-// resend idempotent. No database here; store.ts reads and writes.
+// may show, which staff text is a video-call invite (a Join card) or a prescription (its card,
+// prescriptionCard.ts), and the ids that make a resend idempotent. No database here; store.ts
+// reads and writes.
 
 import { createHash } from "crypto";
 import type { MessageVia, PortalMessage } from "@firstline/shared/patient-portal";
 import { mediaOwnerFromKey } from "@/lib/storage/mediaAccess";
+import type { StoredPrescriptionCard } from "./prescriptionCard";
 
 /** One page of the conversation (contract: `?before=<iso>&limit=50`). */
 export const PAGE_SIZE = 50;
@@ -35,6 +37,8 @@ export interface StoredChatMessage {
   /** Staff text as written, before the send-time translation (the stored text is what was sent). */
   originalMessage: string | null;
   via: MessageVia | null;
+  /** A prescription card the message carries (deliver.ts, portal patients only). */
+  card?: StoredPrescriptionCard | null;
 }
 
 /** Texts the bot and the senders store for a file without a caption. */
@@ -130,6 +134,21 @@ export function toPortalMessage(
 ): PortalMessage {
   const mine = m.sender === PATIENT_SENDER;
   const type = portalType(m.type);
+  if (!mine && type === "text" && m.card) {
+    // A prescription card: the line as the patient got it (in their language), and Open.
+    return {
+      id: m.id,
+      at: m.at.toISOString(),
+      from: "care_team",
+      senderName: m.sender || null,
+      type,
+      text: withoutSignature(m.text ?? "", m.sender),
+      translatedText: null,
+      mediaKey: null,
+      via: m.via,
+      card: { kind: "prescription", id: m.card.id },
+    };
+  }
   const mediaKey = type === "text" ? null : mediaKeyOf(m.mediaUrl, opts.bucket);
   let text = mine ? (m.text ?? "") : withoutSignature(m.text ?? "", m.sender);
   if (type !== "text" && (PLACEHOLDER_TEXT.test(text.trim()) || (type === "audio" && AUDIO_SIGNATURE.test(text.trim())))) {

@@ -2,7 +2,8 @@
 // app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route.ts
 //
 // Pushes a prescription link into the patient's messaging thread and records
-// that it went out.
+// that it went out. A patient on the portal gets a card that opens the
+// prescription there instead of the link (lib/patient-channel/deliver.ts).
 //
 // One route rather than "client sends, then client marks sent": two calls can
 // fail between each other, leaving the button and the record disagreeing about
@@ -153,16 +154,22 @@ export async function POST(
     const { senderName, senderId } = await resolveSenderIdentity(session);
 
     // Send before writing anything: a stamp without a delivered message is a
-    // worse lie than a delivered message without a stamp.
+    // worse lie than a delivered message without a stamp. deliverToPatient()
+    // picks the channel: Telegram gets the link and code as always, a portal
+    // patient one card that opens the prescription in their portal.
     await deliverToPatient({
       chatId: telegramChatId,
       patientId: patient.id,
       sender: { name: senderName, id: senderId },
       delivery: {
-        kind: "text",
-        text: built.payload.text,
-        signatureMode: built.payload.signatureMode,
-        followUps: built.payload.followUps,
+        kind: "prescription",
+        rxOrderId: rxOrder.id,
+        language: patient.language,
+        telegram: {
+          text: built.payload.text,
+          signatureMode: built.payload.signatureMode,
+          followUps: built.payload.followUps,
+        },
       },
     });
 

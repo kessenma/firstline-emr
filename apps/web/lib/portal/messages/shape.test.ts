@@ -135,6 +135,34 @@ describe("toPortalMessage", () => {
     expect(mine.card).toBeUndefined();
   });
 
+  test("a prescription card: the line as the patient got it, the card, no translation swap", () => {
+    const rx = "00000000-0000-4000-8000-0000000000aa";
+    const card = { kind: "prescription" as const, id: rx };
+    const m = toPortalMessage(stored({ text: "New prescription from Dr. Lena Brandt", card, via: "staff_portal" }), opts);
+    expect(m).toEqual({
+      id: "00000000-0000-4000-8000-000000000001",
+      at: "2026-12-20T10:00:00.000Z",
+      from: "care_team",
+      senderName: "Dr. Lena Brandt",
+      type: "text",
+      text: "New prescription from Dr. Lena Brandt",
+      translatedText: null,
+      mediaKey: null,
+      via: "staff_portal",
+      card,
+    });
+    // Arabic patient: the Arabic line is what they got; the English one is for staff only.
+    const arabic = toPortalMessage(
+      stored({ text: "وصفة طبية جديدة من Dr. Lena Brandt", originalMessage: "New prescription from Dr. Lena Brandt", card }),
+      opts,
+    );
+    expect(arabic).toMatchObject({ text: "وصفة طبية جديدة من Dr. Lena Brandt", translatedText: null, card });
+    // Only a staff text carries one.
+    expect(toPortalMessage(stored({ sender: "patient", text: "hi", card }), opts).card).toBeUndefined();
+    expect(toPortalMessage(stored({ type: "image", mediaUrl: "dev/telegram/photos/9/p.jpg", card }), opts).card).toBeUndefined();
+    expect(toPortalMessage(stored({ card: null }), opts).card).toBeUndefined();
+  });
+
   test("reply and forward types read as text", () => {
     expect(toPortalMessage(stored({ type: "reply" }), opts).type).toBe("text");
   });
