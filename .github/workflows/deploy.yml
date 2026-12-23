@@ -5,7 +5,7 @@ name: Deploy
 # Only the apps whose files changed are deployed:
 #   web   apps/web, packages/shared, docker-compose.web.yml, lockfile, patches
 #   site  apps/site, packages/shared, lockfile, patches
-#   docs  apps/docs, lockfile, or any code a docs page links to or quotes
+#   docs  apps/docs, lockfile, or code a docs page quotes (include, RepoValues)
 # Run it by hand from the Actions tab to deploy chosen apps.
 #
 # How it reaches Coolify: over SSH as a locked-down `gh-deploy` user whose key
@@ -78,7 +78,7 @@ jobs:
             if has '^apps/web/|^docker-compose\.web\.yml$' || has "$shared"; then apps+=(web); fi
             if has '^apps/site/' || has "$shared"; then apps+=(site); fi
             if has '^apps/docs/|^pnpm-lock\.yaml$' \
-              || GITHUB_ACTIONS= node apps/docs/scripts/code-refs.mjs --since "$BEFORE..$AFTER" | grep -q 'touch changed code'; then
+              || GITHUB_ACTIONS= node apps/docs/scripts/code-refs.mjs --since "$BEFORE..$AFTER" | grep -q 'read changed code'; then
               apps+=(docs)
             fi
           fi

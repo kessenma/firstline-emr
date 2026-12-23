@@ -437,6 +437,7 @@ if (since) {
     T: "changed type",
   };
   let notes = 0;
+  let contentNotes = 0; // references the build reads (include, RepoValues): only these need a docs rebuild
   for (const r of refs) {
     if (!r.path || r.page === r.path) continue;
     for (const c of changes) {
@@ -446,6 +447,7 @@ if (since) {
       const what = `${c.path} ${verb[c.status] ?? "changed"}${c.to ? ` to ${c.to}` : ""}`;
       const msg = `${what}. This page references it (${r.kind}); check the page still matches.`;
       notes++;
+      if (r.needsContent) contentNotes++;
       if (inCI)
         console.log(
           `::notice file=${r.page},line=${r.line},title=Docs may need an update::${msg}`,
@@ -458,6 +460,8 @@ if (since) {
       ? `${notes} docs reference(s) touch changed code.`
       : "No docs pages reference the changed files.",
   );
+  // The deploy workflow rebuilds the docs only when quoted code changed (links don't need a rebuild).
+  if (contentNotes) console.log(`${contentNotes} quoted reference(s) read changed code.`);
 }
 
 // ── Copy for the Docker build ────────────────────────────────────────────────
