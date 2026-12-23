@@ -206,17 +206,31 @@ describe.skipIf(!url)("portal notices on the real tables", () => {
     const mission = await newMission("portal");
     const a = await newPatient(mission);
     const noChat = await newPatient(mission, { chat: null });
+    const neverHeard = await newPatient(mission);
+    // `a` heard of the portal: an invite went out before.
+    await q(
+      `insert into portal_notices (patient_id, chat_id, kind, status, due_at, first_event_at, created_at, sent_at)
+       values ($1, $2, 'invite', 'sent', now() - interval '1 day', now() - interval '1 day', now() - interval '1 day', now() - interval '1 day')`,
+      [a.id, a.chat],
+    );
     await queue.queueDoorbell(a.id, new Date());
     await queue.queueNotice(a.id, "invite");
     const saved = await settings.saveMissionSettings(mission, { mode: "telegram" }, null);
     expect(saved!.outcome).toMatchObject({ skippedDoorbells: 2, modeChangedNotices: 1 });
-    // Sorted by kind: rows made within the same millisecond have no stable order.
+    // Sorted: rows made within the same millisecond have no stable order.
     expect((await noticesOf(a.id)).map((r) => [r.kind, r.status, r.error_code]).sort()).toEqual([
       ["doorbell", "skipped", "left_portal"],
+      ["invite", "sent", null],
       ["invite", "skipped", "left_portal"],
       ["mode_changed", "pending", null],
     ]);
     expect(await noticesOf(noChat.id)).toEqual([]);
+    // A patient who never heard of the portal never left Telegram: no notice.
+    expect(await noticesOf(neverHeard.id)).toEqual([]);
+    // Once told, switching portal → Telegram again without new portal contact tells nobody again.
+    await q(`update portal_notices set status = 'sent', sent_at = now() where patient_id = $1 and kind = 'mode_changed'`, [a.id]);
+    await settings.saveMissionSettings(mission, { mode: "portal" }, null);
+    expect((await settings.saveMissionSettings(mission, { mode: "telegram" }, null))!.outcome).toMatchObject({ modeChangedNotices: 0 });
   });
 
   test("invites: one per patient with Telegram, not again within a day, none on a Telegram mission", async () => {

@@ -68,7 +68,8 @@ export async function skipPendingDoorbells(patientIds: string[], tx?: Tx): Promi
 /**
  * These patients' replies no longer go to the portal (their mission or the organization default
  * changed, inside that save's transaction): waiting doorbells and invites are skipped, and each
- * patient with a Telegram chat gets one "<clinic> writes to you here in Telegram again" notice
+ * patient with a Telegram chat who heard of the portal (a sign-in or a sent notice since their last
+ * "Telegram again" notice) gets one "<clinic> writes to you here in Telegram again" notice
  * (README → Switching mode). Messages sent in the portal are not sent again.
  */
 export async function leftPortal(
@@ -91,7 +92,17 @@ export async function leftPortal(
             from patients p
            where p.id = any(${uuidArray(ids)}) and coalesce(btrim(p.telegram_chat_id), '') <> ''
              and not exists (select 1 from portal_notices n where n.patient_id = p.id
-                              and n.kind = 'mode_changed' and n.status in ('pending', 'sending'))`,
+                              and n.kind = 'mode_changed' and n.status in ('pending', 'sending'))
+             -- Only patients who heard of the portal (signed in, or got a notice about it) since
+             -- the last "Telegram again" notice they got: the rest never left Telegram.
+             and greatest(
+                   (select max(s.created_at) from portal_sessions s where s.patient_id = p.id),
+                   (select max(n.sent_at) from portal_notices n
+                     where n.patient_id = p.id and n.kind <> 'mode_changed' and n.status = 'sent')
+                 ) > coalesce(
+                   (select max(n.sent_at) from portal_notices n
+                     where n.patient_id = p.id and n.kind = 'mode_changed' and n.status = 'sent'),
+                   '-infinity'::timestamptz)`,
     );
     modeChanged += queued.rowCount ?? 0;
   }
