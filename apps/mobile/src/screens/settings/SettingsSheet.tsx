@@ -1,6 +1,7 @@
 // apps/mobile/src/components/SettingsSheet.tsx
 // Settings bottom sheet for profile screen preferences
 
+import { shown } from '../../i18n/words';
 import React, { useEffect, useRef, useState } from 'react';
 import { t } from '@firstline/shared/i18n';
 import {
@@ -412,19 +413,19 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 size="small"
                 options={[
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.off,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.off),
                     value: 'off',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.off,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.off),
                   },
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.post_call,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.post_call),
                     value: 'post_call',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.post_call,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.post_call),
                   },
                   {
-                    label: CALL_TRANSCRIPTION_MODE_LABELS.live,
+                    label: shown(CALL_TRANSCRIPTION_MODE_LABELS.live),
                     value: 'live',
-                    description: CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.live,
+                    description: shown(CALL_TRANSCRIPTION_MODE_DESCRIPTIONS.live),
                   },
                 ]}
               />

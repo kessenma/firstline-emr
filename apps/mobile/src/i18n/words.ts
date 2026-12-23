@@ -101,6 +101,14 @@ export const LISTED_LABELS: readonly MessageDescriptor[] = [
   msg('Female'),
   msg('Other'),
   msg('Prefer not to say'),
+  // Notes from video calls (`CALL_TRANSCRIPTION_MODE_LABELS` and `…_DESCRIPTIONS` in
+  // @firstline/shared/user), drawn in Settings.
+  msg('Off'),
+  msg('After the call'),
+  msg('During the call'),
+  msg('No recording or transcription.'),
+  msg('Records the call and writes notes after you hang up. Audio stays on this phone and is deleted once the notes are written.'),
+  msg('Transcribes as you talk and shows captions. Uses more battery during the call.'),
   // The kind of account as a word (`ACCOUNT_TYPE_WORDS` in @firstline/shared/patient).
   msg('Clinician'),
   // The word for a triage account is not listed: the phone's guard on stored account words

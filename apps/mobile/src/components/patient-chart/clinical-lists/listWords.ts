@@ -33,9 +33,19 @@ const REMOVE: PerKind = {
   medication: msg('Remove this medicine?'),
 };
 
+const ADD_ANOTHER: PerKind = {
+  problem: msg('Add another problem'),
+  surgery: msg('Add another surgery'),
+  family_history: msg('Add another family history'),
+  allergy: msg('Add another allergy'),
+  medication: msg('Add another medicine'),
+};
+
 /** "Add problem", "Add allergy" … */
 export const addItemLabel = (kind: ListItemKind): string => t(ADD[kind]);
 /** "Edit problem", "Edit allergy" … */
 export const editItemLabel = (kind: ListItemKind): string => t(EDIT[kind]);
 /** "Remove this problem?" … */
 export const removeItemQuestion = (kind: ListItemKind): string => t(REMOVE[kind]);
+/** "Add another problem" … (the new-patient form). */
+export const addAnotherLabel = (kind: ListItemKind): string => t(ADD_ANOTHER[kind]);

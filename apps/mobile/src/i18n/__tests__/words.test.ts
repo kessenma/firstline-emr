@@ -8,6 +8,7 @@ import { setActiveI18n, setLanguage } from '@firstline/shared/i18n';
 import { VITAL_SIGNS } from '@firstline/shared/visits';
 import { CLASS_LABELS, STATUS_LABELS, VISIT_NOUNS } from '../../components/patient-chart/visits/visitsLogic';
 import {
+  addAnotherLabel,
   addItemLabel,
   editItemLabel,
   removeItemQuestion,
@@ -95,6 +96,7 @@ describe("sentences that name one of the chart's lists", () => {
       expect(addItemLabel(kind)).toBe(`Add ${noun}`);
       expect(editItemLabel(kind)).toBe(`Edit ${noun}`);
       expect(removeItemQuestion(kind)).toBe(`Remove this ${noun}?`);
+      expect(addAnotherLabel(kind)).toBe(`Add another ${noun}`);
     }
   });
 });
