@@ -6,22 +6,135 @@ Written by the Arabic drafting worker on 2026-12-23. Branch `lang-drafts-ar`.
 speaker has read any of it.** Please treat nothing here as checked. Where I was unsure I say so
 below; there will be mistakes I did not see.
 
+**Read first:** the file `firstline-ar-patient-safety.csv` (the patient and safety rows), then the
+list "Rows I am least sure of" below.
+
 ## What was drafted
 
-| Audience | Rows | Drafted | Left untranslated |
+| Audience | Rows | Filled | Left untranslated |
 |---|---|---|---|
-| patient | 240 | 240 | 0 |
-| clinical | 2,610 | 2,609 | 1 (`r8302001ad5`, see "Needs a code change") |
+| patient | 240 | 240 (180 hold a patient table's own Arabic, 60 a draft) | 0 |
+| clinical | 2,612 | 2,611 | 1 (`r8302001ad5`, see "Needs a code change") |
 | admin | 1,138 | 1,138 | 0 |
 | it | 729 | 50 (the ones marked safety) | 679 (English on purpose, the plan's default) |
-| all | 4,717 | 4,037 | 680 |
+| all | 4,719 | 4,039 | 680 |
 
-- Rows marked safety: 1,153, of which 1,152 are drafted.
-- 184 Arabic texts that the patient tables already held were taken over first
-  (`extract --take-table-texts`). 138 are kept as they were; 46 were changed (list at the end).
+- Rows marked safety: 1,153, of which 1,152 are filled.
 - Order of work: patient and safety rows, then the rest of clinical, then admin, one screen at a time.
 - The tool refused no row. Each batch was first read by a small script that calls the tool's own
   row check, so problems were fixed before the import.
+
+## Rows that come from a patient table
+
+The app shows patients the Arabic of the patient tables, not the review file's. So these rows hold
+the tables' own text, word for word, and a reviewer reads what patients read today.
+
+| | Rows |
+|---|---|
+| Rows whose text comes from a patient table (`where` starts with "Patient texts") | 185 |
+| ... that hold exactly an Arabic text of a table | 170 |
+| ... of these, put back after I had changed them | 40 |
+| ... with no Arabic in any table; they hold my draft | 15 |
+
+- Checked by script with the tool's own table reader (`tables.cjs`), after the merge of
+  `feat/languages` too: every one of the 170 equals a table text for its English.
+- 10 of the tables' texts break a rule the tool has for new translations (Telegram or SMS in Arabic
+  letters; the privacy notice without the word OpenEMR). The tool takes a text the tables use and
+  reports it; it refused none. They are in the file as the tables have them.
+- Two English texts have two Arabic texts in the tables and the review file holds the less used one,
+  because the other is wrong or bare: Date of Birth ("تاريخ الميلاد", not "العمر") and Name ("الاسم").
+- 14 more rows have a table text but belong first to a staff or web page. 10 equal the table. 4 hold
+  my draft, because the review file serves those pages; they are marked in the lists below.
+
+## Patient table texts I would change
+
+46 texts that patients read today, and what I would write instead. Nothing here is applied: the
+tables are not mine to change, and the review file holds the tables' text (except the 6 rows noted).
+Most serious first.
+
+**These change what the patient is told (3)**
+
+**These three change the meaning.** They are live today.
+
+| Id | English | Patients read today | Suggestion | Why |
+|---|---|---|---|---|
+| `rf33fd8e86e` | # Privacy notice for patients  This notice explains what {{org.name}} does with your info… | - معلوماتك الصحية: أعراضك وأدويتك وحساسيتك وملاحظات فريق الرعاية… // …كما هو موضح في شروط التسجيل. نحن لا نبيع معلوماتك. | - معلوماتك الصحية: أعراضك ومشكلاتك الصحية وعملياتك الجراحية السابقة والتاريخ الصحي لعائلتك وأدويتك وحساسيتك… // …كما هو موضح في شروط التسجيل. وقد ينسخ فريق {{org.name}} معلوماتك أيضًا إلى نظام سجلات طبية آخر يديره فريق {{org.name}}، مثل OpenEMR. نحن لا نبيع معلوماتك. | The Arabic privacy notice says less than the English. Missing from the list of what is collected: health problems, past operations, family health history. Missing whole: the sentence that the organization may copy the information into another records system it runs, such as OpenEMR. Patients agree to this text |
+| `r1ac2e71284` | Date of Birth | العمر (intake form) / تاريخ الميلاد (prescription page) | تاريخ الميلاد in both | The intake form labels the date of birth field "العمر" (Age). A patient may type an age. The prescription page says "تاريخ الميلاد". The review file holds "تاريخ الميلاد", the tables' other text |
+| `r304be58e62` | No Preference | كلا | بدون تفضيل | The third choice under "Clinician Gender Preference" reads "No" (كلا), after "Female" and "Male". The English is "No Preference" |
+
+**These say a little less, or a little else, than the English (5)**
+
+The patient is not misled, but the text and the English differ.
+
+| Id | English | Patients read today | Suggestion | Why |
+|---|---|---|---|---|
+| `r73267728e5` | {name} would like to save photos from your camera during this call and add them to your m… | …يمكنك حذف أي صورة لاحقًا. | …يمكنك إزالة أي صورة لاحقًا. | "remove any photo" is written as "delete" (حذف). The glossary keeps Remove and Delete apart |
+| `r1fd23f1ffd` | 📢 *Patient Data Deleted: {name}* ❌ Your data has been fully removed from our system. | …❌ تم حذف جميع بياناتك بالكامل من نظامنا. | …❌ تمت إزالة بياناتك بالكامل من نظامنا. | "fully removed" is written as "all your data was fully deleted"; "all" is not in the English |
+| `rea616494cf` | Welcome! Please complete your registration. | يرجى إكمال التسجيل الخاص بك. | مرحبًا! يرجى إكمال التسجيل الخاص بك. | "Welcome!" is missing |
+| `ra971ce27ad` | # Patient registration terms  By registering with {{org.name}}, you agree that:  - Your i… | - يمكن لموظفي {{org.name}} التواصل معك عبر الرسائل النصية القصيرة أو تطبيقات المراسلة مثل تيليجرام… | - يمكن لـ {{org.name}} وطاقمها التواصل معك عبر SMS (الرسائل النصية القصيرة) أو تطبيقات المراسلة مثل Telegram… | Registration terms. The English says the organization and its staff may contact the patient; the Arabic says only its staff. SMS and Telegram are written in Arabic letters. The suggestion keeps the Arabic words for SMS next to the name |
+| `re0a29d5fbf` | Click the button below to chat with the {org} Telegram chatbot | اضغط على الزر أدناه للدردشة مع بوت تليجرام الخاص بنا ({org}) | اضغط على الزر أدناه للدردشة مع بوت Telegram الخاص بـ {org} | The Arabic says "our Telegram bot ({org})"; the English says the organization's bot. Telegram in Arabic letters |
+
+**Wrong form; the meaning is still clear (4)**
+
+| Id | English | Patients read today | Suggestion | Why |
+|---|---|---|---|---|
+| `rd35c7fe1e6` | Last Name | العائلة اسم | اسم العائلة | The two words are in the wrong order |
+| `r3a6ee41c08` | Submit | يُقدِّم | إرسال | A button that reads "he submits" |
+| `ra1a4337c00` | Submitting... | تقديم | جارٍ الإرسال... | Reads "submission"; it does not say that something is in progress. The review file holds the suggestion: the row also serves a web page |
+| `r4d5075a70d` | Allow | أسمح | السماح | A button that reads "I allow" |
+
+**"Doctor" where the English means any clinician (19)**
+
+A choice of word, not a mistake. "طبيبك" is what patients expect; the person may be a nurse or a midwife, and the glossary asks for the wider word. One decision settles all 19.
+
+| Id | English | Patients read today | Suggestion | Why |
+|---|---|---|---|---|
+| `r0badc43ae6` | Please contact your doctor to refill your prescription. | يرجى الاتصال بطبيبك لإعادة ملء الوصفة الطبية. | يرجى الاتصال بمقدّم الرعاية الصحية لتجديد وصفتك الطبية. | Also "refill" as "إعادة ملء" (to fill again); "تجديد" is the usual word |
+| `r65edce1ccd` | Ask your doctor to send a new code. | اطلب من طبيبك إرسال رمز جديد. | اطلب من مقدّم الرعاية الصحية إرسال رمز جديد. |  |
+| `r1c15d88c88` | If you still need this medication, please contact your doctor. | إذا كنت لا تزال بحاجة إلى هذا الدواء، يرجى الاتصال بطبيبك. | إذا كنت لا تزال بحاجة إلى هذا الدواء، يرجى الاتصال بمقدّم الرعاية الصحية. |  |
+| `rd7b84b0242` | If you still need this medication, please contact your clinician. | إذا كنت لا تزال بحاجة إلى هذا الدواء، يرجى الاتصال بطبيبك. | إذا كنت لا تزال بحاجة إلى هذا الدواء، يرجى الاتصال بمقدّم الرعاية الصحية. |  |
+| `r6518693427` | Your clinician has cancelled your prescription. Please do not take it to a pharmacy. | قام طبيبك بإلغاء وصفتك الطبية. يرجى عدم أخذها إلى الصيدلية. | قام مقدّم الرعاية الصحية بإلغاء وصفتك الطبية. يرجى عدم أخذها إلى الصيدلية. |  |
+| `r82c19797eb` | Your doctor sent a 6-digit code in your chat, just after this link. | أرسل طبيبك رمزًا من 6 أرقام في محادثتك، بعد هذا الرابط مباشرة. | أرسل مقدّم الرعاية الصحية رمزًا من 6 أرقام في محادثتك، بعد هذا الرابط مباشرة. |  |
+| `r5a1bd1f30c` | Invalid or expired code. Please ask your clinician for a new one. | رمز غير صالح أو منتهي الصلاحية. يرجى طلب رمز جديد من طبيبك. | رمز غير صالح أو منتهي الصلاحية. يرجى طلب رمز جديد من مقدّم الرعاية الصحية. |  |
+| `r40a3757d29` | Your clinician is ready for a video call. Tap the link below to join: | طبيبك جاهز لمكالمة فيديو. اضغط على الرابط أدناه للانضمام: | مقدّم الرعاية الصحية جاهز لمكالمة فيديو. اضغط على الرابط أدناه للانضمام: |  |
+| `r0cf42ae760` | Your doctor's phone can write down what is said, so it can be added to your medical recor… | يمكن لهاتف طبيبك تدوين ما يُقال… | يمكن لهاتف مقدّم الرعاية الصحية تدوين ما يُقال… |  |
+| `r396d797934` | May your clinician save photos? | هل تسمح لطبيبك بحفظ الصور؟ | هل تسمح لمقدّم الرعاية الصحية بحفظ الصور؟ |  |
+| `ra76f180d9f` | Notes are being written on the clinician's phone | تتم كتابة الملاحظات على هاتف الطبيب | تتم كتابة الملاحظات على هاتف مقدّم الرعاية الصحية |  |
+| `ra65e661c6e` | Waiting for your clinician to join… | في انتظار انضمام طبيبك… | في انتظار انضمام مقدّم الرعاية الصحية… |  |
+| `ra345824135` | Your clinician has ended the call | أنهى طبيبك المكالمة | أنهى مقدّم الرعاية الصحية المكالمة |  |
+| `r9618b58315` | Your clinician has left the call. Waiting for them to return… | غادر طبيبك المكالمة. في انتظار عودته… | غادر مقدّم الرعاية الصحية المكالمة. في انتظار عودته… |  |
+| `r30982d1402` | Your clinician saved a photo from this call. | حفظ طبيبك صورة من هذه المكالمة. | حفظ مقدّم الرعاية الصحية صورة من هذه المكالمة. |  |
+| `r9a09991921` | Clinician Gender Preference | تفضيل جنس الطبيب | تفضيل جنس مقدّم الرعاية الصحية | The glossary has this label as a term of its own |
+| `r1c9a5e183f` | Doctor Information | معلومات الطبيب | معلومات مقدّم الرعاية الصحية |  |
+| `rf53499c337` | Patient and Doctor Information | معلومات المريض والطبيب | معلومات المريض ومقدّم الرعاية الصحية |  |
+| `r59ac916342` | Doctor Specialty | تخصص الطبيب | تخصص مقدّم الرعاية الصحية | The review file holds the suggestion: the row also serves the pharmacy page |
+
+**A product name in Arabic letters (7, and 2 more above)**
+
+The glossary says Telegram is never translated. The tables spell it two ways (تيليجرام, تليجرام).
+
+| Id | English | Patients read today | Suggestion | Why |
+|---|---|---|---|---|
+| `r19843a76a7` | Open Telegram | افتح تيليجرام | افتح Telegram |  |
+| `rd4c9f77ba2` | To connect your Telegram to your medical record: 1. Open Telegram 2. Search for @{botUser… | لربط حساب تيليجرام بسجلك الطبي: 1. افتح تيليجرام 2. ابحث عن @{botUsername} 3. أرسل هذا الرمز: {code} | لربط حسابك في Telegram بسجلك الطبي: 1. افتح Telegram 2. ابحث عن @{botUsername} 3. أرسل هذا الرمز: {code} |  |
+| `r6af7d117af` | To connect your Telegram to your medical record: 1. Open Telegram 2. Search for @{bot} 3.… | لربط حساب تيليجرام بسجلك الطبي: 1. افتح تيليجرام 2. ابحث عن @{bot} 3. أرسل هذا الرمز: {code} | لربط حسابك في Telegram بسجلك الطبي: 1. افتح Telegram 2. ابحث عن @{bot} 3. أرسل هذا الرمز: {code} |  |
+| `rb11687bcbf` | Your Telegram is now linked to your medical record. Welcome, {name}! | تم ربط حساب تيليجرام الخاص بك بسجلك الطبي بنجاح. مرحباً، {name}! | تم ربط حسابك في Telegram بسجلك الطبي بنجاح. مرحباً، {name}! |  |
+| `rdf23c37590` | Chat with Our Team on Telegram | تواصل مع فريقنا على تليجرام | تواصل مع فريقنا على Telegram |  |
+| `r148d369913` | Connect with our team on Telegram. This ensures flexible, quick, and easy communication. | تواصل مع فريقنا على تليجرام لضمان تواصل مرن وسريع وسهل. | تواصل مع فريقنا على Telegram لضمان تواصل مرن وسريع وسهل. |  |
+| `r97d7365df0` | Once you click the button, you'll be redirected to our Telegram chat. Send us a text to s… | عند الضغط على الزر، سيتم توجيهك إلى دردشة تليجرام. أرسل رسالة نصية للبدء وستتلقى رابطًا لنموذج تسجيل المرضى. | عند الضغط على الزر، سيتم توجيهك إلى دردشة Telegram. أرسل رسالة نصية للبدء وستتلقى رابطًا لنموذج تسجيل المرضى. |  |
+
+**Spelling and style (8)**
+
+| Id | English | Patients read today | Suggestion | Why |
+|---|---|---|---|---|
+| `r30680c4c2c` | Name | اسم / الاسم | الاسم in both | The tables hold two texts; the review file holds "الاسم" |
+| `r60bf39db11` | Hello, this is Dr. {dr}. | مرحباً، أنا الدكتور {dr}. | مرحباً، أنا د. {dr}. | The glossary writes the title short |
+| `rce34821f32` | Loading... | جاري التحميل... | جارٍ التحميل... | Spelling |
+| `rbfc3a1a81d` | Loading patient data... | تحميل بيانات المريض... | جارٍ تحميل بيانات المريض... | "Loading" as a noun without "جارٍ". The review file holds the suggestion: the row also serves a web page |
+| `r6740f6bdbf` | Patient ID | معرف المريض | معرّف المريض | A missing shadda. The review file holds the suggestion: the row also serves a web page |
+| `r398129c21f` | Please agree to the terms and conditions. | الرجاء الموافقة على الشروط والأحكام | الرجاء الموافقة على الشروط والأحكام. | A missing full stop |
+| `r45554efb88` | Keep | احتفظ بها | الاحتفاظ بها | Style only: a command on a button; the other drafts use a verbal noun |
+| `r9d4b14a419` | Try again | حاول مرة أخرى | إعادة المحاولة | Style only, as above |
 
 ## How the drafts are written
 
@@ -29,7 +142,7 @@ below; there will be mistakes I did not see.
 - Staff screens: no command forms. Buttons and input hints are verbal nouns ("حفظ", "إدخال الاسم الأول").
   Instructions are "يُرجى" with a verbal noun, or a passive.
 - Patient texts: masculine singular command ("افتح", "أرسل"), as the patient tables already do.
-  Buttons in patient texts are verbal nouns too ("السماح", "إعادة المحاولة").
+  Buttons in my own patient drafts are verbal nouns, as on staff screens; the tables use both forms.
 - Fixed patterns: "Are you sure you want to X?" is "هل تريد بالتأكيد X؟"; "Failed to X" and "Couldn't X"
   are "تعذّر X"; "X successfully" is "تم X بنجاح"; "Loading X..." is "جارٍ تحميل X...".
 - A number before a noun ("{n} patients", "member(s)") is written as "label: {n}" or "(العدد: {n})",
@@ -66,14 +179,11 @@ below; there will be mistakes I did not see.
 
 ## Rows I am least sure of
 
-Most important first. Safety and patient rows come before staff rows.
+Most important first. Safety and patient rows come before staff rows. Texts of the patient tables
+are not in this list: they are in "Patient table texts I would change" above.
 
 | Id | English | Draft | Why |
 |---|---|---|---|
-| `rf33fd8e86e` | # Privacy notice for patients  This notice explains what {{org.name}}… | # إشعار الخصوصية للمرضى  يوضح هذا الإشعار ما يفعله فريق {{org.name}}… | Privacy notice. The table text lacked parts of the English (health problems, past operations, family history, the OpenEMR sentence); I added them. Patients agree to this text |
-| `ra971ce27ad` | # Patient registration terms  By registering with {{org.name}}, you a… | # شروط تسجيل المريض  بتسجيلك لدى {{org.name}}، فإنك توافق على ما يلي:… | Registration terms: long legal text, patients agree to it |
-| `r65edce1ccd` | Ask your doctor to send a new code. | اطلب من مقدّم الرعاية الصحية إرسال رمز جديد. | "your doctor" is now "مقدّم الرعاية الصحية" in 19 patient rows, as the glossary note asks. It is long and formal next to "طبيبك" |
-| `r0badc43ae6` | Please contact your doctor to refill your prescription. | يرجى الاتصال بمقدّم الرعاية الصحية لتجديد وصفتك الطبية. | "refill" as "تجديد"; the table text said "إعادة ملء" |
 | `r9e8a0624f4` | What is running | ما هو جارٍ الآن | Infusions and gases that are running. "جارٍ" may be too general |
 | `r255b1e3258` | The surgeon calls the dose; type it, then read it back.{draft} | تُحدَّد الجرعة شفهيًا من الجرّاح/الجرّاحة؛ تُكتب ثم تُعاد قراءتها للت… | "The surgeon calls the dose": drafted as a passive with the pair form |
 | `r76bf27791b` | Next: read it back | التالي: إعادة قراءتها للتأكيد | "Read it back": long for a button |
@@ -87,7 +197,6 @@ Most important first. Safety and patient rows come before staff rows.
 | `rf0ddb2b62e` | Drug Use | تعاطي المخدرات | Social history. Not the glossary's Drug ("الدواء") |
 | `rf9467605f7` | Ordering Physician | واصف الدواء | The glossary note maps this to Prescriber |
 | `rac32ab5ac8` | Discard | التخلّص منها | Button that throws unsent photos away |
-| `r304be58e62` | No Preference | بدون تفضيل | The table text said "كلا" (No) |
 | `r12218f0edf` | Pre-Op / Not Cleared | قبل العملية / غير مُجاز للجراحة | A patient status in the dashboard |
 | `r96f3900287` | Could not start the 24-hour look | تعذّر بدء اطّلاع لمدة 24 ساعة | A named feature: a time-limited look at a chart outside one's care team |
 | `r386ac43b43` | Baseline Ambulatory Status | حالة المشي الأساسية | "Baseline Ambulatory Status" and "Baseline Ambulation" are drafted in two ways (`r53c36a3a92`) |
@@ -109,8 +218,9 @@ Most important first. Safety and patient rows come before staff rows.
 | QR Code | رمز الاستجابة السريعة | Three words on small buttons. Many apps write "رمز QR" |
 | Open (visit status) | جارية | Fine as a status. The English word is mostly the verb "open", so the check flags 70 rows that are right |
 
-The tool's `check` lists 388 rows where a glossary term is in the English and its word is not in the
-Arabic. I read them batch by batch while drafting. At the end a script set aside the rows whose
+The tool's `check` lists 398 rows where a glossary term is in the English and its word is not in the
+Arabic: 388 in drafted rows and 10 in patient table texts that were put back ("طبيب" for Clinician,
+and the like). I read the 388 batch by batch while drafting. At the end a script set aside the rows whose
 Arabic holds the expected root ("فتح" for Open, "رسل" for Sent, and so on) and I read the 132 left.
 I found no row that needs the glossary word and lacks it; a reviewer may see it differently. Most
 are one English word with a second meaning, or the glossary word in another form:
@@ -247,7 +357,9 @@ for 1:1): `ra4995ab0b1`, `r9907fb8c21`, `r7fac3afc80`, `rd8c5016bd0`. The check 
 
 After the 1,275 patient and safety rows were drafted, I read the Arabic alone (English hidden), wrote
 down in English what each text says, and compared that with the real English: 1,220 different texts
-in four parts. **9 rows changed.** (The brief asks for ten examples; there are only nine.)
+in four parts. **9 rows changed.** (The brief asks for ten examples; there are only nine.) The last one
+in the table is a patient table text: it holds the table's text again, and the change is now a
+suggestion in "Patient table texts I would change".
 
 | Id | Before | After | Why |
 |---|---|---|---|
@@ -268,29 +380,12 @@ does not clash with a dialog's own Cancel button.
 The second look found no lost negation and no swapped "before" and "after". That does not prove
 there is none: the same reader wrote and re-read the texts.
 
-## The Arabic texts taken from the patient tables
+## Other notes on the patient tables' Arabic
 
-46 of the 184 were changed. Why, by kind:
-
-| Kind | Rows | Example (before, after) |
-|---|---|---|
-| "طبيب" where the English means any clinician (glossary note on Clinician and Doctor) | 19 | "أنهى طبيبك المكالمة", "أنهى مقدّم الرعاية الصحية المكالمة" |
-| A product name was written in Arabic letters (Telegram, SMS) | 9 | "افتح تيليجرام", "افتح Telegram" |
-| The text did not say what the English says | 4 | Date of Birth "العمر", "تاريخ الميلاد"; No Preference "كلا", "بدون تفضيل"; Last Name "العائلة اسم", "اسم العائلة"; Submitting... "تقديم", "جارٍ الإرسال..." |
-| A verb form on a button, now a verbal noun | 4 | Submit "يُقدِّم", "إرسال"; Allow "أسمح", "السماح" |
-| "remove" was written as "delete" (the glossary keeps the two apart) | 2 | "يمكنك حذف أي صورة", "يمكنك إزالة أي صورة" |
-| Parts of the English were missing | 2 | the privacy notice; "Welcome!" in the registration message |
-| Spelling and small forms | 6 | "جاري التحميل", "جارٍ التحميل"; Name "اسم", "الاسم"; "الدكتور", "د." |
-
-SMS: the glossary says never translate it and notes that the table spells it out. The draft writes
-"SMS (الرسائل النصية القصيرة)" in the registration terms so a patient can still read it.
-
-The 138 kept texts were read in the second look like the others. Some of them use "يرجى" without
-the vowel mark and "مرحباً" with the older tanwin spelling, while my drafts write "يُرجى" and "مرحبًا".
-I left them: they are what patients see today.
-
-The check still reports five English texts that have two Arabic texts in the tables (City, Close,
-Country, Date of Birth, Name). The review file now has one draft for each.
+- The tables write "يرجى" without the vowel mark and "مرحباً" with the older tanwin spelling; my
+  drafts write "يُرجى" and "مرحبًا". Both are in the file now. A reviewer may want one spelling.
+- The check reports five English texts that have two Arabic texts in the tables: City, Close,
+  Country, Date of Birth, Name. The review file has one row for each.
 
 ## For the reviewer
 
