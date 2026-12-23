@@ -13,3 +13,14 @@ Next:       lead publishes board `patient-portal-round2`, then dispatches the fi
 Watch out:  `/portal` must not be a bare prefix in `proxy.ts` (it would open `/portal-prototype`);
             send-photo always calls Telegram's own address (record it in-process, Phase 0);
             6-digit pairing codes can look like link codes (D23).
+
+## 2026-12-23 · phase 0 (seam) · worker pp-p0-seam
+Did:        `deliverToPatient()` in `lib/patient-channel/deliver.ts`; the five senders moved onto it,
+            one commit each; recorder before/after byte for byte equal (3 files); guard
+            `lib/portal/portalBoundary.test.ts`; `deliver.test.ts` catches the three breaks.
+State:      branch `pp-p0-seam` pushed; scratch Postgres 5521 stopped; dev server and fake bot
+            stopped. Template DB `pp0_tpl` kept on the scratch Postgres (port 5521) for reruns.
+Next:       lead merges, applies the contract wording in the report's Mismatches.
+Watch out:  text sends store through `sendTelegramText` itself, so "skip addMessageToThread" can
+            only be broken on the media path inside the seam; photo/audio keep their own caption
+            rules and sender-name fallbacks ("System" / "Unknown Sender").
