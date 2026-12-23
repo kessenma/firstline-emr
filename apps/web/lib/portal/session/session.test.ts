@@ -18,7 +18,14 @@ import {
 import { languageFromAcceptLanguage, languageFromParam, pageLanguage } from "./language";
 import { allowPairingStart, pairingStartLimitSize, resetPairingStartLimit } from "./startLimit";
 import { callerAddress, isSameOrigin, serverOrigin } from "./requestChecks";
-import { SESSION_COOKIE, SESSION_COOKIE_HTTPS, portalCookiesSecure, readSessionToken, sessionCookieName } from "./cookie";
+import {
+  PAIRING_COOKIE_PATH,
+  SESSION_COOKIE,
+  SESSION_COOKIE_HTTPS,
+  portalCookiesSecure,
+  readPortalToken,
+  sessionCookieName,
+} from "./cookie";
 import { mayUsePortal } from "./access";
 import { endTextFor } from "./endTexts";
 import { linkReply, notUsedReply, signInLinkUrl } from "../bot/link";
@@ -167,6 +174,7 @@ describe("cookies", () => {
     expect(sessionCookieName(true)).toBe(SESSION_COOKIE_HTTPS);
     expect(sessionCookieName(false)).toBe(SESSION_COOKIE);
     expect(SESSION_COOKIE_HTTPS).toBe("__Host-fl_portal");
+    expect(PAIRING_COOKIE_PATH).toBe("/api/portal/sign-in");
   });
 
   test("reads only its own cookie, and only a token-shaped value", () => {
@@ -174,11 +182,11 @@ describe("cookies", () => {
     const jar = (values: Record<string, string>) => ({
       get: (name: string) => (name in values ? { value: values[name]! } : undefined),
     });
-    expect(readSessionToken(jar({ fl_portal: token }), false)).toBe(token);
-    expect(readSessionToken(jar({ fl_portal: token }), true)).toBeNull();
-    expect(readSessionToken(jar({ "__Host-fl_portal": token }), true)).toBe(token);
-    expect(readSessionToken(jar({ "next-auth.session-token": token }), false)).toBeNull();
-    expect(readSessionToken(jar({ fl_portal: "x" }), false)).toBeNull();
+    expect(readPortalToken(jar({ fl_portal: token }), false)).toBe(token);
+    expect(readPortalToken(jar({ fl_portal: token }), true)).toBeNull();
+    expect(readPortalToken(jar({ "__Host-fl_portal": token }), true)).toBe(token);
+    expect(readPortalToken(jar({ "next-auth.session-token": token }), false)).toBeNull();
+    expect(readPortalToken(jar({ fl_portal: "x" }), false)).toBeNull();
   });
 });
 

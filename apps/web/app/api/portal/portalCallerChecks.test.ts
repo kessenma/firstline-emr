@@ -29,7 +29,7 @@ const STAFF_SESSION =
   /\b(?:verifySessionFromRequest|getServerSession|verifySession|getToken)\b|from\s*["'](?:next-auth[^"']*|@\/lib\/dal|@\/lib\/auth)["']|next-auth\.session-token/i;
 /** A Bearer token: portal code never reads one (the bot routes read it through validateApiKey). */
 const AUTH_HEADER = /["']authorization["']/i;
-const PORTAL_SESSION = /\b(?:requirePortalSession|portalSessionFromCookies|checkPortalSession|readSessionToken\w*|peekPortalSession)\b/;
+const PORTAL_SESSION = /\b(?:requirePortalSession|portalSessionFromCookies|checkPortalSession|readPortalToken\w*|peekPortalSession)\b/;
 const ANY_COOKIE = /\bcookies\s*\(|\.cookies\b/;
 
 const read = (file: string) => readFileSync(join(webRoot, file), "utf8");

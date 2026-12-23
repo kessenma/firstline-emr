@@ -11,12 +11,9 @@
 // (portalCallerChecks.test.ts lists it as an exception).
 
 import { NextResponse, type NextRequest } from "next/server";
-import {
-  PAIRING_START_PREFIX,
-  type PairingStartAnswer,
-  type PortalErrorBody,
-} from "@firstline/shared/patient-portal";
+import type { PairingStartAnswer, PortalErrorBody } from "@firstline/shared/patient-portal";
 import { errorSummary } from "@/lib/errorSummary";
+import { pairingBotLink } from "@/lib/portal/session/botName";
 import { setPairingCookie } from "@/lib/portal/session/cookie";
 import { startPairing } from "@/lib/portal/session/pairing";
 import { callerAddress, deviceLabelOf, refuseForeignOrigin } from "@/lib/portal/session/requestChecks";
@@ -25,13 +22,6 @@ import { allowPairingStart } from "@/lib/portal/session/startLimit";
 export const dynamic = "force-dynamic";
 
 const NO_STORE = { "Cache-Control": "no-store" };
-
-/** t.me/<bot>?start=pp_<code>, or "" without a bot name. */
-function botLinkFor(code: string): string {
-  const bot = (process.env.NEXT_PUBLIC_TELEGRAM_BOT_NAME ?? "").trim().replace(/^@/, "");
-  if (!/^[A-Za-z0-9_]{3,64}$/.test(bot)) return "";
-  return `https://t.me/${bot}?start=${PAIRING_START_PREFIX}${code}`;
-}
 
 export async function POST(request: NextRequest) {
   const refused = refuseForeignOrigin(request);
@@ -45,7 +35,7 @@ export async function POST(request: NextRequest) {
       pairingId: pairing.pairingId,
       code: pairing.code,
       expiresAt: pairing.expiresAt.toISOString(),
-      botLink: botLinkFor(pairing.code),
+      botLink: pairingBotLink(pairing.code),
     };
     const response = NextResponse.json(body, { headers: NO_STORE });
     setPairingCookie(response, pairing.browserSecret);

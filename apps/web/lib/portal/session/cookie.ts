@@ -11,14 +11,15 @@
 // cookies and this file never reads a staff one.
 
 import type { NextRequest, NextResponse } from "next/server";
-import { PORTAL_TIMINGS } from "@firstline/shared/patient-portal";
+import { PORTAL_ROUTES, PORTAL_TIMINGS } from "@firstline/shared/patient-portal";
 import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { isTokenShape } from "./tokens";
 
 export const SESSION_COOKIE = "fl_portal";
 export const SESSION_COOKIE_HTTPS = "__Host-fl_portal";
 export const PAIRING_COOKIE = "fl_portal_pair";
-export const PAIRING_COOKIE_PATH = "/api/portal/sign-in";
+/** The sign-in routes' folder (/api/portal/sign-in): only the pairing poll needs the secret. */
+export const PAIRING_COOKIE_PATH = PORTAL_ROUTES.api.pairing.slice(0, PORTAL_ROUTES.api.pairing.lastIndexOf("/"));
 
 /** Whether this server is reached over https (its own address, NEXTAUTH_URL). */
 export function portalCookiesSecure(baseUrl: string = getServerBaseUrl()): boolean {
@@ -36,13 +37,13 @@ export interface CookieReader {
 }
 
 /** The session token from a cookie jar, or null when there is none of the right shape. */
-export function readSessionToken(jar: CookieReader, secure: boolean = portalCookiesSecure()): string | null {
+export function readPortalToken(jar: CookieReader, secure: boolean = portalCookiesSecure()): string | null {
   const value = jar.get(sessionCookieName(secure))?.value;
   return isTokenShape(value) ? value : null;
 }
 
-export function readSessionTokenFromRequest(request: NextRequest): string | null {
-  return readSessionToken(request.cookies);
+export function readPortalTokenFromRequest(request: NextRequest): string | null {
+  return readPortalToken(request.cookies);
 }
 
 /** The pairing secret of this browser, or null. */

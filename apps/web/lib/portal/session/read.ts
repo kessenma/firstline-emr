@@ -18,7 +18,7 @@ import type { PortalErrorBody, PatientChannel, PortalMode, SessionEndReason } fr
 import { SESSION_END_REASONS } from "@firstline/shared/patient-portal";
 import { portalAccessFor } from "./access";
 import { endSession } from "./sessions";
-import { readSessionToken, readSessionTokenFromRequest, type CookieReader } from "./cookie";
+import { readPortalToken, readPortalTokenFromRequest, type CookieReader } from "./cookie";
 import { hashToken } from "./tokens";
 
 export interface PortalSession {
@@ -146,14 +146,14 @@ export function signedOutResponse(reason: SessionEndReason | null): NextResponse
 export async function requirePortalSession(
   request: NextRequest,
 ): Promise<{ ok: true; session: PortalSession } | { ok: false; response: NextResponse<PortalErrorBody>; reason: SessionEndReason | null }> {
-  const check = await checkPortalSession(readSessionTokenFromRequest(request));
+  const check = await checkPortalSession(readPortalTokenFromRequest(request));
   if (check.ok) return check;
   return { ok: false, response: signedOutResponse(check.reason), reason: check.reason };
 }
 
 /** For portal pages (server components): the same check through `cookies()`. */
 export async function portalSessionFromCookies(jar: CookieReader): Promise<PortalSessionCheck> {
-  return checkPortalSession(readSessionToken(jar));
+  return checkPortalSession(readPortalToken(jar));
 }
 
 export interface EndedSessionFacts {
@@ -170,7 +170,7 @@ export interface EndedSessionFacts {
  * when there is no cookie or no such row.
  */
 export async function peekPortalSession(jar: CookieReader): Promise<EndedSessionFacts | null> {
-  const token = readSessionToken(jar);
+  const token = readPortalToken(jar);
   if (!token) return null;
   const { rows } = await getPool().query<{
     patient_id: string;
