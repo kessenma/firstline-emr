@@ -34,3 +34,22 @@ Watch out:  No Lingui (D4 changed): the facade formats messages itself and reads
             `grep __t` finds nothing in either build. Tailwind reads tests under `apps/web`
             too: a class name spelled in a new file changes the stylesheet. The web image does
             not pass `UI_LANGUAGES` to its build yet. No Arabic or German has been on a screen.
+
+## 2026-12-23 · 0C web wiring package (`lang-p0-web`) · package worker
+Did:        `requestI18n()` and `withRequestI18n()` (`apps/web/lib/i18n/server.ts`), the language
+            choice and the `fl_lang` cookie (`languages.ts`, 15 tests), the catalog script route
+            (`/api/i18n/<lang>.<hash>.js`), the provider and the picker
+            (`apps/web/components/i18n/`), `<html lang dir>` in the root layout, six server pages
+            wired by hand. Checks with the setting unset and on, the run of 3,600 requests in
+            three languages, the caching table, hostile cookie values, the console in a real
+            browser and the Arabic screens: `testing.md` → Phase 0, C.
+State:      branch `lang-p0-web`, pushed, not merged. Nothing running.
+Next:       lead decides on the Radix direction (below), then merges; Phase 2 takes the
+            right-to-left list.
+Watch out:  T4 came out against the plan: parts built on Radix stay left to right until a
+            `DirectionProvider` is added, which needs a line in `apps/web/package.json`. On an
+            Arabic chart a vital's unit shows before its number (`C° 37.1`): values with units
+            need an isolate before any Arabic chart is shown to a user. A `t` taken at module
+            level stays English; a server page that is not `async` needs `withRequestI18n()`.
+            The setting must be given at build time and at run time. All Arabic and German seen
+            so far is 41 hand-made strings.
