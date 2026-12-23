@@ -302,6 +302,18 @@ describe('the controlled-drug log', () => {
       'Ketamine: drawn up 200 mg, wasted 50 mg, witness Rana Aziz',
     );
   });
+
+  test('typed amounts are read strictly: 2,500 and 2.5.1 are refused, ٢٫٥ is 2.5', () => {
+    const base = { ...emptyControlledDraft(), drug: 'Fentanyl', unit: 'mcg' };
+    expect(readControlledDraft({ ...base, drawnUp: '2,500' })).toEqual({
+      ok: false,
+      errors: ['Drawn up: 2,500 could mean 2.5 or 2500; type the number without a thousands mark.'],
+    });
+    expect(readControlledDraft({ ...base, wasted: '2.5.1' })).toEqual({ ok: false, errors: ['Wasted: type a number.'] });
+    expect(readControlledDraft({ ...base, drawnUp: '٢٫٥' })).toMatchObject({ ok: true, value: { drawnUp: 2.5, wasted: null } });
+    expect(readControlledDraft({ ...base, drawnUp: '2.5', wasted: '2' })).toMatchObject({ ok: true, value: { drawnUp: 2.5, wasted: 2 } });
+    expect(readControlledDraft({ ...base, drawnUp: '1e3' })).toEqual({ ok: false, errors: ['Drawn up: type a number.'] });
+  });
 });
 
 describe('the limit table the organization chose', () => {

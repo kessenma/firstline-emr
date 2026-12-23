@@ -69,11 +69,17 @@ import type { DoseValue } from '../../../utils/anesthesia/rows';
 import { doseDetail, doseText } from '@firstline/shared/anesthesia';
 import { formatAmount, perKgText, totalForDrug } from '@firstline/shared/anesthesia';
 import type { CaseRecord } from '@firstline/shared/anesthesia';
-import { t } from '@firstline/shared/i18n';
+import { msg, t } from '@firstline/shared/i18n';
 import { recordValue, recordWord, said, screenReader } from '../../../utils/anesthesia/reader';
 import { keepsLtr } from '../../../i18n/neverMirrors';
+import { strictText } from '../../../i18n/typedNumbers';
 import { LimitCheckBlock, LimitInfoSheet } from './LimitCheck';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
+
+/** Names of the pad's fields in a refusal sentence (i18n/typedNumbers.ts). */
+const DOSE_FIELD = msg('Dose');
+const VOLUME_FIELD = msg('Volume');
+const STRENGTH_FIELD = msg('Strength');
 
 type VolumeField = 'volume' | 'strength';
 
@@ -212,6 +218,17 @@ export const DosePanel: React.FC<{
   };
 
   const submit = () => {
+    // The pad's numbers read strictly first (i18n/typedNumbers.ts): `1.500` is refused as 1.5
+    // or 1500 instead of being charted as 1.5. What the pad can type reads the same otherwise.
+    const typed = local?.byVolume
+      ? [strictText(VOLUME_FIELD, volume), strictText(STRENGTH_FIELD, strength)]
+      : [strictText(DOSE_FIELD, draft.dose)];
+    for (const one of typed) {
+      if (!one.ok) {
+        setError(one.error);
+        return;
+      }
+    }
     const result = readDose(draft, local, screenReader());
     if (!result.ok) {
       setError(result.error);

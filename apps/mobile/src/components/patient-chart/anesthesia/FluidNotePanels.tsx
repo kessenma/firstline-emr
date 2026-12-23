@@ -11,10 +11,14 @@ import { readFluid, readNote } from '@firstline/shared/anesthesia';
 import { pressPad, type PadKey } from '@firstline/shared/anesthesia';
 import { fluidTotals, formatAmount } from '@firstline/shared/anesthesia';
 import type { CaseRecord, FluidKind } from '@firstline/shared/anesthesia';
-import { t } from '@firstline/shared/i18n';
+import { msg, t } from '@firstline/shared/i18n';
 import { keepsLtr } from '../../../i18n/neverMirrors';
+import { strictText } from '../../../i18n/typedNumbers';
 import { recordValue, recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
+
+/** The pad's field in a refusal sentence (i18n/typedNumbers.ts). */
+const VOLUME_FIELD = msg('Volume');
 
 export const FluidPanel: React.FC<{
   record: CaseRecord;
@@ -39,7 +43,14 @@ export const FluidPanel: React.FC<{
   };
 
   const save = async () => {
-    const read = readFluid(kind, volume, label, screenReader());
+    // Read strictly first (i18n/typedNumbers.ts). The pad types no point here, so this only
+    // matters if that changes.
+    const typed = strictText(VOLUME_FIELD, volume);
+    if (!typed.ok) {
+      setError(typed.error);
+      return;
+    }
+    const read = readFluid(kind, typed.text, label, screenReader());
     if (!read.ok) {
       setError(read.error);
       return;
