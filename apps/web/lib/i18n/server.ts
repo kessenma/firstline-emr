@@ -16,7 +16,6 @@ import { cookies, headers } from "next/headers";
 import {
   SOURCE_LANGUAGE,
   createI18n,
-  offeredLanguages,
   type Direction,
   type I18n,
   type UiLanguage,
@@ -24,6 +23,10 @@ import {
 import { setRequestI18n } from "@firstline/shared/i18n/auto.server";
 import { loadCatalog, reviewStatusFile } from "./catalogs";
 import { LANGUAGE_COOKIE, draftLanguages, pickLanguage, type I18nBoot } from "./languages";
+import { offeredUiLanguages } from "./offered";
+
+// The setting is read in `./offered` only; callers that import it from here keep working.
+export { offeredUiLanguages };
 
 export interface RequestI18n {
   lang: UiLanguage;
@@ -34,11 +37,6 @@ export interface RequestI18n {
   i18n: I18n;
   /** For the root layout: what the browser side needs. Absent while the feature is off. */
   boot?: I18nBoot;
-}
-
-/** The languages this server offers, read when asked (the setting may differ per process). */
-export function offeredUiLanguages(): UiLanguage[] {
-  return offeredLanguages(process.env.UI_LANGUAGES);
 }
 
 function answer(i18n: I18n, boot?: I18nBoot): RequestI18n {
