@@ -72,7 +72,7 @@ F1-F11 come from the spike; F1 is corrected by F12. New findings start at F12.
 |---|---|---|---|
 | F1 | Web sends of patient content go through `apps/web/lib/telegram-send.ts` (`callTelegramBotApi`, `sendTelegramText`). Five call sites: `send-text`, `send-photo`, `send-audio`, the prescription send and `apps/web/lib/rx-cancellation.ts`. Three older senders use the `node-telegram-bot-api` package (new-thread, signup confirmation, deletion message). The Go bot sends `/url` and link-code replies | `apps/web/lib/telegram-send.ts`, `apps/web/lib/telegramBoundary.test.ts`, `apps/notifications-server/handlers.go`, `apps/notifications-server/main.go` | One seam, `deliverToPatient()`, for the five content senders. The other senders send fixed texts, not patient content (F27) |
 | F2 | `addMessageToThread` writes `telegram_messages` and the thread's JSON list; a trigger drives the web chart's live updates | `apps/web/lib/telegram-db-helpers.ts` | Portal messages use the same store: chart, phone, live updates, translation and staff notices keep working (D5) |
-| F3 | Lost-message race in the JSON list | `addMessageToThread` | Fixed on `main` (fe64de1e). `update-translations` still rewrites the whole list (F28) |
+| F3 | Lost-message race in the JSON list | `addMessageToThread` | Fixed on `main` (fe64de1e). The same race in `update-translations` is fixed on `main` too (61de4916, F28) |
 | F4 | The phone sends patient messages through the same web routes | `apps/mobile/src/components/patient-chart/messaging/` | The server picks the channel; no app release needed for sending |
 | F5 | `missions`, `patients` and `telegram_messages` sync to phones | `apps/powersync-server/config/sync-rules.yaml` | New facts go in new tables read through the API (D6) |
 | F6 | A patient belongs to at most one mission (`patients.mission_id`) | `apps/web/db/schema/patients.ts` | Mode follows the mission; patients without one follow an organization default |
@@ -97,7 +97,7 @@ F1-F11 come from the spike; F1 is corrected by F12. New findings start at F12.
 | F25 | Patient routes must apply the chart rule (`denyUnlessChartAccess`) | `apps/web/lib/patient/chartAccessDb.ts` | Staff-side portal routes (`/api/patient/{id}/channel`, chart history) use it |
 | F26 | No route sends a file (PDF) to a patient; only text, photo and audio | `apps/web/lib/telegram-send.ts` (`TelegramBotMethod`) | v1 Documents = prescriptions, visit summaries, intake answers. The prototype's "Care plan PDF" is not in v1 |
 | F27 | Bot texts that aren't patient content: welcome + intake link (`new-thread`), registration confirmations, deletion notice, link-code replies, `/url` | `apps/web/app/api/telegram-thread/new-thread/route.ts`, `apps/web/utils/telegram/` | They stay on Telegram in every mode (they are how the bot works). The guard test lists them by name (D8) |
-| F28 | `update-translations` rewrites the whole JSON message list, so a message arriving meanwhile can drop out of the web chart (the phone keeps it) | `apps/web/app/api/telegram-thread/[telegramChatId]/update-translations/route.ts` | Not fixed by this plan; the portal makes it a little more likely. Listed under Tracking → "Come back to" |
+| F28 | `update-translations` rewrote the whole JSON message list, so a message arriving meanwhile could drop out of the web chart | `apps/web/app/api/telegram-thread/[telegramChatId]/update-translations/route.ts`, `applyMessageTranslations` in `apps/web/lib/telegram-db-helpers.ts` | Fixed on `main` (61de4916): the list is read and written under a row lock |
 | F29 | Patient detail fields: name, date of birth, phone (JSON), e-mail, city, country, language, occupation, plus clinical fields | `apps/web/db/schema/patients.ts` | Patients may change contact fields and language; name and date of birth go through the care team (D12) |
 | F30 | Visits are `patient_encounters` (date, class AMB/VR/HH/FLD, reason, recorded by, note) with readings in `patient_observations` | `apps/web/db/schema/encounters.ts`, `apps/web/lib/visits/service.ts` | A patient's "visit summary" is built from these: date, kind, reason, who, readings. The staff `note` field and clinical notes stay hidden (D14) |
 
@@ -570,7 +570,6 @@ Store builds don't change until Phase 12 ships. iOS build numbers in use are a p
 
 Come back to:
 
-- F28: `update-translations` rewrites the whole message list.
 - Delete `spikes/patient-portal/` once Phase 2 has ported its tests.
 
 Next task: dispatch the first wave (`pp-p0-seam`, `pp-p1-contract`, `pp-p3-bot`) on the round-2

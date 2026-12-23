@@ -67,4 +67,4 @@ How to rerun everything: the commands in `agents.md` → Checks, plus each DB su
 
 ## Found along the way (not fixed)
 
-- F28: `update-translations` rewrites the whole message list.
+- (none yet; F28 was fixed on `main` in 61de4916)

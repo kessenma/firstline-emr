@@ -107,6 +107,10 @@ Hard limits:
     node_modules/.bin/commitlint --from origin/patient-portal --to HEAD before every push.
   - Never use the shared dev database or a deployed server. Never message a real Telegram chat.
   - Scratch files only under ~/.hermes/cache/scratch/<your id>/; delete only what you made.
+  - No command the approval layer flags (Kyle gets a notification for each overnight): no
+    `python3 -c` / `node -e` / `bun -e`, no heredocs, no `bash -c`, no `rm -rf`, no long chained
+    one-liners with nested quotes. Write scripts to files and run them; commit with
+    `git commit -F <file>`; delete through a script with a fixed path list.
   - Don't start the next phase.
 
 Done when: the phase file's "Done when".
