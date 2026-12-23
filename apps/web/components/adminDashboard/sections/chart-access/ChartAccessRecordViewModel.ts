@@ -69,7 +69,12 @@ export function useChartAccessRecordViewModel() {
   const { data: session } = useSession();
   const isAdmin = !!session?.user?.isAdmin;
   const queryClient = useQueryClient();
-  const [filters, setFiltersState] = useState<ChartAccessFilterState>(EMPTY_FILTERS);
+  // `?patientId=` (the chart's History links here) starts the record filtered to that patient.
+  const [filters, setFiltersState] = useState<ChartAccessFilterState>(() => {
+    if (typeof window === "undefined") return EMPTY_FILTERS;
+    const id = new URLSearchParams(window.location.search).get("patientId") ?? "";
+    return /^[0-9a-f-]{36}$/i.test(id) ? { ...EMPTY_FILTERS, patientId: id } : EMPTY_FILTERS;
+  });
   const [page, setPage] = useState(1);
 
   const setFilters = (next: Partial<ChartAccessFilterState>) => {

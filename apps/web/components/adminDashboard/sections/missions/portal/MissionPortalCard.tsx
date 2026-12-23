@@ -8,7 +8,7 @@
 "use client"
 
 import { ExternalLink, Loader2, Lock, Send } from "lucide-react"
-import { portalDocsUrl } from "@firstline/shared/patient-portal"
+import { portalDocsUrl, portalText } from "@firstline/shared/patient-portal"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
@@ -67,6 +67,20 @@ export function MissionPortalCard({ missionId, missionName }: { missionId: strin
           label="How this mission talks with patients"
         />
         {vm.errors.mode && <p className="text-xs text-red-700 dark:text-red-400">{vm.errors.mode}</p>}
+
+        <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted/40 p-4" data-portal-patient-statement>
+          <p className="text-sm font-semibold">What patients read about this</p>
+          <p className="text-sm text-muted-foreground">
+            {form.mode === "telegram"
+              ? "Nothing new: patients keep talking with you in their Telegram chat, as today."
+              : `“${portalText("privacy", form.mode === "portal" ? "portalIntro" : "chooserInvite", "English").replaceAll("{clinic}", "your organization")}”`}
+          </p>
+          {form.mode !== "telegram" && (
+            <p className="text-xs text-muted-foreground">
+              Sent with the invite and after registration, in each patient&apos;s language.
+            </p>
+          )}
+        </div>
 
         <div className="flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-4">
           <p className="text-sm text-foreground">

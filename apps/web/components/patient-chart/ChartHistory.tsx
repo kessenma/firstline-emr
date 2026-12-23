@@ -17,6 +17,7 @@ import React, {
   type ReactNode,
 } from "react";
 import { History as HistoryIcon } from "lucide-react";
+import { useSession } from "next-auth/react";
 import { accountTypeWord } from "@firstline/shared/patient";
 import type { ChartChangeActor, ChartChangeRow } from "@firstline/shared/patient-portal";
 import { Button } from "@/components/ui/button";
@@ -174,6 +175,8 @@ export function ChartHistoryButton({
   className?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const { data: session } = useSession();
+  const isAdmin = !!session?.user?.isAdmin;
   const [rows, setRows] = useState<ChartHistoryRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -213,6 +216,14 @@ export function ChartHistoryButton({
               alike.
             </DialogDescription>
           </DialogHeader>
+          {isAdmin && (
+            <a
+              className="text-sm underline underline-offset-2"
+              href={`/admin?patientId=${encodeURIComponent(patientId)}#chart-access-record`}
+            >
+              Who opened this chart: Chart Access Record
+            </a>
+          )}
           <div className="max-h-[60vh] overflow-y-auto pr-1">
             {error ? (
               <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
