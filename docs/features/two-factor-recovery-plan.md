@@ -177,3 +177,4 @@ Read from Kyle's notes; the follow-ups (Q6, Q7) are on the board with these defa
 | Phone: sign-in, profile, admin section | Done |
 | Docs: clinicians getting started, admin users | Done (screenshot `users-04`) |
 | Round 2: D12 setting and two-admin requests, Q1 Telegram notice | Done (checklist [two-factor-reset-policy-testing.md](./two-factor-reset-policy-testing.md)) |
+| Port onto `main` (23 Dec 2026) | Done on branch `feat/2fa-recovery-port`: merged onto `main`'s head of that day by merge `688ae92e`, and `main` merged in once more by `24c0c124`. The two migrations were generated again as the next free numbers after `main`'s last; their SQL is unchanged |
