@@ -7,7 +7,7 @@ import { db } from "@/db";
 import { users, userFollowUpEmails } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
-import CryptoJS from "crypto-js";
+import { randomHex, randomHexCode } from "@/lib/randomCodes";
 import { sendNewUserEmail } from "@/utils/emails/new-user-admin-email";
 
 export async function POST(request: NextRequest) {
@@ -62,12 +62,8 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate new confirmation token and verification code with 24-hour expiry
-    const confirmationToken = CryptoJS.lib.WordArray.random(16).toString(
-      CryptoJS.enc.Hex,
-    );
-    const verificationCode = CryptoJS.lib.WordArray.random(3)
-      .toString(CryptoJS.enc.Hex)
-      .toUpperCase();
+    const confirmationToken = randomHex(16);
+    const verificationCode = randomHexCode(3);
     const tokenExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours from now
 
     // Update user with new tokens, expiry

@@ -8,6 +8,7 @@
 // issued `{ roomJoin: true, room }` with no TTL and no publish/subscribe
 // grants, from an endpoint that required no authentication at all.
 import { randomBytes } from "crypto";
+import { randomHex } from "@/lib/randomCodes";
 import jwt from "jsonwebtoken";
 import { eq } from "drizzle-orm";
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
@@ -101,7 +102,7 @@ export function getAppBaseUrl(): string {
 
 /** 64 hex chars. Same shape as the telegram intake tokens. */
 export function generateInviteToken(): string {
-  return randomBytes(32).toString("hex");
+  return randomHex(32);
 }
 
 /** Short random suffix that makes a room name unique per call. */
