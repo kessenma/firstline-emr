@@ -5,9 +5,18 @@ const mirror =
   !!process.env.UI_LANGUAGES &&
   require('@firstline/shared/i18n-tools/setting').markerOn(process.env.UI_LANGUAGES);
 
+// The step is named by its full path: the bundler runs this config from its own build
+// folder, where a relative path does not resolve.
+function logicalCssPath() {
+  const path = require('path');
+  const fs = require('fs');
+  const places = [__dirname, process.cwd()].map((dir) => path.join(dir, 'lib/i18n/logicalCss.cjs'));
+  return places.find((file) => fs.existsSync(file)) || places[0];
+}
+
 module.exports = {
   plugins: {
     '@tailwindcss/postcss': {},
-    ...(mirror ? { './lib/i18n/logicalCss.cjs': {} } : {}),
+    ...(mirror ? { [logicalCssPath()]: {} } : {}),
   },
 };

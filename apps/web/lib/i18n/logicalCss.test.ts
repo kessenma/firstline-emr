@@ -14,37 +14,40 @@ const WEB = resolve(import.meta.dir, "../..");
 const run = (css: string) => postcss([logicalCss()]).process(css, { from: undefined }).css;
 
 describe("logical CSS step", () => {
+  // The selectors are plain letters on purpose. Tailwind reads every file under apps/web,
+  // tests too: a selector spelled like one of its classes would be added to the app's
+  // stylesheet and change the build.
   test("left and right become start and end", () => {
     const rows: [string, string][] = [
-      [".ml-2{margin-left:.5rem}", ".ml-2{margin-inline-start:.5rem}"],
-      [".pr-4{padding-right:1rem}", ".pr-4{padding-inline-end:1rem}"],
-      [".left-0{left:0}", ".left-0{inset-inline-start:0}"],
-      [".right-2{right:.5rem}", ".right-2{inset-inline-end:.5rem}"],
-      [".text-left{text-align:left}", ".text-left{text-align:start}"],
-      [".text-right{text-align:right}", ".text-right{text-align:end}"],
-      [".border-l{border-left-width:1px;border-left-style:solid}", ".border-l{border-inline-start-width:1px;border-inline-start-style:solid}"],
-      [".rounded-l{border-top-left-radius:4px;border-bottom-left-radius:4px}", ".rounded-l{border-start-start-radius:4px;border-end-start-radius:4px}"],
-      [".rounded-tr{border-top-right-radius:4px}", ".rounded-tr{border-start-end-radius:4px}"],
-      ["@media (min-width:640px){.sm\\:ml-4{margin-left:1rem}}", "@media (min-width:640px){.sm\\:ml-4{margin-inline-start:1rem}}"],
+      [".a{margin-left:.5rem}", ".a{margin-inline-start:.5rem}"],
+      [".a{padding-right:1rem}", ".a{padding-inline-end:1rem}"],
+      [".a{left:0}", ".a{inset-inline-start:0}"],
+      [".a{right:.5rem}", ".a{inset-inline-end:.5rem}"],
+      [".a{text-align:left}", ".a{text-align:start}"],
+      [".a{text-align:right}", ".a{text-align:end}"],
+      [".a{border-left-width:1px;border-left-style:solid}", ".a{border-inline-start-width:1px;border-inline-start-style:solid}"],
+      [".a{border-top-left-radius:4px;border-bottom-left-radius:4px}", ".a{border-start-start-radius:4px;border-end-start-radius:4px}"],
+      [".a{border-top-right-radius:4px}", ".a{border-start-end-radius:4px}"],
+      ["@media (min-width:640px){.a{margin-left:1rem}}", "@media (min-width:640px){.a{margin-inline-start:1rem}}"],
     ];
     for (const [before, after] of rows) expect(run(before)).toBe(after);
   });
 
   test("what must stay physical stays: centring, keyframes, the opt-out, everything else", () => {
     const same = [
-      ".left-1\\/2{left:50%}",
-      ".right-1\\/2{right:50%}",
-      ".left-half{left:calc(1/2*100%)}",
-      "@keyframes slide{from{left:-100%;margin-left:0}to{left:0}}",
-      "@-webkit-keyframes slide{from{left:-100%}to{left:0}}",
+      ".a{left:50%}",
+      ".a{right:50%}",
+      ".a{left:calc(1/2*100%)}",
+      "@keyframes k{from{left:-100%;margin-left:0}to{left:0}}",
+      "@-webkit-keyframes k{from{left:-100%}to{left:0}}",
       ".physical{margin-left:1rem;text-align:left}",
-      ".pad .physical.ml-2{margin-left:.5rem}",
+      ".a .physical.b{margin-left:.5rem}",
       "[data-physical]{left:0}",
-      ".mx-2{margin-inline:.5rem}",
-      ".text-center{text-align:center}",
-      ".top-0{top:0;bottom:0}",
-      ".translate{transform:translateX(-50%)}",
-      ".float{float:left}",
+      ".a{margin-inline:.5rem}",
+      ".a{text-align:center}",
+      ".a{top:0;bottom:0}",
+      ".a{transform:translateX(-50%)}",
+      ".a{float:left}",
     ];
     for (const css of same) expect(run(css)).toBe(css);
   });
@@ -93,7 +96,8 @@ describe("the UI_LANGUAGES switch in the build configs", () => {
   test("a language besides English: the marker in both bundlers and the CSS step", () => {
     for (const setting of ["en,ar", "de", "en, ar, de"]) {
       const got = loadConfigs(setting);
-      expect(got.postcss).toEqual(["@tailwindcss/postcss", "./lib/i18n/logicalCss.cjs"]);
+      // By its full path: the bundler runs the config from its own build folder.
+      expect(got.postcss).toEqual(["@tailwindcss/postcss", join(WEB, "lib/i18n/logicalCss.cjs")]);
       expect(got.turbopack).toEqual(["*.svg", "*.tsx", "*.ts"]);
       expect(got.webpackRules).toBe(2);
     }
