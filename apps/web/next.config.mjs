@@ -10,6 +10,9 @@ const nextConfig = {
   // `next dev` would otherwise write an AGENTS.md into this folder.
   agentRules: false,
   transpilePackages: ["@firstline/shared"],
+  // Answers do not name the framework. The browser protection headers are not set here but
+  // in proxy.ts (lib/browserProtection/responseHeaders.ts), which knows how a request arrived.
+  poweredByHeader: false,
   reactStrictMode: false, // Disabled to prevent excessive reloads when switching tabs
   skipTrailingSlashRedirect: true,
   skipProxyUrlNormalize: true,

@@ -5,14 +5,16 @@
 // request body in memory and cuts it at 10 MB). Each of those routes calls
 // demoBlockForUpload() first, before it reads its caller or its body, and
 // gets the same answer the proxy gives every other request
-// (docs/features/demo-mode-contract.md, 3 and 7). uploadGate.test.ts checks
-// both: every upload route calls it, and it answers like the proxy.
+// (docs/features/demo-mode-contract.md, 3 and 7), with the same browser
+// protection headers. uploadGate.test.ts checks both: every upload route
+// calls it, and it answers like the proxy.
 //
 // Without DEMO_MODE this is one comparison and then null: no database call,
 // no header, no other change.
 
 import { NextResponse } from "next/server";
 import { demoBlockedBody } from "@firstline/shared/demo";
+import { withProtectionHeaders } from "@/lib/browserProtection/responseHeaders";
 import { demoEnvOn, isDemo } from "./config";
 import { demoDecision } from "./policy";
 import { noteDemoWrite } from "./activity";
@@ -62,12 +64,13 @@ export async function demoBlockForUpload(
   const decision = demoDecision(req.method, pathname);
   if (decision === "block") {
     await discardBody(req);
-    return noIndex(NextResponse.json(demoBlockedBody(), { status: 403 }));
+    return withProtectionHeaders(req, noIndex(NextResponse.json(demoBlockedBody(), { status: 403 })));
   }
   if (decision === "simulate") {
     await discardBody(req);
-    return noIndex(
-      NextResponse.json({ success: true, demo: true, message: "Not stored in the demo" }),
+    return withProtectionHeaders(
+      req,
+      noIndex(NextResponse.json({ success: true, demo: true, message: "Not stored in the demo" })),
     );
   }
   if (countsAsDemoWrite(req.method, pathname)) noteWrite();

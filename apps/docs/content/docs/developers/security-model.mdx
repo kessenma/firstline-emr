@@ -4,10 +4,12 @@ description: The trust boundaries a contributor works inside, and the habits the
 keyFiles:
   - apps/web/proxy.ts
   - apps/web/lib/dal.ts
+  - apps/web/lib/browserProtection/responseHeaders.ts
 code:
   - SECURITY.md
   - apps/web/proxy.ts
   - apps/web/lib/dal.ts
+  - apps/web/lib/browserProtection/
   - apps/web/lib/sessionToken.ts
   - apps/web/lib/patient/chartAccess.ts
   - packages/shared/src/care-team/
@@ -53,6 +55,24 @@ on a private network: see the [security checklist](/self-hosting/security-checkl
 3. **The record's own rule** decides whether this person may open this record, for example the
    chart rule. See [Access control](/developers/access-control/).
 
+## What browsers are told
+
+One thing happens in the proxy for every answer that passes it, and nowhere else
+(<Source path="apps/web/lib/browserProtection/" />):
+
+- **Protection headers on the answer.** `X-Content-Type-Options`, `Referrer-Policy`,
+  `Permissions-Policy` and `X-Frame-Options: SAMEORIGIN` on everything;
+  `Strict-Transport-Security` when the request arrived over https; `Cache-Control: no-store` on
+  API answers; and on pages a content policy: `frame-ancestors 'self'` enforced, the rest in
+  report-only form, so the browser's console lists what a stricter policy would stop.
+
+A header the proxy sets replaces one a route sets for itself. So the proxy sets no content
+policy under `/api` (stored files carry their own), and it leaves `Cache-Control` alone on the
+few addresses that choose a cache rule: the organization profile and logo, the FHIR API, the
+event streams and files sent through the media route. A guard test fails when a new route states
+a cache rule the proxy would replace. The built files under `/_next/static` and the answers of
+the upload routes do not pass the proxy and get none of these headers from it.
+
 ## Habits the code expects
 
 - Take the account from the session. Never act on a user id from the URL or body without checking
@@ -65,6 +85,8 @@ on a private network: see the [security checklist](/self-hosting/security-checkl
 - Log ids, not people. See [Audit records and logs](/developers/audit-and-logging/).
 - Adding an address to the proxy's no-session list is a security decision: say why in a comment
   next to it, as the existing entries do, and make the route check its own caller.
+- Don't set the protection headers in a route. A route that needs its own cache rule goes on the
+  keep list in <Source path="apps/web/lib/browserProtection/responseHeaders.ts" />.
 
 ## Tests that watch the boundaries
 

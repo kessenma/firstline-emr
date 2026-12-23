@@ -129,6 +129,8 @@ services:
       - PUBLIC_URL=${SERVICE_URL_WEB}
       - WEBAUTHN_ORIGIN=${SERVICE_URL_WEB}
       - WEBAUTHN_RP_ID=${SERVICE_FQDN_WEB}
+      # Browsers are told this address is https-only. Set to false to switch that off.
+      - SEND_HSTS=${SEND_HSTS:-}
       # Generated secrets
       - DATABASE_URL=postgres://${SERVICE_USER_POSTGRES}:${SERVICE_PASSWORD_POSTGRES}@postgres:5432/firstline
       - NEXTAUTH_SECRET=${SERVICE_PASSWORD_64_NEXTAUTH}
