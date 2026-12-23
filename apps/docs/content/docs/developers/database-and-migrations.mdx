@@ -24,6 +24,12 @@ PostgreSQL with [Drizzle ORM](https://orm.drizzle.team). The schema in
 <Source path="apps/web/db/schema/" /> is the source of truth; migrations are generated from it.
 A mistake here can break every server at once.
 
+<Illustration
+  name="migration-watermark"
+  alt="Migrations in time order, with a marker after the newest one the database has applied. The two after the marker go into the database in a one-shot step, and then the web app starts."
+  caption="On each deploy, the migrations newer than the last one the database applied run before the new web app starts."
+/>
+
 ## Making a schema change
 
 From `apps/web`:

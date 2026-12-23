@@ -5,3 +5,8 @@
 - 2026-12-14: Backups that include authentication carry the admin sign-in signing key. (67ec4c38)
 - 2026-12-13: Backups include visits, vitals and lab results, and prescription items. (603e65c3)
 - 2026-12-12: System Tools gains a Server Setup section with every setting and live checks. (d8852b35)
+- 2026-07-26: Admins can browse stored media from inside the dashboard. (Fajr EMR)
+- 2026-03-26: Admins can back up and restore the database, on the web and the phone. (Fajr EMR)
+- 2025-12-29: The admin dashboard shows the sync service's health. (Fajr EMR)
+
+Entries before November 2026 come from dated migration names and from the predecessor projects MedFlow and Fajr EMR: the public repository's git history starts on 2026-11-16.

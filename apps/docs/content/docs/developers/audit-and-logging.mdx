@@ -29,6 +29,12 @@ Two different things go by "log" in Firstline:
 - **Records**: rows in PostgreSQL that say who did what, kept for admins and the people concerned.
 - **Server logs**: what containers print. IT reads them; they should name no one.
 
+<Illustration
+  name="records-and-logs"
+  alt="On the left an admin beside the records: database rows that each name a person and an action. On the right an IT person beside a server's log, whose rows hold only short ids."
+  caption="Records say who did what; server logs carry ids and error kinds, never people."
+/>
+
 ## Records
 
 | Record | What goes in | Who reads it |
@@ -81,7 +87,7 @@ secrets.
 Three tests read the source and fail on a console line that looks personal:
 <Source path="apps/web/lib/routeLogs.test.ts" />, <Source path="apps/web/lib/authLogs.test.ts" /> and
 <Source path="apps/web/lib/patientDeleteLogs.test.ts" />. Each checks the files on its list, so add
-a route there when you add logging to it. CI doesn't run them yet: `pnpm --filter web test`.
+a route there when you add logging to it. CI runs them and blocks nothing yet: `pnpm --filter web test`.
 
 For the operator's side (who may read container logs), see the [security
 checklist](/self-hosting/security-checklist/#logs).

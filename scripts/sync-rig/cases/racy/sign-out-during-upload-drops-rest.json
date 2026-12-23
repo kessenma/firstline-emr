@@ -1,0 +1,17 @@
+{
+  "v": 1,
+  "name": "sign-out-during-upload-drops-rest",
+  "note": "A doctor makes a patient with a list entry and signs out at once (keeping the data on the phone) while the upload is under way. The upload has sent the patient when the session's token is cleared; the list entry then fails with a plain error, and the batch is still marked done. The entry is gone from the queue and was never sent. The sync service is cut off here only so that the rig does not wait for the upload before the sign-out. Depends on timing: run it by name.",
+  "expect": ["2 nothing-vanished"],
+  "phones": ["doctorB"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "settle" },
+    { "do": "syncService", "state": "cut" },
+    { "do": "write", "phone": 0, "op": { "kind": "patient.create", "id": "$p1", "firstName": "Bashir", "lastName": "Rigford", "specialty": "S2", "complaint": "made-up complaint", "city": "Rigtown", "items": [{ "id": "$i1", "kind": "problem", "text": "made-up problem" }] } },
+    { "do": "signOut", "phone": 0, "remove": false, "unsent": "discard" },
+    { "do": "signIn", "phone": 0, "as": "doctorB", "unsent": "send" },
+    { "do": "syncService", "state": "back" },
+    { "do": "settle" }
+  ]
+}

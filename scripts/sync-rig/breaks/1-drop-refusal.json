@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "name": "break-drop-refusal",
+  "break": "drop-refusal",
+  "caughtBy": "2 nothing-vanished",
+  "note": "The server refuses a note (the rig answers 400 once). Unbroken, the sync sheet lists the refusal. Broken, the refusal is dropped without a word.",
+  "phones": ["doctorA"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "settle" },
+    { "do": "fault", "phone": 0, "kind": "status", "status": 400, "count": 1 },
+    { "do": "write", "phone": 0, "op": { "kind": "note.create", "id": "$n1", "patientId": "$p1", "text": "a note the server refuses", "draft": false } },
+    { "do": "settle" }
+  ]
+}

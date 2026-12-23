@@ -31,6 +31,12 @@ OpenEMR and many other systems read, and connects one OpenEMR server to pull pat
 send patients to. Other systems can also be let in to read over FHIR. It's for admins, on the web
 app. The phone app's admin screen doesn't show it.
 
+<Illustration
+  name="data-exchange"
+  alt="The Firstline server in the middle: files go out and come in on the left, an OpenEMR server is pulled from and sent to on the right, and another system with a key only reads."
+  caption="Charts move as FHIR files or to and from one OpenEMR server; registered systems may only read."
+/>
+
 <Shot id="dataex-01-past-runs" where="web" alt="Past runs: an export of all charts and three imports, one cancelled, with their results">
   Local demo as amira@demo.firstline.local after one Export all, a cancelled import, an import of
   the OpenEMR 8.6.0 fixture zip and a small Bundle import. Admin dashboard → System Tools → Data

@@ -25,6 +25,12 @@ demo](/admin/beta-features/#on-the-public-demo)). The same code runs on every or
 server, where it is meant to do nothing. The binding rules are in the root
 <Source path="CLAUDE.md" /> under "Demo server"; this page explains them.
 
+<Illustration
+  name="demo-request-rules"
+  alt="A request from the web or the phone meets one table of rules. It is allowed and stored until the next reset, blocked, or answered as if it worked with nothing stored."
+  caption="On the demo server, one table of rules allows, blocks or simulates each request."
+/>
+
 ## Is this server a demo?
 
 A server is a demo only with **both** `DEMO_MODE=true` and the row in `demo_state`. Ask

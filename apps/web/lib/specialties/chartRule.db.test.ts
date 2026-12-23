@@ -595,7 +595,9 @@ describe.skipIf(!url)("the chart rule on the specialty tables, on a scratch data
         await passes(async () => void (await c.query("update patients set specialties = array['Foot & Ankle'] where last_name = $1", [group]))),
       ).toBe(600);
       expect((await heldBy(uid)).length).toBe(0);
-    });
+      // 900 single-row statements and two 300-row updates: well past bun's 5 s default on a busy
+      // machine or a CI runner, which then also leaves the next test waiting on this transaction.
+    }, 30_000);
 
     test("a writer that holds the chart rule back for its transaction (the demo's copy and reset) is obeyed", async () => {
       const [A, B] = [`Held back ${tag}`, `Held back too ${tag}`];
