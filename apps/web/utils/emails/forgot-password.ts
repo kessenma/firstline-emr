@@ -1,5 +1,6 @@
 // utils/emails/forgot-password.ts
 import { sendEmail } from './resend-config';
+import { emailHtml } from './escape';
 
 const getEnvironmentLabel = () => {
     const env = process.env.NODE_ENV || 'production';
@@ -13,9 +14,6 @@ const getEnvironmentLabel = () => {
             return '';
     }
 };
-
-const escapeHtml = (s: string) =>
-    s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
 /**
  * @param telegramAccount The Telegram account connected for notices, if any
@@ -41,14 +39,14 @@ export const sendVerificationEmail = async (
         await sendEmail({
             to: email,
             subject,
-            html: `
+            html: emailHtml`
         <div style="font-family: Arial, sans-serif;">
           <h3>Password Reset Request</h3>
           <p>You have requested to reset your password. Please use the following verification code:</p>
           <h2 style="color: #ff5722;">${verificationCode}</h2>
           <p>This code will expire in 30 minutes. If you did not request this, please ignore this email.</p>
-          ${telegramAccount ? `<p>Notices for this account are also sent to the Telegram account <strong>${escapeHtml(telegramAccount)}</strong>. If that isn't yours, disconnect it in your notification settings after signing in, or ask an admin.</p>` : ''}
-          ${environmentLabel ? `<p style="color: gray; font-size: 0.9em;">This email was sent from the ${environmentLabel}.</p>` : ''}
+          ${telegramAccount ? emailHtml`<p>Notices for this account are also sent to the Telegram account <strong>${telegramAccount}</strong>. If that isn't yours, disconnect it in your notification settings after signing in, or ask an admin.</p>` : ''}
+          ${environmentLabel ? emailHtml`<p style="color: gray; font-size: 0.9em;">This email was sent from the ${environmentLabel}.</p>` : ''}
         </div>
       `,
         });

@@ -133,6 +133,10 @@ function parseHeader(data: Buffer): ParsedHeader | null {
   if (!iv) return null;
   const authTag = field();
   if (!authTag) return null;
+  // The format has one tag length; a file stating another is not one of ours.
+  if (authTag.length !== BACKUP_AES.authTagLength) {
+    throw new Error('Decryption failed: incorrect passphrase or corrupted file');
+  }
   return { salt, iv, authTag, length: offset };
 }
 
@@ -151,7 +155,9 @@ export function decryptBackup(encryptedData: Buffer, passphrase: string): Buffer
 
   // Decrypt
   const key = deriveKey(passphrase, header.salt);
-  const decipher = crypto.createDecipheriv('aes-256-gcm', key, header.iv);
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, header.iv, {
+    authTagLength: BACKUP_AES.authTagLength,
+  });
   decipher.setAuthTag(header.authTag);
 
   try {
@@ -183,7 +189,9 @@ export class BackupDecryptStream {
     if (!header) return [];
     this.head = [];
     const key = deriveKey(this.passphrase, header.salt);
-    this.decipher = crypto.createDecipheriv('aes-256-gcm', key, header.iv);
+    this.decipher = crypto.createDecipheriv('aes-256-gcm', key, header.iv, {
+      authTagLength: BACKUP_AES.authTagLength,
+    });
     this.decipher.setAuthTag(header.authTag);
     this.range = { key, iv: header.iv, headerLength: header.length };
     const rest = data.subarray(header.length);
