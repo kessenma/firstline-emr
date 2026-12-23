@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/import/
 // apps/web/components/adminDashboard/sections/data-exchange/ImportPanel.tsx
 // Choose a file → preview → decide possible duplicates → confirm → progress → report → undo.
 "use client";

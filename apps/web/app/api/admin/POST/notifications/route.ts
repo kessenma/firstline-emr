@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/notifications/
 // app/api/admin/POST/notifications/route.ts
 
 export const dynamic = "force-dynamic";

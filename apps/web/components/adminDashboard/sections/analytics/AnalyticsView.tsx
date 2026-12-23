@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/analytics/
 'use client';
 
 import React, { useState } from 'react';

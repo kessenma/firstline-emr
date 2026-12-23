@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/video-call/
 // app/api/video-call/join/route.ts
 //
 // Public, but gated on a signed single-purpose invite token — this is how the

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/prescriptions/
 // app/api/patient/[id]/medications/rx-order/[rxOrderId]/send-to-patient/route.ts
 //
 // Pushes a prescription link into the patient's messaging thread and records

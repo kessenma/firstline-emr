@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/danger-zone/
 // apps/web/components/adminDashboard/sections/ClearTestDataViewModel.ts
 import { useState, useEffect } from "react";
 import { useToast } from "@/components/hooks/useToast";

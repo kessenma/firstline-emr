@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/services/object-storage/
 /**
  * 🎯 SHARED STORAGE SERVICE - "OCTOPUS HEAD"
  *

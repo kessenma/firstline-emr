@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/doctor/
 // apps/web/components/notifications/NotificationsViewModel.ts
 "use client";
 

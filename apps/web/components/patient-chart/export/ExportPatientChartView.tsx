@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/exporting/
 import React from 'react';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { OrgLogo } from '@/components/org/OrgLogo';

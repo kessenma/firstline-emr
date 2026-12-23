@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/prescriptions/
 // apps/web/components/patient-chart/Medications/rx/RXOrderViewModel.ts
 import { useCallback, useState, useMemo, useContext } from "react";
 import { useSession } from "next-auth/react"; // Import the session hook

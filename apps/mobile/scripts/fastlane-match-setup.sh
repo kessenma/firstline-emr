@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Docs: https://docs.firstline.care/publishing/build-mac/
 set -euo pipefail
 
 # Unlock keychain and run match for appstore and development (non-readonly)

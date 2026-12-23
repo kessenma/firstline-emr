@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/mobile-app/notifications-calls-dictation/
 // apps/mobile/src/hooks/useNotificationPreferences.ts
 // Hook for reading/writing notification preferences from PowerSync + API.
 // Pattern: same as usePatientDataNetworkMode.ts

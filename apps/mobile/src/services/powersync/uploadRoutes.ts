@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/developers/offline-sync/
 // apps/mobile/src/services/powersync/uploadRoutes.ts
 // How each synced table's local writes reach the server: one registry that the upload
 // connector (PowerSyncService.processChange) reads, and that a test checks against

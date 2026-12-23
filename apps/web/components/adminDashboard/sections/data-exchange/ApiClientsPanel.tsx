@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/api/
 // apps/web/components/adminDashboard/sections/data-exchange/ApiClientsPanel.tsx
 // "API clients" in Data exchange (Phase 7, phase-7-fhir-api.md → Admin screen): other systems
 // that may read this server over FHIR. The list (name, client id, record types, patients, bulk,

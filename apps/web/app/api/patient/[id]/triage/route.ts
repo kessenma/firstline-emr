@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/triage/
 // app/api/patient/[id]/triage/route.ts
 
 export const dynamic = "force-dynamic";

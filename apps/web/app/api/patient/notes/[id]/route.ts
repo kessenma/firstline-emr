@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/notes/
 // app/api/patient/notes/[id]/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";

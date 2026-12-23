@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/data-exchange/
 // apps/web/components/adminDashboard/sections/data-exchange/DataExchangeView.tsx
 // Admin → Data exchange: connect to OpenEMR (setup steps, status, pull, send, disconnect), export
 // all charts, import a FHIR file (preview, confirm, report, undo), API clients, command-line keys,

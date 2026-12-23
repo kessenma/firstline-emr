@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/patients/for-pharmacists/
 // app/api/rx-order-qr-code/pharmacy/[uuid]/route.ts
 // Getting the pharmacy RX order view
 //

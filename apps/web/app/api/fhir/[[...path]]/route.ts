@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/api/
 // apps/web/app/api/fhir/[[...path]]/route.ts
 // The read-only FHIR API (OpenEMR plan, Phase 7; lib/fhir/api/). Server to server: every request
 // checks its own bearer token (lib/fhir/api/guard.ts); no session cookie is read. While no

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/organization/
 // app/api/admin/POST/legal-documents/route.ts
 //
 // One route, several actions on a document (kind + language):

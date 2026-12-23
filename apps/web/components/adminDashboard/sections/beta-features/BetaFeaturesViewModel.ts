@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/admin/beta-features/
 // apps/web/components/adminDashboard/sections/beta-features/BetaFeaturesViewModel.ts
 "use client"
 

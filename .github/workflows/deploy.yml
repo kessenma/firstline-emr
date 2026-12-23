@@ -1,3 +1,4 @@
+# Docs: https://docs.firstline.care/self-hosting/updating/
 name: Deploy
 
 # Deploys firstline.care (docs, site, web) through Coolify after a push to main.

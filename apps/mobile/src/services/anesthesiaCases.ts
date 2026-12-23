@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/during/
 // apps/mobile/src/services/anesthesiaCases.ts
 // The one place that writes the anesthesia record's tables on the phone. Screens call these
 // typed functions and never write SQL; the statements themselves come from the pure

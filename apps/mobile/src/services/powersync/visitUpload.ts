@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/mobile-app/visits-and-vitals/
 // apps/mobile/src/services/powersync/visitUpload.ts
 // Upload of local visit and vitals writes (patient_encounters, patient_observations; OpenEMR
 // plan Phase 4, P4-E) to the visit routes. Pure apart from the injected `fetch` and logger, so

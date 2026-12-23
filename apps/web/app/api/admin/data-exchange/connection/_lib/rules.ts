@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/openemr/it-admin-guide/
 // app/api/admin/data-exchange/connection/_lib/rules.ts
 // Pure pieces of the OpenEMR connection routes (shapes in lib/fhir/remote/api.ts): the address an
 // admin types, the callback address, the short-lived sign-in cookie, the view the screen gets

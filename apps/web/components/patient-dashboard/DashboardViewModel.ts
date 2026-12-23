@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/triage/
 // apps/web/components/patient-dashboard/DashboardViewModel.ts
 "use client";
 

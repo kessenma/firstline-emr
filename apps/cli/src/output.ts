@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/automation/
 // apps/cli/src/output.ts
 // What a command prints and how it ends (OpenEMR plan, Phase 8 → CD10, CD15): human text on
 // stdout, progress on stderr, `--quiet` for errors and warnings only, `--json` for one CliResult

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/mobile-app/visits-and-vitals/
 // apps/mobile/src/components/patient-chart/visits/useVisitsViewModel.ts
 // State and actions for the chart's Visits block: visits with their vitals, labs and notes, the
 // vitals sheet (add to the day's visit or a chosen one, edit one reading) and remove with

@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/prescriptions/
 // apps/web/components/patient-chart/Medications/rx/RxOrderDrawerViewModel.ts
 
 import { useEffect, useMemo, useState } from "react";
