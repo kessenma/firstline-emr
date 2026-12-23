@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -215,4 +216,52 @@ func (c *APIClient) GetIntakeURL(ctx context.Context, chatID string) (string, er
 	}
 
 	return result.Token, nil
+}
+
+const (
+	// A portal bot call answers within a few seconds; a tap waits on it.
+	portalBotCallTimeout = 10 * time.Second
+	// Portal bot answers are a short text and a few buttons.
+	portalBotMaxAnswerBytes = 64 << 10
+)
+
+// errPortalBotAnswer is a 2xx whose body isn't the expected JSON.
+var errPortalBotAnswer = errors.New("answer is not the expected JSON")
+
+// PortalBotPost POSTs one /api/portal-bot/* route with the service key and decodes a 2xx
+// answer into out. It returns the status (0 when no answer came). A non-2xx status is an
+// error. Requests and answers can hold a sign-in code or link: the log gets the route, the
+// status and the size only, and a transport error loses its address.
+func (c *APIClient) PortalBotPost(ctx context.Context, path string, body, out any) (int, error) {
+	data, err := json.Marshal(body)
+	if err != nil {
+		return 0, fmt.Errorf("marshal error: %w", err)
+	}
+	ctx, cancel := context.WithTimeout(ctx, portalBotCallTimeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, c.config.APIBaseURL+path, bytes.NewReader(data))
+	if err != nil {
+		return 0, fmt.Errorf("request creation error: %w", withoutAddress(err))
+	}
+	req.Header.Set("Content-Type", "application/json")
+	req.Header.Set("Accept", "application/json")
+	req.Header.Set("Authorization", "Bearer "+c.config.ServiceKey)
+
+	resp, err := c.httpClient.Do(req)
+	if err != nil {
+		return 0, fmt.Errorf("request error: %w", withoutAddress(err))
+	}
+	defer resp.Body.Close()
+	answer, err := io.ReadAll(io.LimitReader(resp.Body, portalBotMaxAnswerBytes))
+	if err != nil {
+		return resp.StatusCode, fmt.Errorf("read error: %w", withoutAddress(err))
+	}
+	log.Printf("↔️ Portal %s | status: %d | bytes: %d", path, resp.StatusCode, len(answer))
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return resp.StatusCode, fmt.Errorf("%s answered %d", path, resp.StatusCode)
+	}
+	if err := json.Unmarshal(answer, out); err != nil {
+		return resp.StatusCode, errPortalBotAnswer
+	}
+	return resp.StatusCode, nil
 }

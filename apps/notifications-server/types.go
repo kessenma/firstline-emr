@@ -30,6 +30,73 @@ type MessageSaveResponse struct {
 	Success      bool          `json:"success"`
 	SavedMessage *SavedMessage `json:"savedMessage,omitempty"`
 	Message      string        `json:"message,omitempty"`
+	// Reply, for a patient whose care uses the patient portal: a fixed text with an
+	// "Open my portal" button, sent after the save (portal.go). Older web apps leave it out.
+	Reply *BotReply `json:"reply,omitempty"`
+}
+
+// The patient portal's bot calls (docs/features/patient-portal/contract.md → "Bot ↔ web",
+// mirrored from packages/shared/src/patient-portal/types.ts). The web app writes every text
+// in the patient's language; the bot sends them as they are (D20).
+
+// BotReply is a message for the bot to send: plain text (no parse mode), an optional URL
+// button, and optional rows of buttons that answer back to the bot.
+type BotReply struct {
+	Text            string             `json:"text"`
+	URLButton       *BotReplyURLButton `json:"urlButton,omitempty"`
+	CallbackButtons [][]CallbackButton `json:"callbackButtons,omitempty"`
+}
+
+// BotReplyURLButton opens a web address (a sign-in link).
+type BotReplyURLButton struct {
+	Label string `json:"label"`
+	URL   string `json:"url"`
+}
+
+// Chat and user ids travel as decimal strings, as in the other bot routes
+// (telegramChatId); messageId is Telegram's number.
+
+// portalLinkRequest asks for a sign-in link: POST /api/portal-bot/link.
+type portalLinkRequest struct {
+	ChatID string `json:"chatId"`
+}
+
+type portalLinkAnswer struct {
+	Reply *BotReply `json:"reply"`
+}
+
+// portalPairingClaimRequest hands over a sign-in code typed to the bot:
+// POST /api/portal-bot/pairing/claim. Code is the text as typed; the web normalizes it.
+type portalPairingClaimRequest struct {
+	ChatID string `json:"chatId"`
+	Code   string `json:"code"`
+}
+
+type portalPairingClaimAnswer struct {
+	Matched bool      `json:"matched"`
+	Reply   *BotReply `json:"reply,omitempty"`
+}
+
+// portalCallbackRequest relays a tap on a pp: button: POST /api/portal-bot/callback.
+type portalCallbackRequest struct {
+	ChatID    string `json:"chatId"`
+	FromID    string `json:"fromId"`
+	Data      string `json:"data"`
+	MessageID int    `json:"messageId"`
+}
+
+type portalCallbackAnswer struct {
+	Answer   string    `json:"answer"`
+	EditText string    `json:"editText,omitempty"`
+	Reply    *BotReply `json:"reply,omitempty"`
+}
+
+// portalTickAnswer is the answer of POST /api/portal-bot/tick. Counts only.
+type portalTickAnswer struct {
+	State    string   `json:"state"`
+	Sent     int      `json:"sent"`
+	Waiting  int      `json:"waiting"`
+	NextInMs *float64 `json:"nextInMs"`
 }
 
 // SavedMessage represents a message saved in the database

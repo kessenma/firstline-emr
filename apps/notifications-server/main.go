@@ -29,6 +29,8 @@ var (
 	pusher     *GorushPusher
 	voipPusher *VoipPusher
 	autoSender *AutoSender
+	// The patient portal's notice timer (portal_tick.go); nil without the patient bot.
+	portalTicker *PortalTicker
 )
 
 func main() {
@@ -98,6 +100,10 @@ func main() {
 	// The automatic-sending ticker (Phase 6) runs whatever bot tokens are set.
 	// Built before the health server starts, which reads it.
 	autoSender = NewAutoSender(config.APIBaseURL, config.ServiceKey)
+	// The patient portal's notice timer only knocks when there is a patient bot to ring with.
+	if config.TelegramToken != "" {
+		portalTicker = NewPortalTicker(config.APIBaseURL, config.ServiceKey)
+	}
 
 	// Start health check and push API server in background
 	go startHealthServer()
@@ -109,6 +115,14 @@ func main() {
 	}()
 	// On the way out, let the ticker finish its current call (it is cancelled with ctx).
 	defer waitStopped(cancel, tickerDone, shutdownWait)
+	if portalTicker != nil {
+		portalDone := make(chan struct{})
+		go func() {
+			defer close(portalDone)
+			portalTicker.Run(ctx)
+		}()
+		defer waitStopped(cancel, portalDone, shutdownWait)
+	}
 
 	// The staff bot is optional and independent of the patient bot.
 	startStaffBot(ctx)
@@ -190,11 +204,22 @@ func telegramBotOptions(cfg *Config) []bot.Option {
 func newPatientBot(cfg *Config) (*bot.Bot, error) {
 	log.Printf("🚀 Initializing Telegram bot")
 
-	opts := append(telegramBotOptions(cfg), bot.WithDefaultHandler(messageHandler))
+	opts := append(telegramBotOptions(cfg),
+		bot.WithDefaultHandler(messageHandler),
+		// Said out loud: without it Telegram keeps whatever list this token last asked for,
+		// and the portal's buttons need callback_query.
+		bot.WithAllowedUpdates(bot.AllowedUpdates{"message", "callback_query"}),
+	)
 	b, err := bot.New(cfg.TelegramToken, opts...)
 	if err != nil {
 		return nil, err
 	}
+
+	// /portal and /start portal in a private chat: a sign-in link for the patient portal.
+	b.RegisterHandlerMatchFunc(isPortalCommand, func(ctx context.Context, b *bot.Bot, update *models.Update) {
+		logIncomingMessage(update.Message)
+		handlePortalCommand(ctx, b, update.Message.Chat.ID)
+	})
 
 	// Register /url command handler
 	b.RegisterHandler(bot.HandlerTypeMessageText, "/url", bot.MatchTypeExact,
@@ -217,7 +242,12 @@ var linkCodeRegex = regexp.MustCompile(`^[A-HJ-NP-Z2-9بتجدرسعفكلمنه
 
 // messageHandler handles all incoming messages
 func messageHandler(ctx context.Context, b *bot.Bot, update *models.Update) {
-	// Ignore non-message updates
+	// Button taps go to the patient portal relay, which answers every one.
+	if update.CallbackQuery != nil {
+		handlePortalCallback(ctx, b, update.CallbackQuery)
+		return
+	}
+	// Ignore other non-message updates
 	if update.Message == nil {
 		return
 	}
@@ -227,6 +257,14 @@ func messageHandler(ctx context.Context, b *bot.Bot, update *models.Update) {
 
 	// Log incoming message
 	logIncomingMessage(msg)
+
+	// A patient portal sign-in code comes before the link-code check: 6 digits can look like a
+	// link code (D23). Unmatched codes go on to today's handling, so nothing typed is lost.
+	if msg.Text != "" && msg.Chat.Type == models.ChatTypePrivate {
+		if code, ok := pairingCodeFrom(msg.Text); ok && handlePairingCode(ctx, b, msg.Chat.ID, code) {
+			return
+		}
+	}
 
 	// Check for link code BEFORE creating a thread (to avoid creating a duplicate patient)
 	if msg.Text != "" {
@@ -407,6 +445,8 @@ const (
 // when the web app is (Phase 6, AD13), and a restart would stop the bots.
 var advisoryComponents = map[string]bool{
 	autoSendComponent: true,
+	// Down when the web app is; the web app sends the portal's notices (D21).
+	portalTickComponent: true,
 }
 
 // healthStatus is "unhealthy" only when a part that is configured is down.
@@ -462,6 +502,7 @@ func startHealthServer() {
 			"apns":        componentNotConfigured,
 		}
 		components[autoSendComponent] = autoSender.Health()
+		components[portalTickComponent] = portalTicker.Health()
 		if db != nil {
 			components["database"] = componentDown
 			if dbConnected {
