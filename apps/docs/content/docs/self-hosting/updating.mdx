@@ -33,6 +33,12 @@ repository directly, so **Redeploy** brings in the newest version; see
   date" or "No risky statements found — applying…"). Blur the database host, server IP and domain.
 </Shot>
 
+<Illustration
+  name="deploy-check"
+  alt="Upstream changes go to the organization's fork, are built into a new image and pass a database check. Additions lead on to the database and the new web app; changes that could lose data lead to a stopped deploy and a log."
+  caption="After you sync your fork, each deploy checks the database first: changes that only add are applied, anything riskier stops the deploy."
+/>
+
 ## How an update reaches your server
 
 1. **Bring in upstream changes.** On GitHub, open your fork and select **Sync fork**, or merge

@@ -26,9 +26,12 @@ code:
 There are about 590 test files: the web app, the shared package and the command line use
 [Bun's test runner](https://bun.sh/docs/cli/test), the iPhone app uses Jest.
 
-<Callout type="warn" title="CI doesn't run these">
-  The GitHub workflows check docs references and the database schema, and deploy. None of them
-  runs the test suites or a type check. Run them yourself before you open a pull request.
+<Callout title="What CI runs">
+  On pull requests and pushes to `main`, the Tests workflow (`.github/workflows/tests.yml`) runs
+  the web, shared, command-line, iPhone and Go test suites and the database tests. A few files it
+  leaves out are listed in the workflow. The Checks workflow (`.github/workflows/checks.yml`) adds
+  the web type check, `go vet` and a Semgrep scan as a report. Neither blocks a merge or a deploy
+  yet, so still run the tests yourself before you open a pull request.
 </Callout>
 
 ## Running them
