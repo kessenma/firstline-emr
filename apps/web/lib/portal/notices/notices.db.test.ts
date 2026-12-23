@@ -210,7 +210,8 @@ describe.skipIf(!url)("portal notices on the real tables", () => {
     await queue.queueNotice(a.id, "invite");
     const saved = await settings.saveMissionSettings(mission, { mode: "telegram" }, null);
     expect(saved!.outcome).toMatchObject({ skippedDoorbells: 2, modeChangedNotices: 1 });
-    expect((await noticesOf(a.id)).map((r) => [r.kind, r.status, r.error_code])).toEqual([
+    // Sorted by kind: rows made within the same millisecond have no stable order.
+    expect((await noticesOf(a.id)).map((r) => [r.kind, r.status, r.error_code]).sort()).toEqual([
       ["doorbell", "skipped", "left_portal"],
       ["invite", "skipped", "left_portal"],
       ["mode_changed", "pending", null],

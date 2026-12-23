@@ -12,21 +12,9 @@ only the marked phase changes if the answer differs.
 
 | # | Question | Default being used | Blocks the first wave? | Needed by |
 |---|---|---|---|---|
-| R2-Q1 | When a patient changes their chart, does it apply at once? | At once, but removing an allergy goes to the care team as a request | **blocks** | Phase 1 (table shape), 9 |
-| R2-Q2 | Record staff chart edits too, in the same place? | One record for staff and patient edits, with History in the chart | **blocks** | Phase 1, 8 |
-| R2-Q3 | Notice texts: one for the organization, or per mission? | Organization text, each mission may use its own | no | Phase 6 |
-| R2-Q4 | Which of their details may patients change themselves? | Contact details and language; name and date of birth through the care team | no | Phase 9 |
-| R2-Q5 | What do patients see of their chart? | That list, without clinical notes | no | Phase 7 |
-| R2-Q6 | How often may the Telegram notice ring? | That rule | no | Phase 6 |
-| R2-Q7 | The privacy statement for patients | Use this wording | no | Phase 6 |
-| R2-Q8 | Patient chooses: where do they choose? | In the bot and in the portal | no | Phase 5, 6 |
-| R2-Q9 | Prescriptions in the portal without the access code? | Show it directly to the signed-in patient | no | Phase 7 |
-| R2-Q10 | Portal on the public demo? | Yes, with the demo-only button | no | Phase 10 |
-| R2-Q11 | Translations before a native speaker has checked them? | Ship the drafts, marked for checking | no | Phases 2-9 |
-| R2-Q12 | Phone app labels | In the next build that goes out anyway | no | Phase 12 |
-| R2-Q13 | Reading the portal's docs before they go live | A private preview before the merge, pages listed for you | no | Phase 11 |
 | P6-Q1 | Does the 4-a-day notice limit count invites and the "Telegram again" notice? | No: only notices of new messages count; invites go at most once a day anyway | no | Phase 6 |
 | P6-Q2 | May the admin's own notice text hold a phone number or a call to action? | Yes, any words without braces (other than `{clinic}`) or web addresses, up to 300 characters | no | Phase 6 |
+| P7-Q1 | Should answered patients see or resend their intake answers in the portal? | No: show the date sent and point to My health | no | Phase 7 |
 
 ### Decided by the plan (say if you disagree)
 
@@ -110,3 +98,70 @@ Choice: Merge it when ready
 Answered: 2026-12-23 06:56 UTC
 
 What changed because of them: README → Decisions from Kyle (D1-D29).
+
+
+### Round 2: board `patient-portal-round2`, Kyle, 2026-12-23
+
+Word for word from the survey page (last answer per question). Quoted notes are his own typing.
+
+**R2-Q1. When a patient changes their chart, does it apply at once?**  
+Choice: At once, but removing an allergy goes to the care team as a request (current default)  
+Note: "I meant to include in the logs that a patient has updated their chart. I thought I had proper audit logs to track which staff are editing charts too, similar to the user logs I have when a staff or admin updates their profile. But if I don’t have that I need to have an audit log admins can look at on patient charts to see who changed what when. For allergies- I guess we could update the table to have current allergies and past allergies to answer your question? Idk… if other emr’s do that? Seems like it might be overkill so maybe research what others are doing?"
+
+**R2-Q2. Record staff chart edits too, in the same place?**  
+Choice: One record for staff and patient edits, with History in the chart (current default)  
+Note: "Yeah one audit log per patient is fine. Due to compliance just need to see who is viewing patient and editing data"
+
+**R2-Q3. Notice texts: one for the organization, or per mission?**  
+Choice: Organization text, each mission may use its own (current default)  
+
+**R2-Q4. Which of their details may patients change themselves?**  
+Choice: Contact details and language; name and date of birth through the care team (current default)  
+
+**R2-Q5. What do patients see of their chart?**  
+Choice: That list, without clinical notes (current default)  
+Note: "I would like an option for clinical notes to be shared. But j want to make sure we are tracking who shared what note and they should be able to be unshared. If you’re sharing a note that is not yours it should notify the author of the clinical note. Also on the patient chart the general notes that are patient facing should be made clear. Then if a note is shared it should also be made clear that it was shared with a patient from the clinical side."
+
+**R2-Q6. How often may the Telegram notice ring?**  
+Choice: That rule (current default)  
+Note: "I’m not expecting the clinical side to be as spammy as the patient side so that sounds good."
+
+**R2-Q7. The privacy statement for patients**  
+Choice: Use this wording (current default)  
+Note: "Richt. But,,, if the admins update their terms for how they are allowed to chat with patients in said country shouldn’t the doc be reactive to that clause? I think this clause should be shown too in the admin dashboard for when they are choosing to update the patient contact options?"
+
+**R2-Q8. Patient chooses: where do they choose?**  
+Choice: In the bot and in the portal (current default)  
+
+**R2-Q9. Prescriptions in the portal without the access code?**  
+Choice: Show it directly to the signed-in patient (current default)  
+
+**R2-Q10. Portal on the public demo?**  
+Choice: Yes, with the demo-only button (current default)  
+Note: "I’d like a demo patient intake form and demo telegram chat like experience yes, and then a demo patient chart, but I am also planning on adding in a demo chat bot to let people make their own patients"
+
+**R2-Q11. Translations before a native speaker has checked them?**  
+Choice: Ship the drafts, marked for checking (current default)  
+
+**R2-Q12. Phone app labels**  
+Choice: In the next build that goes out anyway (current default)  
+
+**R2-Q13. Reading the portal's docs before they go live**  
+Choice: A private preview before the merge, pages listed for you (current default)  
+Note: "There is another agent working on a docs + codebase documentation branch too fyi. So may run into some issues with that. Nothing major."
+
+**R2-Q14. Keep a readable copy of prescription access codes in the chat history?**  
+Choice: Keep only a hidden copy from now on; old messages stay as they are (current default)  
+Note: "Yeah if we need to integrate the rx code process I understand and can fold that into the patient chart. But… for admins that don’t want to use the patient chart I still want to let the “legacy” way of getting links with rx codes to work."
+
+What the build did with the notes:
+
+- R2-Q1/Q2: chart opens are already recorded (Chart Access Record, admin dashboard) and changes in
+  History; History now links admins to that patient's Chart Access Record. Allergies already have
+  active / inactive / entered in error (as FHIR, Epic and OpenEMR do), so no past-allergies table;
+  staff act on a patient's removal request with those statuses.
+- R2-Q5: sharing clinical notes with patients is Phase 14 (`phases/14-shared-notes.md`).
+- R2-Q7: the mission card shows "What patients read about this", which follows the picked choice.
+- R2-Q10: the demo shows the patient side end to end; Kyle's own demo bot stays separate.
+- R2-Q13: a private docs preview on the test server before the merge to main.
+- R2-Q14: the Telegram prescription link with its access code keeps working for Telegram missions.

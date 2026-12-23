@@ -132,3 +132,18 @@ Watch out:  charts on the phone need synced rows: a local look needs a sync serv
             allowed here) or rows written into the phone's own database. The 1.0.134 base .app in
             scratch lacks SecureScreen (handled in JS); Data Preferences' Continue shows only after
             the sheet's expand button.
+
+## 2026-12-23 · phases 9 and 12 merged, round 2 recorded · lead (thread 8377)
+Did:        Merged pp-p12-phone and pp-p9-edits into patient-portal. Fixed two portal DB tests:
+            signin.db expected `pp:ch:portal` to be unanswered (Phase 5 answers it now; uses an
+            unknown `pp:` tap instead), notices.db compared rows made in the same millisecond in
+            insert order (sorted by kind now; failed ~1 run in 3). Recorded Kyle's round-2 answers
+            in questions.md.
+State:      every portal DB suite passes on one migrated + seeded scratch database (port 5513):
+            decide 4, chartAccess 5, chartChanges 10, chartLooks 4, chartSync 9, documents 12,
+            edits 14, notices 8, signin 34, settings 7. Script: ~/.hermes/pp-lead/dbtests.sh.
+Next:       Phase 10 (demo), Phase 14 (shared notes), the end-to-end check, docs capture, a private
+            docs preview for Kyle, then main.
+Watch out:  the DB suites need `bun scripts/seed-demo.ts` after the migrations, and each reads its
+            own env variable (PORTAL_TEST_, CHART_ACCESS_TEST_, CHART_CHANGES_TEST_,
+            PORTAL_SETTINGS_, PORTAL_RECORD_DATABASE_URL); without it a suite runs 0 tests.

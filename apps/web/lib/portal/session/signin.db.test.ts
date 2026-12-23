@@ -513,9 +513,10 @@ describe.skipIf(!url)("portal sign-in on the real tables", () => {
       expect(paused.reply?.text).toContain("15");
     });
 
-    test("a tap that isn't a pairing answer gets an empty answer", async () => {
+    test("a tap that isn't a portal answer gets an empty answer", async () => {
       const p = await newPatient();
-      expect(await botCallback.answerCallback({ chatId: p.chat, fromId: p.chat, data: "pp:ch:portal" })).toEqual({ answer: "" });
+      // `pp:ch:*` (channel choice, Phase 5) and `pp:open` (Phase 6) are answered elsewhere.
+      expect(await botCallback.answerCallback({ chatId: p.chat, fromId: p.chat, data: "pp:zz" })).toEqual({ answer: "" });
       expect(await botCallback.answerCallback({ chatId: p.chat, fromId: p.chat, data: "staff:x" })).toEqual({ answer: "" });
     });
   });
