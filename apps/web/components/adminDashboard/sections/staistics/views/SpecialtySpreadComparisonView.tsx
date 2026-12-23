@@ -38,7 +38,7 @@ const CustomTooltip: React.FC<any> = ({ active, payload, label }) => {
         return (
             <div className="custom-tooltip" style={{ backgroundColor: card, padding: "10px", border: `1px solid ${border}` }}>
                 <p className="label" style={{ color: foreground }}>{`Specialty: ${label}`}</p>
-                <p style={{ color: primary }}>{`Doctors: ${payload[0].value}`}</p>
+                <p style={{ color: primary }}>{`Clinicians: ${payload[0].value}`}</p>
                 <p style={{ color: accent }}>{`Patients: ${payload[1].value}`}</p>
             </div>
         )
@@ -86,7 +86,7 @@ const SpecialtySpreadComparisonView: React.FC = () => {
         <Card className="bg-card">
             <CardHeader className="space-y-1 pb-8">
                 <CardTitle className="text-xl font-bold tracking-tight sm:text-2xl text-foreground">
-                    Doctor Specialties vs. Assigned Patient Specialties
+                    Clinician Specialties vs. Assigned Patient Specialties
                 </CardTitle>
                 <CardDescription className="text-sm text-muted-foreground sm:text-base">
                     Comparison of available specialties

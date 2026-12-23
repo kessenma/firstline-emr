@@ -38,6 +38,7 @@ import { useStaffDocuments } from '../../hooks/useStaffDocuments';
 import { loadStaffDocuments, rememberAgreed } from '../../services/OrgLegalService';
 import { buildSignupAgreements, toAgreementPlatform } from '../../utils/staffAgreements';
 import { licenseUploadFailureAlert } from '../../utils/signupLicenses';
+import { isClinician } from '@firstline/shared/user';
 
 interface SignupScreenProps {
   onSignupComplete: (user: any) => void;
@@ -175,7 +176,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
 
       // 2. Upload medical licenses (Doctor only)
       if (
-        formData.accountType === 'Doctor' &&
+        isClinician(formData.accountType) &&
         formData.medicalLicenses.length > 0
       ) {
         console.log('[Signup] Uploading medical licenses...');
@@ -263,7 +264,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
       case 3:
         return <ProfileStep />;
       case 4:
-        return formData.accountType === 'Doctor'
+        return isClinician(formData.accountType)
           ? <LicenseUploadStep />
           : <MissionSelectStep />;
       case 5:

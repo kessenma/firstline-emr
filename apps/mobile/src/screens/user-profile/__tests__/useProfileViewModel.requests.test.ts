@@ -4,6 +4,7 @@
 
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { useProfileViewModel } from '../useProfileViewModel';
+import { CLINICIAN } from '@firstline/shared/user';
 
 jest.mock('../../../config', () => ({
   getApiUrl: (path = '') => `https://demo.example.org/api${path}`,
@@ -15,7 +16,7 @@ jest.mock('../../../services/TokenStorage', () => ({
 
 jest.mock('../../../contexts/AuthContext', () => {
   const auth = {
-    user: { id: 'u1', accountType: 'Doctor', isAdmin: false } as Record<string, unknown>,
+    user: { id: 'u1', accountType: require('@firstline/shared/user').CLINICIAN, isAdmin: false } as Record<string, unknown>,
     updateUser: jest.fn(async () => undefined),
   };
   return { __auth: auth, useAuth: () => auth };
@@ -30,7 +31,7 @@ const PROFILE = {
   id: 'u1',
   firstName: 'Noor',
   lastName: 'Test',
-  accountType: 'Doctor',
+  accountType: CLINICIAN,
   doctorSpecialty: ['Spine'],
   languages: ['English'],
   countries: ['Jordan'],
@@ -39,6 +40,7 @@ const PROFILE = {
 type Call = { url: string; init?: RequestInit };
 let calls: Call[] = [];
 let pendingRows: unknown[] = [];
+let withdrawReply: ReturnType<typeof json>;
 
 function json(status: number, body: unknown) {
   return {
@@ -53,7 +55,8 @@ function json(status: number, body: unknown) {
 beforeEach(() => {
   calls = [];
   pendingRows = [];
-  auth.user = { id: 'u1', accountType: 'Doctor', isAdmin: false };
+  withdrawReply = json(200, { message: 'Request withdrawn', outcome: 'withdrawn' });
+  auth.user = { id: 'u1', accountType: CLINICIAN, isAdmin: false };
   auth.updateUser.mockClear();
   (global as any).fetch = jest.fn(async (url: string, init?: RequestInit) => {
     calls.push({ url, init });
@@ -66,7 +69,17 @@ beforeEach(() => {
       });
     }
     if (url.endsWith('/user/u1') && init?.method === 'PATCH') {
-      return json(200, { ...PROFILE, ...JSON.parse(String(init.body)) });
+      const body = JSON.parse(String(init.body));
+      if (body.removeSpecialty) {
+        return json(200, {
+          ...PROFILE,
+          doctorSpecialty: PROFILE.doctorSpecialty.filter((s) => s !== body.removeSpecialty),
+        });
+      }
+      return json(200, { ...PROFILE, ...body });
+    }
+    if (url.endsWith('/profile-update-requests/p1') && init?.method === 'PATCH') {
+      return withdrawReply;
     }
     if (url.endsWith('/user/u1')) return json(200, PROFILE);
     return json(404, {});
@@ -110,7 +123,7 @@ describe('useProfileViewModel: account type and specialties', () => {
   });
 
   it('an admin\'s save sends them', async () => {
-    auth.user = { id: 'u1', accountType: 'Doctor', isAdmin: true };
+    auth.user = { id: 'u1', accountType: CLINICIAN, isAdmin: true };
     const { result } = renderHook(() => useProfileViewModel('u1'));
     await waitFor(() => expect(result.current.formData).not.toBeNull());
     act(() => result.current.setIsEditing(true));
@@ -140,5 +153,57 @@ describe('useProfileViewModel: account type and specialties', () => {
     // The profile itself is unchanged until an admin approves.
     expect(result.current.profile?.doctorSpecialty).toEqual(['Spine']);
     expect(patches()).toEqual([]);
+  });
+});
+
+describe('useProfileViewModel: withdraw and remove (follow-up)', () => {
+  const OPEN = { id: 'p1', fieldName: 'accountType', requestedValue: 'Triage', status: 'pending', requestedAt: '2026-12-01' };
+
+  it('withdrawing clears the open request and reloads the history', async () => {
+    pendingRows = [OPEN];
+    const { result } = renderHook(() => useProfileViewModel('u1'));
+    await waitFor(() => expect(result.current.pendingRequests.accountType?.id).toBe('p1'));
+    const key = result.current.logRefreshKey;
+    let outcome: { ok: boolean; message: string } | undefined;
+    await act(async () => {
+      outcome = await result.current.withdrawRequest('accountType');
+    });
+    expect(outcome).toEqual({ ok: true, message: 'Request withdrawn.' });
+    expect(result.current.pendingRequests.accountType).toBeUndefined();
+    expect(result.current.logRefreshKey).toBe(key + 1);
+    const sent = calls.find((c) => c.url.endsWith('/profile-update-requests/p1'));
+    expect(sent?.init?.method).toBe('PATCH');
+    expect(JSON.parse(String(sent?.init?.body))).toEqual({ action: 'withdraw' });
+  });
+
+  it('a refused withdrawal keeps the request and re-reads what the server has', async () => {
+    pendingRows = [OPEN];
+    withdrawReply = json(409, { error: 'An admin reviewed this request a moment ago. Reload to see it.' });
+    const { result } = renderHook(() => useProfileViewModel('u1'));
+    await waitFor(() => expect(result.current.pendingRequests.accountType?.id).toBe('p1'));
+    const before = calls.filter((c) => c.url.endsWith('?status=pending')).length;
+    let outcome: { ok: boolean; message: string } | undefined;
+    await act(async () => {
+      outcome = await result.current.withdrawRequest('accountType');
+    });
+    expect(outcome?.ok).toBe(false);
+    expect(outcome?.message).toContain('reviewed');
+    await waitFor(() =>
+      expect(calls.filter((c) => c.url.endsWith('?status=pending')).length).toBe(before + 1),
+    );
+  });
+
+  it('removing an own specialty updates the screen and the signed-in user', async () => {
+    const { result } = renderHook(() => useProfileViewModel('u1'));
+    await waitFor(() => expect(result.current.profile?.doctorSpecialty).toEqual(['Spine']));
+    let outcome: { ok: boolean } | undefined;
+    await act(async () => {
+      outcome = await result.current.removeOwnSpecialty('Spine');
+    });
+    expect(outcome?.ok).toBe(true);
+    expect(patches()).toEqual([{ removeSpecialty: 'Spine' }]);
+    expect(result.current.profile?.doctorSpecialty).toEqual([]);
+    expect(result.current.formData?.doctorSpecialty).toEqual([]);
+    expect(auth.updateUser).toHaveBeenCalledWith(expect.objectContaining({ doctorSpecialty: [] }));
   });
 });

@@ -194,7 +194,7 @@ which sit behind a login (02, top). Each hospital's build differs.
 | D16 | Two clearances, shown side by side: **Triage: cleared** and **Anesthesia: ready**. An admin setting says which a patient needs before surgery: triage only (today's behaviour, the default), anesthesia only, or both. The existing status "Pre-Op / Cleared" is set when the needed ones are in | Kyle, Q8: "multiple types of cleared", depending on the mission, with admin settings | One clearance that means different things on different missions |
 | D17 | The WHO Surgical Safety Checklist is part of the case as three timed steps (before the anesthetic, before the cut, before the patient leaves), each with its items as ticks. An info button opens a sheet saying what it is and where it comes from | Kyle, Q10; F23 | Timestamps with no items |
 | D18 | A controlled-drug log in the first version: per case and drug, how much was drawn up, how much was given (added up from the doses), how much was wasted, and who witnessed the waste. Which drugs count is a mark on the drug list | Kyle, Q13; 03 §7 | Tracking stock across the mission: that is a pharmacy system |
-| D19 | The Stanford Emergency Manual is offered offline as its own unchanged PDF, with attribution, opened in the app's PDF viewer. Ask Stanford before shipping it | Kyle, Q12; F24 | Rebuilding its pages as app screens |
+| D19 | The Stanford Emergency Manual is offered offline as its own unchanged PDF, with attribution, opened in the app's PDF viewer. Built 21 Dec 2026 without writing to Stanford first: its licence (CC BY-NC-ND 4.0, on its Publication Details page and on Stanford's download page) lets the manual be passed on unchanged, with credit, for non-commercial use, which is all the app does (Kyle, 21 Dec 2026). The file sits in its own folder, marked as not under the repository's Apache licence ([its README](../../../apps/mobile/src/assets/stanford-emergency-manual/README.md)); a test pins its SHA-256 | Kyle, Q12, Q21; F24 | Rebuilding its pages as app screens; a list of its events or a search over its text in the app (both would be derivatives, which the licence does not allow without asking) |
 | D21 | A **Beta features** section in the admin dashboard (web and phone) lists features that are built but still being tried, each with an on/off switch for the organization. The anesthesia record is its first entry. The server tells clients what is on through the organization profile | Kyle, Q16: build it as fully as possible, with an admin section to switch beta features on | One hidden setting per feature; build flags |
 | D22 | The local anesthetic limit check. An admin picks a limit table: one of the published ones the app carries, each shown with its source, or the organization's own. Until one is picked the check is off. With a table: every local anesthetic dose shows what has been given, mg per kg, the table's limit for this weight and the percent of it; a dose that would pass the limit asks "Save anyway?" and saves; two local anesthetics show their percents added. It uses the chart's weight as recorded and says what it doesn't adjust for. It never proposes a dose | Kyle, Q18: build it and deal with review if it comes up; he has hospital contacts. F22, F27; a trial found such a check cut overdoses from 79% to 12% of calculations (03 §7) | One built-in table presented as fact; blocking a dose |
 | D20 | Before any server work: a prototype in the phone app behind a switch that is off by default, with its data kept on the phone only. It is what practitioners are shown | Kyle, Q1 and Q2: feedback on a build, not on a document | A separate mock-up tool; a 21-point sheet as the first contact |
@@ -334,8 +334,19 @@ then **Missing** and **Sign record**.
 
 **Admin.** The on/off setting, templates, the drug list.
 
+**Emergency manual** (phone). One button on the patient chart, as the first row of what scrolls
+in the Info tab (above Demographics; in the chart's Dashboard layout, the first row of the
+Patient Info sheet), and one in **Start here** in Settings. It is fixed nowhere: not on the
+record's own screens (Kyle, Q38: not fixed at the top) and not on the chart's Anesthesia record
+bar, which sits between the chart's header and its tabs and stays in place while the chart
+scrolls (Kyle, Q42: "Move it into the chart's Info tab, so it scrolls away with the page"). It
+shows while the anesthesia record is on, to everyone who sees the bar. It opens Stanford's PDF
+over the screen. Above the pages: whose manual it is, the edition, the
+licence, and that it is not part of the record or its Beta review (D19).
+
 What the screens deliberately can't do: warn about a dose, sound an alarm for a reading, chart
-from a template without a tap, delete an entry, let two devices chart one case at once.
+from a template without a tap, delete an entry, let two devices chart one case at once, or open
+the emergency manual by themselves.
 
 ## Better than the hospital systems, for a mission
 
@@ -505,7 +516,14 @@ modes, and after sync the web shows the same timeline.
       not yet part of the patient export's printed pages)
 - [ ] Procedure note reads the case's times and technique (D14)
 - [x] The controlled-drug log; an unrecorded waste joins the Missing list (D18) (phone)
-- [ ] The emergency manual as an offline PDF, once Stanford has answered (D19)
+- [x] The emergency manual as an offline PDF (D19) (phone: "Emergency manual" as the first row
+      of the chart's Info tab, Q42; Stanford's file unchanged, with its credit above the pages)
+- [x] The emergency manual in an anesthesia onboarding (Q38) (phone: **Start here** at the top
+      of Settings, for Doctor accounts while the record is on: the record's first steps and the
+      Emergency manual, opened with the same viewer; phase E1 of
+      `docs/features/specialties-and-demo-entry/`)
+- [ ] Start here by field instead of for every Doctor account, once accounts carry the
+      Anesthesia specialty (the same plan, T5). The chart's button is not narrowed (its D18)
 
 **Done when:** a signed case prints as one page a paper-chart user can read without a legend.
 
@@ -572,9 +590,13 @@ From the survey board, 19 Dec 2026.
 | Q18 | Dose maths? | Build the maximum-dose check in openly; he has hospital contacts if review asks (D22) |
 | Q19 | TestFlight? | Ask right before; internal testers first |
 | Q20 | Which Bluetooth device to test with? | Decide when that experiment starts |
-| Q21 | Write to Stanford? | Yes; the lead drafts the email for Kyle to send |
+| Q21 | Write to Stanford? | First: yes, the lead drafts the email for Kyle to send. On 21 Dec 2026, after reading the licence: "it doesn't look like we need permission to include it if we are not adjusting it", so the manual is included unchanged with credit, without waiting for an answer from Stanford (D19) |
 | Q22 | TestFlight for internal testers? | Wait until the server side is in, then one build with everything |
 | Q23 | The record on the public demo? | Switch it on for the demo now |
+| Q37 | Ship the emergency manual, given its non-commercial licence? | Ship it in the free builds, with the note in `NOTICE` and the folder's README as written |
+| Q38 | Where does the Emergency manual button sit? | On patient charts for anesthesia staff, not fixed at the top of the record's screens, and in an anesthesia onboarding. Built: the chart's Anesthesia record bar, for whoever sees that bar, and **Start here** in the phone's Settings for Doctor accounts while the record is on (22 Dec 2026). Showing Start here by field waits for the specialties work; the chart's button stays for everyone who sees the bar (that plan's D18) |
+| Q42 | The chart's Anesthesia record bar does not scroll: is it the right place for the Emergency manual button? | "Move it into the chart's Info tab, so it scrolls away with the page." Built 22 Dec 2026: the first row of the Info tab's scrolling content, same button, viewer and credit; the bar is as it was before the manual; Start here keeps its entry |
+| Q39 | A courtesy note to Stanford? | Yes; the lead drafts it, Kyle sends it when the app is published on the stores |
 | 20 Dec | Docs | Write user docs for the record and mark it Beta everywhere until an anesthesiologist has looked it over. The orthopedic workflow was looked over by a practicing orthopedic surgeon and is not beta |
 
 ## Open questions
@@ -634,7 +656,16 @@ Android phone on 20 Dec 2026 (three signed cases, offline entries, the app kille
 number pad's place in the footer of the dose and fluid forms was seen on a small iPhone in the
 simulator only, not on Android and not on a large iPhone. The phone fixes of 20 Dec 2026 and the
 demo's doctor entry were seen on the iPhone simulator against a local server and a local demo. The
-Android start-up crash fix and the record's forms were seen on an Android emulator.
+Android start-up crash fix and the record's forms were seen on an Android emulator. The emergency
+manual (D19) was seen on the iPhone simulator on 21 Dec 2026, on a large and a small iPhone, light
+and dark, and with the server stopped and sync cut after a cold start. It was not seen on Android.
+**Start here** was seen on the iPhone simulator on 22 Dec 2026, on a large and a small iPhone; on
+the large one also dark, with the server stopped and sync cut after a cold start, and with the
+record switched off (no row). Not on Android. The **Emergency manual** button in the chart's Info
+tab (Q42) was seen on the iPhone simulator on 22 Dec 2026, on a large and a small iPhone, light and
+dark, as a clinician and as the demo's admin: the bar without it, the button scrolling away with
+the page, the manual opened from it, and the same from the Patient Info sheet of the chart's
+Dashboard layout (large iPhone only). Not on Android, and not with the record switched off (tests).
 
 **Next task:** a practitioner tries it with the five questions in [prototype.md](prototype.md) and
 the list below. Until then the feature stays Beta.
@@ -658,8 +689,37 @@ Things the build decided by default and a clinician should confirm or change:
   It says it only for drugs a published table lists; other local anesthetics are not known to it.
 - The docs screenshots show a made-up record with made-up doses.
 
+Two questions Kyle raised on 21 Dec 2026 (board Q35) that the plan for marking a patient
+"Anesthesia wanted" leaves open
+([specialties-and-demo-entry](../specialties-and-demo-entry/README.md)); nothing is built for
+either:
+
+- Anesthesia is wanted for a patient and no anesthesia provider is available. What should the
+  surgeon and triage see or do beyond the request staying "Not answered yet"? Does surgeon-led
+  with a watcher count as an answer?
+- Anesthesia is wanted and the drugs asked for are not available. Is the existing "Request for
+  Unavailable Medications" the right place for that, or does the request need a state of its own?
+
 ### Known and not fixed
 
+- The emergency manual on Android was seen on an emulator (API 37) on 22 Dec 2026, not on a real
+  phone: the copy out of the app's resources into the cache (5 MB, once, the same bytes as the
+  committed file), the credit, Contents, scrolling, zoom, Back, and opening with no connection.
+- **On Android the links inside the manual do nothing.** Its contents page and tabs are links
+  that keep their target in an action, and the PDF library used on Android follows only links
+  with a direct destination. A reader scrolls, or uses **Contents** to go back to page 1. On the
+  iPhone the links work. Fixing it needs another PDF viewer on Android.
+- The check of the cache copy compares its size only; a damaged copy of the right size would not
+  be replaced.
+- The **Emergency manual** button was first built at the top of every screen of the record and
+  seen there. It was then taken off those screens (Q38) and left on the chart's bar. Both were
+  looked at again on the iPhone simulator on 22 Dec: the record's screens show the Beta line
+  alone. The button then moved from the chart's bar, which does not scroll, into the chart's
+  Info tab (Q42).
+- From an open case the manual is two or three steps away: back to the chart, the Info tab if
+  another tab is open, then the button. On a chart that is scrolled down, scroll back up first.
+- In the chart's Dashboard layout the button is inside the Patient Info sheet, one tap further
+  than in the Tabs layout. The dashboard's own page has no button.
 - A demo visitor who comes in with **Enter the demo** is the admin, who can read the record but
   not chart it. Charting needs **Enter as a doctor**. In the phone app **Try the demo** goes
   straight in as the admin; the doctor entry is on the demo's sign-in screen (after **Log out**

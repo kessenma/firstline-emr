@@ -39,6 +39,7 @@ import { useThreadDetailViewModel } from './useThreadDetailViewModel';
 import { usePowerSync } from '../../../hooks/powersync';
 import { TABLES } from '../../../db';
 import { useSecureScreen } from '../../../hooks/useSecureScreen';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 interface ThreadDetailScreenViewProps {
   thread: Thread;
@@ -675,7 +676,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                         </Text>
                         {item.accountType && (
                           <Text style={[styles.participantRole, { color: colors.textSecondary }]}>
-                            {item.accountType}
+                            {accountTypeWord(item.accountType)}
                           </Text>
                         )}
                       </View>
@@ -775,7 +776,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                         </Text>
                         {item.account_type && (
                           <Text style={[styles.participantRole, { color: colors.textSecondary }]}>
-                            {item.account_type}
+                            {accountTypeWord(item.account_type)}
                           </Text>
                         )}
                       </View>

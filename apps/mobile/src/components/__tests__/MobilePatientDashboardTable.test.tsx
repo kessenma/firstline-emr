@@ -30,13 +30,12 @@ const patient = {
   id: 'p-1',
   firstName: 'Nadia',
   lastName: 'Haddad',
-  dob: '1955-01-22',
   city: 'Amman',
   country: 'Jordan',
   status: 'Pre-Op / Not Cleared',
   priority: 'High',
   hospital: 'Al-Bashir Hospital',
-  telegramChatId: 'chat-1',
+  hasTelegram: true,
   unreadMessages: 0,
 } as unknown as PatientWithMessages;
 
@@ -59,7 +58,7 @@ describe('MobilePatientDashboardTable card header', () => {
   it('moves the badges below the name at the largest accessibility size', () => {
     // iOS "Accessibility Extra Extra Extra Large"
     mockFontScale = 3.571;
-    const { queryByTestId, getByText } = renderTable();
+    const { queryByTestId, getByText, queryByText } = renderTable();
     expect(queryByTestId('patient-card-badges-side')).toBeNull();
     const below = queryByTestId('patient-card-badges-below');
     expect(below).toBeTruthy();
@@ -68,8 +67,9 @@ describe('MobilePatientDashboardTable card header', () => {
     expect(inBadges.getByText('Pre-Op / Not Cleared')).toBeTruthy();
     expect(inBadges.getByText('High')).toBeTruthy();
     expect(inBadges.getByText('Al-Bashir Hospital')).toBeTruthy();
-    // The age stays on the card next to the initials.
-    expect(getByText(/years/)).toBeTruthy();
+    // The location stays on the card next to the initials (the list has no date of birth).
+    expect(getByText(/Amman/)).toBeTruthy();
+    expect(queryByText(/years/)).toBeNull();
     // A long badge is capped at the row's width and wraps inside, instead of running past
     // the card's padding.
     for (const label of ['Pre-Op / Not Cleared', 'High', 'Al-Bashir Hospital']) {

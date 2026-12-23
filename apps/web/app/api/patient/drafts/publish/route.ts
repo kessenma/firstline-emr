@@ -11,6 +11,8 @@ import { createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
+import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -90,13 +92,14 @@ export async function POST(request: NextRequest) {
     const cleared = await guardClearedMove(request, null, null, patientData, "Pre-Op / Not Cleared");
     if (cleared.response) return cleared.response;
 
-    // Handle specialty/specialties
-    if (overrideFields.specialty) {
-      patientData.specialties = [overrideFields.specialty];
-    } else if (overrideFields.specialties) {
-      patientData.specialties = overrideFields.specialties;
-    } else if (draft.specialties) {
-      patientData.specialties = draft.specialties;
+    // Handle specialty/specialties. A draft's names are unchecked until now: which of them
+    // the patient may hold is decided by lib/specialties/assign.ts, and written through it.
+    const sentSpecialties = overrideFields.specialty
+      ? [overrideFields.specialty]
+      : overrideFields.specialties || draft.specialties;
+    const held = sentSpecialties ? await checkPatientSpecialties(db, draft.id, sentSpecialties) : null;
+    if (held && !held.ok) {
+      return NextResponse.json({ error: held.message, code: held.code }, { status: 400 });
     }
 
     // 3. Insert into patients table (use same UUID). The draft's list text becomes list rows
@@ -135,6 +138,7 @@ export async function POST(request: NextRequest) {
           set: patientData,
         })
         .returning();
+      if (held?.ok) await writePatientSpecialties(tx, row.id, held.value);
 
       let result = row;
       if (items.length > 0) {
@@ -150,7 +154,10 @@ export async function POST(request: NextRequest) {
       return [result];
     });
 
-    return NextResponse.json({ data: newPatient[0], ...cleared.extra }, { status: 201 });
+    return NextResponse.json(
+      { data: await patientRowWithSpecialties(db, newPatient[0]), ...cleared.extra },
+      { status: 201 },
+    );
   } catch (error: any) {
     console.error("[Error] Failed to publish draft:", error.message);
     return NextResponse.json(

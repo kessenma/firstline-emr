@@ -29,7 +29,9 @@ COPY custom-functions/ /config/custom-functions/
 # Copy and setup entrypoint script
 COPY entrypoint.sh /entrypoint.sh
 COPY setup-database.sh /setup-database.sh
-RUN chmod +x /entrypoint.sh /setup-database.sh
+# Optional storage compaction, run by hand or on a schedule (see the script's header).
+COPY compact.sh /compact.sh
+RUN chmod +x /entrypoint.sh /setup-database.sh /compact.sh
 
 # Set environment variable to point to config
 ENV POWERSYNC_CONFIG_PATH=/config/config.yaml

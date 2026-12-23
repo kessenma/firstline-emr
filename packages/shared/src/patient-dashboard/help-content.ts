@@ -7,6 +7,8 @@
  * copy cannot drift.
  */
 
+import { isClinician, isTriage as isTriageAccount } from '../user/accountTypes';
+
 export interface HelpSection {
   id: string;
   title: string;
@@ -44,7 +46,7 @@ function openingACharter(isDoctor: boolean): HelpSection {
         ]
       : [
           'You can open any chart for a patient on your mission — you are never asked to join first.',
-          'Doctors are different: they can open charts in their specialty, and are asked to join the care team for anyone else.',
+          'Clinicians are different: they can open charts in their specialty, and are asked to join the care team for anyone else.',
         ],
   };
 }
@@ -58,7 +60,7 @@ function careTeam(isTriage: boolean): HelpSection {
       isTriage
         ? 'You are added automatically the first time you set a patient’s specialty, status or priority — that record is what shows who triaged them.'
         : 'Triage members are added automatically when they set a patient’s specialty, status or priority.',
-      'Doctors join explicitly, choosing a role when they do.',
+      'Clinicians join explicitly, choosing a role when they do.',
     ],
   };
 }
@@ -98,8 +100,8 @@ const UNASSIGNED_SPECIALTY: HelpSection = {
   id: 'unassigned-specialty',
   title: 'About unassigned specialty',
   bullets: [
-    'These patients have been assigned to a specialty that currently has no available doctors.',
-    'Assigning a doctor to that specialty, or changing the patient’s specialty, removes them from this view.',
+    'These patients have been assigned to a specialty that currently has no available clinicians.',
+    'Assigning a clinician to that specialty, or changing the patient’s specialty, removes them from this view.',
   ],
 };
 
@@ -110,8 +112,8 @@ export function getDashboardHelpSections(
   if (view === 'follow-ups') return [FOLLOW_UPS, FILTERS];
   if (view === 'unassigned-specialty') return [UNASSIGNED_SPECIALTY, FILTERS];
 
-  const isDoctor = accountType === 'Doctor';
-  const isTriage = accountType === 'Triage';
+  const isDoctor = isClinician(accountType);
+  const isTriage = isTriageAccount(accountType);
 
   return [
     whoSeesWhat(isDoctor),

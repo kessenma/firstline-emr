@@ -7,8 +7,14 @@ import { adminApi } from '../../utils/admin/adminApi';
 import type { ExistingUserSummary } from '../../types/admin';
 import type { AdminUserChanges } from '../../utils/adminUserEdit';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
+import { TokenStorage } from '../../services/TokenStorage';
+import { hiddenFromDemoViewer } from '@firstline/shared/demo';
+import { userRowsSelect } from '../../db/specialtySql';
+import { isClinician, isTriage, type StoredAccountType } from '@firstline/shared/user';
+import { sameAccountKind } from '../../utils/accountKind';
 
-export type AccountTypeFilter = 'All' | 'Doctor' | 'Triage';
+/** 'All', or the stored word of the kind of account to show. */
+export type AccountTypeFilter = 'All' | StoredAccountType;
 
 interface UseExistingUsersViewModelReturn {
   // Data
@@ -44,8 +50,7 @@ interface UseExistingUsersViewModelReturn {
 
 // SQLite 3.30+ supports NULLS LAST — keep the ordering identical to the
 // previous one-shot query.
-const AUTHORIZED_USERS_SQL =
-  'SELECT * FROM users WHERE authorized = 1 ORDER BY approval_date DESC NULLS LAST';
+const AUTHORIZED_USERS_SQL = `SELECT ${userRowsSelect()} FROM users WHERE authorized = 1 ORDER BY approval_date DESC NULLS LAST`;
 
 const NOT_READY_MESSAGE =
   'Offline sync not available. Please ensure you are logged in as an admin.';
@@ -87,7 +92,7 @@ function mapRowToExistingUser(row: AuthorizedUserRow): ExistingUserRecord {
     firstName: row.first_name,
     lastName: row.last_name,
     email: row.email,
-    accountType: row.account_type as 'Doctor' | 'Triage',
+    accountType: row.account_type as StoredAccountType,
     countries: safeParseArray(row.countries),
     doctorSpecialty: safeParseArray(row.doctor_specialty),
     createdAt: row.created_at,
@@ -111,10 +116,14 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     { enabled: isInitialized },
   );
 
-  const users = useMemo<ExistingUserSummary[]>(
-    () => (usersQuery.data ?? []).map(mapRowToExistingUser),
-    [usersQuery.data],
-  );
+  // A demo leaves other visitors' own accounts out (docs/features/demo-per-visitor.md);
+  // everywhere else nothing is left out.
+  const users = useMemo<ExistingUserSummary[]>(() => {
+    const viewer = TokenStorage.getUser();
+    return (usersQuery.data ?? [])
+      .map(mapRowToExistingUser)
+      .filter((u) => !hiddenFromDemoViewer(u, viewer));
+  }, [usersQuery.data]);
 
   const error = useMemo<Error | null>(
     () => (isInitialized ? usersQuery.error : new Error(NOT_READY_MESSAGE)),
@@ -151,7 +160,7 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     // Filter by account type
     if (accountTypeFilter !== 'All') {
       filtered = filtered.filter(
-        user => user.accountType === accountTypeFilter,
+        user => sameAccountKind(user.accountType, accountTypeFilter),
       );
     }
 
@@ -176,12 +185,12 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
 
   // Computed counts
   const doctorCount = useMemo(
-    () => users.filter(u => u.accountType === 'Doctor').length,
+    () => users.filter(u => isClinician(u.accountType)).length,
     [users],
   );
 
   const triageCount = useMemo(
-    () => users.filter(u => u.accountType === 'Triage').length,
+    () => users.filter(u => isTriage(u.accountType)).length,
     [users],
   );
 

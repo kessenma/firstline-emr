@@ -2,11 +2,12 @@
 // sign-in (NextAuth credentials) with a stand-in database: accounts with an
 // authenticator get a second step whatever the settings say, accounts without
 // one sign in as before.
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { getTableName } from "drizzle-orm";
 import { TOTP } from "otpauth";
+import { type StoredAccountType, CLINICIAN } from "@firstline/shared/user";
 
 const SECRET = "test-jwt-secret-for-phone-sign-in-0123456789";
 process.env.JWT_SECRET = SECRET;
@@ -20,7 +21,7 @@ interface FakeUser {
   password: string;
   firstName: string;
   lastName: string;
-  accountType: "Doctor" | "Triage";
+  accountType: StoredAccountType;
   authorized: boolean;
   admin: { id: string } | null;
   settings: null;
@@ -112,7 +113,7 @@ beforeAll(async () => {
   const hash = await bcrypt.hash("made-up-password", 4);
   const common = {
     password: hash,
-    accountType: "Doctor" as const,
+    accountType: CLINICIAN as const,
     authorized: true,
     settings: null,
     doctorSpecialty: [],
@@ -311,4 +312,131 @@ describe("an account with an authenticator is always asked", () => {
     }),
   );
 
+});
+
+// The data shape number (lib/dataShape.ts): an app states its number in the sign-in body; the
+// builds from before the number state none. The server's number is 1, so nobody is refused;
+// the refusals are tried with a stand-in of 2.
+describe("the data shape number at phone sign-in", () => {
+  const TOO_OLD = { error: "This app is too old for this server. Update the app.", code: "APP_TOO_OLD" };
+  const BASIM = { email: "basim@example.test", password: "made-up-password" };
+  const AMAL = { email: "amal@example.test", password: "made-up-password" };
+  let force: (shape: number | null) => void;
+  let junk: unknown[];
+
+  beforeAll(async () => {
+    force = (await import("@/lib/dataShape")).forceServerDataShapeForTests;
+    junk = (await import("@/lib/testing/dataShapeValues")).NOT_A_DATA_SHAPE;
+  });
+  afterEach(() => force(null));
+
+  const numberIn = (token: string) => (jwt.decode(token) as { ds?: unknown }).ds;
+  const passkeyProof = () =>
+    jwt.sign(
+      { userId: "22222222-2222-4222-8222-222222222222", email: "amal@example.test", credentialId: "c-1", authMethod: "passkey" },
+      SECRET,
+      { expiresIn: "5m" },
+    );
+  /** Every body the number can arrive in: left out, a number, or something that is none. */
+  const stated = (values: unknown[]) => [{}, ...values.map((dataShape) => ({ dataShape }))];
+
+  test("server at 1, password sign-in: no number, 1, 2 and what is not a number all sign in as before", async () => {
+    for (const extra of stated([1, 2, ...junk])) {
+      const res = await login(post("/api/auth/mobile-login", { ...BASIM, ...extra }));
+      const body = await res.json();
+      expect(res.status).toBe(200);
+      expect(body.success).toBe(true);
+      expect(Object.keys(body)).toEqual(["success", "authToken", "powerSyncToken", "token", "user"]);
+      expect(numberIn(body.authToken)).toBe(1);
+    }
+  });
+
+  test("server at 1, the other answers are the ones they were: a wrong password, a missing field, a second step", async () => {
+    for (const extra of stated([1, ...junk])) {
+      const wrong = await login(post("/api/auth/mobile-login", { ...BASIM, password: "not-it", ...extra }));
+      expect(wrong.status).toBe(401);
+      expect(await wrong.json()).toEqual({ success: false, error: "Invalid email or password" });
+      const missing = await login(post("/api/auth/mobile-login", { email: BASIM.email, ...extra }));
+      expect(missing.status).toBe(400);
+      const asked = await login(post("/api/auth/mobile-login", { ...AMAL, ...extra }));
+      expect(asked.status).toBe(200);
+      expect(Object.keys(await asked.json())).toEqual(["success", "requires2FA", "loginToken", "methods"]);
+    }
+  });
+
+  test("server at 1, the second step and the passkey sign-in: the same", async () => {
+    for (const extra of stated([1, 2, ...junk])) {
+      const { loginToken } = await (await login(post("/api/auth/mobile-login", AMAL))).json();
+      const code = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken, totpCode: currentCode(), ...extra }));
+      expect(code.status).toBe(200);
+      expect(numberIn((await code.json()).authToken)).toBe(1);
+
+      const proof = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken, passkeyToken: passkeyProof(), ...extra }));
+      expect(proof.status).toBe(200);
+
+      const passkey = await login(post("/api/auth/mobile-login", { email: AMAL.email, passkeyToken: passkeyProof(), ...extra }));
+      expect(passkey.status).toBe(200);
+      expect(numberIn((await passkey.json()).authToken)).toBe(1);
+    }
+  });
+
+  test("server at 2, password and passkey sign-in: no number, 1 and what is not a number get 426 and the sentence, and no token", async () => {
+    force(2);
+    for (const extra of stated([1, ...junk])) {
+      for (const body of [
+        { ...BASIM, ...extra },
+        { ...AMAL, ...extra },
+        { email: AMAL.email, passkeyToken: passkeyProof(), ...extra },
+        // Told before anything is checked: a wrong password, nobody's address, nothing at all.
+        { ...BASIM, password: "not-it", ...extra },
+        { email: "nobody@example.test", password: "x", ...extra },
+        { ...extra },
+      ]) {
+        const res = await login(post("/api/auth/mobile-login", body));
+        expect(res.status).toBe(426);
+        expect(await res.json()).toEqual(TOO_OLD);
+      }
+    }
+  });
+
+  test("server at 2, the second step: the same, with a right code and with a finished passkey step", async () => {
+    // The first step, taken while the server was still at 1.
+    const { loginToken } = await (await login(post("/api/auth/mobile-login", AMAL))).json();
+    force(2);
+    for (const extra of stated([1, ...junk])) {
+      for (const proof of [{ totpCode: currentCode() }, { passkeyToken: passkeyProof() }, { totpCode: wrongCode() }]) {
+        const res = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken, ...proof, ...extra }));
+        expect(res.status).toBe(426);
+        expect(await res.json()).toEqual(TOO_OLD);
+      }
+    }
+  });
+
+  test("server at 2: an app that states 2 or more signs in, and its token carries the server's number, not the app's", async () => {
+    force(2);
+    for (const dataShape of [2, 3, Number.MAX_SAFE_INTEGER]) {
+      const res = await login(post("/api/auth/mobile-login", { ...BASIM, dataShape }));
+      const body = await res.json();
+      expect(res.status).toBe(200);
+      expect(numberIn(body.authToken)).toBe(2);
+
+      const { loginToken } = await (await login(post("/api/auth/mobile-login", { ...AMAL, dataShape }))).json();
+      const second = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken, totpCode: currentCode(), dataShape }));
+      expect(second.status).toBe(200);
+      expect(numberIn((await second.json()).authToken)).toBe(2);
+
+      const passkey = await login(post("/api/auth/mobile-login", { email: AMAL.email, passkeyToken: passkeyProof(), dataShape }));
+      expect(passkey.status).toBe(200);
+    }
+    // The wrong password is still the wrong password.
+    const wrong = await login(post("/api/auth/mobile-login", { ...BASIM, password: "not-it", dataShape: 2 }));
+    expect(wrong.status).toBe(401);
+  });
+
+  test("a body that is not an object answers what it answered before the number", async () => {
+    for (const body of [[], [2], "text", 7]) {
+      expect((await login(post("/api/auth/mobile-login", body))).status).toBe(400);
+      expect((await verify2fa(post("/api/auth/mobile-login/verify-2fa", body))).status).toBe(400);
+    }
+  });
 });

@@ -1,4 +1,5 @@
 // apps/web/components/patient-chart/PatientNotes/PreviousNotesView.tsx
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useCallback, Dispatch, SetStateAction } from "react";
 import {
   ChevronDown,
@@ -29,6 +30,7 @@ import {
 } from "@firstline/shared/patient";
 import { TranscriptBlock } from "../TranscriptBlock";
 import { NoteVisitTag } from "../../visits/VisitLinks";
+import { isClinician } from "@firstline/shared/user";
 
 /** Resolve attending physician name with fallback chain */
 function getAttendingName(note: Note): string | null {
@@ -88,7 +90,7 @@ function NoteEditHistory({ noteId, patientId }: { noteId: string; patientId: str
                     <span className="font-medium text-foreground">{edit.editorName || "Unknown"}</span>
                     {(edit.editorAccountType || edit.editorCareTeamRole) && (
                       <span className="text-muted-foreground/70">
-                        {" "}({[edit.editorAccountType, edit.editorCareTeamRole].filter(Boolean).join(" / ")})
+                        {" "}({[accountTypeWord(edit.editorAccountType), edit.editorCareTeamRole].filter(Boolean).join(" / ")})
                       </span>
                     )}
                     <span className="text-muted-foreground">
@@ -189,7 +191,7 @@ export function PreviousNotesView({
         </motion.button>
       </div>
       <ScrollArea className="h-full w-full">
-        {session?.user.accountType === "Doctor" && (
+        {isClinician(session?.user.accountType) && (
           <RadioCard.Root
             onValueChange={(value) => setViewingDraftNotes(value === "true")}
             className="flex w-full"

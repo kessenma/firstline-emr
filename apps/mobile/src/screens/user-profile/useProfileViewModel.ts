@@ -12,10 +12,13 @@ import {
 import {
   fetchPendingRequests,
   profileSaveRefusal,
+  removeOwnSpecialty as removeOwnSpecialtyRequest,
   sendChangeRequest,
+  withdrawChangeRequest,
   withoutGatedFields,
   type PendingRequests,
   type SendRequestResult,
+  type SimpleResult,
 } from '../../utils/profileChangeRequests';
 import type { AdminGatedProfileField, ProfileFormValuesBase } from '@firstline/shared/user';
 
@@ -66,6 +69,12 @@ export interface UseProfileViewModelReturn {
     field: AdminGatedProfileField,
     value: string | string[],
   ) => Promise<SendRequestResult>;
+  /** Take back the open request for a field. */
+  withdrawRequest: (field: AdminGatedProfileField) => Promise<SimpleResult>;
+  /** Remove one of your own specialties (no admin needed). */
+  removeOwnSpecialty: (specialty: string) => Promise<SimpleResult>;
+  /** Changes whenever this screen wrote to the profile log (the history section reloads). */
+  logRefreshKey: number;
 }
 
 export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
@@ -315,6 +324,57 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
     [],
   );
 
+  const [logRefreshKey, setLogRefreshKey] = useState(0);
+
+  const withdrawRequest = useCallback(
+    async (field: AdminGatedProfileField): Promise<SimpleResult> => {
+      const open = pendingRequests[field];
+      const token = TokenStorage.getAuthToken();
+      if (!token) {
+        return { ok: false, message: 'Your session has ended. Sign in again, then try once more.' };
+      }
+      if (!open || open.id === 'sent') {
+        // Sent from here without an id in the reply: read the open ones first.
+        await loadPendingRequests();
+        return { ok: false, message: 'Reloaded your requests. Try once more.' };
+      }
+      const result = await withdrawChangeRequest(getApiUrl(), token, open.id);
+      if (result.ok) {
+        setPendingRequests(prev => {
+          const next = { ...prev };
+          delete next[field];
+          return next;
+        });
+        setLogRefreshKey(k => k + 1);
+      } else {
+        // Reviewed meanwhile, perhaps: show what the server has now.
+        void loadPendingRequests();
+      }
+      return result;
+    },
+    [pendingRequests, loadPendingRequests],
+  );
+
+  const removeOwnSpecialty = useCallback(
+    async (specialty: string): Promise<SimpleResult> => {
+      const token = TokenStorage.getAuthToken();
+      if (!token) {
+        return { ok: false, message: 'Your session has ended. Sign in again, then try once more.' };
+      }
+      const result = await removeOwnSpecialtyRequest(getApiUrl(), token, userId, specialty);
+      if (!result.ok) return result;
+      const list = result.doctorSpecialty;
+      setProfile(prev => (prev ? { ...prev, doctorSpecialty: list } : prev));
+      setFormData(prev => (prev ? { ...prev, doctorSpecialty: list } : prev));
+      setLogRefreshKey(k => k + 1);
+      if (authUser) {
+        await updateUser(userAfterProfileSave(authUser, { doctorSpecialty: list }));
+      }
+      return { ok: true, message: result.message };
+    },
+    [userId, authUser, updateUser],
+  );
+
   // Cancel editing
   const handleCancel = useCallback(() => {
     setFormData(profile); // Reset form data to original profile
@@ -442,5 +502,8 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
     isAdmin,
     pendingRequests,
     submitChangeRequest,
+    withdrawRequest,
+    removeOwnSpecialty,
+    logRefreshKey,
   };
 }

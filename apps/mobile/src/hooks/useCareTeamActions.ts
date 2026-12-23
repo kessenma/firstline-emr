@@ -8,6 +8,7 @@ import { generateUUID } from '../utils/uuid';
 import { TokenStorage } from '../services/TokenStorage';
 import { PowerSyncService } from '../services/powersync/PowerSyncService';
 import type { CareTeamRole, CareTeamMember } from '../types/patient';
+import { hiddenFromDemoViewer } from '@firstline/shared/demo';
 
 function mapRowToCareTeamMember(row: any): CareTeamMember {
   return {
@@ -46,8 +47,18 @@ export function useCareTeam(patientId: string) {
 
   const careTeam = useMemo((): CareTeamMember[] => {
     if (!query.data) return [];
-    return query.data.map(mapRowToCareTeamMember);
-  }, [query.data]);
+    // A demo leaves other visitors' own accounts out of a shared patient's team
+    // (docs/features/demo-per-visitor.md); everywhere else nothing is left out.
+    return query.data
+      .map(mapRowToCareTeamMember)
+      .filter(
+        (m: CareTeamMember) =>
+          !hiddenFromDemoViewer(
+            { userId: m.userId, email: m.userEmail },
+            { id: currentUserId, email: TokenStorage.getUser()?.email ?? null },
+          ),
+      );
+  }, [query.data, currentUserId]);
 
   const isCurrentUserOnTeam = useMemo(
     () => careTeam.some((m) => m.userId === currentUserId),

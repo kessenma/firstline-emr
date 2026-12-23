@@ -41,6 +41,7 @@ import {
   ROLE_BADGE_COLORS,
   SPECIALTY_CHANGE_DENIED_MESSAGE,
 } from '@firstline/shared/care-team';
+import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
 
 // Match web status/priority values
 const STATUS_OPTIONS = [
@@ -97,8 +98,8 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
 }) => {
   const { user } = useAuth();
   const colors = useThemeColors();
-  const isTriage = user?.accountType === 'Triage';
-  const isDoctor = user?.accountType === 'Doctor';
+  const isTriage = isTriageAccount(user?.accountType);
+  const isDoctor = isClinician(user?.accountType);
   // Triage, coordinators and admins change specialties (same rule as the
   // server). Without a handler there is nothing to save to, so no button.
   const canChangeSpecialty = canChangePatientSpecialties(user) && !!onSpecialtyChange;
@@ -258,8 +259,8 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
     const unavailable = specialties.filter(s => !hasSpecialty(s));
     if (unavailable.length > 0) {
       Alert.alert(
-        'No Doctors Available',
-        `There are currently no doctors with the "${unavailable[0]}" specialty. Do you want to proceed anyway? The triage team will be notified.`,
+        'No Clinicians Available',
+        `There are currently no clinicians with the "${unavailable[0]}" specialty. Do you want to proceed anyway? The triage team will be notified.`,
         [
           { text: 'Cancel', style: 'cancel' },
           {
@@ -288,7 +289,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
   };
 
   const handleChatPress = () => {
-    if (!patient.telegramChatId) return;
+    if (!patient.hasTelegram) return;
     onOpenChat?.(patient);
   };
 
@@ -372,14 +373,14 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
             style={[
               styles.actionButton,
               { borderColor: colors.primary, backgroundColor: colors.surfaceSecondary },
-              !patient.telegramChatId && styles.actionButtonDisabled,
+              !patient.hasTelegram && styles.actionButtonDisabled,
             ]}
             onPress={handleChatPress}
-            disabled={!patient.telegramChatId}
+            disabled={!patient.hasTelegram}
           >
             <MessageSquare
               size={22}
-              color={!patient.telegramChatId ? colors.textTertiary : colors.primary}
+              color={!patient.hasTelegram ? colors.textTertiary : colors.primary}
             />
           </TouchableOpacity>
 

@@ -9,11 +9,14 @@ import {
   index,
 } from "drizzle-orm/pg-core";
 import { users } from "./users";
+import { demoSpace } from "./demoSpace";
 
 // User Settings table
 export const userSettings = pgTable(
   "user_settings",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id")
       .notNull()

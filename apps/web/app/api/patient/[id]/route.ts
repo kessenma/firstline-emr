@@ -16,15 +16,21 @@ import { applyLegacyText } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { readTypedMeasures } from "@firstline/shared/visits";
 import { dashboardRowView, isDashboardOnlyUpdate } from "@/lib/patient/chartAccess";
-import { mayDeletePatient, PATIENT_DELETE_REFUSED } from "@/lib/patient/patientDeletion";
+import { mayDeletePatient, patientDeleteRefusal } from "@/lib/patient/patientDeletion";
+import { getOrgProfile } from "@/lib/org/profile";
 import {
   checkChartAccess,
+  loadCareTeamLeadIds,
   denySpecialtyChange,
   denyUnlessChartAccess,
-  denyWithJoinPrompt,
+  checkWithJoinPrompt,
+  PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
+import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
+import { patientRowWithSpecialties, patientSpecialtyNames } from "@/lib/specialties/read";
+import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -57,8 +63,11 @@ export async function GET(
 
     // The chart rule (lib/patient/chartAccess.ts). A chart the user can't
     // open answers 403 with the join prompt's text.
-    const denied = await denyWithJoinPrompt(session, patientId);
-    if (denied) return denied;
+    // On success the check says how the chart opened: the reply carries it so a
+    // chart opened through a 24-hour look can say so (and until when).
+    const gate = await checkWithJoinPrompt(session, patientId);
+    if ("denied" in gate) return gate.denied;
+    const access = gate.allowed;
 
     // Fetch patient with coordinator details
     const patient = await db
@@ -88,7 +97,7 @@ export async function GET(
         icd10: patients.icd10,
         hospital: patients.hospital,
         priority: patients.priority,
-        specialties: patients.specialties,
+        specialties: patientSpecialtyNames(),
         status: patients.status,
         baselineAmbu: patients.baselineAmbu,
         pmhx: patients.pmhx,
@@ -145,7 +154,19 @@ export async function GET(
       .from(patientMedia)
       .where(eq(patientMedia.patientId, patientId));
 
-    return NextResponse.json({ patient: { ...patient[0], photos } });
+    // The record of chart access (lib/patient/chartAccessRecord.ts); a failed
+    // write doesn't stop the chart from opening.
+    await recordChartAccess({
+      userId: session.userId,
+      patientId,
+      action: "open",
+      source: requestSource(request),
+    });
+
+    return NextResponse.json({
+      patient: { ...patient[0], photos },
+      chartAccess: { allowed: true, reason: access.reason, lookEndsAt: access.lookEndsAt ?? null },
+    });
   } catch (error) {
     console.error("[Error] Error fetching patient:", error);
     return NextResponse.json(
@@ -192,7 +213,12 @@ export async function PATCH(
       const denied = await denyUnlessChartAccess(session, patientId);
       if (denied) return denied;
     } else {
-      rowOnly = (await checkChartAccess(session, patientId)).status === "denied";
+      const check = await checkChartAccess(session, patientId);
+      // No such patient (or, on a demo, another visitor's: lib/demo/spaces.ts).
+      if (check.status === "missing") {
+        return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+      }
+      rowOnly = check.status === "denied";
     }
 
     // Only triage, coordinators and admins change a patient's specialties.
@@ -308,7 +334,7 @@ export async function PATCH(
           icd10: patients.icd10,
           hospital: patients.hospital,
           priority: patients.priority,
-          specialties: patients.specialties,
+          specialties: patientSpecialtyNames(),
           status: patients.status,
           baselineAmbu: patients.baselineAmbu,
           pmhx: patients.pmhx,
@@ -396,7 +422,7 @@ export async function PATCH(
         icd10: "icd10",
         hospital: "hospital",
         priority: "priority",
-        specialties: "specialties",
+        // specialties: written through lib/specialties/assign.ts, see below
         status: "status",
         baselineAmbu: "baselineAmbu",
         // pmhx, pshx, famhx, allergies, currentMeds, prevMeds: list rows, see below
@@ -456,6 +482,16 @@ export async function PATCH(
       const cleared = await guardClearedMove(request, patientId, existingPatient[0].status, updateData);
       if (cleared.response) return cleared.response;
 
+      // Which specialties the patient may hold (lib/specialties/assign.ts); written below,
+      // before the row's other fields, so the row handed back is the row as stored.
+      const held =
+        patientUpdateData.specialties !== undefined
+          ? await checkPatientSpecialties(db, patientId, patientUpdateData.specialties)
+          : null;
+      if (held && !held.ok) {
+        return NextResponse.json({ error: held.message, code: held.code }, { status: 400 });
+      }
+
       // Perform update
       const updatedPatient = await db.transaction(async (tx) => {
         if (hasLegacyText(legacyFields)) {
@@ -464,11 +500,14 @@ export async function PATCH(
             user: listItemUser(session),
           });
         }
-        return tx
+        if (held?.ok) await writePatientSpecialties(tx, patientId, held.value);
+        const written = await tx
           .update(patients)
           .set(updateData)
           .where(eq(patients.id, patientId))
           .returning();
+        // The specialties as the rows hold them once this statement has written the list.
+        return Promise.all(written.map((row) => patientRowWithSpecialties(tx, row)));
       });
 
 
@@ -543,10 +582,15 @@ export async function DELETE(
       return NextResponse.json({ message: "Patient not found" }, { status: 200 });
     }
 
-    // Deleting for good is for admins (lib/patient/patientDeletion.ts); the
-    // phone shows this sentence for a refused synced delete.
-    if (!mayDeletePatient(session)) {
-      return NextResponse.json({ error: PATIENT_DELETE_REFUSED }, { status: 403 });
+    // Deleting for good is for admins, and for the care-team lead when the
+    // organisation allows it (lib/patient/patientDeletion.ts, admin Privacy
+    // Settings); the phone shows this sentence for a refused synced delete.
+    if (!session.isAdmin) {
+      const { leadsDeletePatients } = await getOrgProfile();
+      const leads = leadsDeletePatients ? await loadCareTeamLeadIds(id) : [];
+      if (!mayDeletePatient(session, leads, leadsDeletePatients)) {
+        return NextResponse.json({ error: patientDeleteRefusal(leadsDeletePatients) }, { status: 403 });
+      }
     }
 
     const patient = existing[0];
@@ -585,6 +629,12 @@ export async function DELETE(
 
     await deletePatientRecorded(id);
     console.info("[patient-delete] patient", id, "deleted by", session.userId);
+    await recordChartAccess({
+      userId: session.userId,
+      patientId: id,
+      action: "delete",
+      source: requestSource(request),
+    });
 
     return NextResponse.json({
       message: `Patient ${patient.firstName} ${patient.lastName} deleted successfully`,

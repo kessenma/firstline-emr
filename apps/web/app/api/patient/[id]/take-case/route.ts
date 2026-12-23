@@ -4,6 +4,7 @@ export const dynamic = "force-dynamic";
 
 import { type NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { db } from "@/db";
 import { patients, patientCareTeam } from "@/db/schema";
 import { eq, and, isNull, sql } from "drizzle-orm";
@@ -11,6 +12,7 @@ import { PatientStatusList } from "@/data/patientStatus.enum";
 import { isLeadRole, CARE_TEAM_ROLES, type CareTeamRole } from "@firstline/shared/care-team";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
 import { addUserToPatientTelegramThread } from "@/lib/telegram-thread-sync";
+import { patientRowWithSpecialties } from "@/lib/specialties/read";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -73,7 +75,8 @@ export async function POST(
           status: PatientStatusList.PERI_OP_IN_SURGERY,
           updatedAt: new Date(),
         })
-        .where(eq(patients.id, patientId))
+        // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+        .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
         .returning();
 
       if (!updatedPatient || updatedPatient.length === 0) {
@@ -85,7 +88,8 @@ export async function POST(
       updatedPatient = await db
         .select()
         .from(patients)
-        .where(eq(patients.id, patientId))
+        // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+        .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
         .limit(1);
 
       if (!updatedPatient || updatedPatient.length === 0) {
@@ -152,7 +156,7 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      patient: updatedPatient[0],
+      patient: await patientRowWithSpecialties(db, updatedPatient[0]),
       role,
       isLead,
       threadAssigned,

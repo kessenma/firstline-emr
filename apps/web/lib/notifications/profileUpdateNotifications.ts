@@ -56,7 +56,7 @@ export async function notifyAdminsOfProfileUpdateRequest(
 
     // Format the field name and value for display
     const fieldDisplayName = getFieldDisplayName(fieldName);
-    const formattedValue = formatFieldValue(requestedValue);
+    const formattedValue = formatFieldValue(requestedValue, fieldName);
 
     // Create the notification
     const [notification] = await db
@@ -139,7 +139,7 @@ export async function notifyUserOfProfileUpdateResponse(
 
     // Format the field name and value for display
     const fieldDisplayName = getFieldDisplayName(fieldName);
-    const formattedValue = formatFieldValue(requestedValue);
+    const formattedValue = formatFieldValue(requestedValue, fieldName);
 
     // Create different messages based on status
     let message: string;

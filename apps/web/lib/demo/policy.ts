@@ -55,6 +55,8 @@ const WHY = {
   accounts: "Creates accounts, sends email or handles password links",
   lockOut: "Could lock other visitors out until the reset",
   orgView: "Shown to everyone before sign-in: view only",
+  privacySettings:
+    "Privacy settings: shown; a change would apply to every visitor's phone and pushes, so none can be made",
   betaFeatures:
     "Beta features: the list is shown; a switch changes the app for every visitor, so none can be moved. The seed has the anesthesia record on",
   anesthesiaRecord:
@@ -79,10 +81,18 @@ const WHY = {
   codeListNotice: "Closing the code list reminder: real, on the shared admin account",
   exchangeView: "Data exchange: view only. Lists, settings and made-up charts",
   exchangeFiles: "Data exchange files: imports and exports store files, and a demo stores none",
+  exchangeLookup:
+    "Finds patients across the server for a new job, and a demo starts no jobs (each visitor's patients are their own)",
   openemr: "Reaches an outside OpenEMR server, or sends to one",
   apiClients: "FHIR API clients get keys that read the server: none are registered on a demo",
   cliKeys: "Command-line keys sign in from outside the browser: none are made on a demo",
   fhirApi: "The FHIR API answers registered clients only, and a demo has none",
+  ownDemoAccount:
+    "A visitor's own demo account, found by the random id only they hold: whether it exists and what kind it is. Names no account",
+  ownAdminRights:
+    "A visitor gives or takes the admin rights of their own demo account. The route takes the account from the session and refuses a seeded one",
+  accessRecord: "The chart access record: visitors' own opens and looks, real, the reset empties it",
+  accessRetention: "How long the chart access record is kept applies to every visitor: view only",
 } as const;
 
 const read = (route: string, decision: DemoDecision, why: string): DemoRule => ({
@@ -116,6 +126,8 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/backups/upload-parts/[uploadId]", "block", WHY.backups),
   read("/api/admin/GET/beta-features", "allow", WHY.betaFeatures),
   read("/api/admin/GET/call-logs", "allow", WHY.people),
+  read("/api/admin/GET/chart-access", "allow", WHY.accessRecord),
+  read("/api/admin/GET/chart-looks", "allow", WHY.accessRecord),
   read("/api/admin/GET/central-notifications", "allow", WHY.announcements),
   read("/api/admin/GET/confirmed-users", "allow", WHY.people),
   read("/api/admin/GET/denied-users", "allow", WHY.people),
@@ -134,6 +146,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/missions", "allow", WHY.missions),
   read("/api/admin/GET/new-users", "allow", WHY.people),
   read("/api/admin/GET/org-profile", "allow", WHY.orgView),
+  read("/api/admin/GET/privacy-settings", "allow", WHY.privacySettings),
   read("/api/admin/GET/patient-intake", "allow", WHY.missions),
   read("/api/admin/GET/search-users", "allow", WHY.people),
   read("/api/admin/GET/server-links", "block", WHY.server),
@@ -170,6 +183,8 @@ const ADMIN_RULES: DemoRule[] = [
 
   // ── Writes that are blocked ───────────────────────────────────────────────
   write("/api/admin/POST/deny-existing-users", "block", WHY.lockOut),
+  write("/api/admin/POST/chart-access-retention", "block", WHY.accessRetention),
+  write("/api/admin/POST/end-chart-look", "allow", WHY.accessRecord),
   write("/api/admin/POST/admin-mgmt-add", "block", WHY.lockOut),
   write("/api/admin/POST/admin-mgmt-remove", "block", WHY.lockOut),
   write("/api/admin/POST/sign-out-phones", "block", WHY.lockOut),
@@ -184,6 +199,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/verify-user-code", "block", WHY.accounts),
   write("/api/admin/POST/beta-features", "block", WHY.betaFeatures),
   write("/api/admin/POST/org-profile", "block", WHY.orgView),
+  write("/api/admin/POST/privacy-settings", "block", WHY.privacySettings),
   write("/api/admin/POST/org-logo", "block", WHY.orgView),
   write("/api/admin/POST/legal-documents", "block", WHY.orgView),
   write("/api/admin/POST/backups/create-server", "block", WHY.backups),
@@ -216,7 +232,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/data-exchange/jobs/[id]/patient-names", "allow", WHY.exchangeView),
   write("/api/admin/data-exchange/jobs/[id]/step", "block", WHY.exchangeFiles),
   write("/api/admin/data-exchange/jobs/[id]/undo", "block", WHY.exchangeFiles),
-  read("/api/admin/data-exchange/lookup", "allow", WHY.exchangeView),
+  read("/api/admin/data-exchange/lookup", "block", WHY.exchangeLookup),
   read("/api/admin/data-exchange/patients/[ref]/bundle", "allow", WHY.exchangeView),
   read("/api/admin/data-exchange/practitioners", "allow", WHY.exchangeView),
   // The OpenEMR connection: its status is shown; connecting, signing in, checking a
@@ -344,6 +360,12 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).
   both("/api/fhir/[[...path]]", "block", "block", WHY.fhirApi),
+
+  // ── The demo's own routes for a visitor's account ─────────────────────────
+  // Entering (/api/demo/session), leaving and the reset call are allowed by the rule for
+  // everything outside /api/admin; these are listed so that what they may do is written down.
+  write("/api/demo/visitor", "allow", WHY.ownDemoAccount),
+  write("/api/demo/me", "allow", WHY.ownAdminRights),
 ];
 
 export const DEMO_RULES: readonly DemoRule[] = [...ADMIN_RULES, ...OTHER_RULES];

@@ -3,6 +3,7 @@ import { db, testConnection } from './connection';
 import { users, admins, patients, notes } from './schema';
 import { eq, count } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
+import { assignPersonSpecialties } from '../lib/specialties/assign';
 
 async function testDatabaseSetup() {
   console.log('\n🧪 Testing PostgreSQL Database Setup\n');
@@ -38,10 +39,11 @@ async function testDatabaseSetup() {
       accountType: 'Doctor',
       password: hashedPassword,
       authorized: true,
-      doctorSpecialty: ['General Medicine'],
       languages: ['English'],
       countries: ['United States'],
     }).returning();
+    const held = await assignPersonSpecialties(db, newUser.id, ['Spine']);
+    if (!held.ok) throw new Error(held.message);
 
     console.log(`   ✅ Created user: ${newUser.firstName} ${newUser.lastName} (${newUser.email})`);
     console.log(`   🆔 User ID: ${newUser.id}`);

@@ -11,13 +11,14 @@ import { FormProvider, useForm } from "react-hook-form";
 
 import { ProfileFields } from "./ProfileFields";
 import { DoctorSpecialties } from "./DoctorSpecialties";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const profile = {
   id: "u1",
   email: "noor@example.test",
   firstName: "Noor",
   lastName: "Test",
-  accountType: "Doctor",
+  accountType: CLINICIAN,
   doctorSpecialty: ["Spine"],
   languages: ["English"],
   countries: ["Jordan"],
@@ -55,7 +56,9 @@ describe("own profile: account type", () => {
     // The admin's form has a picker for the field; the other one shows the value only.
     const pickers = (html: string) => (html.match(/role="combobox"/g) ?? []).length;
     expect(pickers(admin)).toBe(pickers(other) + 1);
-    expect(other).toContain("Doctor");
+    // The stored `Doctor` reads "Clinician".
+    expect(other).toContain("Clinician");
+    expect(other).not.toContain(CLINICIAN);
   });
 });
 

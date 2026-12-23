@@ -4,6 +4,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { userNotifications } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
+import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,10 @@ export async function GET(
       { error: "Forbidden: You can only view your own notification count" },
       { status: 403 },
     );
+  }
+  // A demo answers another visitor's own account like a missing one.
+  if (session.userId !== userId && (await isAnotherVisitorsAccount(session.userId, userId))) {
+    return NextResponse.json({ error: "User not found" }, { status: 404 });
   }
 
   try {

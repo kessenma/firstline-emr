@@ -17,6 +17,13 @@ import {
   missionFileAccessOrDefault,
   type MissionFileAccess,
 } from "@firstline/shared/media";
+import {
+  DEFAULT_BLOCK_SCREENSHOTS,
+  DEFAULT_LEADS_DELETE_PATIENTS,
+  pushDetailLevelOr,
+  type OrgPrivacySettings,
+  type PushDetailLevel,
+} from "@firstline/shared/org";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
@@ -46,6 +53,12 @@ export interface OrgProfile {
   phoneCodeList: PhoneCodeList;
   /** Who opens a mission's files besides its members and admins. */
   missionFileAccess: MissionFileAccess;
+  /** Admin Privacy Settings: how much a phone push about a patient says. */
+  pushDetailLevel: PushDetailLevel;
+  /** Phones keep chart, message and media screens out of screenshots. */
+  blockScreenshots: boolean;
+  /** The patient's care-team lead may delete the patient as well as admins. */
+  leadsDeletePatients: boolean;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -76,6 +89,9 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     showPoweredBy: row?.showPoweredBy ?? true,
     phoneCodeList: phoneCodeListOr(row?.phoneCodeList),
     missionFileAccess: missionFileAccessOrDefault(row?.missionFileAccess),
+    pushDetailLevel: pushDetailLevelOr(row?.pushDetailLevel),
+    blockScreenshots: row?.blockScreenshots ?? DEFAULT_BLOCK_SCREENSHOTS,
+    leadsDeletePatients: row?.leadsDeletePatients ?? DEFAULT_LEADS_DELETE_PATIENTS,
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };
@@ -142,6 +158,16 @@ export function toPublicProfile(
     staffDocumentVersions,
     services: publicServiceUrls(),
     phoneCodeList: profile.phoneCodeList,
+    blockScreenshots: profile.blockScreenshots,
+  };
+}
+
+/** The admin Privacy Settings part of the profile. */
+export function privacySettingsOf(profile: OrgProfile): OrgPrivacySettings {
+  return {
+    pushDetailLevel: profile.pushDetailLevel,
+    blockScreenshots: profile.blockScreenshots,
+    leadsDeletePatients: profile.leadsDeletePatients,
   };
 }
 

@@ -1,8 +1,10 @@
+import { accountTypeWord } from "@firstline/shared/patient";
 import ReadOnlyField from "@/components/form/ReadOnlyField"
 import { RoleIcon } from "@/components/ui/RoleIcon"
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion"
 import { Bell } from "lucide-react"
 import { CardContent, CardTitle } from "@/components/ui/card"
+import { isClinician } from "@firstline/shared/user";
 
 type UserInfoSectionProps = {
     name: string
@@ -82,7 +84,7 @@ export default function UserInfoSection({
                             <ReadOnlyField
                                 fieldName="accountType"
                                 fieldLabel="Account Type"
-                                value={accountType || ""}
+                                value={accountTypeWord(accountType)}
                                 icon={
                                     accountType ? (
                                         <RoleIcon accountType={accountType} className="w-4 h-4 shrink-0" />
@@ -90,7 +92,7 @@ export default function UserInfoSection({
                                 }
                                 className="mb-2"
                             />
-                            {userType === "Doctor" && (
+                            {isClinician(userType) && (
                                 <ReadOnlyField
                                     fieldName="doctorSpecialty"
                                     fieldLabel="Specialties"

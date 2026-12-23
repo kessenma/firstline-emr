@@ -7,7 +7,11 @@
 // form never offers a value the server refuses.
 
 import { DoctorSpecialties } from '../constants/doctor-specialties';
+import { STORED_ACCOUNT_TYPES, type StoredAccountType } from './accountTypes';
+import { accountTypeWord } from '../patient/enums';
 import { MAX_SPECIALTIES } from '../signup/validation';
+import { isClinician } from './accountTypes';
+import { PROVIDER_KIND_FIELD_LABELS, describeProviderKindValue, isProviderKindProfileField } from './providerKinds';
 
 /**
  * Account types the database stores: the Postgres `account_type` enum. Narrower than
@@ -15,8 +19,7 @@ import { MAX_SPECIALTIES } from '../signup/validation';
  * anything that writes an account type checks against this list. A web test compares it with
  * the drizzle enum.
  */
-export const STORED_ACCOUNT_TYPES = ['Doctor', 'Triage'] as const;
-export type StoredAccountType = (typeof STORED_ACCOUNT_TYPES)[number];
+export { STORED_ACCOUNT_TYPES, type StoredAccountType };
 
 /** Profile fields only an admin changes; others request them. */
 export const ADMIN_GATED_PROFILE_FIELDS = ['accountType', 'doctorSpecialty'] as const;
@@ -77,6 +80,26 @@ export function checkGatedValue(
   return { ok: true, value: unique };
 }
 
+/** A specialty list as stored: a list of strings (a single string counts as a list of one). */
+export function specialtyList(value: unknown): string[] {
+  if (Array.isArray(value)) return value.filter((s): s is string => typeof s === 'string');
+  return typeof value === 'string' && value ? [value] : [];
+}
+
+/**
+ * Does `requested` only take specialties away from `stored`? Kyle's rule: a person may remove
+ * their own specialties without an admin; adding one still needs a request. Nothing removed
+ * (the same list) is not a removal.
+ */
+export function isSpecialtyRemovalOnly(stored: unknown, requested: unknown): boolean {
+  if (!Array.isArray(requested) && typeof requested !== 'string') return false;
+  const before = new Set(specialtyList(stored));
+  const after = new Set(specialtyList(requested));
+  if (after.size >= before.size) return false;
+  for (const s of after) if (!before.has(s)) return false;
+  return true;
+}
+
 /** Same stored value? Specialties compare as a set (order is not a change). */
 export function sameGatedValue(field: AdminGatedProfileField, a: unknown, b: unknown): boolean {
   if (field === 'doctorSpecialty') {
@@ -90,16 +113,34 @@ export function sameGatedValue(field: AdminGatedProfileField, a: unknown, b: unk
   return norm(a) === norm(b);
 }
 
-/** A gated value as people read it ("Spine, Hand & Upper Extremity", "None"). */
-export function describeGatedValue(value: unknown): string {
+/**
+ * A gated value as people read it ("Spine, Hand & Upper Extremity", "None"). Say which field
+ * it is and an account type reads as its word ("Clinician" for the stored `Doctor`).
+ */
+export function describeGatedValue(value: unknown, field?: string | null): string {
+  // A kind of care provider or a stage of training (./providerKinds).
+  const kindWords = describeProviderKindValue(field, value);
+  if (kindWords !== null) return kindWords;
   if (value === null || value === undefined || value === '') return 'None';
   if (Array.isArray(value)) return value.length ? value.join(', ') : 'None';
+  if (field === 'accountType') return accountTypeWord(String(value));
   return String(value);
 }
 
 // ─── Requests ───────────────────────────────────────────────────────────────
 
-export type ProfileRequestStatus = 'pending' | 'approved' | 'denied';
+/**
+ * Statuses of a profile update request (Postgres `profile_request_status`). A request closes in
+ * four ways: an admin approves or declines it (approved / denied), its sender withdraws it
+ * (withdrawn), or an admin's direct change of the field closes it (closed). A web test compares
+ * this list with the drizzle enum.
+ */
+export const PROFILE_REQUEST_STATUSES = ['pending', 'approved', 'denied', 'withdrawn', 'closed'] as const;
+export type ProfileRequestStatus = (typeof PROFILE_REQUEST_STATUSES)[number];
+
+export function isProfileRequestStatus(value: unknown): value is ProfileRequestStatus {
+  return (PROFILE_REQUEST_STATUSES as readonly unknown[]).includes(value);
+}
 
 /** The part of a request row the profile screens read. */
 export interface ProfileRequestSummary {
@@ -108,6 +149,128 @@ export interface ProfileRequestSummary {
   requestedValue: unknown;
   status: string;
   requestedAt?: string;
+}
+
+// Before the withdrawn and closed statuses existed, those requests were stored as denied (or
+// approved) with one of these fixed notes. The migration that added the statuses moved such
+// rows over; requestOutcome still reads the notes so a row written by an older server during
+// an update counts right.
+
+/** Review note older servers wrote on a request its sender withdrew. */
+export const REQUEST_WITHDRAWN_NOTE = 'Withdrawn by the person who asked.';
+/** Review note older servers wrote on a request an admin's direct change closed. */
+export const REQUEST_SUPERSEDED_NOTE = 'Closed: an admin changed this directly.';
+
+export type ProfileRequestOutcome = 'pending' | 'approved' | 'declined' | 'withdrawn' | 'closed';
+
+/** How a request ended, as people read it. */
+export function requestOutcome(request: { status: string; reviewNotes?: string | null }): ProfileRequestOutcome {
+  switch (request.status) {
+    case 'pending':
+    case 'withdrawn':
+    case 'closed':
+      return request.status;
+  }
+  if (request.reviewNotes === REQUEST_WITHDRAWN_NOTE) return 'withdrawn';
+  if (request.reviewNotes === REQUEST_SUPERSEDED_NOTE) return 'closed';
+  return request.status === 'approved' ? 'approved' : 'declined';
+}
+
+export const REQUEST_OUTCOME_LABELS: Record<ProfileRequestOutcome, string> = {
+  pending: 'Pending',
+  approved: 'Approved',
+  declined: 'Declined',
+  withdrawn: 'Withdrawn',
+  closed: 'Closed by a direct change',
+};
+
+/**
+ * Whether an admin's direct change that closes a request set the value that was asked for.
+ * Stored on the request as `closed_match` (true: as asked, false: differently); null when not
+ * known (closed before it was recorded and no profile log entry tells).
+ */
+export function closedAsAsked(field: AdminGatedProfileField, requestedValue: unknown, newValue: unknown): boolean {
+  return sameGatedValue(field, requestedValue, newValue);
+}
+
+/**
+ * A stored `closed_match` read back: Postgres gives a boolean, PowerSync hands it to phones as
+ * 1/0. Anything else (null, missing) is "not known".
+ */
+export function closedMatchFrom(value: unknown): boolean | null {
+  if (value === true || value === 1 || value === '1' || value === 'true') return true;
+  if (value === false || value === 0 || value === '0' || value === 'false') return false;
+  return null;
+}
+
+/** The label of a closed request: whether the direct change matched the request, if known. */
+export function closedRequestLabel(closedMatch: boolean | null | undefined): string {
+  if (closedMatch === true) return 'Closed: changed as asked';
+  if (closedMatch === false) return 'Closed: changed differently';
+  return 'Closed';
+}
+
+/** A request's status as the admin request lists show it (web and phone). */
+export function requestStatusLabel(request: {
+  status: string;
+  reviewNotes?: string | null;
+  closedMatch?: boolean | null;
+}): string {
+  const outcome = requestOutcome(request);
+  return outcome === 'closed' ? closedRequestLabel(request.closedMatch) : REQUEST_OUTCOME_LABELS[outcome];
+}
+
+/** Outcomes in the order the admin totals show them. */
+export const REQUEST_OUTCOMES: readonly ProfileRequestOutcome[] = [
+  'pending',
+  'approved',
+  'declined',
+  'withdrawn',
+  'closed',
+];
+
+/** Requests per outcome, for the admin totals (web and phone). */
+export function requestsByOutcome<R extends { status: string; reviewNotes?: string | null }>(
+  requests: readonly R[],
+): Record<ProfileRequestOutcome, R[]> {
+  const out: Record<ProfileRequestOutcome, R[]> = {
+    pending: [],
+    approved: [],
+    declined: [],
+    withdrawn: [],
+    closed: [],
+  };
+  for (const r of requests) out[requestOutcome(r)].push(r);
+  return out;
+}
+
+// ─── A doctor keeps a specialty ─────────────────────────────────────────────
+
+/** Message (and 400 `code`) when a save would leave a Doctor account with no specialty. */
+export const DOCTOR_NEEDS_A_SPECIALTY = 'DOCTOR_NEEDS_A_SPECIALTY';
+export const LAST_SPECIALTY_MESSAGE = 'A clinician keeps at least one specialty.';
+/** Short hint next to a specialty that can't be removed (web and phone). */
+export const LAST_SPECIALTY_HINT = 'A clinician keeps at least one specialty, so this one stays.';
+
+/**
+ * Would this save leave a Doctor account with no specialty? `accountType` is the type the
+ * account has after the save (a change away from Doctor in the same save lifts the rule);
+ * `before` the stored list, `after` the list after the save. Only a save that empties a list
+ * counts: a Doctor stored without a specialty (older data) can still save other fields.
+ */
+export function removesLastSpecialty(accountType: unknown, before: unknown, after: unknown): boolean {
+  if (!isClinician(accountType)) return false;
+  return specialtyList(before).length > 0 && specialtyList(after).length === 0;
+}
+
+/** May this specialty be removed from a Doctor's list? Not when it is the only one. */
+export function canRemoveSpecialty(accountType: unknown, specialties: unknown): boolean {
+  return !isClinician(accountType) || specialtyList(specialties).length > 1;
+}
+
+/** Request routes for one request, under the API base: PATCH `{ action: 'withdraw' }`. */
+export function profileRequestPath(requestId: string): string {
+  return `${PROFILE_UPDATE_REQUESTS_PATH}/${encodeURIComponent(requestId)}`;
 }
 
 /** The open (pending) request for a field, newest first if there are several. */
@@ -132,14 +295,22 @@ export interface ProfileLogChange {
   oldValue: unknown;
   newValue: unknown;
   requestId?: string;
-  decision?: 'approved' | 'denied';
+  /**
+   * approved / denied: an admin decided a request. withdrawn: its sender took it back.
+   * superseded: an admin changed the field directly while it was open. restored: put back
+   * after a re-approval (account memberships). notRestored: re-approved too late for that.
+   */
+  decision?: 'approved' | 'denied' | 'withdrawn' | 'superseded' | 'restored' | 'notRestored';
   requestedValue?: unknown;
   reviewNotes?: string | null;
+  /** Rows an account denial removed, so a re-approval can put them back. */
+  removed?: unknown;
 }
 
 /** Field name for a log line: the gated labels, otherwise "firstName" → "First name". */
 export function profileLogFieldLabel(field: string): string {
   if (isAdminGatedField(field)) return ADMIN_GATED_FIELD_LABELS[field];
+  if (isProviderKindProfileField(field)) return PROVIDER_KIND_FIELD_LABELS[field];
   const words = field.replace(/([A-Z])/g, ' $1').trim().toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
@@ -148,8 +319,14 @@ export function profileLogFieldLabel(field: string): string {
 export function profileLogChangeNote(change: ProfileLogChange): string | null {
   if (change.decision === 'approved') return 'Request approved';
   if (change.decision === 'denied') {
-    const asked = `Request declined (asked for: ${describeGatedValue(change.requestedValue)})`;
+    const asked = `Request declined (asked for: ${describeGatedValue(change.requestedValue, change.field)})`;
     return change.reviewNotes ? `${asked}. ${change.reviewNotes}` : asked;
+  }
+  if (change.decision === 'withdrawn') {
+    return `Request withdrawn (asked for: ${describeGatedValue(change.requestedValue, change.field)})`;
+  }
+  if (change.decision === 'superseded') {
+    return `Open request closed by this change (asked for: ${describeGatedValue(change.requestedValue, change.field)})`;
   }
   return null;
 }
@@ -203,6 +380,10 @@ export function choiceState(
   if (field === 'accountType' && !choice) {
     return { canSend: false, hint: 'Choose an account type.' };
   }
+  // A request asks for specialties; taking them away needs no request (the remove control).
+  if (field === 'doctorSpecialty' && Array.isArray(choice) && choice.length === 0) {
+    return { canSend: false, hint: 'Choose at least one specialty.' };
+  }
   if (sameGatedValue(field, current, choice)) {
     return { canSend: false, hint: 'That is what your profile has now.' };
   }
@@ -215,5 +396,5 @@ export function choiceState(
 /** The line under a field while a request waits: "Requested: Triage. Waiting for an admin." */
 export function pendingLine(pending: ProfileRequestSummary | null | undefined): string | null {
   if (!pending) return null;
-  return `Requested: ${describeGatedValue(pending.requestedValue)}. Waiting for an admin.`;
+  return `Requested: ${describeGatedValue(pending.requestedValue, pending.fieldName)}. Waiting for an admin.`;
 }

@@ -31,9 +31,13 @@ import { useMissionJoinRequests } from "./useMissionJoinRequests"
 import { MissionInfoSheet } from "./MissionInfoSheet"
 import type { MissionUrl, MissionHospital } from "@/db/schema/missions"
 import { useSession } from "next-auth/react"
-import { pendingRequestFor, pendingLine, type AdminGatedProfileField } from "@firstline/shared/user"
+import { DemoAccountBox } from "@/components/demo/DemoAccountBox"
+import { StartHereProfile } from "@/components/start-here/StartHereProfile"
+import { describeGatedValue, isClinician, pendingRequestFor, pendingLine, type AdminGatedProfileField } from "@firstline/shared/user"
 import { useProfileUpdateRequests } from "./useProfileUpdateRequests"
 import { ProfileChangeRequestDialog } from "./ProfileChangeRequestDialog"
+import { removeSpecialtyConfirm, withdrawConfirm } from "./ownProfileChanges"
+import { useOptionalUserProfile } from "./UserProfileContext"
 
 interface UserProfileViewProps {
     isAdmin?: boolean
@@ -58,6 +62,14 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
     const canEditGated = isAdmin || session?.user?.isAdmin === true
     const changeRequests = useProfileUpdateRequests({ enabled: !canEditGated })
     const [requestField, setRequestField] = useState<AdminGatedProfileField | null>(null)
+    // Withdrawing an open request / removing an own specialty: asked first, then a short note.
+    const [confirmAction, setConfirmAction] = useState<
+        { kind: "withdraw"; field: AdminGatedProfileField } | { kind: "remove"; specialty: string } | null
+    >(null)
+    const [ownActionBusy, setOwnActionBusy] = useState(false)
+    const [ownActionNote, setOwnActionNote] = useState<{ ok: boolean; text: string; field: AdminGatedProfileField } | null>(null)
+    // The profile history below reloads after either (outside the profile page there is none).
+    const profileContext = useOptionalUserProfile()
     const profileMissions = (vm.profile as any)?.missions as string[] | null | undefined
 
     interface MissionData {
@@ -130,18 +142,65 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
         window.location.reload();
     }
 
+    const runConfirmedAction = async () => {
+        if (!confirmAction) return
+        setOwnActionBusy(true)
+        setOwnActionNote(null)
+        if (confirmAction.kind === "withdraw") {
+            const open = pendingRequestFor(changeRequests.requests, confirmAction.field)
+            const result = open
+                ? await changeRequests.withdrawRequest(open.id)
+                : { success: false, error: "That request is no longer open. Reload the page." }
+            const field = confirmAction.field
+            setOwnActionNote(result.success ? { ok: true, text: "Request withdrawn.", field } : { ok: false, text: result.error || "Could not withdraw the request.", field })
+        } else {
+            const result = await vm.handleRemoveSpecialty(confirmAction.specialty)
+            const field = "doctorSpecialty" as const
+            if (result && result.ok) {
+                setOwnActionNote({ ok: true, text: `${confirmAction.specialty} removed.`, field })
+            } else {
+                setOwnActionNote({ ok: false, text: result && !result.ok ? result.error : "Could not remove the specialty.", field })
+            }
+        }
+        setOwnActionBusy(false)
+        setConfirmAction(null)
+        profileContext?.triggerRefresh()
+    }
+
     const requestRow = (field: AdminGatedProfileField) => {
         const waiting = pendingLine(pendingRequestFor(changeRequests.requests, field))
         return (
             <div className="mt-2 flex flex-col items-start gap-1">
+                {ownActionNote?.field === field && (
+                    <p
+                        className={ownActionNote.ok ? "text-sm text-green-700 dark:text-green-400" : "text-sm text-red-700 dark:text-red-400"}
+                        role="status"
+                    >
+                        {ownActionNote.text}
+                    </p>
+                )}
                 {waiting && (
                     <p className="text-sm text-amber-700 dark:text-amber-300" data-testid={`pending-${field}`}>
                         {waiting}
                     </p>
                 )}
-                <Button type="button" variant="outline" size="sm" onClick={() => setRequestField(field)}>
-                    Request a change
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                    <Button type="button" variant="outline" size="sm" onClick={() => setRequestField(field)}>
+                        Request a change
+                    </Button>
+                    {waiting && (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            disabled={ownActionBusy}
+                            onClick={() => setConfirmAction({ kind: "withdraw", field })}
+                            data-testid={`withdraw-${field}`}
+                        >
+                            Withdraw request
+                        </Button>
+                    )}
+                </div>
             </div>
         )
     }
@@ -201,6 +260,9 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                             copyToClipboard={vm.copyToClipboard}
                         />
 
+                        {/* On a demo, a visitor's own account: what it is, and its admin rights. */}
+                        {!isAdmin && <DemoAccountBox />}
+
                         <div className="grid grid-cols-1 gap-4 mt-8 md:grid-cols-2">
                             <ProfileFields
                                 profile={vm.profile}
@@ -211,11 +273,20 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                 accountTypeExtra={canEditGated ? null : requestRow("accountType")}
                             />
 
-                            {vm.profile.accountType === "Doctor" && (
+                            {/* A Triage account keeps its specialties (admins switch people between
+                                the two), so a non-admin sees and can remove them while there are any. */}
+                            {(isClinician(vm.profile.accountType) ||
+                                (!canEditGated &&
+                                    ((vm.profile.doctorSpecialty?.length ?? 0) > 0 ||
+                                        ownActionNote?.field === "doctorSpecialty" ||
+                                        !!pendingRequestFor(changeRequests.requests, "doctorSpecialty")))) && (
                             <DoctorSpecialties
                                 specialties={canEditGated ? specialties : (vm.profile.doctorSpecialty ?? []) as DoctorSpecialtyList[]}
                                 isEditing={vm.isEditing && canEditGated}
                                 footer={canEditGated ? null : requestRow("doctorSpecialty")}
+                                onRemoveOwn={canEditGated ? undefined : (specialty) => setConfirmAction({ kind: "remove", specialty })}
+                                removeBusy={ownActionBusy}
+                                accountType={vm.profile.accountType}
                                 handleSpecialtyChange={vm.handleSpecialtyChange}
                                 handleRemoveSpecialty={handleRemoveSpecialty}
                                 handleAddSpecialty={handleAddSpecialty}
@@ -360,7 +431,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                         )}
 
                         {/* Medical License Section for Doctors */}
-                        {vm.profile.accountType === "Doctor" && (
+                        {isClinician(vm.profile.accountType) && (
                             <div className="md:col-span-2">
                                 <div className="flex justify-between items-center">
                                     <h3 className="text-lg font-medium text-foreground">Medical License</h3>
@@ -532,6 +603,9 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                             </div>
                         )}
 
+                        {/* Start here: where things are, for this kind of account (own profile only). */}
+                        {!isAdmin && <StartHereProfile className="md:col-span-2 mt-4" />}
+
                         {/* iPhone app: QR code and address */}
                         <div className="md:col-span-2 mt-4">
                             <UseTheAppCard />
@@ -606,7 +680,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
             />
 
             {/* Medical License Upload Modal */}
-            {!isAdmin && vm.profile.accountType === "Doctor" && (
+            {!isAdmin && isClinician(vm.profile.accountType) && (
                 <MedicalLicenseUploadModal
                     isOpen={vm.isMedicalLicenseUploadModalOpen}
                     onClose={vm.handleCloseMedicalLicenseUploadModal}
@@ -680,6 +754,34 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                 }
                 pending={requestField ? pendingRequestFor(changeRequests.requests, requestField) : null}
                 onSubmit={(field, value) => changeRequests.createRequest({ fieldName: field, requestedValue: value })}
+            />
+        )}
+
+        {!canEditGated && (
+            <ConfirmModal
+                isOpen={!!confirmAction}
+                onClose={() => setConfirmAction(null)}
+                title={
+                    confirmAction?.kind === "remove"
+                        ? removeSpecialtyConfirm(confirmAction.specialty).title
+                        : withdrawConfirm(null).title
+                }
+                message={
+                    confirmAction?.kind === "remove"
+                        ? removeSpecialtyConfirm(confirmAction.specialty).description
+                        : withdrawConfirm(
+                              confirmAction
+                                  ? (() => {
+                                        const open = pendingRequestFor(changeRequests.requests, confirmAction.field)
+                                        return open ? describeGatedValue(open.requestedValue, confirmAction.field) : null
+                                    })()
+                                  : null,
+                          ).description
+                }
+                confirmText={confirmAction?.kind === "remove" ? "Remove" : "Withdraw"}
+                confirmVariant="destructive"
+                onConfirm={runConfirmedAction}
+                isLoading={ownActionBusy}
             />
         )}
 

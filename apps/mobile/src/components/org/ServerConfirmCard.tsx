@@ -15,6 +15,11 @@ import { APP_LOGO_SIZE, resolveServerUrl } from '../../utils/orgProfile';
 import { hostLabel } from '../../utils/serverAddress';
 import { checkedServerName } from '../../utils/serverCheck';
 import type { UsableServer } from '../../services/ServerSwitchService';
+import {
+  APP_TOO_OLD_SENTENCE,
+  dataShapeStanding,
+  SERVER_NOT_UPDATED_MESSAGE,
+} from '../../utils/dataShape';
 
 interface ServerConfirmCardProps {
   server: UsableServer;
@@ -48,6 +53,15 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
     profile?.logoUrls ? resolveServerUrl(server.baseUrl, profile.logoUrls[APP_LOGO_SIZE]) : null;
   const name = checkedServerName(server);
   const insecure = /^http:/i.test(server.baseUrl);
+  // The server's data shape number against this app's (utils/dataShape.ts): a server that is
+  // behind, or ahead, cannot be signed in to, so the card says which and offers no Continue.
+  const standing = profile ? dataShapeStanding(profile) : 'unknown';
+  const shapeSentence =
+    standing === 'server_behind'
+      ? SERVER_NOT_UPDATED_MESSAGE
+      : standing === 'app_too_old'
+        ? APP_TOO_OLD_SENTENCE
+        : null;
 
   return (
     <View
@@ -89,11 +103,28 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
         </View>
       ) : null}
 
-      <Button variant="teal" size="lg" onPress={onContinue} disabled={busy} style={styles.button}>
+      {shapeSentence ? (
+        <View style={[styles.warning, { borderColor: colors.warning }]} testID="data-shape-sentence">
+          <TriangleAlert size={16} color={colors.warning} />
+          <Text style={[styles.warningText, { color: colors.text }]} accessibilityRole="alert">
+            {shapeSentence}
+          </Text>
+        </View>
+      ) : null}
+
+      <Button
+        variant="teal"
+        size="lg"
+        onPress={onContinue}
+        disabled={busy || !!shapeSentence}
+        style={styles.button}
+      >
         {busy ? (
           <ActivityIndicator color={buttonContentColor('teal', colors, true)} />
         ) : (
-          <Text style={[styles.continueText, { color: buttonContentColor('teal', colors, false) }]}>
+          <Text
+            style={[styles.continueText, { color: buttonContentColor('teal', colors, !!shapeSentence) }]}
+          >
             {continueLabel}
           </Text>
         )}

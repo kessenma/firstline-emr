@@ -3,7 +3,6 @@
 
 import type { PatientWithMessages } from '../../types/patient';
 import {
-  dobToAge,
   formatLocation,
   truncateText,
   formatSpecialties,
@@ -20,7 +19,6 @@ export interface TabletColumn {
 
 export const TABLET_COLUMNS: TabletColumn[] = [
   { key: 'name',            label: 'Patient',         width: 160, sortable: true },
-  { key: 'age',             label: 'Age',             width: 60,  sortable: true },
   { key: 'status',          label: 'Status',          width: 100, sortable: true },
   { key: 'priority',        label: 'Priority',        width: 90,  sortable: true },
   { key: 'hospital_name',   label: 'Hospital',        width: 120, sortable: true },
@@ -38,8 +36,6 @@ export function getCellValue(patient: PatientWithMessages, key: string): string 
   switch (key) {
     case 'name':
       return getAnonymizedName(patient.firstName, patient.lastName);
-    case 'age':
-      return patient.dob ? dobToAge(patient.dob) : '';
     case 'status':
       return patient.status || '';
     case 'priority':

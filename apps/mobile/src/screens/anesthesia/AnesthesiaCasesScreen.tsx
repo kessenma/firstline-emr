@@ -19,6 +19,7 @@ import { unsentMark } from '../../utils/anesthesia/unsent';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { formatClock, formatDay, staffingLine } from '@firstline/shared/anesthesia';
 import { AnesthesiaScreen, useHideTabBar } from './anesthesiaScreen';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
 
 const STATUS_LABELS: Record<string, string> = {
   planned: 'Planned',
@@ -104,6 +105,9 @@ const CasesBody: React.FC<{ patientId: string | null }> = ({ patientId }) => {
 };
 
 export default function AnesthesiaCasesScreen() {
+  // The list shows each case's patient initials and operation: no screenshots while it is in
+  // view, when the organisation blocks them (utils/patientNameScreens.ts).
+  useSecureScreen();
   const navigation = useNavigation<StackNavigationProp<PatientStackParamList>>();
   const route = useRoute<RouteProp<PatientStackParamList, 'AnesthesiaCases'>>();
   const patientId = route.params?.patientId ?? null;

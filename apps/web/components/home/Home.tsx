@@ -1,5 +1,6 @@
 'use client'
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useEffect } from 'react'
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
@@ -8,6 +9,7 @@ import { Card } from '@/components/ui/card'
 import { motion } from 'framer-motion'
 import { Activity, ArrowRight, Bell, ClipboardList, MessageSquare, Settings, UserCog, UserPlus } from 'lucide-react'
 import { RoleIcon } from '@/components/ui/RoleIcon'
+import { isClinician, isTriage } from "@firstline/shared/user";
 
 export default function Home() {
   const { data: session, status } = useSession()
@@ -34,9 +36,9 @@ export default function Home() {
   const accountType = user.accountType
 
   const roleClass =
-    accountType === 'Doctor'
+    isClinician(accountType)
       ? 'role-doctor'
-      : accountType === 'Triage'
+      : isTriage(accountType)
       ? 'role-triage'
       : ''
 
@@ -48,7 +50,7 @@ export default function Home() {
       { icon: Settings, title: 'Settings', description: 'Manage your account settings', href: '/my-profile', color: 'bg-secondary text-secondary-foreground' },
     ]
     const roleSpecific: Array<{ icon: any; title: string; description: string; href: string; color: string }> = []
-    if (accountType === 'Doctor' || accountType === 'Triage') {
+    if (isClinician(accountType) || isTriage(accountType)) {
       roleSpecific.push({ icon: ClipboardList, title: 'Patient Dashboard', description: 'View and manage patient cases', href: '/patient-dashboard', color: 'bg-primary text-primary-foreground' })
     }
     if (isAdmin) {
@@ -67,8 +69,8 @@ export default function Home() {
             <h1 className="text-4xl font-bold text-foreground">Welcome back, {user.firstName}!</h1>
           </div>
           <p className="text-lg text-muted-foreground ml-11">
-            {accountType === 'Doctor' && 'Ready to care for your patients'}
-            {accountType === 'Triage' && 'Ready to manage incoming cases'}
+            {isClinician(accountType) && 'Ready to care for your patients'}
+            {isTriage(accountType) && 'Ready to manage incoming cases'}
             {isAdmin && ' • Admin Access Enabled'}
           </p>
         </motion.div>
@@ -80,7 +82,7 @@ export default function Home() {
                 <div className="flex items-center space-x-2">
                   <RoleIcon accountType={accountType} className="w-5 h-5" />
                   <span className="font-semibold text-muted-foreground">Account Type:</span>
-                  <span className="text-foreground">{accountType}</span>
+                  <span className="text-foreground">{accountTypeWord(accountType)}</span>
                 </div>
                 {user.doctorSpecialty && user.doctorSpecialty.length > 0 && (
                   <div className="flex items-center space-x-2">

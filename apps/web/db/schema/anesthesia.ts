@@ -41,6 +41,7 @@ import { patients } from "./patients";
 import { patientEncounters } from "./encounters";
 import { missions } from "./missions";
 import { users } from "./users";
+import { demoSpace } from "./demoSpace";
 
 // ── Beta features (plan D21) ───────────────────────────────────────────────────────────────
 
@@ -81,6 +82,8 @@ export const caseEntryStatusEnum = pgEnum("case_entry_status", ["final", "entere
 export const surgicalCases = pgTable(
   "surgical_cases",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey(),
     patientId: uuid("patient_id")
       .references(() => patients.id, { onDelete: "cascade" })
@@ -163,6 +166,8 @@ const entryColumns = () => ({
 export const caseStaff = pgTable(
   "case_staff",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey(),
     caseId: uuid("case_id")
       .references(() => surgicalCases.id, { onDelete: "cascade" })
@@ -196,6 +201,8 @@ export const caseStaff = pgTable(
 export const caseEvents = pgTable(
   "case_events",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     ...entryColumns(),
     // A step, `note`, `help_called`, `charting_handover` or `charting_taken_over`. Text, so a
     // newer app's kind is stored rather than refused.
@@ -212,6 +219,8 @@ export const caseEvents = pgTable(
 export const caseDoses = pgTable(
   "case_doses",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     ...entryColumns(),
     // As shown: a list name or free text.
     drug: text("drug").notNull(),
@@ -242,6 +251,8 @@ export const caseDoses = pgTable(
 export const caseFluids = pgTable(
   "case_fluids",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     ...entryColumns(),
     kind: varchar("kind", { length: 32 }).$type<FluidKind>().notNull(),
     label: text("label"),
@@ -261,6 +272,8 @@ export const caseFluids = pgTable(
 export const caseReadings = pgTable(
   "case_readings",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     ...entryColumns(),
     pulse: numeric("pulse", { mode: "number" }),
     systolic: numeric("systolic", { mode: "number" }),
@@ -282,6 +295,8 @@ export const caseReadings = pgTable(
 export const caseChecklist = pgTable(
   "case_checklist",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     ...entryColumns(),
     pause: varchar("pause", { length: 32 }).$type<PauseKey>().notNull(),
     // { <item>: 'done' | <answer> }. Items not present were left unticked.
@@ -300,6 +315,8 @@ export const caseChecklist = pgTable(
 export const caseControlledDrugs = pgTable(
   "case_controlled_drugs",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     ...entryColumns(),
     drug: text("drug").notNull(),
     drugKey: varchar("drug_key", { length: 64 }),
@@ -325,6 +342,8 @@ export const caseControlledDrugs = pgTable(
 export const anesthesiaAssessments = pgTable(
   "anesthesia_assessments",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey(),
     patientId: uuid("patient_id")
       .references(() => patients.id, { onDelete: "cascade" })

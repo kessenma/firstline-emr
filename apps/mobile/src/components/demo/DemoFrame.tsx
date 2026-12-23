@@ -9,23 +9,29 @@
 //
 // Bottom sheets are drawn over the whole window, banner included, by a provider above this
 // frame. They take the window's insets from WindowInsetsContext (see windowInsets.ts).
+//
+// The banner can be closed (useDemoBannerClosed). Only the banner goes: the frame keeps its
+// shape, so the screens stay mounted, and the provider below then reports the status bar
+// again, as it measures its own place on the screen.
 
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useOrgProfile } from '../../hooks/useOrgProfile';
 import { DemoBanner } from './DemoBanner';
+import { useDemoBannerClosed } from './useDemoBannerClosed';
 import { WindowInsetsContext } from './windowInsets';
 
 export const DemoFrame: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { demo } = useOrgProfile();
   // From the app's own provider (App.tsx): the insets of the whole window.
   const windowInsets = useSafeAreaInsets();
+  const banner = useDemoBannerClosed();
   if (!demo) return <>{children}</>;
 
   return (
     <View style={styles.fill}>
-      <DemoBanner notice={demo.notice} />
+      {banner.closed ? null : <DemoBanner notice={demo.notice} onClose={banner.close} />}
       <WindowInsetsContext.Provider value={windowInsets}>
         <SafeAreaProvider style={styles.fill}>{children}</SafeAreaProvider>
       </WindowInsetsContext.Provider>

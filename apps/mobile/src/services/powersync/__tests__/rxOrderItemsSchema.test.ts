@@ -61,15 +61,24 @@ describe('rx_order_items on the phone (Q71)', () => {
   });
 
   it('is synced next to rx_orders, every column listed', () => {
+    // Twice: `medication_orders` (every order, triage and admins) and `chart` (a doctor's
+    // charts), with the same columns.
     const rules = syncRuleColumns('rx_order_items');
-    expect(rules).toHaveLength(1);
+    expect(rules).toHaveLength(2);
+    expect(rules[1]).toEqual(rules[0]);
     expect(rules[0]).not.toContain('*');
     const web = webColumns('rx_order_items');
     expect(web.length).toBeGreaterThan(10);
     expect([...rules[0]].sort()).toEqual([...web].sort());
-    // Same bucket as the rx_orders table query (`medication_orders`, every approved user)
-    const block = SYNC_RULES.slice(SYNC_RULES.indexOf('FROM rx_orders\n'), SYNC_RULES.indexOf('FROM rx_order_items'));
-    expect(block).not.toMatch(/^ {2}[a-z_]+:\s*$/m); // no bucket boundary in between
+    // Each time in the same bucket as an rx_orders query
+    let from = 0;
+    for (let i = 0; i < 2; i++) {
+      const orders = SYNC_RULES.indexOf('FROM rx_orders\n', from);
+      const items = SYNC_RULES.indexOf('FROM rx_order_items', orders);
+      expect(orders).toBeGreaterThan(-1);
+      expect(SYNC_RULES.slice(orders, items)).not.toMatch(/^ {2}[a-z_]+:\s*$/m); // no bucket boundary
+      from = items + 1;
+    }
   });
 
   it('declares every synced column on the phone', () => {

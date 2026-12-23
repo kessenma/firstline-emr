@@ -6,6 +6,8 @@ export {
 
 export { structuredMessagePreview } from './preview';
 
+export { GROUP_CHAT_TITLE_WORDS, groupChatTitleWord } from './groupChatTitles';
+
 export type {
   MessagingChannel,
   ChannelDescriptor,

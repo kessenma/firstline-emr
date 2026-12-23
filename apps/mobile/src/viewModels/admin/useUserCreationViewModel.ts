@@ -5,8 +5,9 @@ import { useState, useCallback, useEffect } from 'react';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
 import { NO_CONNECTION_MESSAGE, readFailure } from '../../utils/apiFailure';
+import { isClinician, isTriage, type StoredAccountType } from '@firstline/shared/user';
 
-export type AccountType = 'Doctor' | 'Triage';
+export type AccountType = StoredAccountType;
 export type Gender = 'Male' | 'Female';
 
 interface FormData {
@@ -157,12 +158,12 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
     if (!formData.accountType) return false;
 
     // Doctor requires specialty
-    if (formData.accountType === 'Doctor') {
+    if (isClinician(formData.accountType)) {
       return formData.doctorSpecialty.length > 0;
     }
 
     // Triage requires countries
-    if (formData.accountType === 'Triage') {
+    if (isTriage(formData.accountType)) {
       return formData.countries.length > 0;
     }
 
@@ -212,7 +213,7 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
         lastName: formData.lastName.trim(),
         gender: formData.gender,
         ...(formData.dob && { dob: formData.dob }),
-        ...(formData.accountType === 'Doctor' && {
+        ...(isClinician(formData.accountType) && {
           doctorSpecialty: formData.doctorSpecialty,
         }),
         ...(formData.languages.length > 0 && { languages: formData.languages }),

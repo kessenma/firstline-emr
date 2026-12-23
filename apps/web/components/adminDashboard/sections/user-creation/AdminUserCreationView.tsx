@@ -1,6 +1,7 @@
 // apps/web/components/adminDashboard/sections/user-creation/AdminUserCreationView.tsx
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,7 @@ import { PendingAdminCreatedUsers } from '../../shared/PendingAdminCreatedUsers'
 import { useAdminUserCreationContext, AdminUserCreationProvider } from './AdminUserCreationContext';
 import { useAdminUserCreationViewModel } from './AdminUserCreationViewModel';
 import { useToast } from '@/components/hooks/useToast';
+import { type StoredAccountType, CLINICIAN, isClinician, isTriage, TRIAGE } from "@firstline/shared/user";
 
 const DOCTOR_SPECIALTIES = [
     'Cardiology', 'Dermatology', 'Emergency Medicine', 'Family Medicine',
@@ -149,10 +151,10 @@ function AdminUserCreationViewContent() {
 
     // Check if account-specific forms are complete
     React.useEffect(() => {
-        if (accountType === 'Doctor') {
+        if (isClinician(accountType)) {
             const isComplete = !!(formData.doctorSpecialty && formData.doctorSpecialty.length > 0);
             setDoctorFormCompleted(isComplete);
-        } else if (accountType === 'Triage') {
+        } else if (isTriage(accountType)) {
             const isComplete = !!(formData.languages && formData.languages.length > 0);
             setTriageFormCompleted(isComplete);
         } else if (accountType === 'Evac') {
@@ -166,7 +168,7 @@ function AdminUserCreationViewContent() {
             {/* Header */}
             <div className="flex justify-between items-center">
                 <div>
-                    <p className="mt-1 text-foreground">Add a new doctor, triage, or evac user and email them login credentials</p>
+                    <p className="mt-1 text-foreground">Add a new clinician, triage, or evac user and email them login credentials</p>
                 </div>
                 {(creationSuccess || isEmailSent) && (
                     <Button onClick={handleReset} variant="outline">
@@ -217,8 +219,8 @@ function AdminUserCreationViewContent() {
                             <CardDescription>Select the type of user account to create</CardDescription>
                         </CardHeader>
                         <CardContent>
-                            <RadioCard.Root value={accountType || ''} onValueChange={(value: 'Doctor' | 'Triage' | 'Evac') => setAccountType(value)} className="grid grid-cols-1 gap-3">
-                                {(['Doctor', 'Triage', 'Evac'] as const).map((type) => {
+                            <RadioCard.Root value={accountType || ''} onValueChange={(value: StoredAccountType | 'Evac') => setAccountType(value)} className="grid grid-cols-1 gap-3">
+                                {([CLINICIAN, TRIAGE, 'Evac'] as const).map((type) => {
                                     const role = getRoleTheme(type);
                                     return (
                                         <RadioCard.Item key={type} value={type} className="p-4">
@@ -316,12 +318,12 @@ function AdminUserCreationViewContent() {
                     </Card>
 
                     {/* Account-Specific Information */}
-                    {accountType === 'Doctor' && (
+                    {isClinician(accountType) && (
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex gap-2 items-center">
-                                    <RoleIcon accountType="Doctor" className="w-5 h-5" />
-                                    Doctor Information
+                                    <RoleIcon accountType={CLINICIAN} className="w-5 h-5" />
+                                    Clinician Information
                                     {doctorFormCompleted && <CheckCircle className="w-4 h-4 text-primary" />}
                                 </CardTitle>
                             </CardHeader>
@@ -385,7 +387,7 @@ function AdminUserCreationViewContent() {
                         </Card>
                     )}
 
-                    {accountType === 'Triage' && (
+                    {isTriage(accountType) && (
                         <Card>
                             <CardHeader>
                                 <CardTitle className="flex gap-2 items-center">
@@ -500,7 +502,7 @@ function AdminUserCreationViewContent() {
                         <div className="p-4 space-y-2 bg-card rounded-lg">
                             <div><strong>Name:</strong> {formData.firstName} {formData.lastName}</div>
                             <div><strong>Email:</strong> {formData.email}</div>
-                            <div><strong>Account Type:</strong> {formData.accountType}</div>
+                            <div><strong>Account Type:</strong> {accountTypeWord(formData.accountType)}</div>
 
                         </div>
 

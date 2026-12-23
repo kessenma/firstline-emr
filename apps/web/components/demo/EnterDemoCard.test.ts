@@ -36,7 +36,7 @@ describe("the entry card", () => {
   test("with the roles this server offers: the usual entry first, then the doctor", () => {
     const html = render(demoWith([...DEMO_ROLES]));
     expect(buttons(html)).toEqual(["Enter the demo", "Enter as a doctor"]);
-    expect(html).toContain("Made-up patients. Resets every night.");
+    expect(html).toContain("Made-up patients. Yours alone, cleared after a day without use.");
     expect(html).toContain("You come in as an admin of a made-up clinic");
     expect(html).toContain(DEMO_DOCTOR_ENTRY_NOTE);
     // Buttons, not a form: nothing here can be submitted with a typed value.
@@ -53,6 +53,18 @@ describe("the entry card", () => {
 
   test("a role this card has no button for adds none", () => {
     expect(buttons(render(demoWith(["admin", "triage"])))).toEqual(["Enter the demo"]);
+  });
+
+  test("the server's notice is the one line on what a visitor gets; no second line says it again", () => {
+    // A server from before 23 Dec 2026 also sent `entryNote`: the card no longer shows it.
+    const older = {
+      ...DEFAULT_ORG_PROFILE,
+      demo: { roles: [...DEMO_ROLES], notice: DEMO_NOTICE, entryNote: "Your demo is yours alone." },
+    } as PublicOrgProfile;
+    const html = render(older);
+    expect(html).toContain(DEMO_NOTICE);
+    expect(html).not.toContain("Your demo is yours alone.");
+    expect(html).not.toContain("data-demo-entry-note");
   });
 
   test("the doctor's line is one short sentence pair, in plain words", () => {

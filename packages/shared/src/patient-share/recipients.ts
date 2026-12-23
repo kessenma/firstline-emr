@@ -1,5 +1,6 @@
 import type { DirectoryUser } from '../calls/types';
 import { hasSpecialtyOverlap } from '../care-team/chart-access';
+import { isClinician, isTriage } from '../user/accountTypes';
 
 /**
  * Recipient tabs for "send this patient to…".
@@ -35,7 +36,7 @@ export function getRecipientTabs(
   const specialty = patientSpecialty?.trim();
   return [
     { id: 'triage', label: 'Triage', iconName: 'Users', disabled: false },
-    { id: 'doctors', label: 'Doctors', iconName: 'Stethoscope', disabled: false },
+    { id: 'doctors', label: 'Clinicians', iconName: 'Stethoscope', disabled: false },
     {
       // Labelled with the specialty itself once assigned, so the tab says what
       // it will actually show.
@@ -62,14 +63,14 @@ export function getPrimarySpecialty(
 }
 
 export function isTriageRecipient(user: RecipientUser): boolean {
-  return user.accountType === 'Triage';
+  return isTriage(user.accountType);
 }
 
 export function isDoctorOnMission(
   user: RecipientUser,
   missionId?: string | null,
 ): boolean {
-  if (user.accountType !== 'Doctor') return false;
+  if (!isClinician(user.accountType)) return false;
   // With no mission on the patient, fall back to all doctors rather than none —
   // an empty tab would read as "there are no doctors".
   if (!missionId) return true;
@@ -80,7 +81,7 @@ export function isDoctorWithSpecialty(
   user: RecipientUser,
   specialty?: string | null,
 ): boolean {
-  if (user.accountType !== 'Doctor' || !specialty) return false;
+  if (!isClinician(user.accountType) || !specialty) return false;
   return hasSpecialtyOverlap([specialty], user.doctorSpecialty);
 }
 

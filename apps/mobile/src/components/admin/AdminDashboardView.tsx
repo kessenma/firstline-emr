@@ -73,6 +73,8 @@ import { useIsDemo } from '../../hooks/useOrgProfile';
 import { OpenCoolifyRow, SetupChecklistCard, SetupChecklistShowAgain } from './setupChecklist';
 import { useSetupChecklistViewModel } from '../../viewModels/admin/useSetupChecklistViewModel';
 import { useKeyboardOverlap } from '../form/keyboard';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
+import { adminSectionListsPatients } from '../../utils/patientNameScreens';
 
 // Section configurations
 interface SectionConfig {
@@ -89,7 +91,7 @@ const ADMIN_SECTIONS: SectionConfig[] = [
   {
     id: 'createUser',
     title: 'Create New User',
-    subtitle: 'Create Doctor or Triage User',
+    subtitle: 'Create Clinician or Triage User',
     icon: UserPlus,
   },
   {
@@ -102,7 +104,7 @@ const ADMIN_SECTIONS: SectionConfig[] = [
   {
     id: 'existing',
     title: 'Existing Users',
-    subtitle: 'Doctors and Triage',
+    subtitle: 'Clinicians and Triage',
     icon: UserCheck,
   },
   {
@@ -250,6 +252,8 @@ export default function AdminDashboardView({
     initialOpenSection,
   );
   const [showHelpModal, setShowHelpModal] = useState(false);
+  // Sections that list patients by name hold the screen protection while open.
+  useSecureScreen(adminSectionListsPatients(openSection));
   const [sectionLoadingStates, _setSectionLoadingStates] = useState<
     Record<string, boolean>
   >({});
@@ -576,7 +580,7 @@ export default function AdminDashboardView({
             <Text
               style={[styles.helpParagraph, { color: colors.textSecondary }]}
             >
-              • Create New User - Create doctor, triage, or evac accounts{'\n'}•
+              • Create New User - Create clinician, triage, or evac accounts{'\n'}•
               New Signups - Review and approve pending user registrations{'\n'}•
               Existing Users - View and manage active users{'\n'}• Denied Users
               - Manage rejected signups{'\n'}• Admin Management - Add or remove

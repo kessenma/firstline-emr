@@ -20,6 +20,7 @@ import { videoCallSessions } from "./videoCallSessions";
 import { patientEncounters } from "./encounters";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import type { RxLinkLockState, RxCancellerRole } from "@firstline/shared/medications";
+import { demoSpace } from "./demoSpace";
 
 // Enums
 // "Other" and "Prefer not to say" are what the phone app already offers (OpenEMR plan, F6).
@@ -59,6 +60,8 @@ export const baselineAmbuEnum = pgEnum("baseline_ambu", [
 export const patients = pgTable(
   "patients",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     firstName: varchar("first_name", { length: 255 }),
     lastName: varchar("last_name", { length: 255 }),
@@ -181,6 +184,10 @@ export const patients = pgTable(
     createdByIdIdx: index("patients_created_by_id_idx").on(table.createdById),
     // Automatic sending's scan of changed patients (OpenEMR plan, Phase 6).
     updatedAtIdx: index("patients_updated_at_idx").on(table.updatedAt),
+    // A demo visitor's own copies (lib/demo/spaces.ts). Empty on an organization's server.
+    demoSpaceIdx: index("patients_demo_space_idx")
+      .on(table.demoSpace)
+      .where(sql`${table.demoSpace} is not null`),
   }),
 );
 
@@ -188,6 +195,8 @@ export const patients = pgTable(
 export const patientMedia = pgTable(
   "patient_media",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     patientId: uuid("patient_id")
       .notNull()
@@ -244,6 +253,8 @@ export const rxOrderStatusEnum = pgEnum("rx_order_status", [
 export const rxOrders = pgTable(
   "rx_orders",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     patientId: uuid("patient_id")
       .notNull()
@@ -251,6 +262,10 @@ export const rxOrders = pgTable(
     rxOrderId: varchar("rx_order_id", { length: 255 }).notNull(),
     doctorSpecialty: varchar("doctor_specialty", { length: 255 }),
     prescribingDr: varchar("prescribing_dr", { length: 255 }).notNull(),
+    // The prescriber's kind of care provider as it read that day ("Doctor, in training"): a
+    // record of what was shown, like the specialty above. Null on every order until a later
+    // phase writes it (docs/features/clinician-roles, K4), and on orders from before.
+    prescriberKind: text("prescriber_kind"),
     drEmail: varchar("dr_email", { length: 255 }).notNull(),
     drId: varchar("dr_id", { length: 255 }).notNull(),
     prescribedDate: timestamp("prescribed_date", { withTimezone: true }).notNull(),

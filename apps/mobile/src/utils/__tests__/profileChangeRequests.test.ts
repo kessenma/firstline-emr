@@ -6,10 +6,16 @@ import {
   initialChoice,
   pendingLine,
   profileSaveRefusal,
+  removeOwnSpecialty,
+  removeSpecialtyPrompt,
   sendChangeRequest,
   toggleSpecialty,
+  withdrawChangeRequest,
+  withdrawPrompt,
   withoutGatedFields,
+  specialtyRemoval,
 } from '../profileChangeRequests';
+import { CLINICIAN } from '@firstline/shared/user';
 
 const API = 'https://demo.example.org/api';
 
@@ -27,7 +33,7 @@ describe('fetchPendingRequests', () => {
       reply(200, {
         requests: [
           { id: 'a', fieldName: 'accountType', requestedValue: 'Triage', status: 'pending', requestedAt: '2026-12-01' },
-          { id: 'b', fieldName: 'accountType', requestedValue: 'Doctor', status: 'pending', requestedAt: '2026-12-03' },
+          { id: 'b', fieldName: 'accountType', requestedValue: CLINICIAN, status: 'pending', requestedAt: '2026-12-03' },
           { id: 'c', fieldName: 'doctorSpecialty', requestedValue: ['Spine'], status: 'approved', requestedAt: '2026-12-02' },
         ],
       }),
@@ -37,7 +43,7 @@ describe('fetchPendingRequests', () => {
       headers: { Authorization: 'Bearer tok' },
     });
     expect(pending).toEqual({
-      accountType: { id: 'b', fieldName: 'accountType', requestedValue: 'Doctor', status: 'pending', requestedAt: '2026-12-03' },
+      accountType: { id: 'b', fieldName: 'accountType', requestedValue: CLINICIAN, status: 'pending', requestedAt: '2026-12-03' },
     });
   });
 
@@ -122,8 +128,8 @@ describe('the request sheet', () => {
   const pending = { id: 'p', fieldName: 'accountType', requestedValue: 'Triage', status: 'pending' };
 
   it('starts from the open request, else the profile', () => {
-    expect(initialChoice('accountType', 'Doctor', pending)).toBe('Triage');
-    expect(initialChoice('accountType', 'Doctor', null)).toBe('Doctor');
+    expect(initialChoice('accountType', CLINICIAN, pending)).toBe('Triage');
+    expect(initialChoice('accountType', CLINICIAN, null)).toBe(CLINICIAN);
     expect(initialChoice('doctorSpecialty', ['Spine'], null)).toEqual(['Spine']);
     expect(initialChoice('doctorSpecialty', null, null)).toEqual([]);
   });
@@ -135,20 +141,21 @@ describe('the request sheet', () => {
   });
 
   it('sends only a real change that isn\'t already waiting', () => {
-    expect(choiceState('accountType', 'Doctor', null, 'Doctor')).toEqual({
+    expect(choiceState('accountType', CLINICIAN, null, CLINICIAN)).toEqual({
       canSend: false,
       hint: 'That is what your profile has now.',
     });
-    expect(choiceState('accountType', 'Doctor', pending, 'Triage')).toEqual({
+    expect(choiceState('accountType', CLINICIAN, pending, 'Triage')).toEqual({
       canSend: false,
       hint: 'This is already waiting for an admin.',
     });
-    expect(choiceState('accountType', 'Doctor', null, 'Triage')).toEqual({ canSend: true, hint: null });
+    expect(choiceState('accountType', CLINICIAN, null, 'Triage')).toEqual({ canSend: true, hint: null });
     expect(choiceState('doctorSpecialty', ['Spine', 'Foot & Ankle'], null, ['Foot & Ankle', 'Spine']).canSend).toBe(
       false,
     );
-    expect(choiceState('doctorSpecialty', ['Spine'], null, []).canSend).toBe(true);
-    expect(choiceState('accountType', 'Doctor', null, '').canSend).toBe(false);
+    // Taking every specialty away is no request (the remove marks do removals).
+    expect(choiceState('doctorSpecialty', ['Spine'], null, []).canSend).toBe(false);
+    expect(choiceState('accountType', CLINICIAN, null, '').canSend).toBe(false);
   });
 
   it('describes a waiting request', () => {
@@ -157,5 +164,89 @@ describe('the request sheet', () => {
       'Requested: None. Waiting for an admin.',
     );
     expect(pendingLine(null)).toBeNull();
+  });
+});
+
+describe('withdrawChangeRequest (follow-up)', () => {
+  it('sends PATCH { action: withdraw } for that request', async () => {
+    const fetchImpl = jest.fn(async () => reply(200, { message: 'Request withdrawn' }));
+    const result = await withdrawChangeRequest(API, 'tok', 'r 1', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result).toEqual({ ok: true, message: 'Request withdrawn.' });
+    expect(fetchImpl).toHaveBeenCalledWith(`${API}/profile-update-requests/r%201`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ action: 'withdraw' }),
+    });
+  });
+
+  it("the server's reason when refused; a server without the route says so", async () => {
+    const refused = jest.fn(async () => reply(409, { error: 'An admin reviewed this request a moment ago.' }));
+    expect(await withdrawChangeRequest(API, 'tok', 'r1', { fetchImpl: refused as unknown as typeof fetch })).toEqual({
+      ok: false,
+      message: 'An admin reviewed this request a moment ago.',
+    });
+    const missing = jest.fn(async () => reply(404, null));
+    const old = await withdrawChangeRequest(API, 'tok', 'r1', { fetchImpl: missing as unknown as typeof fetch });
+    expect(old.ok).toBe(false);
+    expect(old.message).toContain("can't withdraw");
+    const offline = jest.fn(async () => {
+      throw new Error('Network request failed');
+    });
+    expect((await withdrawChangeRequest(API, 'tok', 'r1', { fetchImpl: offline as unknown as typeof fetch })).ok).toBe(false);
+  });
+
+  it('the confirmation names what was asked for', () => {
+    const open = { id: 'p', fieldName: 'accountType', requestedValue: 'Triage', status: 'pending' };
+    expect(withdrawPrompt(open).message).toContain('You asked for: Triage.');
+    expect(withdrawPrompt(null).title).toBe('Withdraw this request?');
+  });
+});
+
+describe('removeOwnSpecialty (follow-up)', () => {
+  it('PATCHes removeSpecialty and returns the stored list', async () => {
+    const fetchImpl = jest.fn(async () => reply(200, { id: 'u1', doctorSpecialty: ['Spine'] }));
+    const result = await removeOwnSpecialty(API, 'tok', 'u1', 'Foot & Ankle', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result).toEqual({ ok: true, doctorSpecialty: ['Spine'], message: 'Foot & Ankle removed.' });
+    expect(fetchImpl).toHaveBeenCalledWith(`${API}/user/u1`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', Authorization: 'Bearer tok' },
+      body: JSON.stringify({ removeSpecialty: 'Foot & Ankle' }),
+    });
+  });
+
+  it('a server that still gates removals points to "Request a change"', async () => {
+    const fetchImpl = jest.fn(async () => reply(403, { code: 'ADMIN_APPROVAL_REQUIRED', error: 'x' }));
+    const result = await removeOwnSpecialty(API, 'tok', 'u1', 'Spine', { fetchImpl: fetchImpl as unknown as typeof fetch });
+    expect(result.ok).toBe(false);
+    expect(result.message).toContain('Request a change');
+  });
+
+  it('the confirmation says adding it back needs an admin', () => {
+    expect(removeSpecialtyPrompt('Spine')).toEqual({
+      title: 'Remove Spine?',
+      message: 'Adding it back later needs an admin to approve it.',
+    });
+  });
+});
+
+describe('a doctor keeps a specialty', () => {
+  test("a Doctor's last specialty has no remove mark, a short hint instead", () => {
+    expect(specialtyRemoval(CLINICIAN, ['Spine'])).toEqual({
+      canRemove: false,
+      hint: 'A clinician keeps at least one specialty, so this one stays.',
+    });
+    expect(specialtyRemoval(CLINICIAN, ['Spine', 'Foot & Ankle'])).toEqual({ canRemove: true, hint: null });
+    expect(specialtyRemoval('Triage', ['Spine'])).toEqual({ canRemove: true, hint: null });
+    expect(specialtyRemoval(CLINICIAN, [])).toEqual({ canRemove: true, hint: null });
+  });
+
+  test("the server's refusal of the last one reaches the person as its message", async () => {
+    const fetchImpl = jest.fn(async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'A clinician keeps at least one specialty.', code: 'DOCTOR_NEEDS_A_SPECIALTY' }),
+    })) as unknown as typeof fetch;
+    const result = await removeOwnSpecialty('https://x.test/api', 't', 'u1', 'Spine', { fetchImpl });
+    expect(result).toEqual({ ok: false, message: 'A clinician keeps at least one specialty.' });
   });
 });

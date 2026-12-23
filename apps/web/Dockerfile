@@ -33,6 +33,7 @@ COPY apps/web/next.config.mjs ./
 COPY apps/web/tsconfig.json ./
 COPY apps/web/postcss.config.js ./
 COPY apps/web/proxy.ts ./
+COPY apps/web/instrumentation.ts ./
 COPY apps/web/drizzle.config.ts ./
 COPY apps/web/components.json ./
 COPY apps/web/app ./app

@@ -8,11 +8,15 @@
 //   something else (a sign-in step, a PowerSync connection) never counts as a
 //   session,
 // - carries the account's token version (`tv`). Raising `users.token_version`
-//   (password change, denial) ends every session token issued before.
+//   (password change, denial) ends every session token issued before,
+// - carries the server's data shape number at the moment it was signed (`ds`,
+//   lib/dataShape.ts). A token whose number is lower than the server's now is
+//   refused; a token without one (issued before tokens carried it) counts as 1.
 //
 // Everything that accepts a Bearer session token goes through
 // `readSessionToken` and then `tokenVersionIsCurrent` against the database.
 import jwt from "jsonwebtoken";
+import { serverDataShape } from "@/lib/dataShape";
 import { JWT_CONFIG } from "@/lib/jwt-config";
 
 export const SESSION_TOKEN_PURPOSE = "api_session";
@@ -62,6 +66,8 @@ export interface SessionTokenClaims {
   tokenVersion: number;
   /** Issued before tokens named their purpose. */
   legacy: boolean;
+  /** The server's data shape when the token was signed (1 for tokens without one). */
+  dataShape: number;
 }
 
 /** Sign a 30-day API session token for this account. */
@@ -81,6 +87,7 @@ export function signSessionToken(
       doctorSpecialty: user.doctorSpecialty ?? [],
       purpose: SESSION_TOKEN_PURPOSE,
       tv: tokenVersion,
+      ds: serverDataShape(),
     },
     secret,
     {
@@ -91,13 +98,36 @@ export function signSessionToken(
 }
 
 /**
- * Check a session token's signature, algorithm, expiry and purpose. Returns its
- * claims, or null when it is not a session token. The token version still has
- * to be compared with the account (`tokenVersionIsCurrent`).
+ * Check a session token's signature, algorithm, expiry, purpose and data shape.
+ * Returns its claims, or null when it is not a session token or was signed for
+ * an older data shape than the server's. The token version still has to be
+ * compared with the account (`tokenVersionIsCurrent`).
  */
 export function readSessionToken(
   token: string,
   options: { secret?: string; now?: Date } = {},
+): SessionTokenClaims | null {
+  const claims = verifySessionToken(token, options);
+  return claims && claims.dataShape >= serverDataShape() ? claims : null;
+}
+
+/**
+ * True for a token that is a session token in every way but was signed for an
+ * older data shape than the server's. It grants nothing: it only lets a 401 say
+ * why (`sessionEndReason` in lib/dal.ts).
+ */
+export function sessionTokenIsTooOld(
+  token: string,
+  options: { secret?: string; now?: Date } = {},
+): boolean {
+  const claims = verifySessionToken(token, options);
+  return claims !== null && claims.dataShape < serverDataShape();
+}
+
+/** Signature, algorithm, expiry and purpose. The data shape is read here, not judged. */
+function verifySessionToken(
+  token: string,
+  options: { secret?: string; now?: Date },
 ): SessionTokenClaims | null {
   const secret = options.secret ?? sessionTokenSecret();
   const now = options.now ?? new Date();
@@ -140,6 +170,14 @@ export function readSessionToken(
         ? claims.tv
         : 0,
     legacy,
+    // No number (a token from before tokens carried one), or anything that is
+    // not a whole number of 1 or more, counts as 1.
+    dataShape:
+      typeof claims.ds === "number" &&
+      Number.isSafeInteger(claims.ds) &&
+      claims.ds >= 1
+        ? claims.ds
+        : 1,
   };
 }
 

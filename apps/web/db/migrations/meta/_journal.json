@@ -582,6 +582,83 @@
       "when": 1797825503980,
       "tag": "0082_drop_unused_sync_views",
       "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1797838495027,
+      "tag": "0083_org_privacy_settings",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1797839015921,
+      "tag": "0084_chart_access_record",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1797839648123,
+      "tag": "0085_chart_looks",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797842552762,
+      "tag": "0086_demo_visitors",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797914541306,
+      "tag": "0087_profile_request_statuses",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1797917227580,
+      "tag": "0088_chart_sync_scope",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1797919862737,
+      "tag": "0089_profile_request_closed_match",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1797921205184,
+      "tag": "0090_demo_spaces",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1797929494171,
+      "tag": "0091_specialty_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1797934411679,
+      "tag": "0092_chart_rule_on_tables",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1797944858115,
+      "tag": "0093_provider_kinds",
+      "breakpoints": true
     }
   ]
 }

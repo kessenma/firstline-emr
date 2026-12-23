@@ -265,10 +265,20 @@ session, so one visitor's changes (account type, profile, data) don't show for t
 Needs its own short plan first (how far the copy goes: account only, or the patients too;
 cleanup; limits per address).
 
+Step A (an account per visitor, patients shared) is done on `feat/demo-per-visitor`; the
+patients-per-visitor spike and its recommendation are in `docs/features/demo-per-visitor.md`.
+
 ## Security and privacy
 
 Items from the privacy pass and the other passes are in the private register on the Mac mini.
 They are fixed in their own branches after Kyle says go.
+
+## To do later
+
+- [ ] Stop writing the fixed review notes on withdrawn and closed profile update requests
+  ("Withdrawn by the person who asked.", "Closed: an admin changed this directly.") once all
+  phones run 1.0.139 or later: older builds read only the note to tell those requests apart.
+  Keep `requestOutcome` reading the notes for rows already stored.
 
 ## Changelog
 
@@ -327,3 +337,109 @@ They are fixed in their own branches after Kyle says go.
   rules, 2FA add and remove, push detail level, phone sign-out and session messages, offline
   photos and refused changes, the phone admin tab, and the self-hosting notes (sync rules,
   `powersync` publication, migration 0082). Docs build, code-refs and internal links clean.
+- 2026-12-21: Phase 6 follow-ups on `feat/profile-requests-followups` (8 commits + this note and the
+  user docs, on top of main): people remove their own specialties without an admin (Triage keeps them),
+  withdraw their open request, and an admin's direct change closes the open request for that
+  field (stored as approved/denied with a fixed note, no migration); the profile log is
+  readable on the phone Profile and the web profile (collapsed, cursor pages, own log or any
+  log for an admin); approving a denied account again within 7 days puts back the care teams
+  and conversations the denial removed, and every deny confirmation says so. web 2612 → 2647
+  pass, 0 fail; jest 1371 → 1388 passed, failing suites App and SharedComponents before and
+  after; shared 597 → 613; types 0 errors (web: the known `migrate-license-keys` one). Routes
+  checked end to end on a scratch Postgres; web pages on a local dev server; Pixel (release
+  build) against a local demo server: withdraw, remove a specialty and the paged history. The
+  phone admin's request list and deny dialogs read from sync, which that stack lacks: tests only.
+- 2026-12-21: follow-up on `feat/admin-device-settings`: an admin Privacy Settings section
+  (web) holds the push detail level (own setting now, the staff bot's level stays for
+  Telegram; migration 0083 copies a standard/full bot level over), screenshot blocking on
+  phones (default on; iOS can't refuse screenshots, it covers those screens while the screen
+  is recorded or shared) and "care team leads may delete patients" (default off). Phones keep
+  chart view and Wi-Fi-only per person, the sign-out sheet shows the app's storage next to the
+  phone's, and offline photos end with one summary toast. Web tests 2612 → 2622, shared 597 → 601, phone jest 1371 →
+  1404 (failing suites App and SharedComponents before and after); types unchanged.
+- 2026-12-21: who sees which chart, on `feat/chart-access-model` (8 commits + this note, from
+  main): patient lists (web routes, dashboard, search, phone search) carry the shared list
+  fields only; a record of chart access (web and phone opens, exports, 24-hour looks with their
+  reasons) with an admin view, CSV export and retention; doctors see their care team and
+  specialty charts, anyone else's for 24 hours with a reason, and admins can end a look early.
+  web 2612 → 2662 pass, 0 fail; jest 1371 → 1388 passed, failing suites App and
+  SharedComponents before and after; shared 597 → 606; types 0 errors (web: the known
+  `migrate-license-keys` one); migrations 0084 and 0085 (after
+  0083 of `feat/admin-device-settings`). Sync scoping on the phone is not in
+  this branch: `docs/features/chart-access-sync.md`.
+- 2026-12-21: docs illustrations: three candidate styles drawn for two scenes on
+  `docs/illustrations` (`apps/docs/drafts/illustrations/`, not shipped) and a page plan in
+  `docs/features/docs-illustrations-plan.md`; no docs page changed yet.
+- 2026-12-21: docs illustrations rolled out in the chosen fine-line style: a small drawing set in
+  `apps/docs/illustrations/` (shared parts, theme variables, README), an `<Illustration>` figure
+  (lazy, follows the theme toggle, alt text and a plain caption) and one picture on each of the
+  twelve planned pages; the B and C drafts were removed. Docs build, code-refs and internal links
+  clean; every page checked in light and dark at 1280 and 390 px.
+- 2026-12-21: Phase 7 step A on `feat/demo-per-visitor` (on top of `main`): each demo visitor
+  gets their own copy of the admin or doctor account, found again by a random id; patients stay
+  shared. Migration 0086. web 2707 → 2731 pass, 0 fail; jest 1438 → 1453 passed, failing suites
+  App and SharedComponents before and after; shared 626 → 631; types 0 errors (web: the known
+  `migrate-license-keys` one). Checked on a local demo (web and Pixel); the step B spike is
+  written up, not built.
+- 2026-12-21: Phase 7 step A, before merging: on a demo, routes that act on one person or request
+  by id answer another visitor's own account like a missing one (404); the Chart Access Record,
+  its 24-hour looks, the admins, mission and admin notification lists leave other visitors out.
+  Demo only; seeded staff unchanged.
+- 2026-12-22: Second round of small follow-ups on `feat/edge-followups-2`: profile update requests
+  have real `withdrawn` and `closed` statuses (migration 0087 moves old rows that carried the fixed
+  notes; admin totals on web and phone count them apart); a Doctor keeps at least one specialty
+  (400 from the server, no remove control on the last one); screen protection follows the screen
+  in view, not mounting (Pixel: chart blocked, Profile and Home capturable, back to the chart
+  blocked); iOS shows a short reminder after a screenshot of a patient screen (simulator, event
+  posted in the app with lldb); the web demo's Sign Out is "Leave the demo". web 2734 → 2750 pass,
+  0 fail; jest 1485 → 1496 passed, failing suites App and SharedComponents before and after;
+  shared 631 → 637; types 0 errors (web: the known `migrate-license-keys` one).
+- 2026-12-22: chart access on the phone (`feat/chart-access-sync`): a doctor's phone holds only
+  the charts the chart rule opens for them (care team, specialty, a running 24-hour look, an
+  anesthesia case they are named on); triage and admins every chart; every approved account the
+  slim patient list. Migration 0088 (`sync_scope`, `patient_access`, kept by triggers, a
+  once-a-minute sweep for ended looks), new `chart` and `org_reference` buckets, PowerSync bucket
+  limit 5000 (`POWERSYNC_MAX_BUCKETS`). A chart that leaves while open says so and goes back. The
+  staff-chat patient card no longer carries the diagnosis. Pixel (release build, local sync stack):
+  a doctor's phone held its 3 charts and the 16-patient list; a started look brought the chart in
+  about 1.5 s, an ended one showed the notice and went back. web 2750 → 2756 pass, 0 fail; jest
+  1496 → 1504 passed, failing suites App and SharedComponents before and after; shared 637 → 640;
+  types 0 errors (web: the known `migrate-license-keys` one).
+- 2026-12-22: Third round of follow-ups on `feat/edge-followups-3`: a profile update request
+  closed by an admin's direct change records whether the change set what was asked
+  (`closed_match`, migration 0089, filled from the profile log for requests already closed; the
+  admin lists on web and phone say "Closed: changed as asked" / "changed differently" / "Closed");
+  the screens that list patients by name (Patients tab and its search, Messages, Notifications,
+  call notes in the sync sheet, the CSV upload rows, admin Medication Orders and Patient Photos)
+  hold the same screen protection as the chart (Pixel: dashboard, Messages and Notifications
+  black in a screenshot with the setting on, Home and Profile capturable, dashboard capturable
+  with it off). web 2767 → 2768 pass, 0 fail; jest 1538 → 1549 passed, failing suites App and
+  SharedComponents before and after; shared 654 → 656; types 0 errors (web: the known
+  `migrate-license-keys` one).
+- 2026-12-22: demo visitors' own patients (`feat/demo-own-patients`, demo step B): each demo
+  visitor gets a copy of the made-up patients and charts that only their own admin and doctor
+  accounts see, on the web and on phones, kept while in use and deleted with the visitor.
+  Migration 0090 (`demo_space`, filled by triggers, NULL on every organization's server), four
+  demo-only sync buckets and a `demo_space IS NULL` filter on the shared ones. The entry note now
+  reads "Your demo is yours alone and is cleared after a day without use."
+- 2026-12-22: Last round of follow-ups on `feat/edge-followups-4`: a patient's anesthesia case
+  list and the "Start a case" screen hold the screen protection like the other patient lists
+  (Pixel: case list capturable with the setting off, black with it on, Profile capturable); the
+  demo banner reads "Made-up patients. Yours alone, cleared after a day without use." on web and
+  phones; on a demo the doctor specialty statistics and the admin call log count the seeded
+  clinic and the visitor's own accounts only (no change off a demo; database test for a visitor,
+  a seeded account and an organization's server); `apps/powersync-server/compact.sh` compacts
+  the sync storage, run on the demo nightly at 03:20 UTC after the reset (optional elsewhere).
+  web 2830 → 2830 pass, 0 fail (the new database test runs against a scratch database: 14 pass);
+  jest 1552 → 1556 passed, failing suites App and SharedComponents before and after; shared
+  656 → 657; types 0 errors (web: the known `migrate-license-keys` one).
+- 2026-12-23: The demo banner can be closed (web and phones, `feat/edge-followups-5`): a close
+  button named "Close the demo banner"; closed, it stays closed for that visitor in that browser
+  or on that phone (also after a relaunch) and is back for a new visitor or after "Leave the
+  demo"; a refusal of the demo still shows on the web, and phones offer "Leave the demo" in
+  Profile while the banner is closed. The demo entry shows the notice as its one line: the
+  server no longer sends the second line saying the same (phone builds that showed it show
+  nothing without it). Pixel: closes, stays closed after a relaunch, back for a new visitor,
+  confirm card one line. web 3097 → 3104 pass, 0 fail; jest 1991 → 1999 passed, failing suites
+  App and SharedComponents before and after; shared 697 → 698; types 0 errors (web: the known
+  `migrate-license-keys` one).

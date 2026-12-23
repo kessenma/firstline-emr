@@ -5,6 +5,7 @@ import { eq, and, gt } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { nextTokenVersion } from '@/lib/sessionTokenAccount';
 import { nextWebSessionVersion } from '@/lib/webSessions';
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 /**
  * User Authentication Helpers
@@ -268,13 +269,14 @@ export async function getAllAdmins(): Promise<
     .select({
       admin: admins,
       user: users,
+      specialties: personSpecialtyNames(),
     })
     .from(admins)
     .leftJoin(users, eq(admins.userId, users.id));
 
   return adminsList.map((row) => ({
     ...row.admin,
-    user: row.user!,
+    user: (row.user && { ...row.user, doctorSpecialty: row.specialties })!,
   }));
 }
 

@@ -45,6 +45,7 @@ import { useSyncStatus } from '../../hooks/powersync';
 import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
 import { DashboardHelpSheet } from './DashboardHelpSheet';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 export const PatientDashboardScreenView: React.FC = () => {
   const colors = useThemeColors();
@@ -145,7 +146,7 @@ export const PatientDashboardScreenView: React.FC = () => {
   };
 
   const handleOpenChat = (patient: PatientWithMessages) => {
-    if (!patient.telegramChatId) return;
+    if (!patient.hasTelegram) return;
     // Deep-links straight into the chart, so it needs the same gate.
     guardChart(patient, 'messaging');
   };
@@ -201,7 +202,7 @@ export const PatientDashboardScreenView: React.FC = () => {
                 style={[styles.subtitle, { color: colors.textSecondary }]}
                 maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
-                {user?.accountType || 'Medical'} Portal
+                {accountTypeWord(user?.accountType) || 'Medical'} Portal
               </Text>
             </View>
             <View style={styles.headerButtons}>

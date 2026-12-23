@@ -3,21 +3,20 @@
 // Database lookups for the media routes' per-file access check
 // (rules and their reasons: mediaAccess.ts).
 
-import { and, eq, isNull, or, sql } from "drizzle-orm";
+import { eq, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   internalMessageThreadParticipants,
   internalMessageThreads,
   missions,
-  patientCareTeam,
   patientMedia,
   patients,
   telegramThreads,
   users,
   videoCallSessions,
 } from "@/db/schema";
-import type { ChartAccessCareTeamMember } from "@firstline/shared/care-team";
 import { getOrgProfile } from "@/lib/org/profile";
+import { loadChartFacts } from "@/lib/patient/chartAccessDb";
 import {
   canViewMedia,
   type MediaAccessLookups,
@@ -31,24 +30,16 @@ function likeEscape(value: string): string {
   return value.replace(/[\\%_]/g, "\\$&");
 }
 
+/** The chart rule's inputs, from the one loader the patient routes use. */
 async function patientFacts(patientId: string): Promise<PatientAccessFacts | null> {
-  if (!UUID.test(patientId)) return null;
-  const [row] = await db
-    .select({ specialties: patients.specialties, careTeam: patients.careTeam })
-    .from(patients)
-    .where(eq(patients.id, patientId))
-    .limit(1);
-  if (!row) return null;
-  const team = await db
-    .select({ userId: patientCareTeam.userId })
-    .from(patientCareTeam)
-    .where(and(eq(patientCareTeam.patientId, patientId), isNull(patientCareTeam.removedAt)));
+  const facts = await loadChartFacts(patientId);
+  if (!facts) return null;
   return {
-    specialties: Array.isArray(row.specialties) ? (row.specialties as string[]) : null,
-    careTeam: Array.isArray(row.careTeam)
-      ? (row.careTeam as unknown as ChartAccessCareTeamMember[])
-      : null,
-    careTeamUserIds: team.map((t) => t.userId),
+    specialties: facts.specialties,
+    careTeam: facts.careTeam,
+    careTeamUserIds: facts.careTeamUserIds,
+    lookUserIds: facts.lookUserIds,
+    demoSpace: facts.demoSpace,
   };
 }
 

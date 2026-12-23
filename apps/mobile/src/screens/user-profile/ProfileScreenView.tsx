@@ -72,6 +72,8 @@ import { TABLES } from '../../db';
 import { FeatureFlags } from '../../config/featureFlags';
 import { formatDob } from '@firstline/shared/patient-utils';
 import { useIsDemo } from '../../hooks/useOrgProfile';
+import { DemoAccountBox } from '../../components/demo/DemoAccountBox';
+import { DemoLeaveButton } from '../../components/demo/DemoLeaveButton';
 import { FormFooter, FormLayout } from '../../components/form/FormLayout';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
@@ -79,9 +81,18 @@ import { useBottomChromeInset } from '../../hooks/useBottomChrome';
 import { demoUploadNotice } from '../../services/demoUploads';
 import { Button } from '../../components/ui/Button';
 import { ProfileChangeRequestSheet } from './components/ProfileChangeRequestSheet';
-import { pendingLine } from '../../utils/profileChangeRequests';
-import type { AdminGatedProfileField } from '@firstline/shared/user';
+import {
+  pendingLine,
+  removeSpecialtyPrompt,
+  specialtyRemoval,
+  withdrawPrompt,
+} from '../../utils/profileChangeRequests';
+import { ProfileLogSection } from './components/ProfileLogSection';
+import { isClinician, STORED_ACCOUNT_TYPES, type AdminGatedProfileField } from '@firstline/shared/user';
+import { sameAccountKind } from '../../utils/accountKind';
 import { askSignOut } from '../../services/LocalDataGuard';
+import { useSignOutSheet } from '../../components/SignOutSheet';
+import { accountTypeWord } from '@firstline/shared/patient';
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -95,6 +106,8 @@ export default function ProfileScreenView() {
   const statusBarInset = androidStatusBarInset(Platform.OS, insets.top);
   const bottomChrome = useBottomChromeInset({ insideSafeAreaView: true });
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  // Sign-out question with this phone's storage picture (components/SignOutSheet.tsx).
+  const signOutSheet = useSignOutSheet();
 
   // Sheet visibility states
   const [isPasskeySheetOpen, setIsPasskeySheetOpen] = useState(false);
@@ -136,7 +149,11 @@ export default function ProfileScreenView() {
     isAdmin,
     pendingRequests,
     submitChangeRequest,
+    withdrawRequest,
+    removeOwnSpecialty,
+    logRefreshKey,
   } = useProfileViewModel(user?.id || '');
+  const [busyAction, setBusyAction] = useState<string | null>(null);
 
   // Missions data from PowerSync (offline) — query user's missions column directly
   const userMissionsQuery = usePowerSyncQuery<{ missions: string | null }>(
@@ -189,7 +206,7 @@ export default function ProfileScreenView() {
   const handleLogout = async () => {
     // Sign out, keeping or removing this phone's patient data (LocalDataGuard asks, and
     // settles unsent changes first when the data goes).
-    const answer = await askSignOut();
+    const answer = await askSignOut(signOutSheet.choose);
     if (!answer) return;
     try {
       console.log('🚪 Logging out...', answer.removeLocalData ? '(removing local data)' : '');
@@ -255,6 +272,9 @@ export default function ProfileScreenView() {
             <Text style={styles.loadingText}>Loading profile...</Text>
           </View>
         </View>
+        {signOutSheet.sheet}
+        {/* The gear works while the profile loads too: Settings needs nothing from it. */}
+        <SettingsSheet visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </SafeAreaView>
     );
   }
@@ -296,6 +316,10 @@ export default function ProfileScreenView() {
             </TouchableOpacity>
           </View>
         </View>
+        {signOutSheet.sheet}
+        {/* The gear works when the profile could not be loaded (no connection at launch):
+            Settings needs nothing from it, and it holds "Start here" and the server choice. */}
+        <SettingsSheet visible={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
       </SafeAreaView>
     );
   }
@@ -390,6 +414,41 @@ export default function ProfileScreenView() {
 
   // Non-admins: account type and specialties are read-only, with "Request a change" and the
   // open request's value (edge audit Phase 6). Admins edit them in the form.
+  const confirmWithdraw = (field: AdminGatedProfileField) => {
+    const prompt = withdrawPrompt(pendingRequests[field]);
+    Alert.alert(prompt.title, prompt.message, [
+      { text: 'Keep it', style: 'cancel' },
+      {
+        text: 'Withdraw',
+        style: 'destructive',
+        onPress: async () => {
+          setBusyAction(`withdraw-${field}`);
+          const result = await withdrawRequest(field);
+          setBusyAction(null);
+          if (!result.ok) Alert.alert('Could not withdraw', result.message);
+        },
+      },
+    ]);
+  };
+
+  // Removing one of your own specialties needs no admin (adding one back does).
+  const confirmRemoveSpecialty = (specialty: string) => {
+    const prompt = removeSpecialtyPrompt(specialty);
+    Alert.alert(prompt.title, prompt.message, [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          setBusyAction(`remove-${specialty}`);
+          const result = await removeOwnSpecialty(specialty);
+          setBusyAction(null);
+          if (!result.ok) Alert.alert('Could not remove', result.message);
+        },
+      },
+    ]);
+  };
+
   const renderRequestRow = (field: AdminGatedProfileField) => {
     const waiting = pendingLine(pendingRequests[field]);
     return (
@@ -399,15 +458,29 @@ export default function ProfileScreenView() {
             {waiting}
           </Text>
         ) : null}
-        <Button
-          variant="outline"
-          size="sm"
-          onPress={() => setRequestField(field)}
-          style={styles.requestButton}
-          testID={`profile-request-${field}`}
-        >
-          Request a change
-        </Button>
+        <View style={styles.requestButtons}>
+          <Button
+            variant="outline"
+            size="sm"
+            onPress={() => setRequestField(field)}
+            style={styles.requestButton}
+            testID={`profile-request-${field}`}
+          >
+            Request a change
+          </Button>
+          {waiting ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onPress={() => confirmWithdraw(field)}
+              disabled={busyAction !== null}
+              style={styles.requestButton}
+              testID={`profile-withdraw-${field}`}
+            >
+              {busyAction === `withdraw-${field}` ? 'Withdrawing…' : 'Withdraw request'}
+            </Button>
+          ) : null}
+        </View>
       </View>
     );
   };
@@ -417,8 +490,8 @@ export default function ProfileScreenView() {
       <Text style={styles.fieldLabel}>Account Type</Text>
       {isEditing && isAdmin ? (
         <View style={styles.pickerContainer}>
-          {(['Doctor', 'Triage'] as const).map(type => {
-            const isSelected = formData.accountType === type;
+          {STORED_ACCOUNT_TYPES.map(type => {
+            const isSelected = sameAccountKind(formData.accountType, type);
 
             return (
               <TouchableOpacity
@@ -440,7 +513,7 @@ export default function ProfileScreenView() {
                     isSelected && styles.pickerOptionTextSelected,
                   ]}
                 >
-                  {type}
+                  {accountTypeWord(type)}
                 </Text>
               </TouchableOpacity>
             );
@@ -449,7 +522,7 @@ export default function ProfileScreenView() {
       ) : (
         <View style={styles.fieldValueRow}>
           <RoleIcon accountType={formData.accountType} size={16} />
-          <Text style={styles.fieldValue}>{formData.accountType}</Text>
+          <Text style={styles.fieldValue}>{accountTypeWord(formData.accountType)}</Text>
         </View>
       )}
       {!isAdmin && renderRequestRow('accountType')}
@@ -462,6 +535,10 @@ export default function ProfileScreenView() {
     onRemove?: (item: string) => void,
     onAdd?: () => void,
     footer?: React.ReactNode,
+    /** Show the remove mark outside edit mode too (a person's own specialties). */
+    removeAlways = false,
+    /** A Doctor's last specialty: no remove mark, this short hint under the list instead. */
+    keepHint: string | null = null,
   ) => (
     <View style={styles.fieldContainer}>
       <View style={styles.fieldLabelRow}>
@@ -480,10 +557,14 @@ export default function ProfileScreenView() {
         {items.map((item, index) => (
           <View key={index} style={styles.chip}>
             <Text style={styles.chipText}>{item}</Text>
-            {isEditing && onRemove && (
+            {(isEditing || removeAlways) && onRemove && !keepHint && (
               <TouchableOpacity
                 onPress={() => onRemove(item)}
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                disabled={busyAction !== null}
+                accessibilityRole="button"
+                accessibilityLabel={`Remove ${item}`}
+                testID={`chip-remove-${item}`}
               >
                 <Text style={styles.chipRemove}>×</Text>
               </TouchableOpacity>
@@ -494,6 +575,9 @@ export default function ProfileScreenView() {
           <Text style={styles.emptyChipText}>None selected</Text>
         )}
       </View>
+      {keepHint && (isEditing || removeAlways) && onRemove && (
+        <Text style={styles.lastSpecialtyHint} testID="last-specialty-hint">{keepHint}</Text>
+      )}
       {footer}
     </View>
   );
@@ -502,7 +586,7 @@ export default function ProfileScreenView() {
     // Calendar date as stored: new Date(...) in local time is a day early west of UTC.
     formatDob(date) || 'Not specified';
 
-  const isDoctor = formData.accountType === 'Doctor';
+  const isDoctor = isClinician(formData.accountType);
   const hasProfileImage = !!formData.image;
 
   return (
@@ -603,6 +687,8 @@ export default function ProfileScreenView() {
             >
               <Text style={styles.logoutButtonTopText}>Logout</Text>
             </TouchableOpacity>
+            {/* On a demo whose banner was closed: the banner's "Leave the demo". */}
+            <DemoLeaveButton />
           </View>
 
           {/* Active Downloads Section */}
@@ -677,7 +763,7 @@ export default function ProfileScreenView() {
               </View>
             </TouchableOpacity>
             <Text style={styles.userName}>
-              {formData.accountType === 'Doctor' ? 'Dr. ' : ''}
+              {isClinician(formData.accountType) ? 'Dr. ' : ''}
               {formData.firstName} {formData.lastName}
             </Text>
             <Text style={styles.userEmail}>{formData.email}</Text>
@@ -728,6 +814,8 @@ export default function ProfileScreenView() {
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Professional Details</Text>
             <View style={styles.sectionContent}>
+              {/* On a demo, for a visitor's own account: what it is, and its admin rights. */}
+              <DemoAccountBox />
               {renderAccountTypePicker()}
 
               {renderChipListWithAdd(
@@ -750,17 +838,27 @@ export default function ProfileScreenView() {
                   formData.doctorSpecialty || [],
                   isEditing ? removeSpecialty : undefined,
                   isEditing ? () => setIsSpecialtyPickerOpen(true) : undefined,
+                  undefined,
+                  false,
+                  specialtyRemoval(formData.accountType, formData.doctorSpecialty).hint,
                 )}
-              {isDoctor && !isAdmin &&
+              {/* A Triage account keeps its specialties (admins switch people between the two),
+                  so they stay listed and removable while there are any. */}
+              {(isDoctor || (profile.doctorSpecialty?.length ?? 0) > 0) && !isAdmin &&
                 renderChipListWithAdd(
                   'Specialties',
-                  formData.doctorSpecialty || [],
-                  undefined,
+                  profile.doctorSpecialty || [],
+                  confirmRemoveSpecialty,
                   undefined,
                   renderRequestRow('doctorSpecialty'),
+                  true,
+                  specialtyRemoval(profile.accountType, profile.doctorSpecialty).hint,
                 )}
             </View>
           </View>
+
+          {/* History of profile changes: collapsed, paged */}
+          <ProfileLogSection userId={user?.id || ''} refreshKey={logRefreshKey} />
 
           {/* My Missions */}
           {shouldShowMissionsSection && (
@@ -1229,6 +1327,7 @@ export default function ProfileScreenView() {
           }}
         />
       </View>
+      {signOutSheet.sheet}
     </SafeAreaView>
   );
 }
@@ -1451,6 +1550,11 @@ const createStyles = (theme: Theme) =>
     requestButton: {
       alignSelf: 'flex-start',
     },
+    requestButtons: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: theme.spacing.sm,
+    },
 
     input: {
       fontSize: theme.typography.fontSize.md,
@@ -1519,6 +1623,12 @@ const createStyles = (theme: Theme) =>
       fontSize: theme.typography.fontSize.sm,
       color: theme.colors.textTertiary,
       fontStyle: 'italic',
+    },
+    lastSpecialtyHint: {
+      marginTop: theme.spacing.xs,
+      fontSize: theme.typography.fontSize.sm,
+      lineHeight: Math.round(theme.typography.fontSize.sm * 1.25),
+      color: theme.colors.textSecondary,
     },
     addChipButton: {
       padding: theme.spacing.xs,

@@ -14,6 +14,7 @@ import { DoctorSpecialties } from '../../../data/doctorSpecialty';
 import { LanguagesList } from '../../../data/languages';
 import { CountriesList } from '../../../data/countries';
 import { palette } from '../../../utils/colors';
+import { isClinician } from '@firstline/shared/user';
 
 // Inline date picker for DOB
 const DateInput: React.FC<{
@@ -233,12 +234,12 @@ const GenderSelector: React.FC<{
 
 export const ProfileStep: React.FC = () => {
   const { formData, updateFormData } = useSignupContext();
-  const isDoctor = formData.accountType === 'Doctor';
+  const isDoctor = isClinician(formData.accountType);
 
   return (
     <View style={styles.container}>
       <Text style={styles.title}>
-        {isDoctor ? 'Doctor Profile' : 'Triage Profile'}
+        {isDoctor ? 'Clinician Profile' : 'Triage Profile'}
       </Text>
 
       <View style={styles.fieldGroup}>
@@ -296,7 +297,7 @@ export const ProfileStep: React.FC = () => {
         <>
           <View style={styles.fieldGroup}>
             <MultiSelectPicker
-              label="Doctor Specialty (max 2)"
+              label="Clinician Specialty (max 2)"
               placeholder="Select specialties"
               options={DoctorSpecialties}
               value={formData.doctorSpecialty}

@@ -11,6 +11,7 @@ import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
 import { dalStandIn } from "@/lib/testing/dalStandIn";
 import { routeDb } from "@/lib/testing/routeDb";
 import * as schemaModule from "@/db/schema";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const PATIENT = "11111111-1111-4111-8111-111111111111";
 const LINKED_CHAT = "900000101";
@@ -24,7 +25,7 @@ const doctor = (n: number, extra: object = {}) => ({
   email: `d${n}@example.test`,
   firstName: "Made",
   lastName: `Up${n}`,
-  accountType: "Doctor",
+  accountType: CLINICIAN,
   isAdmin: false,
   doctorSpecialty: ["Orthopedics"],
   ...extra,

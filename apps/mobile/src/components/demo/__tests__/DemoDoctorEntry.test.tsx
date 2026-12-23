@@ -1,5 +1,5 @@
 // Who a visitor may enter a demo as, and the second button on the sign-in screen's demo panel:
-// "Enter as a doctor" shows only when the server's profile lists the role, and says what that
+// "Enter as a clinician" shows only when the server's profile lists the role, and says what that
 // entry lets a visitor try on the phone.
 import React from 'react';
 import { fireEvent, render } from '@testing-library/react-native';
@@ -57,18 +57,18 @@ describe('the button on the demo panel', () => {
     return { ...view, onEnter };
   };
 
-  it('says "Enter as a doctor" with one plain line about what that lets a visitor try', () => {
+  it('says "Enter as a clinician" with one plain line about what that lets a visitor try', () => {
     const view = entry();
-    expect(view.getByText('Enter as a doctor')).toBeTruthy();
-    expect(view.getByText('A doctor, not an admin. Chart a made-up case in the anesthesia record.')).toBeTruthy();
-    expect(DEMO_DOCTOR_ENTRY_LABEL).toBe('Enter as a doctor');
+    expect(view.getByText('Enter as a clinician')).toBeTruthy();
+    expect(view.getByText('A clinician, not an admin. Chart a made-up case in the anesthesia record.')).toBeTruthy();
+    expect(DEMO_DOCTOR_ENTRY_LABEL).toBe('Enter as a clinician');
     // One line, and it promises nothing about doses or advice.
     expect(DEMO_DOCTOR_ENTRY_NOTE).not.toMatch(/dose|advice|recommend/i);
   });
 
   it('a tap enters, once', () => {
     const view = entry();
-    fireEvent.press(view.getByText('Enter as a doctor'));
+    fireEvent.press(view.getByText('Enter as a clinician'));
     expect(view.onEnter).toHaveBeenCalledTimes(1);
   });
 
@@ -79,11 +79,11 @@ describe('the button on the demo panel', () => {
 
   it('while an entry runs it cannot be tapped, and its own entry shows a spinner in place of the label', () => {
     const other = entry({ disabled: true });
-    fireEvent.press(other.getByText('Enter as a doctor'));
+    fireEvent.press(other.getByText('Enter as a clinician'));
     expect(other.onEnter).not.toHaveBeenCalled();
 
     const own = entry({ disabled: true, entering: true });
-    expect(own.queryByText('Enter as a doctor')).toBeNull();
+    expect(own.queryByText('Enter as a clinician')).toBeNull();
     // The line stays, so the panel does not jump.
     expect(own.getByText(DEMO_DOCTOR_ENTRY_NOTE)).toBeTruthy();
   });

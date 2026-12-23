@@ -8,6 +8,7 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import { ExternalLink } from 'lucide-react-native';
 import { BottomSheet } from '../BottomSheet';
@@ -16,6 +17,7 @@ import { useNewSignupsViewModel } from '../../viewModels/admin/useNewSignupsView
 import type { NewSignupUser } from '../../viewModels/admin/useNewSignupsViewModel';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
+import { denyConfirmMessage } from '../../utils/admin/denyConfirm';
 
 interface NewSignupsSheetProps {
   visible: boolean;
@@ -53,13 +55,27 @@ export function NewSignupsSheet({
     }
   };
 
-  const handleDeny = async (user: NewSignupUser) => {
-    setProcessingId(user.id);
-    try {
-      await denyUsers([user.id]);
-    } finally {
-      setProcessingId(null);
-    }
+  // Denying takes the person off care teams and conversations: ask first, saying so.
+  const handleDeny = (user: NewSignupUser) => {
+    Alert.alert(
+      'Confirm Denial',
+      denyConfirmMessage({ name: `${user.firstName} ${user.lastName}` }),
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Deny',
+          style: 'destructive',
+          onPress: async () => {
+            setProcessingId(user.id);
+            try {
+              await denyUsers([user.id]);
+            } finally {
+              setProcessingId(null);
+            }
+          },
+        },
+      ],
+    );
   };
 
   return (

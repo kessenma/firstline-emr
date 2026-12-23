@@ -111,7 +111,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     French: "Appel terminé",
   },
   callEndedByDoctor: {
-    English: "Your doctor has ended the call",
+    English: "Your clinician has ended the call",
     Arabic: "أنهى طبيبك المكالمة",
     Farsi: "پزشک شما تماس را پایان داد",
     Pashto: "ستاسو ډاکټر زنګ پای ته ورساوه",
@@ -121,7 +121,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     French: "Votre médecin a mis fin à l'appel",
   },
   doctorLeftWaiting: {
-    English: "Your doctor has left the call. Waiting for them to return…",
+    English: "Your clinician has left the call. Waiting for them to return…",
     Arabic: "غادر طبيبك المكالمة. في انتظار عودته…",
     Farsi: "پزشک شما تماس را ترک کرد. در انتظار بازگشت او…",
     Pashto: "ستاسو ډاکټر زنګ پریښود. د هغه د بیرته راتګ په تمه…",
@@ -235,7 +235,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     French: "Rejoindre sans notes",
   },
   transcriptionActiveBanner: {
-    English: "Notes are being written on the doctor's phone",
+    English: "Notes are being written on the clinician's phone",
     Arabic: "تتم كتابة الملاحظات على هاتف الطبيب",
     Farsi: "یادداشت‌ها روی تلفن پزشک نوشته می‌شود",
     Pashto: "یادښتونه د ډاکټر په تلیفون کې لیکل کیږي",
@@ -266,7 +266,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
   },
 
   consentTitle: {
-    English: "May your doctor save photos?",
+    English: "May your clinician save photos?",
     Arabic: "هل تسمح لطبيبك بحفظ الصور؟",
     Farsi: "آیا پزشک شما می‌تواند عکس ذخیره کند؟",
     Pashto: "ایا ستاسو ډاکټر کولی شي عکسونه خوندي کړي؟",
@@ -315,7 +315,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
   },
 
   photoSavedBanner: {
-    English: "Your doctor saved a photo from this call.",
+    English: "Your clinician saved a photo from this call.",
     Arabic: "حفظ طبيبك صورة من هذه المكالمة.",
     Farsi: "پزشک شما عکسی از این تماس ذخیره کرد.",
     Pashto: "ستاسو ډاکټر د دې زنګ څخه یو عکس خوندي کړ.",
@@ -403,7 +403,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     French: "Reconnexion…",
   },
   waitingForDoctor: {
-    English: "Waiting for your doctor to join…",
+    English: "Waiting for your clinician to join…",
     Arabic: "في انتظار انضمام طبيبك…",
     Farsi: "در انتظار پیوستن پزشک شما…",
     Pashto: "ستاسو د ډاکټر د راتګ په تمه…",

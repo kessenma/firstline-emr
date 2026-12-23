@@ -10,7 +10,7 @@ export function CountriesDialog() {
             <DialogTrigger asChild>
                 <Button variant="ghost" size="icon">
                     <Info className="h-4 w-4" />
-                    <span className="sr-only">Doctor Specialties Information</span>
+                    <span className="sr-only">Countries Served Information</span>
                 </Button>
             </DialogTrigger>
             <DialogContent>

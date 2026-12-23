@@ -13,6 +13,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { patients } from "./patients";
 import { users } from "./users";
+import { demoSpace } from "./demoSpace";
 
 // Enums
 export const threadStatusEnum = pgEnum("thread_status", ["active", "archived"]);
@@ -49,6 +50,8 @@ export type TelegramMessage = {
 export const telegramThreads = pgTable(
   "telegram_threads",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     chatId: varchar("chat_id", { length: 255 }).notNull().unique(),
     patientId: uuid("patient_id").references(() => patients.id, {
@@ -73,6 +76,8 @@ export const telegramThreads = pgTable(
 export const telegramThreadParticipants = pgTable(
   "telegram_thread_participants",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     threadId: uuid("thread_id")
       .notNull()
@@ -97,6 +102,8 @@ export const telegramThreadParticipants = pgTable(
 export const patientFollowUps = pgTable(
   "patient_follow_ups",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     chatId: varchar("chat_id", { length: 255 }).notNull(),
     telegramThreadId: uuid("telegram_thread_id")

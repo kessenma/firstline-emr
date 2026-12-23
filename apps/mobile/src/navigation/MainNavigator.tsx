@@ -29,6 +29,7 @@ import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { AdminStackNavigator } from './AdminStackNavigator';
 import { usePatientPhotoQueueDrain } from '../hooks/usePatientPhotoQueueDrain';
+import { useChartLookRefresh, useChartOpenQueueDrain } from '../hooks/useChartOpenRecord';
 import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
 import { setGoLinkNavigationReady } from '../services/GoLinkService';
@@ -40,6 +41,7 @@ import { useRefreshNotificationsOnForeground } from '../hooks/useRefreshNotifica
 import { IncomingCallHost } from '../components/calls/IncomingCallHost';
 import { OrgLogo } from '../components/org/OrgLogo';
 import { useAuth } from '../contexts/AuthContext';
+import { isClinician } from '@firstline/shared/user';
 
 const Tab = createBottomTabNavigator();
 
@@ -79,6 +81,10 @@ export const MainNavigator: React.FC = () => {
 
   // Patient photos taken offline go out once the phone is online (ST-9).
   usePatientPhotoQueueDrain(!!user);
+  // Chart opens recorded while offline (record of chart access).
+  useChartOpenQueueDrain(!!user);
+  // The person's running 24-hour looks at charts outside their care team.
+  useChartLookRefresh(user?.id ? String(user.id) : null, isClinician(user?.accountType) && !user?.isAdmin);
 
   // Delay initialization to avoid race conditions
   useEffect(() => {

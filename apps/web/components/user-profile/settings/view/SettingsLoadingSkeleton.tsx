@@ -1,5 +1,6 @@
 import { Skeleton } from "@/components/ui/skeleton"
 import { SectionHeaders } from "./types"
+import { isClinician } from "@firstline/shared/user"
 
 type SettingsLoadingSkeletonProps = {
     userType?: string
@@ -17,7 +18,7 @@ export default function SettingsLoadingSkeleton({ userType }: SettingsLoadingSke
                 <div className="space-y-4">
                     <Skeleton className="h-10 w-full mb-2" />
                     <Skeleton className="h-10 w-full mb-2" />
-                    {userType === "Doctor" && <Skeleton className="h-10 w-full mb-2" />}
+                    {isClinician(userType) && <Skeleton className="h-10 w-full mb-2" />}
                 </div>
             </div>
 

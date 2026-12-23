@@ -103,7 +103,7 @@ export function NotificationsView() {
   // Get recipients text
   const getRecipientsText = (notif: { notifyDoctors: boolean; notifyTriage: boolean }) => {
     const recipients = [];
-    if (notif.notifyDoctors) recipients.push('Doctors');
+    if (notif.notifyDoctors) recipients.push('Clinicians');
     if (notif.notifyTriage) recipients.push('Triage');
     return recipients.join(', ') || 'None';
   };
@@ -225,7 +225,7 @@ export function NotificationsView() {
                 {notifyDoctors && <CheckCircle2 size={16} color={colors.textInverse} />}
               </View>
               <Text style={[styles.checkboxLabel, { color: colors.text }]}>
-                Notify Doctors
+                Notify Clinicians
               </Text>
             </TouchableOpacity>
 

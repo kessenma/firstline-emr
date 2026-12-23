@@ -2,9 +2,10 @@
 import { useState, useCallback } from 'react';
 import { useSession } from 'next-auth/react';
 import { useAdminUserCreationContext } from './AdminUserCreationContext';
+import { type StoredAccountType, isClinician } from '@firstline/shared/user';
 
 interface CreateUserRequest {
-    accountType: 'Doctor' | 'Triage' | 'Evac';
+    accountType: StoredAccountType | 'Evac';
     email: string;
     firstName: string;
     lastName: string;
@@ -134,7 +135,7 @@ export const useAdminUserCreationViewModel = () => {
                 lastName: formData.lastName!,
                 gender: formData.gender!,
                 ...(formData.dob && { dob: formData.dob }),
-                ...(formData.accountType === 'Doctor' && {
+                ...(isClinician(formData.accountType) && {
                     doctorSpecialty: formData.doctorSpecialty,
                 }),
                 ...(formData.languages && { languages: formData.languages }),

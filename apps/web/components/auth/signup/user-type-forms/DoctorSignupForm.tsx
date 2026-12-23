@@ -110,7 +110,7 @@ const DoctorSignupForm: React.FC = () => {
                     />
                     <MultiChoiceFormField
                         fieldName="doctorSpecialty"
-                        fieldLabel="Doctor Specialty"
+                        fieldLabel="Clinician Specialty"
                         choices={DoctorSpecialties}
                         limit={2}
                         // onChange={(value) => methods.setValue("doctorSpecialty", value ? [value] : [])}

@@ -1,6 +1,7 @@
 // apps/web/components/ui/userDrawer.tsx
 "use client";
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import { Dispatch, SetStateAction, useState } from "react";
 import { signOut, useSession } from "next-auth/react";
 import { clearCallDirectoryCache } from "@/stores/useCallDirectoryStore";
@@ -38,6 +39,10 @@ import { Label } from "@radix-ui/react-label";
 import { RoleIcon, getRoleButtonVariant } from "@/components/ui/RoleIcon";
 import { getRoleCssVar } from "@firstline/shared/theme";
 import { useGlobalContext } from "../globalContext/GlobalContext";
+import { ConfirmModal } from "@/components/ui/modal";
+import { useDemo } from "@/components/demo/useDemo";
+import { LEAVE_DEMO_TEXT, leaveWebDemo } from "@/components/demo/leaveDemo";
+import { isClinician, isTriage } from "@firstline/shared/user";
 
 interface UserDrawerProps {
   isOpen: boolean;
@@ -61,17 +66,33 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
   const { isBottomMenuLocked, toggleBottomMenuLock } = useGlobalContext();
   const { update } = useSession();
   const [isRefreshing, setIsRefreshing] = useState(false);
+  // On a demo server, sign-out is "Leave the demo": this browser's own copy is let go too.
+  const demo = useDemo();
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+
+  const handleLeaveDemo = async () => {
+    setLeaving(true);
+    setLeaveError(null);
+    clearCallDirectoryCache();
+    const result = await leaveWebDemo({ signOut });
+    if (!result.ok) {
+      setLeaveError(result.error);
+      setLeaving(false);
+    }
+  };
 
   const roleClass =
-    user.accountType === "Doctor"
+    isClinician(user.accountType)
       ? "role-doctor"
-      : user.accountType === "Triage"
+      : isTriage(user.accountType)
         ? "role-triage"
         : "";
   const brandClass =
-    user.accountType === "Doctor"
+    isClinician(user.accountType)
       ? "brand-scientific"
-      : user.accountType === "Triage"
+      : isTriage(user.accountType)
         ? "brand-global"
         : "";
 
@@ -160,7 +181,7 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
                           colored={false}
                           className="mr-1 h-3 w-3 shrink-0"
                         />
-                        {user.accountType}
+                        {accountTypeWord(user.accountType)}
                       </Button>
                       <button
                         onClick={handleRefreshSession}
@@ -282,19 +303,50 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
               </p>
             </div>
 
-            <Button
-              variant={brandVariant}
-              size="sm"
-              className="w-full justify-start text-sm"
-              onClick={async () => {
-                // This browser's call directory cache is the signed-in person's: empty it first.
-                clearCallDirectoryCache();
-                await signOut({ callbackUrl: "/auth/login" });
-              }}
-            >
-              <LogOut className="mr-2 h-4 w-4 text-primary-foreground" />
-              Sign Out
-            </Button>
+            {demo ? (
+              <>
+                <Button
+                  variant={brandVariant}
+                  size="sm"
+                  className="w-full justify-start text-sm"
+                  disabled={leaving}
+                  onClick={() => setConfirmLeave(true)}
+                  data-testid="leave-demo"
+                >
+                  <LogOut className="mr-2 h-4 w-4 text-primary-foreground" />
+                  {LEAVE_DEMO_TEXT.action}
+                </Button>
+                {leaveError && (
+                  <p role="alert" className="mt-2 text-xs text-destructive">
+                    {leaveError}
+                  </p>
+                )}
+                <ConfirmModal
+                  isOpen={confirmLeave}
+                  onClose={() => setConfirmLeave(false)}
+                  title={LEAVE_DEMO_TEXT.title}
+                  message={LEAVE_DEMO_TEXT.message}
+                  confirmText={LEAVE_DEMO_TEXT.action}
+                  cancelText={LEAVE_DEMO_TEXT.cancel}
+                  confirmVariant="destructive"
+                  onConfirm={() => void handleLeaveDemo()}
+                />
+              </>
+            ) : (
+              <Button
+                variant={brandVariant}
+                size="sm"
+                className="w-full justify-start text-sm"
+                onClick={async () => {
+                  // This browser's call directory cache is the signed-in person's: empty it first.
+                  clearCallDirectoryCache();
+                  await signOut({ callbackUrl: "/auth/login" });
+                }}
+              >
+                <LogOut className="mr-2 h-4 w-4 text-primary-foreground" />
+                Sign Out
+              </Button>
+            )}
 
             {/* Footer Link */}
             <div className="mt-12 text-center">

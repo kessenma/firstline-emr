@@ -95,6 +95,7 @@ const ModalPatientDashboardProvider: React.FC<{
     setPatientPhotos: () => {},
     dashboardNotes: patientData.dashboardNotes || null,
     chartAccessDenied: null,
+    chartLookEndsAt: null,
   };
 
   return (
@@ -455,8 +456,8 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
                             ? patientData.specialties.join(", ")
                             : "a specialty"}
                         </span>{" "}
-                        with no available doctors. Please reassign or wait for
-                        doctor availability.
+                        with no available clinicians. Please reassign or wait for
+                        clinician availability.
                       </p>
                     </div>
                     <div className="pt-2">
@@ -597,7 +598,7 @@ const PatientModalContent: React.FC<{ patientId: string }> = ({
                     />
                     <ReadOnlyField
                       fieldName="doctor"
-                      fieldLabel="Assigned Doctor"
+                      fieldLabel="Assigned Clinician"
                       value={formatDoctor}
                     />
                     <ReadOnlyField

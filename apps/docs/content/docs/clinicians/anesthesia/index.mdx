@@ -14,7 +14,7 @@ In the app, the record carries a **Beta** badge and the line "Beta. Not yet revi
 anesthesiologist."
 
 <Shot id="anes-01-chart-section" where="web" alt="The Anesthesia section of a patient chart on the web, with its Beta badge, the clearances, the newest assessment and the list of cases">
-  Local stack with the anesthesia record switched on, signed in as a doctor. A made-up patient's
+  Local stack with the anesthesia record switched on, signed in as a clinician. A made-up patient's
   chart with the Anesthesia section open: the Beta badge on the section header, Clearances
   before surgery, the newest assessment and two cases in the list.
 </Shot>
@@ -25,7 +25,7 @@ anesthesiologist."
 - A surgeon who leads the anesthetic while someone else watches the patient.
 - A surgeon giving local anesthetic only.
 
-Starting a case and charting need a **Doctor** account, so an anesthesia provider signs in with
+Starting a case and charting need a **Clinician** account, so an anesthesia provider signs in with
 one. Other accounts can read the record.
 
 ## What it does not do
@@ -41,6 +41,33 @@ one. Other accounts can read the record.
 The templates, the drug list and the wording of the assessment are drafts, not yet checked by
 a clinician. The screens say so.
 
+## Start here, on the phone [#start-here]
+
+While the anesthesia record is on, **Clinician** accounts have **Start here** at the top of the
+iPhone app's **Settings** (**Profile**, then the gear). It says where the record's parts are in
+the app, in five short steps, and opens the **Emergency manual** without a patient's chart. It
+works without a connection, and reading it charts nothing.
+
+<Shot id="anes-02-start-here" where="ios-sim" alt="Start here in the iPhone app's Settings: the way back to Settings, Anesthesia record with its Beta badge and the Beta sentence, and the first of the numbered steps, with the button Open the Patient Dashboard">
+  iOS app in the simulator, local demo, entered as a clinician. Profile, the gear, then Start here
+  at the top of Settings. Show the sheet as it opens, from its title down to the first steps.
+</Shot>
+
+**Settings**, at the top of the page, leads back to the list of settings. A step with a button
+closes Settings and opens that part of the app.
+
+On the web, **Start here** is in **Profile**, for triage and clinician accounts. It is closed
+until you open it, and it says where things are for your kind of account: the Patient Dashboard,
+a chart, notes, and with admin rights the Admin Dashboard. The steps for the anesthesia record
+are in the iPhone app, and the Emergency manual opens there only.
+
+## Emergency manual
+
+The iPhone app also opens the **Stanford Emergency Manual** without a connection, from the top
+of a patient chart's **Info** tab and from **Start here** in **Settings**. It is
+Stanford's own PDF, unchanged, and not part of the record:
+[Emergency manual](/clinicians/anesthesia/during/#emergency-manual).
+
 ## The pages
 
 <Cards>
@@ -48,7 +75,7 @@ a clinician. The screens say so.
     The assessment on the web, Ready, and the two clearance marks.
   </Card>
   <Card title="During surgery, on the phone" href="/clinicians/anesthesia/during/">
-    Start a case, rounds, doses, steps, corrections, handover and offline.
+    Start a case, rounds, doses, steps, corrections, handover, the emergency manual and offline.
   </Card>
   <Card title="When the surgeon leads" href="/clinicians/anesthesia/surgeon-led/">
     Who is watching, the watcher's screen and read-back.

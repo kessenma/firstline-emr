@@ -8,7 +8,14 @@
 // with regexes.
 
 import { isPhoneCodeList, type PublicOrgProfile } from '@firstline/shared/org';
-import { DEMO_NOTICE, isDemoProfile, type DemoInfo, type DemoRole } from '@firstline/shared/demo';
+import {
+  DEMO_NOTICE,
+  isDemoProfile,
+  type DemoEntryInfo,
+  type DemoEntryKind,
+  type DemoInfo,
+  type DemoRole,
+} from '@firstline/shared/demo';
 
 /** The product name, shown when no server is chosen or the server has no profile. */
 export const FIRSTLINE_NAME = 'Firstline';
@@ -151,11 +158,19 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(services ? { services } : {}),
     // Offline code list for phones (Q93); absent on older servers (the common list then).
     ...(isPhoneCodeList(o.phoneCodeList) ? { phoneCodeList: o.phoneCodeList } : {}),
+    // Screenshot blocking on patient screens (admin Privacy Settings); absent on older
+    // servers, which phones read as "block".
+    ...(typeof o.blockScreenshots === 'boolean' ? { blockScreenshots: o.blockScreenshots } : {}),
     ...(demo ? { demo } : {}),
     // Beta features the organization switched on (anesthesia plan, D21). Absent on a server
     // from before that work, which reads as "all off".
     ...(Array.isArray(o.betaFeatures)
       ? { betaFeatures: o.betaFeatures.filter((k): k is string => typeof k === 'string') }
+      : {}),
+    // The server's data shape number (utils/dataShape.ts). Absent on a server from before the
+    // number, which reads as 1; anything that is not a whole number of 1 or more is left out.
+    ...(typeof o.dataShape === 'number' && Number.isSafeInteger(o.dataShape) && o.dataShape >= 1
+      ? { dataShape: o.dataShape }
       : {}),
   };
 }
@@ -172,10 +187,68 @@ export function parseDemoInfo(v: unknown): DemoInfo | undefined {
   const o = v as Record<string, unknown>;
   const roles = o.roles;
   if (!Array.isArray(roles)) return undefined;
+  const entry = parseDemoEntry(o.entry);
   return {
     roles: DEMO_ROLES.filter((role) => roles.includes(role)),
     notice: str(o.notice)?.trim() || DEMO_NOTICE,
+    // The choices the entry asks about; older servers don't send them and get the two buttons.
+    ...(entry ? { entry } : {}),
   };
+}
+
+/** A role word as a server writes one: short, lower case. Which words exist is the server's list. */
+const ROLE_WORD = /^[a-z][a-z0-9_-]{0,31}$/;
+const MAX_ENTRY_KINDS = 12;
+const MAX_KIND_SPECIALTIES = 60;
+const MAX_ENTRY_TEXT = 80;
+
+const shortText = (v: unknown): string | undefined => {
+  const text = str(v)?.trim();
+  return text && text.length <= MAX_ENTRY_TEXT ? text : undefined;
+};
+
+/**
+ * `demo.entry` of a profile (docs/features/specialties-and-demo-entry, "What the server
+ * offers"): the kinds of account the demo's entry asks about. The server words every kind and
+ * the app shows it as it is, so a kind is kept whatever its role word says; what is not a kind
+ * is left out, and a word is listed once. Undefined when nothing usable is there: the sign-in
+ * panel then shows its two buttons.
+ */
+export function parseDemoEntry(v: unknown): DemoEntryInfo | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const o = v as Record<string, unknown>;
+  if (!Array.isArray(o.kinds)) return undefined;
+  const kinds: DemoEntryKind[] = [];
+  for (const raw of o.kinds.slice(0, MAX_ENTRY_KINDS)) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) continue;
+    const kind = raw as Record<string, unknown>;
+    const role = typeof kind.role === 'string' && ROLE_WORD.test(kind.role) ? (kind.role as DemoRole) : null;
+    const label = shortText(kind.label);
+    if (!role || !label || kinds.some((kept) => kept.role === role)) continue;
+    const field = shortText(kind.field);
+    const names = Array.isArray(kind.specialties)
+      ? Array.from(
+          new Set(kind.specialties.map(shortText).filter((name): name is string => !!name)),
+        ).slice(0, MAX_KIND_SPECIALTIES)
+      : [];
+    kinds.push({
+      role,
+      label,
+      ...(field ? { field } : {}),
+      ...(names.length > 0 ? { specialties: names } : {}),
+      ...(kind.beta === true ? { beta: true } : {}),
+    });
+  }
+  if (kinds.length === 0) return undefined;
+  const guides: Partial<Record<DemoRole, string>> = {};
+  if (o.guides && typeof o.guides === 'object' && !Array.isArray(o.guides)) {
+    for (const [word, address] of Object.entries(o.guides as Record<string, unknown>)) {
+      if (ROLE_WORD.test(word) && typeof address === 'string' && /^https:\/\/[^\s]{1,300}$/.test(address)) {
+        guides[word as DemoRole] = address;
+      }
+    }
+  }
+  return { kinds, guides };
 }
 
 /**
@@ -254,4 +327,12 @@ export function parseCachedOrgProfile(raw: string | null | undefined): CachedOrg
 /** True when the organization has set its own name (not the Firstline fallback). */
 export function hasOrgName(profile: PublicOrgProfile | null | undefined): boolean {
   return !!profile?.name && profile.name.trim().toLowerCase() !== FIRSTLINE_NAME.toLowerCase();
+}
+
+/**
+ * Whether chart, message and media screens keep out of screenshots (services/secureScreen.ts):
+ * yes unless the organisation switched it off. No profile, or an older server: yes.
+ */
+export function blocksScreenshots(profile: PublicOrgProfile | null | undefined): boolean {
+  return profile?.blockScreenshots !== false;
 }

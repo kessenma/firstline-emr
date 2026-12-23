@@ -4,6 +4,7 @@
 // log row naming the admin and the account by id only.
 import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
+import { CLINICIAN } from "@firstline/shared/user";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-phone-sign-out-0123456789";
 
@@ -94,7 +95,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => {
-  const common = { authorized: true, tokenVersion: 0, accountType: "Doctor", doctorSpecialty: [] };
+  const common = { authorized: true, tokenVersion: 0, accountType: CLINICIAN, doctorSpecialty: [] };
   state.users = [
     { ...common, id: ADMIN, email: "hala@example.test", firstName: "Hala", lastName: "Test", admin: { id: "adm-1" } },
     { ...common, id: DOCTOR, email: "omid@example.test", firstName: "Omid", lastName: "Test", admin: null },

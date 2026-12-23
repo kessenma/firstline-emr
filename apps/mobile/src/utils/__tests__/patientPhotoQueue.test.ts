@@ -1,6 +1,10 @@
 import {
+  EMPTY_PHOTO_TALLY,
   PATIENT_PHOTO_OPERATION,
+  afterPhotoDrain,
+  countWaitingPhotos,
   discardRefusedPatientPhotos,
+  photoUploadSummary,
   drainPatientPhotoQueue,
   fsPath,
   parseQueuedPhoto,
@@ -31,6 +35,7 @@ function fakeQueue(initial: Row[]) {
     },
     query: jest.fn(async (sql: string, params: unknown[] = []): Promise<any[]> => {
       let out: Row[] = state.rows.filter(r => r.operation === params[0]);
+      if (sql.includes('COUNT(*)')) return [{ n: out.filter(r => r.error === null).length }];
       if (sql.includes('record_id = ?')) out = out.filter(r => r.record_id === params[1]);
       if (sql.includes('error IS NOT NULL')) out = out.filter(r => r.error !== null);
       return [...out].sort((a, b) => a.created_at.localeCompare(b.created_at));
@@ -202,5 +207,61 @@ describe('helpers', () => {
       waiting: '2 photos will upload when the phone is online',
       refused: "1 photo couldn't be uploaded: No access",
     });
+  });
+});
+
+describe('one summary when a backlog has gone out', () => {
+  it('says nothing per photo, then one line once nothing waits', async () => {
+    const db = fakeQueue([
+      photoRow('q1', 'p1', '2026-11-01T00:00:00.000Z', { file: 'q1.jpg', fileName: 'a.jpg' }),
+      photoRow('q2', 'p1', '2026-11-02T00:00:00.000Z', { file: 'q2.jpg', fileName: 'b.jpg' }),
+      photoRow('q3', 'p2', '2026-11-03T00:00:00.000Z', { file: 'q3.jpg', fileName: 'c.jpg' }),
+      telegramRow,
+    ]);
+    // First run: one photo goes out, then the connection drops.
+    let calls = 0;
+    const flaky = jest.fn(async () =>
+      ++calls === 1 ? { ok: true as const } : { ok: false as const, status: 0, message: 'offline' },
+    );
+    const run1 = await drainPatientPhotoQueue(deps(db, { send: flaky }));
+    const step1 = afterPhotoDrain(EMPTY_PHOTO_TALLY, run1, await countWaitingPhotos(db, 'offline_queue'));
+    expect(step1.summary).toBeNull();
+    expect(step1.tally).toEqual({ sent: 1, refused: 0 });
+
+    // A minute later: the rest goes out. One line for all three.
+    const run2 = await drainPatientPhotoQueue(deps(db));
+    const step2 = afterPhotoDrain(step1.tally, run2, await countWaitingPhotos(db, 'offline_queue'));
+    expect(step2.summary).toBe('Uploaded 3 photos taken offline.');
+    expect(step2.tally).toEqual(EMPTY_PHOTO_TALLY);
+
+    // The next run finds nothing: no backlog, nothing to say.
+    const run3 = await drainPatientPhotoQueue(deps(db));
+    expect(afterPhotoDrain(step2.tally, run3, await countWaitingPhotos(db, 'offline_queue')).summary).toBeNull();
+    // The other feature's row was never counted or touched.
+    expect(db.rows).toEqual([telegramRow]);
+  });
+
+  it('refused photos are counted in the same line; they no longer wait', async () => {
+    const db = fakeQueue([
+      photoRow('q1', 'p1', '2026-11-01T00:00:00.000Z', { file: 'q1.jpg', fileName: 'a.jpg' }),
+      photoRow('q2', 'p1', '2026-11-02T00:00:00.000Z', { file: 'q2.jpg', fileName: 'b.jpg' }),
+    ]);
+    let calls = 0;
+    const send = jest.fn(async () =>
+      ++calls === 1 ? { ok: true as const } : { ok: false as const, status: 413, message: 'Too large' },
+    );
+    const run = await drainPatientPhotoQueue(deps(db, { send }));
+    expect(await countWaitingPhotos(db, 'offline_queue')).toBe(0);
+    expect(afterPhotoDrain(EMPTY_PHOTO_TALLY, run, 0).summary).toBe(
+      "Uploaded 1 photo taken offline. 1 photo couldn't be uploaded: see the patient's chart.",
+    );
+  });
+
+  it('wording', () => {
+    expect(photoUploadSummary({ sent: 0, refused: 0 })).toBeNull();
+    expect(photoUploadSummary({ sent: 1, refused: 0 })).toBe('Uploaded 1 photo taken offline.');
+    expect(photoUploadSummary({ sent: 0, refused: 2 })).toBe(
+      "2 photos couldn't be uploaded: see the patient's chart.",
+    );
   });
 });

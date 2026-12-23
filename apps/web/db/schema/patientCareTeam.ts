@@ -10,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { patients } from "./patients";
 import { users } from "./users";
+import { demoSpace } from "./demoSpace";
 
 // Care team role enum — per-patient function roles, orthogonal to accountType/doctorSpecialty
 export const careTeamRoleEnum = pgEnum("care_team_role", [
@@ -30,6 +31,8 @@ export const conflictStatusEnum = pgEnum("conflict_status", [
 export const patientCareTeam = pgTable(
   "patient_care_team",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     patientId: uuid("patient_id")
       .notNull()
@@ -59,6 +62,8 @@ export const patientCareTeam = pgTable(
 export const careTeamConflicts = pgTable(
   "care_team_conflicts",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     patientId: uuid("patient_id")
       .notNull()

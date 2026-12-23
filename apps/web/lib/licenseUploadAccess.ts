@@ -13,6 +13,8 @@
 // No database import here, so the rule can be tested on its own.
 
 /** How long after sign-up the sign-up step may still send licence files. */
+import { isClinician } from "@firstline/shared/user";
+
 export const SIGNUP_UPLOAD_WINDOW_MINUTES = 30;
 
 /** Licence files the sign-up step may store per account (forms offer fewer). */
@@ -56,7 +58,7 @@ function isSignupStepUpload(
   specialty: string,
   now: Date,
 ): boolean {
-  if (account.accountType !== "Doctor") return false;
+  if (!isClinician(account.accountType)) return false;
   if (account.isAdminCreated) return false;
   if (account.authorized === false) return false;
   if (account.lastLogin) return false;

@@ -21,7 +21,7 @@ below gave the expected answer. The create call answers `201` with the new id; C
 domain without the `:6061` afterwards but writes the proxy rule with it. Coolify makes empty
 entries for the other variables the compose file names; the file's defaults still apply. The
 stream read with the demo's sync token returned four buckets and 152 operations (the seed now
-has a reviewer account as well). Compaction as a scheduled task is still not set up.
+has a reviewer account as well). Compaction runs nightly since 22 Dec 2026 (end of this file).
 
 ## What the server looked like before (read 15 Dec 2026)
 
@@ -253,8 +253,11 @@ One transaction that deletes every row of patients and what hangs off them (14 t
   admin) and compaction should run after it. With both, a new admin was back to 260 operations and
   158 kB after three resets; with compaction alone, 584 operations and 174 kB after two.
 - Compaction ran inside the running container in 6 to 23 seconds:
-  `node /app/service/lib/entry.js compact`. As a Coolify scheduled task on the sync application
-  (container `powersync`), nightly after the reset **(not run on the server)**.
+  `node /app/service/lib/entry.js compact`. Since 22 Dec 2026 it runs as the Coolify scheduled
+  task `powersync-nightly-compact` on the sync application (container `powersync`, `20 3 * * *`,
+  20 minutes after the reset) through `apps/powersync-server/compact.sh`, which logs the stored
+  operations before and after and skips a run while another one holds its lock. The task's
+  command falls back to the bare `compact` call while the running image predates the script.
 
 ## Restarts (measured)
 

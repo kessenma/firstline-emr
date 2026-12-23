@@ -8,22 +8,22 @@ Clinical Operations) and **Telegram Bot Settings** (under Patient Intake).
 
 ## Medical Orders
 
-Every medication order doctors have placed, across all patients, for pharmacy and procurement.
+Every medication order clinicians have placed, across all patients, for pharmacy and procurement.
 
-<Shot id="clinops-01-medical-orders" where="web" alt="The Medical Orders table with patient, doctor and medication columns"
+<Shot id="clinops-01-medical-orders" where="web" alt="The Medical Orders table with patient, prescriber and medication columns"
   marks={[
     { title: 'Column groups', text: 'Patient Info, Doctor Info and Medications show or hide groups of columns.' },
-    { title: 'Export CSV', text: 'Downloads the patient and doctor columns shown.' },
+    { title: 'Export CSV', text: 'Downloads the patient and prescriber columns shown.' },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Medical Orders, all three
   column groups on. Mahmoud Qasem's order should be in the table. Blur patient phone numbers and
-  doctor names.
+  prescriber names.
 </Shot>
 
-- Columns: date and time, patient ID, name, city, country and phone; doctor ID, name and specialty;
+- Columns: date and time, patient ID, name, city, country and phone; the prescriber's ID, name and specialty;
   diagnosis, medicine name, dosage, frequency and quantity.
 - **Patient Info**, **Doctor Info** and **Medications** show or hide each group of columns.
-- **Export CSV** downloads `med_orders.csv` with the patient and doctor columns currently shown. The
+- **Export CSV** downloads `med_orders.csv` with the patient and prescriber columns currently shown. The
   date and medication columns aren't in the file yet, so copy those from the table for a
   procurement list.
 - The table and the file hold patient names and phone numbers. Store and share the file like any
@@ -33,27 +33,27 @@ Who should use it: whoever orders and hands out medicines for the mission.
 
 ## Care Team Conflicts
 
-Each patient has one lead doctor. If two doctors both end up as lead for the same patient, for
+Each patient has one lead clinician. If two clinicians both end up as lead for the same patient, for
 example after two phones that were offline sync their changes, Firstline flags a conflict and alerts
-both doctors.
+both clinicians.
 
-1. Find the patient in the list (**Patient**, **Conflicting Doctors**, **Detected**) and click
+1. Find the patient in the list (**Patient**, **Conflicting Clinicians**, **Detected**) and click
    **Resolve**.
-2. Pick the lead under **Select the lead doctor for this patient:**.
+2. Pick the lead under **Select the lead clinician for this patient:**.
 3. Optionally add **Resolution Notes**, then click **Resolve Conflict**.
 
-- The other doctors stay on the care team but are no longer lead.
+- The other clinicians stay on the care team but are no longer lead.
 - Everyone involved gets a "Care Team Conflict Resolved" notification naming the lead.
 - Who resolved it, and when, is recorded.
 
-<Shot id="clinops-02-care-team-conflict" where="web" alt="The Resolve Care Team Conflict dialog with two doctors to choose from">
+<Shot id="clinops-02-care-team-conflict" where="web" alt="The Resolve Care Team Conflict dialog with two clinicians to choose from">
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Care Team Conflicts, click
-  Resolve on Samir Awad's row (seeded conflict between james and omar). Select one doctor; don't
-  resolve. Blur doctor names.
+  Resolve on Samir Awad's row (seeded conflict between james and omar). Select one clinician; don't
+  resolve. Blur clinician names.
 </Shot>
 
 Who should use it: the mission's medical lead. Choosing a lead is a clinical decision, so talk to
-both doctors first.
+both clinicians first.
 
 ## Telegram Bot Settings
 

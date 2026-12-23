@@ -25,6 +25,7 @@ import {
   type AnyMedication,
 } from './medicationUtils';
 import type { RxOrderBase } from '@firstline/shared/patient';
+import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
 
 const styles = StyleSheet.create({
   container: {
@@ -131,8 +132,8 @@ export const MedicationsView: React.FC = () => {
   } = usePatientChart();
 
   const patientId = patientInfo?.id || '';
-  const isDoctor = user?.accountType === 'Doctor';
-  const isTriage = user?.accountType === 'Triage';
+  const isDoctor = isClinician(user?.accountType);
+  const isTriage = isTriageAccount(user?.accountType);
 
   const [refreshing, setRefreshing] = useState(false);
   const [expandedItems, setExpandedItems] = useState<Set<string>>(new Set());

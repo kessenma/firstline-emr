@@ -31,6 +31,7 @@ import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
 import { anesthesiaSampleCase } from "./anesthesiaSample";
+import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
 import {
@@ -49,6 +50,7 @@ import {
   type LabKey,
   type ObservationInput,
 } from "@firstline/shared/visits";
+import { type StoredAccountType, type TrainingStage, CLINICIAN, isClinician, TRIAGE } from "@firstline/shared/user";
 
 export const DEMO_DOMAIN = "demo.firstline.local";
 
@@ -84,7 +86,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-20.2";
+export const SEED_VERSION = "2026-12-22.1";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -129,7 +131,7 @@ export interface SeedDemoResult {
   staff: Array<{
     key: string;
     email: string;
-    accountType: "Doctor" | "Triage";
+    accountType: StoredAccountType;
     admin: boolean;
     authorized: boolean | null;
   }>;
@@ -231,8 +233,11 @@ export async function seedDemo(
       key: string;
       firstName: string;
       lastName: string;
-      accountType: "Doctor" | "Triage";
+      accountType: StoredAccountType;
       specialties?: string[];
+      // The kind of care provider and stage the person stated (a built-in key of
+      // lib/providerKinds/builtin.ts); left out: not stated.
+      kind?: [key: string, stage: TrainingStage];
       gender: "Male" | "Female";
       languages: string[];
       admin?: boolean;
@@ -244,7 +249,7 @@ export async function seedDemo(
         key: "amira",
         firstName: "Amira",
         lastName: "Haddad",
-        accountType: "Triage",
+        accountType: TRIAGE,
         gender: "Female",
         languages: ["Arabic", "English"],
         admin: true,
@@ -255,8 +260,9 @@ export async function seedDemo(
         key: "omar",
         firstName: "Omar",
         lastName: "Khalil",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.TRAUMA, S.HAND],
+        kind: ["doctor", "qualified"],
         gender: "Male",
         languages: ["Arabic", "English"],
         admin: true,
@@ -267,8 +273,9 @@ export async function seedDemo(
         key: "sara",
         firstName: "Sara",
         lastName: "Nasser",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.FOOT_AND_ANKLE],
+        kind: ["doctor", "qualified"],
         gender: "Female",
         languages: ["Arabic", "English", "French"],
         authorized: true,
@@ -278,8 +285,9 @@ export async function seedDemo(
         key: "youssef",
         firstName: "Youssef",
         lastName: "Darwish",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.SPINE],
+        kind: ["doctor", "qualified"],
         gender: "Male",
         languages: ["Arabic", "English"],
         authorized: true,
@@ -289,8 +297,9 @@ export async function seedDemo(
         key: "lina",
         firstName: "Lina",
         lastName: "Mansour",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.PEDIATRICS],
+        kind: ["doctor", "in_training"],
         gender: "Female",
         languages: ["Arabic", "English"],
         authorized: true,
@@ -300,8 +309,9 @@ export async function seedDemo(
         key: "james",
         firstName: "James",
         lastName: "Whitfield",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.TOTAL_JOINTS_ARTHROPLASTY, S.SPORTS_ARTHROSCOPY],
+        kind: ["doctor", "qualified"],
         gender: "Male",
         languages: ["English"],
         authorized: true,
@@ -311,7 +321,8 @@ export async function seedDemo(
         key: "huda",
         firstName: "Huda",
         lastName: "Saleh",
-        accountType: "Triage",
+        accountType: TRIAGE,
+        kind: ["nurse", "qualified"],
         gender: "Female",
         languages: ["Arabic", "English", "Farsi"],
         authorized: true,
@@ -321,7 +332,7 @@ export async function seedDemo(
         key: "karim",
         firstName: "Karim",
         lastName: "Aziz",
-        accountType: "Triage",
+        accountType: TRIAGE,
         gender: "Male",
         languages: ["Arabic", "English", "Pashto"],
         authorized: true,
@@ -332,8 +343,9 @@ export async function seedDemo(
         key: "nadia",
         firstName: "Nadia",
         lastName: "Fares",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.ONCOLOGY],
+        kind: ["doctor", "student"],
         gender: "Female",
         languages: ["Arabic", "English"],
         authorized: null,
@@ -342,7 +354,7 @@ export async function seedDemo(
         key: "tom",
         firstName: "Tom",
         lastName: "Becker",
-        accountType: "Doctor",
+        accountType: CLINICIAN,
         specialties: [S.SPORTS_ARTHROSCOPY],
         gender: "Male",
         languages: ["English", "German"],
@@ -362,6 +374,8 @@ export async function seedDemo(
           accountType: s.accountType,
           password: await passwordHash(),
           doctorSpecialty: s.specialties ?? [],
+          providerKindId: s.kind ? builtinProviderKindId(s.kind[0]) : null,
+          trainingStage: s.kind ? s.kind[1] : null,
           languages: s.languages,
           countries: ["Jordan"],
           gender: s.gender,
@@ -397,7 +411,7 @@ export async function seedDemo(
           email: DEMO_REVIEWER_EMAIL,
           firstName: "App",
           lastName: "Reviewer",
-          accountType: "Triage",
+          accountType: TRIAGE,
           password: await bcrypt.hash(options.reviewerPassword, 10),
           doctorSpecialty: [],
           languages: ["English"],
@@ -1060,9 +1074,9 @@ export async function seedDemo(
           authorId: author.id,
           authorName: name(n.author),
           attendingPhysicianId:
-            author.accountType === "Doctor" ? author.id : null,
+            isClinician(author.accountType) ? author.id : null,
           attendingPhysicianName:
-            author.accountType === "Doctor" ? name(n.author) : null,
+            isClinician(author.accountType) ? name(n.author) : null,
           lastEditorId: author.id,
           lastEditorName: name(n.author),
           lastEditorAccountType: author.accountType,
@@ -1078,7 +1092,7 @@ export async function seedDemo(
           editorName: name(n.author),
           editorAccountType: author.accountType,
           editorCareTeamRole:
-            author.accountType === "Doctor" ? "surgeon" : "triage",
+            isClinician(author.accountType) ? "surgeon" : "triage",
           editType,
           contentSnapshot: n.note.content,
           createdAt: new Date((n.note.date as Date).getTime() + k * 600_000),

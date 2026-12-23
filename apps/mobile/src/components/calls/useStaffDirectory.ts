@@ -21,6 +21,8 @@ import { useCallDirectoryOwner } from './useCallDirectoryOwner';
 import { useAuth } from '../../contexts/AuthContext';
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
+import { hiddenFromDemoViewer } from '@firstline/shared/demo';
+import { userSpecialtiesColumn } from '../../db/specialtySql';
 
 interface UserRow {
   id: string;
@@ -81,7 +83,7 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
   // exist for users who have never been reviewed.
   const { data: rows, loading: psLoading } = usePowerSyncQuery<UserRow>(
     `SELECT id, first_name, last_name, email, account_type,
-            doctor_specialty, image
+            ${userSpecialtiesColumn()}, image
        FROM users
       WHERE authorized = 1 AND id != ?
       ORDER BY last_name COLLATE NOCASE, first_name COLLATE NOCASE`,
@@ -142,9 +144,14 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
       : 'none';
 
   const pool = synced.length ? synced : apiUsers;
+  // A demo leaves other visitors' own accounts out (docs/features/demo-per-visitor.md);
+  // everywhere else nothing is left out.
   const users = useMemo(
-    () => pool.filter(u => matches(u, query.trim())),
-    [pool, query],
+    () =>
+      pool.filter(
+        u => !hiddenFromDemoViewer(u, user) && matches(u, query.trim()),
+      ),
+    [pool, query, user],
   );
 
   return { users, loading: psLoading || apiLoading, source };

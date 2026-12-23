@@ -138,9 +138,18 @@ POWERSYNC_PORT_VAL="${POWERSYNC_PORT:-6061}"
 SYNC_RULES_PATH="${POWERSYNC_SYNC_RULES_PATH:-/config/sync-rules.yaml}"
 LOG_LEVEL="${POWERSYNC_LOG_LEVEL:-info}"
 SLOT_NAME="${POWERSYNC_SLOT_NAME:-powersync_slot}"
+# Buckets per phone connection. A doctor's phone holds one bucket per chart they may open
+# (sync-rules.yaml, `chart`), so this caps how many charts one doctor can carry. PowerSync's own
+# default is 1000; a phone over the limit gets an error instead of data. Raise it for a doctor
+# whose specialties cover more patients than this.
+MAX_BUCKETS="${POWERSYNC_MAX_BUCKETS:-5000}"
+case "$MAX_BUCKETS" in
+  ''|*[!0-9]*) echo "POWERSYNC_MAX_BUCKETS must be a number (got: $MAX_BUCKETS); using 5000"; MAX_BUCKETS=5000 ;;
+esac
 
 echo "Generating PowerSync configuration..."
 echo "Database: ${DB_HOST}:${DB_PORT}/${DB_NAME} (ssl: ${DB_SSL_MODE})"
+echo "Bucket limit per connection: ${MAX_BUCKETS}"
 
 # Generate the config.yaml dynamically
 cat > /config/config.yaml << EOF
@@ -167,6 +176,12 @@ port: ${POWERSYNC_PORT_VAL}
 # Specify sync rules
 sync_rules:
   path: ${SYNC_RULES_PATH}
+
+# Limits per connection (POWERSYNC_MAX_BUCKETS above)
+api:
+  parameters:
+    max_buckets_per_connection: ${MAX_BUCKETS}
+    max_parameter_query_results: ${MAX_BUCKETS}
 
 # Settings for client authentication
 client_auth:

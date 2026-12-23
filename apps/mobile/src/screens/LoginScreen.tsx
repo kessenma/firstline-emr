@@ -43,7 +43,18 @@ import { firstTwoFactorMethod } from '../utils/telegramApproval';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { DEMO_DOCTOR_ROLE } from '../utils/demoEntry';
 import { DemoDoctorEntry } from '../components/demo/DemoDoctorEntry';
+import { DemoWizard, type DemoEnterOutcome } from '../components/demo/DemoWizard';
+import {
+  WIZARD_TEXT,
+  entryFailureSentence,
+  hasEntryChoices,
+  type DemoEntryRequest,
+  type WizardScreen,
+} from '../utils/demoWizard';
+import { askDemoVisitor, demoChoiceStore } from '../services/demoWizardCalls';
+import { startDemoFresh } from '../services/DemoService';
 import type { DemoStart } from './ServerChoiceScreen';
+import { dataShapeStanding, SERVER_NOT_UPDATED_MESSAGE } from '../utils/dataShape';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -51,7 +62,8 @@ interface LoginScreenProps {
   /** Back to "Your organization's address" (ServerChoiceScreen). */
   onChangeServer?: () => void;
   /**
-   * Coming straight from a demo server's confirm card: 'enter' goes in at once, 'account'
+   * Coming straight from a demo server's confirm card: 'enter' goes in at once (a demo
+   * whose profile has no `entry`), 'panel' shows the demo panel with its questions, 'account'
    * opens the sign-in form. Ignored unless the server says it is a demo.
    */
   demoStart?: DemoStart | null;
@@ -105,10 +117,15 @@ export default function LoginScreen({
     demoStart === 'account' ? 'form' : 'panel',
   );
   const [demoEntering, setDemoEntering] = useState(false);
-  // True while the entry that runs is "Enter as a doctor": its button shows the spinner.
+  // True while the entry that runs is "Enter as a clinician": its button shows the spinner.
   const [demoEnteringAsDoctor, setDemoEnteringAsDoctor] = useState(false);
   const [demoError, setDemoError] = useState<string | null>(null);
   const showDemoPanel = isDemo && demoView === 'panel';
+  // A demo whose profile lists what its entry may ask (`demo.entry`): the panel is the entry
+  // wizard. Every other demo keeps the two buttons below, which do what they did.
+  const demoWithEntry = org.demo && hasEntryChoices(org.demo.entry) ? { ...org.demo, entry: org.demo.entry } : null;
+  // The server's data shape number is lower than this app's: say so, and try no sign-in.
+  const serverBehind = dataShapeStanding(org.profile) === 'server_behind';
 
   // The server may have changed (Settings → Server signs out to here): show its
   // organization, fetching again unless that was done moments ago.
@@ -217,6 +234,7 @@ export default function LoginScreen({
   };
 
   const handleLogin = async () => {
+    if (serverBehind) return;
     // Validation
     if (!email.trim() || !password.trim()) {
       if (toastFunction) {
@@ -258,6 +276,8 @@ export default function LoginScreen({
       if (response.success && response.user) {
         console.log('✅ Login successful:', response.user.email);
         await finishSignIn(response.user);
+      } else if (response.appTooOld) {
+        // The full screen says it (App.tsx): no message here.
       } else {
         if (toastFunction) {
           toastFunction({ title: response.error || 'Invalid credentials', variant: 'destructive' });
@@ -279,20 +299,20 @@ export default function LoginScreen({
   /**
    * Enter the demo (POST /api/demo/session). Its answer is a sign-in like any other and is
    * finished by finishSignIn, the same as a password sign-in. With no role the server enters
-   * as its default, the admin; "Enter as a doctor" names the one other role it offers.
+   * as its default, the admin; "Enter as a clinician" names the one other role it offers.
    */
   const handleEnterDemo = async (role?: typeof DEMO_DOCTOR_ROLE) => {
-    if (demoEntering) return;
+    if (demoEntering || serverBehind) return;
     setDemoEntering(true);
     setDemoEnteringAsDoctor(role === DEMO_DOCTOR_ROLE);
     setDemoError(null);
     try {
       // Pinned on mount too; set again so an entry on mount can't use the launch-time server.
       authService.setBaseUrl(BASE_URL);
-      const response = role ? await authService.demoSession(role) : await authService.demoSession();
+      const response = await authService.demoSession(role, org.profile);
       if (response.success && response.user) {
         await finishSignIn(response.user);
-      } else {
+      } else if (!response.appTooOld) {
         setDemoError(response.error || DEMO_UNAVAILABLE_MESSAGE);
       }
     } catch (error) {
@@ -304,17 +324,57 @@ export default function LoginScreen({
     }
   };
 
-  // From the demo's confirm card: go straight in, no second tap.
+  /**
+   * An entry from the wizard: the choices made, or "pick up where I left off". The same
+   * request and the same finish as the two buttons; the wizard shows what came of it.
+   */
+  const enterFromWizard = async (request: DemoEntryRequest): Promise<DemoEnterOutcome> => {
+    if (serverBehind) return { ok: false, sentence: null };
+    setDemoEntering(true);
+    try {
+      authService.setBaseUrl(BASE_URL);
+      const response = await authService.demoSession(request, org.profile);
+      if (response.success && response.user) {
+        // Cancelled at the question about this phone's data: its own message says so.
+        return (await finishSignIn(response.user)) ? { ok: true } : { ok: false, sentence: null };
+      }
+      // Too old for this server: the full screen says it (App.tsx).
+      if (response.appTooOld) return { ok: false, sentence: null };
+      return { ok: false, gone: response.reason === 'gone', sentence: entryFailureSentence(response) };
+    } catch (error) {
+      console.error('[LoginScreen] Entering the demo failed:', error);
+      return { ok: false, sentence: WIZARD_TEXT.problem };
+    } finally {
+      setDemoEntering(false);
+    }
+  };
+
+  // A question of the wizard starts at the top of the screen, so its choices and its button
+  // are in view on a small phone too; the first screen and "Welcome back" show the logo again.
+  const scrollRef = useRef<ScrollView>(null);
+  const wizardTopRef = useRef(0);
+  const showWizardScreen = (screen: WizardScreen) => {
+    const question = screen === 'rights' || screen === 'kind' || screen === 'fast';
+    // As far from the top as this screen's own content starts (styles.scrollContent), which
+    // clears the status bar and the island.
+    const top = Math.max(0, wizardTopRef.current - styles.scrollContent.paddingTop);
+    scrollRef.current?.scrollTo({ y: question ? top : 0, animated: true });
+  };
+
+  // From the demo's confirm card: go straight in, no second tap. Never on a demo that asks
+  // its questions first.
   const enterOnOpenRef = useRef(demoStart === 'enter');
   useEffect(() => {
     if (!enterOnOpenRef.current || !isDemo) return;
     enterOnOpenRef.current = false;
+    if (demoWithEntry) return;
     void handleEnterDemo();
     // Once, when the screen opens knowing it is a demo.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isDemo]);
 
   const handlePasskeyLogin = async () => {
+    if (serverBehind) return;
     // Email is optional - if not provided, uses discoverable credentials mode
     // which lets the OS show all passkeys registered for this site
     const emailValue = email.trim() || undefined;
@@ -352,7 +412,7 @@ export default function LoginScreen({
         }, 1000);
 
         playExitAnimation(response.user);
-      } else {
+      } else if (!response.appTooOld) {
         if (toastFunction) {
           toastFunction({ title: response.error || 'Passkey authentication failed', variant: 'destructive' });
         }
@@ -378,12 +438,10 @@ export default function LoginScreen({
   // Returns false (with a toast) when the server refuses.
   const completeTwoFactor = async (proof: { totpCode?: string; passkeyToken?: string }): Promise<boolean> => {
     if (!twoFAState) return false;
-    const res = await fetch(`${BASE_URL}/api/auth/mobile-login/verify-2fa`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ loginToken: twoFAState.loginToken, ...proof }),
-    });
-    const data = await res.json();
+    authService.setBaseUrl(BASE_URL);
+    const { data, appTooOld: tooOld } = await authService.verifyTwoFactor(twoFAState.loginToken, proof);
+    // The full screen says it (App.tsx): no message here.
+    if (tooOld) return false;
     if (!data.success) {
       if (toastFunction) {
         toastFunction({ title: data.error || 'Invalid code', variant: 'destructive' });
@@ -467,6 +525,7 @@ export default function LoginScreen({
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
         >
@@ -499,6 +558,11 @@ export default function LoginScreen({
                 ) : null}
               </Text>
             </View>
+            {serverBehind ? (
+              <Text style={styles.serverBehind} accessibilityRole="alert" testID="server-not-updated">
+                {SERVER_NOT_UPDATED_MESSAGE}
+              </Text>
+            ) : null}
           </View>
 
           {/* Network Status */}
@@ -617,12 +681,13 @@ export default function LoginScreen({
                     try {
                       const result = await passkeyAuthenticate(twoFAState.email);
                       if (result.verified && result.token) {
-                        const res = await fetch(`${BASE_URL}/api/auth/mobile-login/verify-2fa`, {
-                          method: 'POST',
-                          headers: { 'Content-Type': 'application/json' },
-                          body: JSON.stringify({ loginToken: twoFAState.loginToken, passkeyToken: result.token }),
-                        });
-                        const data = await res.json();
+                        authService.setBaseUrl(BASE_URL);
+                        const { data, appTooOld: tooOld } = await authService.verifyTwoFactor(
+                          twoFAState.loginToken,
+                          { passkeyToken: result.token },
+                        );
+                        // The full screen says it (App.tsx): no message here.
+                        if (tooOld) return;
                         if (data.success && data.user) {
                           const authToken = data.authToken || data.token;
                           if (authToken) TokenStorage.setAuthToken(authToken);
@@ -675,6 +740,40 @@ export default function LoginScreen({
                 </Button>
               )}
             </View>
+          ) : showDemoPanel && demoWithEntry ? (
+            <View
+              style={styles.form}
+              onLayout={(event) => {
+                wizardTopRef.current = event.nativeEvent.layout.y;
+              }}
+            >
+              <DemoWizard
+                demo={demoWithEntry}
+                blocked={serverBehind}
+                enter={enterFromWizard}
+                askVisitor={() => askDemoVisitor(BASE_URL)}
+                startFresh={() => startDemoFresh(BASE_URL)}
+                store={demoChoiceStore(BASE_URL)}
+                onScreen={showWizardScreen}
+              />
+
+              <TouchableOpacity
+                onPress={() => setDemoView('form')}
+                style={styles.methodSwitch}
+                disabled={demoEntering}
+                accessibilityRole="link"
+              >
+                <Text style={styles.methodSwitchText}>Sign in with an account instead</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.legalLink}
+                onPress={() => setTermsDrawerOpen(true)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.legalLinkText}>Privacy Policy & Terms of Service</Text>
+              </TouchableOpacity>
+            </View>
           ) : showDemoPanel ? (
             <View style={styles.form}>
               <Text style={styles.demoNotice}>{org.demo?.notice}</Text>
@@ -688,14 +787,14 @@ export default function LoginScreen({
               <Button
                 variant="teal"
                 onPress={() => void handleEnterDemo()}
-                disabled={demoEntering}
+                disabled={demoEntering || serverBehind}
                 style={styles.demoButton}
               >
                 {demoEntering && !demoEnteringAsDoctor ? (
                   <ActivityIndicator color={tealContent(true)} />
                 ) : (
                   <View style={styles.buttonContent}>
-                    <Text style={[styles.buttonText, { color: tealContent(false) }]}>Enter the demo</Text>
+                    <Text style={[styles.buttonText, { color: tealContent(serverBehind) }]}>Enter the demo</Text>
                   </View>
                 )}
               </Button>
@@ -704,7 +803,7 @@ export default function LoginScreen({
               <DemoDoctorEntry
                 demo={org.demo}
                 entering={demoEnteringAsDoctor}
-                disabled={demoEntering}
+                disabled={demoEntering || serverBehind}
                 onEnter={() => void handleEnterDemo(DEMO_DOCTOR_ROLE)}
               />
 
@@ -730,7 +829,7 @@ export default function LoginScreen({
               <View style={styles.inputContainer}>
                 <Text style={styles.label}>Email</Text>
                 <Input
-                  placeholder="doctor@example.com"
+                  placeholder="name@example.com"
                   value={email}
                   onChangeText={setEmail}
                   autoCapitalize="none"
@@ -784,7 +883,7 @@ export default function LoginScreen({
               <Button
                 variant="teal"
                 onPress={handleLogin}
-                disabled={isLoading || passkeyLoading}
+                disabled={isLoading || passkeyLoading || serverBehind}
                 style={{ marginBottom: 12 }}
               >
                 {isLoading ? (
@@ -793,10 +892,12 @@ export default function LoginScreen({
                   <View style={styles.buttonContent}>
                     <KeyRound
                       size={16}
-                      color={tealContent(isLoading || passkeyLoading)}
+                      color={tealContent(isLoading || passkeyLoading || serverBehind)}
                       style={{ marginRight: 8 }}
                     />
-                    <Text style={[styles.buttonText, { color: tealContent(isLoading || passkeyLoading) }]}>
+                    <Text
+                      style={[styles.buttonText, { color: tealContent(isLoading || passkeyLoading || serverBehind) }]}
+                    >
                       Sign In
                     </Text>
                   </View>
@@ -807,7 +908,7 @@ export default function LoginScreen({
                 <Button
                   variant="tealOutline"
                   onPress={handlePasskeyLogin}
-                  disabled={isLoading || passkeyLoading}
+                  disabled={isLoading || passkeyLoading || serverBehind}
                   style={{ marginBottom: 12 }}
                   textStyle={{ color: brandColors.white }}
                 >
@@ -1053,6 +1154,14 @@ const styles = StyleSheet.create({
     color: palette.orange[300],
     textAlign: 'center',
     marginBottom: 12,
+  },
+  serverBehind: {
+    marginTop: 12,
+    fontSize: 15,
+    lineHeight: 19,
+    fontWeight: '600',
+    color: palette.orange[300],
+    textAlign: 'center',
   },
   forgotPasswordText: {
     color: palette.teal[400],

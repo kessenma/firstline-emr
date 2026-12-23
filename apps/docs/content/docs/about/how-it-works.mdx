@@ -83,9 +83,10 @@ connection.
 - **Download:** PowerSync copies rows from PostgreSQL to the phone, following the rules in
   <Source path="apps/powersync-server/config/sync-rules.yaml" />. Your own patients and orders sync
   first, so the app is usable before the full download ends.
-- **What each phone holds today:** every patient record and clinical note syncs to every signed-in
-  staff phone. Telegram messages sync for the chats you take part in. Admins' phones also get the
-  admin dashboard data.
+- **What each phone holds:** the patient list (names, status, priority, specialties) for everyone.
+  Charts: a clinician's phone holds the charts that clinician may open (care team, specialties, a running
+  24-hour look); triage and admins hold every chart. Telegram messages sync for the chats you take
+  part in. Admins' phones also get the admin dashboard data.
 - **Encryption:** the database on the phone is encrypted with SQLCipher. Its key is kept in the iOS
   Keychain on that device only.
 - **Changes made offline** are queued on the phone and sent through the web API when it's back

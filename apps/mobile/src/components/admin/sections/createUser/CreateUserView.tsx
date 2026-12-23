@@ -23,6 +23,8 @@ import { spacing, typography, borderRadius, shadows } from '../../../../utils/th
 import { RoleIcon } from '../../../ui/RoleIcon';
 import { useUserCreationViewModel } from '../../../../viewModels/admin/useUserCreationViewModel';
 import { LoadingState, ConfirmDialog } from '../../shared';
+import { accountTypeWord } from '@firstline/shared/patient';
+import { STORED_ACCOUNT_TYPES, isClinician, isTriage } from '@firstline/shared/user';
 
 // Constants
 const DOCTOR_SPECIALTIES = [
@@ -131,7 +133,7 @@ export const CreateUserView: React.FC = () => {
         Select Account Type
       </Text>
 
-      {(['Doctor', 'Triage'] as const).map(type => {
+      {STORED_ACCOUNT_TYPES.map(type => {
         const role = getRoleTheme(type);
 
         return (
@@ -352,11 +354,11 @@ export const CreateUserView: React.FC = () => {
     return (
       <View style={styles.section}>
         <Text style={[styles.sectionTitle, { color: colors.text }]}>
-          {formData.accountType} Information
+          {accountTypeWord(formData.accountType)} Information
         </Text>
 
         {/* Doctor Specialty */}
-        {formData.accountType === 'Doctor' && (
+        {isClinician(formData.accountType) && (
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               Specialty * (Select at least one)
@@ -407,7 +409,7 @@ export const CreateUserView: React.FC = () => {
         )}
 
         {/* Countries (for Triage) */}
-        {formData.accountType === 'Triage' && (
+        {isTriage(formData.accountType) && (
           <View style={styles.field}>
             <Text style={[styles.label, { color: colors.textSecondary }]}>
               Countries * (Select at least one)
@@ -692,7 +694,7 @@ export const CreateUserView: React.FC = () => {
       <ConfirmDialog
         visible={showConfirmDialog}
         title="Create User"
-        message={`Create user ${formData.firstName} ${formData.lastName} (${formData.email}) as ${formData.accountType}?`}
+        message={`Create user ${formData.firstName} ${formData.lastName} (${formData.email}) as ${accountTypeWord(formData.accountType)}?`}
         variant="info"
         confirmLabel="Create"
         onConfirm={confirmCreateUser}

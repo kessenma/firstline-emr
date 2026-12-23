@@ -2,7 +2,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { patients } from "@/db/schema";
+import { patientListSelect } from "@/lib/patient/listFields";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { eq, ilike, desc, sql, and, or, gte, lte, isNotNull, isNull } from "drizzle-orm";
+import { patientHoldsSpecialty } from "@/lib/specialties/read";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +26,8 @@ export async function GET(request: NextRequest) {
     const dateFrom = searchParams.get("dateFrom");
     const dateTo = searchParams.get("dateTo");
 
-    const conditions: any[] = [];
+    // On a demo, a visitor finds their own copies only (lib/demo/spaceFilter.ts).
+    const conditions: any[] = [demoSpaceFilter(patients.demoSpace, session)];
 
     // ID search (exact match)
     if (id) {
@@ -50,7 +54,7 @@ export async function GET(request: NextRequest) {
 
     // Specialty filter (ANY match on text array)
     if (specialty) {
-      conditions.push(sql`${specialty} = ANY(${patients.specialties})`);
+      conditions.push(patientHoldsSpecialty(specialty));
     }
 
     // Status filter
@@ -73,30 +77,16 @@ export async function GET(request: NextRequest) {
 
     const where = conditions.length > 0 ? and(...conditions) : undefined;
 
+    // The patient list's fields only (lib/patient/listFields.ts): search finds
+    // a patient to open or join; the chart holds the rest.
     const results = await db
-      .select({
-        id: patients.id,
-        firstName: patients.firstName,
-        lastName: patients.lastName,
-        status: patients.status,
-        priority: patients.priority,
-        specialties: patients.specialties,
-        hospital: patients.hospital,
-        createdAt: patients.createdAt,
-        telegramChatId: patients.telegramChatId,
-        chiefComplaint: patients.chiefComplaint,
-        diagnosis: patients.diagnosis,
-      })
+      .select(patientListSelect)
       .from(patients)
       .where(where)
       .orderBy(desc(patients.createdAt))
       .limit(30);
 
-    const mapped = results.map((r) => ({
-      ...r,
-      hasTelegram: !!r.telegramChatId,
-      telegramChatId: undefined,
-    }));
+    const mapped = results.map((r) => ({ ...r, hasTelegram: !!r.hasTelegram }));
 
     return NextResponse.json({ patients: mapped, count: mapped.length });
   } catch (error) {

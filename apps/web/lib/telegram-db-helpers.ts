@@ -328,14 +328,13 @@ export async function addMessageToThread(
       isTranslated: message.isTranslated || false,
     }).onConflictDoNothing();
 
-    // 2. Backward compat: keep JSON array updated for web clients
-    const currentMessages = (thread.messages as TelegramMessage[]) || [];
-    const updatedMessages = [...currentMessages, message];
-
+    // 2. Backward compat: keep JSON array updated for web clients (the chart reads it).
+    // Appended in one statement: reading the array and writing it back lost messages
+    // that arrived at the same moment (a photo album, a reply crossing a patient message).
     const [updated] = await db
       .update(telegramThreads)
       .set({
-        messages: updatedMessages as any,
+        messages: sql`(coalesce(${telegramThreads.messages}::jsonb, '[]'::jsonb) || jsonb_build_array(${JSON.stringify(message)}::jsonb))::json`,
         updatedAt: new Date(),
       })
       .where(eq(telegramThreads.chatId, chatId))

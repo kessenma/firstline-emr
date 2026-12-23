@@ -14,6 +14,7 @@ import { patients } from "./patients";
 import { users } from "./users";
 import { patientEncounters } from "./encounters";
 import type { NoteContent as SharedNoteContent } from "@firstline/shared/patient";
+import { demoSpace } from "./demoSpace";
 
 // Enums
 export const noteTypeEnum = pgEnum("note_type", [
@@ -31,6 +32,8 @@ export const noteTypeEnum = pgEnum("note_type", [
 export const notes = pgTable(
   "notes",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     patientId: uuid("patient_id")
       .notNull()
@@ -150,10 +153,15 @@ export const noteEditTypeEnum = pgEnum("note_edit_type", [
 export const noteEdits = pgTable(
   "note_edits",
   {
+    // The demo visitor's space this row belongs to (lib/demo/spaces.ts); null everywhere else.
+    demoSpace: demoSpace(),
     id: uuid("id").primaryKey().defaultRandom(),
     noteId: uuid("note_id")
       .notNull()
       .references(() => notes.id, { onDelete: "cascade" }),
+    // The note's patient, filled by a trigger from notes (chart_sync_scope.sql), so the sync
+    // rules can send a chart's edit history with the chart. Callers don't set it.
+    patientId: uuid("patient_id"),
     editorId: uuid("editor_id").references(() => users.id),
     editorName: varchar("editor_name", { length: 255 }),
     editorAccountType: varchar("editor_account_type", { length: 50 }),

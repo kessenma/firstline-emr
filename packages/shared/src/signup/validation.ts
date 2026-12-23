@@ -1,4 +1,5 @@
 import type { AccountType } from './types';
+import { isClinician, isTriage } from '../user/accountTypes';
 
 export const PASSWORD_MIN_LENGTH = 8;
 export const MAX_SPECIALTIES = 2;
@@ -35,8 +36,8 @@ export function isValidDob(dob: string): boolean {
 
 /** Returns the total number of steps for a given account type. */
 export function getTotalSteps(accountType: AccountType | null): number {
-  if (accountType === 'Doctor') return 6; // 0-5 (license + missions)
-  if (accountType === 'Triage') return 5; // 0-4 (missions last)
+  if (isClinician(accountType)) return 6; // 0-5 (license + missions)
+  if (isTriage(accountType)) return 5; // 0-4 (missions last)
   return 5; // default before selection
 }
 

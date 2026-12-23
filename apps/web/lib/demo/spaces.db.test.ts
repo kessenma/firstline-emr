@@ -1,0 +1,402 @@
+// Each demo visitor's own patients, against a real Postgres (docs/features/demo-per-visitor.md,
+// step B): a visitor's space holds a copy of every seeded patient and chart; their accounts hold
+// the charts of their own space only (the chart rule's tables), every other account only the
+// seeded ones; reads by id and lists keep to the space; the reset keeps spaces in use, edits
+// and all, and drops the others.
+//
+// Runs only when DEMO_SPACES_TEST_DATABASE_URL points at a scratch database built with
+// `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts` (so it carries the
+// demo marker):
+//
+//   DEMO_SPACES_TEST_DATABASE_URL=postgres://postgres@127.0.0.1:5499/<scratch> bun test lib/demo/spaces.db.test.ts
+//
+// IT RESETS THE WHOLE DATABASE it is pointed at, the way a demo server's nightly reset does:
+// give it a throwaway copy and nothing else. It sets DEMO_MODE for this process only.
+import { afterAll, beforeAll, describe, expect, test } from "bun:test";
+import { Pool } from "pg";
+import { seedId } from "./seed";
+import { SPACE_TABLES } from "./spaces";
+import type { UserSession } from "@/lib/dal";
+
+const url = process.env.DEMO_SPACES_TEST_DATABASE_URL;
+if (url) process.env.DATABASE_URL = url;
+
+describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () => {
+  let pool: Pool;
+  let session: typeof import("./session");
+  let reset: typeof import("./reset");
+  let spaces: typeof import("./spaces");
+  let chartDb: typeof import("@/lib/patient/chartAccessDb");
+  let listPage: typeof import("@/lib/patient/listPage");
+  const demoModeBefore = process.env.DEMO_MODE;
+  const reviewerBefore = process.env.DEMO_REVIEWER_PASSWORD;
+
+  const amira = seedId("users", "amira");
+  const sara = seedId("users", "sara");
+  const reviewer = seedId("users", "reviewer");
+  const q = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) =>
+    (await pool.query(text, values)).rows as T[];
+  const one = async <T = Record<string, unknown>>(text: string, values: unknown[] = []) =>
+    (await q<T>(text, values))[0];
+  const markWritten = () =>
+    pool.query(
+      "update demo_state set last_write_at = coalesce(last_reset_at, now()) + interval '1 millisecond' where id = 1",
+    );
+  const enter = async (role: "admin" | "doctor", ip: string, key: string | null, now = new Date()) => {
+    const entry = await session.enterDemo(role, ip, key, now);
+    if (!entry.ok) throw new Error(`${entry.status} ${entry.error}`);
+    return entry;
+  };
+  const spaceOf = async (userId: string) =>
+    (await one<{ s: string | null }>("select demo_space as s from users where id = $1", [userId]))?.s ?? null;
+  /** The patients a user's phone holds (patient_access), as "<patient>|<reason>". */
+  const held = async (userId: string) =>
+    (
+      await q<{ k: string }>(
+        "select patient_id || '|' || reason as k from patient_access where user_id = $1 order by 1",
+        [userId],
+      )
+    ).map((r) => r.k);
+  const sessionOf = async (userId: string): Promise<UserSession> => {
+    const u = await one<{
+      email: string;
+      account_type: string;
+      doctor_specialty: string[] | null;
+      demo_space: string | null;
+      admin: boolean;
+    }>(
+      `select u.email, u.account_type, u.doctor_specialty, u.demo_space,
+              exists (select 1 from admins a where a.user_id = u.id) as admin
+         from users u where u.id = $1`,
+      [userId],
+    );
+    return {
+      isAuth: true,
+      userId,
+      email: u.email,
+      accountType: u.account_type,
+      isAdmin: u.admin,
+      doctorSpecialty: u.doctor_specialty ?? [],
+      demoSpace: u.demo_space,
+    };
+  };
+
+  let templatePatients: string[] = [];
+  let templateCounts: Record<string, number> = {};
+  let reviewerHeldBefore: string[] = [];
+  let saraHeldBefore: string[] = [];
+
+  beforeAll(async () => {
+    process.env.DEMO_MODE = "true";
+    // The reset seeds the reviewer account only with a password; any throwaway value will do.
+    process.env.DEMO_REVIEWER_PASSWORD = `spaces-test-${Date.now()}`;
+    pool = new Pool({ connectionString: url, max: 3 });
+    session = await import("./session");
+    reset = await import("./reset");
+    spaces = await import("./spaces");
+    chartDb = await import("@/lib/patient/chartAccessDb");
+    listPage = await import("@/lib/patient/listPage");
+    expect((await one<{ n: number }>("select count(*)::int as n from demo_state")).n).toBe(1);
+    await pool.query("update demo_visitors set left_at = now()");
+    await markWritten();
+    expect((await reset.resetDemo()).outcome).toBe("reset");
+    templatePatients = (await q<{ id: string }>("select id from patients order by id")).map((r) => r.id);
+    for (const table of SPACE_TABLES) {
+      templateCounts[table] = (
+        await one<{ n: number }>(`select count(*)::int as n from "${table}"`)
+      ).n;
+    }
+    reviewerHeldBefore = await held(reviewer);
+    saraHeldBefore = await held(sara);
+  });
+
+  afterAll(async () => {
+    if (demoModeBefore === undefined) delete process.env.DEMO_MODE;
+    else process.env.DEMO_MODE = demoModeBefore;
+    if (reviewerBefore === undefined) delete process.env.DEMO_REVIEWER_PASSWORD;
+    else process.env.DEMO_REVIEWER_PASSWORD = reviewerBefore;
+    await pool.end();
+    const { getPool } = await import("@/db/connection");
+    await getPool().end();
+  });
+
+  let keyA = "";
+  let adminA = "";
+  let doctorA = "";
+  let spaceA = "";
+  let adminB = "";
+  let spaceB = "";
+
+  test("the template: every seeded patient, none in a space, the reviewer holds them all", async () => {
+    expect(templatePatients.length).toBeGreaterThan(10);
+    expect(templateCounts.notes).toBeGreaterThan(0);
+    expect(templateCounts.surgical_cases).toBeGreaterThan(0);
+    expect(reviewerHeldBefore).toEqual([]); // an admin: every chart through the shared buckets
+    expect((await one<{ s: string }>("select scope as s from sync_scope where user_id = $1", [reviewer])).s).toBe(
+      "all",
+    );
+  });
+
+  test("the copy id is the same in the app and in the database", async () => {
+    const space = "0b8f3c1e-2a4d-4c6b-9e7f-112233445566";
+    const id = templatePatients[0];
+    const row = await one<{ c: string }>("select demo_copy_id($1::uuid, $2::uuid)::text as c", [space, id]);
+    expect(spaces.demoCopyId(space, id)).toBe(row.c);
+    expect(row.c).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-5[0-9a-f]{3}-8[0-9a-f]{3}-[0-9a-f]{12}$/);
+  });
+
+  test("entering as the admin makes a space: a copy of every seeded patient and chart row", async () => {
+    const started = Date.now();
+    const entry = await enter("admin", "198.51.100.1", null);
+    const took = Date.now() - started;
+    keyA = entry.visitor;
+    adminA = entry.user.id;
+    spaceA = (await spaceOf(adminA))!;
+    expect(spaceA).toBeTruthy();
+    expect(took).toBeLessThan(3000);
+
+    for (const table of SPACE_TABLES) {
+      const { n } = await one<{ n: number }>(
+        `select count(*)::int as n from "${table}" where demo_space = $1`,
+        [spaceA],
+      );
+      expect(`${table} ${n}`).toBe(`${table} ${templateCounts[table]}`);
+    }
+    // Every copied patient is the copy of a seeded one; record numbers are new.
+    const copies = await q<{ id: string; mrn: number }>(
+      "select id, mrn from patients where demo_space = $1 order by id",
+      [spaceA],
+    );
+    expect(copies.map((c) => c.id).sort()).toEqual(
+      templatePatients.map((id) => spaces.demoCopyId(spaceA, id)).sort(),
+    );
+    const { max } = await one<{ max: number }>(
+      "select max(mrn)::int as max from patients where demo_space is null",
+    );
+    expect(copies.every((c) => c.mrn > max)).toBe(true);
+    // Every chart row points at the space's own patients; none at a seeded one.
+    for (const table of SPACE_TABLES) {
+      if (table === "patients") continue;
+      const hasPatient = await one<{ n: number }>(
+        `select count(*)::int as n from information_schema.columns
+          where table_name = $1 and column_name = 'patient_id'`,
+        [table],
+      );
+      if (hasPatient.n === 0) continue;
+      const { n } = await one<{ n: number }>(
+        `select count(*)::int as n from "${table}" t join patients p on p.id = t.patient_id
+          where t.demo_space = $1 and p.demo_space is distinct from $1`,
+        [spaceA],
+      );
+      expect(`${table} ${n}`).toBe(`${table} 0`);
+    }
+    // amira's places are the visitor's; the seeded patients' care teams are untouched.
+    const { n: amiraInSpace } = await one<{ n: number }>(
+      "select count(*)::int as n from patient_care_team where demo_space = $1 and user_id = $2",
+      [spaceA, amira],
+    );
+    expect(amiraInSpace).toBe(0);
+    const { n: onSeeded } = await one<{ n: number }>(
+      `select count(*)::int as n from patient_care_team ct join patients p on p.id = ct.patient_id
+        where ct.user_id = $1 and p.demo_space is null`,
+      [adminA],
+    );
+    expect(onSeeded).toBe(0);
+  });
+
+  test("the visitor's admin holds every chart of their space, and nothing else", async () => {
+    expect((await one<{ s: string }>("select scope as s from sync_scope where user_id = $1", [adminA])).s).toBe(
+      "chart",
+    );
+    const mine = await held(adminA);
+    expect(mine).toEqual(
+      templatePatients.map((id) => `${spaces.demoCopyId(spaceA, id)}|space`).sort(),
+    );
+    // Accounts that aren't visitors hold what they held before.
+    expect(await held(reviewer)).toEqual(reviewerHeldBefore);
+    expect(await held(sara)).toEqual(saraHeldBefore);
+    const { n } = await one<{ n: number }>(
+      `select count(*)::int as n from patient_access pa join patients p on p.id = pa.patient_id
+        join users u on u.id = pa.user_id
+        where p.demo_space is distinct from u.demo_space`,
+    );
+    expect(n).toBe(0);
+  });
+
+  test("the doctor joins the same space and holds sara's charts, by the same rule", async () => {
+    const doctor = await enter("doctor", "198.51.100.1", keyA);
+    doctorA = doctor.user.id;
+    expect(await spaceOf(doctorA)).toBe(spaceA);
+    // No second copy of the patients.
+    const { n } = await one<{ n: number }>(
+      "select count(*)::int as n from patients where demo_space = $1",
+      [spaceA],
+    );
+    expect(n).toBe(templatePatients.length);
+    // sara's charts (care team, specialty, case), copied: the same charts for the same reasons.
+    expect(await held(doctorA)).toEqual(
+      saraHeldBefore
+        .map((k) => {
+          const [patient, reason] = k.split("|");
+          return `${spaces.demoCopyId(spaceA, patient)}|${reason}`;
+        })
+        .sort(),
+    );
+    expect(saraHeldBefore.length).toBeGreaterThan(0);
+    // sara's places in the space are the doctor's now (case staff, care teams, authorship).
+    for (const table of SPACE_TABLES) {
+      const cols = await q<{ column_name: string }>(
+        `select column_name from information_schema.columns
+          where table_name = $1 and udt_name = 'uuid' and column_name not in ('id', 'demo_space')`,
+        [table],
+      );
+      for (const { column_name } of cols) {
+        const { n: left } = await one<{ n: number }>(
+          `select count(*)::int as n from "${table}" where demo_space = $1 and "${column_name}" = $2`,
+          [spaceA, sara],
+        );
+        expect(`${table}.${column_name} ${left}`).toBe(`${table}.${column_name} 0`);
+      }
+    }
+    const team = await one<{ t: string }>(
+      "select string_agg(care_team::text, ' ') as t from patients where demo_space = $1",
+      [spaceA],
+    );
+    expect(team.t).toContain(doctorA);
+    expect(team.t).not.toContain(sara);
+  });
+
+  test("a second visitor gets a space of their own; nothing is shared between the two", async () => {
+    const b = await enter("admin", "198.51.100.2", null);
+    adminB = b.user.id;
+    spaceB = (await spaceOf(adminB))!;
+    expect(spaceB).toBeTruthy();
+    expect(spaceB).not.toBe(spaceA);
+    const heldA = await held(adminA);
+    const heldB = await held(adminB);
+    expect(heldB.length).toBe(templatePatients.length);
+    expect(heldA.filter((k) => heldB.includes(k))).toEqual([]);
+  });
+
+  test("by id: a visitor opens their own copies only; others answer as missing", async () => {
+    const asA = await sessionOf(adminA);
+    const asB = await sessionOf(adminB);
+    const asReviewer = await sessionOf(reviewer);
+    const seeded = templatePatients[0];
+    const copyA = spaces.demoCopyId(spaceA, seeded);
+    const copyB = spaces.demoCopyId(spaceB, seeded);
+    expect((await chartDb.checkChartAccess(asA, copyA)).status).toBe("allowed");
+    expect((await chartDb.checkChartAccess(asA, copyB)).status).toBe("missing");
+    expect((await chartDb.checkChartAccess(asA, seeded)).status).toBe("missing");
+    expect((await chartDb.checkChartAccess(asB, copyB)).status).toBe("allowed");
+    expect((await chartDb.checkChartAccess(asReviewer, seeded)).status).toBe("allowed");
+    expect((await chartDb.checkChartAccess(asReviewer, copyA)).status).toBe("missing");
+  });
+
+  test("lists: a visitor lists their own copies, everyone else the seeded patients", async () => {
+    const ids = async (viewer: UserSession) =>
+      (await listPage.patientListPage(viewer, undefined, null, 500)).data.map((p) => p.id).sort();
+    expect(await ids(await sessionOf(adminA))).toEqual(
+      templatePatients.map((id) => spaces.demoCopyId(spaceA, id)).sort(),
+    );
+    expect(await ids(await sessionOf(doctorA))).toEqual(
+      templatePatients.map((id) => spaces.demoCopyId(spaceA, id)).sort(),
+    );
+    expect(await ids(await sessionOf(reviewer))).toEqual([...templatePatients].sort());
+  });
+
+  test("a patient a visitor creates, and what is written on it, belong to their space", async () => {
+    const created = await one<{ id: string; demo_space: string | null }>(
+      `insert into patients (first_name, last_name, created_by_id, status, priority)
+       values ('Made', 'ByVisitor', $1, 'Pre-Op / Not Cleared', 'Routine')
+       returning id, demo_space`,
+      [doctorA],
+    );
+    expect(created.demo_space).toBe(spaceA);
+    const note = await one<{ demo_space: string | null }>(
+      `insert into notes (patient_id, author_id, email, note_type)
+       select $1, $2, email, (select note_type from notes limit 1) from users where id = $2
+       returning demo_space`,
+      [created.id, doctorA],
+    );
+    expect(note.demo_space).toBe(spaceA);
+    // A patient's space never changes.
+    await pool.query("update patients set demo_space = null where id = $1", [created.id]);
+    expect((await one<{ s: string }>("select demo_space as s from patients where id = $1", [created.id])).s).toBe(
+      spaceA,
+    );
+    // The admin of the space holds it at once; the other visitor and the reviewer don't.
+    expect((await held(adminA)).some((k) => k.startsWith(created.id))).toBe(true);
+    expect((await held(adminB)).some((k) => k.startsWith(created.id))).toBe(false);
+  });
+
+  test("a reset keeps spaces in use with their changes, drops the others, and keeps the seed", async () => {
+    const copy = spaces.demoCopyId(spaceA, templatePatients[0]);
+    await pool.query("update patients set dashboard_notes = 'kept through the reset' where id = $1", [copy]);
+    const madeBefore = await one<{ n: number }>(
+      "select count(*)::int as n from patients where demo_space = $1",
+      [spaceA],
+    );
+    const heldBefore = await held(doctorA);
+    // Visitor B leaves: their space goes with this reset.
+    await pool.query(
+      "update demo_visitors set left_at = now() where id = (select demo_visitor_id from users where id = $1)",
+      [adminB],
+    );
+    await markWritten();
+    const result = await reset.resetDemo();
+    expect(result.outcome).toBe("reset");
+
+    const kept = await one<{ d: string }>("select dashboard_notes as d from patients where id = $1", [copy]);
+    expect(kept.d).toBe("kept through the reset");
+    expect(
+      (await one<{ n: number }>("select count(*)::int as n from patients where demo_space = $1", [spaceA])).n,
+    ).toBe(madeBefore.n);
+    expect(await held(doctorA)).toEqual(heldBefore);
+    for (const table of SPACE_TABLES) {
+      const { n } = await one<{ n: number }>(
+        `select count(*)::int as n from "${table}" where demo_space = $1`,
+        [spaceB],
+      );
+      expect(`${table} ${n}`).toBe(`${table} 0`);
+      const { n: seeded } = await one<{ n: number }>(
+        `select count(*)::int as n from "${table}" where demo_space is null`,
+      );
+      expect(`${table} ${seeded}`).toBe(`${table} ${templateCounts[table]}`);
+    }
+    expect(await held(reviewer)).toEqual(reviewerHeldBefore);
+    // The visitor's notifications about patients point at their own copies.
+    const links = await q<{ patient_id: string | null; demo_space: string | null }>(
+      `select n.patient_id, p.demo_space from user_notifications un
+         join notifications n on n.id = un.notification_id
+         left join patients p on p.id = n.patient_id
+        where un.user_id = $1`,
+      [adminA],
+    );
+    expect(links.length).toBeGreaterThan(0);
+    for (const l of links) if (l.patient_id) expect(l.demo_space).toBe(spaceA);
+  });
+
+  test("an account made before spaces existed gets one at its next entry (or the next reset)", async () => {
+    const c = await enter("admin", "198.51.100.3", null);
+    const key = c.visitor;
+    const space = (await spaceOf(c.user.id))!;
+    // Turn it into an account from before step B: no space, no copies.
+    for (const table of [...SPACE_TABLES].reverse()) {
+      await pool.query(`delete from "${table}" where demo_space = $1`, [space]);
+    }
+    await pool.query("update users set demo_space = null where id = $1", [c.user.id]);
+    expect(await held(c.user.id)).toEqual([]);
+    const again = await enter("admin", "198.51.100.3", key);
+    expect(again.user.id).toBe(c.user.id);
+    const now = await spaceOf(c.user.id);
+    expect(now).toBeTruthy();
+    expect((await held(c.user.id)).length).toBe(templatePatients.length);
+    expect(
+      (await one<{ n: number }>("select count(*)::int as n from admins where user_id = $1 and demo_space = $2", [
+        c.user.id,
+        now,
+      ])).n,
+    ).toBe(1);
+  });
+});

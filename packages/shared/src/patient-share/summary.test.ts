@@ -12,7 +12,6 @@ describe('cardSummaryLines', () => {
       specialties: ['Cardiology', 'Spine'],
       hospital: 'Made-up Hospital',
       chiefComplaint: 'Made-up complaint',
-      diagnosis: 'Made-up diagnosis',
     });
     expect(lines).toEqual(['Pre-Op / Cleared · Made-up Hospital', 'Specialties: Cardiology, Spine']);
     expect(lines.join(' ')).not.toContain('Made-up complaint');

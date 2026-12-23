@@ -36,6 +36,7 @@ import {
 } from '../../utils/csvParser';
 import { BulkPatientCard } from './BulkPatientCard';
 import { UploadResultsSummary } from './UploadResultsSummary';
+import { useSecureScreen } from '../../hooks/useSecureScreen';
 
 interface BulkPatientUploadProps {
   onSuccess: () => void;
@@ -77,6 +78,8 @@ export function BulkPatientUpload({ onSuccess }: BulkPatientUploadProps) {
   const [uploadProgress, setUploadProgress] = useState({ current: 0, total: 0 });
   const [results, setResults] = useState<UploadResult[]>([]);
   const [showResults, setShowResults] = useState(false);
+  // The rows read from the file list patients by name (utils/patientNameScreens.ts).
+  useSecureScreen(patients.length > 0 || showResults);
 
   const errorIssues = validationIssues.filter((i) => i.type === 'error');
   const correctedIssues = validationIssues.filter((i) => i.type === 'corrected');

@@ -10,11 +10,15 @@
 // lists (DB-10): a value outside them used to reach the database and fail there with a 500.
 
 import {
+  REQUEST_SUPERSEDED_NOTE,
+  REQUEST_WITHDRAWN_NOTE,
   checkGatedValue,
+  isSpecialtyRemovalOnly,
   sameGatedValue,
   type AdminGatedProfileField,
   type GatedValueCheck,
   type ProfileLogChange,
+  type ProviderKindProfileField,
 } from "@firstline/shared/user";
 import { accountTypeEnum, genderEnum } from "@/db/schema/users";
 
@@ -67,9 +71,12 @@ export function checkGender(value: unknown): { ok: true; value: string | null } 
   return { ok: false, message: `Gender must be one of: ${DB_GENDERS.join(", ")}` };
 }
 
+/** A field a request can name: the two above, and a kind of care provider and its stage. */
+export type RequestedProfileField = AdminGatedProfileField | ProviderKindProfileField;
+
 /** The log entry for an approved request. */
 export function approvedLogChange(params: {
-  field: AdminGatedProfileField;
+  field: RequestedProfileField;
   oldValue: unknown;
   newValue: unknown;
   requestId: string;
@@ -87,7 +94,7 @@ export function approvedLogChange(params: {
 
 /** The log entry for a declined request: the value stays as it was. */
 export function declinedLogChange(params: {
-  field: AdminGatedProfileField;
+  field: RequestedProfileField;
   currentValue: unknown;
   requestedValue: unknown;
   requestId: string;
@@ -101,6 +108,89 @@ export function declinedLogChange(params: {
     decision: "denied",
     requestedValue: params.requestedValue,
     ...(params.reviewNotes ? { reviewNotes: params.reviewNotes } : {}),
+  };
+}
+
+/**
+ * The log entry for a request that closed without a decision: withdrawn by its sender, or
+ * superseded by an admin's direct change of the field. `value` is what the field holds now.
+ */
+export function closedLogChange(params: {
+  field: RequestedProfileField;
+  value: unknown;
+  requestedValue: unknown;
+  requestId: string;
+  decision: "withdrawn" | "superseded";
+}): ProfileLogChange {
+  return {
+    field: params.field,
+    oldValue: params.value ?? null,
+    newValue: params.value ?? null,
+    requestId: params.requestId,
+    decision: params.decision,
+    requestedValue: params.requestedValue,
+  };
+}
+
+/**
+ * May this person make these gated changes without an admin? Only an admin may, except that
+ * anyone may remove their own specialties (Kyle: adding one, and any account type change,
+ * still needs a request). An account type change never touches specialties.
+ */
+export function gatedChangesAllowed(
+  changes: GatedChange[],
+  who: { isAdmin: boolean; isOwnProfile: boolean },
+): boolean {
+  if (who.isAdmin) return true;
+  if (!who.isOwnProfile) return false;
+  return changes.every(
+    (c) => c.field === "doctorSpecialty" && isSpecialtyRemovalOnly(c.oldValue, c.requested),
+  );
+}
+
+/**
+ * The request row's update when an admin's direct change closes it: status closed, and
+ * whether the change set what was asked (`closedMatch`). The fixed note stays so older app
+ * builds (which read only the note) label it right too.
+ */
+export function supersededRequestUpdate(params: {
+  adminId: string;
+  admin: { email: string; firstName: string | null; lastName: string | null } | null | undefined;
+  closedMatch: boolean;
+  now?: Date;
+}) {
+  const now = params.now ?? new Date();
+  return {
+    status: "closed" as const,
+    closedMatch: params.closedMatch,
+    reviewedBy: params.adminId,
+    reviewedByEmail: params.admin?.email ?? null,
+    reviewedByName: params.admin
+      ? `${params.admin.firstName ?? ""} ${params.admin.lastName ?? ""}`.trim()
+      : null,
+    reviewedAt: now,
+    reviewNotes: REQUEST_SUPERSEDED_NOTE,
+    updatedAt: now,
+  };
+}
+
+/** The request row's update when its sender withdraws it: status withdrawn (note kept as above). */
+export function withdrawnRequestUpdate(params: {
+  userId: string;
+  user: { email: string; firstName: string | null; lastName: string | null } | null | undefined;
+  now?: Date;
+}) {
+  const now = params.now ?? new Date();
+  return {
+    status: "withdrawn" as const,
+    reviewedBy: params.userId,
+    reviewedByEmail: params.user?.email ?? null,
+    reviewedByName: params.user
+      ? `${params.user.firstName ?? ""} ${params.user.lastName ?? ""}`.trim()
+      : null,
+    reviewedAt: now,
+    reviewNotes: REQUEST_WITHDRAWN_NOTE,
+    updatedAt: now,
   };
 }
 

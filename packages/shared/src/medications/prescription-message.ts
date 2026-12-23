@@ -198,9 +198,9 @@ const cancellationBodies: Record<
   { doctor: string; pharmacist: string; closing: string; reasonLabel: string }
 > = {
   [Languages.ENGLISH]: {
-    doctor: 'Your doctor has cancelled your prescription. Please do not take it to a pharmacy.',
+    doctor: 'Your clinician has cancelled your prescription. Please do not take it to a pharmacy.',
     pharmacist: 'Your pharmacy could not fill your prescription, so it has been cancelled.',
-    closing: 'If you still need this medication, please contact your doctor.',
+    closing: 'If you still need this medication, please contact your clinician.',
     reasonLabel: 'Reason',
   },
   [Languages.ARABIC]: {

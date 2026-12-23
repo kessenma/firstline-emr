@@ -4,9 +4,15 @@
 import { useMemo } from 'react';
 import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '@/db';
-import type { Patient, PatientFilters, PatientWithMessages } from '@/types/patient';
+import type { Patient, PatientFilters, PatientListItem, PatientWithMessages } from '@/types/patient';
 import { typedMeasuresFromRow } from '@/utils/typedMeasures';
 import { decodeJsonText, parsePatientPhone } from '@firstline/shared/patient-utils';
+import {
+  patientListRows,
+  patientListSelect,
+  patientRowsSelect,
+  patientSpecialtyFilter,
+} from '../db/specialtySql';
 
 /**
  * Map a raw PowerSync SQLite row to a typed Patient object.
@@ -82,6 +88,37 @@ function mapRowToPatient(row: any): Patient {
   };
 }
 
+/**
+ * Map a list row (patientListSelect columns, plus `has_thread` when joined with the
+ * chat threads) to the dashboard's list item: list fields only.
+ */
+export function mapRowToListItem(row: any): PatientListItem {
+  const full = mapRowToPatient(row);
+  return {
+    id: full.id,
+    firstName: full.firstName,
+    lastName: full.lastName,
+    status: full.status,
+    priority: full.priority,
+    hospital: full.hospital,
+    specialties: full.specialties,
+    missionId: full.missionId,
+    careTeam: full.careTeam,
+    dashboardNotes: full.dashboardNotes,
+    chiefComplaint: full.chiefComplaint,
+    triagedBy: full.triagedBy,
+    coordinator_id: full.coordinator_id,
+    city: full.city,
+    country: full.country,
+    language: full.language,
+    genderPreference: full.genderPreference,
+    createdAt: full.createdAt,
+    updatedAt: full.updatedAt,
+    hasSpecialtyWithoutDoctors: row.has_specialty_without_doctors === 1,
+    hasTelegram: row.has_telegram === 1 || row.has_thread === 1,
+  };
+}
+
 interface UsePatientsReturn {
   patients: Patient[];
   loading: boolean;
@@ -148,8 +185,9 @@ export function usePatients(options: UsePatientsOptions = {}): UsePatientsReturn
 
     // Specialty filter
     if (filters.specialty) {
-      conditions.push('specialties LIKE ?');
-      queryParams.push(`%"${filters.specialty}"%`);
+      const specialty = patientSpecialtyFilter(filters.specialty);
+      conditions.push(specialty.condition);
+      queryParams.push(specialty.param);
     }
 
     // Hospital filter
@@ -177,7 +215,7 @@ export function usePatients(options: UsePatientsOptions = {}): UsePatientsReturn
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
     const sql = `
-      SELECT * FROM ${TABLES.PATIENTS}
+      SELECT ${patientRowsSelect()} FROM ${TABLES.PATIENTS}
       ${whereClause}
       ORDER BY
         CASE priority
@@ -218,8 +256,9 @@ export function usePatients(options: UsePatientsOptions = {}): UsePatientsReturn
     }
 
     if (filters.specialty) {
-      conditions.push('specialties LIKE ?');
-      queryParams.push(`%"${filters.specialty}"%`);
+      const specialty = patientSpecialtyFilter(filters.specialty);
+      conditions.push(specialty.condition);
+      queryParams.push(specialty.param);
     }
 
     if (filters.search && filters.search.trim()) {
@@ -288,7 +327,7 @@ export function usePatient(
   refresh: () => Promise<void>;
 } {
   const query = usePowerSyncQuery<any>(
-    `SELECT * FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
+    `SELECT ${patientRowsSelect()} FROM ${TABLES.PATIENTS} WHERE id = ? LIMIT 1`,
     patientId ? [patientId] : [],
     {
       enabled: !!patientId,
@@ -359,8 +398,9 @@ export function usePatientsWithMessages(
     }
 
     if (filters.specialty) {
-      conditions.push('p.specialties LIKE ?');
-      queryParams.push(`%"${filters.specialty}"%`);
+      const specialty = patientSpecialtyFilter(filters.specialty, 'p');
+      conditions.push(specialty.condition);
+      queryParams.push(specialty.param);
     }
 
     // Hospital filter
@@ -376,41 +416,22 @@ export function usePatientsWithMessages(
       queryParams.push(...filters.missionIds);
     }
 
+    // Search by name only: the list holds no contact details.
     if (filters.search && filters.search.trim()) {
       const searchTerm = `%${filters.search.trim()}%`;
-      conditions.push(
-        '(p.first_name LIKE ? OR p.last_name LIKE ? OR p.email LIKE ?)'
-      );
-      queryParams.push(searchTerm, searchTerm, searchTerm);
+      conditions.push('(p.first_name LIKE ? OR p.last_name LIKE ?)');
+      queryParams.push(searchTerm, searchTerm);
     }
 
     const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
 
+    // The shared list columns only (PATIENT_LIST_FIELDS), plus the chat's unread count.
     const sql = `
       SELECT
-        p.id,
-        p.first_name,
-        p.last_name,
-        p.dob,
-        p.gender,
-        p.city,
-        p.country,
-        p.language,
-        p.chief_complaint,
-        p.status,
-        p.priority,
-        p.specialties,
-        p.dashboard_notes,
-        p.hospital,
-        p.mission_id,
-        COALESCE(p.telegram_chat_id, tt.chat_id) as telegram_chat_id,
-        p.triaged_by,
-        p.care_team,
-        p.coordinator_id,
-        p.created_at,
-        p.updated_at,
+        ${patientListSelect('p')},
+        CASE WHEN tt.chat_id IS NULL OR tt.chat_id = '' THEN 0 ELSE 1 END AS has_thread,
         COALESCE(tt.unread_count, 0) as unread_messages
-      FROM ${TABLES.PATIENTS} p
+      FROM ${patientListRows()} p
       LEFT JOIN ${TABLES.TELEGRAM_THREADS} tt ON p.id = tt.patient_id
       ${whereClause}
       ORDER BY
@@ -437,7 +458,7 @@ export function usePatientsWithMessages(
   const patients = useMemo(() => {
     if (!query.data) return [];
     return query.data.map((row): PatientWithMessages => ({
-      ...mapRowToPatient(row),
+      ...mapRowToListItem(row),
       unreadMessages: row.unread_messages || 0,
     }));
   }, [query.data]);

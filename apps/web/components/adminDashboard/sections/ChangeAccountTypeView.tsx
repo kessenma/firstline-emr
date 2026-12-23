@@ -10,8 +10,9 @@ import { motion, AnimatePresence } from "framer-motion";
 import StackedLoader from "@/components/ui/StackedLoader";
 import { RoleIcon, getRoleButtonVariant } from "@/components/ui/RoleIcon";
 import { getRoleTheme } from "@firstline/shared/theme";
+import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
-type AccountType = "Doctor" | "Triage";
+type AccountType = StoredAccountType;
 
 interface ChangeAccountTypeViewProps {
   onClose?: () => void;
@@ -113,7 +114,7 @@ export default function ChangeAccountTypeView({
           </motion.div>
         )}
       </AnimatePresence>
-      {(["Doctor", "Triage"] as const).map((type) => {
+      {([CLINICIAN, TRIAGE] as const).map((type) => {
         const role = getRoleTheme(type);
         const isSelected = accountType === type;
         const variant = isSelected
@@ -190,7 +191,7 @@ export default function ChangeAccountTypeView({
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        {(["Doctor", "Triage"] as const).map((type) => {
+        {([CLINICIAN, TRIAGE] as const).map((type) => {
           const role = getRoleTheme(type);
           const isSelected = accountType === type;
 

@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { sql, eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(
   request: NextRequest,
@@ -48,7 +49,7 @@ export async function GET(
         email: users.email,
         image: users.image,
         accountType: users.accountType,
-        doctorSpecialty: users.doctorSpecialty,
+        doctorSpecialty: personSpecialtyNames(),
       })
       .from(users)
       .where(sql`${users.missions} @> ARRAY[${missionId}]`);

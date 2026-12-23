@@ -6,7 +6,7 @@ import {
   type NewNotification,
 } from "@/db/schema/notifications";
 import { users } from "@/db/schema/users";
-import { sql } from "drizzle-orm";
+import { personHoldsSpecialty } from "@/lib/specialties/read";
 
 export async function createSpecialtyNotification({
   message,
@@ -44,7 +44,7 @@ export async function createSpecialtyNotification({
       })
       .from(users)
       .where(
-        sql`${specialty} = ANY(${users.doctorSpecialty})`
+        personHoldsSpecialty(specialty)
       );
 
     if (targetUsers.length === 0) {

@@ -1,4 +1,4 @@
-// Visits and their vitals and labs reach phones in the clinical_lists bucket (Q88), and a removed
+// Visits and their vitals and labs reach phones in clinical_lists and chart (Q88), and a removed
 // visit or reading leaves phones while the server keeps it (README → Edge cases, Phase 4).
 // Reads the PowerSync sync rules as text: the phone gets exactly what these queries select.
 import { describe, expect, test } from "bun:test";
@@ -31,20 +31,24 @@ function queries(text: string): Map<string, string> {
 
 describe("visits on phones (sync rules)", () => {
   const lists = queries(bucket("clinical_lists"));
+  const chart = queries(bucket("chart"));
 
-  test("visits and observations ride in the clinical_lists bucket", () => {
-    expect(lists.has("patient_encounters")).toBe(true);
-    expect(lists.has("patient_observations")).toBe(true);
+  test("visits and observations ride in clinical_lists (triage, admins) and chart (doctors)", () => {
+    for (const q of [lists, chart]) {
+      expect(q.has("patient_encounters")).toBe(true);
+      expect(q.has("patient_observations")).toBe(true);
+    }
   });
 
   test("a removed visit or reading leaves phones (the server keeps the row)", () => {
     for (const table of ["patient_encounters", "patient_observations"]) {
       expect(lists.get(table)).toContain("status != 'entered_in_error'");
+      expect(chart.get(table)).toContain("status != 'entered_in_error'");
     }
   });
 
   test("no other bucket sends visits or observations", () => {
-    const elsewhere = RULES.replace(bucket("clinical_lists"), "");
+    const elsewhere = RULES.replace(bucket("clinical_lists"), "").replace(bucket("chart"), "");
     expect(elsewhere).not.toMatch(/FROM\s+patient_encounters\b/);
     expect(elsewhere).not.toMatch(/FROM\s+patient_observations\b/);
   });

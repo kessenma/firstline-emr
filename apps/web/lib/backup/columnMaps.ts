@@ -295,6 +295,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       id: "id",
       patient_id: "patientId",
       prescribing_dr: "prescribingDr",
+      prescriber_kind: "prescriberKind",
       order_date: "orderDate",
       medications: "medications",
     },
@@ -308,6 +309,7 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       rx_order_id: "rxOrderId",
       doctor_specialty: "doctorSpecialty",
       prescribing_dr: "prescribingDr",
+      prescriber_kind: "prescriberKind",
       dr_email: "drEmail",
       dr_id: "drId",
       prescribed_date: "prescribedDate",
@@ -668,6 +670,10 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       authorized: "authorized",
       approval_date: "approvalDate",
       denial_date: "denialDate",
+      // The kind of care provider and stage the person stated (db/schema/providerKinds.ts).
+      provider_kind_id: "providerKindId",
+      provider_kind_other: "providerKindOther",
+      training_stage: "trainingStage",
       last_login: "lastLogin",
       created_at: "createdAt",
       updated_at: "updatedAt",
@@ -779,6 +785,9 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       phone_code_list: "phoneCodeList",
       mission_file_access: "missionFileAccess",
       surgery_clearance: "surgeryClearance",
+      push_detail_level: "pushDetailLevel",
+      block_screenshots: "blockScreenshots",
+      leads_delete_patients: "leadsDeletePatients",
       updated_by: "updatedBy",
       updated_at: "updatedAt",
     },
@@ -959,6 +968,48 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       marked_by_id: "markedById",
       marked_by_name: "markedByName",
       marked_at: "markedAt",
+    },
+    jsonColumns: [],
+  },
+  // The specialty catalogue (db/schema/specialties.ts). What people and patients hold is not
+  // backed up: the database makes it from users.doctor_specialty and patients.specialties.
+  specialty_fields: {
+    columns: {
+      id: "id",
+      key: "key",
+      name: "name",
+      beta: "beta",
+      in_use: "inUse",
+      sort: "sort",
+      created_at: "createdAt",
+    },
+    jsonColumns: [],
+  },
+  specialties: {
+    columns: {
+      id: "id",
+      field_id: "fieldId",
+      key: "key",
+      name: "name",
+      on_patients: "onPatients",
+      sort: "sort",
+      retired_at: "retiredAt",
+      created_at: "createdAt",
+    },
+    jsonColumns: [],
+  },
+  // The kinds of care provider (db/schema/providerKinds.ts).
+  provider_kinds: {
+    columns: {
+      id: "id",
+      key: "key",
+      name: "name",
+      field_id: "fieldId",
+      audience: "audience",
+      who_group: "whoGroup",
+      sort: "sort",
+      retired_at: "retiredAt",
+      created_at: "createdAt",
     },
     jsonColumns: [],
   },
@@ -1238,6 +1289,12 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
  */
 export const TABLE_RESTORE_ORDER: string[] = [
   // Level 0: No FK deps within backup set
+  // The specialty catalogue comes first, so people and patients find their specialties as
+  // they land. The other order ends the same (lib/specialties/restore.db.test.ts).
+  "specialty_fields",
+  "specialties",
+  // Before the people who hold a kind.
+  "provider_kinds",
   "users",
   "admins",
   "user_settings",

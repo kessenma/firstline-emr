@@ -5,13 +5,19 @@
 // prescriber named on a prescription is always the signed-in person; the
 // server fills it in from the account.
 //
-// To let triage accounts prescribe too, add "Triage" to PRESCRIBER_ACCOUNT_TYPES.
+// To let triage accounts prescribe too, add TRIAGE to PRESCRIBER_ACCOUNT_TYPES.
 
-export const PRESCRIBER_ACCOUNT_TYPES: readonly string[] = ["Doctor"];
+import { CLINICIAN, isClinician } from "../user/accountTypes";
 
-export const PRESCRIBING_REFUSED_MESSAGE = "Only doctors can write or send prescriptions.";
+export const PRESCRIBER_ACCOUNT_TYPES: readonly string[] = [CLINICIAN];
+
+export const PRESCRIBING_REFUSED_MESSAGE = "Only clinicians can write or send prescriptions.";
 
 /** Whether this account may create, edit or send prescriptions. */
 export function canPrescribe(account: { accountType?: string | null } | null | undefined): boolean {
-  return !!account?.accountType && PRESCRIBER_ACCOUNT_TYPES.includes(account.accountType);
+  const accountType = account?.accountType;
+  if (!accountType) return false;
+  // A clinician is read under either stored word (../user/accountTypes).
+  if (isClinician(accountType)) return PRESCRIBER_ACCOUNT_TYPES.includes(CLINICIAN);
+  return PRESCRIBER_ACCOUNT_TYPES.includes(accountType);
 }

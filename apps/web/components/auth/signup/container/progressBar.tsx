@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { useSignupContext } from './SignupContext';
+import { isClinician, isTriage } from '@firstline/shared/user';
 
 interface ProgressBarProps {
     progress: number;
@@ -9,15 +10,15 @@ interface ProgressBarProps {
 const ProgressBar: React.FC<ProgressBarProps> = ({ progress }) => {
     const { accountType } = useSignupContext();
 
-    const rolePrimary = accountType === 'Doctor'
+    const rolePrimary = isClinician(accountType)
         ? '#4F8EC9'
-        : accountType === 'Triage'
+        : isTriage(accountType)
             ? '#359D98'
             : '#ff5722';
 
-    const roleSecondary = accountType === 'Doctor'
+    const roleSecondary = isClinician(accountType)
         ? '#A7CBED'
-        : accountType === 'Triage'
+        : isTriage(accountType)
             ? '#9CDBD9'
             : '#ffc8a8';
 

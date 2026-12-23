@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { users, adminNotifications } from "@/db/schema";
 import { inArray } from "drizzle-orm";
 import { deliverExternal } from "@/lib/delivery";
+import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 export const dynamic = "force-dynamic";
 
@@ -34,9 +35,9 @@ export async function POST(req: NextRequest) {
     }
 
     // Build user query conditions
-    const accountTypeConditions: ("Doctor" | "Triage")[] = [];
-    if (notifyDoctors) accountTypeConditions.push("Doctor");
-    if (notifyTriage) accountTypeConditions.push("Triage");
+    const accountTypeConditions: StoredAccountType[] = [];
+    if (notifyDoctors) accountTypeConditions.push(CLINICIAN);
+    if (notifyTriage) accountTypeConditions.push(TRIAGE);
 
     const targetUsers = await db
       .select({

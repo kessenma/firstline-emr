@@ -7,8 +7,9 @@
 //   web:    apps/web/components/ui/RoleIcon.tsx
 //   mobile: apps/mobile/src/components/ui/RoleIcon.tsx
 
-import type { AccountType } from '../patient/enums';
+import { ACCOUNT_TYPE_WORDS, type AccountType } from '../patient/enums';
 import { roleColors } from './roles';
+import { CLINICIAN, TRIAGE } from '../user/accountTypes';
 
 /** Lucide icon names used for roles. Present in both lucide-react and lucide-react-native. */
 export type RoleIconName =
@@ -44,13 +45,13 @@ export interface RoleTheme {
 }
 
 export const roleThemes: Record<RoleKey, RoleTheme> = {
-  Doctor: {
+  [CLINICIAN]: {
     icon: 'Stethoscope',
-    label: 'Doctor',
+    label: ACCOUNT_TYPE_WORDS[CLINICIAN],
     description: 'Medical consultation and diagnosis',
     colorKey: 'doctor',
   },
-  Triage: {
+  [TRIAGE]: {
     icon: 'Users',
     label: 'Triage',
     description: 'Patient intake and prioritization',

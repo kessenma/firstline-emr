@@ -12,10 +12,17 @@ export const dynamic = "force-dynamic";
 import type { NextRequest } from "next/server";
 import { checkPatientAccess } from "@/lib/clinical/access";
 import { chartBundleResponse } from "@/lib/fhir/export/chartBundle";
+import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id: patientId } = await props.params;
   const access = await checkPatientAccess(request, patientId);
   if (!access.ok) return access.response;
+  await recordChartAccess({
+    userId: access.session.userId,
+    patientId,
+    action: "export",
+    source: requestSource(request),
+  });
   return chartBundleResponse(patientId, { userId: access.user.id, userName: access.user.name ?? null });
 }

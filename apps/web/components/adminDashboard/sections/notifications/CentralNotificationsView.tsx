@@ -161,7 +161,7 @@ export function CentralNotificationsView() {
                                     onValueChange={(value) => filters.setSpecialty(value === "All Specialties" ? null : value)}
                                 >
                                     <SelectTrigger>
-                                        <SelectValue placeholder="Doctor Specialty" />
+                                        <SelectValue placeholder="Clinician Specialty" />
                                     </SelectTrigger>
                                     <SelectContent>
                                         {specialties.map((specialty) => (

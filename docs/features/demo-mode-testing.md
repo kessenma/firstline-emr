@@ -691,3 +691,43 @@ Older than the demo, or not in the demo's code. Seen on the iPhone 18 Pro simula
 Everything under "On a real iPhone" in the Phase 3B list above, and from Phase 3: airplane mode,
 an iPhone SE, an update in place over an install signed in to the old built-in server, the
 reviewer account, and a server that is not a demo. On Android nothing has run.
+
+## An account of one's own (21 Dec 2026, branch `feat/demo-per-visitor`)
+
+Step A of [demo-per-visitor](./demo-per-visitor.md). The live demo runs `main`, so everything
+below was checked against a local demo: the branch's `next dev` with `DEMO_MODE=true` on a
+scratch Postgres seeded by the demo reset.
+
+### Checked automatically
+
+- Web: `lib/demo/visitorRules.test.ts` (id, hashes, demo day, limits, the cookie the proxy sets),
+  `lib/demo/visitorLists.test.ts`, `components/demo/EnterDemoCard.test.ts` (entry note),
+  `lib/demo/resetPlan.test.ts` (reason "visitors").
+- Web against Postgres: `DEMO_VISITORS_TEST_DATABASE_URL=<scratch db> bun test
+  lib/demo/visitors.db.test.ts` (11 tests: copy, find again, doctor copy, no address stored,
+  limits, reset keeps and relinks, lists, use noted, cleanup, leave, no dangling rows).
+- Shared: `src/demo/demo.test.ts`. Phone: `demoVisitor.test.ts`, `AuthService.demo.test.ts`,
+  `DemoService.test.ts`, `orgProfile.test.ts`, `ServerConfirmCard.demo.test.tsx`,
+  `LoginScreen.demoEntry.test.tsx`, `useCareTeam.demoVisitors.test.ts`.
+
+### Seen on the local demo
+
+- Web: the entry card shows the note; the browser gets an httpOnly `fl_demo_visitor` cookie;
+  entering again after dropping only the session cookie gives the same account; a new cookie a
+  new one. The admin's Existing Doctors & Triage list shows the seeded staff and the visitor's
+  own account, not amira and not other visitors.
+- API: same id from another address finds the same account; the doctor role gets its own copy;
+  a profile change stays on that visitor's copy; lists leave other visitors out; only 32-character
+  hashes are stored; leaving answers `{ ok: true, left: 2 }`, the old token then answers 401 and
+  the same id gets a new account.
+- Pixel (release build of the branch, cleartext copy, `adb reverse` to the dev server): the
+  "Try the demo" confirm card and the demo sign-in panel show the note; entering gives an
+  `admin-…@visitor.demo.firstline.local` account; Logout then Enter the demo gives the same one;
+  Leave the demo marks it left on the server and the next entry gets a new account.
+
+### Not seen
+
+- Anything on `demo.firstline.care` until the branch is merged and deployed.
+- The 03:00 UTC cleanup run by the scheduled task (covered by the database test only).
+- Sync on the phone: the local demo ran without PowerSync, so screens that read synced tables
+  (the phone's admin user list, care teams) were checked by tests only.

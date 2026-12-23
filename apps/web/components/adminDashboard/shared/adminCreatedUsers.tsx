@@ -1,5 +1,6 @@
 'use client';
 
+import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useEffect, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -9,13 +10,14 @@ import { TableColumn } from '@/components/ui/Table/types';
 import { Loader2, Users, Calendar, ChevronDown, ChevronUp, UserCog, Mail } from 'lucide-react';
 import { useToast } from '@/components/hooks/useToast';
 import { useSession } from 'next-auth/react';
+import { type StoredAccountType } from "@firstline/shared/user";
 
 interface AdminCreatedUser {
   _id: string;
   firstName: string;
   lastName: string;
   email: string;
-  accountType: 'Doctor' | 'Triage' | 'Evac';
+  accountType: StoredAccountType | 'Evac';
   doctorSpecialty?: string;
   emailSentDate?: string;
   confirmationTokenExpiry?: Date;
@@ -161,7 +163,7 @@ export function AdminCreatedUsers({
       header: 'Account Type',
       render: (value: string, user: AdminCreatedUser) => (
         <div className="flex flex-col gap-1">
-          <Badge variant="outline">{value}</Badge>
+          <Badge variant="outline">{accountTypeWord(value)}</Badge>
           {user.doctorSpecialty && (
             <Badge variant="secondary" className="text-xs">{user.doctorSpecialty}</Badge>
           )}

@@ -1,6 +1,7 @@
 // apps/web/components/messages/InternalMessagesView.tsx
 "use client";
 
+import { groupChatTitleWord } from "@firstline/shared/messaging";
 import React, { useMemo, useCallback, useState } from "react";
 import {
   Card,
@@ -188,7 +189,7 @@ export function InternalMessagesView({
   }, [router]);
 
   const participantCount = threadInfo?.participants?.length || 0;
-  const threadTitle = threadInfo?.title || "Group Messages";
+  const threadTitle = groupChatTitleWord(threadInfo?.title) || "Group Messages";
 
   return (
     <Card className="w-full max-w-5xl mx-auto h-[75vh] flex flex-col bg-background shadow-lg">
