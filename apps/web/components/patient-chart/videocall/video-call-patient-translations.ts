@@ -79,6 +79,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "آپ کی ویڈیو کال سے منسلک ہو رہے ہیں…",
     Spanish: "Conectando a su videollamada…",
     French: "Connexion à votre appel vidéo…",
+    German: "Verbindung zu Ihrem Videoanruf wird hergestellt…",
   },
   callWithDoctor: {
     English: "Video call with {name}",
@@ -89,6 +90,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "{name} کے ساتھ ویڈیو کال",
     Spanish: "Videollamada con {name}",
     French: "Appel vidéo avec {name}",
+    German: "Videoanruf mit {name}",
   },
   videoCall: {
     English: "Video call",
@@ -99,6 +101,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "ویڈیو کال",
     Spanish: "Videollamada",
     French: "Appel vidéo",
+    German: "Videoanruf",
   },
   callEnded: {
     English: "Call ended",
@@ -109,6 +112,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "کال ختم ہو گئی",
     Spanish: "Llamada finalizada",
     French: "Appel terminé",
+    German: "Anruf beendet",
   },
   callEndedByDoctor: {
     English: "Your clinician has ended the call",
@@ -119,6 +123,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "آپ کے ڈاکٹر نے کال ختم کر دی ہے",
     Spanish: "Su médico ha finalizado la llamada",
     French: "Votre médecin a mis fin à l'appel",
+    German: "Ihre behandelnde Person hat den Anruf beendet",
   },
   doctorLeftWaiting: {
     English: "Your clinician has left the call. Waiting for them to return…",
@@ -129,6 +134,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "آپ کے ڈاکٹر نے کال چھوڑ دی ہے۔ ان کی واپسی کا انتظار…",
     Spanish: "Su médico ha salido de la llamada. Esperando su regreso…",
     French: "Votre médecin a quitté l'appel. En attente de son retour…",
+    German: "Ihre behandelnde Person hat den Anruf verlassen. Bitte warten Sie, bis sie zurückkommt…",
   },
   closeWindow: {
     English: "You can close this window.",
@@ -139,6 +145,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "آپ یہ ونڈو بند کر سکتے ہیں۔",
     Spanish: "Puede cerrar esta ventana.",
     French: "Vous pouvez fermer cette fenêtre.",
+    German: "Sie können dieses Fenster schließen.",
   },
   linkInvalid: {
     English: "This video call link is not valid.",
@@ -149,6 +156,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "یہ ویڈیو کال لنک درست نہیں ہے۔",
     Spanish: "Este enlace de videollamada no es válido.",
     French: "Ce lien d'appel vidéo n'est pas valide.",
+    German: "Dieser Link zum Videoanruf ist nicht gültig.",
   },
   linkExpired: {
     English: "This video call has ended or the link has expired.",
@@ -159,6 +167,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "یہ ویڈیو کال ختم ہو چکی ہے یا لنک کی میعاد ختم ہو گئی ہے۔",
     Spanish: "Esta videollamada ha terminado o el enlace ha caducado.",
     French: "Cet appel vidéo est terminé ou le lien a expiré.",
+    German: "Dieser Videoanruf ist beendet oder der Link ist abgelaufen.",
   },
   connectionFailed: {
     English: "Could not connect. Please check your connection and try again.",
@@ -169,6 +178,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "منسلک نہیں ہو سکا۔ براہ کرم اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
     Spanish: "No se pudo conectar. Compruebe su conexión e inténtelo de nuevo.",
     French: "Connexion impossible. Vérifiez votre connexion et réessayez.",
+    German: "Die Verbindung hat nicht geklappt. Bitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.",
   },
   tryAgain: {
     English: "Try again",
@@ -179,6 +189,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "دوبارہ کوشش کریں",
     Spanish: "Intentar de nuevo",
     French: "Réessayer",
+    German: "Erneut versuchen",
   },
 
   // --- Transcription consent (pre-join) ---
@@ -195,6 +206,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "اس کال سے نوٹس",
     Spanish: "Notas de esta llamada",
     French: "Notes de cet appel",
+    German: "Notizen zu diesem Anruf",
   },
   transcriptionBody: {
     English:
@@ -213,6 +225,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
       "El teléfono de su médico puede escribir lo que se dice para añadirlo a su historial médico. Se guarda una grabación temporal en su teléfono hasta que se escriban las notas y luego se elimina. No se comparte con nadie más. Puede unirse sin esto y puede detenerlo en cualquier momento durante la llamada.",
     French:
       "Le téléphone de votre médecin peut noter ce qui est dit afin de l'ajouter à votre dossier médical. Un enregistrement temporaire reste sur son téléphone jusqu'à la rédaction des notes, puis il est supprimé. Il n'est partagé avec personne d'autre. Vous pouvez rejoindre sans cela et l'arrêter à tout moment pendant l'appel.",
+    German: "Das Telefon Ihrer Ärztin oder Ihres Arztes kann mitschreiben, was gesagt wird. So kann es in Ihre Patientenakte aufgenommen werden. Eine vorläufige Aufnahme bleibt auf diesem Telefon, bis die Notizen geschrieben sind. Danach wird sie gelöscht. Sie wird an niemanden weitergegeben. Sie können auch ohne Notizen teilnehmen. Sie können die Notizen während des Anrufs jederzeit stoppen.",
   },
   transcriptionAllow: {
     English: "Join and allow notes",
@@ -223,6 +236,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "شامل ہوں اور نوٹس کی اجازت دیں",
     Spanish: "Unirse y permitir notas",
     French: "Rejoindre et autoriser les notes",
+    German: "Teilnehmen und Notizen erlauben",
   },
   transcriptionJoinWithout: {
     English: "Join without notes",
@@ -233,6 +247,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "نوٹس کے بغیر شامل ہوں",
     Spanish: "Unirse sin notas",
     French: "Rejoindre sans notes",
+    German: "Ohne Notizen teilnehmen",
   },
   transcriptionActiveBanner: {
     English: "Notes are being written on the clinician's phone",
@@ -243,6 +258,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "نوٹس ڈاکٹر کے فون پر لکھے جا رہے ہیں",
     Spanish: "Se están escribiendo notas en el teléfono del médico",
     French: "Des notes sont prises sur le téléphone du médecin",
+    German: "Auf dem Telefon der behandelnden Person werden Notizen geschrieben",
   },
   transcriptionStop: {
     English: "Stop notes",
@@ -253,6 +269,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "نوٹس روکیں",
     Spanish: "Detener notas",
     French: "Arrêter les notes",
+    German: "Notizen stoppen",
   },
   transcriptionStopped: {
     English: "Notes stopped",
@@ -263,6 +280,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "نوٹس روک دیے گئے",
     Spanish: "Notas detenidas",
     French: "Notes arrêtées",
+    German: "Notizen gestoppt",
   },
 
   consentTitle: {
@@ -274,6 +292,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "کیا آپ کا ڈاکٹر تصاویر محفوظ کر سکتا ہے؟",
     Spanish: "¿Permite que su médico guarde fotos?",
     French: "Autorisez-vous votre médecin à enregistrer des photos ?",
+    German: "Darf Ihre behandelnde Person Fotos speichern?",
   },
   consentBody: {
     English:
@@ -292,6 +311,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
       "{name} desea guardar fotos de su cámara durante esta llamada y añadirlas a su historial médico. Puede eliminar cualquier foto después.",
     French:
       "{name} souhaite enregistrer des photos de votre caméra pendant cet appel et les ajouter à votre dossier médical. Vous pourrez supprimer toute photo ensuite.",
+    German: "{name} möchte während dieses Anrufs Fotos von Ihrer Kamera speichern und in Ihre Patientenakte aufnehmen. Sie können jedes Foto später wieder löschen.",
   },
   consentAllow: {
     English: "Allow",
@@ -302,6 +322,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "اجازت دیں",
     Spanish: "Permitir",
     French: "Autoriser",
+    German: "Erlauben",
   },
   consentDeny: {
     English: "Not now",
@@ -312,6 +333,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "ابھی نہیں",
     Spanish: "Ahora no",
     French: "Pas maintenant",
+    German: "Jetzt nicht",
   },
 
   photoSavedBanner: {
@@ -323,6 +345,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "آپ کے ڈاکٹر نے اس کال سے ایک تصویر محفوظ کی۔",
     Spanish: "Su médico guardó una foto de esta llamada.",
     French: "Votre médecin a enregistré une photo de cet appel.",
+    German: "Ihre behandelnde Person hat ein Foto aus diesem Anruf gespeichert.",
   },
   photosHeading: {
     English: "Photos saved during this call",
@@ -333,6 +356,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "اس کال کے دوران محفوظ کی گئی تصاویر",
     Spanish: "Fotos guardadas durante esta llamada",
     French: "Photos enregistrées pendant cet appel",
+    German: "In diesem Anruf gespeicherte Fotos",
   },
 
   deletePhoto: {
@@ -344,6 +368,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "تصویر حذف کریں",
     Spanish: "Eliminar foto",
     French: "Supprimer la photo",
+    German: "Foto löschen",
   },
   deleteConfirmTitle: {
     English: "Delete this photo?",
@@ -354,6 +379,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "یہ تصویر حذف کریں؟",
     Spanish: "¿Eliminar esta foto?",
     French: "Supprimer cette photo ?",
+    German: "Dieses Foto löschen?",
   },
   deleteConfirmBody: {
     English:
@@ -371,6 +397,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
       "La foto se eliminará permanentemente de su historial médico. Esto no se puede deshacer.",
     French:
       "La photo sera définitivement supprimée de votre dossier médical. Cette action est irréversible.",
+    German: "Das Foto wird dauerhaft aus Ihrer Patientenakte entfernt. Das kann nicht rückgängig gemacht werden.",
   },
   deleteConfirmYes: {
     English: "Delete",
@@ -381,6 +408,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "حذف کریں",
     Spanish: "Eliminar",
     French: "Supprimer",
+    German: "Löschen",
   },
   deleteConfirmCancel: {
     English: "Keep",
@@ -391,6 +419,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "رکھیں",
     Spanish: "Conservar",
     French: "Conserver",
+    German: "Behalten",
   },
   reconnecting: {
     English: "Reconnecting…",
@@ -401,6 +430,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "دوبارہ منسلک ہو رہا ہے…",
     Spanish: "Reconectando…",
     French: "Reconnexion…",
+    German: "Verbindung wird wiederhergestellt…",
   },
   waitingForDoctor: {
     English: "Waiting for your clinician to join…",
@@ -411,6 +441,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "آپ کے ڈاکٹر کے شامل ہونے کا انتظار…",
     Spanish: "Esperando a que su médico se una…",
     French: "En attente de votre médecin…",
+    German: "Warten auf Ihre behandelnde Person…",
   },
   cameraOffNotice: {
     English: "Their camera is off",
@@ -421,6 +452,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "ان کا کیمرہ بند ہے",
     Spanish: "Su cámara está apagada",
     French: "Leur caméra est éteinte",
+    German: "Die Kamera Ihrer behandelnden Person ist aus",
   },
   fitWholeVideo: {
     English: "Show the whole video",
@@ -431,6 +463,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "پوری ویڈیو دکھائیں",
     Spanish: "Mostrar el vídeo completo",
     French: "Afficher toute la vidéo",
+    German: "Ganzes Video zeigen",
   },
   fillFrame: {
     English: "Fill the frame",
@@ -441,6 +474,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "فریم بھریں",
     Spanish: "Llenar el marco",
     French: "Remplir le cadre",
+    German: "Bild ausfüllen",
   },
   muteMic: {
     English: "Mute microphone",
@@ -451,6 +485,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "مائیکروفون خاموش کریں",
     Spanish: "Silenciar micrófono",
     French: "Couper le micro",
+    German: "Mikrofon stummschalten",
   },
   unmuteMic: {
     English: "Unmute microphone",
@@ -461,6 +496,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "مائیکروفون کھولیں",
     Spanish: "Activar micrófono",
     French: "Activer le micro",
+    German: "Mikrofon einschalten",
   },
   turnCameraOff: {
     English: "Turn camera off",
@@ -471,6 +507,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "کیمرہ بند کریں",
     Spanish: "Apagar cámara",
     French: "Désactiver la caméra",
+    German: "Kamera ausschalten",
   },
   turnCameraOn: {
     English: "Turn camera on",
@@ -481,6 +518,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "کیمرہ آن کریں",
     Spanish: "Encender cámara",
     French: "Activer la caméra",
+    German: "Kamera einschalten",
   },
   endCall: {
     English: "End call",
@@ -491,6 +529,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "کال ختم کریں",
     Spanish: "Finalizar llamada",
     French: "Terminer l'appel",
+    German: "Anruf beenden",
   },
   deleteFailed: {
     English: "Could not delete the photo. Please try again.",
@@ -501,6 +540,7 @@ export const videoCallPatientTranslations: VideoCallTranslationsType = {
     Urdu: "تصویر حذف نہیں ہو سکی۔ براہ کرم دوبارہ کوشش کریں۔",
     Spanish: "No se pudo eliminar la foto. Inténtelo de nuevo.",
     French: "Impossible de supprimer la photo. Veuillez réessayer.",
+    German: "Das Foto konnte nicht gelöscht werden. Bitte versuchen Sie es erneut.",
   },
 };
 

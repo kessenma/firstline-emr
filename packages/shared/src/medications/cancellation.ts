@@ -137,6 +137,14 @@ const PATIENT_REASON_LABELS: Record<
     'too-expensive': 'Elle coûte trop cher',
     other: 'Une autre raison',
   },
+  [Languages.GERMAN]: {
+    // Machine draft (docs/features/languages): no native speaker has read it yet.
+    'already-filled': 'Ich habe es schon woanders eingelöst',
+    'no-longer-needed': 'Ich brauche es nicht mehr',
+    'side-effects': 'Ich habe das Medikament nicht vertragen',
+    'too-expensive': 'Es ist zu teuer',
+    other: 'Ein anderer Grund',
+  },
 };
 
 /** The reason list to show a patient, in their language. */

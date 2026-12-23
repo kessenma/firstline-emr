@@ -78,3 +78,47 @@ Watch out:  The shared test "source.jsonl equals a fresh extract" fails after an
             Numbers waits at a first-run screen that accepts a licence, Excel is not here.
             The glossary report in `check` is noisy (about one in three hits is real).
             `review/README.md` is the page to send with a file.
+
+## 2026-12-23 · 0D phone wiring package (`lang-p0-phone`) · package worker
+Did:        The phone's language store, direction rule and Settings row
+            (`apps/mobile/src/i18n/`, nine files, 154 tests); two lines in `App.tsx`, one in
+            `SettingsSheet.tsx`. The offered-languages rule ("build and server must agree"),
+            what a failed start means, the direction rule and where each native build needs
+            `UI_LANGUAGES`: `contract.md` → Phone specifics. Bundles with the setting unset
+            and on for iOS and Android, the direction table, the start order, the storage
+            keys, Arabic and German renders, the hand-pass counts for Phase 2 and the list
+            for the first simulator pass: `testing.md` → Phase 0, D.
+State:      branch `lang-p0-phone`, pushed, not merged. Nothing running.
+Next:       lead decides who adds `uiLanguages` to the organization profile (server, shared
+            type, the phone's profile reader); until then no phone shows the picker. Lead
+            reruns the tool after the merge (three new English texts).
+Watch out:  nothing was seen on a simulator or a device: T1 and T2 are open, and Android's
+            own "is this phone right to left" check in React Native 0.84 does not read the
+            phone's language, so its answer on a real phone is unknown. With the setting
+            unset the bundle is no longer the base's bytes: it grows by 62 KB (the feature's
+            files, the facade, the empty catalogs), with no lookup call. `startLanguage()`
+            runs while `App.tsx` loads; in a build with languages it may read the device's
+            language there, a native call the first simulator pass must see not crash. A
+            build with marks cannot tell which languages its `UI_LANGUAGES` named.
+
+## 2026-12-23 · 1A German on the patient side (`lang-p1-patient-german`) · package worker
+Did:        German in 23 patient tables (202 texts, all machine drafts): intake form,
+            prescription page, video-call page, access-denied page, page about registering,
+            the bot texts the web writes, cancellation reasons, patient legal templates. The
+            server setting `PATIENT_DRAFT_LANGUAGES` and one rule for it
+            (`packages/shared/src/constants/patientDraftLanguages.ts`): unset, every reader of a
+            patient's language answers English for German and every menu lists the eight
+            languages. Tests for each way in, the setting-unset proofs and the browser look:
+            `testing.md` → Phase 1, A.
+State:      branch `lang-p1-patient-german`, pushed, not merged. Nothing running.
+Next:       lead checks and merges; package B takes the patient pages right to left, the
+            draft note and the English still written into components (list in `testing.md`).
+Watch out:  `PATIENT_LANGUAGES` still holds eight languages: German is in
+            `ALL_PATIENT_LANGUAGES`, against step 1 of the phase file. A new reader of a
+            patient's language must go through `toPatientLanguage` or `normalizeLanguage`, or
+            ask `isPatientLanguageSwitchedOn`; a new table with a German entry must be added
+            to the list in `apps/web/lib/patientDraftLanguages.test.ts`. The browser learns the
+            setting from the organization profile at first render; the phone does not learn
+            it yet. The German texts are in the built files in both states. No native speaker
+            has read any German. The prescription page is wider than a 390 px screen in every
+            language.

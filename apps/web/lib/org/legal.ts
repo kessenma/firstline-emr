@@ -8,7 +8,8 @@ import { and, desc, eq, inArray, sql } from "drizzle-orm";
 import {
   BASE_LANGUAGE,
   LEGAL_DOCUMENT_KINDS,
-  PATIENT_LANGUAGES,
+  offeredPatientLanguages,
+  toPatientLanguage,
   isPatientDocument,
   publishProblems,
   renderLegalDraft,
@@ -48,7 +49,8 @@ export function placeholderValues(profile: OrgProfile): PlaceholderValues {
 
 /** Languages a document kind exists in. */
 export function languagesFor(kind: LegalDocumentKind): PatientLanguage[] {
-  return isPatientDocument(kind) ? [...PATIENT_LANGUAGES] : [BASE_LANGUAGE];
+  // The eight, and each draft language the server has switched on (PATIENT_DRAFT_LANGUAGES).
+  return isPatientDocument(kind) ? offeredPatientLanguages() : [BASE_LANGUAGE];
 }
 
 /** Template id recorded with agreements to the built-in text. */
@@ -125,6 +127,9 @@ export async function getPublishedLegalDocument(
   requested: PatientLanguage = BASE_LANGUAGE,
 ): Promise<PublishedLegalDocument> {
   const profile = await getOrgProfile();
+  // A draft language that is switched off is read as English, also when a translation was
+  // published while it was on. For every other language this changes nothing.
+  requested = toPatientLanguage(requested);
   const language = isPatientDocument(kind) ? requested : BASE_LANGUAGE;
   try {
     const own = await currentVersion(kind, language);

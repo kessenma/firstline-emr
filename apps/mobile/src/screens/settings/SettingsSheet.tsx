@@ -45,6 +45,7 @@ import {
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useServerInfo } from '../../hooks/useServerInfo';
+import { LanguagePicker } from '../../i18n/LanguagePicker';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 
 interface SettingsSheetProps {
@@ -387,6 +388,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 },
               ]}
             />
+            {/* Draws nothing unless more than one language is offered (docs/features/languages). */}
+            <LanguagePicker />
           </View>
         </View>
 

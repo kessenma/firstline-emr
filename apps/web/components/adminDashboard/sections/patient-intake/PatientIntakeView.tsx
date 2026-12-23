@@ -9,6 +9,7 @@ import { TelegramExample } from "./telegram-example"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { defaultTelegramPrompts } from "./default-telegram-prompts"
+import { isPatientLanguageSwitchedOn } from "@firstline/shared/constants/patientDraftLanguages"
 import { Info } from "lucide-react"
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer"
 import type { TableColumn } from "@/components/ui/Table/types"
@@ -35,7 +36,9 @@ export function PatientIntakeView() {
     const [isInfoDrawerOpen, setIsInfoDrawerOpen] = useState(false)
     const [selectedLanguage, setSelectedLanguage] = useState<SupportedLanguage>(Languages.ENGLISH)
 
-    const availableLanguages = Object.keys(defaultTelegramPrompts.intakeMessage)
+    // The table also holds draft languages (German); they are listed only while the server
+    // has switched them on (PATIENT_DRAFT_LANGUAGES).
+    const availableLanguages = Object.keys(defaultTelegramPrompts.intakeMessage).filter(isPatientLanguageSwitchedOn)
 
     // Create a callback function that accepts a string parameter and updates the selectedLanguage state
     const handleLanguageChange = useCallback((value: string) => {

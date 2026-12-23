@@ -46,6 +46,8 @@ const patientInstructions: Record<Languages, (code: string, botUsername: string)
     `Para conectar tu Telegram a tu registro médico:\n1. Abre Telegram\n2. Busca @${bot}\n3. Envía este código: ${code}`,
   [Languages.FRENCH]: (code, bot) =>
     `Pour connecter votre Telegram à votre dossier médical :\n1. Ouvrez Telegram\n2. Recherchez @${bot}\n3. Envoyez ce code : ${code}`,
+  [Languages.GERMAN]: (code, bot) =>
+    `So verbinden Sie Ihr Telegram mit Ihrer Patientenakte:\n1. Öffnen Sie Telegram\n2. Suchen Sie nach @${bot}\n3. Senden Sie diesen Code: ${code}`,
 };
 
 // Native language labels for the selector
@@ -58,6 +60,7 @@ const nativeLabels: Record<Languages, string> = {
   [Languages.URDU]: 'اردو',
   [Languages.SPANISH]: 'Español',
   [Languages.FRENCH]: 'Français',
+  [Languages.GERMAN]: 'Deutsch',
 };
 
 

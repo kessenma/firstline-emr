@@ -59,6 +59,11 @@ import { installDemoMediaCleanup } from './src/services/demoMedia';
 import { installCallDirectoryCleanup } from './src/stores/useCallDirectoryStore';
 import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
 import { PrivacyCover } from './src/components/PrivacyCover';
+import { settleDirectionAtStart, startLanguage } from './src/i18n';
+
+// The language of this phone, decided while this file loads: before any screen is drawn,
+// from storage alone (docs/features/languages). In an English-only build it does nothing.
+startLanguage();
 
 /** StatusBar that auto-switches barStyle based on system theme */
 const ThemedStatusBar = () => {
@@ -155,6 +160,12 @@ export default function App() {
   useOrgProfileSync();
   // The organisation's "block screenshots" setting, for chart, message and media screens.
   useScreenshotBlockingSetting();
+
+  // Right to left or left to right follows the language; React Native applies it at the
+  // next start, so this may show the "close and reopen" notice.
+  useEffect(() => {
+    settleDirectionAtStart();
+  }, []);
 
   // Initialize ExecuTorch after the component mounts (bridge is ready)
   useEffect(() => {
