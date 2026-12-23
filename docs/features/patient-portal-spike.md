@@ -133,6 +133,7 @@ On the survey board `patient-portal`, each with a default so work isn't blocked.
 |---|---|
 | Spike experiments 001-003 | Done |
 | Prototype screens | Branch `patient-portal-prototype` |
-| Kyle's answers | Waiting |
+| Kyle's answers | Answered 2026-12-23 |
+| Plan and work order | `docs/features/patient-portal/` |
 
-Next task: turn the answers into `docs/features/patient-portal-plan.md`.
+Next task: the plan folder `docs/features/patient-portal/` (README → Work order).
