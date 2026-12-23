@@ -38,6 +38,9 @@ const PLAN_COMMANDS = [
   "api-clients add",
   "api-clients edit",
   "api-clients revoke",
+  "test-accounts create",
+  "test-accounts list",
+  "test-accounts remove",
 ];
 
 /** argv that sets one option on a command, with a value the parser accepts. */

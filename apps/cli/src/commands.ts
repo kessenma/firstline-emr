@@ -5,6 +5,7 @@
 // without being listed in `--help` (CD17; commands.test.ts checks it).
 
 import type { CliScopeRequirement } from "@firstline/shared/cli";
+import { TEST_ACCOUNT_SETS } from "@firstline/shared/test-accounts";
 
 export interface OptionSpec {
   /** Long name without the dashes. */
@@ -105,6 +106,17 @@ const apiClientOptions: readonly OptionSpec[] = [
 const API_CLIENT_NOTES = [
   "Registering a system decides who can read patient data: check its key with whoever runs it.",
   "Give it the client id, FHIR base and token URL printed here (also under API clients in Data exchange).",
+];
+
+// ── Temporary test accounts ──
+const TEST_ACCOUNT_SET_NAMES = Object.keys(TEST_ACCOUNT_SETS);
+const TEST_ACCOUNT_SET_TEXT = Object.entries(TEST_ACCOUNT_SETS)
+  .map(([name, set]) => `${name} (${set.summary.charAt(0).toLowerCase()}${set.summary.slice(1)})`)
+  .join("; ");
+const TEST_ACCOUNT_NOTES: readonly string[] = [
+  "Works only on a server whose operator set ALLOW_TEST_ACCOUNTS_ON to the server's own address.",
+  "Never on a demo server, and never on a server that holds real patients.",
+  "Every account's e-mail ends in @testaccount.invalid and its first name is Test.",
 ];
 
 export const GLOBAL_OPTIONS: readonly OptionSpec[] = [
@@ -415,6 +427,53 @@ export const COMMANDS: readonly CommandSpec[] = [
     options: [{ name: "yes", description: "Revoke without asking (needed when there is no terminal)" }],
     scope: "api-clients",
     notes: ["A revoked system can't be turned back on; register it again if needed."],
+  },
+
+  // ── Temporary test accounts (test servers only; off unless the server's operator set
+  //    ALLOW_TEST_ACCOUNTS_ON). The key needs the api-clients scope: a set can hold an admin. ──
+  {
+    path: ["test-accounts", "create"],
+    summary: "Make a set of temporary, clearly marked test accounts (test servers only)",
+    args: [],
+    options: [
+      { name: "set", value: "name", choices: TEST_ACCOUNT_SET_NAMES, description: `A ready-made set: ${TEST_ACCOUNT_SET_TEXT}` },
+      {
+        name: "account",
+        value: "spec",
+        repeatable: true,
+        description: "One account: clinician or triage, then any of :admin :pending :specialty=<number or name>",
+      },
+      { name: "label", value: "label", description: "A name for the set: lower-case letters, digits, dashes (default: made up)" },
+      { name: "ttl", value: "time", default: "2h", description: "How long the accounts work: 90s, 15m, 2h, 3d (7d at most)" },
+      { name: "with-patients", description: "Also make a few made-up patients, inside and outside each clinician's reach" },
+      { name: "out", value: "file", description: "Write the answer with the passwords to this file (readable by you only) instead of the screen" },
+      { name: "force", description: "Overwrite the --out file if it exists" },
+    ],
+    oneOf: [["account", "set"]],
+    scope: "api-clients",
+    notes: TEST_ACCOUNT_NOTES,
+  },
+  {
+    path: ["test-accounts", "list"],
+    summary: "List the sets of test accounts on the server (no passwords)",
+    args: [],
+    options: [],
+    scope: "api-clients",
+    notes: TEST_ACCOUNT_NOTES,
+  },
+  {
+    path: ["test-accounts", "remove"],
+    summary: "Remove test accounts and everything they made",
+    args: [],
+    options: [
+      { name: "label", value: "label", description: "Remove this set" },
+      { name: "expired", description: "Remove every set whose time has run out" },
+      { name: "all", description: "Remove every test account on the server (asks first)" },
+      { name: "yes", description: "With --all: remove without asking (needed when there is no terminal)" },
+    ],
+    oneOf: [["label", "expired", "all"]],
+    scope: "api-clients",
+    notes: TEST_ACCOUNT_NOTES,
   },
 ];
 
