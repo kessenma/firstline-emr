@@ -6,7 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { db } from "@/db/connection";
 import { users, userProfileLogs, userProfileUpdateRequests, userSettings } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
-import { Languages } from "@/data/languages.enum";
+import { Languages, LanguagesList } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
 import {
   ADMIN_APPROVAL_REQUIRED,
@@ -361,7 +361,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
     if (languages !== undefined) {
       const filteredLanguages = languages.filter((lang) =>
-        Object.values(Languages).includes(lang as Languages),
+        LanguagesList.includes(lang as Languages),
       );
       const oldLanguages = existingUser.languages || [];
       if (JSON.stringify(filteredLanguages) !== JSON.stringify(oldLanguages)) {
@@ -375,7 +375,7 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
     if (
       userLanguage &&
-      Object.values(Languages).includes(userLanguage as Languages)
+      LanguagesList.includes(userLanguage as Languages)
     ) {
       const existing = new Set(existingUser.languages || []);
       if (!existing.has(userLanguage)) {

@@ -68,6 +68,12 @@ const prescriptionBodies: Record<Languages, { greeting: (dr: string) => string; 
     intro:
       "Votre ordonnance est prête. Votre code d'accès se trouve dans le message suivant — veuillez le garder confidentiel. Le saisir plusieurs fois de façon incorrecte verrouillera le lien pendant un moment.\nOuvrez le lien ci-dessous et présentez-le à votre pharmacie :",
   },
+  [Languages.GERMAN]: {
+    // Machine draft (docs/features/languages): no native speaker has read it yet.
+    greeting: (dr) => `Guten Tag, hier ist Dr. ${dr}.`,
+    intro:
+      'Ihr Rezept ist fertig. Ihr Zugangscode steht in der nächsten Nachricht. Bitte geben Sie ihn nicht weiter. Wenn der Code mehrmals falsch eingegeben wird, ist der Link für einige Zeit gesperrt.\nÖffnen Sie den Link unten und zeigen Sie ihn in Ihrer Apotheke:',
+  },
 };
 
 export type PrescriptionMessageResult =
@@ -244,6 +250,13 @@ const cancellationBodies: Record<
     pharmacist: "Votre pharmacie n'a pas pu délivrer votre ordonnance, elle a donc été annulée.",
     closing: "Si vous avez toujours besoin de ce médicament, veuillez contacter votre médecin.",
     reasonLabel: 'Motif',
+  },
+  [Languages.GERMAN]: {
+    // Machine draft (docs/features/languages): no native speaker has read it yet.
+    doctor: 'Ihre behandelnde Person hat Ihr Rezept storniert. Bitte gehen Sie damit nicht zur Apotheke.',
+    pharmacist: 'Ihre Apotheke konnte das Medikament nicht ausgeben. Deshalb wurde Ihr Rezept storniert.',
+    closing: 'Wenn Sie dieses Medikament weiterhin brauchen, wenden Sie sich bitte an Ihre behandelnde Person.',
+    reasonLabel: 'Grund',
   },
 };
 

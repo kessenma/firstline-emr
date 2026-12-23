@@ -9,8 +9,8 @@ result. A result against the "expected" column is a stop (see `workers.md` → S
 
 | # | Claim | Expected | Checked by | Result |
 |---|---|---|---|---|
-| T1 | Phone: `I18nManager.forceRTL` takes effect after the app is closed and reopened, on iOS and Android, and left and right style values swap | yes on both | Phase 2 phone package (first simulator pass) | open |
-| T2 | Android's Hermes has the same `Intl` gaps as the iOS engine (S3) | same; the plural stand-in covers it | Phase 2 phone package | open |
+| T1 | Phone: `I18nManager.forceRTL` takes effect after the app is closed and reopened, on iOS and Android, and left and right style values swap | yes on both | Phase 2 phone package (first simulator pass) | open. 0D read React Native's source and wrote the cases as tests, nothing was run on a phone; what to check is listed (→ Phase 0, D) |
+| T2 | Android's Hermes has the same `Intl` gaps as the iOS engine (S3) | same; the plural stand-in covers it | Phase 2 phone package | open. 0D ran no engine; its tests take `Intl.PluralRules` and `Intl.Locale` away under jest (→ Phase 0, D) |
 | T3 | The marker runs inside the real web build (Turbopack and webpack) and the real phone bundle with types passing | yes | 0A | yes. Ran: both web production builds and the phone bundle pass with the marker on; `tsc` over the marked sources gives the base's one old web error and 0 on the phone (→ Phase 0, A) |
 | T4 | Real web pages mirror with the CSS step alone, except transforms, slide-ins and placed pop-ups | yes | 0C | **no, not with the CSS step alone.** The signed-in home page, chart and admin dashboard mirror. Every part built on Radix (the scroll area around all signed-out pages, select, radio group, tabs) writes `dir="ltr"` on itself and stays left to right until Radix is told the direction; that needs a dependency line 0C may not add. Transforms, slide-ins and pop-ups: not looked at (→ Phase 0, C) |
 | T5 | With the setting unset, builds are equal to `main` (no lookup call, same HTML) | equal | 0A | equal, against the base of the branch (97579809). Phone bundle: the same bytes. Web: same file names, same stylesheet, 2,448 of 2,449 compiled files the same (the one holds the new row of the settings list); seven pages the same once the build id is replaced (→ Phase 0, A) |
@@ -487,6 +487,380 @@ Not checked: Numbers, Excel, Google Sheets; a reviewer's real file; `source.json
 real merge of `main` (the union merge can leave a text twice until `extract` is rerun: `check`
 says so); whether the classes are right text by text; the web, phone and CLI suites.
 
+#### D. Phone wiring package (`lang-p0-phone`, 2026-12-23)
+
+**Nothing here was seen on a simulator or a device.** Ran on the Mac: jest, `tsc`, eslint,
+`rock bundle` (JS only, unminified, iOS and Android). Base: 0cf26d15. T1 and T2 stay open.
+Translations: two hand-made catalogs of 20 strings, used through jest only and never
+committed. The real catalogs are empty, so nearly all text on the Arabic and German
+renders below is the English fallback.
+
+**The picker has never been offered by a real server.** The phone takes the offered
+languages from the organization profile, field `uiLanguages`, which no server sends and
+the phone's own profile reader would drop (`contract.md` → Phone specifics lists the three
+places). Every test that shows the picker puts the field into a stand-in profile.
+
+**Tests**
+
+| Check | Base | This branch |
+|---|---|---|
+| Phone jest, suites | 198, 2 failing | 207, the same 2 failing (`__tests__/App.test.tsx`, `SharedComponents.test.tsx`) |
+| Phone jest, tests | 2,019: 2,016 pass, 3 fail | 2,173: 2,170 pass, the same 3 fail |
+| New | - | 9 files, 154 tests, all in `apps/mobile/src/i18n/__tests__/` |
+| Phone types (`tsc --noEmit`) | 0 errors | 0 errors |
+| eslint | - | new files: 0 problems. `App.tsx` 1 warning and `SettingsSheet.tsx` 13 warnings, before and after |
+| Shared (`bun test src`) | 890 pass | 890 pass |
+| Existing tests changed | - | none |
+
+- `__tests__/App.test.tsx` cannot load `App.tsx` on the base either (jest fails to parse a
+  dependency). So the two lines added to `App.tsx` are held by a test that reads the file
+  (`store.test.ts` → "App.tsx") and by the bundles, not by drawing the app.
+- Break on purpose: 15 changes, one at a time (the start call taken out of `App.tsx`, the
+  stored choice ignored, the device's language stored as a choice, a silent server counted as
+  offering everything, the notice at every start, `forceRTL` not called, the row loaded in
+  every build, and eight more). 15 of 15 made at least one test fail.
+
+**Setting unset, against the base** (iOS and Android, compared module by module)
+
+| Check | iOS | Android |
+|---|---|---|
+| Bundle | 26,270,103 → 26,332,200 bytes | 26,315,637 → 26,377,734 bytes |
+| Growth | 62,097 bytes | 62,097 bytes |
+| Modules with the same number and the same bytes | 5,371 of 5,373 | 5,385 of 5,387 |
+| Changed | 2: `App.tsx` (+497 bytes), `SettingsSheet.tsx` (+163 bytes) | the same 2 |
+| New | 18 | the same 18 |
+| Only in the base | 0 | 0 |
+| Code around the modules (loader, start-up) | same bytes | same bytes |
+| Lookup calls (`__t`, `__tx`) | 0 | 0 |
+| Lines that name the lookup module | 0 | 0 |
+
+- The 18 new modules: the nine files of `apps/mobile/src/i18n/`, six of the facade
+  (`core`, `engine`, `index`, `numbers`, `dates`, `pluralRules`), the two catalogs and
+  `status.json`. The growth is exactly their bytes plus the two changes.
+- So the bundle is no longer the base's byte for byte (T5 said "the same bytes" for 0A).
+  It differs by these modules and nothing else.
+- In this bundle the probe that tells the build apart holds plain text
+  (`children: "Language"`), so the app answers "English only": no storage key of the
+  feature is written, the row is not loaded, `I18nManager` is not called on a phone that
+  never asked.
+
+**Setting on (`UI_LANGUAGES=en,ar,de`)**
+
+| Check | iOS | Android |
+|---|---|---|
+| `rock bundle` | builds, 26,401,711 bytes | builds, 26,447,245 bytes |
+| Lookup calls | 2,915 `__t` and 77 `__tx` | 2,915 and 77 |
+| The probe | `children: (0, _auto.__t)("Language")` | the same |
+| The notice and the row's label | marked by the marker, no hand mark | the same |
+
+- Android had not been bundled with the marker on before. Same counts as iOS; the two
+  bundles differ in platform files only (81 modules changed, 41 and 55 on one side).
+- 0A counted 2,988 on iOS (2,911 and 77) with the same pattern. The 4 more are this
+  package's own texts: the probe, the row's label, the two lines of the notice.
+- The whole phone jest under the real marker (a jest transform kept outside the repo, every
+  app source file marked as the build marks it, no catalog): 202 of 206 suites pass. The 4
+  are the base's 2 and 2 of this package's own suites, which assert the answer of an
+  unmarked build. So all 196 suites that pass on the base pass with the marks in place.
+
+**Start order**
+
+| Claim | Held by |
+|---|---|
+| `startLanguage()` is called while `App.tsx` loads, after the imports, before any other statement that runs and before any component | `store.test.ts` → "App.tsx" (reads the file's syntax tree) |
+| It is done when it returns: nothing awaited, no `fetch`, catalog in place | `store.test.ts` → "is done when the call returns" |
+| A screen drawn right after is Arabic from its first frame; no frame is English | `firstScreen.test.tsx` (collects every frame) |
+| The plural forms are right at once on an engine without `Intl.PluralRules` and `Intl.Locale` | `firstScreen.test.tsx` (both taken away before the start) |
+| The device is asked for its language only when more than English is offered and no usable choice is stored | `store.test.ts` → "asks the device only when its answer can matter" |
+| The direction is settled in an effect, after the first screen | `store.test.ts` → "settles the direction in an effect" |
+
+**Direction: every case** (`direction.test.ts`; "started" is `I18nManager.isRTL` of this run)
+
+| When | Language | Started | Asked before | React Native is told | Notice | What the person sees |
+|---|---|---|---|---|---|---|
+| start | English or German | left to right | never | left to right | no | first start; nothing changes |
+| start | English or German | left to right | left to right | nothing | no | the usual start |
+| start | Arabic | right to left | right to left | nothing | no | Arabic, mirrored |
+| start | Arabic | left to right | never | right to left | yes | first start on an Arabic phone: Arabic text, layout not yet mirrored |
+| start | Arabic | right to left | never | right to left | no | a phone that mirrors by itself: already right |
+| start | Arabic | left to right | right to left | right to left | no | the wish did not hold (app killed too early): asked again, quietly |
+| start | English or German | right to left | never | left to right | yes | a phone that mirrors by itself, app not in Arabic: mirrored once |
+| start | English or German | right to left | right to left | left to right | yes | Arabic was chosen and is no longer offered here: still mirrored once |
+| start | English or German | right to left | left to right | left to right | no | the wish did not hold: asked again, quietly |
+| start | Arabic | left to right | left to right | right to left | yes | Arabic came from the device after English ran |
+| pick | Arabic | left to right | any | right to left | yes | Arabic text now, mirrored after reopening |
+| pick | English or German | right to left | any | left to right | yes | new text now, still mirrored until reopened |
+| pick | German or English | left to right | left to right | left to right | no (the picker shows its own) | new text on screens drawn from now on |
+| pick | English | left to right | right to left | left to right | no | Arabic picked, then English again before reopening: the wish is taken back |
+| pick | Arabic | right to left | left to right | right to left | no | English picked, then Arabic again before reopening: stays mirrored |
+
+- All 24 combinations of a build with languages are run against three rules; an
+  English-only build is run separately (never touches a phone that never asked).
+- Stories played against a model of React Native 0.84's rule, per platform: Arabic and
+  back; a pick undone before reopening; first start with the device in Arabic; the phone in
+  Arabic and the app in English; the app killed before the wish was written; a platform
+  that never follows the switches (one notice, then none); an English-only build after one
+  with Arabic.
+- After any pick the person is told to close and reopen, also from English to German:
+  screens that are already open keep their old text until they draw again.
+
+**What React Native does by itself** (read in `node_modules/react-native` 0.84, not run)
+
+| | iOS | Android |
+|---|---|---|
+| Right to left when | forced, or allowed and the language the app runs in is right to left (`React/Modules/RCTI18nUtil.m`) | the manifest supports it (ours does) and it is forced, or allowed and the "device language" check says so (`modules/i18nmanager/I18nUtil.kt`) |
+| That check | the app's own preferred language. The app declares English only, so by itself it stays left to right on an Arabic iPhone | reads the first of all locales the system has (`Locale.getAvailableLocales()[0]`), not the phone's language. What it answers on a real phone is not known |
+| Where the switches are kept | `NSUserDefaults` | shared preferences, written with `apply()` (in the background) |
+| When they are read | at app start; `I18nManager.isRTL` is fixed for the run | the same |
+| Left and right style values in right to left | swapped (`doLeftAndRightSwapInRTL`, on by default) | the same |
+
+**Storage** (MMKV, the app's one store, through `apps/mobile/src/utils/mmkv.ts`)
+
+| Key | Value | Written |
+|---|---|---|
+| `ui_language` | `en`, `ar` or `de` | when the person picks a language; never at start |
+| `ui_direction_asked` | `rtl` or `ltr` | when the app asks React Native for a direction; removed by an English-only build that finds it |
+
+- `store.test.ts` records every read and write of a run of all cases: only these two keys.
+  Nothing of the feature touches the sync queue, the database key, tokens or sessions.
+- What clears what today (read): sign-out calls `TokenStorage.clearAll()`, which removes
+  the tokens and the stored user by name; an account switch works on database files;
+  leaving the demo removes the demo's own keys, the server choice and the local database. None empties the store, none names the two keys.
+  `keepsChoice.test.ts` fails when that changes.
+- So the choice is per phone: the next person to sign in on the phone finds the last
+  person's language. Both keys hold a language code or a direction, nothing about a person.
+
+**Rendered in Arabic and German** (jest under the real marker, hand catalogs; the texts
+as drawn, with the facade's isolates made visible)
+
+| Screen | English | German | Arabic |
+|---|---|---|---|
+| Settings sheet, 53 texts | as on the base; no isolate except around the language names | 10 texts German, the rest plain English, no isolate | 10 texts Arabic; 28 English texts each one left-to-right run; 8 English texts and 2 times not isolated; 5 are the language row |
+| Language row | `Language`, then `English`, `العربية`, `Deutsch`, each in its own isolate, each draft with its note in its own language | `Sprache`, the same names | `اللغة`, the same names |
+| A value in a translated sentence | `Asia/Amman · Tap to edit` | `Asia/Amman · Zum Bearbeiten tippen` | the value held left to right: `⟦LRI⟧Asia/Amman⟦PDI⟧ · اضغط للتعديل` |
+| Anesthesia case screen, 22 texts | as on the base | 2 texts German | 2 Arabic, 9 isolated English, 11 not isolated |
+
+Texts the marker does not reach, so they are bare English inside an Arabic screen (input for
+Phase 2 and 3, no fixes here):
+
+- Settings: the options of the two card choices (`Tabs`, `Classic tab navigation`,
+  `Dashboard`, `Summary cards with sheets`, `Metric`, `US`, `kg, cm, °C`, `lb, ft/in, °F`):
+  option lists built as data. The times `22:00` and `07:00` are values and stay as they are.
+- Anesthesia case: `Beta. Not yet reviewed by an anesthesiologist.`, the tab names (`During`,
+  `Now`, `Page`, `Summary`), the line about whose name entries carry, `N/A · Tibial nail`,
+  `Allergies: not recorded`, `Spinal · not started`, `NEXT: Anesthesia start`: text made in
+  code or in the shared package.
+- `Firstline v1.4.2 (87)` is drawn as a run inside a run. Harmless; it reads the same.
+
+**For Phase 2: what needs a hand pass when the phone's screens are mirrored**
+
+Counted from the source as written (696 files: `apps/mobile/src` without tests and without
+`src/i18n`, plus `App.tsx`). Counts are matches of a pattern, not a judgement.
+
+| Theme | Count | Where most of it is |
+|---|---|---|
+| Gestures that move sideways | 1 `PanResponder`, 9 gesture-handler gestures in 4 files, 7 uses of `translationX`/`velocityX`/`dx` in 3 files | `src/components/ui/Drawer.tsx`, `src/components/ui/FullScreenMediaViewer.tsx`, `src/screens/messages/threads/ThreadDetailScreenView.tsx` (a swipe to the right), `src/components/NavigationBar.tsx`, `src/components/patient-chart/messaging/components/InlineAudioPlayer.tsx` (scrubber: stays left to right) |
+| `translateX` | 28 in 7 files | `FullScreenMediaViewer.tsx` (12), `ThreadDetailScreenView.tsx` (6), `src/components/ui/AnimatedGradientBackground.tsx` (4), `Drawer.tsx` (2) |
+| Sideways lists | 22 `horizontal` in 18 files; 1 paging list; 9 scroll positions set by x in 6 files; 4 `inverted` in 1 file | `FullScreenMediaViewer.tsx`, `src/components/admin/AdminDashboardView.tsx` (3 by x), `src/components/patient-chart/anesthesia/PageView.tsx`, `src/components/patient-chart/notes/NotesView.tsx`, `src/components/patient-chart/messaging/components/MessageList.tsx` (inverted) |
+| Bottom sheets | 49 uses of the shared `BottomSheet` in 45 files; 9 files import `@gorhom/bottom-sheet` directly | `src/components/BottomSheet.tsx` (8 left/right values), `src/components/form/FormLayout.tsx`, `src/components/form/SheetFollower.tsx` |
+| Modals and slide-ins | 33 `Modal` in 29 files; 23 slide animations in 19 files | `src/components/admin/sections/missions/MissionsView.tsx`, `src/components/form/SelectField.tsx`, `Drawer.tsx` |
+| Number pads | own pad: 7 uses in 4 files; system number keyboards: 14 in 11 files | `src/components/patient-chart/anesthesia/parts.tsx` (the pad, `Keypad`), `DosePanel.tsx`, `RoundPanel.tsx`, `FluidNotePanels.tsx`, `ControlledDrugPanel.tsx`; `src/screens/user-profile/components/TotpManagementSheet.tsx`. A pad never mirrors (README → Edge cases) |
+| Charts and drawings | `react-native-svg` in 8 files; 9 shapes placed by x in 5 files | `src/components/patient-chart/anesthesia/VitalsMarks.tsx` (5), `PageView.tsx`, `NowView.tsx` |
+| Anesthesia record | 48 files; 4 left/right or absolute positions (all in `PageView.tsx`); 13 sideways scroll or x positions in 4 files | `PageView.tsx` (time runs across in columns), `VitalsMarks.tsx`, `KeyboardForm.tsx`, `RoundPanel.tsx`. A time axis never mirrors |
+| Absolute positions | 63 in 42 files | `NavigationBar.tsx` (6), `FullScreenMediaViewer.tsx` (5), `src/components/patient-chart/video-call/components/CallStage.tsx` (3), `src/components/ui/Tabs.tsx` (3) |
+| `left:` and `right:` values | 201 in 73 files | `src/screens/user-profile/ProfileScreenView.tsx` (12), `BottomSheet.tsx` (8), `Drawer.tsx` (8), `FullScreenMediaViewer.tsx` (8). React Native swaps these by itself; each needs a look at whether the swap is wanted |
+| Physical margins, paddings | 187 in 100 files (logical ones: 1) | `ThreadDetailScreenView.tsx` (8), `ProfileScreenView.tsx` (7), `SelectField.tsx` (5), `src/components/form/TextInputField.tsx` (5). Also swapped by React Native |
+| Physical borders and corners | 52 in 24 files | `src/components/messages/UserSearchInput.tsx`, `src/components/patient-chart/anesthesia/LimitCheck.tsx`, `PageView.tsx` |
+| `textAlign` left or right | 11 in 10 files | `src/components/patient-chart/video-call/components/CaptionStrip.tsx` (2) |
+| Rows | 882 `flexDirection: 'row'` in 227 files; 0 `row-reverse` | reversed by React Native itself; nothing to edit, everything to look at |
+| Rotations and `scaleX` | 10 in 9 files | `Tabs.tsx`, `src/components/admin/AdminAccordion.tsx`, `src/components/form/RadioCardSelector.tsx` |
+| Icons that point | 79 uses of 9 icons in 59 files: `ExternalLink` 23, `ChevronRight` 15, `Send` 14, `ChevronLeft` 13, `ArrowRight` 5, `LogOut` 4, `ArrowLeft` 2, `TrendingUp` 2, `Undo2` 1 | `src/screens/user-profile/components/SyncStatusSheet.tsx` (5), `FullScreenMediaViewer.tsx` (3), `src/screens/signup/components/StepNavigationBar.tsx` (3) |
+| Arrows typed as characters | 13 in 9 files | `src/components/DataSettingsOnboardingSheet.tsx`, `src/components/patient-chart/visits/visitsLogic.ts` |
+| The app reads `I18nManager` | 0 files outside `src/i18n` | nothing in the app knows about direction today |
+
+Not counted: the native screens (call screen, lock screen, share sheet), the tablet layout as
+its own case, fonts, text inputs (which side typed text starts on).
+
+**The first simulator pass must check** (iOS and Android each; none of it is known yet)
+
+1. T1: pick Arabic, close, reopen. Is `I18nManager.isRTL` true, is the layout mirrored, are
+   left and right style values swapped? Is there no second notice?
+2. Back to English, close, reopen: left to right again.
+3. Swipe the app away within a second of the pick. Does the direction hold at the next
+   start? If not, is it right one start later without a notice? (Android writes with
+   `apply()`.)
+4. A cold start with Arabic stored: record the screen. No English frame, no left-to-right
+   frame once mirrored, on the lock screen and the first signed-in screen.
+5. A cold start of a build with languages and no stored choice: `startLanguage()` reads
+   the device's language while `App.tsx` loads (`Settings` on iOS, `I18nManager` constants on
+   Android). `App.tsx` notes that a native call at that point crashed once under the new
+   architecture. Does the app start?
+6. Phone set to Arabic, app in English, build with languages: left to right from the first
+   start on iOS? On Android, is the first start mirrored (what does the "device language"
+   check answer on a real phone)?
+7. Phone set to Arabic, **English-only build**, Android: the same layout as a build of
+   `main` on that phone. This package changes nothing there; the check is that it is so.
+8. The notice: an alert with Arabic text on a phone set to English, and the reverse. Is it
+   readable, and on which side are the buttons?
+9. The language row in Settings: three cards, draft notes, light and dark, a small phone.
+10. T2: the `Intl` probe of 0A on Android's engine (plural rules, `Intl.Locale`, `ar-SA`
+    dates).
+11. Start time with real catalogs in the bundle (they are read while `App.tsx` loads).
+12. Sign out, switch account, switch server, leave the demo: the language stays. A server
+    that offers English only while Arabic is in use: English, mirrored once, the notice.
+13. The two native builds get `UI_LANGUAGES` (`contract.md` → Phone specifics → Builds):
+    count the lookup calls in the bundle each build made.
+
+**Known gaps of this package**
+
+- No server sends `uiLanguages`, and the phone's profile reader drops it: the picker cannot
+  appear yet (above).
+- The picker is in Settings only. Before sign-in the device's language decides, and before
+  a server's profile is cached everything is English. On an Arabic phone the first start
+  after the profile arrives is Arabic text in a left-to-right layout with the notice.
+- A build with marks carries all three catalogs and cannot tell which languages its
+  `UI_LANGUAGES` named; among the three the server decides.
+- The catalogs are in an English-only bundle too.
+- The app does not restart itself; the person closes and reopens it.
+- After a pick, screens already open keep their text until they draw again.
+- English wording added: `Language`, `Close and reopen the app`,
+  `The change of language is complete after that.`
+- Tried against `feat/languages` at 6447c664 (a local merge, not committed, taken back):
+  only `log.md` and `testing.md` conflict, both sides having added text at the same place.
+  On the merged tree the phone's `src/i18n` tests pass and shared is 955 pass, 1 fail:
+  `source.jsonl equals a fresh extract` names the two lines of the notice. `extract
+  --dry-run` reports 2 texts added and nothing gone; it files both under "clinical".
+
 ### Phase 1
 
-(empty)
+#### A. German on the patient side (`lang-p1-patient-german`, 2026-12-23)
+
+Base: `feat/languages` at 0cf26d15. Every German text is a machine draft. No native speaker
+has read any of it.
+
+**What was built**
+
+- German has an entry in 23 of the 25 patient tables (202 texts). Not touched: the message
+  translation route and the patient portal's notices (other owners).
+- A patient is served in German only while the server setting `PATIENT_DRAFT_LANGUAGES` lists
+  it (`German` or `de`). The setting is read on the server. The browser learns it from one
+  field of the organization profile, present only when a draft language is on.
+- `PATIENT_LANGUAGES` and `LanguagesList` still hold the eight languages. German is in
+  `ALL_PATIENT_LANGUAGES`, the `Languages` enum and the `PatientLanguage` type. Menus ask
+  `offeredPatientLanguages()` or `offeredLanguagesList()`. This differs from step 1 of the
+  phase file, which says to add German to `PATIENT_LANGUAGES`: see "Open" below.
+
+**Counts**
+
+| Check | Base | After |
+|---|---|---|
+| Shared tests (`bun test src`) | 890 pass, 0 fail | 933 pass, 0 fail |
+| Web tests (`bun test`) | 3172 pass, 631 skip, 0 fail | 3201 pass, 631 skip, 0 fail |
+| Web types | 1 error (`scripts/migrate-license-keys.ts`) | the same 1 error |
+| German texts against English, by script | | 23 tables, 203 English, 202 German, 0 placeholder problems |
+| `code-refs` | | all resolve |
+
+The one English text without a German partner is the speech tag list (`LANGUAGE_TO_BCP47`),
+left as it was: see "Open".
+
+**How German could reach a patient with the setting unset, and what happens**
+
+The rule in every row: the patient gets English, and the stored value is not changed.
+
+| Way in | What the patient gets (unset) | Stored value | Held by |
+|---|---|---|---|
+| `patients.language` is "German" (imported, typed by staff, or set while the setting was on) | English on every page and in every bot text | kept as "German" | `apps/web/lib/patientDraftLanguages.test.ts` ("a stored German"), `packages/shared/src/org/germanPatientLanguage.test.ts` |
+| Other spellings in the record: "german", "GERMAN", " German " | English | kept | same |
+| The tag "de" in the record | English. With the setting on, the reader that takes two-letter tags reads it as German, as it reads "ar" as Arabic | kept | same |
+| A link with `?lang=German` (prescription page, privacy page, legal documents) | English | nothing stored | web test ("setting unset"), the page compare below |
+| A German choice kept in the browser from the time the setting was on | English. The menu shows eight languages | the browser keeps its value | web test ("a German choice kept in the browser"), seen in a browser |
+| The browser's or the device's own language is German | English: no patient page reads it | nothing stored | web test ("no patient page reads the device's or the browser's language"), pages fetched with `Accept-Language: de` |
+| A bot user whose Telegram language is German (the bot asks the web for a new thread in "German") | English | the thread is stored as English, because the value was a guess by the app, not a choice | web test ("the menus and lists that may offer German ask the switch") |
+| A FHIR import carrying `de` | English | stored as "German" (as before this work), exported again as `de` | web test ("a FHIR import carrying de") |
+| Staff picks a language for a patient (chart, link code card, bulk upload) | the menus list eight languages; a file row saying "German" is refused as before | | web test ("the menus and lists"), `germanPatientLanguage.test.ts` |
+| The admin's legal documents and intake prompts | eight languages listed; a German document cannot be published | | web test, the page compare (admin routes) |
+| Staff's own spoken languages | the eight, in both states | | web test ("staff's own spoken languages stay the eight") |
+
+**Setting unset: the proofs**
+
+Both sides built in the same folder (`bun --bun next build`), served with the setting unset,
+against one scratch database with one patient stored as "German".
+
+| Proof | Result |
+|---|---|
+| Answers of every reader of a patient text (45 readers and lists, 823 answers, for the eight languages, nine spellings of German and five other values) | the two files are equal byte for byte |
+| Pages and routes as served: prescription page, pharmacy page, video-call page, privacy page and both legal documents for twelve language values each; intake form, page about registering, access-denied page; the same with `Accept-Language: de`; organization profile; sign-in; admin and chart pages (84 files) | 27 equal byte for byte (every JSON answer); 57 equal once the build id, signed tokens and the names of chunk files are replaced; 0 different |
+| Built code, module by module (Turbopack regroups chunks when an import is added, so file names say little) | browser: 660 modules, 638 unchanged, 3 gained only an import line, 16 changed. Server: 4,430 modules, 4,329 unchanged, 21 differ only in chunk names, 32 gained only an import line, 38 changed. Each changed module holds a file this package edited (a table, a reader, a menu, the settings list). Two large merged modules (admin, chart) were judged by their first difference only |
+| A real browser with a German choice stored and a patient stored as "German" | intake form, prescription page (`?lang=German`), video-call page, privacy page: English. Menus: eight, eight and four languages |
+
+The German texts are in the built files in both states: they sit in the same tables as the
+other languages. What the proofs hold is that nothing serves them while the setting is unset.
+
+One thing an admin can see with the setting unset: `PATIENT_DRAFT_LANGUAGES` is a new row in
+the Server setup list.
+
+**Setting on: seen in a browser** (390 and 1280 wide; pictures are with the lead, not in the
+repo)
+
+- Intake form: menu with Deutsch, every label, the opened medication, allergy and relation
+  parts, the confirmation step with the German registration terms and four consent boxes, the
+  "sent" state. A walk through it stored the patient as "German" and the consent as read in
+  German.
+- Prescription page: code step, wrong code, the prescription, details, cancel reasons, the
+  menu with nine languages. Drug names, doses, frequencies, dates and the status are shown as
+  stored.
+- Video-call page: the call notes consent and the "call ended" state. The states inside a
+  call were not reached (no call server on the scratch stack); tests hold their texts.
+- Privacy page, page about registering, access-denied page.
+- Arabic on the intake form, the prescription page, the video-call page and the access-denied
+  page: right to left as before.
+
+**Text that is clipped or leaves the screen**
+
+| Where | What | German only? |
+|---|---|---|
+| Prescription page at 390 | the card is wider than the screen: the title, the Diagnosis column and the details are cut on the right | No: English and French too. German is about 18 px wider. Left for package B |
+| Page about registering at 390 and 1280 | the page scrolls sideways | No: English too. Left for package B |
+| Prescription page at 390, German | the label "Sprache wählen" pushed the title off the screen | Yes. Fixed: the label is now "Sprache" |
+
+No German text was cut on the intake form, the confirmation step, the video-call page, the
+privacy page or the access-denied page at either width.
+
+**English a patient still sees in every language** (not in a table; left for package B)
+
+| Text | File |
+|---|---|
+| "Select an option" (country), country names except in Arabic, Farsi and Pashto | `intake-form/patient-form-translations.ts` (`getCountryOptions`), the select field |
+| "Patient ID" | `intake-form/view/form-ui/PatientIdAccordion.tsx`, `existing-patient/SubmittedPatientView.tsx` |
+| "Name:" | `existing-patient/SubmittedPatientView.tsx` |
+| "Enter your relation to the patient" | `intake-form/view/form-ui/PatientRelationFields.tsx` |
+| The messages for a field left empty ("First name is required" and ten more) | `intake-form/view-model/NewPatientFormTelegramViewModel.tsx` |
+| "Language Selection", "Close", "Toggle menu" (read by screen readers) | `intake-form/view/LanguageSelector.tsx`, the drawer, the page header |
+| "This video call link is not valid." and "Try again" when the link is wrong | the video-call page does not know the patient's language yet |
+| "MM/DD/YYYY" | the date field |
+
+**Other things seen**
+
+- The footer follows the language kept in the browser, not the page's own language. A page
+  opened with `?lang=English` after a German choice shows a German footer. The same happens
+  with French on the base.
+- The page about registering sets the kept language back to English each time it opens, for
+  every language.
+- The intake form stores the chosen answer for "clinician gender preference" as shown: in
+  German "Weiblich", as "Femme" is stored in French.
+- The date under a legal document is written by the browser's formatter in the document's
+  language ("1. Dezember 2026"). That function was there before.
+
+**Open**
+
+- The phase file says to add German to `PATIENT_LANGUAGES`. It is in a second list instead,
+  so that every reader of the first list stays as it was, the portal's text test among them.
+  The lead decides whether to merge the two lists once German is no longer a draft.
+- The phone does not learn the setting yet. German stays off there. The profile route now
+  carries the field the phone would read.
+- With the setting on, the bulk patient upload still refuses a row saying "German": it reads the
+  list of eight.
+- `LANGUAGE_TO_BCP47` (the speech tag for call notes) has no German entry: a call with a
+  patient stored as "German" is written down with the English tag, as before.
+- `packages/shared/src/i18n/review/de.csv`: the review file tool is not on this branch, so the
+  German rows were not added to it.
+- No patient text holds emergency instructions today, in any language. None was added.

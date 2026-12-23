@@ -16,6 +16,7 @@ export const defaultTelegramPrompts: {
         Urdu: "براہ کرم اپنا اندراج مکمل کریں۔",
         Spanish: "Por favor, complete su registro.",
         French: "Veuillez compléter votre inscription.",
+        German: "Willkommen! Bitte schließen Sie Ihre Anmeldung ab.",
     },
     confirmationMessage: {
         English: "Thank you for joining! We'll guide you through the next steps.",
@@ -26,5 +27,6 @@ export const defaultTelegramPrompts: {
         Urdu: "شمولیت کے لئے شکریہ! ہم آپ کو اگلے مراحل میں رہنمائی کریں گے۔",
         Spanish: "¡Gracias por unirte! Te guiaremos en los siguientes pasos.",
         French: "Merci de vous être joint à nous ! Nous vous guiderons dans les prochaines étapes.",
+        German: "Vielen Dank für Ihre Anmeldung! Wir begleiten Sie durch die nächsten Schritte.",
     },
 };

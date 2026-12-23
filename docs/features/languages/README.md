@@ -242,6 +242,13 @@ Nothing on this list has been seen on a simulator or a device yet.
 | Staff device language is French | Organization default, else English | 0 |
 | **Clients and server** | | |
 | Old phone build | English, as today | - |
+| Phone build with languages, server offers English only or says nothing | English, no picker: build and server must agree | 0 |
+| Phone build without languages, server offers three | English, no picker, nothing of the feature runs | 0 |
+| Chosen language is not offered by the server the phone now points at | Device language if offered, else English; the choice is kept for later | 0 |
+| Stored choice damaged, or storage unreadable | English or the device's language; no crash | 0 |
+| App killed between the choice and reopening | Text is in the new language; direction is asked for again at the next start, without a second notice | 0 |
+| Phone set to Arabic, app in English | Left to right: the direction follows the app's language, not the phone's | 0 |
+| Sign-out, account switch, leaving the demo | The language stays: it belongs to the phone | 0 |
 | Error text from an older server without codes | Shown as sent (English) | 5 |
 | Push to a person whose language is unknown to the server | English until Phase 5 stores the choice | 5 |
 | Two requests in different languages at the same moment | Language is per request, never a server-wide value (ran: 60 mixed requests, 0 wrong) | 0 |

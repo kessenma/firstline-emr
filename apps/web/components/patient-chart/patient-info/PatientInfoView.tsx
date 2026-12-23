@@ -12,7 +12,7 @@ import { z } from "zod/v3";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { PhoneFormField } from '@/components/form/PhoneFormField';
 import { CountriesList } from '@/data/countries.enum';
-import { LanguagesList } from '@/data/languages.enum';
+import { offeredLanguagesList } from '@/data/languages.enum';
 import { dobToLocalDate } from '@firstline/shared/patient-utils';
 import { dobDisplay, dobForApi } from '@/lib/patients/dobDisplay';
 import { chartSaveBody } from '@/lib/patients/patientGender';
@@ -273,7 +273,7 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
                                 : <ReadOnlyField fieldName="email" fieldLabel="Email" value={expandedDetails?.email || 'N/A'}/>
                             }
                             {isEditing
-                                ? <SelectFormField form={form} fieldName='language' fieldLabel="Language Spoken" selectOptions={LanguagesList} defaultValue={expandedDetails?.language || ""} classNames='mt-2 mb-6 p-2'/>
+                                ? <SelectFormField form={form} fieldName='language' fieldLabel="Language Spoken" selectOptions={offeredLanguagesList()} defaultValue={expandedDetails?.language || ""} classNames='mt-2 mb-6 p-2'/>
                                 : <ReadOnlyField fieldName="language" fieldLabel="Language Spoken" value={expandedDetails?.language || 'N/A'}/>
                             }
                         </div>
