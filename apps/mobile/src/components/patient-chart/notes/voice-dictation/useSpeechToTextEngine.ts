@@ -1,5 +1,5 @@
 // Streaming speech-to-text engine using native platform APIs.
-// iOS: SFSpeechRecognizer (on-device). Android: deferred.
+// iOS: SFSpeechRecognizer (on-device when supported, else Apple's speech service). Android: deferred.
 //
 // Replaces the old batch ExecuTorch Whisper wrapper.
 // Key difference: partial results arrive in real-time as the user speaks.
