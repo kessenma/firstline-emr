@@ -23,6 +23,16 @@ Changed by package 0B (`lang-p0-tools`), which built the tool. Marked **(0B)** w
 - `export` needs `--out`; `status --strict` exits with 1 when the list of texts is stale.
 - The glossary has more kinds of word and 280 rows (→ Glossary).
 
+Changed by the package that acts on Kyle's answers of 2026-12-24 (`lang-p6-settings`). Marked
+**(6)** where it stands:
+
+- Number, date and time formats are each person's settings; the month by name is the default
+  in every language, English too (→ Display formats).
+- The Arabic month names come from an organization-wide admin switch (→ Display formats).
+- Seven patient languages are drafts with an admin switch each, on by default, and a
+  machine-translation line; consent may be given in them (→ Draft state of a language).
+- Phone builds from this branch carry the languages (→ Phone specifics, Builds).
+
 Changed by the package that lets the phone learn the offered languages
 (`lang-p2-phone-offer`). Marked **(2P)** where it stands:
 
@@ -149,18 +159,49 @@ parseMessage  placeholdersOf  plainPlaceholdersOf  hasIcuChoice   // for the too
 
 | Kind | Rule |
 |---|---|
-| Digits | Latin (0-9) everywhere, display and input |
-| Decimal mark | point on display. Input accepts point, comma, Arabic decimal mark and Arabic or Persian digits (one script per number), then shows the normalized value (`text` of the parse result) |
+| Digits | **(6)** display: the person's number format (Latin by default, Arabic-Indic when chosen). Input: Latin, Arabic-Indic or Persian, one script per number |
+| Decimal mark | **(6)** display: the person's number format (point by default, comma, or the Arabic decimal mark with Arabic-Indic digits). Input accepts point, comma and the Arabic decimal mark whatever the setting, then shows the normalized value |
 | Grouping | none in clinical values. `1.500` and `1,500` are refused as `ambiguous`, with both readings; `1 000`, `1,234.5` and the Arabic thousands mark as `grouping`. The full table of inputs: `testing.md` |
 | Units, drug names, codes (ICD, LOINC, RxNorm), record numbers, phone numbers, e-mail addresses | never translated, always left to right |
-| Dates | Gregorian, always. Arabic and German: `4 Mar 2026` with the month name from the catalog (context `month`). English: as today (Q12); a screen that prints a date wraps it as `clinicalDateOr(textShownToday, date)`. Dates of birth go through the existing helpers in `packages/shared/src/patient-utils/` |
-| Times | 24 hours in Arabic and German; English as today (Q12) |
+| Dates | Gregorian, always. **(6)** The person's date format, in every language: month by name `4 Mar 2026` (default), `04.03.2026`, `03/04/2026` or `2026-03-04`. Month names: German from the catalog (context `month`); Arabic from the organization's month-name set. A screen that prints a date calls `clinicalDateOr(textShownBefore, date)`; the first argument is no longer shown in any language (it stays so the call sites read as on `main`). Dates of birth go through the existing helpers in `packages/shared/src/patient-utils/`. Patient pages: month by name, no setting |
+| Times | **(6)** The person's clock: 24-hour (default) or 12-hour, in every language |
 | Device formatter | never asked for a clinical value (`toLocaleString`, `Intl.NumberFormat`, `Intl.DateTimeFormat` with the device or UI locale) |
 
 Parts that never mirror in Arabic: number pads, the anesthesia grid and timers, charts and
 graphs, phone and code inputs, media and audio scrubbers, signatures, the prescription table's
 dose columns. Each is wrapped left to right (`dir="ltr"` on the web, a fixed-direction view on
 the phone) by the package that owns the area.
+
+### Display formats (D21, D22) **(6)**
+
+`packages/shared/src/i18n/formats.ts`, exported from `@firstline/shared/i18n`:
+
+```ts
+type NumberFormat = "point" | "comma" | "arabic";          // 1.5 | 1,5 | ١٫٥
+type DateFormat = "month" | "dmy" | "mdy" | "iso";         // 4 Mar 2026 | 04.03.2026 | 03/04/2026 | 2026-03-04
+type TimeFormat = "24h" | "12h";                           // 14:05 | 2:05 PM
+type ArabicMonthNames = "gulf" | "levant" | "both";        // يناير | كانون الثاني | كانون الثاني / يناير
+interface DisplayFormats { number; date; time; arabicMonths }
+DEFAULT_FORMATS                     // point, month, 24h, gulf
+formatsOr(partial): DisplayFormats  // unknown values fall back to the default, one by one
+displayNumber(n, maxDecimals?, i18n?): string   // THE display helper for a clinical number
+shownNumber(latinText, format): string          // "1.5" as the format writes it
+readShownDate(text, i18n?)          // a date as shown, read back (tests and checks only)
+```
+
+- The formats travel inside the translator: `createI18n(lang, catalog, formats)`; `i18n.formats`.
+  On the web server they come with the request (cookie `fl_formats`, signed-in pages only, and
+  the organization's month set), so two requests never share them. In a browser and on the
+  phone `setActiveFormats(formats)` keeps the language and changes the formats.
+- `clinicalNumber()` stays as it was (Latin, point): stored values, typed-number messages,
+  counts in sentences and the tool use it. Only shown clinical values go through
+  `displayNumber`.
+- The strict reader (`parseClinicalNumber`) never reads the setting. A value shown with three
+  decimals (`2.125`, `2,125`) is refused when typed back, never read as a thousand.
+- Edit fields are filled with `clinicalNumber` (Latin, point), so saving an untouched form
+  never meets a refusal.
+- Every format x language pair has a table test for display and for reading back what was
+  shown: `packages/shared/src/i18n/formats.test.ts`.
 
 ## Mixed direction (D10)
 
@@ -260,9 +301,24 @@ Rules the tool holds:
 - A language is `draft` while any row with `safety = yes` or `audience = patient` is not
   `reviewed`. `status.json` holds the result; the picker reads it.
 - Lifting "draft" is the tool's verdict, not a hand edit.
-- Patient side: the seven patient languages besides English that exist today keep working as
-  today. A patient language added by this feature is offered only when the server lists it in
-  `PATIENT_DRAFT_LANGUAGES` (Phase 5 turns this into an admin switch), until it is no longer draft.
+- **(6)** Patient side (Q3, Q4, Q17): English and Arabic are read patient languages. German,
+  Farsi, Pashto, Turkish, Urdu, Spanish and French are draft (machine-written) patient languages
+  (`MACHINE_WRITTEN_PATIENT_LANGUAGES` in `packages/shared/src/constants/patientDraftLanguages.ts`).
+  - Each has an admin switch (Admin → Patient intake → Patient languages), **on by default**,
+    stored as the list of languages switched off (`organization_profile.patient_languages_off`).
+    Off: read as English for patients and left out of menus, as German was before; the stored
+    value never changes. On the web server the list is held by the organization profile's
+    cache; browsers and phones get it in the public profile (`patientLanguagesOff`).
+  - `PATIENT_DRAFT_LANGUAGES`, when set, still decides German alone (as before). Unset, the
+    admin switch decides, and German is on.
+  - A patient page in a draft language shows one line, in that language and in English, that a
+    machine translated the text (`patientMachineLine()`). The line is a patient text and is
+    itself machine-written, listed as not confirmed.
+  - Consent may be collected in a draft language: the line stands next to the consent text, and
+    `patient_consents.draft_text` is true when the language is a draft and the text shown was
+    not marked checked.
+- Staff side (Q3): German and Arabic are offered from the start where `UI_LANGUAGES` lists them,
+  with the draft label until their rows are confirmed.
 
 ### Audience of a string
 
@@ -422,7 +478,9 @@ transform(source, filename, opts?) ->
 | Field | Value | Present | Absent means |
 |---|---|---|---|
 | `uiLanguages` | the offered staff languages as codes, English first: `["en","ar","de"]` | only when `UI_LANGUAGES` offers more than English | English only. With the setting unset the answer is the same bytes as before the field existed |
-| `patientDraftLanguages` | the draft patient languages switched on, by stored name: `["German"]` (Phase 1 A) | only when `PATIENT_DRAFT_LANGUAGES` lists one | no draft is on |
+| `patientDraftLanguages` | the draft patient languages switched on, by stored name: `["German"]` (Phase 1 A) | **(6)** when German is on (by default now) | no draft is on |
+| `patientLanguagesOff` **(6)** | draft patient languages an admin switched off, by stored name: `["Farsi"]` | only when one is off | every draft language is on |
+| `arabicMonthNames` **(6)** | `levant` or `both` | only when not `gulf` | Egypt and Gulf names |
 
 - The server writes both from its settings at each request. Nothing a client sends changes them.
 - A client must not trust the fields. The phone's reader (`parseOrgProfile` in
@@ -584,6 +642,11 @@ the build files, not seen.
   `buildLanguages` in it holds the list as text (`"en"`, `"en,ar,de"`).
 - One build serves servers with different settings: build with every language that has a
   catalog, and each server's profile narrows the list.
+- **(6)** Q22: builds from the languages branch carry the languages. `apps/mobile/ios/.xcode.env`
+  and `apps/mobile/android/gradle.properties` on this branch give the bundle step
+  `UI_LANGUAGES=en,ar,de` unless the environment already sets it; `main` has neither line, so
+  its builds do not change. The CI workflow that builds iOS takes the same value only for
+  this branch (`testing.md` → package 6 says what was checked without a build).
 
 ## Server-made text (Phase 5, D12)
 

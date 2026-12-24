@@ -1654,3 +1654,20 @@ sections for IT, dark mode.
   that are now marked, 7 rows each), batch 2 (the two Arabic rows the unit rule refused).
 - Not tried: a desktop Chrome with a German or Arabic system language (only `--lang`), the
   phone, the patient pages.
+
+### Package 6: Kyle's answers (`lang-p6-settings`, 2026-12-24)
+
+Kyle on Q2: "I just want to setup some tests to make sure this works and doesn't break." The
+tests this package adds for that, and the review rule that changed:
+
+| Test | What it holds |
+|---|---|
+| `packages/shared/src/i18n/formats.test.ts` | every number format x language: what is shown, and that the strict reader reads it back as the same number or refuses it (never another number); every date format x time format x language x Arabic month set: what is shown, and that it reads back as the same day and minute |
+| the date and number guard (web and phone) | no clinical date or number on the screens is formatted outside the helpers; old places are listed with a count, a new one fails |
+| the settings route (db test on a scratch database) | the three new settings are stored, refused when unknown, and read back |
+| English with `UI_LANGUAGES` unset | one production build against one of `feat/languages` before the package: only the listed date changes and the new settings differ |
+
+Review rule (Kyle, sync board Q13): a named person confirms a translation; a native reader is
+preferred. The draft label of a language goes when its patient and safety rows are confirmed.
+
+Results: below, filled in as each step is done.

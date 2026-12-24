@@ -3,6 +3,9 @@
 Every question has a default. Work runs on the defaults until the owner answers.
 The same questions, in the same order, are on the questions board `languages`.
 
+**Answered on 2026-12-24** (all 23, board `languages`): see Answers at the end. The table
+below is the state before the answers.
+
 | # | Question | Default in force | Touches |
 |---|---|---|---|
 | Q1 | May the invisible groundwork go to main, or does everything stay on the branch? | Everything stays on the branch | D3, D18, D20 |
@@ -224,7 +227,52 @@ Choices (the first is the default):
 
 ## Answers
 
-None yet.
+Kyle answered all 23 questions on the board `languages` on 2026-12-24. The last answer per
+question counts; notes are quoted as written. "Changed" means the answer is not the plan's
+default. Q16-Q23 were added to the board while building; their text is on the board.
+
+| # | Question | Answer | Default | What it changes |
+|---|---|---|---|---|
+| Q1 | May the invisible groundwork go to main, or does everything stay on the branch? | The groundwork may go to main, switched off; translations and the language picker stay on the branch | changed | Groundwork may go to main, switched off. Plan only for now: `phases/groundwork-to-main.md`. |
+| Q2 | One way to write numbers in every language? | Each person picks a number format in their settings | changed | Number format is a personal setting, like units (D8, D21). |
+| Q3 | Machine-written German for patients: off until someone switches it on? | On for everyone from the start, with the draft label | changed | German and the Arabic staff screens are on for everyone from the start, with the draft label (D7). |
+| Q4 | Have native speakers read the seven patient languages in use today? | Put all seven behind the switch until each one is read | changed | Farsi, Pashto, Turkish, Urdu, Spanish and French become draft languages with a machine-translation line; each has an admin switch, on by default (D7, D23). |
+| Q5 | How does a native speaker sign off a translation? | One spreadsheet file per language; initials and date per row; patient and safety texts first (current default) | kept | Kept. |
+| Q6 | Do the admin pages only IT reads stay English? | Yes: server and IT pages stay English; what admins use day to day is translated (current default) | kept | Kept. |
+| Q7 | Who chooses the language? | Each person; device language on first start; follows the account later; an organization default (current default) | kept | Kept. |
+| Q8 | Arabic on the phone needs the app closed and reopened once. OK? | The app restarts itself (an extra native library and a store build) | changed | The phone restarts itself after a change of direction. Needs a native library and a store build: queued as a later package (`phases/groundwork-to-main.md` → Queued). |
+| Q9 | Error messages that come from the server | The server sends a code plus the English; the app translates (current default) | kept | Kept. |
+| Q10 | Tone, and how the app avoids guessing gender | Sie; Modern Standard Arabic; neutral forms from a glossary (current default) | kept | Kept. |
+| Q11 | Ship an Arabic font with the web app? | Ship one open-licence Arabic font for web and print; the phone uses system fonts (current default) | kept | Kept. |
+| Q12 | Dates and times | All three: month as a word (English screens change too) | changed | Date format is a personal setting; month by name is the default in every language, English too; patient pages always use the month by name (D8, D21). |
+| Q13 | Built-in content and things people typed | Typed text never; built-in lists while unedited; the emergency manual stays English (current default) | kept | Kept. |
+| Q14 | Chat message translation: leave it at Arabic and English? | Add German to it later, as its own project | changed | English <-> German chat translation becomes its own project, queued (F21). |
+| Q15 | Marketing site and legal texts | Marketing site and staff agreements stay English; patient privacy texts get a German draft marked not checked (current default) | kept | Kept. |
+| Q16 | Live today: the Arabic privacy notice leaves things out | Put a machine-written corrected notice on a branch for the reviewer to start from | changed | A machine-written corrected Arabic privacy notice on a branch for the reviewer: queued as a later small package. |
+| Q17 | May a draft language collect consent? | Yes, with a line saying the text is a machine translation (current default: no line yet) | changed | Consent may be collected in a draft language, with the machine-translation line next to the consent text; the stored consent says it was given on a draft text (D7). |
+| Q18 | German privacy notice | Keep the translation, marked "not checked" | changed | The German privacy notice stays as a translation marked "not checked" (D15). |
+| Q19 | An emergency line for patients? | Leave it out: the app is not for emergencies (current default) | kept | Kept. |
+| Q20 | German word for the patient's doctor | Keep both as they are (current default) | kept | Kept: both German words stay as they are (the last answer; the first was "Ihre Ärztin oder Ihr Arzt"). |
+| Q21 | Arabic month names | Other: Oh yikes can make this a toggle in the admin dashboard i think. | changed | The Arabic month-name set is an organization-wide admin switch: Egypt/Gulf (default), Levant/Iraq, or both (D22). |
+| Q22 | When do phone builds get the languages? | Every build from the languages branch | changed | Phone builds from the languages branch carry the languages (D24). |
+| Q23 | First start on a phone set to Arabic | Fine: English first, then the phone's language (current default) | kept | Kept. |
+
+Kyle's notes, verbatim:
+
+- Q2: "Yeah .. i want this to be as multi cultural as possible and work in a similar fashion to how the Fahrenheit + Celsius and metric + empirical translations. I just want to setup some tests to make sure this works and doesn’t break"
+- Q4: "The only one that has been read is Arabic. The others are machine generated. I’m ok with getting some warnings for these languages, but it’s hard to find native speakers"
+- Q12: "Ya I know it’s so messy to handle multi national dates like this. But … I would like to add a setting in the user profile to let them decide the date format. The default can be with month by name and then if they go in the settings it can be updated. For patient forms can just keep the month as name"
+- Q14: "Yeah… I do very much want the English <—-> German translation option. I know there are probably other libraries for that though."
+- Q18: "That’s all fine. When / if this would be used in a more official setting in Germany I’m sure lawyers would look this over."
+- Q21 (as "Other"): "Oh yikes can make this a toggle in the admin dashboard i think."
+- Q13 of the sync board (2026-12-23): "We can change the rule about having native readers
+  read every translation. I don't have those sort of resources right now."
+
+From that note, the review rule is now: **a named person confirms a translation; a native
+reader is preferred** (README D5, D7).
+
+Answer history where Kyle changed his mind on the board: Q20 "Ihre Ärztin oder Ihr Arzt"
+first, then "Keep both as they are". The other repeated entries repeat the same choice.
 
 ## Blocked edits
 

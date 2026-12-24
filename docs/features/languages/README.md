@@ -1,7 +1,9 @@
 # Arabic and German, next to English
 
-Status: plan. No app code yet. Branch `feat/languages` is the home of the whole feature;
-nothing from it goes to `main` (owner's rule, Q1 asks whether one part may).
+Status: built on the branch `feat/languages`, which is the home of the whole feature. Kyle
+answered all 23 questions on 2026-12-24 (`questions.md` → Answers). Q1: the groundwork may go
+to `main`, switched off; translations and the picker stay here. Nothing has moved yet: the plan
+is `phases/groundwork-to-main.md`.
 
 Read next: `workers.md` (how to work on it), `contract.md` (what every package agrees on),
 `phases/` (work packages), `questions.md` (open questions, each with a default), `recon.md`
@@ -67,7 +69,8 @@ translations and their review state.
 - The docs site, the marketing site, staff legal documents.
 - German or more languages in the chat message translation service (Q14).
 - Old phone builds. They keep showing English.
-- A regional format switch (US vs German dates). Arabic and German get one unambiguous form (D8).
+- A format that follows the country or the device. Number and date formats are each person's
+  own settings (D21), never read from the device.
 
 ## Findings that shape the plan
 
@@ -108,28 +111,33 @@ Counts come from scripts named in `recon.md`. "ran" and "read" are in `spike.md`
 |---|---|---|
 | D1 | **Three UI languages: `en`, `ar`, `de`.** The patient side keeps its own list of language names and gains German. One function maps a patient language to a UI language | `patients.language` stores words like "Arabic" (F19). Not chosen: one merged list, which would touch every patient table |
 | D2 | **English text in the code is the source and the key.** A second meaning of the same words gets a context note. No translation means English | Tests, guards and docs keep working (F4). Not chosen: invented keys (O1) |
-| D3 | **On this branch the marks are added at build time.** Source files stay equal to `main`'s, except where a hand mark is needed. The same tool can write the marks into the files the day they may go to `main` | F3, F10. Not chosen: a marking commit over 620 files that conflicts daily |
+| D3 | **On this branch the marks are added at build time.** Source files stay equal to `main`'s, except where a hand mark is needed. The same tool can write the marks into the files the day they may go to `main`. **Q1 (2026-12-24):** the groundwork (facade with English only, the build-time marker switched off, the tool, the guards, the number and date helpers, the format settings) may go to `main`, switched off; translations and the picker stay on the branch. Plan, not done: `phases/groundwork-to-main.md` | F3, F10. Not chosen: a marking commit over 620 files that conflicts daily |
 | D4 | **Engine: Lingui 6 core, ICU MessageFormat, behind one facade** (`@firstline/shared/i18n`). No macros. Screens never import Lingui. **Changed in 0A:** no Lingui; the facade formats ICU messages itself (`engine.ts`). Why: `contract.md` → The facade | F5-F8. ICU is one format for web, phone and server text. The facade makes the engine replaceable (i18next ran too, O5) |
-| D5 | **One review file per language is the source of truth for translations** (a CSV a spreadsheet opens). The catalogs the apps load are generated from it and checked by a test | The owner's native speakers need a file, not a tool (Q5). Not chosen: PO files (need an editor), a hosted service |
+| D5 | **One review file per language is the source of truth for translations** (a CSV a spreadsheet opens). The catalogs the apps load are generated from it and checked by a test. **Review rule (Kyle, sync board Q13, 2026-12-23):** a named person confirms a translation; a native reader is preferred, not required | The owner's native speakers need a file, not a tool (Q5, kept). Not chosen: PO files (need an editor), a hosted service |
 | D6 | **A ratchet, not zero.** A test fails when the list of source strings is stale; rerunning the tool adds new strings as "not translated". A status file counts untranslated and unread rows per language and audience | New text from `main` shows up by itself. Not chosen: failing the build on any missing translation |
-| D7 | **A language is a draft until its patient-facing and safety-critical rows are read.** The picker says "draft, not yet reviewed". German patient texts are off until switched on per language. The seven patient languages in use today stay as they are (Q3, Q4) | Phase 0 keeps today's behaviour. Not chosen: switching off Arabic for patients until reviewed |
-| D8 | **Clinical values read the same everywhere.** Latin digits and a decimal point for input and display, in every language. Units, drug names, codes and record numbers are never translated. Dates in Arabic and German: Gregorian, day, month name, year (`4 Mar 2026`); English keeps today's formats so its tests stay as they are (Q12). Typed numbers go through one strict parser that accepts `1,5`, `1.5` and Arabic digits and shows what it understood | F5, F13. A dose read wrong is the worst failure of this feature |
-| D9 | **Direction.** Web: `<html lang dir>`, physical CSS turned logical in the build, hand fixes only for transforms and animations. Phone: React Native's own right-to-left mode, set from the app's language, applied at the next start. Parts that never mirror are listed in the contract (number pads, charts, phone numbers, media scrubbers) | F15, F16, Q8. Not chosen: renaming 1,180 classes on the branch; a root `direction` style on the phone (no left/right swap, sheets and modals fall out) |
+| D7 | **A language is a draft until its patient-facing and safety-critical rows are confirmed** by a named person (D5). The picker says "draft, not yet reviewed". **Q3:** German, and Arabic on the staff screens, are on for everyone from the start, with the draft label. **Q4:** of the seven patient languages in use before, only Arabic was read by a person; Farsi, Pashto, Turkish, Urdu, Spanish and French are machine-written and are draft languages too. Each draft patient language (German and those six) has an admin switch, on by default (D23); its patient pages carry one line saying a machine translated the text. **Q17:** consent may be collected in a draft language, with that line next to the consent text, and the stored consent records that it was given on a draft text | Kyle: "I'm ok with getting some warnings for these languages". Not chosen: draft languages off for patients until read (no reviewers to be found for most of them) |
+| D8 | **Clinical values go through one helper each.** Numbers: shown through one display helper with the person's number format (D21); typed numbers go through one strict reader that accepts `1,5`, `1.5` and Arabic digits, refuses anything that could be read two ways (`2,500`, `1.500`) whatever the setting, and shows what it understood. Units, drug names, codes and record numbers are never translated. Dates: Gregorian always; shown through one helper with the person's date format; **the month by name is the default in every language, English too** (Q12: English screens change, `english-dates.md` lists each place). Patient pages always use the month by name | F5, F13. A dose read wrong is the worst failure of this feature. Q2 and Q12 replaced "one fixed form for everyone" |
+| D9 | **Direction.** Web: `<html lang dir>`, physical CSS turned logical in the build, hand fixes only for transforms and animations. Phone: React Native's own right-to-left mode, set from the app's language, applied at the next start. Parts that never mirror are listed in the contract (number pads, charts, phone numbers, media scrubbers). **Q8:** the phone should restart itself after a change of direction; that needs a native library and a store build and is queued as a later package. Until then the notice stays | F15, F16, Q8. Not chosen: renaming 1,180 classes on the branch; a root `direction` style on the phone (no left/right swap, sheets and modals fall out) |
 | D10 | **Mixed direction.** Values dropped into an Arabic sentence are wrapped in Unicode isolates. English shown for lack of a translation is one left-to-right run. Text people typed gets `dir="auto"`. Clinical values sit in `<bdi translate="no">` (web) so browsers' own translate leaves them alone | F18 |
 | D11 | **Who picks.** Staff: each person. First start takes the device language when it is one of the three, else the organization's default, else English. The choice lives on the device first (cookie, phone storage); a setting that follows the person, and the organization default, come with the feature's one database change, late (Phase 5). Patients: `patients.language`, as today | F19, Q7. A migration on a long-lived branch must be renumbered every time `main` adds one |
 | D12 | **Server-made text.** Error answers gain a stable `code` (and values) next to today's English text. Clients show their own text for a code and fall back to the server's. Push, e-mail and bot texts are written on the server in the receiver's language | F20, Q9. Old clients and tests keep the English text. Not chosen: the server translating every answer by request language (caches, logs and 332 route files would change behaviour at once) |
 | D13 | **Database text.** What a person typed is never translated. Built-in rows (default specialties, default prompts, legal templates) are translated by their stable key while unchanged. Code lists stay English | F26, Q13 |
 | D14 | **Tone.** German: formal "Sie" for patients and staff. Arabic: Modern Standard Arabic, simple for patients, verbal nouns on buttons ("حفظ"). No message may depend on a person's gender; where German or Arabic forces a form, the glossary fixes one neutral wording per term | Q10 |
-| D15 | **Sites and legal.** `apps/site`, `apps/docs` and staff legal documents stay English. Patient legal templates get a German draft, marked unchecked through the existing "translation checked" field | F26, Q15 |
+| D15 | **Sites and legal.** `apps/site`, `apps/docs` and staff legal documents stay English. Patient legal templates get a German draft, marked unchecked through the existing "translation checked" field. **Q18:** the German privacy notice stays a translation marked "not checked" (Kyle: lawyers would look it over before official use in Germany). **Q16:** a machine-written corrected Arabic privacy notice goes on its own branch for the reviewer, queued | F26, Q15 (kept), Q16, Q18 |
 | D16 | **Fonts.** Web: bundle one Arabic font (OFL licence) next to the existing ones, used for Arabic text. Phone: system fonts. Print: the browser's, so the same web font | F22, Q11 |
 | D17 | **Tests read English.** Every test runner starts with English and no catalog. The feature's own tests cover Arabic and German. The marker does not run in tests | F4 |
 | D18 | **Keeping the branch current.** The lead merges `origin/main` into `feat/languages` before each wave and at least daily, reruns the string tool, commits the regenerated files. Conflicts can only be in hand-marked files and in the few config files this feature edits | F3 |
 | D19 | **Patient side keeps its tables.** German is added to each table. The review file tool reads those tables too, so a reviewer still gets one file per language | F2, F24. Folding them into the catalog waits until the patient portal has landed |
-| D20 | **Dark by default.** A server setting lists the offered UI languages; unset means English only and no picker. So any phase could go to `main` without a visible change, if the owner ever wants that | Q1 |
+| D20 | **Dark by default.** A server setting lists the offered UI languages; unset means English only and no picker. So any phase could go to `main` without a visible change. Q1 allows that for the groundwork (D3) | Q1 |
+| D21 | **Number and date formats are each person's settings** (Q2, Q12), stored with the account in `user_settings` like the units setting, chosen on the web profile page and in the phone's settings, kept on the phone for offline use. Numbers: decimal point `1.5` (default), decimal comma `1,5`, Arabic-Indic digits `١٫٥`. Dates: month by name `4 Mar 2026` (default), day-month-year `04.03.2026`, month-day-year `03/04/2026`, ISO `2026-03-04`. Times: 24-hour (default) or 12-hour. The digits of dates follow the number setting. The settings change what is shown, never what is stored or typed | Kyle: "work in a similar fashion to how the Fahrenheit + Celsius and metric + empirical translations". Not chosen: a format per language or per country |
+| D22 | **The Arabic month names are an organization-wide admin switch** (Q21): Egypt and Gulf (`يناير`, default), Levant and Iraq (`كانون الثاني`), or both (`كانون الثاني / يناير`). Names from CLDR (read through `Intl` in Node, committed as a table with that source) | The two sets are both correct Arabic; which one a clinic reads depends on the region |
+| D23 | **Each draft patient language has an admin switch, on by default** (Q3, Q4). A language switched off is read as English for patients, as German was while off; the stored value never changes. The switches replace the server setting `PATIENT_DRAFT_LANGUAGES` as the everyday control; the setting stays readable and, when set, still decides German alone | Not chosen: a server setting per language (an admin cannot change it) |
+| D24 | **Phone builds from the languages branch carry the languages** (Q22): the branch's build settings give `UI_LANGUAGES=en,ar,de` to the bundle step; `main`'s builds do not change | Kyle: every build from the branch |
 
 ## Data model
 
-No database change until Phase 5.
+One database change on this branch so far: package `lang-p6-settings` (D21-D23). Its number
+is taken after `main`'s last migration and will be taken again at merge time.
 
 | Where | What | Notes |
 |---|---|---|
@@ -139,6 +147,10 @@ No database change until Phase 5.
 | Server setting `UI_LANGUAGES` | languages offered to staff | unset = English only (D20) |
 | Server setting `PATIENT_DRAFT_LANGUAGES` | draft patient languages switched on | empty by default (D7) |
 | Phase 5: `user_settings.ui_language` | the choice that follows the person | nullable; **not** added to the sync rules; read and written over the existing settings route |
+| `user_settings.number_format`, `.date_format`, `.time_format` | the person's display formats (D21) | not null, defaults `point`, `month`, `24h`; synced to phones with the other settings columns (all four buckets list them) |
+| `organization_profile.arabic_month_names` | the Arabic month-name set (D22) | `gulf` (default), `levant`, `both`; in the public profile as `arabicMonthNames` only when not `gulf` |
+| `organization_profile.patient_languages_off` | draft patient languages an admin switched off (D23) | empty by default; in the public profile as `patientLanguagesOff` only when not empty |
+| `patient_consents.draft_text` | the consent was given on a machine-written text (Q17) | false by default; true when the language is a draft and the text shown was not marked checked |
 | Phase 5: `organization_profile` columns | default UI language; draft patient languages (replaces the setting) | table is not synced; clients read `/api/org/profile` |
 
 Side lists to check when Phase 5 adds columns: baseline, backup column maps, demo reset
@@ -222,6 +234,10 @@ Nothing on this list has been seen on a simulator or a device yet.
 |---|---|---|
 | **Numbers and clinical values** | | |
 | German user types `1,5` in a dose field | Strict parser reads 1.5 and the field shows `1.5`; anything unclear is refused, never guessed | 0 |
+| A person with the decimal-comma setting types `2,500` | Refused, as for everyone: the reader does not look at the setting (Kyle, sync board Q18) | 6 |
+| A value with three decimals shown with a decimal point or comma (`2.125`, `2,125`) is typed back as shown | Refused as two-way, never read as 2125; the round-trip table test lists these cases | 6 |
+| A person picks Arabic-Indic digits on an English screen | Numbers and the digits of dates show as `١٫٥`; units, codes and drug names stay as written | 6 |
+| A setting changed on another device | The phone takes the synced value; a change made offline waits on the phone and is sent later (like units) | 6 |
 | Arabic keyboard types `١٫٥` | Same: read as 1.5, shown as `1.5` | 0 |
 | `1.500` or `1,500` typed | Refused with a message (could be 1.5 or 1500) | 0 |
 | A count inside a sentence ("3 patients") | Latin digits; plural form from the language's rules | 0 |
@@ -285,12 +301,10 @@ Arabic pass of every area has pictures in `testing.md`; the test suites pass unc
 
 ## Open questions
 
-All in `questions.md`, each with the default the work runs on. The three that change the most:
-
-- Q1: may the marking (no visible change, English only) go to `main`, or does everything stay
-  on the branch? Default: everything stays.
-- Q2: Latin digits and a decimal point for every clinical number, in every language? Default: yes.
-- Q3: German patient texts stay off until an admin switches them on? Default: yes.
+All 23 answered on 2026-12-24 (`questions.md` → Answers). Queued from the answers, each a later
+package: the phone restarting itself (Q8), English <-> German chat translation (Q14), a
+machine-written corrected Arabic privacy notice for the reviewer (Q16). New questions from the
+package that built the answers are in its report and in `testing.md`.
 
 ## Coordinating with other work
 
