@@ -1,11 +1,5 @@
 [
   {
-    "id": "F4",
-    "title": "Two edits by one triage account at the same moment put the person on the care team twice",
-    "case": "racy/same-person-twice-on-team",
-    "causes": ["^3 no-duplicates \\| twice on a care team$"]
-  },
-  {
     "id": "F6",
     "title": "Signing out while an upload is under way drops the part of the batch not yet sent",
     "case": "racy/sign-out-during-upload-drops-rest",

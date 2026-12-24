@@ -6,6 +6,7 @@ import { users, adminNotifications } from "@/db/schema";
 import { inArray } from "drizzle-orm";
 import { deliverExternal } from "@/lib/delivery";
 import { type StoredAccountType, CLINICIAN, TRIAGE } from "@firstline/shared/user";
+import { enumValueProblem } from "@/lib/enumField";
 
 export const dynamic = "force-dynamic";
 
@@ -32,6 +33,13 @@ export async function POST(req: NextRequest) {
         { error: "Invalid request parameters." },
         { status: 400 },
       );
+    }
+
+    // type goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500. Not sent or empty is an announcement, as before.
+    const typeProblem = type ? enumValueProblem("type", type, adminNotifications.type) : null;
+    if (typeProblem) {
+      return NextResponse.json({ error: typeProblem, field: "type" }, { status: 400 });
     }
 
     // Build user query conditions

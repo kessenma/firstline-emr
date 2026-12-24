@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0098_sign_in_limits
+-- covers-journal-through: 0099_care_team_once
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -2455,6 +2455,7 @@ CREATE INDEX "pct_patient_id_idx" ON "patient_care_team" USING btree ("patient_i
 CREATE INDEX "pct_user_id_idx" ON "patient_care_team" USING btree ("user_id");
 CREATE INDEX "pct_is_lead_idx" ON "patient_care_team" USING btree ("patient_id","is_lead");
 CREATE INDEX "pct_removed_at_idx" ON "patient_care_team" USING btree ("removed_at");
+CREATE UNIQUE INDEX "pct_patient_user_active_idx" ON "patient_care_team" USING btree ("patient_id","user_id") WHERE "patient_care_team"."removed_at" is null;
 CREATE INDEX "patient_drafts_created_by_id_idx" ON "patient_drafts" USING btree ("created_by_id");
 CREATE INDEX "patient_drafts_updated_at_idx" ON "patient_drafts" USING btree ("updated_at");
 CREATE INDEX "uf_user_id_idx" ON "user_feedback" USING btree ("user_id");

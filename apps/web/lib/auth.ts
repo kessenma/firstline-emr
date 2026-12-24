@@ -28,6 +28,11 @@ import {
   useSecondStepProofOnce,
 } from "@/lib/signInLimits";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
+import {
+  NOT_APPROVED_YET,
+  WRONG_EMAIL_OR_PASSWORD,
+  checkPasswordWithoutAccount,
+} from "@/lib/signInAnswers";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
 import { currentWebSessionRights } from "@/lib/webSessions";
@@ -156,6 +161,9 @@ export const authOptions: NextAuthOptions = {
         const { email, password, passkeyToken } = credentials;
         const isDev = process.env.NODE_ENV !== "production";
         if (isDev) console.log("🔐 Sign-in attempt");
+        if (!email || (!password && !passkeyToken)) {
+          throw new Error("Password or passkey token required");
+        }
         const address = signInAddress(req?.headers);
 
         // Find user by email (case-insensitive)
@@ -168,21 +176,11 @@ export const authOptions: NextAuthOptions = {
           extras: personSpecialtiesExtra(),
         });
 
-        if (!user) {
-          if (isDev) console.log("❌ Sign-in refused: no such account");
-          if (password && address) {
-            const attempt = await startSignInTry({ address });
-            await noteSignIn(attempt, "failure", { path: "web", factor: "password" });
-          }
-          throw new Error("That email does not exist in our database.");
-        }
-
-        if (!user.authorized) {
-          if (isDev) console.log("❌ Sign-in refused: account not approved");
-          throw new Error("Your account has not been approved yet.");
-        }
-
-        // Every try ends in noteSignIn (lib/signInLimits.ts).
+        // Until the password (or second-step proof) is right, the answer and
+        // the work are the same for every address: with an account or
+        // without, with a password or without, approved or not
+        // (lib/signInAnswers.ts). Every try ends in noteSignIn
+        // (lib/signInLimits.ts).
         let attempt: SignInTry;
 
         // Passkey authentication path
@@ -190,9 +188,10 @@ export const authOptions: NextAuthOptions = {
           // A finished second step (passkey, authenticator code or Telegram
           // approval) for this account, issued in the last 5 minutes, used
           // once.
-          attempt = uncountedTry(user.id);
+          attempt = uncountedTry(user?.id ?? null);
           const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
           if (
+            !user ||
             !proof ||
             proof.userId !== user.id ||
             proof.email.toLowerCase() !== email.toLowerCase() ||
@@ -205,25 +204,43 @@ export const authOptions: NextAuthOptions = {
           if (isDev) console.log("✅ Second step accepted:", proof.authMethod);
         }
         // Password authentication path
-        else if (password) {
-          if (!user.password) {
-            if (isDev) console.log("❌ Sign-in refused: account has no password");
-            throw new Error("Please reset your password.");
+        else {
+          // An email with no account counts on the client address only (when
+          // addresses are counted); an account without a password counts on
+          // the account like any wrong password. Both do the work of a
+          // password check.
+          if (!user?.password) {
+            attempt = user
+              ? await startSignInTry({ account: user.id, address })
+              : address
+                ? await startSignInTry({ address })
+                : uncountedTry(null);
+            await checkPasswordWithoutAccount(password);
+            if (isDev) console.log("❌ Sign-in refused: wrong email or password");
+            await noteSignIn(attempt, "failure", { path: "web", factor: "password" });
+            throw new Error(WRONG_EMAIL_OR_PASSWORD);
           }
 
           // While the account waits after too many wrong tries, the answer is
           // the one for a wrong password, after the same work.
           attempt = await startSignInTry({ account: user.id, address });
-          const isPasswordValid = await bcrypt.compare(password, user.password);
+          const isPasswordValid = await bcrypt.compare(password!, user.password);
           if (!isPasswordValid || !attempt.allowed) {
-            if (isDev) console.log("❌ Sign-in refused: wrong password or waiting");
+            if (isDev) console.log("❌ Sign-in refused: wrong email or password, or waiting");
             await noteSignIn(attempt, "failure", { path: "web", factor: "password" });
-            throw new Error("Invalid password");
+            throw new Error(WRONG_EMAIL_OR_PASSWORD);
           }
         }
-        // Neither password nor passkey token provided
-        else {
-          throw new Error("Password or passkey token required");
+
+        // The password or proof was right: now the account's state may be
+        // told. The try is given back, as at admin sign-in.
+        if (!user.authorized) {
+          if (isDev) console.log("❌ Sign-in refused: account not approved");
+          await noteSignIn(attempt, "refused", {
+            path: "web",
+            factor: passkeyToken ? "passkey-or-proof" : "password",
+          });
+          throw new Error(NOT_APPROVED_YET);
         }
 
         // Second step for password sign-ins (passkey and code sign-ins come

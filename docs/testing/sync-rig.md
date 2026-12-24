@@ -161,6 +161,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/web/lib/server/ensureCareTeamMembership.ts`: it looks for a row, then inserts one, with no transaction and no unique index on patient and person for rows that are not removed (`patient_care_team` has none) |
 | Whose bug | The server |
 | How sure | Seen in the rig and confirmed by reading the code |
+| Fixed | On branch `fix/care-team-once`. The three places that add a person to a team (after an edit, the join request, "take case") take a lock for the patient and person, then look and add in one transaction (`apps/web/lib/server/careTeamPlace.ts`). Before: the small case hit it 4 times out of 11. After: 0 out of 40, and seeds 104 and 300 pass. Migration `0099_care_team_once` then adds the unique index `pct_patient_user_active_idx` (one active row per patient and person), so the rule also holds for a restore or SQL by hand. It first merges rows already doubled: the earliest row stays (with a lead the person held on a later row), later ones are marked removed. Test: `apps/web/db/careTeamOnce.db.test.ts`. |
 
 ### F5. Queued sends are dropped without a question when another person signs in
 
@@ -203,10 +204,12 @@ Six causes, all ordinary bugs.
 |---|---|
 | What a user sees | Nothing with today's apps: they only send values from the lists. A script or an older client that sends `"role": "Surgeon"` (the list says `surgeon`) or an unknown priority or status gets "Internal Server Error" and no hint what was wrong. Nothing is saved. |
 | How often | Not from the random scenarios once the generator used the lists. Found while writing the rig; rule 7 caught it. |
-| Smallest scenario | `scripts/sync-rig/cases/out-of-list-value-answers-500.json` |
+| Smallest scenario | `scripts/sync-rig/cases/out-of-list-value-answers-400.json` (named `…-answers-500` before the fix) |
 | Where | `POST /api/patient/care-team` (`role`), `PATCH /api/patient/{id}` (`priority`, `status`): the value reaches a Postgres enum column unchecked |
 | Whose bug | The server |
 | How sure | Seen (repeated by hand with the seeded admin: 500 each time, the row unchanged). The routes' code was not read line by line. |
+| Fixed | On branch `fix/out-of-list-values-answer-400`, in the two routes named above: the care team's `role` (join and change) and a patient's `priority`, `status`, `baselineAmbu` and a prescription's `rxStatus` are checked against the column's own list (`apps/web/lib/enumField.ts`) and answered 400 with the field named. Then, on the same branch, every other route a probe on a scratch stack found answering 500: `POST /api/patient` (`priority`, `status`, `baselineAmbu`), `POST /api/patient/drafts/publish` (`priority`, `status`), `POST` and `PATCH /api/patient/{id}/notes/doctor-notes` (`noteType`), `POST /api/admin/POST/create-mission` and `update-mission` (`status`), `POST /api/admin/POST/create-user`, `POST /api/auth/signup` and `POST /api/admin-signup/confirm-account` (`gender`), the filters of `GET /api/feedback` (`status`, `category`), `DELETE /api/user/device-token` (`platform`), `POST /api/notifications/admin` and `POST /api/admin/POST/notifications` (`type`), `POST /api/internal-messages/{id}` and the bot's `PATCH /api/telegram-thread/{chatId}/save-message` (`type`), and the two backup uploads (`backupMode`, checked before the file is stored). Test: `apps/web/app/api/outOfListValues.db.test.ts`. |
+| Left | The account type `Evac`, which sign-up and create-user accept and the database's list lacks: branch `fix/remove-evac-account-type`. `POST /api/patient/{id}/take-case` takes a role outside the list as `surgeon` (200), as before. |
 
 Apart from that, rule 7 saw no 5xx answer from the server in these runs.
 

@@ -8,6 +8,7 @@ import { eq, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { notificationService } from "@/lib/NotificationService";
 import type { MissionHospital } from "@/db/schema/missions";
+import { enumValueProblem } from "@/lib/enumField";
 
 function computeChangeSummary(
   oldMission: typeof missions.$inferSelect,
@@ -104,6 +105,13 @@ export async function POST(request: NextRequest) {
         { message: "Mission ID is required" },
         { status: 400 },
       );
+    }
+
+    // status goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500.
+    const statusProblem = status === undefined ? null : enumValueProblem("status", status, missions.status);
+    if (statusProblem) {
+      return NextResponse.json({ message: statusProblem, field: "status" }, { status: 400 });
     }
 
     // Fetch old mission for change comparison

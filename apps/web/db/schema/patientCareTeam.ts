@@ -6,8 +6,10 @@ import {
   timestamp,
   boolean,
   index,
+  uniqueIndex,
   pgEnum,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { patients } from "./patients";
 import { users } from "./users";
 import { demoSpace } from "./demoSpace";
@@ -53,8 +55,12 @@ export const patientCareTeam = pgTable(
     userIdIdx: index("pct_user_id_idx").on(table.userId),
     isLeadIdx: index("pct_is_lead_idx").on(table.patientId, table.isLead),
     removedAtIdx: index("pct_removed_at_idx").on(table.removedAt),
-    // NOTE: Partial unique index (patient_id, user_id) WHERE removed_at IS NULL
-    // is defined in the migration SQL since Drizzle doesn't support partial indexes
+    // One active row per person on a patient's team. Rows that were removed stay beside it as
+    // history. Writers that add a row also take lib/server/careTeamPlace.ts's lock, so two
+    // requests at the same moment wait for each other instead of one failing on this index.
+    patientUserActiveIdx: uniqueIndex("pct_patient_user_active_idx")
+      .on(table.patientId, table.userId)
+      .where(sql`${table.removedAt} is null`),
   }),
 );
 
