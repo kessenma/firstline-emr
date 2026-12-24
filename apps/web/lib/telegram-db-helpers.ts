@@ -354,29 +354,42 @@ export interface MessageTranslationUpdate {
   showTranslated?: boolean;
 }
 
+/** Which of the items sent were stored on a message, and which named no message of the thread. */
+export interface AppliedMessageTranslations {
+  storedIds: string[];
+  unknownIds: string[];
+}
+
 /**
- * Store translations on messages of a thread's JSON list (what the web chart reads).
+ * Store translations on messages of a thread: in its JSON list (what the web chart reads) and
+ * on each message's row in telegram_messages (`translated_text`, `is_translated`: the columns
+ * phones read through sync, so another phone sees a translation saved on one). Every saved
+ * translation goes through here: the web chat and the phone both call update-translations.
  *
  * Reads and writes the list under a row lock, so a message saved meanwhile
  * (addMessageToThread) is not overwritten by the older copy of the list.
- * Returns false when the thread doesn't exist.
+ * Returns null when the thread doesn't exist. An item whose id no message of the
+ * thread has stores nothing and comes back in `unknownIds`; when no item matched,
+ * the thread is not written at all.
  */
 export async function applyMessageTranslations(
   chatId: string,
   translations: MessageTranslationUpdate[],
-): Promise<boolean> {
+): Promise<AppliedMessageTranslations | null> {
   return db.transaction(async (tx) => {
     const [thread] = await tx
-      .select({ messages: telegramThreads.messages })
+      .select({ id: telegramThreads.id, messages: telegramThreads.messages })
       .from(telegramThreads)
       .where(eq(telegramThreads.chatId, chatId))
       .for("update");
-    if (!thread) return false;
+    if (!thread) return null;
 
     const byId = new Map(translations.map((t) => [t.id, t]));
+    const stored = new Set<string>();
     const messages = ((thread.messages || []) as TelegramMessage[]).map((msg) => {
       const t = byId.get(msg.id);
       if (!t) return msg;
+      stored.add(msg.id);
       return {
         ...msg,
         translatedText: t.translatedText,
@@ -384,12 +397,34 @@ export async function applyMessageTranslations(
         showTranslated: t.showTranslated,
       };
     });
+    const result: AppliedMessageTranslations = {
+      storedIds: [...byId.keys()].filter((id) => stored.has(id)),
+      unknownIds: [...byId.keys()].filter((id) => !stored.has(id)),
+    };
+    if (stored.size === 0) return result;
 
+    const now = new Date();
     await tx
       .update(telegramThreads)
-      .set({ messages: messages as any, updatedAt: new Date() })
+      .set({ messages: messages as any, updatedAt: now })
       .where(eq(telegramThreads.chatId, chatId));
-    return true;
+
+    // The same message's row, which phones sync. The list's ids are text and the row's id is a
+    // uuid, so compare as text: an id that is not a uuid (older list entries) matches no row
+    // instead of failing the request. A message with no row (saved before the table existed)
+    // keeps its translation in the list only.
+    for (const id of result.storedIds) {
+      const t = byId.get(id)!;
+      await tx
+        .update(telegramMessages)
+        .set({
+          translatedText: t.translatedText ?? null,
+          isTranslated: t.isTranslated ?? Boolean(t.translatedText),
+          updatedAt: now,
+        })
+        .where(and(eq(telegramMessages.threadId, thread.id), sql`${telegramMessages.id}::text = ${id}`));
+    }
+    return result;
   });
 }
 
