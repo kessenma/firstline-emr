@@ -10,13 +10,19 @@ import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import { randomHexCode } from "@/lib/randomCodes";
-import { type StoredAccountType, isClinician, isTriage } from "@firstline/shared/user";
+import {
+  type StoredAccountType,
+  STORED_ACCOUNT_TYPES,
+  isClinician,
+  isStoredAccountType,
+  isTriage,
+} from "@firstline/shared/user";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
 import { enumValueProblem } from "@/lib/enumField";
 
 interface CreateUserRequest {
-  accountType: StoredAccountType | "Evac";
+  accountType: StoredAccountType;
   email: string;
   firstName: string;
   lastName: string;
@@ -100,9 +106,11 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (accountType === "Evac" && (!countries || countries.length === 0)) {
+    // The account type goes into the database's account_type list, which holds the two stored
+    // words only: any other word is a 400 that names the field, not a 500.
+    if (!isStoredAccountType(accountType)) {
       return NextResponse.json(
-        { message: "Countries are required for Evacuation accounts" },
+        { message: `accountType must be one of: ${STORED_ACCOUNT_TYPES.join(", ")}`, field: "accountType" },
         { status: 400 },
       );
     }

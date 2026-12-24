@@ -85,7 +85,7 @@ export interface AdminSectionMeta {
 
 export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   // User Management
-  { id: 'create-user', title: 'Create New Clinician, Triage, or Evac User', subtitle: 'Create Clinician or Triage User', category: 'userManagement' },
+  { id: 'create-user', title: 'Create New Clinician or Triage User', subtitle: 'Create Clinician or Triage User', category: 'userManagement' },
   { id: 'new-signups', title: 'New Signups', subtitle: 'Pending user approvals', category: 'userManagement' },
   { id: 'existing-users', title: 'Existing Clinicians & Triage', subtitle: 'Clinicians and Triage', category: 'userManagement' },
   { id: 'denied-users', title: 'Denied Clinicians & Triage', subtitle: 'Rejected signups', category: 'userManagement' },

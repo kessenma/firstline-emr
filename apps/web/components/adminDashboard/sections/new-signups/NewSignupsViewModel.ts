@@ -18,7 +18,7 @@ export interface User {
   firstName: string;
   lastName: string;
   email: string;
-  accountType: StoredAccountType | "Evac";
+  accountType: StoredAccountType;
   countries?: string[];
   doctorSpecialty?: string;
   medicalLicense?: string; // Add medical license field
