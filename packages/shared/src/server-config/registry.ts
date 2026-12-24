@@ -121,7 +121,7 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     label: "iPhone push notifications",
     level: "optional",
     summary:
-      "Push to the App Store app goes through Firstline's central push server. Apple accepts pushes only from the app's publisher, so the central server serves organizations Firstline hosts, not self-hosted servers.",
+      "Apple accepts pushes to the App Store app only when signed with the publisher's key, which stays on Firstline's own servers, so a self-hosted server can't push to it.",
     whenOff: "Use the staff Telegram bot instead.",
     docs: "/services/telegram-bot/#push-notifications",
   },
