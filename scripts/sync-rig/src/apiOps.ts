@@ -137,6 +137,16 @@ export function apiRequestFor(op: ApiOp, ctx: ApiContext): ApiRequest | null {
       return ctx.users[op.who] ? { method: 'POST', path: '/admin/POST/sign-out-phones', body: { userId: ctx.users[op.who] } } : null;
     case 'admin.patient.delete':
       return { method: 'DELETE', path: `/admin/patients/delete?id=${op.id}` };
+    case 'admin.beta':
+      return { method: 'POST', path: '/admin/POST/beta-features', body: { key: op.key, enabled: op.enabled } };
+    case 'api.anes.assessment': {
+      const now = new Date().toISOString();
+      return {
+        method: 'POST',
+        path: '/anesthesia/assessments',
+        body: { id: op.id, patientId: op.patientId, caseId: op.caseId ?? null, happenedAt: now, enteredAt: now, deviceId: 'web', asaClass: op.asaClass, ready: true },
+      };
+    }
     default:
       return null;
   }
@@ -160,6 +170,8 @@ function writesFor(op: ApiOp, ctx: ApiContext): LocalWrite[] {
       return [{ table: 'patient_list_items', id: op.id, kind: 'update', cols: { note: op.note }, patientId: op.patientId }];
     case 'admin.patient.delete':
       return [{ table: 'patients', id: op.id, kind: 'delete', cols: {}, patientId: op.id }];
+    case 'api.anes.assessment':
+      return [{ table: 'anesthesia_assessments', id: op.id, kind: 'insert', cols: { asa_class: op.asaClass }, patientId: op.patientId }];
     default:
       return [];
   }

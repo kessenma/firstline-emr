@@ -71,9 +71,12 @@ import {
   ListPartsCommand,
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
+  HeadBucketCommand,
 } from "@aws-sdk/client-s3";
 import type { ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { Readable } from "node:stream";
+import { getSignedUrl as presignGetObject } from "@aws-sdk/s3-request-presigner";
+import { fileLink } from "./fileLinks";
 import {
   generateThumbnailBuffer,
   generatePdfThumbnailBuffer,
@@ -116,7 +119,7 @@ export interface UploadOptions {
   metadata?: Record<string, string>;
 
   /**
-   * Optional expiry time for signed URL in seconds
+   * Optional life of the returned file link in seconds
    * Default: 3600 (1 hour)
    */
   signedUrlExpiry?: number;
@@ -126,7 +129,7 @@ export interface UploadResult {
   /** Full path to the file in object storage (with environment prefix) */
   filePath: string;
 
-  /** Pre-signed URL for accessing the file (expires after signedUrlExpiry) */
+  /** A link to the file that this server answers (fileLinks.ts), working for signedUrlExpiry */
   signedUrl: string;
 
   /** Original filename */
@@ -201,11 +204,11 @@ export class StorageService {
    * - Environment prefixing (dev/staging/prod)
    * - File name sanitization and timestamping
    * - Upload execution
-   * - Signed URL generation
+   * - A file link this server answers (fileLinks.ts)
    * - Error handling
    *
    * @param options - Upload configuration options
-   * @returns Upload result with file path and signed URL
+   * @returns Upload result with file path and file link
    * @throws Error if upload fails
    *
    * @example
@@ -218,7 +221,7 @@ export class StorageService {
    * });
    *
    * console.log(result.filePath); // "dev/telegram/photos/123456789/2024-01-15T10-30-00-photo.jpg"
-   * console.log(result.signedUrl); // Pre-signed URL valid for 1 hour
+   * console.log(result.signedUrl); // "<server>/api/media/file/<ticket>/photo.jpg", valid for 1 hour
    * ```
    */
   async upload(options: UploadOptions): Promise<UploadResult> {
@@ -273,7 +276,7 @@ export class StorageService {
         await this.createThumbnailQuietly(filePath, buffer, contentType);
       }
 
-      // Generate signed URL for file access
+      // A link to the file that this server answers
       const signedUrl = await this.getSignedUrl(filePath, signedUrlExpiry);
 
       return {
@@ -299,12 +302,15 @@ export class StorageService {
   }
 
   /**
-   * Generate a signed URL for accessing a file in object storage
+   * A link to a stored file that this server answers itself (fileLinks.ts):
+   * `<server address>/api/media/file/<ticket>/<file name>`. The storage service's own
+   * address never leaves the server. Whoever holds the link may open that one file
+   * until it expires, so hand it only to someone allowed to see the file.
    *
    * @param filePath - Full path to the file in object storage
-   * @param expiresIn - Expiry time in seconds (default: 3600 = 1 hour)
-   * @returns Pre-signed URL for accessing the file
-   * @throws Error if URL generation fails
+   * @param expiresIn - Seconds the link works (default: 3600 = 1 hour, at most 7 days)
+   * @returns The link
+   * @throws Error if the link can't be made (no server secret to sign it with)
    *
    * @example
    * ```typescript
@@ -319,16 +325,9 @@ export class StorageService {
     expiresIn: number = 3600,
   ): Promise<string> {
     try {
-      return await getSignedUrl(
-        this.s3Client,
-        new GetObjectCommand({
-          Bucket: this.bucket,
-          Key: filePath,
-        }),
-        { expiresIn },
-      );
+      return fileLink(filePath, expiresIn);
     } catch (error) {
-      console.error("[StorageService] Failed to generate signed URL:", {
+      console.error("[StorageService] Failed to make a file link:", {
         filePath,
         error: error instanceof Error ? error.message : error,
       });
@@ -337,6 +336,21 @@ export class StorageService {
         `Failed to generate signed URL: ${error instanceof Error ? error.message : "Unknown error"}`,
       );
     }
+  }
+
+  /**
+   * The address stored message rows have always kept for a file staff sent to a
+   * patient: the storage service's own link to `key` without its signature (it opens
+   * nothing by itself). Rows keep that one shape; clients only send it back to the
+   * media route as a key. Not for handing to clients as a link.
+   */
+  async storedMessageAddress(key: string): Promise<string> {
+    const signed = await presignGetObject(
+      this.s3Client,
+      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      { expiresIn: 60 },
+    );
+    return signed.split("?")[0];
   }
 
   /**
@@ -635,19 +649,31 @@ export class StorageService {
   }
 
   /**
-   * Open an object for streaming to a browser (the proxied media route).
-   * Returns null when the key doesn't exist; other storage errors throw.
+   * Open an object, or the bytes `range.start` to `range.end` (inclusive) of it, for
+   * streaming to a client (fileStream.ts). Returns null when the key doesn't exist;
+   * other storage errors throw. Reads with the streaming client, so a slow client never
+   * makes the server hold the whole object.
    */
-  async getObjectStream(key: string): Promise<{
+  async getObjectStream(key: string, range?: { start: number; end: number }): Promise<{
     body: ReadableStream<Uint8Array>;
     contentType: string | undefined;
     contentLength: number | undefined;
   } | null> {
     try {
-      const response = await this.s3Client.send(
-        new GetObjectCommand({ Bucket: this.bucket, Key: key }),
+      const response = await this.streamClient().send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Range: range ? `bytes=${range.start}-${range.end}` : undefined,
+        }),
       );
       if (!response.Body) return null;
+      // A store that ignores Range would send the whole object: refuse rather than
+      // answer the wrong bytes.
+      if (range && response.ContentLength !== range.end - range.start + 1) {
+        (response.Body as unknown as { destroy?: () => void }).destroy?.();
+        throw new Error(`Range read of ${key} returned ${response.ContentLength} bytes`);
+      }
       return {
         body: response.Body.transformToWebStream() as ReadableStream<Uint8Array>,
         contentType: response.ContentType,
@@ -935,6 +961,17 @@ export class StorageService {
     yield* res.Body as unknown as AsyncIterable<Uint8Array>;
   }
 
+  /**
+   * Read a whole object into memory. Only for callers that need the bytes at once and
+   * already held them in memory (a backup encrypted for download, the sign-in bundle of
+   * a restore); stream everything else.
+   */
+  async readObjectBytes(key: string): Promise<Buffer> {
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of this.readObject(key)) chunks.push(chunk);
+    return Buffer.concat(chunks);
+  }
+
   /** Read bytes [start, end) of an object as a stream of chunks. */
   async *readObjectRange(key: string, start: number, end: number): AsyncIterable<Uint8Array> {
     if (end <= start) return;
@@ -953,6 +990,88 @@ export class StorageService {
       yield chunk;
     }
     if (got !== end - start) throw new Error(`Read ${got} bytes of ${key}, expected ${end - start}`);
+  }
+
+  /**
+   * The bytes of an object from `start` to its end, as a stream. Empty when
+   * `start` is at or past the end. A missing object throws, as other reads do.
+   */
+  async openObjectFrom(key: string, start: number = 0): Promise<Readable> {
+    try {
+      const res = await this.streamClient().send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Range: start > 0 ? `bytes=${start}-` : undefined,
+        }),
+      );
+      if (!res.Body) return Readable.from([]);
+      // On the server the SDK returns a Node stream.
+      return res.Body as Readable;
+    } catch (error) {
+      // 416: `start` is at the end already.
+      if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 416) {
+        return Readable.from([]);
+      }
+      throw error;
+    }
+  }
+
+  /** Write a stream of `contentLength` bytes at exactly `key`. */
+  async putObjectStreamAt(
+    key: string,
+    body: Readable,
+    contentLength: number,
+    contentType: string,
+  ): Promise<void> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentLength: contentLength,
+        ContentType: contentType,
+      }),
+    );
+  }
+
+  /**
+   * Copy an object to another key, keeping its stored type and metadata and
+   * adding `metadata`. Streams the bytes (GET then PUT, which every
+   * S3-compatible store accepts). Returns the number of bytes copied.
+   */
+  async copyObject(fromKey: string, toKey: string, metadata: Record<string, string> = {}): Promise<number> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    const got = await this.streamClient().send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: fromKey }),
+    );
+    if (!got.Body) throw new Error(`Object has no body: ${fromKey}`);
+    const size = got.ContentLength ?? 0;
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: toKey,
+        Body: got.Body as Readable,
+        ContentLength: size,
+        ContentType: got.ContentType,
+        Metadata: { ...got.Metadata, ...metadata },
+      }),
+    );
+    return size;
+  }
+
+  /**
+   * Delete exactly `key` and nothing else. Unlike deleteObject it throws when
+   * storage refuses; a key that is already gone is not an error.
+   */
+  async removeObjectAt(key: string): Promise<void> {
+    await this.s3Client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  /** Whether the bucket answers; throws the storage error otherwise (Server setup's check). */
+  async checkBucket(): Promise<void> {
+    await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucket }));
   }
 
   // ═════════════════════════════════════════════════════════════════════════

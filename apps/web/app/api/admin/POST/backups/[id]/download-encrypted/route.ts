@@ -53,14 +53,8 @@ export async function POST(
       );
     }
 
-    // Download backup JSON from S3
-    const signedUrl = await storageService.getSignedUrl(backup.filePath);
-    const response = await fetch(signedUrl);
-    if (!response.ok) {
-      throw new Error("Failed to download backup from storage");
-    }
-
-    const jsonBuffer = Buffer.from(await response.arrayBuffer());
+    // Read the backup JSON from storage (this route encrypts it in memory, as before)
+    const jsonBuffer = await storageService.readObjectBytes(backup.filePath);
 
     // Encrypt
     const encrypted = encryptBackup(jsonBuffer, passphrase);

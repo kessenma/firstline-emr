@@ -12,6 +12,7 @@
 import { randomUUID } from "crypto";
 import type { TelegramMessage } from "@/db/schema";
 import { addMessageToThread } from "@/lib/telegram-db-helpers";
+import { FILE_LINK_SECONDS, fileLink, readFileTicket, ticketOfLink } from "@/lib/storage/fileLinks";
 import {
   callTelegramBotApi,
   sendTelegramText,
@@ -30,7 +31,8 @@ export type PatientDelivery =
       originalMessage?: string;
       followUps?: string[];
     }
-  // mediaUrl: the signed URL the route gets; the stored copy drops the query string.
+  // mediaUrl: the link the route gets (a file link of this server, or an older storage link);
+  // Telegram fetches a fresh file link and the stored copy keeps the address rows always kept.
   | { kind: "photo"; mediaUrl: string; caption?: string }
   | { kind: "audio"; mediaUrl: string; caption?: string };
 
@@ -78,6 +80,28 @@ function signedCaption(kind: "photo" | "audio", caption: string | undefined, sen
   return caption ? `${caption} - Sent by ${senderName}` : `Audio message - Sent by ${senderName}`;
 }
 
+/**
+ * Where Telegram fetches a staff file from, and the address the thread stores for it.
+ *
+ * A file link of this server that still works (lib/storage/fileLinks.ts, what uploads hand
+ * out) names its storage key: Telegram gets a fresh link at this server's public address, and
+ * the thread stores the address such rows have always held (storageService.storedMessageAddress),
+ * so stored messages keep one shape. Anything else (an expired link, a link from before file
+ * links) goes to Telegram as it came, and the stored copy drops its query string, as always:
+ * a link that no longer opens its file is never renewed here.
+ */
+async function mediaAddresses(mediaUrl: string): Promise<{ forTelegram: string; stored: string }> {
+  const ticket = ticketOfLink(mediaUrl);
+  const reading = ticket ? readFileTicket(ticket) : null;
+  if (!reading?.ok) return { forTelegram: mediaUrl, stored: mediaUrl.split("?")[0] };
+  const key = reading.storageKey;
+  const { storageService } = await import("@/lib/storage");
+  return {
+    forTelegram: fileLink(key, FILE_LINK_SECONDS),
+    stored: await storageService.storedMessageAddress(key),
+  };
+}
+
 async function deliverMediaByTelegram(
   input: DeliverInput,
   delivery: Extract<PatientDelivery, { kind: "photo" | "audio" }>,
@@ -89,18 +113,20 @@ async function deliverMediaByTelegram(
     throw new TelegramNotConfiguredError();
   }
 
+  const media = await mediaAddresses(delivery.mediaUrl);
+
   // Photos have always gone to Telegram's own servers, whatever TELEGRAM_BOT_API_URL says;
   // audio follows the setting. Kept as it was.
   const response =
     delivery.kind === "photo"
       ? await callTelegramBotApi(
           "sendPhoto",
-          { chat_id: chatId, photo: delivery.mediaUrl, caption },
+          { chat_id: chatId, photo: media.forTelegram, caption },
           { ignoreApiUrlSetting: true },
         )
       : await callTelegramBotApi("sendAudio", {
           chat_id: chatId,
-          audio: delivery.mediaUrl,
+          audio: media.forTelegram,
           caption,
         });
 
@@ -111,7 +137,7 @@ async function deliverMediaByTelegram(
 
   const telegramResponse = await response.json();
 
-  // The stored copy keeps the address without its query (the signature of a signed URL).
+  // The stored copy keeps an address that opens nothing by itself (no signature, no ticket).
   const savedMessage: TelegramMessage = {
     id: randomUUID(),
     text: caption || (delivery.kind === "photo" ? "Image" : "Audio message"),
@@ -119,7 +145,7 @@ async function deliverMediaByTelegram(
     senderId: sender.id,
     timestamp: new Date(),
     type: delivery.kind === "photo" ? "image" : "audio",
-    mediaUrl: delivery.mediaUrl.split("?")[0],
+    mediaUrl: media.stored,
   };
 
   try {

@@ -2,6 +2,7 @@
   "v": 1,
   "name": "offline-link-code-replaced",
   "note": "Finding F2 (fixed): a doctor tries to make a Telegram link code offline. The screen makes no code, writes nothing on the phone and says a connection is needed. Back online, the code it shows is the one the server made, and the server holds exactly that one. Before the fix the phone made its own code offline and the upload asked the server for a different one.",
+  "expect": [],
   "phones": ["admin"],
   "web": ["admin"],
   "steps": [

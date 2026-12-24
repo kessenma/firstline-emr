@@ -12,6 +12,7 @@ import { eq, and, gt } from "drizzle-orm";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import bcrypt from "bcryptjs";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
+import { enumValueProblem } from "@/lib/enumField";
 
 export async function POST(request: NextRequest) {
   try {
@@ -29,6 +30,13 @@ export async function POST(request: NextRequest) {
         { error: "Password must be at least 8 characters long" },
         { status: 400 },
       );
+    }
+
+    // gender goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500. Not sent or empty leaves it as it is.
+    const genderProblem = userData?.gender ? enumValueProblem("gender", userData.gender, users.gender) : null;
+    if (genderProblem) {
+      return NextResponse.json({ error: genderProblem, field: "gender" }, { status: 400 });
     }
 
     // Find user with valid confirmation token

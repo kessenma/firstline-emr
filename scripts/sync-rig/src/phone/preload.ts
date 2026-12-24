@@ -5,7 +5,7 @@
 //
 // Stand-ins, and what each one costs in fidelity: README.md, "What is real and what is not".
 import { plugin } from 'bun';
-import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { installNet, net } from './net';
 
@@ -13,10 +13,36 @@ const PHONE_DIR = process.env.RIG_PHONE_DIR;
 if (!PHONE_DIR) throw new Error('RIG_PHONE_DIR is not set');
 mkdirSync(PHONE_DIR, { recursive: true });
 
-// A development build: the local stack speaks plain http, and from a31aeefa on a release build
-// drops an http:// sync address (utils/encryptedTransport.ts) and falls back to the address it
-// derives from the server's (port 6061), which is not this stack's.
-(globalThis as any).__DEV__ = true;
+// A release build: the app's release rules run, including "encrypted connections only".
+(globalThis as any).__DEV__ = false;
+
+// The rig's one exception to that rule: plain http to its OWN stack on this machine.
+// `src/headless.ts` names the stack's web and sync addresses in RIG_STACK_ORIGINS; each must be
+// on a loopback host, or the phone refuses to start. Nothing else is allowed in plain http,
+// and the app's own rule for real builds (utils/encryptedTransport.ts) is not changed.
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const stackOrigins = (process.env.RIG_STACK_ORIGINS ?? '').split(',').filter(Boolean);
+if (stackOrigins.length === 0) throw new Error('RIG_STACK_ORIGINS is not set (the rig names its own stack there)');
+const allowedHostPorts = new Set(
+  stackOrigins.map((origin) => {
+    const u = new URL(origin);
+    if (u.protocol !== 'http:' || !LOOPBACK_HOSTS.has(u.hostname) || !u.port) {
+      throw new Error(`The rig allows plain http only to its own stack on this machine, not to ${origin}`);
+    }
+    return u.host;
+  }),
+);
+/** True for an http:// or ws:// address on the rig's own stack. */
+function rigStackPlainAddress(url: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  try {
+    const u = new URL(url.trim());
+    return (u.protocol === 'http:' || u.protocol === 'ws:') && allowedHostPorts.has(u.host);
+  } catch {
+    return false;
+  }
+}
+(globalThis as any).__rigStackPlainAddress = rigStackPlainAddress;
 
 // macOS's own SQLite cannot load extensions and PowerSync's core is one: use Homebrew's.
 if (process.platform === 'darwin') {
@@ -89,6 +115,31 @@ function alertStandIn(title: string, message?: string, buttons?: any[], options?
 
 const object = (exports: Record<string, unknown>) => () => ({ loader: 'object' as const, exports });
 
+// The app's transport rule, loaded with one addition: its `isPlainTransport` is renamed and
+// wrapped so that an address on the rig's own stack does not count as plain. Every check in
+// the file goes through that function (usableAddress, powersyncAddressProblem). The rule
+// itself (`plainTransportAllowed`, which follows __DEV__) runs as written.
+const TRANSPORT_FILE = /apps\/mobile\/src\/utils\/encryptedTransport\.ts$/;
+const APP_DECLARATION = 'export function isPlainTransport(';
+plugin({
+  name: 'sync-rig-loopback-allowance',
+  setup(build) {
+    build.onLoad({ filter: TRANSPORT_FILE }, (args) => {
+      const text = readFileSync(args.path, 'utf8');
+      if (text.split(APP_DECLARATION).length !== 2) {
+        throw new Error(`sync rig: ${args.path} no longer declares "${APP_DECLARATION}" once; update src/phone/preload.ts`);
+      }
+      const contents =
+        text.replace(APP_DECLARATION, 'function appIsPlainTransport(') +
+        '\n// Added by the sync rig (scripts/sync-rig/src/phone/preload.ts), never in the app.\n' +
+        'export function isPlainTransport(url: string | null | undefined): boolean {\n' +
+        '  return appIsPlainTransport(url) && !(globalThis as any).__rigStackPlainAddress(url);\n' +
+        '}\n';
+      return { loader: 'ts', contents };
+    });
+  },
+});
+
 plugin({
   name: 'sync-rig-react-native-edges',
   setup(build) {
@@ -99,21 +150,26 @@ plugin({
         Settings: { get: () => undefined, set: () => {} },
         Alert: { alert: alertStandIn },
         NativeModules: {},
+        // localLeftovers.ts clears React Native's cookies through this module at "remove data".
+        TurboModuleRegistry: {
+          get: (name: string) => (name === 'Networking' ? { clearCookies: (done: (ok: boolean) => void) => done(true) } : null),
+        },
         AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
         Linking: { openURL: async () => {} },
-        // services/localLeftovers.ts asks for the networking module to clear cookies: none here.
-        TurboModuleRegistry: { get: () => null },
       }),
     );
     build.module('react-native-mmkv', () => {
-      // One store per id, each in its own file (services/localLeftovers.ts copies the main
-      // store into a spare one and back when the phone's data is removed).
+      // One file per store id, as MMKV keeps one file per instance. The default store keeps
+      // the file name it always had. localLeftovers.ts copies the entries to a spare store,
+      // empties the main one and copies them back (importAllFrom), then deletes the spare.
+      const fileFor = (id?: string) => (!id || id === 'mmkv.default' ? 'mmkv.json' : `mmkv-${id.replace(/[^a-z0-9_-]/gi, '_')}.json`);
       const stores = new Map<string, any>();
-      const storeFor = (id: string) => {
-        let store = stores.get(id);
-        if (store) return store;
-        const m = fileMap(id === 'mmkv.default' ? 'mmkv.json' : `mmkv-${id}.json`);
-        store = {
+      const makeStore = (id?: string) => {
+        const file = fileFor(id);
+        // MMKV hands every caller of one id the same store: share one in-memory copy per file.
+        if (stores.has(file)) return stores.get(file);
+        const m = fileMap(file);
+        const store = {
           getString: (k: string) => (typeof m.get(k) === 'string' ? m.get(k) : undefined),
           getNumber: (k: string) => (typeof m.get(k) === 'number' ? m.get(k) : undefined),
           getBoolean: (k: string) => (typeof m.get(k) === 'boolean' ? m.get(k) : undefined),
@@ -124,25 +180,22 @@ plugin({
           getAllKeys: () => m.keys(),
           clearAll: () => m.clear(),
           importAllFrom: (other: any) => {
-            for (const k of other.getAllKeys()) m.set(k, other.__raw(k));
+            const keys: string[] = other.getAllKeys();
+            for (const k of keys) m.set(k, other.__raw(k));
+            return keys.length;
           },
           __raw: (k: string) => m.get(k),
         };
-        stores.set(id, store);
+        stores.set(file, store);
         return store;
       };
-      return {
-        loader: 'object',
-        exports: {
-          createMMKV: (o?: { id?: string }) => storeFor(o?.id ?? 'mmkv.default'),
-          deleteMMKV: (id: string) => {
-            storeFor(id).clearAll();
-            stores.delete(id);
-            return true;
-          },
-          MMKV: class {},
-        },
+      const deleteMMKV = (id: string) => {
+        const file = fileFor(id);
+        stores.delete(file);
+        if (existsSync(join(PHONE_DIR!, file))) unlinkSync(join(PHONE_DIR!, file));
+        return true;
       };
+      return { loader: 'object', exports: { createMMKV: (o?: { id?: string }) => makeStore(o?.id), deleteMMKV, MMKV: class {} } };
     });
     build.module('react-native-keychain', () => {
       const m = fileMap('keychain.json');
@@ -171,14 +224,19 @@ plugin({
       object({
         DocumentDirectoryPath: join(PHONE_DIR!, 'Documents'),
         LibraryDirectoryPath: PHONE_DIR!,
+        // The picker's copies and the network cache live here (pickedFiles.ts, localLeftovers.ts).
         CachesDirectoryPath: join(PHONE_DIR!, 'Caches'),
         TemporaryDirectoryPath: join(PHONE_DIR!, 'tmp'),
         exists: async (p: string) => existsSync(p),
-        unlink: async (p: string) => unlinkSync(p),
+        unlink: async (p: string) => rmSync(p, { recursive: true, force: false }),
+        mkdir: async (p: string) => void mkdirSync(p, { recursive: true }),
         readDir: async (p: string) =>
-          existsSync(p)
-            ? readdirSync(p).map((name: string) => ({ name, path: join(p, name), isFile: () => true, isDirectory: () => false }))
-            : [],
+          readdirSync(p, { withFileTypes: true }).map((d) => ({
+            name: d.name,
+            path: join(p, d.name),
+            isFile: () => d.isFile(),
+            isDirectory: () => d.isDirectory(),
+          })),
       }),
     );
     build.module('react-native-device-info', () => {

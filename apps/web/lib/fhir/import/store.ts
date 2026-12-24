@@ -1,23 +1,21 @@
 // lib/fhir/import/store.ts
 //
-// Object storage access the import needs beyond `storageService`: stream an upload to a local
-// file, put the staged plan under a chosen key, and read it back from a byte offset (each apply
-// step continues where the last one stopped, without re-reading the file). Uses the same
-// OBJECT_STORAGE_* settings as lib/storage. Tests swap in a folder on disk.
-// TODO(lead): if `storageService` gains streaming get/put by key, use it here instead.
+// Object storage access the import needs: stream an upload to a local file, put the staged
+// plan under a chosen key, and read it back from a byte offset (each apply step continues
+// where the last one stopped, without re-reading the file). Goes through `storageService`,
+// the app's one door to object storage. Tests swap in a folder on disk.
 
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, rm, stat } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
-import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from "@aws-sdk/client-s3";
 import { ImportFileError } from "./parse";
+
+/** The app's one storage door, loaded on first use so tests with a folder store never load it. */
+async function storage() {
+  return (await import("@/lib/storage")).storageService;
+}
 
 export interface ImportObjectStore {
   /** Streams an object into a local file; refuses past `maxBytes`. Returns the bytes written. */
@@ -68,31 +66,15 @@ export function folderImportStore(root: string): ImportObjectStore {
   };
 }
 
-/** The S3-compatible bucket configured for the app (RustFS in production). */
+/** The S3-compatible bucket configured for the app (RustFS in production), through storageService. */
 export function s3ImportStore(): ImportObjectStore {
-  const endpoint = process.env.OBJECT_STORAGE_ENDPOINT;
-  const bucket = process.env.OBJECT_STORAGE_BUCKET;
-  if (!endpoint || !bucket) throw new Error("Object storage is not configured");
-  const client = new S3Client({
-    endpoint: endpoint.includes("://") ? endpoint : `https://${endpoint}`,
-    region: process.env.OBJECT_STORAGE_REGION || "us-east-1",
-    credentials: {
-      accessKeyId: process.env.OBJECT_STORAGE_KEY ?? "",
-      secretAccessKey: process.env.OBJECT_STORAGE_SECRET ?? "",
-    },
-    forcePathStyle: true,
-  });
-  const body = async (key: string, range?: string): Promise<Readable> => {
-    const res = await client.send(
-      new GetObjectCommand({ Bucket: bucket, Key: key, Range: range }),
-    );
-    if (!res.Body) return Readable.from([]);
-    return res.Body as Readable;
-  };
+  if (!process.env.OBJECT_STORAGE_ENDPOINT || !process.env.OBJECT_STORAGE_BUCKET) {
+    throw new Error("Object storage is not configured");
+  }
   return {
     async download(key, destPath, maxBytes) {
       await pipeline(
-        await body(key),
+        await (await storage()).openObjectFrom(key),
         limitStream(maxBytes),
         createWriteStream(destPath),
       );
@@ -100,32 +82,13 @@ export function s3ImportStore(): ImportObjectStore {
     },
     async upload(key, srcPath, contentType) {
       const { size } = await stat(srcPath);
-      await client.send(
-        new PutObjectCommand({
-          Bucket: bucket,
-          Key: key,
-          Body: createReadStream(srcPath),
-          ContentLength: size,
-          ContentType: contentType,
-        }),
-      );
+      await (await storage()).putObjectStreamAt(key, createReadStream(srcPath), size, contentType);
     },
     async readFrom(key, offset) {
-      try {
-        return await body(key, offset > 0 ? `bytes=${offset}-` : undefined);
-      } catch (error) {
-        // 416: the offset is at the end already.
-        if (
-          (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-            ?.httpStatusCode === 416
-        ) {
-          return Readable.from([]);
-        }
-        throw error;
-      }
+      return (await storage()).openObjectFrom(key, offset);
     },
     async remove(key) {
-      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+      await (await storage()).removeObjectAt(key);
     },
   };
 }

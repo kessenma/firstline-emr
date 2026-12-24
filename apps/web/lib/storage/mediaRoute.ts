@@ -4,52 +4,34 @@
 // route's answers (401 / 400 / 404 / 200) are unit-tested without a database
 // or object storage. app/api/media/get-signed-url/route.ts wires the real ones.
 //
-// The route checks chart access for each file (mediaAccess.ts) before it signs,
+// The route checks chart access for each file (mediaAccess.ts) before it links,
 // thumbnails or streams anything. A file the viewer may not see and a key with
 // no known owner get the same 404 as a missing file.
+//
+// The links it hands out are this server's own file links (fileLinks.ts): the
+// storage service's address never reaches the client.
 
 import type { MediaViewer } from "./mediaAccess";
-import { readStreamStart, storedFileResponse, type StoredFileAnswer } from "./fileResponse";
+import { answerStoredFile, type StoredObjectReader } from "./fileStream";
 import { resolveS3Key } from "./mediaProxy";
 
-export interface MediaRouteDeps {
+export interface MediaRouteDeps extends StoredObjectReader {
   getViewer(request: Request): Promise<MediaViewer | null>;
   /** May the viewer open the file? The request comes along for the record of chart access. */
   canView(viewer: MediaViewer, key: string, request: Request): Promise<boolean>;
   bucket: string | undefined;
   ensureThumbnail(key: string): Promise<"ready" | "unavailable">;
   thumbKeyFor(key: string): string | null;
+  /** A link to the file that this server answers (fileLinks.ts), never a storage address. */
   getSignedUrl(key: string, expiresInSeconds: number): Promise<string>;
-  getObjectStream(key: string): Promise<{
-    body: ReadableStream<Uint8Array>;
-    contentType: string | undefined;
-    contentLength: number | undefined;
-  } | null>;
-  objectExists(key: string): Promise<{ exists: boolean; size: number; contentType?: string }>;
-  /** The file's first bytes, for telling its type without the body; null when unreadable. */
-  getObjectStart(key: string): Promise<Uint8Array | null>;
 }
 
 const SIGNED_URL_TTL_SECONDS = 3600;
+/** Signed-in content: the browser may keep it, shared caches may not (kept by the proxy). */
+const FILE_RULES = { cacheControl: "private, max-age=3600" };
 
 const json = (body: unknown, status: number) => Response.json(body, { status });
 const notFound = () => json({ error: "File not found" }, 404);
-
-/** What the streamed answer says about the file at `key` (headers: fileResponse.ts). */
-function streamedFile(
-  key: string,
-  start: Uint8Array | null,
-  storedType: string | undefined,
-  size: number | undefined,
-): StoredFileAnswer {
-  return {
-    fileName: key.split("/").pop() || "file",
-    file: { uploaded: { start, storedType } },
-    size,
-    // Signed-in content: the browser may keep it, shared caches may not.
-    cacheControl: "private, max-age=3600",
-  };
-}
 
 export function createMediaRoute(deps: MediaRouteDeps) {
   /** The key the viewer may open, or the response that ends the request. */
@@ -92,13 +74,7 @@ export function createMediaRoute(deps: MediaRouteDeps) {
       }
 
       if (params.get("proxy") === "true") {
-        const object = await deps.getObjectStream(key);
-        if (!object) return notFound();
-        const { start, body } = await readStreamStart(object.body);
-        return storedFileResponse(
-          body,
-          streamedFile(key, start, object.contentType, object.contentLength),
-        );
+        return (await answerStoredFile(deps, key, request, FILE_RULES)) ?? notFound();
       }
 
       const signedUrl = await deps.getSignedUrl(key, SIGNED_URL_TTL_SECONDS);
@@ -113,10 +89,7 @@ export function createMediaRoute(deps: MediaRouteDeps) {
     try {
       const auth = await authorize(request);
       if ("response" in auth) return new Response(null, { status: auth.response.status });
-      const head = await deps.objectExists(auth.key);
-      if (!head.exists) return new Response(null, { status: 404 });
-      const start = await deps.getObjectStart(auth.key).catch(() => null);
-      return storedFileResponse(null, streamedFile(auth.key, start, head.contentType, head.size));
+      return (await answerStoredFile(deps, auth.key, request, FILE_RULES)) ?? new Response(null, { status: 404 });
     } catch (error) {
       console.error("[get-signed-url] HEAD error:", error);
       return new Response(null, { status: 500 });

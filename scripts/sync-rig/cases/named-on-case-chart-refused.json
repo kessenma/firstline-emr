@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "name": "named-on-case-chart-refused",
+  "note": "F7: doctor A starts an anesthesia case on an S1 patient and names doctor B (another specialty) as the anesthesia provider. Doctor B's phone then holds the patient's chart (the sync rules give it to people named on a case), but the routes' chart rule refuses that chart to doctor B (403).",
+  "expect": ["4 access"],
+  "phones": ["doctorA", "doctorB"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Cyra", "lastName": "Sampleton", "specialty": "S1" } },
+    { "do": "api", "as": "admin", "op": { "kind": "admin.beta", "key": "anesthesia_record", "enabled": true } },
+    { "do": "settle" },
+    { "do": "write", "phone": 0, "op": { "kind": "anes.start", "id": "$c1", "patientId": "$p1", "mode": "provider", "operation": "Rig operation", "staff": [{ "id": "$s1", "role": "surgeon", "who": "doctorA" }, { "id": "$s2", "role": "anesthesia_provider", "who": "doctorB" }] } },
+    { "do": "settle" }
+  ]
+}

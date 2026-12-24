@@ -257,3 +257,67 @@ test("every kind reaches only the thread's own chat, and is stored in that threa
     expect(stored.map((s) => s.chatId)).toEqual([chatId, chatId, chatId, chatId, chatId]);
   }
 });
+
+describe("a file link of this server (what uploads hand out)", () => {
+  const LINK_ENV = ["NEXTAUTH_SECRET", "NEXTAUTH_URL"] as const;
+  const PHOTO_KEY = "prod/telegram/photos/900000123/2026-12-24T08-00-00-000Z-made-up.jpg";
+  // The address rows keep is storageService's (its own format: lib/storage/storageLinks.test.ts).
+  const rowAddress = (key: string) => `https://storage.example.org/made-up-bucket/${key}`;
+  let before: Record<string, string | undefined> = {};
+  let realAddress: ((key: string) => Promise<string>) | undefined;
+  beforeEach(async () => {
+    before = Object.fromEntries(LINK_ENV.map((k) => [k, process.env[k]]));
+    process.env.NEXTAUTH_SECRET = "made-up-test-secret";
+    process.env.NEXTAUTH_URL = "https://emr.example.org";
+    const { storageService } = await import("@/lib/storage");
+    realAddress = storageService.storedMessageAddress;
+    storageService.storedMessageAddress = async (key: string) => rowAddress(key);
+  });
+  afterEach(async () => {
+    for (const k of LINK_ENV) {
+      if (before[k] === undefined) delete process.env[k];
+      else process.env[k] = before[k];
+    }
+    const { storageService } = await import("@/lib/storage");
+    if (realAddress) storageService.storedMessageAddress = realAddress;
+  });
+
+  test("Telegram fetches a fresh link to the same file at the server's address; the row keeps its old shape", async () => {
+    const { fileLink, keyOfFileLink, readFileTicket, ticketOfLink } = await import("@/lib/storage/fileLinks");
+    // The link a phone or browser got from its upload, made by another address of the server.
+    const sent = fileLink(PHOTO_KEY, 3600, { base: "https://other-name.example.org" });
+    await deliver.deliverToPatient(input({ kind: "photo", mediaUrl: sent, caption: "Your X-ray" }));
+
+    const photo = String(calls[0].body.photo);
+    expect(photo).toStartWith("https://emr.example.org/api/media/file/");
+    expect(keyOfFileLink(photo)).toBe(PHOTO_KEY);
+    expect(readFileTicket(ticketOfLink(photo)!).ok).toBe(true);
+    expect(stored[0].message.mediaUrl).toBe(rowAddress(PHOTO_KEY));
+  });
+
+  test("audio the same way", async () => {
+    const { fileLink, keyOfFileLink } = await import("@/lib/storage/fileLinks");
+    const key = "prod/telegram/audio/900000123/2026-12-24T08-00-00-000Z-made-up.m4a";
+    await deliver.deliverToPatient(input({ kind: "audio", mediaUrl: fileLink(key, 3600) }));
+    expect(keyOfFileLink(String(calls[0].body.audio))).toBe(key);
+    expect(stored[0].message.mediaUrl).toEndWith(key);
+  });
+
+  test("an expired link is passed on as it came, never renewed", async () => {
+    const { fileLink } = await import("@/lib/storage/fileLinks");
+    const old = fileLink(PHOTO_KEY, 60, { nowMs: Date.now() - 3600_000 });
+    await deliver.deliverToPatient(input({ kind: "photo", mediaUrl: old }));
+    expect(calls[0].body.photo).toBe(old);
+    expect(stored[0].message.mediaUrl).toBe(old);
+  });
+
+  test("a link whose signature doesn't hold is passed on as it came, like any other address", async () => {
+    const { fileLink, ticketOfLink } = await import("@/lib/storage/fileLinks");
+    const link = fileLink(PHOTO_KEY, 3600);
+    const ticket = ticketOfLink(link)!;
+    const forged = link.replace(ticket, `${ticket.slice(0, -1)}${ticket.endsWith("A") ? "B" : "A"}`);
+    await deliver.deliverToPatient(input({ kind: "photo", mediaUrl: forged }));
+    expect(calls[0].body.photo).toBe(forged);
+    expect(stored[0].message.mediaUrl).toBe(forged);
+  });
+});
