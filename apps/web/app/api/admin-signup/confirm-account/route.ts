@@ -1,10 +1,13 @@
 // app/api/admin-signup/confirm-account/route.ts
+// Finishes an invitation: password and profile. Nothing else is stored from the
+// form; fields it doesn't know (security questions from an old browser tab
+// among them) are ignored.
 
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { users, securityQuestions } from "@/db/schema";
+import { users } from "@/db/schema";
 import { eq, and, gt } from "drizzle-orm";
 import { ensureUserModels } from "@/utils/user-model-utils";
 import bcrypt from "bcryptjs";
@@ -105,41 +108,6 @@ export async function POST(request: NextRequest) {
         `Failed to ensure user models for confirmed user ${user.id}:`,
         settingsError,
       );
-    }
-
-    // Update security questions if provided
-    if (
-      userData &&
-      userData.question1 &&
-      userData.answer1 &&
-      userData.question2 &&
-      userData.answer2 &&
-      userData.question3 &&
-      userData.answer3
-    ) {
-      // Delete existing security questions
-      await db
-        .delete(securityQuestions)
-        .where(eq(securityQuestions.userId, user.id));
-
-      // Insert new security questions
-      await db.insert(securityQuestions).values([
-        {
-          userId: user.id,
-          question: userData.question1,
-          answer: userData.answer1,
-        },
-        {
-          userId: user.id,
-          question: userData.question2,
-          answer: userData.answer2,
-        },
-        {
-          userId: user.id,
-          question: userData.question3,
-          answer: userData.answer3,
-        },
-      ]);
     }
 
     return NextResponse.json({

@@ -51,7 +51,7 @@ export * from "./chartChanges";
 
 // Import tables for relations
 import { relations } from "drizzle-orm";
-import { users, securityQuestions, userFollowUpEmails } from "./users";
+import { users, userFollowUpEmails } from "./users";
 import { providerKinds } from "./providerKinds";
 import { admins } from "./admins";
 import { adminNotifications } from "./adminNotifications";
@@ -117,7 +117,6 @@ export const usersRelations = relations(users, ({ one, many }) => ({
   pushDevices: many(pushDevices),
   passkeyCredentials: many(passkeyCredentials),
   totpCredentials: many(totpCredentials),
-  securityQuestions: many(securityQuestions),
   followUpEmails: many(userFollowUpEmails),
   coordinatedPatients: many(patients, { relationName: "coordinatedPatients" }),
   createdPatients: many(patients, { relationName: "createdPatients" }),
@@ -151,17 +150,6 @@ export const adminsRelations = relations(admins, ({ one }) => ({
     references: [users.id],
   }),
 }));
-
-// Security Questions Relations
-export const securityQuestionsRelations = relations(
-  securityQuestions,
-  ({ one }) => ({
-    user: one(users, {
-      fields: [securityQuestions.userId],
-      references: [users.id],
-    }),
-  }),
-);
 
 // User Follow-up Emails Relations
 export const userFollowUpEmailsRelations = relations(

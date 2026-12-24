@@ -3,7 +3,13 @@
 // matches the one the secret was encrypted with (a decrypt failure => key
 // mismatch, distinct from a wrong code). Creates NO session/token and does not
 // mutate the credential — it only reports whether 2FA survived the migration.
+//
+// Administrators only (403 otherwise). Wrong codes count on the account's own
+// sign-in count (lib/totpAttempts.ts, keyed by account id), the one web and
+// phone sign-in use: an account that sign-in has blocked is blocked here too,
+// and tries here use up the same 5 per 15 minutes.
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { verifyTotpCode } from "@/lib/totp";
 import { db } from "@/db/connection";
 import { totpCredentials, users } from "@/db/schema";
@@ -15,12 +21,10 @@ import {
   totpAttemptsBlocked,
 } from "@/lib/totpAttempts";
 
-// Wrong codes here are counted apart from sign-in's (same limit), so tries on
-// this page can't block the person's sign-in, and sign-in's limit can't be
-// side-stepped through this page.
-const attemptKey = (userId: string) => `verify-tool:${userId}`;
-
 export async function POST(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const { email, code } = (await request.json()) as {
       email?: string;
@@ -58,7 +62,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (totpAttemptsBlocked(attemptKey(user.id))) {
+    if (totpAttemptsBlocked(user.id)) {
       return NextResponse.json(
         { ok: false, error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
         { status: 429 },
@@ -84,14 +88,14 @@ export async function POST(request: NextRequest) {
     }
 
     if (!isValid) {
-      recordTotpFailure(attemptKey(user.id));
+      recordTotpFailure(user.id);
       return NextResponse.json({
         ok: false,
         error: "Code did not validate. The secret decrypted, but the code is wrong or expired.",
       });
     }
 
-    clearTotpFailures(attemptKey(user.id));
+    clearTotpFailures(user.id);
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("TOTP verify-test error:", error);
