@@ -1,5 +1,6 @@
 // utils/s3-config.ts
-import { S3Client } from "@aws-sdk/client-s3";
+// Whether the object storage settings are filled in. The storage client itself
+// lives in lib/storage (storageService), the app's one door to object storage.
 
 export interface S3Config {
   endpoint: string;
@@ -30,26 +31,6 @@ export function validateS3Config(): S3Config | null {
   }
 
   return { endpoint, key, secret, bucket, region };
-}
-
-export function createS3Client(): S3Client | null {
-  const config = validateS3Config();
-  if (!config) {
-    return null;
-  }
-
-  return new S3Client({
-    // A bare host means https; a full URL (http://rustfs-server:9100) is used as given.
-    endpoint: config.endpoint.includes("://")
-      ? config.endpoint
-      : `https://${config.endpoint}`,
-    region: config.region,
-    credentials: {
-      accessKeyId: config.key,
-      secretAccessKey: config.secret,
-    },
-    forcePathStyle: true, // IMPORTANT for MinIO
-  });
 }
 
 export function getS3ConfigErrorResponse() {

@@ -71,8 +71,10 @@ import {
   ListPartsCommand,
   CompleteMultipartUploadCommand,
   AbortMultipartUploadCommand,
+  HeadBucketCommand,
 } from "@aws-sdk/client-s3";
 import type { ListObjectsV2CommandOutput } from "@aws-sdk/client-s3";
+import { Readable } from "node:stream";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import {
   generateThumbnailBuffer,
@@ -953,6 +955,88 @@ export class StorageService {
       yield chunk;
     }
     if (got !== end - start) throw new Error(`Read ${got} bytes of ${key}, expected ${end - start}`);
+  }
+
+  /**
+   * The bytes of an object from `start` to its end, as a stream. Empty when
+   * `start` is at or past the end. A missing object throws, as other reads do.
+   */
+  async openObjectFrom(key: string, start: number = 0): Promise<Readable> {
+    try {
+      const res = await this.streamClient().send(
+        new GetObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Range: start > 0 ? `bytes=${start}-` : undefined,
+        }),
+      );
+      if (!res.Body) return Readable.from([]);
+      // On the server the SDK returns a Node stream.
+      return res.Body as Readable;
+    } catch (error) {
+      // 416: `start` is at the end already.
+      if ((error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 416) {
+        return Readable.from([]);
+      }
+      throw error;
+    }
+  }
+
+  /** Write a stream of `contentLength` bytes at exactly `key`. */
+  async putObjectStreamAt(
+    key: string,
+    body: Readable,
+    contentLength: number,
+    contentType: string,
+  ): Promise<void> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: key,
+        Body: body,
+        ContentLength: contentLength,
+        ContentType: contentType,
+      }),
+    );
+  }
+
+  /**
+   * Copy an object to another key, keeping its stored type and metadata and
+   * adding `metadata`. Streams the bytes (GET then PUT, which every
+   * S3-compatible store accepts). Returns the number of bytes copied.
+   */
+  async copyObject(fromKey: string, toKey: string, metadata: Record<string, string> = {}): Promise<number> {
+    if (await isDemo()) throw new DemoBlockedError("upload");
+    const got = await this.streamClient().send(
+      new GetObjectCommand({ Bucket: this.bucket, Key: fromKey }),
+    );
+    if (!got.Body) throw new Error(`Object has no body: ${fromKey}`);
+    const size = got.ContentLength ?? 0;
+    await this.s3Client.send(
+      new PutObjectCommand({
+        Bucket: this.bucket,
+        Key: toKey,
+        Body: got.Body as Readable,
+        ContentLength: size,
+        ContentType: got.ContentType,
+        Metadata: { ...got.Metadata, ...metadata },
+      }),
+    );
+    return size;
+  }
+
+  /**
+   * Delete exactly `key` and nothing else. Unlike deleteObject it throws when
+   * storage refuses; a key that is already gone is not an error.
+   */
+  async removeObjectAt(key: string): Promise<void> {
+    await this.s3Client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
+  }
+
+  /** Whether the bucket answers; throws the storage error otherwise (Server setup's check). */
+  async checkBucket(): Promise<void> {
+    await this.s3Client.send(new HeadBucketCommand({ Bucket: this.bucket }));
   }
 
   // ═════════════════════════════════════════════════════════════════════════
