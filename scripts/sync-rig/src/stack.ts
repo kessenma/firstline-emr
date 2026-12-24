@@ -83,11 +83,21 @@ export async function syncServiceNetwork(stack: Stack, state: 'cut' | 'back'): P
     throw new Error(`docker network ${state} failed: ${res.out}`);
   }
   if (state === 'cut' || /already exists/i.test(res.out)) return null;
-  if (await replicating(stack, 20_000)) return null;
+  return ensureReplication(stack, 20_000);
+}
+
+/**
+ * Make sure the stack's sync service streams from Postgres; restart it if not. "back" calls it
+ * right away; each scenario calls it before its first step, because a dead link is often seen
+ * only later (Postgres drops the old stream after wal_sender_timeout, a minute). Returns a note
+ * for run.log when it restarted the service.
+ */
+export async function ensureReplication(stack: Stack, waitMs = 5_000): Promise<string | null> {
+  if (await replicating(stack, waitMs)) return null;
   const restart = await docker(['restart', stack.container]);
   if (restart.code !== 0) throw new Error(`docker restart failed: ${restart.out}`);
-  if (await replicating(stack, 120_000)) return 'replication did not resume after the cut within 20 s: the rig restarted the sync service';
-  throw new Error('replication did not resume after the cut, nor after a restart of the sync service');
+  if (await replicating(stack, 120_000)) return 'replication was not running: the rig restarted the sync service';
+  throw new Error('replication did not resume, not even after a restart of the sync service');
 }
 
 /** Is the stack's replication slot active (the service streams from Postgres)? Waits up to `ms`. */

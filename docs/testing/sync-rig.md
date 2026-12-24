@@ -195,7 +195,7 @@ Six causes, all ordinary bugs.
 | Link codes, list rows "not on the server" | The first version compared with a phone's copy; removed rows are not synced. It now reads Postgres. |
 | A note delete or a care team join "was not kept" | Someone wrote the same row again later: a web save re-creates a note it does not know; the person left or joined again on another device. |
 | A step "could not run" (connection reset) | The rig's web user reused an idle connection the dev server was closing. It now opens one per request. |
-| Thousands of rows differ, phones "did not catch up", after the sync service was cut | Cutting the container off the network also cut its own replication link to Postgres, which on a busy machine sometimes did not come back. After "back" the rig now waits for replication and, if it has not resumed in 20 s, restarts the service and writes so in `run.log`. |
+| Thousands of rows differ, phones "did not catch up", after the sync service was cut | Cutting the container off the network also cut its own replication link to Postgres, which on a busy machine sometimes did not come back. The rig now checks replication after "back" and before each scenario, and restarts the service if it is not running (a line in `run.log` says so). The scenario in which the link died can still fail this way; the ones after it no longer do. |
 
 ### F3. A value outside the server's list gets 500, not 400 (low)
 
