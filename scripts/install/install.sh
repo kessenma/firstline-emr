@@ -942,6 +942,19 @@ ok "online, with a certificate"
 # ---------------------------------------------------------------- 6. summary
 
 SETUP_CODE="$(api GET "/applications/$APP_UUID/envs" | jq -r '[.[] | select(.key == "SERVICE_PASSWORD_SETUPCODE")][0].value // empty')"
+# The storage key Coolify made for this install (FIRSTLINE_STORAGE_KEY): every stored file is
+# encrypted with it. Its fingerprint is what Server Setup shows; the key itself goes only
+# into the root-only summary file, for a printed copy kept offline.
+STORAGE_KEY="$(api GET "/applications/$APP_UUID/envs" | jq -r '[.[] | select(.key == "SERVICE_PASSWORD_64_STORAGEKEY")][0].value // empty')"
+storage_key_fingerprint() { # the key id, as apps/web/lib/storage/storageKey.ts computes it
+  local hex
+  if printf '%s' "$1" | grep -Eq '^[0-9a-fA-F]{64}$'; then hex="$1"
+  else hex="$(printf '%s' "$1" | openssl dgst -sha256 -r | cut -c1-64)"; fi
+  printf '%s' "firstline storage key id" | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$hex" -r |
+    cut -c1-16 | sed -E 's/(....)(....)(....)(....)/\1 \2 \3 \4/'
+}
+STORAGE_KEY_FP=""
+[ -z "$STORAGE_KEY" ] || STORAGE_KEY_FP="$(storage_key_fingerprint "$STORAGE_KEY")"
 COOLIFY_URL="http://$PUBLIC_IP:8000"
 if [ "$NEW_COOLIFY" = 1 ] && coolify_password_changed; then COOLIFY_LOGGED_IN=1; fi
 umask 077
@@ -961,6 +974,15 @@ umask 077
   echo
   echo "Keep a copy of /data/coolify/source/.env somewhere safe: Coolify needs it to"
   echo "read its own stored secrets after a restore."
+  echo
+  if [ -n "$STORAGE_KEY" ]; then
+    echo "Storage key (FIRSTLINE_STORAGE_KEY): $STORAGE_KEY"
+    echo "Fingerprint: $STORAGE_KEY_FP (Admin → Server setup shows the same)"
+    echo "Every stored file is encrypted with this key. Print this page and keep it offline:"
+    echo "without the key, stored files and stored backups can't be opened."
+  else
+    echo "Storage key: not found. Open Admin → Server setup: it says how to add FIRSTLINE_STORAGE_KEY."
+  fi
 } > "$INSTALL_TXT"
 
 printf '\n%s  Firstline is ready.%s\n\n' "$G$B" "$N"
@@ -973,6 +995,11 @@ printf '  Patient bot %s\n' "$(bot_line "$PATIENT_BOT_TOKEN" "$PATIENT_BOT_NAME"
 printf '  Staff bot   %s\n' "$(bot_line "$STAFF_BOT_TOKEN" "$STAFF_BOT_NAME" "off (recommended: add STAFF_BOT_TOKEN in Coolify)")"
 printf '  Sync        %s\n' "$([ -n "$SYNC_DOMAIN" ] && echo "on (https://$SYNC_DOMAIN)" || echo "off: the iPhone app needs it (run again with --sync-domain)")"
 printf '  Email       %s\n\n' "$([ -n "$RESEND_KEY" ] && echo "on" || echo "off (add RESEND_API_KEY in Coolify)")"
+if [ -n "$STORAGE_KEY_FP" ]; then
+  printf '  %sStorage key%s fingerprint %s. Files are stored encrypted with it.\n' "$B" "$N" "$STORAGE_KEY_FP"
+  info "Print the key from $INSTALL_TXT and keep it offline: stored files can't be opened without it."
+  echo
+fi
 info "Saved to $INSTALL_TXT (only root can read it)."
 echo
 printf '  %sChanging settings later%s\n' "$B" "$N"
