@@ -3,8 +3,9 @@
 // A person is put on a patient's care team from three places: the server after an edit
 // (ensureCareTeamMembership), the join request (POST /api/patient/care-team, also what the
 // phone uploads) and "take case" (POST /api/patient/{id}/take-case). Each looks for the
-// pair's row and adds one when there is none. No unique index backs this, so requests that
-// arrive at the same moment must still leave the person on the team once.
+// pair's row and adds one when there is none. A unique index (migration 0099) refuses a
+// second active row, so requests that arrive at the same moment must wait for each other
+// (the lock) and leave the person on the team once, each answered without an error.
 //
 // Runs only when CARE_TEAM_ONCE_TEST_DATABASE_URL points at a scratch database built with
 // `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts`. A database of its
@@ -145,6 +146,19 @@ describe.skipIf(!url)("one place per person on a care team, on a scratch databas
     await ensureCareTeamMembership({ patientId, userId: person, role: "consulting" });
     expect(await ensureCareTeamMembership({ patientId, userId: person, role: "triage" })).toBe("unchanged");
     expect((await places(person)).map((r) => r.role)).toEqual(["consulting"]);
+  });
+
+  test("adds made inside a caller's transaction (a new patient's creator) at once add one row", async () => {
+    for (let round = 0; round < ROUNDS; round++) {
+      const person = await newPerson();
+      const outcomes = await atOnce(() =>
+        dbm.db.transaction((tx) =>
+          tx.transaction((sp) => ensureCareTeamMembership({ patientId, userId: person, role: "consulting", tx: sp })),
+        ),
+      );
+      expect((await places(person)).map((r) => r.removed_at)).toEqual([null]);
+      expect(outcomes.filter((o) => o === "created")).toHaveLength(1);
+    }
   });
 
   test("the phone's join request sent several times at once adds one row", async () => {
