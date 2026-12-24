@@ -89,16 +89,30 @@ describe("a clinical value on the patient prescription page", () => {
         frequency: t("frequency"),
         diagnosis: t("diagnosis"),
       };
+      // On the languages branch the shared table wraps its own cells (the pharmacy page's
+      // wrappers, test below); the patient page replaces them with its own. So compare with
+      // the table as main draws it: the same columns without a render function.
+      const plain = prescriptionColumns(headers).map((column) => ({ ...column, render: undefined }));
       const before = renderToStaticMarkup(
-        React.createElement("div", { dir: "ltr" }, React.createElement(Table, { data: lines, columns: prescriptionColumns(headers) })),
+        React.createElement("div", { dir: "ltr" }, React.createElement(Table, { data: lines, columns: plain })),
       );
       const unwrapped = patientTable(language).replaceAll('<bdi dir="ltr">', "").replaceAll("</bdi>", "");
       expect(unwrapped).toBe(before);
     }
   });
 
-  test("the pharmacy page's columns are left as they were", () => {
-    expect(prescriptionColumns().every((column) => column.render === undefined)).toBe(true);
+  test("the pharmacy page's columns keep the languages branch's wrappers", () => {
+    // main: no render function here. The languages branch holds the drug and the dose in
+    // <Clinical> and typed text in <bdi> (docs/features/languages, contract.md D10).
+    const html = renderToStaticMarkup(
+      React.createElement("div", { dir: "ltr" }, React.createElement(Table, { data: lines, columns: prescriptionColumns() })),
+    );
+    expect(cells(html).slice(0, 4)).toEqual([
+      '<bdi translate="no" dir="ltr">Enoxaparin</bdi>',
+      '<bdi translate="no" dir="ltr">40 mg</bdi>',
+      "<bdi>Once daily</bdi>",
+      "<bdi>DVT prophylaxis</bdi>",
+    ]);
   });
 
   test("the patient page draws its table and its three dates through it", () => {

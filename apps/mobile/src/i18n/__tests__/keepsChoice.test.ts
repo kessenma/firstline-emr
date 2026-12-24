@@ -50,7 +50,12 @@ describe('the choice outlives sign-out, account switch, server switch and the de
       expect(key.startsWith('@fajr_emr:')).toBe(false);
       expect(key).toMatch(/^ui_[a-z_]+$/);
     }
-    const sweeps = files.filter((file) => /getAllKeys\(\)/.test(read(file))).map(rel).sort();
+    // src/testing/ holds stand-ins for tests (appendOnlyStore.ts models the store's file and
+    // has its own getAllKeys); the app never runs them.
+    const sweeps = files
+      .filter((file) => !rel(file).startsWith('src/testing/') && /getAllKeys\(\)/.test(read(file)))
+      .map(rel)
+      .sort();
     expect(sweeps).toEqual(['src/components/patient-chart/video-call/hooks/useCallTranscriptionJobs.ts', 'src/utils/mmkv.ts']);
   });
 });

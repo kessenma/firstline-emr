@@ -17,7 +17,6 @@ import {
 } from '@firstline/shared/medications';
 import { formatDob } from "@firstline/shared/patient-utils";
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { Clinical } from "@firstline/shared/i18n/react";
 import { Languages, normalizeLanguage, offeredLanguagesList } from '@firstline/shared/constants/languages';
 import {
     Card,
@@ -287,7 +286,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('dateOfBirth')}</h5>
-                                                    <p>{patientDob ? <Clinical>{patientDob}</Clinical> : t('notSpecified')}</p>
+                                                    <p>{patientDob ? <ClinicalValue>{patientDob}</ClinicalValue> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('country')}</h5>
@@ -312,11 +311,11 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('prescribedDate')}</h5>
-                                                    <p>{rxOrder.prescribedDate ? <Clinical>{new Date(rxOrder.prescribedDate).toLocaleDateString()}</Clinical> : t('notSpecified')}</p>
+                                                    <p>{rxOrder.prescribedDate ? <ClinicalValue>{new Date(rxOrder.prescribedDate).toLocaleDateString()}</ClinicalValue> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('validTill')}</h5>
-                                                    <p>{rxOrder.validTill ? <Clinical>{new Date(rxOrder.validTill).toLocaleDateString()}</Clinical> : t('notSpecified')}</p>
+                                                    <p>{rxOrder.validTill ? <ClinicalValue>{new Date(rxOrder.validTill).toLocaleDateString()}</ClinicalValue> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('city')}</h5>
