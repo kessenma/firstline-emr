@@ -38,6 +38,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import {cn} from "@/lib/utils";
 import { OrgLogo } from "@/components/org/OrgLogo";
+import { patientDirection, URDU_LINE_ROOM } from "@/components/telegram-patient/patientDirection";
 
 interface QRCodeDisplayProps {
     uuid: string;
@@ -79,6 +80,8 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
     const t = getPatientRxTranslator(language);
     const dir = isRtlLanguage(language) ? 'rtl' : 'ltr';
+    // The page's language tag: the document's is the staff language's (or none at all).
+    const { lang } = patientDirection(language);
 
     // A dispensed prescription has no QR *by design* — the patient PATCH route
     // nulls pharmacyQrCode/pharmacyQrUrl once `submitted` is set, so the code
@@ -92,7 +95,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
     if (gate.status === 'checking') {
         return (
-            <Card className="w-full max-w-4xl mx-auto" dir={dir}>
+            <Card className="w-full max-w-4xl mx-auto" dir={dir} lang={lang}>
                 <CardHeader>
                     <CardTitle>{t('loading')}</CardTitle>
                 </CardHeader>
@@ -101,7 +104,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
     }
 
     if (gate.status === 'locked') {
-        return <AccessLockedCard t={t} dir={dir} />;
+        return <AccessLockedCard t={t} dir={dir} lang={lang} />;
     }
 
     // Nothing about the prescription is rendered — or fetched — until the code
@@ -111,6 +114,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
             <AccessCodeGate
                 t={t}
                 dir={dir}
+                lang={lang}
                 error={gate.status === 'needs-code' ? gate.error : null}
                 submitting={submitting}
                 networkError={error}
@@ -125,8 +129,10 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
         <DirectionProvider dir={dir}>
         <Card
             dir={dir}
+            lang={lang}
             className={cn(
                 "w-full max-w-4xl mx-auto relative z-10",
+                URDU_LINE_ROOM,
                 isAccordionOpen ? "mb-72" : "mb-8 mt-16"
             )}
             backgroundOpacity={0}
@@ -137,7 +143,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                         <Button variant="default">
-                            {t('selectLanguage')} <ChevronDown className="ml-2 h-4 w-4" />
+                            {t('selectLanguage')} <ChevronDown className="ms-2 h-4 w-4" />
                         </Button>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent>
@@ -186,7 +192,8 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                             <span className="sr-only">{t('expandQrCode')}</span>
                                         </Button>
                                     </DialogTrigger>
-                                    <DialogContent className="sm:max-w-md">
+                                    {/* Drawn outside the card: it carries the page's direction itself. */}
+                                    <DialogContent className="sm:max-w-md" dir={dir} lang={lang}>
                                         <DialogHeader>
                                             <DialogTitle>{t('qrCode')}</DialogTitle>
                                             <DialogDescription>{t('scanQrCode')}</DialogDescription>
@@ -231,8 +238,10 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
                             {/* The table's width must not widen the card: the page sits in a
                                 scroll area that grows with its widest child, and on a phone the
-                                card then ran off the screen. The table scrolls inside this box. */}
-                            <div style={{ contain: 'inline-size' }}>
+                                card then ran off the screen. The table scrolls inside this box.
+                                Its header cells are drawn left-aligned by the shared table; here
+                                they line up with the start of their column in both directions. */}
+                            <div style={{ contain: 'inline-size' }} className="[&_th]:text-start">
                             <Table
                                 data={prescriptions}
                                 columns={prescriptionColumns({

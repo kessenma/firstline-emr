@@ -12,7 +12,9 @@ export function LanguageSelector({ currentLanguage, onLanguageChange }: Language
     const languages: LanguageString[] = offeredLanguageStrings()
 
     return (
-        <div className="flex flex-wrap justify-center space-x-2 space-y-2 border-b pb-2 w-full px-2">
+        // Held left to right: the names are each in their own script, and the row must not
+        // turn round under the patient's finger when the language they tap reads the other way.
+        <div className="flex flex-wrap justify-center space-x-2 space-y-2 border-b pb-2 w-full px-2" dir="ltr">
             <div className="w-full text-center mb-1 sr-only">Language Selection</div>
             {languages.map((lang) => (
                 <button

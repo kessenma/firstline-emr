@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/drawer";
 import type { NewPatientFormTelegramValues } from "./container/intake-form/types/form-types";
 import { languageEnumToString } from "./container/intake-form/patient-form-translations";
+import { DirectionProvider } from "@radix-ui/react-direction";
+import { patientDirection, TYPED_FIELDS, URDU_LINE_ROOM } from "./patientDirection";
 
 type TelegramPatientFormContainerProps = {
   token: string;
@@ -110,8 +112,13 @@ export function TelegramPatientFormContainer({
     return <LoadingSpinner />;
   }
 
+  // The form reads in the language the patient picked, and in that language's direction. Radix
+  // parts (the country menu, the radio group, the accordion) follow through the provider.
+  const { dir, lang } = patientDirection(language);
+
   return (
-    <div className="w-full max-w-md mx-auto min-h-screen">
+    <DirectionProvider dir={dir}>
+    <div className={`w-full max-w-md mx-auto min-h-screen ${URDU_LINE_ROOM}`} dir={dir} lang={lang}>
       <div className="flex flex-col items-center pt-6 pb-4">
         <AnimatedLogo />
         <LanguageSelector
@@ -120,7 +127,7 @@ export function TelegramPatientFormContainer({
         />
       </div>
 
-      <div className="px-4 pb-12">
+      <div className={`px-4 pb-12 ${TYPED_FIELDS}`}>
         {submitting ? (
           <LoadingSpinner message="Submitting form..." />
         ) : patientData?.hasSubmittedInfo || tokenSubmitted ? (
@@ -177,5 +184,6 @@ export function TelegramPatientFormContainer({
         </div>
       )}
     </div>
+    </DirectionProvider>
   );
 }

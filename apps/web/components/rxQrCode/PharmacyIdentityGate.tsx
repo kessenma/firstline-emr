@@ -80,6 +80,8 @@ export const PharmacyIdentityGate: React.FC<PharmacyIdentityGateProps> = ({
                             id="pharmacy-last-name"
                             type="text"
                             autoComplete="off"
+                            // A name in any script: the direction of its own first letter.
+                            dir="auto"
                             value={lastName}
                             onChange={(event) => setLastName(event.target.value)}
                             className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
@@ -91,6 +93,8 @@ export const PharmacyIdentityGate: React.FC<PharmacyIdentityGateProps> = ({
                         <input
                             id="pharmacy-dob"
                             type="date"
+                            // Day, month and year keep their places on a right-to-left page.
+                            dir="ltr"
                             value={dob}
                             onChange={(event) => setDob(event.target.value)}
                             className="w-full rounded-md border border-border bg-background px-3 py-2 text-foreground"
@@ -116,7 +120,7 @@ export const PharmacyIdentityGate: React.FC<PharmacyIdentityGateProps> = ({
                     )}
 
                     <Button type="submit" variant="default" className="w-full" disabled={!canSubmit}>
-                        {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {submitting && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                         Open prescription
                     </Button>
                 </form>

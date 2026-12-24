@@ -26,6 +26,7 @@ import {
   normalizeLanguage,
 } from "@firstline/shared/constants/languages";
 import type { CapturedPhoto, JoinCallResponse } from "@firstline/shared/video-call";
+import { patientDirection, URDU_LINE_ROOM } from "@/components/telegram-patient/patientDirection";
 
 /** Translation keys this page can put in `error`. */
 type ErrorKey = "linkInvalid" | "linkExpired" | "connectionFailed";
@@ -236,12 +237,15 @@ const PatientVideoCall: React.FC = () => {
   // Applied per branch rather than once at a shared root, since each branch
   // returns early.
   const dir = isRtl ? "rtl" : "ltr";
+  // The language tag of the page, so Urdu and Farsi get their own letter forms; the document
+  // carries the staff language's, or none.
+  const { lang } = patientDirection(language);
 
   if (loading) {
     return (
       <div
-        dir={dir}
-        className="flex h-screen items-center justify-center text-muted-foreground"
+        dir={dir} lang={lang}
+        className={`flex h-screen items-center justify-center text-muted-foreground ${URDU_LINE_ROOM}`}
       >
         {t("connecting")}
       </div>
@@ -251,8 +255,8 @@ const PatientVideoCall: React.FC = () => {
   if (ended) {
     return (
       <div
-        dir={dir}
-        className="flex h-screen flex-col items-center justify-center px-4 text-center"
+        dir={dir} lang={lang}
+        className={`flex h-screen flex-col items-center justify-center px-4 text-center ${URDU_LINE_ROOM}`}
       >
         <p className="text-lg font-medium text-foreground">
           {endedByHost ? t("callEndedByDoctor") : t("callEnded")}
@@ -265,8 +269,8 @@ const PatientVideoCall: React.FC = () => {
   if (error) {
     return (
       <div
-        dir={dir}
-        className="flex h-screen flex-col items-center justify-center px-4 text-center text-destructive"
+        dir={dir} lang={lang}
+        className={`flex h-screen flex-col items-center justify-center px-4 text-center text-destructive ${URDU_LINE_ROOM}`}
       >
         <p>{t(error)}</p>
         <Button className="mt-4" onClick={() => void join()}>
@@ -288,8 +292,8 @@ const PatientVideoCall: React.FC = () => {
   if (needsTranscriptionAnswer) {
     return (
       <div
-        dir={dir}
-        className="flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 py-10"
+        dir={dir} lang={lang}
+        className={`flex min-h-screen flex-col items-center justify-center gap-6 bg-background px-6 py-10 ${URDU_LINE_ROOM}`}
       >
         <div className="w-full max-w-md rounded-lg border border-border bg-card p-6 shadow-sm">
           <h1 className="text-lg font-semibold text-foreground">
@@ -323,7 +327,7 @@ const PatientVideoCall: React.FC = () => {
   }
 
   return (
-    <div dir={dir} className="flex min-h-screen flex-col bg-background">
+    <div dir={dir} lang={lang} className={`flex min-h-screen flex-col bg-background ${URDU_LINE_ROOM}`}>
       {/* Shows the clinician's name, never the room name — that now contains
           the patient id. */}
       <h1 className="p-4 text-center text-xl font-bold text-primary">
