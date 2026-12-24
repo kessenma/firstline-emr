@@ -3,7 +3,7 @@ import React, { createContext, useState, useContext, useCallback, useMemo, useEf
 import { type StoredAccountType, CLINICIAN, TRIAGE } from '@firstline/shared/user';
 
 interface FormData {
-    accountType?: StoredAccountType | 'Evac';
+    accountType?: StoredAccountType;
     email?: string;
     firstName?: string;
     lastName?: string;
@@ -23,8 +23,8 @@ interface AdminUserCreationContextValue {
     isFormComplete: boolean;
     
     // Account type
-    accountType: StoredAccountType | 'Evac' | null;
-    setAccountType: React.Dispatch<React.SetStateAction<StoredAccountType | 'Evac' | null>>;
+    accountType: StoredAccountType | null;
+    setAccountType: React.Dispatch<React.SetStateAction<StoredAccountType | null>>;
     
     // Email validation
     validEmail: boolean;
@@ -39,8 +39,6 @@ interface AdminUserCreationContextValue {
     setDoctorFormCompleted: React.Dispatch<React.SetStateAction<boolean>>;
     triageFormCompleted: boolean;
     setTriageFormCompleted: React.Dispatch<React.SetStateAction<boolean>>;
-    evacFormCompleted: boolean;
-    setEvacFormCompleted: React.Dispatch<React.SetStateAction<boolean>>;
     
     // User creation state
     isCreatingUser: boolean;
@@ -64,7 +62,7 @@ export const useAdminUserCreationContext = () => {
 
 export const AdminUserCreationProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     const [formData, setFormData] = useState<FormData>({});
-    const [accountType, setAccountType] = useState<StoredAccountType | 'Evac' | null>(null);
+    const [accountType, setAccountType] = useState<StoredAccountType | null>(null);
     
     // Email validation states
     const [validEmail, setValidEmail] = useState(false);
@@ -74,7 +72,6 @@ export const AdminUserCreationProvider: React.FC<{ children: React.ReactNode }> 
     const [basicInfoCompleted, setBasicInfoCompleted] = useState(false);
     const [doctorFormCompleted, setDoctorFormCompleted] = useState(false);
     const [triageFormCompleted, setTriageFormCompleted] = useState(false);
-    const [evacFormCompleted, setEvacFormCompleted] = useState(false);
     
     // User creation states
     const [isCreatingUser, setIsCreatingUser] = useState(false);
@@ -91,12 +88,10 @@ export const AdminUserCreationProvider: React.FC<{ children: React.ReactNode }> 
                 return doctorFormCompleted;
             case TRIAGE:
                 return triageFormCompleted;
-            case 'Evac':
-                return evacFormCompleted;
             default:
                 return false;
         }
-    }, [basicInfoCompleted, validEmail, emailExists, accountType, doctorFormCompleted, triageFormCompleted, evacFormCompleted]);
+    }, [basicInfoCompleted, validEmail, emailExists, accountType, doctorFormCompleted, triageFormCompleted]);
     
     // Reset form function
     const resetForm = useCallback(() => {
@@ -107,7 +102,6 @@ export const AdminUserCreationProvider: React.FC<{ children: React.ReactNode }> 
         setBasicInfoCompleted(false);
         setDoctorFormCompleted(false);
         setTriageFormCompleted(false);
-        setEvacFormCompleted(false);
         setIsCreatingUser(false);
         setCreationSuccess(false);
     }, []);
@@ -137,8 +131,6 @@ export const AdminUserCreationProvider: React.FC<{ children: React.ReactNode }> 
                 setDoctorFormCompleted,
                 triageFormCompleted,
                 setTriageFormCompleted,
-                evacFormCompleted,
-                setEvacFormCompleted,
                 isCreatingUser,
                 setIsCreatingUser,
                 creationSuccess,

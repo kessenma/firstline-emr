@@ -98,7 +98,7 @@ export function usePatientMutations(
             if (value === "Pre-Op / Not Cleared") {
                 newTriagedBy = {}
             } else if (value === "Pre-Op / Cleared") {
-                if (!isTriage(session?.user?.accountType) && session?.user?.accountType !== "Evac") {
+                if (!isTriage(session?.user?.accountType)) {
                     triggerToast("You do not have the correct permissions to triage patients")
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
@@ -109,7 +109,7 @@ export function usePatientMutations(
                     email: session?.user?.email,
                 }
             } else if (value === "Peri-Op / In Surgery") {
-                if (isTriage(session?.user?.accountType) || session?.user?.accountType === "Evac") {
+                if (isTriage(session?.user?.accountType)) {
                     triggerToast("You must be a clinician to take this patient.")
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return

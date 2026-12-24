@@ -13,7 +13,7 @@ import { cn } from "@/utils/classNames"
 import { type StoredAccountType, isClinician, isTriage as isTriageAccount } from "@firstline/shared/user"
 
 // Define AccountType directly in the component
-type AccountType = StoredAccountType | "Evac"
+type AccountType = StoredAccountType
 
 interface NotesCellProps {
     notes: string

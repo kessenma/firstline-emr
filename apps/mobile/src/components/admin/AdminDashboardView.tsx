@@ -580,7 +580,7 @@ export default function AdminDashboardView({
             <Text
               style={[styles.helpParagraph, { color: colors.textSecondary }]}
             >
-              • Create New User - Create clinician, triage, or evac accounts{'\n'}•
+              • Create New User - Create clinician or triage accounts{'\n'}•
               New Signups - Review and approve pending user registrations{'\n'}•
               Existing Users - View and manage active users{'\n'}• Denied Users
               - Manage rejected signups{'\n'}• Admin Management - Add or remove

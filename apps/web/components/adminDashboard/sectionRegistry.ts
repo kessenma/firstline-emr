@@ -82,7 +82,7 @@ export const sections: SectionDefinition[] = [
   // User Management
   {
     id: "create-user",
-    title: "Create New Clinician, Triage, or Evac User",
+    title: "Create New Clinician or Triage User",
     icon: UserPlus,
     category: "userManagement",
     component: AdminUserCreationView,

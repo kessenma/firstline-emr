@@ -5,7 +5,7 @@ import { useAdminUserCreationContext } from './AdminUserCreationContext';
 import { type StoredAccountType, isClinician } from '@firstline/shared/user';
 
 interface CreateUserRequest {
-    accountType: StoredAccountType | 'Evac';
+    accountType: StoredAccountType;
     email: string;
     firstName: string;
     lastName: string;

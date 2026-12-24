@@ -92,7 +92,7 @@ describe("what is stored for an account's type until the cutover", () => {
 
   test("sign-up accepts the stored words and no new one", () => {
     const route = read("app/api/auth/signup/route.ts");
-    expect(route).toContain('[CLINICIAN, TRIAGE, "Evac"].includes(accountType)');
+    expect(route).toContain("if (!isStoredAccountType(accountType))");
     expect(route).not.toContain("Clinician");
   });
 
@@ -102,7 +102,7 @@ describe("what is stored for an account's type until the cutover", () => {
       "([CLINICIAN, TRIAGE] as const).map(",
     );
     expect(read("components/adminDashboard/sections/user-creation/AdminUserCreationView.tsx")).toContain(
-      "([CLINICIAN, TRIAGE, 'Evac'] as const).map(",
+      "([CLINICIAN, TRIAGE] as const).map(",
     );
   });
 

@@ -102,7 +102,7 @@ export async function POST(request: NextRequest) {
       specialty,
       specialties,
       status,
-      coordinatorId, // Evac users' ID
+      coordinatorId, // not stored: no column takes it
       assignedDocId, // Doctors' ID (not used in current schema)
       phone,
       email,

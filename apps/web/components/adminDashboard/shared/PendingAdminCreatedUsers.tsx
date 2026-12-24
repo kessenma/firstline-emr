@@ -15,7 +15,7 @@ interface PendingUser {
   firstName: string;
   lastName: string;
   email: string;
-  accountType: StoredAccountType | 'Evac';
+  accountType: StoredAccountType;
   doctorSpecialty?: string;
   emailSentDate?: string;
   confirmationTokenExpiry?: Date;

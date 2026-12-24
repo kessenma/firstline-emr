@@ -20,16 +20,8 @@ export type RoleIconName =
   | 'ClipboardList'
   | 'Ambulance';
 
-/**
- * Every value the UI themes as a role.
- *
- * 'Evac' is not in `AccountType` (nor in the `account_type` DB enum, which is
- * only Doctor/Triage) but a good deal of web UI still branches on it — the
- * medEvac button variants, StackedLoader, admin user creation. It is themed
- * here so those paths keep their red/medical treatment instead of silently
- * falling back to the neutral default.
- */
-export type RoleKey = AccountType | 'Evac';
+/** Every value the UI themes as a role. */
+export type RoleKey = AccountType;
 
 /** Key into `roleColors` — also the CSS token prefix on web (`--color-doctor-*`). */
 export type RoleColorKey = keyof typeof roleColors;
@@ -74,12 +66,6 @@ export const roleThemes: Record<RoleKey, RoleTheme> = {
     label: 'Coordinator',
     description: 'Care coordination and scheduling',
     colorKey: 'navy',
-  },
-  Evac: {
-    icon: 'Ambulance',
-    label: 'Evacuation',
-    description: 'Emergency evacuation coordination',
-    colorKey: 'medical',
   },
 };
 

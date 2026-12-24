@@ -24,7 +24,7 @@ describe("stored and sent values stay as they were", () => {
   test("sign-up accepts the stored values and no new one", () => {
     const route = read("app/api/auth/signup/route.ts");
     // The two stored words come from @firstline/shared/user; this holds what they are.
-    expect(route).toContain('[CLINICIAN, TRIAGE, "Evac"].includes(accountType)');
+    expect(route).toContain("if (!isStoredAccountType(accountType))");
     expect([CLINICIAN, TRIAGE]).toEqual(["Doctor", "Triage"]);
     expect(route).not.toContain('"Clinician"');
   });

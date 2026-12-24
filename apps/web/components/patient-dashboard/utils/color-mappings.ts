@@ -11,11 +11,6 @@ export const userTypeColors: ColorMapping = {
         lighter: "orange-50",
         darker: "orange-900",
     },
-    evac: {
-        primary: "red-500",
-        lighter: "red-50",
-        darker: "red-900",
-    },
 }
 
 export const getColorScheme = (userType: string) => {
