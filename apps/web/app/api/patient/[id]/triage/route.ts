@@ -11,6 +11,7 @@ import { eq } from "drizzle-orm";
 import { recordPatientEditor } from "@/lib/server/ensureCareTeamMembership";
 import { dashboardRowView } from "@/lib/patient/chartAccess";
 import { checkChartAccess, denySpecialtyChange } from "@/lib/patient/chartAccessDb";
+import { recordChartUse } from "@/lib/patient/chartAccessRecord";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
 
@@ -76,6 +77,8 @@ export async function PATCH(request: NextRequest): Promise<NextResponse> {
     }
 
     const rowOnly = (await checkChartAccess(session, id)).status === "denied";
+    // Someone who may open the chart gets the whole record back: recorded as a change.
+    if (!rowOnly) await recordChartUse(session.userId, id, request);
 
     // Only triage, coordinators and admins change a patient's specialties.
     const specialtyDenied = await denySpecialtyChange(

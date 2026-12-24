@@ -16,6 +16,7 @@ import { hasLegacyText, oldAppLegacyFields, pickLegacyFields } from "@/lib/clini
 import { applyLegacyText, createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
+import { enumValueProblem } from "@/lib/enumField";
 import { decodeJsonText, parsePatientPhone } from "@firstline/shared/patient-utils";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { ensureCareTeamMembership } from "@/lib/server/ensureCareTeamMembership";
@@ -139,6 +140,19 @@ export async function POST(request: NextRequest) {
     const genderCheck = checkCreateGender(gender, requiresGender(payload));
     if (!genderCheck.ok) {
       return NextResponse.json({ message: genderCheck.error, field: "gender" }, { status: 400 });
+    }
+
+    // priority, status and baselineAmbu go into enum columns: a value outside the database's
+    // list is a 400 that names the field (lib/enumField.ts), not a 500. A missing or empty
+    // priority or status takes the default below, as before.
+    for (const [field, value] of [
+      ["priority", priority || undefined],
+      ["status", status || undefined],
+      ["baselineAmbu", baselineAmbu],
+    ] as const) {
+      if (value === undefined) continue;
+      const problem = enumValueProblem(field, value, patients[field]);
+      if (problem) return NextResponse.json({ message: problem, field }, { status: 400 });
     }
 
     // Build patient data
@@ -277,6 +291,23 @@ export async function POST(request: NextRequest) {
       if (hasLegacyText(legacyFields)) {
         await applyLegacyText(tx, row.id, legacyFields, { source: "legacy_app", user: recorder });
       }
+      // A doctor who registers a patient may open the chart they just made: the chart rule
+      // lets doctors in through the care team or a matching specialty, and a new patient often
+      // has no specialty yet. Added in this transaction, so the creator's own second try that
+      // arrives at the same moment already finds them on the team. A savepoint keeps a
+      // failure here from undoing the create.
+      if (isClinician(session.accountType) && !session.isAdmin) {
+        try {
+          await tx.transaction((sp) =>
+            ensureCareTeamMembership({ patientId: row.id, userId: session.userId, role: "consulting", tx: sp }),
+          );
+        } catch (error) {
+          console.error("[patient-create] could not add the creator to the care team", {
+            patientId: row.id,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
       if (listItems.length === 0 && !hasLegacyText(legacyFields)) return [row];
       return tx.select().from(patients).where(eq(patients.id, row.id)).limit(1);
     });
@@ -285,24 +316,6 @@ export async function POST(request: NextRequest) {
       const taken = sentId ? await storedPatient(sentId) : null;
       if (!taken) throw new Error("patient insert wrote no row");
       return (await denyCreateOfExisting(session, taken)) ?? answerForExisting(taken);
-    }
-
-    // A doctor who registers a patient may open the chart they just made: the
-    // chart rule lets doctors in through the care team or a matching
-    // specialty, and a new patient often has no specialty yet.
-    if (isClinician(session.accountType) && !session.isAdmin) {
-      try {
-        await ensureCareTeamMembership({
-          patientId: newPatient[0].id,
-          userId: session.userId,
-          role: "consulting",
-        });
-      } catch (error) {
-        console.error("[patient-create] could not add the creator to the care team", {
-          patientId: newPatient[0].id,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
     }
 
 

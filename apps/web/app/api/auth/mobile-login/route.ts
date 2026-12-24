@@ -10,7 +10,16 @@ import { FeatureFlags } from "@/lib/featureFlags";
 import { mobileSessionBody } from "@/lib/mobileSession";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
+import {
+  type SignInTry,
+  noteSignIn,
+  signInAddress,
+  startSignInTry,
+  uncountedTry,
+  useSecondStepProofOnce,
+} from "@/lib/signInLimits";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
+import { WRONG_EMAIL_OR_PASSWORD, checkPasswordWithoutAccount } from "@/lib/signInAnswers";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 // JWT_SECRET is not base64-encoded
@@ -34,6 +43,7 @@ export async function POST(request: NextRequest) {
     }
 
     console.log("📱 [Mobile Auth] Sign-in attempt");
+    const address = signInAddress(request.headers);
 
     // Find user by email (case-insensitive)
     const user = await db.query.users.findFirst({
@@ -45,10 +55,22 @@ export async function POST(request: NextRequest) {
       extras: personSpecialtiesExtra(),
     });
 
+    // Until the password (or second-step proof) is right, the answer and the
+    // work are the same for every address (lib/signInAnswers.ts).
     if (!user) {
       console.log("❌ [Mobile Auth] Sign-in refused");
+      if (passkeyToken) {
+        await noteSignIn(uncountedTry(null), "failure", { path: "phone", factor: "passkey-or-proof" });
+        return NextResponse.json(
+          { success: false, error: "Invalid passkey authentication" },
+          { status: 401 },
+        );
+      }
+      const attempt = address ? await startSignInTry({ address }) : uncountedTry(null);
+      await checkPasswordWithoutAccount(password);
+      await noteSignIn(attempt, "failure", { path: "phone", factor: "password" });
       return NextResponse.json(
-        { success: false, error: "Invalid email or password" },
+        { success: false, error: WRONG_EMAIL_OR_PASSWORD },
         { status: 401 },
       );
     }
@@ -59,17 +81,23 @@ export async function POST(request: NextRequest) {
       console.log("⏳ [Mobile Auth] Account not yet approved (waiting room)");
     }
 
+    // Every try ends in noteSignIn (lib/signInLimits.ts).
+    let attempt: SignInTry;
+
     // Passkey authentication path
     if (passkeyToken) {
       // A finished second step (passkey, authenticator code or Telegram
-      // approval) for this account, issued in the last 5 minutes.
+      // approval) for this account, issued in the last 5 minutes, used once.
+      attempt = uncountedTry(user.id);
       const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
       if (
         !proof ||
         proof.userId !== user.id ||
-        proof.email.toLowerCase() !== email.toLowerCase()
+        proof.email.toLowerCase() !== email.toLowerCase() ||
+        !(await useSecondStepProofOnce(passkeyToken, proof))
       ) {
         console.log("❌ [Mobile Auth] Second-step token refused");
+        await noteSignIn(attempt, "failure", { path: "phone", factor: "passkey-or-proof" });
         return NextResponse.json(
           { success: false, error: "Invalid passkey authentication" },
           { status: 401 },
@@ -79,24 +107,29 @@ export async function POST(request: NextRequest) {
       console.log("✅ [Mobile Auth] Second step accepted:", proof.authMethod);
     }
     // Password authentication path
-    else if (password) {
+    else {
+      // An account without a password: the answer and the work of a wrong
+      // password, counted on the account.
       if (!user.password) {
-        console.log("❌ [Mobile Auth] Account has no password");
+        console.log("❌ [Mobile Auth] Sign-in refused");
+        attempt = await startSignInTry({ account: user.id, address });
+        await checkPasswordWithoutAccount(password);
+        await noteSignIn(attempt, "failure", { path: "phone", factor: "password" });
         return NextResponse.json(
-          {
-            success: false,
-            error: "Please login with Google or reset your password",
-          },
+          { success: false, error: WRONG_EMAIL_OR_PASSWORD },
           { status: 401 },
         );
       }
 
-      // Verify password
+      // Verify password. While the account waits after too many wrong tries,
+      // the answer is the one for a wrong password, after the same work.
+      attempt = await startSignInTry({ account: user.id, address });
       const isPasswordValid = await bcrypt.compare(password, user.password);
-      if (!isPasswordValid) {
+      if (!isPasswordValid || !attempt.allowed) {
         console.log("❌ [Mobile Auth] Sign-in refused");
+        await noteSignIn(attempt, "failure", { path: "phone", factor: "password" });
         return NextResponse.json(
-          { success: false, error: "Invalid email or password" },
+          { success: false, error: WRONG_EMAIL_OR_PASSWORD },
           { status: 401 },
         );
       }
@@ -113,6 +146,7 @@ export async function POST(request: NextRequest) {
       });
       if (step.kind === "ask") {
         console.log("🔐 [Mobile Auth] Second step required");
+        await noteSignIn(attempt, "next-step", { path: "phone", factor: "password" });
         return NextResponse.json({
           success: false,
           requires2FA: true,
@@ -121,6 +155,7 @@ export async function POST(request: NextRequest) {
         });
       }
       if (step.kind === "setup-required") {
+        await noteSignIn(attempt, "next-step", { path: "phone", factor: "password" });
         return NextResponse.json({
           success: false,
           requires2FASetup: true,
@@ -128,6 +163,11 @@ export async function POST(request: NextRequest) {
         });
       }
     }
+
+    await noteSignIn(attempt, "success", {
+      path: "phone",
+      factor: passkeyToken ? "passkey-or-proof" : "password",
+    });
 
     // Update last login
     await db

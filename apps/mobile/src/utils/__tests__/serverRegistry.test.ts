@@ -92,6 +92,28 @@ describe('resolveServiceUrls', () => {
     expect(r.LIVEKIT_URL).toBe(derived.LIVEKIT_URL);
   });
 
+  it('release build: skips advertised http:// and ws:// addresses', () => {
+    const r = resolveServiceUrls(
+      derived,
+      { powersync: 'http://192.168.1.20:6061', livekit: 'ws://192.168.1.20:7880' },
+      false,
+      false,
+    );
+    expect(r.POWERSYNC_URL).toBe(derived.POWERSYNC_URL);
+    expect(r.LIVEKIT_URL).toBe(derived.LIVEKIT_URL);
+  });
+
+  it('development build: uses advertised plain addresses', () => {
+    const r = resolveServiceUrls(
+      derived,
+      { powersync: 'http://localhost:6061', livekit: 'http://localhost:7880' },
+      false,
+      true,
+    );
+    expect(r.POWERSYNC_URL).toBe('http://localhost:6061');
+    expect(r.LIVEKIT_URL).toBe('ws://localhost:7880');
+  });
+
   it('falls back to the guess when nothing is advertised', () => {
     expect(resolveServiceUrls(derived, null, false)).toEqual(derived);
     expect(resolveServiceUrls(derived, { powersync: null, livekit: null }, false)).toEqual(derived);

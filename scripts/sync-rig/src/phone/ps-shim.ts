@@ -5,7 +5,7 @@
 export * from '@powersync/common';
 import { PowerSyncDatabase as NodeDatabase } from '@powersync/node';
 import { join, dirname } from 'node:path';
-import { net } from './net';
+import { isRigSyncAddress, net, refuseStray } from './net';
 
 const RETRY_MS = Number(process.env.RIG_RETRY_MS ?? 1000);
 
@@ -16,6 +16,8 @@ const nodeEntry = Bun.resolveSync('@powersync/node', import.meta.dir);
 const remoteModule = await import(join(dirname(nodeEntry), 'sync/stream/NodeRemote.js'));
 const realCreateSocket = remoteModule.NodeRemote.prototype.createSocket;
 remoteModule.NodeRemote.prototype.createSocket = function createSocket(url: string) {
+  // Only the rig's own sync service: a stream to anything else is refused (src/phone/net.ts).
+  if (!isRigSyncAddress(url)) throw refuseStray(url);
   // Port 9 (discard) is closed: the connection is refused, as with no network.
   const socket = realCreateSocket.call(this, net.sync === 'down' ? 'ws://127.0.0.1:9/offline' : url);
   net.sockets.add(socket);

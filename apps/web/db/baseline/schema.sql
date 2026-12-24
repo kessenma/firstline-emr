@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0096_two_factor_reset_policy
+-- covers-journal-through: 0099_care_team_once
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -661,6 +661,17 @@ CREATE TABLE "two_factor_reset_requests" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"decided_at" timestamp with time zone,
 	"expires_at" timestamp with time zone NOT NULL
+);
+
+CREATE TABLE "sign_in_limits" (
+	"id" text PRIMARY KEY NOT NULL,
+	"kind" varchar(20) NOT NULL,
+	"failures" integer DEFAULT 0 NOT NULL,
+	"blocked_until" timestamp with time zone,
+	"window_started_at" timestamp with time zone,
+	"last_failure_at" timestamp with time zone,
+	"expires_at" timestamp with time zone NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE "oidc_access_tokens" (
@@ -2409,6 +2420,7 @@ CREATE INDEX "totp_credentials_user_id_active_idx" ON "totp_credentials" USING b
 CREATE INDEX "two_factor_recovery_codes_user_id_idx" ON "two_factor_recovery_codes" USING btree ("user_id");
 CREATE INDEX "two_factor_reset_requests_user_id_idx" ON "two_factor_reset_requests" USING btree ("user_id");
 CREATE INDEX "two_factor_reset_requests_status_idx" ON "two_factor_reset_requests" USING btree ("status");
+CREATE INDEX "sign_in_limits_expires_at_idx" ON "sign_in_limits" USING btree ("expires_at");
 CREATE INDEX "oidc_access_tokens_expires_idx" ON "oidc_access_tokens" USING btree ("expires_at");
 CREATE INDEX "oidc_access_tokens_grant_id_idx" ON "oidc_access_tokens" USING btree ("grant_id");
 CREATE INDEX "oidc_auth_codes_expires_idx" ON "oidc_authorization_codes" USING btree ("expires_at");
@@ -2443,6 +2455,7 @@ CREATE INDEX "pct_patient_id_idx" ON "patient_care_team" USING btree ("patient_i
 CREATE INDEX "pct_user_id_idx" ON "patient_care_team" USING btree ("user_id");
 CREATE INDEX "pct_is_lead_idx" ON "patient_care_team" USING btree ("patient_id","is_lead");
 CREATE INDEX "pct_removed_at_idx" ON "patient_care_team" USING btree ("removed_at");
+CREATE UNIQUE INDEX "pct_patient_user_active_idx" ON "patient_care_team" USING btree ("patient_id","user_id") WHERE "patient_care_team"."removed_at" is null;
 CREATE INDEX "patient_drafts_created_by_id_idx" ON "patient_drafts" USING btree ("created_by_id");
 CREATE INDEX "patient_drafts_updated_at_idx" ON "patient_drafts" USING btree ("updated_at");
 CREATE INDEX "uf_user_id_idx" ON "user_feedback" USING btree ("user_id");

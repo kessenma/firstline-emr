@@ -2,7 +2,7 @@
 // sign-in (NextAuth credentials) with a stand-in database: accounts with an
 // authenticator get a second step whatever the settings say, accounts without
 // one sign in as before.
-import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { getTableName } from "drizzle-orm";
@@ -18,7 +18,7 @@ process.env.SKIP_2FA_IN_DEV = "false";
 interface FakeUser {
   id: string;
   email: string;
-  password: string;
+  password: string | null;
   firstName: string;
   lastName: string;
   accountType: StoredAccountType;
@@ -82,7 +82,13 @@ const fakeDb = {
   update: () => ({ set: () => ({ where: async () => [] }) }),
 };
 
-mock.module("@/db/connection", () => ({ db: fakeDb }));
+// Every name db/connection exports: lib/auth.ts (loaded below) reaches modules that import them.
+mock.module("@/db/connection", () => ({
+  db: fakeDb,
+  pool: {},
+  getPool: () => ({}),
+  testConnection: async () => true,
+}));
 mock.module("@/lib/confirmations/signIn", () => ({
   telegramSignInAvailable: async () => false,
 }));
@@ -91,7 +97,9 @@ let login: (req: Request) => Promise<Response>;
 let webStep: (email: string) => Promise<{ kind: string; methods?: string[] }>;
 let verify2fa: (req: Request) => Promise<Response>;
 let totpSecret = "";
-let resetAttempts: () => void;
+let limits: ReturnType<typeof import("@/lib/signInLimits").memorySignInLimitStore>;
+const resetAttempts = () => limits.rows.clear();
+let freeTries = 0;
 
 beforeAll(async () => {
   const { NextRequest } = await import("next/server");
@@ -99,7 +107,11 @@ beforeAll(async () => {
   const verifyRoute = await import("./verify-2fa/route");
   login = (req) => loginRoute.POST(new NextRequest(req));
   verify2fa = (req) => verifyRoute.POST(new NextRequest(req));
-  resetAttempts = (await import("@/lib/totpAttempts"))._resetTotpFailures;
+  // Tries and used codes are counted in memory here (lib/signInLimits.ts).
+  const signInLimits = await import("@/lib/signInLimits");
+  limits = signInLimits.memorySignInLimitStore();
+  freeTries = signInLimits.SIGN_IN_LIMIT_DEFAULTS.freeTries;
+  signInLimits._useSignInLimitStore(limits);
   // Web sign-in (lib/auth.ts authorize) makes the same call after the password.
   const { passwordSignInSecondStep } = await import("@/lib/signInSecondStep");
   webStep = (email) => {
@@ -126,6 +138,9 @@ beforeAll(async () => {
   state.users = [
     { ...common, id: "11111111-1111-4111-8111-111111111111", email: "basim@example.test", firstName: "Basim", lastName: "Test", admin: null },
     { ...common, id: "22222222-2222-4222-8222-222222222222", email: "amal@example.test", firstName: "Amal", lastName: "Test", admin: { id: "adm-1" }, twoFactorStatus: "active" },
+    // Waiting for approval, and an account without a password (sign-in answers below).
+    { ...common, id: "33333333-3333-4333-8333-333333333333", email: "cyrus@example.test", firstName: "Cyrus", lastName: "Test", admin: null, authorized: false },
+    { ...common, id: "44444444-4444-4444-8444-444444444444", email: "dalia@example.test", firstName: "Dalia", lastName: "Test", admin: null, password: null },
   ];
   state.totp = {
     "22222222-2222-4222-8222-222222222222": {
@@ -138,6 +153,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => resetAttempts());
+afterAll(async () => (await import("@/lib/signInLimits"))._useSignInLimitStore(null));
 
 const post = (path: string, body: unknown) =>
   new Request(`http://localhost${path}`, {
@@ -213,9 +229,9 @@ describe("phone sign-in with an authenticator", () => {
     expect(done.authToken).toBeUndefined();
   });
 
-  test("after 5 wrong codes even the right code waits", async () => {
+  test("after the free wrong codes even the right code waits", async () => {
     const { body } = await challenge();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < freeTries; i++) {
       const r = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken: body.loginToken, totpCode: wrongCode() }));
       expect(r.status).toBe(400);
     }
@@ -247,6 +263,59 @@ describe("phone sign-in with an authenticator", () => {
     const res = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken: body.loginToken, passkeyToken }));
     expect(res.status).toBe(200);
     expect(typeof (await res.json()).authToken).toBe("string");
+  });
+});
+
+// One limit on tries (lib/signInLimits.ts) and single-use codes and proofs.
+describe("limits on tries at phone sign-in", () => {
+  const BASIM = { email: "basim@example.test", password: "made-up-password" };
+  const signIn = async (body: unknown) => {
+    const res = await login(post("/api/auth/mobile-login", body));
+    return { status: res.status, body: await res.json() };
+  };
+
+  test("after the free wrong passwords the account answers exactly like a wrong password, even to the right one", async () => {
+    const wrong = await signIn({ ...BASIM, password: "not-it" });
+    expect(wrong).toEqual({ status: 401, body: { success: false, error: "Invalid email or password" } });
+    for (let i = 1; i < freeTries + 2; i++) expect(await signIn({ ...BASIM, password: "not-it" })).toEqual(wrong);
+    // Waiting: the right password gets the same answer, and so does an address with no account.
+    expect(await signIn(BASIM)).toEqual(wrong);
+    expect(await signIn({ email: "nobody@example.test", password: "not-it" })).toEqual(wrong);
+    // An administrator clears it: the right password signs in again.
+    const { clearSignInLimit } = await import("@/lib/signInLimits");
+    await clearSignInLimit("11111111-1111-4111-8111-111111111111");
+    expect((await signIn(BASIM)).status).toBe(200);
+  });
+
+  test("a right password clears the count", async () => {
+    for (let i = 0; i < freeTries - 1; i++) await signIn({ ...BASIM, password: "not-it" });
+    expect((await signIn(BASIM)).status).toBe(200);
+    for (let i = 0; i < freeTries - 1; i++) await signIn({ ...BASIM, password: "not-it" });
+    expect((await signIn(BASIM)).status).toBe(200);
+  });
+
+  test("an authenticator code that worked once does not work again", async () => {
+    const code = currentCode();
+    const first = await (await login(post("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }))).json();
+    expect((await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken: first.loginToken, totpCode: code }))).status).toBe(200);
+    const again = await (await login(post("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }))).json();
+    const res = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken: again.loginToken, totpCode: code }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).authToken).toBeUndefined();
+  });
+
+  test("a second-step proof that finished one sign-in does not finish another", async () => {
+    const proof = jwt.sign(
+      { userId: "22222222-2222-4222-8222-222222222222", email: "amal@example.test", credentialId: "c-1", authMethod: "passkey" },
+      SECRET,
+      { expiresIn: "5m", jwtid: crypto.randomUUID() },
+    );
+    expect((await login(post("/api/auth/mobile-login", { email: "amal@example.test", passkeyToken: proof }))).status).toBe(200);
+    const again = await login(post("/api/auth/mobile-login", { email: "amal@example.test", passkeyToken: proof }));
+    expect(again.status).toBe(401);
+    expect(await again.json()).toEqual({ success: false, error: "Invalid passkey authentication" });
+    const { loginToken } = await (await login(post("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }))).json();
+    expect((await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken, passkeyToken: proof }))).status).toBe(401);
   });
 });
 
@@ -331,11 +400,12 @@ describe("the data shape number at phone sign-in", () => {
   afterEach(() => force(null));
 
   const numberIn = (token: string) => (jwt.decode(token) as { ds?: unknown }).ds;
+  // A new proof each time, as the passkey step makes one (each is accepted once).
   const passkeyProof = () =>
     jwt.sign(
       { userId: "22222222-2222-4222-8222-222222222222", email: "amal@example.test", credentialId: "c-1", authMethod: "passkey" },
       SECRET,
-      { expiresIn: "5m" },
+      { expiresIn: "5m", jwtid: crypto.randomUUID() },
     );
   /** Every body the number can arrive in: left out, a number, or something that is none. */
   const stated = (values: unknown[]) => [{}, ...values.map((dataShape) => ({ dataShape }))];
@@ -366,6 +436,7 @@ describe("the data shape number at phone sign-in", () => {
 
   test("server at 1, the second step and the passkey sign-in: the same", async () => {
     for (const extra of stated([1, 2, ...junk])) {
+      resetAttempts(); // each round uses the same code and proof again
       const { loginToken } = await (await login(post("/api/auth/mobile-login", AMAL))).json();
       const code = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken, totpCode: currentCode(), ...extra }));
       expect(code.status).toBe(200);
@@ -415,6 +486,7 @@ describe("the data shape number at phone sign-in", () => {
   test("server at 2: an app that states 2 or more signs in, and its token carries the server's number, not the app's", async () => {
     force(2);
     for (const dataShape of [2, 3, Number.MAX_SAFE_INTEGER]) {
+      resetAttempts(); // each round uses the same code and proof again
       const res = await login(post("/api/auth/mobile-login", { ...BASIM, dataShape }));
       const body = await res.json();
       expect(res.status).toBe(200);
@@ -437,6 +509,125 @@ describe("the data shape number at phone sign-in", () => {
     for (const body of [[], [2], "text", 7]) {
       expect((await login(post("/api/auth/mobile-login", body))).status).toBe(400);
       expect((await verify2fa(post("/api/auth/mobile-login/verify-2fa", body))).status).toBe(400);
+    }
+  });
+});
+
+// Until the password is right, sign-in answers the same for every address and does the same
+// password-hash work (lib/signInAnswers.ts); an account's state is told only after the right
+// password.
+describe("sign-in answers before the password is known to be right", () => {
+  const CYRUS = { email: "cyrus@example.test", password: "made-up-password" };
+  let authorize: (credentials: Record<string, string>) => Promise<unknown>;
+  let compares: ReturnType<typeof spyOn>;
+  let limitsOf: (userId: string) => Promise<{ failures: number }>;
+
+  beforeAll(async () => {
+    // Other test files replace "@/lib/auth" for the whole run; the real module is loaded
+    // under another specifier (as lib/authDemoProvider.test.ts does).
+    const real = (await import(
+      `${new URL("../../../../lib/auth.ts", import.meta.url).pathname}?answers`
+    )) as typeof import("@/lib/auth");
+    const provider = real.authOptions.providers[0] as unknown as {
+      options: { authorize: (c: Record<string, string>, req: unknown) => Promise<unknown> };
+    };
+    authorize = (credentials) => provider.options.authorize(credentials, { headers: {} });
+    limitsOf = (await import("@/lib/signInLimits")).signInLimitOf;
+  });
+  beforeEach(() => {
+    compares = spyOn(bcrypt, "compare");
+  });
+  afterEach(() => compares.mockRestore());
+
+  /** The web answer: the Error text NextAuth passes to the sign-in form, or "signed in". */
+  const web = async (credentials: Record<string, string>) => {
+    try {
+      await authorize(credentials);
+      return "signed in";
+    } catch (error) {
+      return (error as Error).message;
+    }
+  };
+  const phone = async (body: unknown) => {
+    const res = await login(post("/api/auth/mobile-login", body));
+    return { status: res.status, body: await res.json() };
+  };
+
+  test("web: an email with no account, or an account with no password, gets the wrong-password answer after a password check", async () => {
+    const wrong = await web({ email: "basim@example.test", password: "not-it" });
+    expect(wrong).toBe("Invalid email or password");
+    expect(compares).toHaveBeenCalledTimes(1);
+    for (const email of ["nobody@example.test", "dalia@example.test", "NOBODY@example.test"]) {
+      compares.mockClear();
+      expect(await web({ email, password: "not-it" })).toBe(wrong);
+      expect(compares).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  test("web: an account waiting for approval hears so only after the right password, and that try is given back", async () => {
+    expect(await web({ ...CYRUS, password: "not-it" })).toBe("Invalid email or password");
+    expect((await limitsOf("33333333-3333-4333-8333-333333333333")).failures).toBe(1);
+    expect(await web(CYRUS)).toBe("Your account has not been approved yet.");
+    expect((await limitsOf("33333333-3333-4333-8333-333333333333")).failures).toBe(1);
+  });
+
+  test("web: a waiting account's right password gets the wrong-password answer while the account waits", async () => {
+    for (let i = 0; i < freeTries; i++) await web({ ...CYRUS, password: "not-it" });
+    expect(await web(CYRUS)).toBe("Invalid email or password");
+  });
+
+  test("web: an approved account's right password still signs in", async () => {
+    expect(await web({ email: "basim@example.test", password: "made-up-password" })).toBe("signed in");
+  });
+
+  test("web: a second-step proof that isn't one gets the same answer for every address", async () => {
+    for (const email of ["basim@example.test", "nobody@example.test", "cyrus@example.test"]) {
+      expect(await web({ email, passkeyToken: "not-a-proof" })).toBe("Invalid passkey authentication");
+    }
+  });
+
+  test("web: an account waiting for approval hears so after a finished second step", async () => {
+    const proof = jwt.sign(
+      { userId: "33333333-3333-4333-8333-333333333333", email: CYRUS.email, credentialId: "c-3", authMethod: "passkey" },
+      SECRET,
+      { expiresIn: "5m", jwtid: crypto.randomUUID() },
+    );
+    expect(await web({ email: CYRUS.email, passkeyToken: proof })).toBe("Your account has not been approved yet.");
+  });
+
+  test("phone: an email with no account, or an account with no password, gets the wrong-password answer after a password check", async () => {
+    const wrong = await phone({ email: "basim@example.test", password: "not-it" });
+    expect(wrong).toEqual({ status: 401, body: { success: false, error: "Invalid email or password" } });
+    expect(compares).toHaveBeenCalledTimes(1);
+    for (const email of ["nobody@example.test", "dalia@example.test"]) {
+      compares.mockClear();
+      expect(await phone({ email, password: "not-it" })).toEqual(wrong);
+      expect(compares).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  test("phone: a second-step proof that isn't one gets the same answer for every address", async () => {
+    const known = await phone({ email: "basim@example.test", passkeyToken: "not-a-proof" });
+    expect(known).toEqual({ status: 401, body: { success: false, error: "Invalid passkey authentication" } });
+    expect(await phone({ email: "nobody@example.test", passkeyToken: "not-a-proof" })).toEqual(known);
+  });
+
+  test("phone: an account waiting for approval still signs in to the waiting room, with the same fields", async () => {
+    const waiting = await phone(CYRUS);
+    const approved = await phone({ email: "basim@example.test", password: "made-up-password" });
+    expect(waiting.status).toBe(200);
+    expect(Object.keys(waiting.body)).toEqual(Object.keys(approved.body));
+    expect(waiting.body.user.authorized).toBe(false);
+  });
+
+  test("admin sign-in: an email with no account, or an account with no password, does a password check too", async () => {
+    const { verifyOidcLogin } = (await import(
+      `${new URL("../../../../lib/oidc-provider.ts", import.meta.url).pathname}?answers`
+    )) as typeof import("@/lib/oidc-provider");
+    for (const email of ["amal@example.test", "nobody@example.test", "dalia@example.test"]) {
+      compares.mockClear();
+      expect(await verifyOidcLogin(email, "not-it")).toEqual({ account: null, attempt: null });
+      expect(compares).toHaveBeenCalledTimes(1);
     }
   });
 });

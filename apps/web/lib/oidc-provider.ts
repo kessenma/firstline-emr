@@ -18,6 +18,9 @@ import { renderOidcErrorPage } from './oidc-error-page';
 import { db } from '@/db/connection';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import bcrypt from 'bcryptjs';
+import { type SignInTry, noteSignIn, startSignInTry } from '@/lib/signInLimits';
+import { checkPasswordWithoutAccount } from '@/lib/signInAnswers';
 
 // Types
 export interface OidcAccount {
@@ -94,12 +97,17 @@ const findAccount: FindAccount = async (
   }
 };
 
-// Verify a user's credentials - returns user if valid admin, undefined otherwise
+// Verify a user's credentials - returns the account if it is a valid admin.
+// The password try counts on the account's one limit on tries
+// (lib/signInLimits.ts): the caller ends `attempt` with noteSignIn. While the
+// account waits, the answer is the one for a wrong password, after the same
+// work.
 export async function verifyOidcLogin(
   email: string,
-  password: string
-): Promise<OidcAccount | null> {
-  const bcrypt = await import('bcryptjs');
+  password: string,
+  address: string | null = null,
+): Promise<{ account: OidcAccount | null; attempt: SignInTry | null }> {
+  const note = { path: 'admin', factor: 'password' } as const;
 
   try {
     // Look up user by email (case-insensitive)
@@ -110,41 +118,46 @@ export async function verifyOidcLogin(
       },
     });
 
-    if (!user) {
-      return null;
-    }
-
-    // Check if user has a password
-    if (!user.password) {
-      return null;
+    // No account, or no password: the work of a wrong password, and the same
+    // answer (lib/signInAnswers.ts).
+    if (!user || !user.password) {
+      const attempt = user
+        ? await startSignInTry({ account: user.id, address })
+        : address
+          ? await startSignInTry({ address })
+          : null;
+      await checkPasswordWithoutAccount(password);
+      if (attempt) await noteSignIn(attempt, 'failure', note);
+      return { account: null, attempt: null };
     }
 
     // Verify password
+    const attempt = await startSignInTry({ account: user.id, address });
     const isValid = await bcrypt.compare(password, user.password);
-    if (!isValid) {
-      return null;
+    if (!isValid || !attempt.allowed) {
+      await noteSignIn(attempt, 'failure', note);
+      return { account: null, attempt: null };
     }
 
-    // Check if user is authorized
-    if (!user.authorized) {
-      return null;
-    }
-
-    // Check if user is an admin
-    if (!user.admin) {
-      return null;
+    // The password was right, but only an approved administrator gets in.
+    if (!user.authorized || !user.admin) {
+      await noteSignIn(attempt, 'refused', note);
+      return { account: null, attempt: null };
     }
 
     return {
-      accountId: user.id,
-      email: user.email,
-      firstName: user.firstName,
-      lastName: user.lastName,
-      isAdmin: true,
+      account: {
+        accountId: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+        isAdmin: true,
+      },
+      attempt,
     };
   } catch (error) {
     logOidcError('verifyOidcLogin', error);
-    return null;
+    return { account: null, attempt: null };
   }
 }
 

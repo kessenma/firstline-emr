@@ -28,6 +28,7 @@ import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
 import { useCallPermissions } from '../patient-chart/video-call/hooks/useCallPermissions';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
+import { encryptedCallAddress } from '../../utils/encryptedTransport';
 
 export type CallPhase =
   | { kind: 'idle' }
@@ -196,13 +197,14 @@ export function useStaffCall(): StaffCallController {
         if (!data.token || !data.url) {
           throw new Error('Calling is not configured on this server');
         }
+        const callUrl = encryptedCallAddress(data.url);
 
         // Must precede connect(): on iOS the native audio session has to be
         // active before tracks are published, or the call is silent.
         await AudioSession.startAudioSession();
         audioSessionActive.current = true;
 
-        await room.connect(data.url, data.token);
+        await room.connect(callUrl, data.token);
         await room.localParticipant.setMicrophoneEnabled(true);
         setMicEnabled(true);
         setAnswered(room.remoteParticipants.size > 0);

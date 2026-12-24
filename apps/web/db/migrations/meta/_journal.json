@@ -680,6 +680,27 @@
       "when": 1798013329541,
       "tag": "0096_two_factor_reset_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1798075499726,
+      "tag": "0097_empty_security_questions",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798080882115,
+      "tag": "0098_sign_in_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798095973190,
+      "tag": "0099_care_team_once",
+      "breakpoints": true
     }
   ]
 }

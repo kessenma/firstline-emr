@@ -15,6 +15,7 @@ import {
   type BackupMode,
 } from "@firstline/shared/admin";
 import { splitBackupTables } from "@/lib/backup/tables";
+import { enumValueProblem } from "@/lib/enumField";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { demoBlockedResponse } from "@/lib/demo/http";
 import { BodyTooLargeError, boundedBody } from "@/lib/backup/parts/body";
@@ -58,6 +59,13 @@ export async function POST(request: Request) {
     const deviceInfoJson = formData.get("deviceInfo") as string | null;
     const backupMode = (formData.get("backupMode") as BackupMode) || "clinical";
     const passphrase = formData.get("passphrase") as string | null;
+
+    // backupMode goes into an enum column: a value outside the database's list is a 400 that
+    // names the field (lib/enumField.ts), before the file is stored, not a 500 after it.
+    const modeProblem = enumValueProblem("backupMode", backupMode, backups.backupMode);
+    if (modeProblem) {
+      return NextResponse.json({ message: modeProblem, field: "backupMode" }, { status: 400 });
+    }
 
     // Validate passphrase if provided
     const shouldEncrypt = !!passphrase;

@@ -42,7 +42,7 @@ export async function PATCH(request: NextRequest, props: Params) {
     const where = await locateEntry(db, table, id);
     if (!where) return NOT_FOUND();
     const found = where.caseId ? await getCase(db, where.caseId) : null;
-    if (!(await mayOpen(gate.session, where.patientId, found))) return NOT_FOUND();
+    if (!(await mayOpen(gate.session, where.patientId, request, found))) return NOT_FOUND();
 
     const result = await updateEntry(db, table, id, parsed.value, gate.actor);
     return NextResponse.json(result satisfies EntryWriteResponse);

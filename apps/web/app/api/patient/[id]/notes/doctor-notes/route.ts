@@ -17,6 +17,7 @@ import {
 } from "@/lib/visits/service";
 import { createdNoteAuthor, isNoteAuthorId, noteAuthorFromBody } from "@/lib/notes/noteAuthor";
 import { patientRowColumns } from "@/lib/specialties/read";
+import { enumValueProblem } from "@/lib/enumField";
 
 // UUID validation regex
 const UUID_REGEX =
@@ -57,6 +58,13 @@ const encounterValue = (
   link: { set: true; value: string | null } | { set: false },
 ) => (link.set ? link.value : null);
 
+/** A 400 for a note type outside the database's list; null when it is one of them or not sent. */
+function noteTypeProblem(noteType: unknown): NextResponse | null {
+  if (noteType === undefined) return null;
+  const problem = enumValueProblem("noteType", noteType, notes.noteType);
+  return problem ? NextResponse.json({ error: problem, field: "noteType" }, { status: 400 }) : null;
+}
+
 export async function GET(
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
@@ -74,7 +82,7 @@ export async function GET(
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
 
-    const denied = await denyUnlessChartAccess(session, id);
+    const denied = await denyUnlessChartAccess(session, id, request);
     if (denied) return denied;
 
     const patient = await db
@@ -138,7 +146,7 @@ export async function POST(
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
 
-    const denied = await denyUnlessChartAccess(session, id);
+    const denied = await denyUnlessChartAccess(session, id, request);
     if (denied) return denied;
 
     // Verify patient exists
@@ -162,6 +170,11 @@ export async function POST(
         { status: 400 },
       );
     }
+
+    // noteType goes into an enum column: a value outside the database's list is a 400 that
+    // names the field (lib/enumField.ts), not a 500.
+    const typeProblem = noteTypeProblem(noteType);
+    if (typeProblem) return typeProblem;
 
     const link = await noteEncounter(id, encounterId, noteType, content);
 
@@ -243,7 +256,7 @@ export async function PATCH(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, id);
+    const denied = await denyUnlessChartAccess(session, id, request);
     if (denied) return denied;
 
     // Verify patient exists
@@ -259,6 +272,10 @@ export async function PATCH(
         { status: 404 },
       );
     }
+
+    // Every path below writes noteType when it is sent (an edit, or a note created here).
+    const typeProblem = noteTypeProblem(noteType);
+    if (typeProblem) return typeProblem;
 
     // If noteId is provided, try to update existing note
     if (noteId) {
@@ -455,7 +472,7 @@ export async function DELETE(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, id);
+    const denied = await denyUnlessChartAccess(session, id, request);
     if (denied) return denied;
 
     // Validate note UUID format

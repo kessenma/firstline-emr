@@ -1,0 +1,25 @@
+{
+  "v": 1,
+  "name": "anesthesia-take-over-and-late-entry",
+  "note": "Doctor A starts a case and charts; doctor C, offline, takes charting over and charts; A, still online, charts and signs; C then charts once more before coming back. The server must record the take-over, keep C's entry typed before the signature, and refuse the one typed after it, which C's phone keeps as 'Not on the server'.",
+  "expect": [],
+  "phones": ["doctorA", "doctorC"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "api", "as": "admin", "op": { "kind": "admin.beta", "key": "anesthesia_record", "enabled": true } },
+    { "do": "settle" },
+    { "do": "write", "phone": 0, "op": { "kind": "anes.start", "id": "$c1", "patientId": "$p1", "mode": "provider", "operation": "Rig operation", "staff": [{ "id": "$s1", "role": "surgeon", "who": "doctorA" }, { "id": "$s2", "role": "anesthesia_provider", "who": "doctorC" }] } },
+    { "do": "write", "phone": 0, "op": { "kind": "anes.entry", "id": "$x1", "caseId": "$c1", "table": "readings" } },
+    { "do": "write", "phone": 0, "op": { "kind": "anes.entry", "id": "$x2", "caseId": "$c1", "table": "doses" } },
+    { "do": "settle" },
+    { "do": "net", "phone": 1, "api": "down", "sync": "down" },
+    { "do": "write", "phone": 1, "op": { "kind": "anes.take", "caseId": "$c1" } },
+    { "do": "write", "phone": 1, "op": { "kind": "anes.entry", "id": "$x3", "caseId": "$c1", "table": "readings" } },
+    { "do": "write", "phone": 0, "op": { "kind": "anes.entry", "id": "$x4", "caseId": "$c1", "table": "events", "step": "surgery_end" } },
+    { "do": "write", "phone": 0, "op": { "kind": "anes.sign", "caseId": "$c1" } },
+    { "do": "write", "phone": 1, "op": { "kind": "anes.entry", "id": "$x5", "caseId": "$c1", "table": "doses" } },
+    { "do": "net", "phone": 1, "api": "up", "sync": "up" },
+    { "do": "settle" }
+  ]
+}

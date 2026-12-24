@@ -1,0 +1,14 @@
+{
+  "v": 1,
+  "name": "out-of-list-value-answers-400",
+  "note": "A care team role or a priority that is not in the database's list used to get 500 (F3). Fixed: the server answers 400 and names the field. Nothing is saved. The apps only send values from the lists, so this is a request a normal client does not send. The case passes when no request is answered 5xx.",
+  "phones": ["admin"],
+  "web": ["admin", "doctorB"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "settle" },
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.edit", "id": "$p1", "fields": { "priority": "not a priority" } } },
+    { "do": "api", "as": "admin", "op": { "kind": "api.team.join", "id": "$t1", "patientId": "$p1", "role": "Surgeon", "lead": false } },
+    { "do": "settle" }
+  ]
+}

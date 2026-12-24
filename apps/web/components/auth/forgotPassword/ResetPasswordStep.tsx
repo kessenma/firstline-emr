@@ -55,8 +55,7 @@ export function ResetPasswordStep() {
             await handleResetPassword({
                 email: '',
                 tempCode: '',
-                securityAnswer: '',
-                newPassword: data.newPassword,
+                    newPassword: data.newPassword,
                 confirmNewPassword: data.confirmNewPassword
             });
         } catch (error) {

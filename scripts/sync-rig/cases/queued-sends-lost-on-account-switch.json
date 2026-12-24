@@ -1,8 +1,7 @@
 {
   "v": 1,
   "name": "queued-sends-lost-on-account-switch",
-  "note": "A doctor has unsent rows of other features in the phone's offline queue (staff messages typed offline, for example) and signs out. Another person signs in. The phone clears its database for the new person, which is right, but it only asks about unsent chart changes: the queued rows go without a question.",
-  "expect": ["5 shared-queue"],
+  "note": "A doctor has unsent rows of other features in the phone's offline queue (staff messages typed offline, for example) and signs out. Another person signs in. The phone must ask before it clears its database for the new person; here the answer is Cancel, so the sign-in stops and the queued rows stay. Finding F5: before the fix the phone asked about unsent chart changes only, and the queued rows went without a question.",
   "phones": ["doctorB"],
   "web": ["admin"],
   "steps": [
