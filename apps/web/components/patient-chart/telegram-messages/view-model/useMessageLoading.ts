@@ -8,6 +8,7 @@ import translate from "@/utils/translate/translate";
 import { useGlobalContext } from "@/components/globalContext/GlobalContext";
 import type { TelegramMessage } from "./types";
 import messageCache from "./messageCache";
+import { messageFromThread } from "./threadMessage";
 
 interface ThreadInfo {
   patientId?: string;
@@ -153,21 +154,10 @@ export const useMessageLoading = (
               }
             }
 
-            return {
-              _id: message._id,
-              text: message.text,
-              originalMessage: message.originalMessage,
-              sender: message.sender,
-              timestamp: new Date(message.timestamp),
-              isSelf:
-                message.sender ===
-                `${session?.user?.firstName} ${session?.user?.lastName}`,
-              type: message.type,
-              mediaUrl: message.mediaUrl,
-              encryptedMedia: message.encryptedMedia,
-              encryptionKey: message.encryptionKey,
-              signedUrl: signedUrl,
-            };
+            return messageFromThread(message, {
+              signedUrl,
+              selfName: `${session?.user?.firstName} ${session?.user?.lastName}`,
+            });
           }),
         );
 
