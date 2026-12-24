@@ -17,7 +17,8 @@ import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecor
 
 export async function GET(request: NextRequest, props: { params: Promise<{ id: string }> }) {
   const { id: patientId } = await props.params;
-  const access = await checkPatientAccess(request, patientId);
+  // Recorded below as an export, not as an open.
+  const access = await checkPatientAccess(request, patientId, { recordsItself: "export" });
   if (!access.ok) return access.response;
   await recordChartAccess({
     userId: access.session.userId,

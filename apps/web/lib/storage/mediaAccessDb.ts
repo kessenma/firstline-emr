@@ -17,6 +17,7 @@ import {
 } from "@/db/schema";
 import { getOrgProfile } from "@/lib/org/profile";
 import { loadChartFacts } from "@/lib/patient/chartAccessDb";
+import { recordChartUse } from "@/lib/patient/chartAccessRecord";
 import {
   canViewMedia,
   type MediaAccessLookups,
@@ -156,7 +157,26 @@ export const dbMediaAccessLookups: MediaAccessLookups = {
   },
 };
 
-/** canViewMedia against the database. */
-export function canViewMediaInDb(viewer: MediaViewer, key: string): Promise<boolean> {
-  return canViewMedia(viewer, key, dbMediaAccessLookups);
+/**
+ * canViewMedia against the database. A file of a patient's chart (the patient's own files, a
+ * call's files, older patient uploads) that the viewer may open is written to the record of
+ * chart access (a read as an open). Files of a Telegram conversation, a staff thread, a
+ * mission or an account are not parts of a chart and are not recorded.
+ */
+export async function canViewMediaInDb(
+  viewer: MediaViewer,
+  key: string,
+  request: Request,
+): Promise<boolean> {
+  const chart: { patientId: string | null } = { patientId: null };
+  const lookups: MediaAccessLookups = {
+    ...dbMediaAccessLookups,
+    patient: (patientId) => {
+      chart.patientId = patientId;
+      return patientFacts(patientId);
+    },
+  };
+  const allowed = await canViewMedia(viewer, key, lookups);
+  if (allowed && chart.patientId) await recordChartUse(viewer.userId, chart.patientId, request);
+  return allowed;
 }

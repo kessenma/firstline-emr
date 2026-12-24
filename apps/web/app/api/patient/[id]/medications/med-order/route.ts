@@ -40,7 +40,7 @@ export async function GET(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     // Verify patient exists
@@ -108,7 +108,7 @@ export async function POST(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientIdString);
+    const denied = await denyUnlessChartAccess(session, patientIdString, request);
     if (denied) return denied;
 
     let requestData;

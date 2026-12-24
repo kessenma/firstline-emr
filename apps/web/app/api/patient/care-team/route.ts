@@ -51,7 +51,7 @@ export async function GET(request: NextRequest) {
 
     // The list is part of the chart: only people who can open the chart get
     // it (lib/patient/chartAccess.ts). The join prompt doesn't need it.
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     const careTeam = await db

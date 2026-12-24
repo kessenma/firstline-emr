@@ -44,7 +44,7 @@ Three different things go by "log" in Firstline:
 
 | Record | What goes in | Who reads it |
 | --- | --- | --- |
-| Record of chart access (`chart_access_log`, <Source path="apps/web/db/schema/chartAccess.ts" />) | Chart opens on web and phone, exports, 24-hour looks with their reason, looks ended early, patient deletions | Admins, in the **Chart Access Record** admin section, filtered or as CSV |
+| Record of chart access (`chart_access_log`, <Source path="apps/web/db/schema/chartAccess.ts" />) | Chart opens on web and phone (a read of any part of a chart through the server counts as an open), changes to a chart through the server, exports, 24-hour looks with their reason, looks ended early, patient deletions | Admins, in the **Chart Access Record** admin section, filtered or as CSV |
 | Data exchange log (`data_exchange_log`, <Source path="apps/web/db/schema/dataExchange.ts" />) | Exports, imports, sends to OpenEMR, connection changes, API client and command-line key changes: who, when, counts | No screen yet: read it with SQL |
 | Profile log (`user_profile_logs`, <Source path="apps/web/db/schema/userProfileLogs.ts" />) | Changes to an account: account type and specialty requests and decisions, approvals and denials, two-factor changes, mission membership | The person on their profile; admins for anyone ([Roles](/leadership/roles/#account-types)) |
 | Anesthesia record entries (<Source path="apps/web/db/schema/anesthesia.ts" />) | Each entry with its author and device. Entries are never edited: a wrong one is struck and a correction points at it | On the record itself, struck entries included ([after the case](/clinicians/anesthesia/after/)) |
@@ -55,10 +55,29 @@ The chart access actions, as admins see them:
 
 Notes on the record of chart access:
 
+- Every request the chart rule lets through leaves an entry: the chart itself, and each part of it
+  (notes, medicines and prescriptions, visits, vitals and labs, problem and other lists, consents,
+  photos and other files, the anesthesia record, video calls). A read (GET) is recorded as an
+  open, anything else (adding, changing, removing) as a change. The shared checks the routes call
+  write the entry themselves (`denyUnlessChartAccess`, `checkPatientAccess` and the helpers beside
+  them, through `recordChartUse`), so a route can't forget it.
+  <Source path="apps/web/lib/patient/chartAccessRecording.guard.test.ts" /> fails on a route that
+  applies the chart rule some other way without writing the entry.
+- Repeats count once: opens of the same chart by the same person from the same place (web or
+  phone) within 10 minutes are one entry, and so are changes. Opening a chart reads several of its
+  parts at once; that is one open. What a change did is kept on the changed rows themselves (who
+  wrote a note and its edits, who removed a visit).
+- The entry is written when the chart rule lets the request through, before the route's own
+  checks: a request that then fails those (a missing note, a refused prescription) still leaves it.
+  A refused request leaves none.
 - It is append-only: a database trigger refuses changes, and only the retention sweep and the demo
   reset remove rows. The organization picks how long rows are kept.
 - A phone sends chart opens itself, queued while offline. Reading a chart the phone already holds
-  isn't otherwise visible to the server.
+  isn't otherwise visible to the server. Changes a phone makes reach the server through the same
+  routes and are recorded as changes from the phone, at the time they arrive.
+- Not recorded as chart access: a patient's Telegram conversation and its files (they follow the
+  conversation's own rule), and an edit of the patient list's row fields (priority, status) by
+  someone who can't open the chart: they get only the row back.
 - A failed write is logged (ids only) and doesn't stop the chart from opening
   (<Source path="apps/web/lib/patient/chartAccessRecord.ts" />).
 
@@ -66,8 +85,10 @@ Notes on the record of chart access:
 
 Use the table that fits rather than adding a new one:
 
-- **Something done to one patient's chart**: add the action to `CHART_ACCESS_ACTIONS` and its label
-  in <Source path="packages/shared/src/care-team/chart-access-record.ts" />, then call
+- **Something done to one patient's chart**: a route that applies the chart rule through the shared
+  checks is recorded already (as an open or a change). For a more exact action, add it to
+  `CHART_ACCESS_ACTIONS` with its label in
+  <Source path="packages/shared/src/care-team/chart-access-record.ts" />, then call
   `recordChartAccess` from the route.
 - **Data leaving or entering the server**: a `data_exchange_log` row with counts and a short,
   content-free detail, like <Source path="apps/web/lib/fhir/export/log.ts" />. Never patient content.
