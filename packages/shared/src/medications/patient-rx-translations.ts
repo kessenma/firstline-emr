@@ -65,6 +65,8 @@ export type PatientRxTranslationKey =
   | 'cancelledTitle'
   | 'cancelledBody'
   | 'cancelFailed'
+  // A prescription past its valid-till date
+  | 'expiredTitle'
   // Access gate — pharmacy
   | 'verifyPatient'
   | 'verifyPatientHelp'
@@ -90,6 +92,13 @@ export const PATIENT_RX_KEYS_TO_REVIEW: readonly PatientRxTranslationKey[] = [
   'dosage',
   'frequency',
 ];
+
+/**
+ * Keys whose text is still English in every language: new text waits for a translation that
+ * a named person has confirmed (docs/features/specialties-and-demo-entry, D34). Remove a key
+ * once its translations are in.
+ */
+export const PATIENT_RX_KEYS_TO_TRANSLATE: readonly PatientRxTranslationKey[] = ['expiredTitle'];
 
 export type PatientRxTranslations = Record<
   Languages,
@@ -118,6 +127,8 @@ export const patientRxTranslations: PatientRxTranslations = {
     cancelKeep: 'Keep it',
     cancelledTitle: 'This prescription has been cancelled',
     cancelledBody: 'If you still need this medication, please contact your doctor.',
+    // English until translated (PATIENT_RX_KEYS_TO_TRANSLATE).
+    expiredTitle: 'This prescription has expired',
     cancelFailed: 'Could not cancel this prescription. Please try again.',
     prescriptionDetails: 'Prescription Details',
     rxOrderCompleted: 'Medication Prescription Referral Completed',
@@ -179,6 +190,8 @@ export const patientRxTranslations: PatientRxTranslations = {
     cancelKeep: 'الاحتفاظ بها',
     cancelledTitle: 'تم إلغاء هذه الوصفة الطبية',
     cancelledBody: 'إذا كنت لا تزال بحاجة إلى هذا الدواء، يرجى الاتصال بطبيبك.',
+    // English until translated (PATIENT_RX_KEYS_TO_TRANSLATE).
+    expiredTitle: 'This prescription has expired',
     cancelFailed: 'تعذر إلغاء هذه الوصفة الطبية. يرجى المحاولة مرة أخرى.',
     prescriptionDetails: 'تفاصيل الوصفة الطبية',
     rxOrderCompleted: 'اكتملت إحالة الوصفة الطبية',
@@ -239,6 +252,8 @@ export const patientRxTranslations: PatientRxTranslations = {
     cancelKeep: 'وې ساتئ',
     cancelledTitle: 'دا نسخه لغوه شوې ده',
     cancelledBody: 'که تاسو لاهم دې درملو ته اړتیا لرئ، مهرباني وکړئ له خپل ډاکټر سره اړیکه ونیسئ.',
+    // English until translated (PATIENT_RX_KEYS_TO_TRANSLATE).
+    expiredTitle: 'This prescription has expired',
     cancelFailed: 'دا نسخه لغوه نه شوه. مهرباني وکړئ بیا هڅه وکړئ.',
     prescriptionDetails: 'د نسخې توضیحات',
     rxOrderCompleted: 'د درملو نسخه راجع کول بشپړ شوي',
@@ -298,6 +313,8 @@ export const patientRxTranslations: PatientRxTranslations = {
     cancelKeep: 'نگه‌داشتن',
     cancelledTitle: 'این نسخه لغو شده است',
     cancelledBody: 'اگر هنوز به این دارو نیاز دارید، لطفاً با پزشک خود تماس بگیرید.',
+    // English until translated (PATIENT_RX_KEYS_TO_TRANSLATE).
+    expiredTitle: 'This prescription has expired',
     cancelFailed: 'لغو این نسخه ممکن نشد. لطفاً دوباره تلاش کنید.',
     prescriptionDetails: 'جزئیات نسخه',
     rxOrderCompleted: 'ارجاع نسخه دارویی تکمیل شد',
@@ -357,6 +374,8 @@ export const patientRxTranslations: PatientRxTranslations = {
     cancelKeep: 'Kalsın',
     cancelledTitle: 'Bu reçete iptal edildi',
     cancelledBody: 'Bu ilaca hâlâ ihtiyacınız varsa lütfen doktorunuzla iletişime geçin.',
+    // English until translated (PATIENT_RX_KEYS_TO_TRANSLATE).
+    expiredTitle: 'This prescription has expired',
     cancelFailed: 'Bu reçete iptal edilemedi. Lütfen tekrar deneyin.',
     prescriptionDetails: 'Reçete Ayrıntıları',
     rxOrderCompleted: 'İlaç Reçetesi Sevki Tamamlandı',
@@ -416,6 +435,8 @@ export const patientRxTranslations: PatientRxTranslations = {
     cancelKeep: 'اسے رہنے دیں',
     cancelledTitle: 'یہ نسخہ منسوخ کر دیا گیا ہے',
     cancelledBody: 'اگر آپ کو اب بھی اس دوا کی ضرورت ہے تو براہ کرم اپنے ڈاکٹر سے رابطہ کریں۔',
+    // English until translated (PATIENT_RX_KEYS_TO_TRANSLATE).
+    expiredTitle: 'This prescription has expired',
     cancelFailed: 'یہ نسخہ منسوخ نہیں ہو سکا۔ براہ کرم دوبارہ کوشش کریں۔',
     prescriptionDetails: 'نسخے کی تفصیلات',
     rxOrderCompleted: 'ادویات کے نسخے کا حوالہ مکمل ہو گیا',
@@ -475,6 +496,8 @@ export const patientRxTranslations: PatientRxTranslations = {
     cancelKeep: 'Conservarla',
     cancelledTitle: 'Esta receta ha sido cancelada',
     cancelledBody: 'Si todavía necesita este medicamento, comuníquese con su médico.',
+    // English until translated (PATIENT_RX_KEYS_TO_TRANSLATE).
+    expiredTitle: 'This prescription has expired',
     cancelFailed: 'No se pudo cancelar esta receta. Inténtelo de nuevo.',
     prescriptionDetails: 'Detalles de la receta',
     rxOrderCompleted: 'Derivación de receta médica completada',
@@ -534,6 +557,8 @@ export const patientRxTranslations: PatientRxTranslations = {
     cancelKeep: 'La conserver',
     cancelledTitle: 'Cette ordonnance a été annulée',
     cancelledBody: 'Si vous avez toujours besoin de ce médicament, veuillez contacter votre médecin.',
+    // English until translated (PATIENT_RX_KEYS_TO_TRANSLATE).
+    expiredTitle: 'This prescription has expired',
     cancelFailed: 'Impossible d\'annuler cette ordonnance. Veuillez réessayer.',
     prescriptionDetails: "Détails de l'ordonnance",
     rxOrderCompleted: "Orientation d'ordonnance médicale terminée",
