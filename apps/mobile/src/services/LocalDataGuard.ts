@@ -3,8 +3,9 @@
 // One organization's data on the phone at a time (organization sign-in plan, D3).
 // Before a server switch or a sign-in:
 //   1. decide (utils/localDataDecision) whether the local database stays or goes;
-//   2. if it holds anything unsent (changes, or what other features queued to send: messages,
-//      photos, …; utils/unsentOnPhone), ask: Send now (only while their owner is signed in and
+//   2. if it holds anything unsent (changes, what other features queued to send: messages,
+//      photos, …, and anesthesia changes the server refused and the phone holds;
+//      utils/unsentOnPhone), ask: Send now (only while their owner is signed in and
 //      online), or Discard after a second confirmation that names what goes;
 //   3. clear the database (PowerSyncService.clearForNewAccount) and forget its owner.
 // The same person signing in again on the same server keeps their data.
@@ -32,6 +33,7 @@ import { hostLabel, isSameServer } from '../utils/serverAddress';
 import { signOutQuestion, type SignOutChoice, type SignOutQuestion } from '../utils/signOutData';
 import {
   canSendSomeNow,
+  hasHeldAnesthesia,
   hasQueuedChatSends,
   unsentCount,
   unsentLabel,
@@ -67,10 +69,12 @@ export function readUnsent(): Promise<UnsentOnPhone> {
 }
 
 const CHAT_SENDS_HINT = ' Messages and other chat items are sent when their chat is opened online.';
+const HELD_ANESTHESIA_HINT = ' Refused anesthesia record changes are sent again from their case.';
 
-/** The end of a "still not sent" message: the chat hint, and what the buttons offer. */
+/** The end of a "still not sent" message: what waiting can't send, and what the buttons offer. */
 function stillUnsentAdvice(unsent: UnsentOnPhone, canSend: boolean, discard: string): string {
-  const hint = hasQueuedChatSends(unsent) ? CHAT_SENDS_HINT : '';
+  const hint =
+    (hasQueuedChatSends(unsent) ? CHAT_SENDS_HINT : '') + (hasHeldAnesthesia(unsent) ? HELD_ANESTHESIA_HINT : '');
   return canSend ? `${hint} Try again, or ${discard}.` : `${hint} Cancel to go back, or ${discard}.`;
 }
 

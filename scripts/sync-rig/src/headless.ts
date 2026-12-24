@@ -135,8 +135,8 @@ export class HeadlessPhone implements PhoneDriver {
     await this.call('fault', fault);
   }
 
-  queueForeign(ids: string[]) {
-    return this.call<{ queued: number; skipped?: string }>('queueForeign', { ids });
+  queueForeign(ids: string[], held?: boolean) {
+    return this.call<{ queued: number; skipped?: string }>('queueForeign', { ids, held });
   }
 
   switchType() {

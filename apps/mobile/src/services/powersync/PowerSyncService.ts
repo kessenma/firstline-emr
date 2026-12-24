@@ -30,6 +30,7 @@ import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { ENCOUNTERS_TABLE, OBSERVATIONS_TABLE, uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
 import { holdStatements } from '../../utils/anesthesia/unsent';
+import { UNSENT_TABLE } from '../../utils/anesthesia/rows';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 import { ListenerRegistry } from '../../utils/listenerRegistry';
 import {
@@ -40,14 +41,16 @@ import {
 } from '../../utils/unsentOnPhone';
 import { errorForLog } from '../../utils/logSafe';
 
-/** The two counts behind PowerSyncService.readUnsentOnDisk, from an open database. */
+/** The counts behind PowerSyncService.readUnsentOnDisk, from an open database. */
 async function readUnsent(db: Pick<PowerSyncDatabase, 'getAll'>): Promise<UnsentOnPhone> {
   const crud = await db.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
   const queued = await db.getAll<QueuedSendCount>(
     `SELECT operation, table_name AS tableName, COUNT(*) AS count
      FROM ${OFFLINE_QUEUE_TABLE} GROUP BY operation, table_name`,
   );
-  return { changes: crud[0]?.count || 0, queued };
+  // Refused anesthesia changes the phone holds until they are sent again (utils/anesthesia/unsent.ts).
+  const held = await db.getAll<{ count: number }>(`SELECT COUNT(*) as count FROM ${UNSENT_TABLE}`);
+  return { changes: crud[0]?.count || 0, queued, heldAnesthesia: held[0]?.count || 0 };
 }
 
 /**
@@ -1702,8 +1705,9 @@ export class PowerSyncService {
 
   /**
    * What this phone still has to send, even when nobody is signed in: unsent changes
-   * (ps_crud rows) and the rows other features keep in the shared `offline_queue` until
-   * they can send them (queued messages, photos, …; utils/unsentOnPhone.ts names them).
+   * (ps_crud rows), the rows other features keep in the shared `offline_queue` until
+   * they can send them (queued messages, photos, …; utils/unsentOnPhone.ts names them) and
+   * the anesthesia changes the server refused, held in `anesthesia_unsent`.
    *
    * Signed in, the open database is read. Signed out there is no handle, so the file is
    * opened just long enough to count, without connecting, and closed again. Used before
