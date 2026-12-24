@@ -10,6 +10,10 @@
 // `authMethod`. Other short-lived tokens signed with the same secret (the
 // "password was right, second step needed" token, challenge tokens) are
 // refused, so they can't stand in for the second step.
+//
+// Each proof finishes one sign-in: the step that accepts it marks it used
+// (useSecondStepProofOnce in lib/signInLimits.ts), so the same token is
+// refused the next time.
 import jwt from "jsonwebtoken";
 
 export const SECOND_STEP_METHODS = ["passkey", "totp", "telegram", "recovery"] as const;
@@ -22,6 +26,8 @@ export interface SecondStepProof {
   userId: string;
   email: string;
   authMethod: SecondStepMethod;
+  /** `iat`, in seconds. The proof is accepted once (useSecondStepProofOnce). */
+  issuedAt: number;
 }
 
 export function readSecondStepToken(
@@ -64,5 +70,6 @@ export function readSecondStepToken(
     userId: claims.userId,
     email: claims.email,
     authMethod: claims.authMethod as SecondStepMethod,
+    issuedAt: claims.iat,
   };
 }

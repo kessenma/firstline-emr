@@ -11,10 +11,6 @@ export const NEW_PASSWORD_RULE = 'At least 8 characters, with at least one numbe
 /** Path under the server's /api base. */
 export const CHANGE_PASSWORD_PATH = '/user/change-password';
 
-/** Wrong current passwords allowed per account before a 15-minute wait. */
-export const CHANGE_PASSWORD_MAX_WRONG = 5;
-export const CHANGE_PASSWORD_WAIT_MINUTES = 15;
-
 /** Why this new password can't be used, or null when it can. */
 export function newPasswordProblem(password: string): string | null {
   if (password.length < NEW_PASSWORD_MIN_LENGTH) {

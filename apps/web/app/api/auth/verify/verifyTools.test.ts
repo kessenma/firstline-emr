@@ -1,9 +1,10 @@
 // The Verify-Auth tool's routes (authenticator code, passkey, Zitadel probe):
 // - each answers 403 to a visitor without a session and to staff who are not
 //   administrators, before it reads anything;
-// - the code check counts wrong codes on the account's own sign-in count
-//   (lib/totpAttempts.ts): an account sign-in has blocked is blocked here, and
-//   wrong codes here block sign-in, after the same 5 tries.
+// - the code check counts wrong codes on the account's one limit on tries
+//   (lib/signInLimits.ts): an account that waits at sign-in waits here, and
+//   wrong codes here make sign-in wait, after the same free tries; a code that
+//   worked here is used up.
 // Stand-ins for the session (lib/testing/dalStandIn.ts) and the database
 // (lib/testing/routeDb.ts); both hand over to the real modules after this file.
 import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
@@ -63,7 +64,8 @@ type Handler = (req: Request) => Promise<Response>;
 let totpCheck: Handler;
 let passkeyCheck: Handler;
 let zitadelCheck: Handler;
-let attempts: typeof import("@/lib/totpAttempts");
+let limitsApi: typeof import("@/lib/signInLimits");
+let limits: ReturnType<typeof import("@/lib/signInLimits").memorySignInLimitStore>;
 let encrypt: (raw: string) => { encrypted: string; iv: string; tag: string };
 const realFetch = globalThis.fetch;
 const fetched: string[] = [];
@@ -77,7 +79,10 @@ beforeAll(async () => {
   totpCheck = (req) => t.POST(new NextRequest(req));
   passkeyCheck = (req) => p.POST(new NextRequest(req));
   zitadelCheck = (req) => z.GET(req);
-  attempts = await import("@/lib/totpAttempts");
+  // Tries and used codes are counted in memory here.
+  limitsApi = await import("@/lib/signInLimits");
+  limits = limitsApi.memorySignInLimitStore();
+  limitsApi._useSignInLimitStore(limits);
   encrypt = (await import("@/lib/totp")).encryptSecret;
   globalThis.fetch = (async (url: string) => {
     fetched.push(String(url));
@@ -89,6 +94,7 @@ afterAll(() => {
   globalThis.fetch = realFetch;
   dbStandIn.handOver();
   dal.handOver();
+  limitsApi._useSignInLimitStore(null);
 });
 
 let raw = "";
@@ -97,7 +103,7 @@ beforeEach(() => {
   session = null;
   reads.length = 0;
   fetched.length = 0;
-  attempts._resetTotpFailures();
+  limits.rows.clear();
   raw = new TOTP({ digits: 6, period: 30, algorithm: "SHA1" }).secret.base32;
   const e = encrypt(raw);
   ramiTotp = {
@@ -172,32 +178,50 @@ describe("Verify-Auth routes need an administrator", () => {
   });
 });
 
-describe("the code check uses sign-in's count of wrong codes", () => {
-  test("wrong codes here block the account's sign-in after 5, and then a right code is refused too", async () => {
+describe("the code check uses the account's one limit on tries", () => {
+  const free = () => limitsApi.SIGN_IN_LIMIT_DEFAULTS.freeTries;
+  const waiting = async () => {
+    const view = await limitsApi.signInLimitOf(RAMI);
+    return view.locked || view.waitUntil !== null;
+  };
+  /** A wrong try at sign-in (any path) for Rami. */
+  const wrongAtSignIn = async () => {
+    const t = await limitsApi.startSignInTry({ account: RAMI });
+    await limitsApi.noteSignIn(t, "failure", { path: "web", factor: "password" });
+  };
+
+  test("wrong codes here make the account's sign-in wait after the free tries, and then a right code is refused too", async () => {
     asAdmin();
-    for (let i = 0; i < attempts.TOTP_MAX_FAILURES; i++) {
-      expect(attempts.totpAttemptsBlocked(RAMI)).toBe(false);
+    for (let i = 0; i < free(); i++) {
+      expect(await waiting()).toBe(false);
       const res = await checkCode(wrongCode());
       expect((await res.json()).ok).toBe(false);
     }
-    expect(attempts.totpAttemptsBlocked(RAMI)).toBe(true);
+    expect(await waiting()).toBe(true);
     const blocked = await checkCode(codeFor());
     expect(blocked.status).toBe(429);
-    expect((await blocked.json()).error).toBe(attempts.TOTP_TOO_MANY_ATTEMPTS_MESSAGE);
+    expect((await blocked.json()).error).toContain("Too many wrong codes");
   });
 
-  test("an account that sign-in has blocked is blocked here", async () => {
+  test("an account that waits at sign-in waits here", async () => {
     asAdmin();
-    for (let i = 0; i < attempts.TOTP_MAX_FAILURES; i++) attempts.recordTotpFailure(RAMI);
+    for (let i = 0; i < free(); i++) await wrongAtSignIn();
     const res = await checkCode(codeFor());
     expect(res.status).toBe(429);
   });
 
   test("a right code clears the count, as at sign-in", async () => {
     asAdmin();
-    for (let i = 0; i < attempts.TOTP_MAX_FAILURES - 1; i++) attempts.recordTotpFailure(RAMI);
+    for (let i = 0; i < free() - 1; i++) await wrongAtSignIn();
     expect(await (await checkCode(codeFor())).json()).toEqual({ ok: true });
-    for (let i = 0; i < attempts.TOTP_MAX_FAILURES - 1; i++) attempts.recordTotpFailure(RAMI);
-    expect(attempts.totpAttemptsBlocked(RAMI)).toBe(false);
+    for (let i = 0; i < free() - 1; i++) await wrongAtSignIn();
+    expect(await waiting()).toBe(false);
+  });
+
+  test("a code that worked here is used up: the same code is refused the second time", async () => {
+    asAdmin();
+    const code = codeFor();
+    expect(await (await checkCode(code)).json()).toEqual({ ok: true });
+    expect((await (await checkCode(code)).json()).ok).toBe(false);
   });
 });
