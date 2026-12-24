@@ -48,7 +48,8 @@
     "patchedDependencies": {
       "buffer-equal-constant-time@1.0.1": "patches/buffer-equal-constant-time@1.0.1.patch",
       "@callstack/repack@5.2.3": "patches/@callstack__repack@5.2.3.patch",
-      "react-native-audio-api@0.8.4": "patches/react-native-audio-api@0.8.4.patch"
+      "react-native-audio-api@0.8.4": "patches/react-native-audio-api@0.8.4.patch",
+      "react-native-image-picker@7.2.3": "patches/react-native-image-picker@7.2.3.patch"
     }
   },
   "turbo": {
