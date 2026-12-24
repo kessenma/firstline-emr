@@ -146,3 +146,32 @@ describe('isFirstlineCloud', () => {
     expect(isFirstlineCloud('https://firstline.care.example.org')).toBe(false);
   });
 });
+
+describe('normalizeServerAddress in a release build (https only)', () => {
+  const release = (input: string) => normalizeServerAddress(input, false);
+
+  it('refuses plain http:// for every address, private ones included', () => {
+    for (const input of [
+      'http://localhost:3000',
+      'http://192.168.1.20:3000',
+      'http://10.0.2.2:3000',
+      'http://clinic-server.local:3000',
+      'http://emr.example.org',
+    ]) {
+      const r = release(input);
+      expect(r.ok).toBe(false);
+      if (!r.ok) expect(r.reason).toMatch(/https:\/\//);
+    }
+  });
+
+  it('assumes https:// for an address typed without a scheme, local ones included', () => {
+    expect(release('192.168.1.20:3000')).toEqual({ ok: true, baseUrl: 'https://192.168.1.20:3000' });
+    expect(release('clinic-server.local')).toEqual({ ok: true, baseUrl: 'https://clinic-server.local' });
+    expect(release('emr.example.org')).toEqual({ ok: true, baseUrl: 'https://emr.example.org' });
+  });
+
+  it('accepts https:// for any valid address', () => {
+    expect(release('https://192.168.1.20:8443')).toEqual({ ok: true, baseUrl: 'https://192.168.1.20:8443' });
+    expect(release('https://EMR.example.org/auth/login')).toEqual({ ok: true, baseUrl: 'https://emr.example.org' });
+  });
+});

@@ -39,12 +39,14 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Release (this file) connects over https only. Info.Debug.plist, used by the Debug
+	     configuration, is this file plus NSAllowsLocalNetworking for a local development
+	     server. Change both files together: src/config/__tests__/transportRule.test.ts
+	     compares them. -->
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsArbitraryLoads</key>
 		<false/>
-		<key>NSAllowsLocalNetworking</key>
-		<true/>
 	</dict>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Firstline needs microphone access for video consultations with patients and for voice dictation of clinical notes.</string>

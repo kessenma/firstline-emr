@@ -2,6 +2,7 @@
 import { Platform, Settings } from 'react-native';
 import { storage } from '../utils/storage';
 import { normalizeServerAddress } from '../utils/serverAddress';
+import { usableAddress } from '../utils/encryptedTransport';
 import { accountEntry, countAccounts, parseAccounts, withAccount } from '../utils/signOutData';
 import {
   addRecentServer,
@@ -455,10 +456,12 @@ export const getActiveServerUrls = (): ServerUrls => {
   if (getActiveServerId() === 'custom') {
     const custom = getCustomServer();
     if (custom?.baseUrl) {
+      // A release build skips a stored http:// PowerSync address (utils/encryptedTransport.ts).
+      const powersyncOverride = usableAddress(custom.powersyncUrl?.trim()) ?? undefined;
       return resolveServiceUrls(
-        deriveServerUrls(custom.baseUrl, custom.powersyncUrl),
+        deriveServerUrls(custom.baseUrl, powersyncOverride),
         getServerServices(custom.baseUrl),
-        !!custom.powersyncUrl?.trim(),
+        !!powersyncOverride,
       );
     }
   }
