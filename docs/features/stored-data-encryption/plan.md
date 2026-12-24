@@ -362,8 +362,14 @@ switch.
 
 ### Phase 0: one door to storage (no behaviour change)
 
-- [ ] Move `apps/web/lib/fhir/import/store.ts` onto `storageService`. A guard test fails when a file
+- [x] Move `apps/web/lib/fhir/import/store.ts` onto `storageService`. A guard test fails when a file
       outside `lib/storage/` sends `PutObjectCommand` or `GetObjectCommand`.
+      Built: the import store, the Server setup bucket check (`lib/server-config/checks.ts`) and
+      the licence key script (`scripts/migrate-license-keys.ts`) go through `storageService`;
+      three unused copies of old upload routes are gone. The guard is
+      `apps/web/lib/storage/storageDoor.guard.test.ts`: it fails on an import of the S3 client
+      packages or a command name outside `lib/storage/` (tests may name commands, not import the
+      packages); its allow-list is empty.
 - **Done when:** the guard passes with an allow-list of zero; existing storage tests pass.
 
 ### Phase 1: files are read through the app
@@ -532,7 +538,7 @@ order the versions plan's window allows.
 
 | Phase | Status |
 | --- | --- |
-| 0 One door to storage | Not started |
+| 0 One door to storage | Built on `feat/storage-p0` (guard passes, allow-list empty) |
 | 1 Reads through the app | Not started |
 | 2 New files encrypted | Not started (spike first) |
 | 3 Existing files, rotation | Not started |
@@ -545,7 +551,7 @@ order the versions plan's window allows.
 | 10 Switch, existing rows | Not started (a release after Phase 9) |
 | 11 Rotation, leavers, backups | Not started |
 
-Next task: Phase 0.
+Next task: Phase 1.
 
 ## Sources
 
