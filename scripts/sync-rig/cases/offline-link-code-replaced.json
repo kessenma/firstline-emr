@@ -1,0 +1,16 @@
+{
+  "v": 1,
+  "name": "offline-link-code-replaced",
+  "note": "A doctor makes a Telegram link code offline. The app says it will sync. The upload asks the server for a new code instead, so the code the doctor read out is not on the server.",
+  "expect": ["2 nothing-vanished"],
+  "phones": ["admin"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "settle" },
+    { "do": "net", "phone": 0, "api": "down", "sync": "down" },
+    { "do": "write", "phone": 0, "op": { "kind": "linkcode.create", "id": "$link1", "patientId": "$p1", "code": "RIG123456" } },
+    { "do": "net", "phone": 0, "api": "up", "sync": "up" },
+    { "do": "settle" }
+  ]
+}

@@ -23,6 +23,9 @@ const nextConfig = {
   // `next dev` would otherwise write an AGENTS.md into this folder.
   agentRules: false,
   transpilePackages: ["@firstline/shared"],
+  // Answers do not name the framework. The browser protection headers are not set here but
+  // in proxy.ts (lib/browserProtection/responseHeaders.ts), which knows how a request arrived.
+  poweredByHeader: false,
   reactStrictMode: false, // Disabled to prevent excessive reloads when switching tabs
   skipTrailingSlashRedirect: true,
   skipProxyUrlNormalize: true,
@@ -46,6 +49,8 @@ const nextConfig = {
 
   // Experimental webpack memory optimizations
   experimental: {
+    // Same reason as agentRules above: no upgrade notes written into AGENTS.md.
+    agentUpgrade: false,
     webpackMemoryOptimizations: true, // Reduces max memory usage with slight time increase
     serverSourceMaps: false, // Disable server source maps
     // FHIR import uploads (up to 200 MB, lib/fhir/jobs/api.ts) pass through proxy.ts, which

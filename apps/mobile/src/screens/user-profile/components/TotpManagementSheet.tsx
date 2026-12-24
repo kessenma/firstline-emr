@@ -29,6 +29,7 @@ import {
   authenticatorUrl,
   removeAuthenticator,
 } from '../../../utils/authenticatorRequests';
+import { BackupCodesSection } from './BackupCodesSection';
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_DIGITS, TOTP_PERIOD, TOTP_MANUAL_SETUP_STEPS } from '@firstline/shared/2fa';
 import { latinTyping } from '../../../i18n/typedDigits';
 
@@ -36,12 +37,18 @@ interface TotpManagementSheetProps {
   visible: boolean;
   onClose: () => void;
   userEmail: string;
+  /** A line at the top, e.g. "Set up your authenticator again by …" (home screen, D10). */
+  notice?: string | null;
+  /** An authenticator was set up here. */
+  onChanged?: () => void;
 }
 
 export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
   visible,
   onClose,
   userEmail,
+  notice,
+  onChanged,
 }) => {
   const colors = useThemeColors();
 
@@ -56,6 +63,8 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
   const [totpCode, setTotpCode] = useState('');
   const [setupLoading, setSetupLoading] = useState(false);
   const [setupError, setSetupError] = useState<string | null>(null);
+  // An authenticator was just added here (none before): offer backup codes.
+  const [justSetUp, setJustSetUp] = useState(false);
 
   // Test state
   const [isTesting, setIsTesting] = useState(false);
@@ -144,11 +153,13 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
         return;
       }
 
+      if (!hasTotp) setJustSetUp(true);
       setHasTotp(true);
       setIsSettingUp(false);
       setManualEntryKey(null);
       setSetupToken(null);
       setTotpCode('');
+      onChanged?.();
     } catch {
       setSetupError('Network error');
     } finally {
@@ -241,14 +252,28 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
         setTestCode('');
         setTestResult(null);
         setTotpCode('');
+        setSetupError(null);
+        setJustSetUp(false);
         onClose();
       }}
       title="Authenticator App"
-      snapPoint={isSettingUp || isTesting || isRemoving ? 75 : 50}
+      snapPoint={isSettingUp || isTesting || isRemoving ? 90 : 75}
       showHandle
       showCloseButton
     >
       <View style={styles.content}>
+        {notice ? (
+          <View
+            style={[
+              styles.infoBox,
+              { backgroundColor: colors.primary + '15', borderColor: colors.primary + '40', borderWidth: 1 },
+            ]}
+          >
+            <ShieldCheck size={20} color={colors.primary} />
+            <Text style={[styles.infoText, { color: colors.text }]}>{notice}</Text>
+          </View>
+        ) : null}
+
         {/* Description */}
         <View style={[styles.infoBox, { backgroundColor: colors.backgroundSecondary }]}>
           <Smartphone size={20} color={colors.primary} />
@@ -560,6 +585,27 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                 </View>
               </View>
             )}
+
+            {/* A new phone (D10): replaces the authenticator; the request carries this session. */}
+            <TouchableOpacity
+              style={[styles.testButton, { borderColor: colors.border }]}
+              onPress={handleStartSetup}
+              disabled={setupLoading}
+              accessibilityRole="button"
+            >
+              {setupLoading ? (
+                <ActivityIndicator color={colors.primary} size="small" />
+              ) : (
+                <>
+                  <Smartphone size={16} color={colors.primary} />
+                  <Text style={[styles.testButtonText, { color: colors.primary }]}>Set up on a new phone</Text>
+                </>
+              )}
+            </TouchableOpacity>
+            <Text style={[styles.newPhoneNote, { color: colors.textTertiary }]}>
+              The old phone stops working for sign-in.
+            </Text>
+            {setupError && <Text style={[styles.errorText, { color: colors.error }]}>{setupError}</Text>}
           </>
         ) : (
           <View style={styles.emptyContainer}>
@@ -567,6 +613,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               No authenticator app configured
             </Text>
+            {setupError && <Text style={[styles.errorText, { color: colors.error }]}>{setupError}</Text>}
             <TouchableOpacity
               style={[
                 styles.addButton,
@@ -588,6 +635,18 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
             </TouchableOpacity>
           </View>
         )}
+
+        {/* Hidden, not unmounted, during setup: codes on screen must not get lost. */}
+        {!isLoading && (
+          <View style={isSettingUp ? styles.hidden : undefined}>
+            <BackupCodesSection
+              visible={visible}
+              userEmail={userEmail}
+              justSetUp={justSetUp}
+              onDismissOffer={() => setJustSetUp(false)}
+            />
+          </View>
+        )}
       </View>
     </BottomSheet>
   );
@@ -596,6 +655,9 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
 const styles = StyleSheet.create({
   content: {
     flex: 1,
+  },
+  hidden: {
+    display: 'none',
   },
   infoBox: {
     flexDirection: 'row',
@@ -804,6 +866,12 @@ const styles = StyleSheet.create({
   testButtonText: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
+  },
+  newPhoneNote: {
+    fontSize: 12,
+    lineHeight: 17,
+    marginTop: spacing.xs,
+    textAlign: 'center',
   },
   testSection: {
     marginTop: spacing.md,

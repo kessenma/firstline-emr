@@ -56,11 +56,12 @@ describe("migration 0094_patient_portal", () => {
     expect(list.slice(0, list.indexOf("];"))).toContain('"patient_portal.sql"');
   });
 
-  test("the journal's last entry is this migration", () => {
+  test("the journal lists this migration once", () => {
     const journal = JSON.parse(read("db/migrations/meta/_journal.json")) as {
       entries: { tag: string }[];
     };
-    expect(journal.entries.at(-1)?.tag).toBe("0094_patient_portal");
+    const tags = journal.entries.map((entry) => entry.tag);
+    expect(tags.filter((tag) => tag === "0094_patient_portal")).toHaveLength(1);
   });
 
   test("nothing for the deploy gate to refuse, and no allow line", () => {

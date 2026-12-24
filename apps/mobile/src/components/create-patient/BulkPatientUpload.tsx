@@ -38,6 +38,7 @@ import {
 import { BulkPatientCard } from './BulkPatientCard';
 import { UploadResultsSummary } from './UploadResultsSummary';
 import { useSecureScreen } from '../../hooks/useSecureScreen';
+import { serverAnswerError } from '../../utils/logSafe';
 
 interface BulkPatientUploadProps {
   onSuccess: () => void;
@@ -58,7 +59,7 @@ async function postPatient(body: Record<string, unknown>): Promise<void> {
   if (!res.ok) {
     const data = await res.json().catch(() => ({}) as Record<string, unknown>);
     const detail = [data?.message, data?.error].filter((v) => typeof v === 'string' && v).join(' ');
-    throw new Error(detail || `Upload failed (HTTP ${res.status})`);
+    throw serverAnswerError(detail || `Upload failed (HTTP ${res.status})`, res.status);
   }
 }
 

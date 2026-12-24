@@ -156,7 +156,7 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
       console.log(`[FieldDictation] saveTextToField SKIP empty text for ${field}`);
       return;
     }
-    console.log(`[FieldDictation] saveTextToField: field=${field}, text="${text}", mode=${dictationModeRef.current}`);
+    console.log(`[FieldDictation] saveTextToField: field=${field}, characters=${text.length}, mode=${dictationModeRef.current}`);
     committedRef.current = true;
     setFieldValues(prev => {
       const existing = prev[field];
@@ -165,7 +165,7 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
         : dictationModeRef.current === 'prepend'
           ? `${text} ${existing}`
           : `${existing} ${text}`;
-      console.log(`[FieldDictation] setFieldValues updater: existing="${existing}", result="${result}"`);
+      console.log(`[FieldDictation] setFieldValues updater: existing characters=${existing?.length ?? 0}, result characters=${result.length}`);
       return { ...prev, [field]: result };
     });
   }, []);
@@ -173,7 +173,7 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
   /** Commit text to the current field, stripping any trigger words.
    *  Used by handleSessionEnded (silence) and toggleRecording (manual stop). */
   const commitTextToField = useCallback((text: string) => {
-    console.log(`[FieldDictation] commitTextToField: committed=${committedRef.current}, text="${text}"`);
+    console.log(`[FieldDictation] commitTextToField: committed=${committedRef.current}, characters=${text.length}`);
     if (committedRef.current) {
       console.log(`[FieldDictation] commitTextToField SKIP (already committed)`);
       return;
@@ -201,7 +201,7 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
   // ── STT engine ────────────────────────────────────────────────────────
 
   const handleSessionEnded = useCallback((reason: SessionEndReason, finalText: string) => {
-    console.log(`[FieldDictation] handleSessionEnded: reason=${reason}, triggerDetected=${triggerDetectedRef.current}, fieldIdx=${currentFieldIndexRef.current}, finalText="${finalText}", lastPartial="${lastPartialRef.current}"`);
+    console.log(`[FieldDictation] handleSessionEnded: reason=${reason}, triggerDetected=${triggerDetectedRef.current}, fieldIdx=${currentFieldIndexRef.current}, final characters=${finalText.length}, last partial characters=${lastPartialRef.current.length}`);
     if (triggerDetectedRef.current) {
       console.log(`[FieldDictation] handleSessionEnded SKIP (trigger detected)`);
       return;
@@ -284,13 +284,13 @@ export function useFieldDictation(options?: UseFieldDictationOptions): UseFieldD
       cleanText = stt.partialResult.slice(0, match.index).trim();
     }
 
-    console.log(`[FieldDictation] TRIGGER: command=${command}, field=${field}, triggerWord="${triggerWord}", cleanText="${cleanText}", matchIndex=${match.index}, partialResult="${stt.partialResult}", bestPartial="${bestPartialRef.current}"`);
+    console.log(`[FieldDictation] TRIGGER: command=${command}, field=${field}, matchIndex=${match.index}, clean characters=${cleanText.length}, partial characters=${stt.partialResult.length}, best partial characters=${bestPartialRef.current.length}`);
 
     setDetectedTriggerWords(prev => ({ ...prev, [field]: triggerWord }));
 
     if (command === 'advance') {
       // Save text SYNCHRONOUSLY before any async operations
-      console.log(`[FieldDictation] advance: saving "${cleanText}" to ${field}`);
+      console.log(`[FieldDictation] advance: saving ${cleanText.length} characters to ${field}`);
       saveTextToField(field, cleanText);
 
       void stopAndClearTimer().then(async () => {

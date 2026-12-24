@@ -147,6 +147,7 @@ describe("where a phone's session token is read", () => {
     "lib/fhir/api/auth/assertion.ts": "an API client's signed assertion",
     "lib/webSessionCookie.ts": "the browser's own session cookie",
     "proxy.ts": "the browser's own session cookie",
+    "app/api/auth/2fa/recovery/route.ts": "the sign-in step token (purpose 2fa_login)",
     "app/api/auth/mobile-login/verify-2fa/route.ts": "the sign-in step token (purpose 2fa_login)",
     "app/api/auth/totp/verify/route.ts": "the sign-in step token (purpose 2fa_login)",
     "app/api/auth/webauthn/authenticate/verify/route.ts": "the passkey challenge token",

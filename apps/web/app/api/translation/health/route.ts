@@ -1,5 +1,6 @@
 // apps/web/app/api/translation/health/route.ts
 import { NextResponse } from "next/server";
+import { verifySessionFromRequest } from "@/lib/dal";
 
 const TRANSLATION_SERVICE_URL =
   process.env.TRANSLATION_SERVICE_URL ||
@@ -8,7 +9,16 @@ const TRANSLATION_SERVICE_URL =
     : "http://localhost:9000");
 const TRANSLATION_API_KEY = process.env.TRANSLATION_API_KEY;
 
-export async function GET() {
+export async function GET(request: Request) {
+  // Service status is server administration: admins only.
+  const session = await verifySessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!session.isAdmin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  }
+
   const requestId = Math.random().toString(36).substring(7);
   const startTime = Date.now();
 

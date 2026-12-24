@@ -84,6 +84,7 @@ import {
   THUMB_MAX_SOURCE_BYTES,
   type ThumbStatus,
 } from "./thumbnails";
+import { FILE_START_BYTES } from "./fileRules";
 import { isDemo } from "@/lib/demo/config";
 import { DemoBlockedError } from "@/lib/demo/errors";
 
@@ -658,6 +659,28 @@ export class StorageService {
         ?.httpStatusCode;
       if (name === "NoSuchKey" || name === "NotFound" || status === 404) return null;
       throw error;
+    }
+  }
+
+  /**
+   * The first bytes of an object, for telling its type from its content
+   * (fileRules.ts). Null when the object is missing, empty or unreadable.
+   */
+  async getObjectStart(key: string, bytes: number = FILE_START_BYTES): Promise<Uint8Array | null> {
+    try {
+      const response = await this.s3Client.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: `bytes=0-${bytes - 1}` }),
+      );
+      if (!response.Body) return null;
+      // A store that ignores Range would send the whole object: don't read it.
+      if ((response.ContentLength ?? 0) > bytes) {
+        (response.Body as unknown as { destroy?: () => void }).destroy?.();
+        return null;
+      }
+      const start = await response.Body.transformToByteArray();
+      return start.subarray(0, bytes);
+    } catch {
+      return null;
     }
   }
 

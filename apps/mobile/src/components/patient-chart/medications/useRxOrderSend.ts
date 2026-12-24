@@ -14,6 +14,7 @@ import {
 } from '@firstline/shared/medications';
 import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
+import { errorForLog } from '../../../utils/logSafe';
 
 export type RxSendState = 'idle' | 'sending' | 'sent' | 'failed';
 
@@ -62,7 +63,7 @@ export function useRxOrderSend({ patientId, rxOrderId }: UseRxOrderSendOptions) 
       // The chart reads from PowerSync and works offline, but this send does
       // not — say so rather than reporting a generic failure the clinician
       // would reasonably retry.
-      console.error('[RxOrderSend] send failed:', err);
+      console.error('[RxOrderSend] send failed:', errorForLog(err));
       setFailure('offline');
       setSendState('failed');
       return false;

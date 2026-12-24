@@ -5,6 +5,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { getBaseUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { readFailure } from '../../utils/apiFailure';
+import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 
 // The translation routes answer staff only (cache stats and clear: admins), so every call
 // carries the session.
@@ -121,7 +122,7 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
       });
 
       if (!response.ok) {
-        throw new Error(await readFailure(response, 'Health check failed'));
+        throw serverAnswerError(await readFailure(response, 'Health check failed'), response.status);
       }
 
       const data = await response.json();
@@ -153,13 +154,13 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
       });
 
       if (!response.ok) {
-        throw new Error(await readFailure(response, 'Failed to fetch cache stats'));
+        throw serverAnswerError(await readFailure(response, 'Failed to fetch cache stats'), response.status);
       }
 
       const data = await response.json();
       setCacheStats(data);
     } catch (err) {
-      console.error('[TranslationService] Error fetching cache stats:', err);
+      console.error('[TranslationService] Error fetching cache stats:', errorForLog(err));
     }
   }, []);
 
@@ -175,7 +176,7 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
 
       if (!response.ok) {
         // A demo server's refusal reads as its own words (demoBlocked via readFailure).
-        throw new Error(await readFailure(response, 'Failed to clear cache'));
+        throw serverAnswerError(await readFailure(response, 'Failed to clear cache'), response.status);
       }
 
       // Refresh cache stats after clearing
@@ -220,7 +221,7 @@ export function useTranslationServiceViewModel(): UseTranslationServiceViewModel
         const duration = Date.now() - startTime;
 
         if (!response.ok) {
-          throw new Error(await readFailure(response, 'Translation failed'));
+          throw serverAnswerError(await readFailure(response, 'Translation failed'), response.status);
         }
 
         const data = await response.json();

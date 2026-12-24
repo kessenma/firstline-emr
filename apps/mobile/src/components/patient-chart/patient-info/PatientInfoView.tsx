@@ -54,6 +54,7 @@ import {
   typedMeasuresPatch,
   type TypedKind,
 } from '../../../utils/typedMeasures';
+import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 
 type EditableFields = PatientInfoForm;
 
@@ -200,7 +201,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
       if (!response.ok) {
         const errorText = await response.text();
-        throw new Error(`Failed to update: ${errorText}`);
+        throw serverAnswerError(`Failed to update: ${errorText}`, response.status);
       }
 
       setIsEditing(false);
@@ -208,7 +209,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
       await fetchPatientData();
       Alert.alert('Success', 'Patient information updated.');
     } catch (error) {
-      console.error('Error updating patient:', error);
+      console.error('Error updating patient:', errorForLog(error));
       Alert.alert(
         'Error',
         error instanceof Error ? error.message : 'Failed to update patient.',

@@ -15,6 +15,7 @@ import { TokenStorage } from '../../../services/TokenStorage';
 import { demoUploadNotice } from '../../../services/demoUploads';
 import { buildPatientCardPayload, serializePatientCard } from '@firstline/shared/patient-share';
 import { groupChatTitleWord } from '@firstline/shared/messaging';
+import { serverAnswerError } from '../../../utils/logSafe';
 
 /** Safely parse a JSON text column from SQLite */
 function parseJson<T>(value: any, fallback: T): T {
@@ -488,7 +489,7 @@ export function useThreadDetailViewModel({
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to send message');
+        throw serverAnswerError(errorData.error || 'Failed to send message', res.status);
       }
 
       const data = await res.json();
@@ -773,7 +774,7 @@ export function useThreadDetailViewModel({
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      throw new Error(data.error || 'Failed to add participants');
+      throw serverAnswerError(data.error || 'Failed to add participants', res.status);
     }
 
     // Refresh thread data to get updated participants
@@ -797,7 +798,7 @@ export function useThreadDetailViewModel({
 
     if (!res.ok) {
       const data = await res.json().catch(() => ({}));
-      throw new Error(data.error || 'Failed to leave thread');
+      throw serverAnswerError(data.error || 'Failed to leave thread', res.status);
     }
   }, [thread.id]);
 

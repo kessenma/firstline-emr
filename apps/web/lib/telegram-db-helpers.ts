@@ -23,7 +23,7 @@ import {
 } from "@/db/schema";
 import { patients } from "@/db/schema";
 import { users } from "@/db/schema";
-import crypto from "crypto";
+import { randomFromAlphabet, randomHex } from "@/lib/randomCodes";
 
 /**
  * Get a Telegram thread by chat ID
@@ -908,7 +908,7 @@ export async function updatePatientById(
  * @returns Hex-encoded token string
  */
 export function generateSecureToken(bytes: number = 32): string {
-  return crypto.randomBytes(bytes).toString("hex");
+  return randomHex(bytes);
 }
 
 /**
@@ -1099,12 +1099,7 @@ export function isValidLinkCode(text: string): boolean {
 export function generateShortCode(language?: string | null): string {
   const alphabet = getAlphabetForLanguage(language);
   const chars = [...alphabet]; // Spread to handle multi-byte Arabic chars correctly
-  const bytes = crypto.randomBytes(LINK_CODE_LENGTH);
-  let code = "";
-  for (let i = 0; i < LINK_CODE_LENGTH; i++) {
-    code += chars[bytes[i] % chars.length];
-  }
-  return code;
+  return randomFromAlphabet(LINK_CODE_LENGTH, chars);
 }
 
 /**

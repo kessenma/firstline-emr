@@ -8,6 +8,8 @@
 // issued `{ roomJoin: true, room }` with no TTL and no publish/subscribe
 // grants, from an endpoint that required no authentication at all.
 import { randomBytes } from "crypto";
+import { randomHex } from "@/lib/randomCodes";
+import { SERVER_TOKEN_ALGORITHM, SERVER_TOKEN_CHECK } from "@/lib/signedTokens";
 import jwt from "jsonwebtoken";
 import { eq } from "drizzle-orm";
 import { AccessToken, RoomServiceClient } from "livekit-server-sdk";
@@ -101,7 +103,7 @@ export function getAppBaseUrl(): string {
 
 /** 64 hex chars. Same shape as the telegram intake tokens. */
 export function generateInviteToken(): string {
-  return randomBytes(32).toString("hex");
+  return randomHex(32);
 }
 
 /** Short random suffix that makes a room name unique per call. */
@@ -262,6 +264,7 @@ export function mintCaptureToken(params: {
   };
 
   return jwt.sign(claims, captureTokenSecret(), {
+    algorithm: SERVER_TOKEN_ALGORITHM,
     expiresIn: PHOTO_CAPTURE_TOKEN_TTL_S,
   });
 }
@@ -276,7 +279,7 @@ export function mintCaptureToken(params: {
  */
 export function verifyCaptureToken(token: string): CaptureTokenClaims | null {
   try {
-    const decoded = jwt.verify(token, captureTokenSecret()) as
+    const decoded = jwt.verify(token, captureTokenSecret(), SERVER_TOKEN_CHECK) as
       | Partial<CaptureTokenClaims>
       | string;
 

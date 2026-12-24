@@ -6,6 +6,7 @@ import { useEffect, useRef } from 'react';
 import { fetchMedia } from '../services/MediaService';
 import { PowerSyncService } from '../services/powersync/PowerSyncService';
 import { Message } from '../types/messages';
+import { lastFour } from '../utils/logSafe';
 
 export const useMediaManager = (
   messages: Message[],
@@ -30,7 +31,7 @@ export const useMediaManager = (
 
       isLoadingRef.current = true;
       console.log('[MediaManager] Resolving ' + mediaMessages.length + ' media messages:',
-        mediaMessages.map(m => m.type + ':' + (m.mediaUrl || '').substring(0, 60)).join(', '));
+        mediaMessages.map(m => m.type).join(', '));
 
       try {
         const service = PowerSyncService.getInstance();
@@ -46,7 +47,7 @@ export const useMediaManager = (
           if (dataUri) {
             updates.push({ id: message.id, dataUri });
           } else {
-            console.warn('[MediaManager] fetchMedia returned null for: ' + (message.mediaUrl || '').substring(0, 80));
+            console.warn('[MediaManager] fetchMedia returned nothing for a ' + message.type + ' message ' + lastFour(message.id));
           }
         }
 

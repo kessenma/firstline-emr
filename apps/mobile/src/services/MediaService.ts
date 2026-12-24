@@ -12,6 +12,7 @@
 import { getApiUrl } from '../config';
 import { getStoredToken } from '../utils/storage';
 import { TABLES } from '../db';
+import { errorForLog } from '../utils/logSafe';
 
 // ── Types ──
 
@@ -122,14 +123,14 @@ export async function getSignedUrl(
     });
 
     if (!response.ok) {
-      console.warn(`[MediaService] getSignedUrl failed for ${filePath}: ${response.status}`);
+      console.warn(`[MediaService] getSignedUrl failed: ${response.status}`);
       return null;
     }
 
     const data = await response.json();
     return data.signedUrl || null;
   } catch (err) {
-    console.warn('[MediaService] getSignedUrl error:', err);
+    console.warn('[MediaService] getSignedUrl error:', errorForLog(err));
     return null;
   }
 }
@@ -178,7 +179,7 @@ export async function fetchMedia(
       });
 
       if (!metaResponse.ok) {
-        console.warn(`[MediaService] get-signed-url failed for ${filePath}: ${metaResponse.status}`);
+        console.warn(`[MediaService] get-signed-url failed: ${metaResponse.status}`);
         failureCache.set(filePath, Date.now());
         return null;
       }
@@ -186,7 +187,7 @@ export async function fetchMedia(
       const metaData = await metaResponse.json();
       const signedUrl = metaData.signedUrl;
       if (!signedUrl) {
-        console.warn(`[MediaService] No signedUrl returned for ${filePath}`);
+        console.warn('[MediaService] No signedUrl returned');
         failureCache.set(filePath, Date.now());
         return null;
       }
@@ -194,7 +195,7 @@ export async function fetchMedia(
       // Step 2: Download the file from S3
       const fileResponse = await fetch(signedUrl);
       if (!fileResponse.ok) {
-        console.warn(`[MediaService] S3 download failed for ${filePath}: ${fileResponse.status}`);
+        console.warn(`[MediaService] S3 download failed: ${fileResponse.status}`);
         failureCache.set(filePath, Date.now());
         return null;
       }
@@ -221,7 +222,7 @@ export async function fetchMedia(
           [filePath, dataUri, contentType, blob.size, new Date().toISOString()],
         );
       } catch (dbErr) {
-        console.warn('[MediaService] SQLite write failed:', dbErr);
+        console.warn('[MediaService] SQLite write failed:', errorForLog(dbErr));
       }
 
       // Clear failure cache on success
@@ -229,7 +230,7 @@ export async function fetchMedia(
 
       return dataUri;
     } catch (err) {
-      console.warn('[MediaService] fetchMedia failed for', filePath, err);
+      console.warn('[MediaService] fetchMedia failed:', errorForLog(err));
       failureCache.set(filePath, Date.now());
       return null;
     } finally {

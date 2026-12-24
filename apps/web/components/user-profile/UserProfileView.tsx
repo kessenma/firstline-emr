@@ -20,6 +20,8 @@ import { MedicalLicenseUploadModal } from "@/components/user-profile/MedicalLice
 import { UserPhotoUploadModal } from "@/components/user-profile/UserPhotoUploadModal"
 import { PasskeyManagement } from "./PasskeyManagement"
 import { TotpManagement } from "./TotpManagement"
+import { BackupCodes } from "./BackupCodes"
+import { twoFactorNoticeFromSearch, type TwoFactorNotice } from "./twoFactorNotice"
 import { AudioRecorderTest } from "./AudioRecorderTest"
 import { FeedbackSubmissionModal } from "./FeedbackSubmissionModal"
 import { NotificationSettings } from "./NotificationSettings"
@@ -52,6 +54,28 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
     const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false)
     const [isMyFeedbackOpen, setIsMyFeedbackOpen] = useState(false)
     const [is2faExpanded, setIs2faExpanded] = useState(false)
+    // After a sign-in with a recovery code the sign-in page sends people
+    // here with ?twoFactor=…: open this section and say what to do next.
+    const [twoFactorNotice, setTwoFactorNotice] = useState<TwoFactorNotice | null>(null)
+    useEffect(() => {
+        if (isAdmin) return
+        const notice = twoFactorNoticeFromSearch(window.location.search)
+        if (!notice) return
+        setTwoFactorNotice(notice)
+        setIs2faExpanded(true)
+    }, [isAdmin])
+    useEffect(() => {
+        if (!twoFactorNotice || !is2faExpanded) return
+        // The section appears once the profile has loaded.
+        let tries = 0
+        const timer = window.setInterval(() => {
+            const el = document.getElementById("manage-2fa")
+            tries += 1
+            if (el || tries > 50) window.clearInterval(timer)
+            el?.scrollIntoView({ behavior: "smooth", block: "start" })
+        }, 200)
+        return () => window.clearInterval(timer)
+    }, [twoFactorNotice, is2faExpanded])
     const [isPasswordExpanded, setIsPasswordExpanded] = useState(false)
     const [passwordChanged, setPasswordChanged] = useState<string | null>(null)
     const [isNotificationsExpanded, setIsNotificationsExpanded] = useState(false)
@@ -473,7 +497,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
 
                         {/* Manage 2FA Section */}
                         {!isAdmin && (
-                            <div className="md:col-span-2 mt-4">
+                            <div id="manage-2fa" className="md:col-span-2 mt-4">
                                 <button
                                     type="button"
                                     onClick={() => setIs2faExpanded(prev => !prev)}
@@ -483,7 +507,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                         <ShieldCheck className="h-5 w-5 text-primary" />
                                         <div className="text-left">
                                             <h3 className="text-lg font-medium text-foreground">Manage 2FA</h3>
-                                            <p className="text-sm text-muted-foreground">Passkeys & authenticator app</p>
+                                            <p className="text-sm text-muted-foreground">Passkeys, authenticator app and backup codes</p>
                                         </div>
                                     </div>
                                     {is2faExpanded ? (
@@ -492,6 +516,15 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                         <ChevronDown className="h-5 w-5 text-muted-foreground" />
                                     )}
                                 </button>
+
+                                {is2faExpanded && twoFactorNotice && (
+                                    <div
+                                        role="status"
+                                        className="mt-4 p-3 rounded-lg border border-primary/30 bg-primary/10 text-sm text-foreground"
+                                    >
+                                        {twoFactorNotice.text}
+                                    </div>
+                                )}
 
                                 {is2faExpanded && (
                                     <div className="mt-4 space-y-6 pl-2 border-l-2 border-primary/20 ml-2">
@@ -535,6 +568,11 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
                                             <TotpManagement
                                                 userEmail={vm.profile.email ?? ""}
                                             />
+                                        </div>
+
+                                        {/* Backup codes */}
+                                        <div className="pl-4">
+                                            <BackupCodes />
                                         </div>
                                     </div>
                                 )}

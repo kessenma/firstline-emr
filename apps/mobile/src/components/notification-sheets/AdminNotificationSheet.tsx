@@ -10,7 +10,6 @@ import {
   StyleSheet,
   ScrollView,
   Image,
-  Linking,
 } from 'react-native';
 import { Megaphone, ExternalLink, AlertCircle, Bell } from 'lucide-react-native';
 import { BottomSheet } from '../BottomSheet';
@@ -23,6 +22,7 @@ import { storageUtils } from '../../utils/storage';
 import type { Notification } from '../../viewModels/NotificationsViewModel';
 import type { NotificationRoute } from '../../utils/notificationRouting';
 import type { MediaItem } from '@firstline/shared/media';
+import { openServerLinkOrSay } from '../../utils/serverLinks';
 
 interface AdminNotificationSheetProps {
   visible: boolean;
@@ -305,7 +305,7 @@ export function AdminNotificationSheet({
               >
                 <TouchableOpacity
                   style={styles.linkContent}
-                  onPress={() => Linking.openURL(link.url)}
+                  onPress={() => openServerLinkOrSay(link.url)}
                 >
                   <ExternalLink size={16} color={colors.primary} />
                   <Text

@@ -12,6 +12,7 @@ import {
   type PublicOrgProfile,
 } from "@firstline/shared/org"
 import { DEFAULT_MISSION_FILE_ACCESS, type MissionFileAccess } from "@firstline/shared/media"
+import { DEFAULT_TWO_FACTOR_RESET_POLICY, type TwoFactorResetPolicy } from "@firstline/shared/2fa"
 import { useToast } from "@/components/hooks/useToast"
 import { AdminApiError, useAdminApi } from "./useAdminApi"
 
@@ -32,6 +33,8 @@ export interface AdminOrgProfile {
   showPoweredBy: boolean
   phoneCodeList: PhoneCodeList
   missionFileAccess: MissionFileAccess
+  /** Absent from servers older than the setting. */
+  twoFactorResetPolicy?: TwoFactorResetPolicy
   updatedAt: string | null
   updatedByName: string | null
 }
@@ -92,6 +95,9 @@ export function useOrganizationProfileViewModel() {
     showPoweredBy: true,
   })
   const [missionFileAccess, setMissionFileAccess] = useState<MissionFileAccess>(DEFAULT_MISSION_FILE_ACCESS)
+  const [twoFactorResetPolicy, setTwoFactorResetPolicy] = useState<TwoFactorResetPolicy>(
+    DEFAULT_TWO_FACTOR_RESET_POLICY,
+  )
   const [suggested, setSuggested] = useState<string[]>([])
   const [paddedNotice, setPaddedNotice] = useState(false)
 
@@ -114,6 +120,7 @@ export function useOrganizationProfileViewModel() {
       showPoweredBy: p.showPoweredBy,
     })
     setMissionFileAccess(p.missionFileAccess ?? DEFAULT_MISSION_FILE_ACCESS)
+    setTwoFactorResetPolicy(p.twoFactorResetPolicy ?? DEFAULT_TWO_FACTOR_RESET_POLICY)
     setSuggested(data.suggestedColors)
   }, [data])
 
@@ -188,6 +195,19 @@ export function useOrganizationProfileViewModel() {
       }),
     onSuccess: () => {
       setToast({ title: "Saved", description: "Mission file setting saved.", variant: "success" })
+      refresh()
+    },
+    onError: toastError,
+  })
+
+  const saveTwoFactorResets = useMutation({
+    mutationFn: () =>
+      call("/api/admin/POST/org-profile", {
+        method: "POST",
+        body: JSON.stringify({ twoFactorResetPolicy }),
+      }),
+    onSuccess: () => {
+      setToast({ title: "Saved", description: "Two-factor reset setting saved.", variant: "success" })
       refresh()
     },
     onError: toastError,
@@ -279,6 +299,12 @@ export function useOrganizationProfileViewModel() {
     missionFileAccessChanged: !!data && missionFileAccess !== data.profile.missionFileAccess,
     saveMissionFiles: () => saveMissionFiles.mutate(),
     savingMissionFiles: saveMissionFiles.isPending,
+    twoFactorResetPolicy,
+    setTwoFactorResetPolicy,
+    twoFactorResetPolicyChanged:
+      !!data && twoFactorResetPolicy !== (data.profile.twoFactorResetPolicy ?? DEFAULT_TWO_FACTOR_RESET_POLICY),
+    saveTwoFactorResets: () => saveTwoFactorResets.mutate(),
+    savingTwoFactorResets: saveTwoFactorResets.isPending,
     suggested,
     paddedNotice,
     uploadLogo: (file: File) => uploadLogo.mutate(file),

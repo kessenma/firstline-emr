@@ -315,6 +315,9 @@ Board: `compliance` on the survey page.
 | Q37 | Merge the two-factor recovery port? | It waits for Kyle |
 | Q38 | Should the web image install from a lockfile? | Yes, on a branch, tried on the test install first |
 | Q39 | What replaces the operator's command for a two-step reset? | The command stays as the last resort for now |
+| Q40 | Keep the Dependabot settings file that groups weekly updates? | Keep it |
+| Q41 | Which of the three fix branches (pull requests 47, 48, 49) may be merged? | Nothing merges until Kyle answers |
+| Q42 | Upload size limits to start with? | Photos 25 MB, audio 100 MB, documents 50 MB, each a server setting |
 
 ## Rules for agents working on this
 
@@ -334,16 +337,18 @@ Board: `compliance` on the survey page.
 | Phase | Status |
 | --- | --- |
 | 0 Wording | On `main` and live (23 Dec 2026): the site says self-hosted, links to what leaves the server, and serves `security.txt` with the private report link. Still to do: the `security@` mailbox and its line in `security.txt` and `SECURITY.md` |
-| 1 Baseline scans | first look done on `main` at `445e2682` (20 Dec 2026): code, dependency and secret scans run and sorted. To run again after the merges (Q12), with ZAP on the test install and MobSF on the phone builds. CI workflow not started |
+| 1 Baseline scans | Code, dependency and secret scans run and sorted twice: on `main` at `445e2682` (20 Dec 2026) and again at `f0cfafb6` (23 Dec 2026) after the dependency updates. A report-only CI workflow (`.github/workflows/checks.yml`: type check, `go vet`, Semgrep) is on `main` since 23 Dec beside the test workflow; it blocks nothing yet. Not run yet: ZAP on the test install and MobSF on the phone builds |
 | 2 Mapping | Drafts written and checked on 23 Dec 2026 at `bf9d19c3`, in `docs/features/compliance/`: HIPAA 164.312 with the 164.308 and 164.310 list and a hosting note, GDPR (more articles than 25 and 32), and the table of what exists today re-checked. Kyle has not read them yet |
 | 3 Self-assessment | First pass done on 23 Dec 2026 at `bf9d19c3`, by reading code: the web app and API (ASVS 5.0.0, 130 requirements) and the phone app (MASVS 2.1.0, MAS-L1 and MAS-P, 84 statuses). Totals are in `docs/security/README.md`. Row-by-row sheets are held back until the open items are fixed (Q21). Still to do: a device pass for the phone (Q26), and a re-check after the fix branches |
 | 4 Fixes | not started |
 | 5 Publish | not started |
 | 6 Later | optional |
 
-**Next task:** run the scans again on `main` with the dependency updates in; read the
-two-factor recovery port; read the fix branches as their workers report; set up the
-`security@` mailbox.
+**Next task:** Kyle's answers on the Compliance board (Q16 to Q42), first of all which of the
+fix branches to merge (Q41: draft pull requests 47 `fix/route-checks`, 48 `fix/small-items`,
+49 `fix/uploads-and-files`). Two more branches are being built (`fix/response-headers`,
+`fix/phone-logs`). Then: sign-in limits, the session plan, a device pass for the phone, ZAP,
+the `security@` mailbox, and a re-check of the result sheets after the fixes.
 
 ## Sources
 

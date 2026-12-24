@@ -59,6 +59,7 @@ import { installDemoMediaCleanup } from './src/services/demoMedia';
 import { installCallDirectoryCleanup } from './src/stores/useCallDirectoryStore';
 import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
 import { PrivacyCover } from './src/components/PrivacyCover';
+import { lastFour } from './src/utils/logSafe';
 import { settleDirectionAtStart, startLanguage } from './src/i18n';
 import { alignTextToStart } from './src/i18n/startAligned';
 
@@ -88,8 +89,6 @@ console.log('📱 [App] Module loading...');
   console.log('════════════════════════════════════════════════════════');
   console.log('Platform:', Platform.OS);
   console.log('Device Model:', await DeviceInfo.getModel());
-  console.log('Device Name:', await DeviceInfo.getDeviceName());
-  console.log('Device ID (UDID):', await DeviceInfo.getUniqueId());
   console.log('Is Physical Device:', (await DeviceInfo.isEmulator()) ? 'NO (Simulator/Emulator) ⚠️' : 'YES ✅');
   console.log('System Version:', DeviceInfo.getSystemVersion());
   console.log('Brand:', DeviceInfo.getBrand());
@@ -414,7 +413,7 @@ function SessionGate({ rootBg }: { rootBg: string }) {
     '📱 [App] Rendering, signed in:',
     signedIn,
     'user:',
-    user?.email,
+    user ? lastFour(user.id) : 'none',
     'navigatorReady:',
     isNavigatorReady,
   );
@@ -423,7 +422,7 @@ function SessionGate({ rootBg }: { rootBg: string }) {
     try {
       // Signed in but not yet approved
       if (signedIn && user.authorized === false) {
-        console.log('📱 [App] Rendering WaitingRoomScreen for unapproved user:', user.email);
+        console.log('📱 [App] Rendering WaitingRoomScreen for an unapproved user');
         return (
           <DemoFrame>
             <WaitingRoomScreen user={user} onLogout={logout} onApproved={markApproved} />
@@ -432,7 +431,7 @@ function SessionGate({ rootBg }: { rootBg: string }) {
       }
 
       if (signedIn && isNavigatorReady) {
-        console.log('📱 [App] Rendering MainNavigator for:', user.email);
+        console.log('📱 [App] Rendering MainNavigator');
         // DemoFrame adds the demo banner on a demo server and nothing anywhere else.
         return (
           <DemoFrame>

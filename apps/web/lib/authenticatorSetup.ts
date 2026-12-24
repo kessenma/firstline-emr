@@ -25,6 +25,9 @@ export const OWN_ACCOUNT_ONLY_AUTHENTICATOR =
   "You can only set up an authenticator app for your own account.";
 export const ALREADY_HAS_AUTHENTICATOR =
   "This account already has an authenticator. Sign in to change it.";
+/** A setup token while an administrator's temporary code waits (lib/recoveryCodes.ts). */
+export const SIGN_IN_FIRST_FOR_AUTHENTICATOR =
+  "Sign in first, then set up your authenticator in your profile.";
 
 /** What the setup step hands to verify-setup (signed, 15 minutes). */
 export interface AuthenticatorSetupClaims {

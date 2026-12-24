@@ -40,6 +40,7 @@ import { loadStaffDocuments, rememberAgreed } from '../../services/OrgLegalServi
 import { buildSignupAgreements, toAgreementPlatform } from '../../utils/staffAgreements';
 import { licenseUploadFailureAlert } from '../../utils/signupLicenses';
 import { isClinician } from '@firstline/shared/user';
+import { errorForLog } from '../../utils/logSafe';
 
 interface SignupScreenProps {
   onSignupComplete: (user: any) => void;
@@ -193,7 +194,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
               signupResult.userId,
             );
           } catch (uploadErr) {
-            console.error('[Signup] License upload failed for', license.specialty, uploadErr);
+            console.error('[Signup] License upload failed for', license.specialty, errorForLog(uploadErr));
           }
           // Carry on with the others; say which ones didn't arrive before going on.
           if (!uploaded) failedLicenses.push(license.specialty);
@@ -218,7 +219,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
           });
           console.log('[Signup] Passkey registered successfully');
         } catch (passkeyErr) {
-          console.warn('[Signup] Passkey registration failed (non-blocking):', passkeyErr);
+          console.warn('[Signup] Passkey registration failed (non-blocking):', errorForLog(passkeyErr));
           // Continue - user can add passkey later from profile
         }
       }
@@ -245,7 +246,7 @@ const SignupScreenInner: React.FC<SignupScreenProps> = ({
         setSubmitting(false);
       }
     } catch (error) {
-      console.error('[Signup] Submit error:', error);
+      console.error('[Signup] Submit error:', errorForLog(error));
       Alert.alert(
         'Error',
         error instanceof Error ? error.message : 'An error occurred during signup',

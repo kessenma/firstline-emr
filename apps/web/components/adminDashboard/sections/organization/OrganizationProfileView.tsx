@@ -17,6 +17,12 @@ import {
   MISSION_FILE_ACCESS_VALUES,
   isMissionFileAccess,
 } from "@firstline/shared/media"
+import {
+  DEFAULT_TWO_FACTOR_RESET_POLICY,
+  TWO_FACTOR_RESET_POLICIES,
+  TWO_FACTOR_RESET_POLICY_LABELS,
+  isTwoFactorResetPolicy,
+} from "@firstline/shared/2fa"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -351,6 +357,48 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
           >
             {vm.savingMissionFiles && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
             Save mission file setting
+          </Button>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle>Two-factor resets</CardTitle>
+          <CardDescription>
+            Who can reset someone&apos;s two-factor sign-in when they lose their phone (Password &amp; 2FA
+            Reset). Password resets aren&apos;t affected. When resets are off, backup codes still work and the
+            server operator can still reset an account.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-4">
+          <RadioGroup
+            value={vm.twoFactorResetPolicy}
+            onValueChange={(v) => {
+              if (isTwoFactorResetPolicy(v)) vm.setTwoFactorResetPolicy(v)
+            }}
+            aria-label="Who can reset two-factor sign-in"
+            className="flex flex-col gap-3"
+          >
+            {TWO_FACTOR_RESET_POLICIES.map((value) => (
+              <label key={value} className="flex cursor-pointer items-center gap-3 text-sm">
+                <RadioGroupItem value={value} id={`two-factor-resets-${value}`} />
+                <span className="flex flex-wrap items-baseline gap-2">
+                  {TWO_FACTOR_RESET_POLICY_LABELS[value]}
+                  {value === DEFAULT_TWO_FACTOR_RESET_POLICY && (
+                    <span className="text-xs text-muted-foreground">Default</span>
+                  )}
+                </span>
+              </label>
+            ))}
+          </RadioGroup>
+          <Button
+            type="button"
+            onClick={vm.saveTwoFactorResets}
+            disabled={vm.savingTwoFactorResets || !vm.twoFactorResetPolicyChanged}
+            className="self-start"
+          >
+            {vm.savingTwoFactorResets && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save two-factor reset setting
           </Button>
         </CardContent>
       </Card>

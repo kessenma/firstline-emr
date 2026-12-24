@@ -10,6 +10,7 @@ import { useCallback, useState } from 'react';
 import type { PrescriptionCancelFailureReason } from '@firstline/shared/medications';
 import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
+import { errorForLog } from '../../../utils/logSafe';
 
 export type RxCancelState = 'idle' | 'cancelling' | 'cancelled' | 'failed';
 
@@ -76,7 +77,7 @@ export function useRxOrderCancel({
       } catch (err) {
         // The chart reads offline, but this does not — say so rather than
         // reporting a generic failure the clinician would reasonably retry.
-        console.error('[RxOrderCancel] cancel failed:', err);
+        console.error('[RxOrderCancel] cancel failed:', errorForLog(err));
         setFailure('offline');
         setCancelState('failed');
         return { ok: false, notifiedPatient: false };

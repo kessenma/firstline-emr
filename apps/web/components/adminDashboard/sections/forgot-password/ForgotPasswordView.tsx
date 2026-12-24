@@ -11,10 +11,13 @@ import { Card, CardHeader, CardTitle, CardContent, CardFooter } from "@/componen
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { useForgotPasswordViewModel } from './ForgotPasswordViewModel'
+import { TwoFactorResetCard } from './TwoFactorResetCard'
+import { TwoFactorResetRequestsCard } from './TwoFactorResetRequestsCard'
 import { Search, Loader2, Key, Trash2, LogOut } from 'lucide-react'
 
 export default function ForgotPasswordView() {
     const {
+        token,
         searchQuery,
         setSearchQuery,
         selectedUser,
@@ -26,16 +29,35 @@ export default function ForgotPasswordView() {
         sendResetEmail,
     } = useForgotPasswordViewModel()
 
+    // Changes when a two-factor reset request was made or answered, so the list refreshes.
+    const [requestsKey, setRequestsKey] = React.useState(0)
+
+    const openPerson = React.useCallback((email: string) => {
+        setSearchQuery(email)
+        handleSearch(email)
+    }, [setSearchQuery, handleSearch])
+
+    // A notification links here with the person: /admin?section=password-reset&email=...
+    const openedFromLink = React.useRef(false)
+    React.useEffect(() => {
+        if (openedFromLink.current) return
+        openedFromLink.current = true
+        const email = new URLSearchParams(window.location.search).get('email')
+        if (email) openPerson(email)
+    }, [openPerson])
+
     const isLinkExpired = React.useCallback(() => {
         if (!selectedUser?.resetLinkExpiration) return false;
         return new Date(selectedUser.resetLinkExpiration) < new Date();
     }, [selectedUser]);
 
     return (
-        <div className="container mx-auto px-4 py-8 space-y-8">
+        <div className="container mx-auto px-4 py-8 flex flex-col gap-8">
+            <TwoFactorResetRequestsCard token={token} refreshKey={requestsKey} onOpen={openPerson} />
+
             <Card>
                 <CardHeader>
-                    <CardTitle>Forgot Password - Admin Reset</CardTitle>
+                    <CardTitle>Password & 2FA Reset</CardTitle>
                 </CardHeader>
                 <CardContent>
                     <form onSubmit={(e) => { e.preventDefault(); handleSearch(); }} className="space-y-4">
@@ -146,8 +168,16 @@ export default function ForgotPasswordView() {
                         </Button>
                     </CardFooter>
                 </Card>
+            )}
 
-
+            {selectedUser && !loading && (
+                <TwoFactorResetCard
+                    key={selectedUser.id}
+                    userId={selectedUser.id}
+                    name={`${selectedUser.firstName} ${selectedUser.lastName}`}
+                    token={token}
+                    onRequestsChanged={() => setRequestsKey((k) => k + 1)}
+                />
             )}
 
             <Card>

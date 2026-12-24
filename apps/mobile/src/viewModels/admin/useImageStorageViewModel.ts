@@ -12,6 +12,7 @@ import type {
   StorageCategoryId,
   StorageCategoryGroup,
 } from '@firstline/shared/admin';
+import { errorForLog } from '../../utils/logSafe';
 
 interface UseImageStorageViewModelResult {
   // Data
@@ -95,7 +96,7 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
       setStats(response.stats);
     } catch (err) {
       // Don't show error for stats, just log it
-      console.warn('Failed to fetch storage stats:', err);
+      console.warn('Failed to fetch storage stats:', errorForLog(err));
     }
   }, []);
 
@@ -137,7 +138,7 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to fetch images';
         setError(errorMessage);
-        console.error('Error fetching images:', err);
+        console.error('Error fetching images:', errorForLog(err));
       } finally {
         setIsLoading(false);
         setIsLoadingMore(false);
@@ -200,7 +201,7 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
       }
       await Linking.openURL(storageAdminUrl);
     } catch (err) {
-      console.error('Error opening storage console:', err);
+      console.error('Error opening storage console:', errorForLog(err));
       Alert.alert(
         'Error',
         'Failed to open the storage console. You can copy the URL and open it manually.',
@@ -215,7 +216,7 @@ export function useImageStorageViewModel(): UseImageStorageViewModelResult {
       Clipboard.setString(storageAdminUrl);
       Alert.alert('Copied', 'Storage console URL copied to clipboard');
     } catch (err) {
-      console.error('Error copying storage console URL:', err);
+      console.error('Error copying storage console URL:', errorForLog(err));
       Alert.alert('Error', 'Failed to copy URL to clipboard');
     }
   }, [storageAdminUrl]);

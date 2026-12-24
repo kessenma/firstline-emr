@@ -17,6 +17,7 @@ import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
 import { staffCallKit } from '../../services/StaffCallKit';
 import { AudioCallModal } from './AudioCallModal';
+import { errorForLog } from '../../utils/logSafe';
 
 interface AcceptResponse {
   token: string;
@@ -56,7 +57,7 @@ export function IncomingCallHost() {
     try {
       await AudioSession.stopAudioSession();
     } catch (err) {
-      console.warn('[IncomingCall] stopAudioSession failed:', err);
+      console.warn('[IncomingCall] stopAudioSession failed:', errorForLog(err));
     }
   }, []);
 
@@ -97,7 +98,7 @@ export function IncomingCallHost() {
           });
         } catch (err) {
           // The LiveKit webhook closes the log out regardless.
-          console.warn('[IncomingCall] end notification failed:', err);
+          console.warn('[IncomingCall] end notification failed:', errorForLog(err));
         }
       }
     },
@@ -163,7 +164,7 @@ export function IncomingCallHost() {
         // Flips CallKit's UI from "connecting" to a running call timer.
         void staffCallKit.reportConnected(callId);
       } catch (err) {
-        console.error('[IncomingCall] join failed:', err);
+        console.error('[IncomingCall] join failed:', errorForLog(err));
         await teardown({ notifyCallKit: true });
       }
     },
@@ -217,7 +218,7 @@ export function IncomingCallHost() {
     try {
       await room.localParticipant.setMicrophoneEnabled(next);
     } catch (err) {
-      console.warn('[IncomingCall] toggle mic failed:', err);
+      console.warn('[IncomingCall] toggle mic failed:', errorForLog(err));
       setMicEnabled(!next);
     }
   }, [micEnabled, room]);

@@ -78,7 +78,7 @@ export function useSpeechToTextEngine(options?: UseSTTOptions): UseSpeechToTextE
     });
 
     const endedSub = SpeechRecognition.addListener('onSessionEnded', (data) => {
-      console.log(`[STTEngine] onSessionEnded: reason=${data.reason}, latestText="${latestTextRef.current}"`);
+      console.log(`[STTEngine] onSessionEnded: reason=${data.reason}, latest characters=${latestTextRef.current.length}`);
       setIsListening(false);
       setAudioLevel(0);
       onSessionEndedRef.current?.(data.reason as SessionEndReason, latestTextRef.current);

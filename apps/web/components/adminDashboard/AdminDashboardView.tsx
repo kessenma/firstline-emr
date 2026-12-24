@@ -1,7 +1,7 @@
 // apps/web/components/adminDashboard/AdminDashboardView.tsx
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   Loader2,
@@ -235,6 +235,14 @@ const AdminDashboardContent = () => {
   const demo = useDemo();
 
   const sectionsByCategory = useMemo(() => getSectionsByCategory(), []);
+
+  // A notification can link straight to one section: /admin?section=<id>
+  // (e.g. a two-factor reset waiting for a second administrator).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("section");
+    const section = id ? sections.find((s) => s.id === id) : undefined;
+    if (section) selectSection(section);
+  }, [selectSection]);
 
   const handleRefreshAll = () => {
     setIsRefreshing(true);

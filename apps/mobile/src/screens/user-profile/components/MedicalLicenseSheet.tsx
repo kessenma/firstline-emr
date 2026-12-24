@@ -9,7 +9,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Linking,
 } from 'react-native';
 import { FileText, Upload, ExternalLink, CheckCircle, Clock, XCircle } from 'lucide-react-native';
 import { BottomSheet } from '../../../components/BottomSheet';
@@ -17,6 +16,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { useProfileMedicalLicense } from '../hooks/useProfileMedicalLicense';
 import type { MedicalLicense } from '../types';
+import { openServerLinkOrSay } from '../../../utils/serverLinks';
 
 interface MedicalLicenseSheetProps {
   visible: boolean;
@@ -74,9 +74,7 @@ export const MedicalLicenseSheet: React.FC<MedicalLicenseSheetProps> = ({
 
   const handleViewLicense = (license: MedicalLicense) => {
     if (license.fileUrl) {
-      Linking.openURL(license.fileUrl).catch(err => {
-        console.error('Failed to open license URL:', err);
-      });
+      openServerLinkOrSay(license.fileUrl);
     }
   };
 

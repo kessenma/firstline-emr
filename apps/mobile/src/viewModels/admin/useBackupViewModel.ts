@@ -25,6 +25,7 @@ import {
   uploadWithRefusalRetry,
   type UploadAnswer,
 } from '../../utils/backupUpload';
+import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 
 // Simple SHA-256 is not available in Hermes — use a checksum placeholder
 // or skip checksum on mobile (server will accept without one)
@@ -150,7 +151,7 @@ export function useBackupViewModel() {
           tablesData[tableName] = { columns, records };
           manifest.push({ tableName, recordCount: records.length, columns });
         } catch (error: any) {
-          console.warn(`Failed to read table ${tableName}:`, error.message);
+          console.warn(`Failed to read table ${tableName}:`, errorForLog(error));
           // Skip tables that fail (might not exist in this sync bucket)
           manifest.push({ tableName, recordCount: 0, columns: [] });
         }
@@ -215,7 +216,7 @@ export function useBackupViewModel() {
         // This server doesn't take them: keep them out of the selection too.
         setSelectedTables((prev) => prev.filter((t) => !outcome.leftOut.includes(t)));
       }
-      if (!outcome.answer.ok) throw new Error(uploadErrorMessage(outcome.answer));
+      if (!outcome.answer.ok) throw serverAnswerError(uploadErrorMessage(outcome.answer), outcome.answer.status);
 
       const sentManifest = manifest.filter((m) => outcome.sentTables.includes(m.tableName));
       const totalRecords = sentManifest.reduce((sum, t) => sum + t.recordCount, 0);
@@ -235,7 +236,7 @@ export function useBackupViewModel() {
       // Refresh backup list
       await fetchBackups();
     } catch (error: any) {
-      console.error('Backup creation failed:', error);
+      console.error('Backup creation failed:', errorForLog(error));
       setProgress({
         phase: 'error',
         current: 0,
@@ -277,7 +278,7 @@ export function useBackupViewModel() {
       const data = await response.json();
       setBackups(data.backups || []);
     } catch (error) {
-      console.error('Failed to fetch backups:', error);
+      console.error('Failed to fetch backups:', errorForLog(error));
     } finally {
       setIsLoadingBackups(false);
     }
@@ -311,7 +312,7 @@ export function useBackupViewModel() {
       const data = await response.json();
       setStorageFiles(data.files || []);
     } catch (error) {
-      console.error('Failed to fetch storage files:', error);
+      console.error('Failed to fetch storage files:', errorForLog(error));
     } finally {
       setIsLoadingStorageFiles(false);
     }
@@ -366,7 +367,7 @@ export function useBackupViewModel() {
 
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
-        throw new Error(err.message || `Download failed (${res.status})`);
+        throw serverAnswerError(err.message || `Download failed (${res.status})`, res.status);
       }
 
       // Get Content-Disposition filename
@@ -393,7 +394,7 @@ export function useBackupViewModel() {
 
       Alert.alert('Export Complete', 'Encrypted backup file has been exported.');
     } catch (error: any) {
-      console.error('Export failed:', error);
+      console.error('Export failed:', errorForLog(error));
       Alert.alert('Export Failed', error.message || 'An error occurred while exporting the backup.');
     } finally {
       setIsExporting(false);

@@ -22,6 +22,7 @@ import {
   userSpecialtiesColumn,
 } from '../../db/specialtySql';
 import { accountIsClinicianSql, accountIsTriageSql } from '../../db/accountTypeSql';
+import { errorForLog } from '../../utils/logSafe';
 
 interface UseStatisticsViewModelResult {
   // Data
@@ -233,7 +234,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
         setApiStatistics(data);
         setError(null);
       } catch (apiErr) {
-        console.error('[Statistics] API fallback also failed:', apiErr);
+        console.error('[Statistics] API fallback also failed:', errorForLog(apiErr));
       }
     })();
 
@@ -258,7 +259,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
           [...patientApiData.specialtyBreakdown].sort((a, b) => b.count - a.count),
         );
       } catch (apiError) {
-        console.warn('[Statistics] API fallback for patient specialties also failed:', apiError);
+        console.warn('[Statistics] API fallback for patient specialties also failed:', errorForLog(apiError));
       }
     })();
 
@@ -287,17 +288,17 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
         const apiData = await adminApi.getStatistics();
         if (apiData?.activityMetrics) {
           setApiActivityMetrics(apiData.activityMetrics);
-          console.log('[Statistics] Activity metrics from API:', apiData.activityMetrics);
+          console.log('[Statistics] Activity metrics received from the API');
         }
       } catch (apiError) {
-        console.warn('[Statistics] Could not fetch activity metrics from API:', apiError);
+        console.warn('[Statistics] Could not fetch activity metrics from API:', errorForLog(apiError));
         // Continue with default/zero values
       }
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : 'Failed to fetch statistics';
       setError(errorMessage);
-      console.error('[Statistics] Error:', err);
+      console.error('[Statistics] Error:', errorForLog(err));
     } finally {
       setIsFetching(false);
       setIsRefreshing(false);
@@ -329,7 +330,7 @@ export function useStatisticsViewModel(): UseStatisticsViewModelResult {
         title: 'Statistics Export',
       });
     } catch (err) {
-      console.error('Error exporting statistics:', err);
+      console.error('Error exporting statistics:', errorForLog(err));
       Alert.alert('Export Failed', 'Failed to export statistics data.');
     } finally {
       setIsExporting(false);

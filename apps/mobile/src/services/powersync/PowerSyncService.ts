@@ -32,6 +32,7 @@ import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpl
 import { holdStatements } from '../../utils/anesthesia/unsent';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 import { ListenerRegistry } from '../../utils/listenerRegistry';
+import { errorForLog } from '../../utils/logSafe';
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -229,7 +230,7 @@ export class PowerSyncService {
         try {
           await this.reconnect();
         } catch (error) {
-          console.error('[PowerSync] Stale singleton reconnect failed:', error);
+          console.error('[PowerSync] Stale singleton reconnect failed:', errorForLog(error));
         }
         return;
       }
@@ -282,7 +283,7 @@ export class PowerSyncService {
           hung
             ? '[PowerSync] Database did not become ready — treating as unreadable and resetting'
             : '[PowerSync] Encrypted DB failed to open — resetting:',
-          dbError,
+          errorForLog(dbError),
         );
 
         // Delete before discarding the key. These paths used to be built from
@@ -324,7 +325,7 @@ export class PowerSyncService {
       this.eventListeners.emit('onConnected');
     } catch (error) {
       this.isConnecting = false;
-      console.error('❌ PowerSyncService initialization failed:', error);
+      console.error('❌ PowerSyncService initialization failed:', errorForLog(error));
       this.eventListeners.emit('onError', error as Error);
       throw error;
     }
@@ -454,7 +455,7 @@ export class PowerSyncService {
       } catch (testError) {
         console.warn(
           '⚠️ PowerSync server accessibility test failed:',
-          testError instanceof Error ? testError.message : testError,
+          errorForLog(testError),
         );
         console.warn(
           '⚠️ This might be OK if server does not expose health endpoint',
@@ -490,7 +491,7 @@ export class PowerSyncService {
           : '🔌 PowerSync not connected yet — proceeding with local data',
       );
     } catch (error) {
-      console.error('❌ PowerSync connection failed:', error);
+      console.error('❌ PowerSync connection failed:', errorForLog(error));
       console.error('📋 Error details:', {
         message: error instanceof Error ? error.message : 'Unknown error',
         stack: error instanceof Error ? error.stack : undefined,
@@ -549,7 +550,7 @@ export class PowerSyncService {
     } catch (error) {
       console.error(
         '❌ PowerSync token refresh error:',
-        error instanceof Error ? error.message : error,
+        errorForLog(error),
       );
       return null;
     }
@@ -652,7 +653,7 @@ export class PowerSyncService {
           }
           tablesFailed++;
           failedTables.push(table);
-          console.error(`❌ Upload failed for table '${table}':`, error);
+          console.error(`❌ Upload failed for table '${table}':`, errorForLog(error));
           // Continue processing other tables
         }
       }
@@ -674,7 +675,7 @@ export class PowerSyncService {
         throw new Error(`All ${tablesFailed} table uploads failed`);
       }
     } catch (error) {
-      console.error('❌ Upload failed:', error);
+      console.error('❌ Upload failed:', errorForLog(error));
       throw error;
     }
   }
@@ -1046,7 +1047,7 @@ export class PowerSyncService {
         );
         patientId = rows[0]?.patient_id;
       } catch (e) {
-        console.warn('Could not query patient_id for note PATCH:', e);
+        console.warn('Could not query patient_id for note PATCH:', errorForLog(e));
       }
     }
 
@@ -1175,7 +1176,7 @@ export class PowerSyncService {
           try {
             cb(status);
           } catch (err) {
-            console.error('[PowerSync] status subscriber threw:', err);
+            console.error('[PowerSync] status subscriber threw:', errorForLog(err));
           }
         });
         if (__DEV__) {
@@ -1217,14 +1218,14 @@ export class PowerSyncService {
           } else {
             console.error(
               '❌ PowerSync download error:',
-              status.dataFlowStatus.downloadError,
+              errorForLog(status.dataFlowStatus.downloadError),
             );
           }
         }
         if (status.dataFlowStatus?.uploadError) {
           console.error(
             '❌ PowerSync upload error:',
-            status.dataFlowStatus.uploadError,
+            errorForLog(status.dataFlowStatus.uploadError),
           );
         }
 
@@ -1272,7 +1273,7 @@ export class PowerSyncService {
           return result;
         }
       } catch (error) {
-        console.error(`Custom conflict resolver failed for ${table}:`, error);
+        console.error(`Custom conflict resolver failed for ${table}:`, errorForLog(error));
       }
     }
 
@@ -1333,7 +1334,7 @@ export class PowerSyncService {
       const result = await this.db.getAll<T>(sql, params);
       return result;
     } catch (error) {
-      console.error('Query failed:', sql, params, error);
+      console.error('Query failed:', sql, `(${params?.length ?? 0} values)`, errorForLog(error));
       throw error;
     }
   }
@@ -1454,7 +1455,7 @@ export class PowerSyncService {
       );
       return result[0]?.count || 0;
     } catch (error) {
-      console.warn('Could not get pending changes count:', error);
+      console.warn('Could not get pending changes count:', errorForLog(error));
       return 0;
     }
   }
@@ -1467,7 +1468,7 @@ export class PowerSyncService {
     try {
       await this.db.execute(sql, params);
     } catch (error) {
-      console.error('Execute failed:', sql, params, error);
+      console.error('Execute failed:', sql, `(${params?.length ?? 0} values)`, errorForLog(error));
       throw error;
     }
   }
@@ -1519,7 +1520,7 @@ export class PowerSyncService {
       await this.db.waitForReady();
       console.log('🔄 Manual sync completed');
     } catch (error) {
-      console.error('Manual sync failed:', error);
+      console.error('Manual sync failed:', errorForLog(error));
       throw error;
     }
   }
@@ -1542,7 +1543,7 @@ export class PowerSyncService {
       this.eventListeners.emit('onDisconnected');
       console.log('[PowerSync] Sync stream disconnected (DB still active)');
     } catch (error) {
-      console.error('[PowerSync] disconnectSync failed:', error);
+      console.error('[PowerSync] disconnectSync failed:', errorForLog(error));
       throw error;
     }
   }
@@ -1591,7 +1592,7 @@ export class PowerSyncService {
       console.log('[PowerSync] Sync stream reconnected');
     } catch (error) {
       this.reconnectAttempts++;
-      console.error('[PowerSync] Reconnect failed:', error);
+      console.error('[PowerSync] Reconnect failed:', errorForLog(error));
       throw error;
     } finally {
       this.isReconnecting = false;
@@ -1644,7 +1645,7 @@ export class PowerSyncService {
       console.log('✅ PowerSync database reset and reconnected');
     } catch (error) {
       this.isResettingDb = false;
-      console.error('❌ PowerSync database reset failed:', error);
+      console.error('❌ PowerSync database reset failed:', errorForLog(error));
     }
   }
 
@@ -1673,7 +1674,7 @@ export class PowerSyncService {
       const rows = await probe.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
       return rows[0]?.count || 0;
     } catch (error) {
-      console.warn('[PowerSync] Could not count unsent changes on disk:', error);
+      console.warn('[PowerSync] Could not count unsent changes on disk:', errorForLog(error));
       return 0;
     } finally {
       try {
@@ -1755,7 +1756,7 @@ export class PowerSyncService {
       this.eventListeners.emit('onDisconnected');
       console.log('🔌 Disconnected from PowerSync');
     } catch (error) {
-      console.error('Disconnect failed:', error);
+      console.error('Disconnect failed:', errorForLog(error));
       throw error;
     }
   }

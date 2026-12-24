@@ -24,6 +24,7 @@ import { BulkPatientUpload } from '../components/create-patient/BulkPatientUploa
 import { TABLES } from '@/db';
 import { useTabBarVisibility } from '../contexts/TabBarVisibilityContext';
 import { useBottomChromeInset } from '../hooks/useBottomChrome';
+import { errorForLog } from '../utils/logSafe';
 
 interface DraftRow {
   id: string;
@@ -69,7 +70,7 @@ export default function CreatePatientScreen() {
       );
       setDrafts(rows);
     } catch (err) {
-      console.error('Failed to load drafts:', err);
+      console.error('Failed to load drafts:', errorForLog(err));
     } finally {
       setLoadingDrafts(false);
     }
@@ -113,7 +114,7 @@ export default function CreatePatientScreen() {
             );
             setDrafts((prev) => prev.filter((d) => d.id !== draftId));
           } catch (err) {
-            console.error('Failed to delete draft:', err);
+            console.error('Failed to delete draft:', errorForLog(err));
           }
         },
       },

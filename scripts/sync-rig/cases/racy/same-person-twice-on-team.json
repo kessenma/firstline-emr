@@ -1,0 +1,18 @@
+{
+  "v": 1,
+  "name": "same-person-twice-on-team",
+  "note": "A triage account that edits a chart is put on its care team by the server. Three edits sent at the same moment can each put the person on: the team then lists them more than once. Depends on timing, so it lives in cases/racy/ and is not part of the fixed set.",
+  "expect": ["3 no-duplicates"],
+  "phones": ["admin"],
+  "web": ["admin", "triage"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "settle" },
+    { "do": "together", "as": "triage", "ops": [
+      { "kind": "api.patient.edit", "id": "$p1", "fields": { "priority": "Urgent" } },
+      { "kind": "api.list.add", "id": "$i1", "patientId": "$p1", "listKind": "allergy", "text": "made-up allergy" },
+      { "kind": "api.patient.edit", "id": "$p1", "fields": { "status": "Pre-Op / Cleared" } }
+    ] },
+    { "do": "settle" }
+  ]
+}
