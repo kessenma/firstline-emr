@@ -1,11 +1,5 @@
 [
   {
-    "id": "F2",
-    "title": "A Telegram link code made offline is never sent; the server makes a different one",
-    "case": "offline-link-code-replaced",
-    "causes": ["^2 nothing-vanished \\| linkcode\\.create \\| "]
-  },
-  {
     "id": "F4",
     "title": "Two edits by one triage account at the same moment put the person on the care team twice",
     "case": "racy/same-person-twice-on-team",

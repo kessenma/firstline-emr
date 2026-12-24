@@ -142,7 +142,7 @@ Tables with an upload route and where they are covered:
 | `patient_list_items` | add (also with a new patient), edit, remove |
 | `patient_encounters`, `patient_observations` | vitals with a new visit, remove a reading, remove a visit |
 | `patient_care_team` | join, leave, yield lead; two leads offline (the conflict path) |
-| `telegram_link_codes` | a code made offline |
+| `telegram_link_codes` | **No longer written by phones.** Since PR #57 the app makes a link code online only (the server makes it); the `linkcode.create` step is skipped and kept only so seeds keep their scenarios. |
 | `users` | the account-type switch (through `offline_queue`, as the app does) |
 | `surgical_cases`, `case_staff`, `case_events`, `case_doses`, `case_fluids`, `case_readings`, `case_checklist`, `case_controlled_drugs`, `anesthesia_assessments` | **Left out.** The anesthesia record needs its beta switch on, a case with staff, and its own invariants (who is charting, signed records). `anesthesiaUpload.ts` loads but no step writes these tables. |
 

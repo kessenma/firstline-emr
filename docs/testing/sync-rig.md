@@ -146,6 +146,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/mobile/src/components/patient-chart/messaging/TelegramLinkCode.tsx` (the offline branch makes the code and the message), `PowerSyncService.processTelegramLinkCodeChange` (sends a POST with no code), `apps/web/lib/telegram-db-helpers.ts` `generateLinkCode` (always makes a new one) |
 | Whose bug | The phone app and the route together: nothing carries the code |
 | How sure | Seen in the rig and confirmed by reading the code |
+| Status | No longer possible on `main` since PR #57: the phone makes a link code online only (the server makes it) and the button is disabled offline. The rig's `linkcode.create` step is now skipped, the case must pass, and the entry is gone from `findings.json`. |
 
 ### F4. Two edits at the same moment put one person on a care team twice
 
