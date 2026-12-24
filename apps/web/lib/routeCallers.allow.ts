@@ -74,8 +74,6 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/auth/forgot-password/verify-code/route.ts", kind: "before-sign-in", why: RECOVERY },
   { file: "app/api/auth/forgot-password/reset-password/route.ts", kind: "before-sign-in", why: RECOVERY },
   { file: "app/api/auth/forgot-password/admin-pw-reset/route.ts", kind: "before-sign-in", why: RECOVERY },
-  { file: "app/api/auth/forgot-password/get-security-questions/route.ts", kind: "before-sign-in", why: RECOVERY },
-  { file: "app/api/auth/forgot-password/verify-security-answer/route.ts", kind: "before-sign-in", why: RECOVERY },
 
   // ── First-run setup ───────────────────────────────────────────────────────────────────
   { file: "app/api/setup/check/route.ts", kind: "before-sign-in", why: "First-run setup: says whether the server has no accounts yet, and checks the setup code." },
