@@ -78,7 +78,7 @@ export function typedMeasuresPatch(
   const patch: Partial<TypedMeasures> = {};
   for (const kind of ['height', 'weight'] as const) {
     const read = readMeasureEntry(entries[kind], LABELS[kind]);
-    if (!read.ok) return { ok: false, error: `${read.error}.` };
+    if (!read.ok) return { ok: false, error: read.error.endsWith('.') ? read.error : `${read.error}.` };
     const vKey = `${kind}Value` as const;
     const uKey = `${kind}Unit` as const;
     if (read.value === null) {

@@ -7,7 +7,7 @@
 // - A value outside the usual range gets the same gentle note as the vitals form ("is outside
 //   the usual range") and still saves. That note at entry time is the only reaction to a value
 //   anywhere in the prototype: no alarm, no colour on the record.
-import { VITAL_SIGNS, isOutsideRange, type VitalSignKey } from '../visits';
+import { VITAL_SIGNS, isOutsideRange, isUnclearNumber, plainNumberHelp, readTypedNumber, type VitalSignKey } from '../visits';
 import { formatAmount } from './totals';
 import type { CaseReading, Monitors, RoundNumberKey, StaffingMode } from './types';
 
@@ -74,12 +74,18 @@ export function pressPad(value: string, key: PadKey, decimals: boolean, maxLengt
   return `${value}${key}`;
 }
 
-/** A typed number, or null when the field is empty or isn't a number yet ("36."). */
+/**
+ * A typed number, or null when the field is empty or the number can't be read for sure
+ * (`1.000`: 1 or 1000? See `readTypedNumber`). "36." reads as 36.
+ */
 export function padNumber(value: string): number | null {
-  const t = value.trim();
-  if (t === '' || !/^\d+(\.\d+)?$/.test(t.replace(/\.$/, ''))) return null;
-  const n = Number(t);
-  return Number.isFinite(n) ? n : null;
+  const read = readTypedNumber(value);
+  return read.ok ? read.value : null;
+}
+
+/** The sentence for a pad value that can't be read for sure, or null. */
+export function unclearPadValue(label: string, value: string): string | null {
+  return isUnclearNumber(readTypedNumber(value)) ? plainNumberHelp(label) : null;
 }
 
 /** The last reading as grey hints: text shown next to a field, never put into it. */
@@ -152,7 +158,7 @@ export function readRound(
     const raw = draft[f.key].trim();
     if (raw === '') continue;
     const v = padNumber(raw);
-    if (v === null) return { ok: false, error: `${f.label}: enter a number.` };
+    if (v === null) return { ok: false, error: unclearPadValue(f.label, raw) ?? `${f.label}: enter a number.` };
     values[f.key] = v;
     any = true;
   }

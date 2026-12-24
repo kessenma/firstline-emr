@@ -22,6 +22,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { API_CONFIG } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
+import { digitsOnly } from '../../../utils/numberTyping';
 import {
   AUTHENTICATOR_PATHS,
   authenticatorErrorMessage,
@@ -374,7 +375,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
               placeholder="000000"
               placeholderTextColor={colors.textTertiary}
               value={totpCode}
-              onChangeText={(text) => setTotpCode(text.replace(/\D/g, '').slice(0, 6))}
+              onChangeText={(text) => setTotpCode(digitsOnly(text).slice(0, 6))}
               keyboardType="number-pad"
               maxLength={6}
               autoComplete="one-time-code"
@@ -452,7 +453,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                     placeholder="000000"
                     placeholderTextColor={colors.textTertiary}
                     value={removeValue}
-                    onChangeText={(text) => { setRemoveValue(text.replace(/\D/g, '').slice(0, 6)); setRemoveError(null); }}
+                    onChangeText={(text) => { setRemoveValue(digitsOnly(text).slice(0, 6)); setRemoveError(null); }}
                     keyboardType="number-pad"
                     maxLength={6}
                     autoComplete="one-time-code"
@@ -537,7 +538,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                   placeholder="000000"
                   placeholderTextColor={colors.textTertiary}
                   value={testCode}
-                  onChangeText={(text) => { setTestCode(text.replace(/\D/g, '').slice(0, 6)); setTestResult(null); }}
+                  onChangeText={(text) => { setTestCode(digitsOnly(text).slice(0, 6)); setTestResult(null); }}
                   keyboardType="number-pad"
                   maxLength={6}
                   autoComplete="one-time-code"
