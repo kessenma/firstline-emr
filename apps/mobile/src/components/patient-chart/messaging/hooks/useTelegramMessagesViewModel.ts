@@ -17,6 +17,7 @@ import { telegramMessageCache } from '../utils/telegramMessageCache';
 import { useDemoChatMedia } from '../../../../hooks/useDemoMedia';
 import { withDemoMessages } from '../utils/demoMessages';
 import { readFailure } from '../../../../utils/apiFailure';
+import { queuedTranslationsBody } from '../../../../utils/queuedTranslations';
 import {
   drainQueue,
   refusedQueueSummary,
@@ -264,10 +265,18 @@ export function useTelegramMessagesViewModel({
             return sendMedia(chatPath, 'audio', data, form);
           }
           if (item.operation === 'update_telegram_translations') {
+            // A row queued by an earlier build may name its messages another way: it is
+            // sent in the shape the route reads (utils/queuedTranslations.ts).
+            const body = queuedTranslationsBody(data);
+            if (!body) {
+              // Nothing in it can be saved, and no retry would change that: drop it.
+              console.warn('[Translation] Dropped a queued item with no translation that can be saved');
+              return { ok: true };
+            }
             const res = await post(`${chatPath}/update-translations`, {
               method: 'PATCH',
               headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify(data),
+              body: JSON.stringify(body),
             });
             return res.ok ? { ok: true } : failed(res, 'Failed to save the translations');
           }

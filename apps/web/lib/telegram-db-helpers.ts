@@ -354,29 +354,39 @@ export interface MessageTranslationUpdate {
   showTranslated?: boolean;
 }
 
+/** Which of the items sent were stored on a message, and which named no message of the thread. */
+export interface AppliedMessageTranslations {
+  storedIds: string[];
+  unknownIds: string[];
+}
+
 /**
  * Store translations on messages of a thread's JSON list (what the web chart reads).
  *
  * Reads and writes the list under a row lock, so a message saved meanwhile
  * (addMessageToThread) is not overwritten by the older copy of the list.
- * Returns false when the thread doesn't exist.
+ * Returns null when the thread doesn't exist. An item whose id no message of the
+ * thread has stores nothing and comes back in `unknownIds`; when no item matched,
+ * the thread is not written at all.
  */
 export async function applyMessageTranslations(
   chatId: string,
   translations: MessageTranslationUpdate[],
-): Promise<boolean> {
+): Promise<AppliedMessageTranslations | null> {
   return db.transaction(async (tx) => {
     const [thread] = await tx
       .select({ messages: telegramThreads.messages })
       .from(telegramThreads)
       .where(eq(telegramThreads.chatId, chatId))
       .for("update");
-    if (!thread) return false;
+    if (!thread) return null;
 
     const byId = new Map(translations.map((t) => [t.id, t]));
+    const stored = new Set<string>();
     const messages = ((thread.messages || []) as TelegramMessage[]).map((msg) => {
       const t = byId.get(msg.id);
       if (!t) return msg;
+      stored.add(msg.id);
       return {
         ...msg,
         translatedText: t.translatedText,
@@ -384,12 +394,17 @@ export async function applyMessageTranslations(
         showTranslated: t.showTranslated,
       };
     });
+    const result: AppliedMessageTranslations = {
+      storedIds: [...byId.keys()].filter((id) => stored.has(id)),
+      unknownIds: [...byId.keys()].filter((id) => !stored.has(id)),
+    };
+    if (stored.size === 0) return result;
 
     await tx
       .update(telegramThreads)
       .set({ messages: messages as any, updatedAt: new Date() })
       .where(eq(telegramThreads.chatId, chatId));
-    return true;
+    return result;
   });
 }
 
