@@ -51,7 +51,7 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Firstline needs microphone access for video consultations with patients and for voice dictation of clinical notes.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>Firstline uses on-device speech recognition to transcribe clinical notes hands-free and, with consent, to write notes from video consultations. Speech is processed entirely on this device and is never sent to a server.</string>
+	<string>Firstline uses speech recognition to write clinical notes from your dictation and, with consent, from video consultations. Speech from video consultations is processed only on this iPhone. For dictated notes, iPhone may use Apple's speech service when on-device recognition is unavailable.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Firstline needs access to your camera for video consultations with patients, to take profile photos, and to upload medical license documents.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
