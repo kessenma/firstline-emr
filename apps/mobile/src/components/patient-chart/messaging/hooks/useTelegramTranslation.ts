@@ -3,6 +3,7 @@
 // falls back to web API otherwise. Persists translations via offline queue when offline.
 
 import { useState, useCallback } from 'react';
+import { translateRequestBody } from '@firstline/shared/messaging';
 import { storageHelpers } from '../../../../utils/mmkv';
 import { getApiUrl } from '../../../../config';
 import { getStoredToken } from '../../../../utils/storage';
@@ -115,10 +116,7 @@ export function useTelegramTranslation({
             'Content-Type': 'application/json',
             Authorization: `Bearer ${token}`,
           },
-          body: JSON.stringify({
-            text,
-            targetLang: 'English',
-          }),
+          body: JSON.stringify(translateRequestBody(text, 'English')),
         });
 
         if (!response.ok) {
