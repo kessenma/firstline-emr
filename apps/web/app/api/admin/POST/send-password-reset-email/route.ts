@@ -10,6 +10,7 @@ import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { sendVerificationEmail } from "@/utils/emails/forgot-password";
 import { describeLinkedTelegram } from "@/lib/staff-bot/linking";
+import { sendAccountNotice } from "@/lib/staff-bot/accountNotices";
 
 export async function POST(request: NextRequest) {
   try {
@@ -74,6 +75,8 @@ export async function POST(request: NextRequest) {
     console.log("Sending verification email to user:", user.id);
     await sendVerificationEmail(user.email, verificationCode, await describeLinkedTelegram(user.id));
     console.log("Verification email sent successfully.");
+    // In Telegram too, when linked; never fails the reset.
+    await sendAccountNotice(user.id, "password_reset_email");
 
     return NextResponse.json({
       message: "Password reset email sent successfully.",

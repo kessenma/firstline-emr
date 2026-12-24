@@ -340,12 +340,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: typography.fontSize.xl,
     fontWeight: typography.fontWeight.semibold,
-    lineHeight: typography.lineHeight.tight,
+    // React Native reads lineHeight in points, not as a multiple.
+    lineHeight: typography.fontSize.xl * typography.lineHeight.tight,
     marginBottom: spacing.xs,
   },
   description: {
     fontSize: typography.fontSize.sm,
-    lineHeight: typography.lineHeight.relaxed,
+    lineHeight: typography.fontSize.sm * typography.lineHeight.relaxed,
   },
   footer: {
     marginTop: spacing.lg,

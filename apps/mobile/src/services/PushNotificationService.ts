@@ -430,6 +430,15 @@ class PushNotificationService {
           });
           return;
 
+        // A two-factor reset waiting for a second administrator, or an answer to one.
+        case 'two_factor_reset_request':
+        case 'two_factor_reset_decided':
+          nav.navigate('Admin', {
+            screen: 'AdminDashboard',
+            params: { initialSection: 'pwReset' },
+          });
+          return;
+
         case 'account_approved':
           // No navigation needed — WaitingRoomScreen's notifee listener
           // will detect this and re-check authorization automatically
