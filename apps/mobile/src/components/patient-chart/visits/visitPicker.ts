@@ -6,7 +6,7 @@
 // phone. Pure, tested in __tests__/visitPicker.test.ts.
 import type { EncounterRow } from '@firstline/shared/visits';
 import { clinicalDateOr, t } from '@firstline/shared/i18n';
-import { shown } from '../../../i18n/words';
+import { VISIT_KIND, shown } from '../../../i18n/words';
 import { CLASS_LABELS, findDayVisit } from './visitsLogic';
 
 /** The picker's value for "no visit" (SingleSelectField needs a string). */
@@ -32,7 +32,7 @@ export function isVisitOnlyOnPhone(e: Pick<EncounterRow, 'recordedById' | 'sourc
 
 /** "Dec 14, 2026 · In person · Cough", as the web's visitLabel. */
 export function visitOptionLabel(e: PickerVisit): string {
-  const parts = [formatDay(e.startAt), shown(CLASS_LABELS[e.class] ?? e.class)];
+  const parts = [formatDay(e.startAt), shown(CLASS_LABELS[e.class] ?? e.class, VISIT_KIND)];
   if (e.reasonText) parts.push(e.reasonText);
   return parts.join(' · ');
 }

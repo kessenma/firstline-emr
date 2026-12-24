@@ -338,6 +338,11 @@ describe('dates', () => {
     expect(formatDateTyping('2026-12-13x9')).toBe('2026-12-13');
   });
 
+  it('keeps the digits of an Arabic or Persian pad (they used to be dropped)', () => {
+    expect(formatDateTyping('٢٠٢٦١٢١٣')).toBe('2026-12-13');
+    expect(formatDateTyping('۲۰۲۶۱۲')).toBe('2026-12');
+  });
+
   it('flags impossible dates only in fields the kind shows', () => {
     expect(draftDateError('medication', { ...emptyDraft(), endDate: '2026-02-30' })).toBe(
       'Stopped: enter the date as YYYY-MM-DD, or leave it empty.',

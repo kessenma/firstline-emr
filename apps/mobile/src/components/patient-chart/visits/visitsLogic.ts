@@ -52,7 +52,7 @@ import {
 import { shown } from '../../../i18n/words';
 import { t } from '@firstline/shared/i18n';
 import { newListItemId, syncTimestamp } from '@firstline/shared/clinical';
-import { latinTyping } from '../../../i18n/typedDigits';
+import { keepTyping, readTyped, strictMeasureEntry } from '../../../i18n/typedNumbers';
 
 export const ENCOUNTERS_TABLE = 'patient_encounters';
 export const OBSERVATIONS_TABLE = 'patient_observations';
@@ -517,20 +517,18 @@ export function emptyVitalsDraft(system: UnitSystem = 'metric'): VitalsDraft {
   };
 }
 
-/** A typed number: null when empty, 'invalid' when not a number. A comma works as the point. */
+/**
+ * A typed number: null when empty, 'invalid' when the strict reader refuses it. Reads `36,8`,
+ * `٣٦٫٨` and `36.8` alike; refuses `2,500` (2.5 or 2500?) and `2.5.1` (i18n/typedNumbers.ts).
+ */
 export function parseDecimal(input: string): number | null | 'invalid' {
-  const t = input.trim().replace(',', '.');
-  if (t === '') return null;
-  if (!/^\d+(\.\d*)?$|^\.\d+$/.test(t)) return 'invalid';
-  const n = Number(t);
-  return Number.isFinite(n) ? n : 'invalid';
+  const read = readTyped('', input);
+  return read.ok ? read.value : 'invalid';
 }
 
-/** Only digits and one point as the user types (decimal pads offer "," in some regions). */
+/** What a vitals field keeps as it is typed: Latin digits, every mark as typed (read on save). */
 export function cleanDecimalTyping(input: string): string {
-  const t = latinTyping(input).replace(',', '.').replace(/[^\d.]/g, '');
-  const i = t.indexOf('.');
-  return i < 0 ? t : `${t.slice(0, i + 1)}${t.slice(i + 1).replace(/\./g, '')}`.slice(0, 8);
+  return keepTyping(input, 8);
 }
 
 type FieldRead = { ok: true; value: number | null; unit: string } | { ok: false; error: string };
@@ -542,16 +540,32 @@ type FieldRead = { ok: true; value: number | null; unit: string } | { ok: false;
 export function readVitalField(key: ScalarVitalKey, field: VitalFieldDraft): FieldRead {
   const def = VITAL_SIGNS[key];
   if (field.unit === FEET_INCHES) {
-    const read = readMeasureEntry(field, def.label);
+    const strict = strictMeasureEntry(field, def.label);
+    if (!strict.ok) return strict;
+    const read = readMeasureEntry(strict.entry, def.label);
     if (!read.ok) return { ok: false, error: `${read.error.replace('above zero', 'above 0')}.` };
     return read;
   }
   const unit = def.units.some((u) => u.ucum === field.unit) ? field.unit : def.units[0].ucum;
-  const v = parseDecimal(field.value);
-  if (v === null) return { ok: true, value: null, unit };
-  if (v === 'invalid') return { ok: false, error: t('{label}: enter a number.', { label: shown(def.label) }) };
-  if (v <= 0) return { ok: false, error: t('{label}: enter a number above 0.', { label: shown(def.label) }) };
-  return { ok: true, value: v, unit };
+  const v = readTyped(def.label, field.value);
+  if (!v.ok) return { ok: false, error: v.error };
+  if (v.value === null) return { ok: true, value: null, unit };
+  if (v.value <= 0) return { ok: false, error: t('{label}: enter a number above 0.', { label: shown(def.label) }) };
+  return { ok: true, value: v.value, unit };
+}
+
+/**
+ * Systolic and diastolic, read strictly. `invalid` carries the sentence: the old one for text
+ * that is no number (English unchanged), the reader's own for `2,500` and the like.
+ */
+function readPressure(draft: VitalsDraft): { sys: number | null; dia: number | null } | { invalid: string } {
+  for (const typed of [draft.systolic, draft.diastolic]) {
+    const read = readTyped(VITAL_SIGNS.blood_pressure.label, typed);
+    if (!read.ok) {
+      return { invalid: read.reason === 'not-a-number' ? t('Blood pressure: enter numbers only.') : read.error };
+    }
+  }
+  return { sys: parseDecimal(draft.systolic) as number | null, dia: parseDecimal(draft.diastolic) as number | null };
 }
 
 function rangeOf(key: ScalarVitalKey, ucum: string) {
@@ -639,10 +653,10 @@ export function itemsFromDraft(draft: VitalsDraft, effectiveAt: string, newId: (
   for (const key of VITAL_ORDER) {
     const def = VITAL_SIGNS[key];
     if (key === 'blood_pressure') {
-      const sys = parseDecimal(draft.systolic);
-      const dia = parseDecimal(draft.diastolic);
+      const bp = readPressure(draft);
+      if ('invalid' in bp) return { ok: false, error: bp.invalid };
+      const { sys, dia } = bp;
       if (sys === null && dia === null) continue;
-      if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: t('Blood pressure: enter numbers only.') };
       if (sys === null || dia === null) {
         return { ok: false, error: t('Blood pressure: enter both numbers (systolic and diastolic).') };
       }
@@ -798,9 +812,9 @@ export function planEditVital(o: ObservationRow, draft: VitalsDraft, nowIso: str
   let patch: UpdateObservationRequest;
   let columns: Record<string, string | number | null>;
   if (key === 'blood_pressure') {
-    const sys = parseDecimal(draft.systolic);
-    const dia = parseDecimal(draft.diastolic);
-    if (sys === 'invalid' || dia === 'invalid') return { ok: false, error: t('Blood pressure: enter numbers only.') };
+    const bp = readPressure(draft);
+    if ('invalid' in bp) return { ok: false, error: bp.invalid };
+    const { sys, dia } = bp;
     if (sys === null || dia === null) {
       return { ok: false, error: t('Blood pressure: enter both numbers, or remove the reading instead.') };
     }

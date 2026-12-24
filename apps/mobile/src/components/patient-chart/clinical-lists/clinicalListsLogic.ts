@@ -32,8 +32,9 @@ import {
   type ListItemSyncRow,
   type UpdateListItemRequest,
 } from '@firstline/shared/clinical';
-import { shown } from '../../../i18n/words';
+import { CHART_LIST, shown } from '../../../i18n/words';
 import { t } from '@firstline/shared/i18n';
+import { latinTyping } from '../../../i18n/typedDigits';
 
 export const LIST_ITEMS_TABLE = 'patient_list_items';
 
@@ -89,7 +90,7 @@ const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /** Digits typed into a date field → `YYYY-MM-DD` as far as typed. */
 export function formatDateTyping(input: string): string {
-  const digits = input.replace(/\D/g, '').slice(0, 8);
+  const digits = latinTyping(input).replace(/\D/g, '').slice(0, 8);
   if (digits.length <= 4) return digits;
   if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
   return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
@@ -113,7 +114,7 @@ export function draftDateError(kind: ListItemKind, draft: ListItemDraft): string
   ];
   for (const [label, value] of checks) {
     if (label && value !== '' && !isRealDate(value)) {
-      return t('{label}: enter the date as YYYY-MM-DD, or leave it empty.', { label: shown(label) });
+      return t('{label}: enter the date as YYYY-MM-DD, or leave it empty.', { label: shown(label, CHART_LIST) });
     }
   }
   return null;

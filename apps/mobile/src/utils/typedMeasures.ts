@@ -14,6 +14,7 @@ import {
   type TypedMeasures,
   type UnitSystem,
 } from '@firstline/shared/visits';
+import { strictMeasureEntry } from '../i18n/typedNumbers';
 
 export type TypedKind = 'height' | 'weight';
 
@@ -77,7 +78,10 @@ export function typedMeasuresPatch(
 ): TypedMeasuresPatch {
   const patch: Partial<TypedMeasures> = {};
   for (const kind of ['height', 'weight'] as const) {
-    const read = readMeasureEntry(entries[kind], LABELS[kind]);
+    // Read strictly first (`2,500` and `2.5.1` are refused, `٢٫٥` is 2.5: i18n/typedNumbers.ts).
+    const strict = strictMeasureEntry(entries[kind], LABELS[kind]);
+    if (!strict.ok) return { ok: false, error: strict.error };
+    const read = readMeasureEntry(strict.entry, LABELS[kind]);
     if (!read.ok) return { ok: false, error: `${read.error}.` };
     const vKey = `${kind}Value` as const;
     const uKey = `${kind}Unit` as const;

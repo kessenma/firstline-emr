@@ -26,24 +26,27 @@ describe.each([
   ['a height, weight or temperature field', cleanMeasureTyping],
 ])('%s', (_name, clean) => {
   it.each([
-    ['٣٧٫٥', '37.5'],
-    ['۳۷٫۵', '37.5'],
+    ['٣٧٫٥', '37٫5'],
+    ['۳۷٫۵', '37٫5'],
     ['١٢٠', '120'],
-    ['37,5', '37.5'],
+    ['37,5', '37,5'],
     ['37.5', '37.5'],
-    ['١٫٥', '1.5'],
-    ['1,5', '1.5'],
-  ])('typed %s shows %s', (typed, shown) => {
+    ['١٫٥', '1٫5'],
+    ['1,5', '1,5'],
+  ])('typed %s shows %s (digits in Latin, the mark as typed: read strictly on save)', (typed, shown) => {
     expect(clean(typed)).toBe(shown);
   });
 
-  it('still drops what is not a number', () => {
-    expect(clean('١٢a')).toBe('12');
-    expect(clean('-٥')).toBe('5');
+  // Until Phase 5 these fields dropped letters and a second point while typing, so `2.5.1`
+  // showed and was saved as 2.51. Now nothing is dropped; the strict reader refuses it on save.
+  it('keeps what is typed, so the reader can refuse it', () => {
+    expect(clean('١٢a')).toBe('12a');
+    expect(clean('١٫٥٫٢')).toBe('1٫5٫2');
+    expect(clean('2.5.1')).toBe('2.5.1');
   });
 
-  it('keeps one point only, and eight characters at most', () => {
-    expect(clean('١٫٥٫٢')).toBe('1.52');
+  it('eight characters at most', () => {
     expect(clean('١٢٣٤٥٦٧٨٩٫١')).toBe(clean('123456789.1'));
+    expect(clean('123456789.1')).toHaveLength(8);
   });
 });

@@ -61,4 +61,30 @@ describe('typedMeasuresPatch', () => {
       error: 'Weight: enter a number above zero.',
     });
   });
+
+  it('reads 2,5 and ٢٫٥ as 2.5 and refuses 2,500 and 2.5.1, sending nothing', () => {
+    expect(typedMeasuresPatch(none, { height: { unit: 'cm', value: '' }, weight: { unit: 'kg', value: '70,5' } })).toEqual({
+      ok: true,
+      patch: { weightValue: 70.5, weightUnit: 'kg' },
+    });
+    expect(typedMeasuresPatch(none, { height: { unit: 'cm', value: '١٧٦٫٥' }, weight: { unit: 'kg', value: '' } })).toEqual({
+      ok: true,
+      patch: { heightValue: 176.5, heightUnit: 'cm' },
+    });
+    expect(typedMeasuresPatch(none, { height: { unit: 'cm', value: '176' }, weight: { unit: 'kg', value: '2,500' } })).toEqual({
+      ok: false,
+      error: 'Weight: 2,500 could mean 2.5 or 2500; type the number without a thousands mark.',
+    });
+    expect(typedMeasuresPatch(none, { height: { unit: 'cm', value: '' }, weight: { unit: 'kg', value: '2.5.1' } })).toEqual({
+      ok: false,
+      error: 'Weight: enter a number.',
+    });
+  });
+
+  it('English 2.5 and 2 as before', () => {
+    expect(typedMeasuresPatch(none, { height: { unit: 'cm', value: '2' }, weight: { unit: 'kg', value: '2.5' } })).toEqual({
+      ok: true,
+      patch: { heightValue: 2, heightUnit: 'cm', weightValue: 2.5, weightUnit: 'kg' },
+    });
+  });
 });

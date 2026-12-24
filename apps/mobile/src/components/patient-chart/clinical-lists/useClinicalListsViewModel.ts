@@ -5,7 +5,7 @@
 // checked with the shared rules first, then written to the local PowerSync table.
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { removeItemQuestion } from './listWords';
-import { shown } from '../../../i18n/words';
+import { CHART_LIST, shown } from '../../../i18n/words';
 import { t } from '@firstline/shared/i18n';
 import { Alert } from 'react-native';
 import {
@@ -189,7 +189,7 @@ export function useClinicalListsViewModel(
         removeItemQuestion(item.kind),
         t('"{text}" will be marked as entered in error and leave the chart. Use this for mistakes; use "{markInactive}" when it is no longer current.', {
           text: item.text,
-          markInactive: shown(copy.markInactive),
+          markInactive: shown(copy.markInactive, CHART_LIST),
         }),
         'Remove',
       );

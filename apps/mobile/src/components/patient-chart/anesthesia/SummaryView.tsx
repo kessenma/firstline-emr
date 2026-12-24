@@ -46,6 +46,7 @@ import {
 import { CaseLimitCheck } from './LimitCheck';
 import { TotalsBlock } from './NowView';
 import { plural, t } from '@firstline/shared/i18n';
+import { scrollsUpright } from '../../../i18n/neverMirrors';
 import { recordWord, said, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, BulletLine, SectionLabel } from './parts';
 
@@ -164,8 +165,14 @@ export const SummaryView: React.FC<{
     await run(onSign, t("Couldn't sign the record."));
   };
 
+  const upright = scrollsUpright();
   return (
-    <ScrollView contentContainerStyle={styles.content} testID="anesthesia-summary-view">
+    <ScrollView
+      // Right to left, a mirrored scroll view loses its content after a redraw (i18n/neverMirrors.ts).
+      style={upright?.outer}
+      contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content}
+      testID="anesthesia-summary-view"
+    >
       <View style={box}>
         <Text style={[styles.title, { color: colors.text }]}>{`${facts.initials} · ${anesCase.operation}`}</Text>
         {/* "Surgeon-led" alone when nobody separate watched; the sentence saying so is below. */}

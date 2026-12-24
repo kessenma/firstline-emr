@@ -30,6 +30,7 @@ import {
   removeAuthenticator,
 } from '../../../utils/authenticatorRequests';
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_DIGITS, TOTP_PERIOD, TOTP_MANUAL_SETUP_STEPS } from '@firstline/shared/2fa';
+import { latinTyping } from '../../../i18n/typedDigits';
 
 interface TotpManagementSheetProps {
   visible: boolean;
@@ -349,7 +350,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
               placeholder="000000"
               placeholderTextColor={colors.textTertiary}
               value={totpCode}
-              onChangeText={(text) => setTotpCode(text.replace(/\D/g, '').slice(0, 6))}
+              onChangeText={(text) => setTotpCode(latinTyping(text).replace(/\D/g, '').slice(0, 6))}
               keyboardType="number-pad"
               maxLength={6}
               autoComplete="one-time-code"
@@ -427,7 +428,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                     placeholder="000000"
                     placeholderTextColor={colors.textTertiary}
                     value={removeValue}
-                    onChangeText={(text) => { setRemoveValue(text.replace(/\D/g, '').slice(0, 6)); setRemoveError(null); }}
+                    onChangeText={(text) => { setRemoveValue(latinTyping(text).replace(/\D/g, '').slice(0, 6)); setRemoveError(null); }}
                     keyboardType="number-pad"
                     maxLength={6}
                     autoComplete="one-time-code"
@@ -512,7 +513,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                   placeholder="000000"
                   placeholderTextColor={colors.textTertiary}
                   value={testCode}
-                  onChangeText={(text) => { setTestCode(text.replace(/\D/g, '').slice(0, 6)); setTestResult(null); }}
+                  onChangeText={(text) => { setTestCode(latinTyping(text).replace(/\D/g, '').slice(0, 6)); setTestResult(null); }}
                   keyboardType="number-pad"
                   maxLength={6}
                   autoComplete="one-time-code"

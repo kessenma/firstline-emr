@@ -291,12 +291,54 @@ describe('the vitals form', () => {
     return { ...emptyVitalsDraft(), ...over };
   }
 
-  it('reads typed numbers, with a comma as the point', () => {
+  it('reads typed numbers strictly: a comma or the Arabic mark as the point, nothing guessed', () => {
     expect(parseDecimal('36,8')).toBe(36.8);
+    expect(parseDecimal('٣٦٫٨')).toBe(36.8);
     expect(parseDecimal(' 98 ')).toBe(98);
     expect(parseDecimal('')).toBeNull();
     expect(parseDecimal('3x')).toBe('invalid');
-    expect(cleanDecimalTyping('36,8.5a')).toBe('36.85');
+    expect(parseDecimal('2,500')).toBe('invalid');
+    expect(parseDecimal('2.5.1')).toBe('invalid');
+    expect(cleanDecimalTyping('36,8.5a')).toBe('36,8.5a');
+  });
+
+  it('English typing of 2.5 and 2 saves as before', () => {
+    const plan = planAddVitals(filled({ weight: { value: '2.5', unit: 'kg' }, heart_rate: { value: '2', unit: '/min' } }), {
+      patientId: 'p1',
+      encounters: [],
+      now: new Date('2026-01-02T10:00:00Z'),
+    });
+    expect(plan.ok ? plan.count : plan.error).toBe(2);
+    const rows = plan.ok ? plan.statements.map((s) => s.params) : [];
+    expect(rows.some((p) => p.includes(2.5) && p.includes('kg'))).toBe(true);
+    expect(rows.some((p) => p.includes(2) && p.includes('/min'))).toBe(true);
+  });
+
+  it.each([
+    ['2,500', 'Temperature: 2,500 could mean 2.5 or 2500; type the number without a thousands mark.'],
+    ['2.5.1', 'Temperature: enter a number.'],
+  ])('a refused %p plans no statement at all', (typed, error) => {
+    const plan = planAddVitals(filled({ temperature: { value: typed, unit: 'Cel' }, heart_rate: { value: '80', unit: '/min' } }), {
+      patientId: 'p1',
+      encounters: [],
+      now: new Date('2026-01-02T10:00:00Z'),
+    });
+    expect(plan).toEqual({ ok: false, error });
+  });
+
+  it('blood pressure: 2,500 is refused with the reader sentence; text keeps the old one', () => {
+    const now = new Date('2026-01-02T10:00:00Z');
+    expect(planAddVitals(filled({ systolic: '1,200', diastolic: '80' }), { patientId: 'p1', encounters: [], now })).toEqual({
+      ok: false,
+      error: 'Blood pressure: 1,200 could mean 1.2 or 1200; type the number without a thousands mark.',
+    });
+    expect(planAddVitals(filled({ systolic: 'x', diastolic: '80' }), { patientId: 'p1', encounters: [], now })).toEqual({
+      ok: false,
+      error: 'Blood pressure: enter numbers only.',
+    });
+    const ok = planAddVitals(filled({ systolic: '١٢٠', diastolic: '80' }), { patientId: 'p1', encounters: [], now });
+    expect(ok.ok).toBe(true);
+    expect(ok.ok ? ok.statements.map((s) => String(s.params.join('|'))).join() : '').toContain('"value":120');
   });
 
   it('warns about values outside the usual range without blocking', () => {

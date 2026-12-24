@@ -19,13 +19,11 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { UnitToggle } from './UnitToggle';
 import { keepsLtr } from '../../i18n/neverMirrors';
-import { latinTyping } from '../../i18n/typedDigits';
+import { keepTyping } from '../../i18n/typedNumbers';
 
-/** Only digits and one point as the user types (decimal pads offer "," in some regions). */
+/** What the field keeps as it is typed: Latin digits, every mark as typed (read strictly on save). */
 export function cleanMeasureTyping(input: string): string {
-  const t = latinTyping(input).replace(',', '.').replace(/[^\d.]/g, '');
-  const i = t.indexOf('.');
-  return i < 0 ? t : `${t.slice(0, i + 1)}${t.slice(i + 1).replace(/\./g, '')}`.slice(0, 8);
+  return keepTyping(input, 8);
 }
 
 export const MeasureEntryField: React.FC<{

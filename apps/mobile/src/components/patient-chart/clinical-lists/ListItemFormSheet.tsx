@@ -9,7 +9,7 @@
 // Mount it next to ClinicalListsView, never inside another sheet.
 import React from 'react';
 import { addItemLabel, editItemLabel } from './listWords';
-import { SEVERITY, shown } from '../../../i18n/words';
+import { CHART_LIST, SEVERITY, shown } from '../../../i18n/words';
 import { t } from '@firstline/shared/i18n';
 import { View, Text, StyleSheet, TouchableOpacity, Switch } from 'react-native';
 import {
@@ -156,11 +156,11 @@ export const ListItemFormSheet: React.FC = () => {
         }
       >
         <Field
-          label={shown(copy.textLabel)}
+          label={shown(copy.textLabel, CHART_LIST)}
           value={draft.text}
           onChange={(v) => set('text', v)}
           colors={colors}
-          placeholder={shown(copy.textPlaceholder)}
+          placeholder={shown(copy.textPlaceholder, CHART_LIST)}
           maxLength={2000}
           autoFocus={form.mode === 'add'}
           testID="list-item-text"
@@ -273,7 +273,7 @@ export const ListItemFormSheet: React.FC = () => {
 
         {copy.startDateLabel && (
           <DateField
-            label={shown(copy.startDateLabel)}
+            label={shown(copy.startDateLabel, CHART_LIST)}
             value={draft.startDate}
             onChange={(v) => set('startDate', v)}
             colors={colors}
@@ -281,7 +281,7 @@ export const ListItemFormSheet: React.FC = () => {
         )}
         {showEnd && copy.endDateLabel && (
           <DateField
-            label={shown(copy.endDateLabel)}
+            label={shown(copy.endDateLabel, CHART_LIST)}
             value={draft.endDate}
             onChange={(v) => set('endDate', v)}
             colors={colors}

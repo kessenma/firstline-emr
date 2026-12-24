@@ -36,6 +36,7 @@ import { t } from '@firstline/shared/i18n';
 import { formatAmount } from '@firstline/shared/anesthesia';
 import { shown } from '../../../i18n/words';
 import { keepsLtr } from '../../../i18n/neverMirrors';
+import { strictText } from '../../../i18n/typedNumbers';
 import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { BigButton, ChoiceChips, Keypad, Notes, Panel, SectionLabel, TimeChoice } from './parts';
 
@@ -91,7 +92,18 @@ export const RoundPanel: React.FC<{
   };
 
   const save = async () => {
-    const read = readRound(draft, fields, askVoice, screenReader());
+    // Each typed number read strictly first (i18n/typedNumbers.ts): `36.500` is refused as
+    // 36.5 or 36500, not read as 36.5.
+    const plain = { ...draft };
+    for (const f of fields) {
+      const typed = strictText(f.label, draft[f.key]);
+      if (!typed.ok) {
+        setError(typed.error);
+        return;
+      }
+      plain[f.key] = typed.text;
+    }
+    const read = readRound(plain, fields, askVoice, screenReader());
     if (!read.ok) {
       setError(read.error);
       return;
