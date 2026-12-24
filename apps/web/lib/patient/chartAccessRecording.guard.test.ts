@@ -65,6 +65,10 @@ const NOT_RECORDING: { file: string; why: string }[] = [
     file: "app/api/patient/care-team/route.ts",
     why: "POST joins or leaves a care team, open to every staff member; it only checks the patient exists",
   },
+  {
+    file: "lib/testAccounts/http.ts",
+    why: "tells the command-line tool whether a test account it made could open a patient; opens no chart",
+  },
 ];
 
 /** The source without comments: a check that is only described checks nothing. */
