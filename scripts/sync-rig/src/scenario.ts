@@ -41,6 +41,8 @@ export type WriteOp =
   | { kind: 'team.leave'; patientId: string }
   | { kind: 'team.yield'; patientId: string }
   | { kind: 'linkcode.create'; id: string; patientId: string; code: string }
+  /** Only in cases: the row a build before the F2 fix queued offline (writes.ts). */
+  | { kind: 'linkcode.queuedByEarlierBuild'; id: string; patientId: string; code: string }
   // The anesthesia record (src/phone/anesthesia.ts). Staff and handover name scenario roles;
   // the runner adds `people` (role → account id and name) before the phone gets the op.
   | { kind: 'anes.start'; id: string; patientId: string; mode: AnesMode; operation: string; staff: { id: string; role: AnesStaffRole; who: Role }[]; people?: People }

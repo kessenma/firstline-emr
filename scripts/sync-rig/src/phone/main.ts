@@ -304,7 +304,23 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
   },
 
   async write(a: { op: any }) {
-    return applyWrite(a.op, { mobileSrc: MOBILE, service: service(), user: user as any });
+    return applyWrite(a.op, {
+      mobileSrc: MOBILE,
+      service: service(),
+      user: user as any,
+      // The screens' useSyncConnection follows the sync stream.
+      connected: net.sync === 'up',
+      // An online-only screen's request with the phone's own session (TelegramLinkCode.tsx).
+      request: async (path, init) => {
+        const token = TokenStorage.getAuthToken();
+        const res = await fetch(config.getApiUrl(path), {
+          method: init.method,
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: init.body === undefined ? undefined : JSON.stringify(init.body),
+        });
+        return { status: res.status, body: await res.json().catch(() => null) };
+      },
+    });
   },
 
   /** A request from one of the phone's online-only screens, with the phone's own session. */

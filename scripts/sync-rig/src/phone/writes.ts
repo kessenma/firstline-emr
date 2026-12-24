@@ -29,6 +29,10 @@ export interface WriteDeps {
   mobileSrc: string;
   service: any; // the app's PowerSyncService instance
   user: { id: string; email: string; firstName?: string; lastName?: string; accountType?: string } | null;
+  /** The sync stream is up: what the screens read as `useSyncConnection().isConnected`. */
+  connected?: boolean;
+  /** A request to the web API with the phone's own session (online-only screens). Throws without a connection. */
+  request?: (path: string, init: { method: string; body?: unknown }) => Promise<{ status: number; body: any }>;
 }
 
 const skip = (reason: string): WriteResult => ({ applied: false, skipped: reason, writes: [] });
@@ -297,12 +301,46 @@ export async function applyWrite(op: WriteOp, deps: WriteDeps): Promise<WriteRes
       return done({ table: 'patient_care_team', id: mine.id, kind: 'delete', cols: {}, patientId: op.patientId });
     }
 
-    // components/patient-chart/messaging/TelegramLinkCode.tsx: since PR #57 the app makes a
-    // link code online only (POST .../generate-telegram-link-code, the server makes the code)
-    // and writes nothing locally; offline the button is disabled. So there is no local write.
-    // The step stays in the generator so every seed keeps its scenario.
-    case 'linkcode.create':
-      return skip('the app makes link codes online only, with no local write (TelegramLinkCode.tsx)');
+    // components/patient-chart/messaging/TelegramLinkCode.tsx: only the server makes link codes
+    // (finding F2, fixed). Offline the button is off and the screen says a connection is needed;
+    // online it asks the server and shows the server's code. Nothing is written on the phone.
+    case 'linkcode.create': {
+      const listed =
+        (await one('SELECT id FROM patients WHERE id = ?', [op.patientId])) ??
+        (await one('SELECT id FROM patient_list WHERE id = ?', [op.patientId]));
+      if (!listed) return skip('this patient is not on this phone');
+      if (!deps.connected || !deps.request) return skip('offline: the screen makes no code and says a connection is needed');
+      let answer: { status: number; body: any };
+      try {
+        answer = await deps.request(`/patient/${op.patientId}/generate-telegram-link-code`, {
+          method: 'POST',
+          body: { language: 'English' },
+        });
+      } catch {
+        return skip('the request never reached the server: the screen says a connection is needed');
+      }
+      if (answer.status < 200 || answer.status >= 300 || typeof answer.body?.code !== 'string') {
+        return skip(`the server answered ${answer.status}: the screen shows its sentence`);
+      }
+      // The code the screen shows is the server's own: nothing local to compare.
+      return done();
+    }
+
+    // What a build before the F2 fix did offline: it made the code on the phone and queued the
+    // row. A phone updated with such a row still queued uploads it with today's code.
+    case 'linkcode.queuedByEarlierBuild': {
+      const listed =
+        (await one('SELECT id FROM patients WHERE id = ?', [op.patientId])) ??
+        (await one('SELECT id FROM patient_list WHERE id = ?', [op.patientId]));
+      if (!listed) return skip('this patient is not on this phone');
+      const expires = new Date(Date.now() + 7 * 86_400_000).toISOString();
+      await service.execute(
+        `INSERT INTO telegram_link_codes (id, code, patient_id, created_by_id, is_used, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        [op.id, op.code, op.patientId, '', 0, expires, nowIso],
+      );
+      return done({ table: 'telegram_link_codes', id: op.id, kind: 'insert', cols: { code: op.code }, patientId: op.patientId });
+    }
   }
   return skip(`the rig has no local write for ${(op as { kind: string }).kind}`);
 }
