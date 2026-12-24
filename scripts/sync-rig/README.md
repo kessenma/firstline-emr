@@ -31,9 +31,16 @@ server from this checkout, then runs `rig.ts`. Each scenario prints one line:
 Exit code 0: no `FAIL` line. After the lines comes "By cause": failures grouped by what broke,
 not by seed, and a summary file with the same in JSON.
 
+The phones talk to the rig's own stack and nothing else. Before the first scenario the rig
+starts one phone and checks the web and sync addresses the app would use; if either is not
+the stack's (a release rule dropped it, a guess, a built-in address), it stops with
+`The rig refuses to start: ...` and exit code 2. During a run, a request or sync stream to any
+other address is refused, not passed through.
+
 | Setting | Default | What |
 |---|---|---|
 | `RIG_STACK` | `1` | Stack number n: Postgres 5610+n, PowerSync 6610+n, web 3610+n, container `fl-syncrig-<n>`, database `syncrig_<n>` |
+| `RIG_PG_PORT_BASE`, `RIG_SYNC_PORT_BASE`, `RIG_WEB_PORT_BASE`, `RIG_CONTAINER_PREFIX` | `5610`, `6610`, `3610`, `fl-syncrig-` | Other ports or container name, when the usual ones are taken |
 | `RIG_STATE_DIR` | `${TMPDIR:-/tmp}/fl-sync-rig` | The stack's files and the runs' folders |
 | `RIG_FRESH=1` | | Rebuild the stack's database first |
 | `--keep always\|onFail\|never` | `onFail` | Keep a run's folder (journal, requests, phone logs and files) |
@@ -66,6 +73,7 @@ unchanged. React Native modules are replaced at the edges only.
 |---|---|---|
 | `@powersync/node` 0.21.0 (`src/phone/ps-shim.ts`) | `@powersync/react-native` with op-sqlite and SQLCipher | Not encrypted; `node:sqlite` instead of op-sqlite; the sync stream is undici's WebSocket, not React Native's. Retry delay 1 s instead of 5 s. |
 | `src/phone/preload.ts` | `react-native` (Platform, Settings, Alert), MMKV, the Keychain, react-native-fs, device-info, NetInfo | Files in the phone's folder. `Alert.alert` is recorded and answered by the scenario. No real Keychain failures. |
+| `__DEV__ = false` plus one allowance (`src/phone/preload.ts`) | a release build | The app's release rules run, including "encrypted connections only" (`utils/encryptedTransport.ts`). The one exception: plain `http://` and `ws://` to the rig's own stack on this machine (its web and sync host:port, loopback only). The app's file is loaded with `isPlainTransport` wrapped for that; the file itself is not changed. |
 | `src/phone/main.ts` | `AuthContext`, the sign-in screen, the waiting room (React) | The same calls in the same order, written again. A change there needs the same change here. |
 | `src/phone/writes.ts`, for notes, care team, creating a patient and link codes | the SQL inside `useNotes`, `useCareTeamActions`, `usePatientDraftViewModel`, `TelegramLinkCode` | Copies of those statements; each names its source. |
 | `src/phone/net.ts` | the radio | "Offline" is a refused request and a cut socket, not a slow or half-open link. |

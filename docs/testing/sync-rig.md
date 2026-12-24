@@ -30,6 +30,19 @@ It starts its own stack (Postgres 5611, PowerSync 6611, web 3611, container `fl-
 with `scripts/openemr-test/powersync/up.sh`. Local stacks only: it creates accounts and writes
 rows, so never point it at a shared or deployed server.
 
+## When the phone app changes under the rig
+
+The rig loads the phone's own files, so a phone change can stop it. Two did, on 2026-12-24:
+
+| What changed in the app | What the rig did | Fix in the rig |
+|---|---|---|
+| Release builds refuse `http://` sync and server addresses (`utils/encryptedTransport.ts`, PR #57) | The rig's phones run as a release build (`__DEV__` false), dropped the stack's `http://localhost` sync address and fell back to the guess `http://localhost:6061`, another program's PowerSync on the same Mac. Every case waited and timed out (`PSYNC_S2101 signature verification failed`). | `__DEV__` stays false. The rig allows plain http to its own stack only (its two host:port pairs, loopback hosts), by wrapping the app's `isPlainTransport` as it loads. The app's rule for real builds is unchanged. |
+| "Remove data" also clears picker copies, the network cache and old store bytes (`services/localLeftovers.ts`) | Every phone died at start: the rig's react-native-fs stand-in had no `CachesDirectoryPath` | The stand-ins gained the cache folders, `readDir`, MMKV stores per id with `importAllFrom` / `deleteMMKV`, and `TurboModuleRegistry` |
+
+So that the first kind cannot hide again, the rig now refuses to start when a phone would use
+any address but the rig's own stack (`The rig refuses to start: ...`, exit code 2), and refuses
+every request to another address during a run.
+
 ## What a scenario is
 
 - Accounts: an admin, a triage account, three doctors over two specialties, one account still
