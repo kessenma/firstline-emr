@@ -13,7 +13,36 @@ const PHONE_DIR = process.env.RIG_PHONE_DIR;
 if (!PHONE_DIR) throw new Error('RIG_PHONE_DIR is not set');
 mkdirSync(PHONE_DIR, { recursive: true });
 
+// A release build: the app's release rules run, including "encrypted connections only".
 (globalThis as any).__DEV__ = false;
+
+// The rig's one exception to that rule: plain http to its OWN stack on this machine.
+// `src/headless.ts` names the stack's web and sync addresses in RIG_STACK_ORIGINS; each must be
+// on a loopback host, or the phone refuses to start. Nothing else is allowed in plain http,
+// and the app's own rule for real builds (utils/encryptedTransport.ts) is not changed.
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+const stackOrigins = (process.env.RIG_STACK_ORIGINS ?? '').split(',').filter(Boolean);
+if (stackOrigins.length === 0) throw new Error('RIG_STACK_ORIGINS is not set (the rig names its own stack there)');
+const allowedHostPorts = new Set(
+  stackOrigins.map((origin) => {
+    const u = new URL(origin);
+    if (u.protocol !== 'http:' || !LOOPBACK_HOSTS.has(u.hostname) || !u.port) {
+      throw new Error(`The rig allows plain http only to its own stack on this machine, not to ${origin}`);
+    }
+    return u.host;
+  }),
+);
+/** True for an http:// or ws:// address on the rig's own stack. */
+function rigStackPlainAddress(url: unknown): boolean {
+  if (typeof url !== 'string') return false;
+  try {
+    const u = new URL(url.trim());
+    return (u.protocol === 'http:' || u.protocol === 'ws:') && allowedHostPorts.has(u.host);
+  } catch {
+    return false;
+  }
+}
+(globalThis as any).__rigStackPlainAddress = rigStackPlainAddress;
 
 // macOS's own SQLite cannot load extensions and PowerSync's core is one: use Homebrew's.
 if (process.platform === 'darwin') {
@@ -85,6 +114,31 @@ function alertStandIn(title: string, message?: string, buttons?: any[], options?
 }
 
 const object = (exports: Record<string, unknown>) => () => ({ loader: 'object' as const, exports });
+
+// The app's transport rule, loaded with one addition: its `isPlainTransport` is renamed and
+// wrapped so that an address on the rig's own stack does not count as plain. Every check in
+// the file goes through that function (usableAddress, powersyncAddressProblem). The rule
+// itself (`plainTransportAllowed`, which follows __DEV__) runs as written.
+const TRANSPORT_FILE = /apps\/mobile\/src\/utils\/encryptedTransport\.ts$/;
+const APP_DECLARATION = 'export function isPlainTransport(';
+plugin({
+  name: 'sync-rig-loopback-allowance',
+  setup(build) {
+    build.onLoad({ filter: TRANSPORT_FILE }, (args) => {
+      const text = readFileSync(args.path, 'utf8');
+      if (text.split(APP_DECLARATION).length !== 2) {
+        throw new Error(`sync rig: ${args.path} no longer declares "${APP_DECLARATION}" once; update src/phone/preload.ts`);
+      }
+      const contents =
+        text.replace(APP_DECLARATION, 'function appIsPlainTransport(') +
+        '\n// Added by the sync rig (scripts/sync-rig/src/phone/preload.ts), never in the app.\n' +
+        'export function isPlainTransport(url: string | null | undefined): boolean {\n' +
+        '  return appIsPlainTransport(url) && !(globalThis as any).__rigStackPlainAddress(url);\n' +
+        '}\n';
+      return { loader: 'ts', contents };
+    });
+  },
+});
 
 plugin({
   name: 'sync-rig-react-native-edges',

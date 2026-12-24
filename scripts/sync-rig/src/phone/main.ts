@@ -203,6 +203,17 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
     net.apiBase = a.apiBase;
     net.syncBase = a.syncBase;
     config.chooseServer(a.apiBase, { powersyncOverride: a.syncBase });
+    // Refuse to start when the app would talk to anything but the rig's own stack (a release
+    // rule that drops the address, a guess, a built-in default): no quiet fallback.
+    const trim = (u: string) => String(u ?? '').replace(/\/+$/, '');
+    const syncUrl = trim(config.API_CONFIG.current.POWERSYNC_URL);
+    const apiUrl = trim(config.getApiUrl(''));
+    if (syncUrl !== trim(a.syncBase) || !apiUrl.startsWith(trim(a.apiBase))) {
+      throw new Error(
+        `sync rig: the phone would use ${apiUrl} and sync with ${syncUrl}, not the rig's own stack ` +
+          `(${trim(a.apiBase)} / ${trim(a.syncBase)}). Refusing to start.`,
+      );
+    }
     await TokenStorage.load();
     const stored = TokenStorage.getUser();
     if (stored?.id && TokenStorage.getAuthToken()) {

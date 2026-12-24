@@ -12,6 +12,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Violation } from './src/invariants';
+import { preflight } from './src/preflight';
 import { runScenario, type RunResult } from './src/runner';
 import { generateScenario, scenarioText, type Scenario } from './src/scenario';
 import { closePg, keepRoutesWarm, RIG_DIR, setSyncRules, stackFor, waitForStack, warmRoutes } from './src/stack';
@@ -86,6 +87,7 @@ function asExpected(result: RunResult, expected: string[] | undefined, isCase: b
 async function runAll(list: { scenario: Scenario; expect?: string[]; phoneEnv?: Record<string, string>; isCase?: boolean }[], label: string): Promise<number> {
   mkdirSync(outDir, { recursive: true });
   await waitForStack(stack);
+  await preflight(stack, outDir);
   await warmRoutes(stack);
   const stopWarming = keepRoutesWarm(stack);
   const results: { result: RunResult; expect?: string[]; matches: boolean }[] = [];
@@ -204,6 +206,7 @@ switch (command) {
     const wanted = positional;
     mkdirSync(outDir, { recursive: true });
     await waitForStack(stack);
+    await preflight(stack, outDir);
     await warmRoutes(stack);
     const stopWarming = keepRoutesWarm(stack);
     const rows: string[] = [];

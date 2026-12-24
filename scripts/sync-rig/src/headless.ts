@@ -35,7 +35,14 @@ export class HeadlessPhone implements PhoneDriver {
       ['bun', '--preload', join(RIG_DIR, 'src/phone/preload.ts'), join(RIG_DIR, 'src/phone/main.ts')],
       {
         cwd: RIG_DIR,
-        env: { ...process.env, ...this.env, RIG_PHONE_DIR: this.dir, RIG_MOBILE_SRC: MOBILE_SRC },
+        env: {
+          ...process.env,
+          ...this.env,
+          RIG_PHONE_DIR: this.dir,
+          RIG_MOBILE_SRC: MOBILE_SRC,
+          // The only addresses the phone may use in plain http (src/phone/preload.ts).
+          RIG_STACK_ORIGINS: `${this.stack.apiBase},${this.stack.syncBase}`,
+        },
         stdout: log,
         stderr: log,
         serialization: 'json',
