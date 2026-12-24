@@ -7,6 +7,19 @@ Please do **not** open a public issue for security vulnerabilities.
 Report privately through [GitHub Security Advisories](../../security/advisories/new).
 Expect an initial response within a few days.
 
+## Updating components with known problems
+
+When a component Firstline depends on has a published vulnerability, we aim to release an update
+within these limits, counted from when the fix is available upstream (severity as the advisory
+rates it):
+
+- Critical: 7 days
+- High: 30 days
+- Medium and low: 90 days
+
+Dependabot opens grouped update requests weekly. Self-hosted servers get the update when they
+[update](https://docs.firstline.care/self-hosting/updating/).
+
 ## Scope and status
 
 Firstline EMR is pre-production software. It has not undergone a third-party
