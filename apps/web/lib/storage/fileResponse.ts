@@ -59,6 +59,13 @@ export interface StoredFileAnswer {
   cacheControl: string;
   /** Headers about the transfer, not the file (Vary, Content-Encoding). They never replace the ones set here. */
   transfer?: Record<string, string>;
+  /** The route answers byte ranges of this file (`Accept-Ranges: bytes`). */
+  ranges?: boolean;
+  /**
+   * The body is bytes `start` to `end` (inclusive) of a file of `total` bytes: the answer
+   * is 206 with a Content-Range, and `size` is ignored.
+   */
+  range?: { start: number; end: number; total: number };
 }
 
 /** `inline` or `attachment`, with a plain-ASCII name and the full UTF-8 name. */
@@ -91,19 +98,36 @@ export function storedFileHeaders(answer: StoredFileAnswer): Record<string, stri
     "Content-Security-Policy":
       served.contentType === "application/pdf" ? PDF_CONTENT_SECURITY_POLICY : FILE_CONTENT_SECURITY_POLICY,
   };
-  if (answer.size !== undefined) headers["Content-Length"] = String(answer.size);
+  if (answer.range) {
+    headers["Content-Range"] = `bytes ${answer.range.start}-${answer.range.end}/${answer.range.total}`;
+    headers["Content-Length"] = String(answer.range.end - answer.range.start + 1);
+  } else if (answer.size !== undefined) {
+    headers["Content-Length"] = String(answer.size);
+  }
+  if (answer.ranges || answer.range) headers["Accept-Ranges"] = "bytes";
   return headers;
 }
 
 /**
- * The answer that carries a stored file. `body` is null for a HEAD request.
- * Routes never build this answer themselves.
+ * The answer that carries a stored file (206 when `answer.range` is set). `body` is null
+ * for a HEAD request. Routes never build this answer themselves.
  */
 export function storedFileResponse(
   body: ReadableStream<Uint8Array> | Uint8Array | null,
   answer: StoredFileAnswer,
 ): Response {
-  return new Response(body as BodyInit | null, { status: 200, headers: storedFileHeaders(answer) });
+  return new Response(body as BodyInit | null, {
+    status: answer.range ? 206 : 200,
+    headers: storedFileHeaders(answer),
+  });
+}
+
+/** A byte range past the end of the file: 416, with the file's length. */
+export function rangeNotSatisfiable(total: number): Response {
+  return new Response(null, {
+    status: 416,
+    headers: { "Content-Range": `bytes */${total}`, "Accept-Ranges": "bytes", "Cache-Control": "no-store" },
+  });
 }
 
 /**

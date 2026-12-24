@@ -35,7 +35,7 @@ import { demoBlockedResponse } from "@/lib/demo/http";
  * Response:
  * {
  *   "filePath": "dev/internal-messages-documents/thread123/2024-01-15T10-30-00-document.pdf",
- *   "signedUrl": "https://storage.example.com/...",
+ *   "signedUrl": "https://emr.example.org/api/media/file/<ticket>/<name>",
  *   "fileName": "document.pdf",
  *   "fileSize": 12345,
  *   "contentType": "application/pdf"
