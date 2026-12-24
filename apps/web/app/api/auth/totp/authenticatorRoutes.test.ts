@@ -51,6 +51,8 @@ const state = {
   users: [] as UserRow[],
   totp: [] as TotpRow[],
   passkeys: [] as { userId: string; isActive: boolean }[],
+  /** Accounts with an administrator's temporary code waiting (lib/recoveryCodes.ts). */
+  temporaryCodeWaiting: [] as string[],
   logs: [] as Record<string, unknown>[],
 };
 
@@ -82,6 +84,9 @@ function selectRows(table: string, where: unknown): unknown[] {
   }
   if (table === "totp_credentials") {
     return [{ count: activeTotpOf(key) ? 1 : 0 }];
+  }
+  if (table === "two_factor_recovery_codes") {
+    return [{ count: key && state.temporaryCodeWaiting.includes(key) ? 1 : 0 }];
   }
   return []; // staff bot settings and links: no Telegram sign-in here
 }
@@ -206,6 +211,7 @@ beforeEach(() => {
   ];
   state.totp = [];
   state.passkeys = [];
+  state.temporaryCodeWaiting = [];
   state.logs = [];
 });
 
@@ -370,6 +376,49 @@ describe("authenticator setup for an existing account", () => {
     const replay = await finishSetup(started.body.setupToken!, { registrationToken: token });
     expect(replay.status).toBe(403);
     expect(state.totp.filter((t) => t.userId === RAMI)).toHaveLength(1);
+  });
+
+  test("a passkey account without a session or setup token is refused (401)", async () => {
+    state.passkeys.push({ userId: RAMI, isActive: true });
+    const res = await finishSetup(earlierSetupToken("rami@example.test"));
+    expect(res.status).toBe(401);
+    expect(state.totp).toEqual([]);
+  });
+
+  test("the signed-in passkey account can add one", async () => {
+    state.passkeys.push({ userId: RAMI, isActive: true });
+    const started = await startSetup({}, bearerFor(RAMI));
+    const res = await finishSetup(started.body.setupToken!, {}, bearerFor(RAMI));
+    expect(res.status).toBe(200);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+  });
+
+  test("while an administrator's temporary code waits, only the account's session sets one up", async () => {
+    const token = setupTokenFor(RAMI);
+    const started = await startSetup({ email: "rami@example.test", registrationToken: token });
+    expect(started.res.status).toBe(200);
+    state.temporaryCodeWaiting.push(RAMI);
+
+    // The setup token handed out earlier no longer counts
+    const withToken = await finishSetup(started.body.setupToken!, { registrationToken: token });
+    expect(withToken.status).toBe(403);
+    expect((await withToken.json()).error).toContain("Sign in first");
+    const bare = await finishSetup(started.body.setupToken!);
+    expect(bare.status).toBe(401);
+    expect(state.totp).toEqual([]);
+    expect(state.logs).toEqual([]);
+
+    // Signed in (after the temporary code was used at sign-in, or still waiting): allowed
+    const own = await finishSetup(started.body.setupToken!, {}, bearerFor(RAMI));
+    expect(own.status).toBe(200);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+
+    // Another account's temporary code changes nothing for this one
+    state.temporaryCodeWaiting = [LINA];
+    state.totp = [];
+    const fresh = await startSetup({ email: "rami@example.test", registrationToken: token });
+    const other = await finishSetup(fresh.body.setupToken!, { registrationToken: token });
+    expect(other.status).toBe(200);
   });
 
   test("a wrong code stores nothing", async () => {

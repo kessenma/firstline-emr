@@ -1,11 +1,21 @@
 // apps/web/app/api/notifications/health/route.ts
 import { NextResponse } from "next/server";
+import { verifySessionFromRequest } from "@/lib/dal";
 
 /**
  * Health check endpoint for notifications-server
  * Proxies to internal notifications-server health endpoint
  */
-export async function GET() {
+export async function GET(request: Request) {
+  // Service status is server administration: admins only.
+  const session = await verifySessionFromRequest(request);
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+  if (!session.isAdmin) {
+    return NextResponse.json({ error: "Admin access required" }, { status: 403 });
+  }
+
   const notificationsServerUrl =
     process.env.NOTIFICATIONS_SERVER_URL || "http://notifications-server:8080";
 

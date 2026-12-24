@@ -10,6 +10,7 @@ import { Globe, Check, RefreshCw, MapPin } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
 import { palette } from '../../../utils/colors';
 import { getApiUrl } from '../../../config';
+import { errorForLog } from '../../../utils/logSafe';
 
 interface SignupMission {
   id: string;
@@ -46,7 +47,7 @@ export const MissionSelectStep: React.FC = () => {
       const data = await response.json();
       setMissions(data.missions || []);
     } catch (err) {
-      console.error('[Signup] Failed to load missions:', err);
+      console.error('[Signup] Failed to load missions:', errorForLog(err));
       setHasError(true);
     } finally {
       setIsLoading(false);

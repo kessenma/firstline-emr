@@ -9,7 +9,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { ensureUserModels } from "@/utils/user-model-utils";
-import CryptoJS from "crypto-js";
+import { randomHexCode } from "@/lib/randomCodes";
 import { type StoredAccountType, isClinician, isTriage } from "@firstline/shared/user";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
@@ -114,9 +114,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Generate verification code for account setup
-    const verificationCode = CryptoJS.lib.WordArray.random(3)
-      .toString(CryptoJS.enc.Hex)
-      .toUpperCase();
+    const verificationCode = randomHexCode(3);
     const verificationCodeExpiry = new Date(Date.now() + 24 * 60 * 60 * 1000); // 24 hours
 
     // Get admin user ID for tracking
@@ -208,7 +206,6 @@ export async function POST(request: NextRequest) {
         success: true,
         message: "User created successfully",
         userId: newUser.id,
-        verificationCode, // Return code for email sending
         ...(settingsWarning ? { warning: settingsWarning } : {}),
       },
       { status: 201 },

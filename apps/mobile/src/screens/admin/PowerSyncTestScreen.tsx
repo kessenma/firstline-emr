@@ -26,6 +26,7 @@ import {
 } from 'lucide-react-native';
 import { offlineAccountSwitcher } from '../../services/powersync/OfflineAccountSwitcherService';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { errorForLog } from '../../utils/logSafe';
 
 interface SyncStats {
   totalUsers: number;
@@ -150,7 +151,7 @@ export default function PowerSyncTestScreen() {
       console.log('📊 Stats:', stats);
       console.log('👤 Recent users:', users.length);
     } catch (err) {
-      console.error('❌ PowerSync Test - Error:', err);
+      console.error('❌ PowerSync Test - Error:', errorForLog(err));
       setError(err instanceof Error ? err.message : 'Unknown error');
     }
   };
@@ -173,7 +174,7 @@ export default function PowerSyncTestScreen() {
 
       console.log('✅ Manual sync completed');
     } catch (err) {
-      console.error('❌ Manual sync failed:', err);
+      console.error('❌ Manual sync failed:', errorForLog(err));
       setError(err instanceof Error ? err.message : 'Sync failed');
     } finally {
       setLoading(false);
@@ -191,7 +192,7 @@ export default function PowerSyncTestScreen() {
 
       await loadData();
     } catch (err) {
-      console.error('❌ Queue processing failed:', err);
+      console.error('❌ Queue processing failed:', errorForLog(err));
       setError(err instanceof Error ? err.message : 'Queue processing failed');
     } finally {
       setLoading(false);
@@ -205,7 +206,7 @@ export default function PowerSyncTestScreen() {
       await loadData();
       console.log('✅ Queue cleared');
     } catch (err) {
-      console.error('❌ Queue clear failed:', err);
+      console.error('❌ Queue clear failed:', errorForLog(err));
       setError(err instanceof Error ? err.message : 'Queue clear failed');
     } finally {
       setLoading(false);

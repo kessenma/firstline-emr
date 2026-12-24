@@ -6,8 +6,10 @@
 // signed setup token (/api/auth/totp/setup), never from the body. Storing it
 // needs that account's own session (web cookie or Bearer token) or the
 // second-step setup token while the account has no authenticator
-// (lib/authenticatorSetup.ts). An email without an account (signup) gets the
-// checked secret back for the signup request; nothing is stored here.
+// (lib/authenticatorSetup.ts). While an administrator's temporary code waits
+// for the account (lib/recoveryCodes.ts), only its own session counts. An
+// email without an account (signup) gets the checked secret back for the
+// signup request; nothing is stored here.
 import { NextRequest, NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { verifyTotpCodeWithRawSecret, verifyTotpCode } from "@/lib/totp";
@@ -16,11 +18,13 @@ import { totpCredentials, userProfileLogs, users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { readSecondStepSetupToken, secondStepSetupSecret } from "@/lib/secondStepSetup";
 import {
+  SIGN_IN_FIRST_FOR_AUTHENTICATOR,
   accountIdForEmail,
   authenticatorSetupAccess,
   hasActiveAuthenticator,
   readAuthenticatorSetupToken,
 } from "@/lib/authenticatorSetup";
+import { loadRecoveryFacts } from "@/lib/recoveryCodes";
 
 export async function POST(request: NextRequest) {
   try {
@@ -98,6 +102,15 @@ export async function POST(request: NextRequest) {
       }
       if (access.kind !== "account") {
         return NextResponse.json({ error: "Sign in first" }, { status: 401 });
+      }
+      // An administrator reset this account's second step and its temporary
+      // code has not been used yet: the person signs in with that code first,
+      // and a setup token handed out earlier does not count.
+      if (
+        access.via === "setup-token" &&
+        (await loadRecoveryFacts(access.userId)).hasPendingReset
+      ) {
+        return NextResponse.json({ error: SIGN_IN_FIRST_FOR_AUTHENTICATOR }, { status: 403 });
       }
 
       const replaced = await hasActiveAuthenticator(access.userId);

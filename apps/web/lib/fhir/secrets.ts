@@ -10,6 +10,8 @@ import crypto from "crypto";
 export const FHIR_CONNECTION_KEY_SETTING = "FHIR_CONNECTION_KEY";
 const ALGORITHM = "aes-256-gcm";
 const IV_LENGTH = 12;
+// The whole 128-bit tag is stored and the whole tag is checked.
+const TAG_LENGTH = 16;
 const MIN_LENGTH = 32;
 const VERSION = "v1";
 
@@ -58,7 +60,7 @@ export function isConfigured(): boolean {
 /** Encrypts a secret into one string: `v1:<iv>:<tag>:<ciphertext>` (base64 parts). */
 export function encryptSecret(plain: string, key: Buffer = currentKey()): string {
   const iv = crypto.randomBytes(IV_LENGTH);
-  const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
+  const cipher = crypto.createCipheriv(ALGORITHM, key, iv, { authTagLength: TAG_LENGTH });
   const body = Buffer.concat([cipher.update(plain, "utf8"), cipher.final()]);
   const tag = cipher.getAuthTag();
   return [VERSION, iv.toString("base64"), tag.toString("base64"), body.toString("base64")].join(":");
@@ -69,7 +71,9 @@ export function decryptSecret(stored: string, key: Buffer = currentKey()): strin
   const parts = stored.split(":");
   if (parts.length !== 4 || parts[0] !== VERSION) throw new Error("Unreadable stored secret");
   const [, iv, tag, body] = parts;
-  const decipher = crypto.createDecipheriv(ALGORITHM, key, Buffer.from(iv, "base64"));
+  const decipher = crypto.createDecipheriv(ALGORITHM, key, Buffer.from(iv, "base64"), {
+    authTagLength: TAG_LENGTH,
+  });
   decipher.setAuthTag(Buffer.from(tag, "base64"));
   return Buffer.concat([decipher.update(Buffer.from(body, "base64")), decipher.final()]).toString(
     "utf8",

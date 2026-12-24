@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     if (!gate.ok) return gate.response;
     const patientId = request.nextUrl.searchParams.get("patientId") ?? "";
     if (!isUuid(patientId)) return badRequest(["patientId must be a uuid."]);
-    if (!(await mayOpen(gate.session, patientId))) return NOT_FOUND();
+    if (!(await mayOpen(gate.session, patientId, request))) return NOT_FOUND();
     const clearance = await patientClearance(patientId);
     if (!clearance) return NOT_FOUND();
     return NextResponse.json(clearance satisfies PatientClearanceResponse);

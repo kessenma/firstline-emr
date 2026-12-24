@@ -45,7 +45,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, req);
     if (denied) return denied;
 
     // Parse optional language override from body
@@ -130,7 +130,7 @@ export async function GET(req: NextRequest) {
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, req);
     if (denied) return denied;
 
     const existing = await getActiveLinkCode(patientId);

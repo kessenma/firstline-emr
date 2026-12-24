@@ -21,6 +21,7 @@ import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { UserSearchInput, SearchableUser } from './UserSearchInput';
 import { Thread } from '../../types/messages';
+import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 
 interface ComposeMessageModalProps {
   visible: boolean;
@@ -84,7 +85,7 @@ export function ComposeMessageModal({
 
         if (!res.ok) {
           const errorData = await res.json().catch(() => ({}));
-          throw new Error(errorData.error || 'Failed to start conversation');
+          throw serverAnswerError(errorData.error || 'Failed to start conversation', res.status);
         }
 
         const data = await res.json();
@@ -106,7 +107,7 @@ export function ComposeMessageModal({
 
         if (!res.ok) {
           const errorData = await res.json().catch(() => ({}));
-          throw new Error(errorData.error || 'Failed to create group chat');
+          throw serverAnswerError(errorData.error || 'Failed to create group chat', res.status);
         }
 
         const data = await res.json();
@@ -134,7 +135,7 @@ export function ComposeMessageModal({
         handleClose();
       }, 600);
     } catch (err) {
-      console.error('Error starting conversation:', err);
+      console.error('Error starting conversation:', errorForLog(err));
       setError(
         err instanceof Error ? err.message : 'Failed to start conversation. Please try again.',
       );

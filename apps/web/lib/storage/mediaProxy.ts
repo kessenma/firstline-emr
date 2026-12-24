@@ -1,7 +1,8 @@
 // apps/web/lib/storage/mediaProxy.ts
 //
-// Helpers for GET /api/media/get-signed-url?proxy=true, which streams a stored
-// file from the app's own origin (the chart's PDF viewer frames it).
+// Helper for GET /api/media/get-signed-url, which signs a stored file's
+// address or streams the file from the app's own origin (the chart's PDF viewer
+// frames it). The streamed answer itself is built in fileResponse.ts.
 
 /**
  * Resolve a file path or full URL to an object key.
@@ -31,33 +32,4 @@ function safeDecode(value: string): string {
   } catch {
     return value;
   }
-}
-
-/** `inline`, so the browser shows the file instead of saving it. */
-export function inlineContentDisposition(key: string): string {
-  const name = key.split("/").pop() || "file";
-  const ascii = name.replace(/[^\x20-\x7e]/g, "_").replace(/["\\]/g, "_");
-  return `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`;
-}
-
-const CONTENT_TYPES: Record<string, string> = {
-  ogg: "audio/ogg",
-  opus: "audio/opus",
-  mp3: "audio/mpeg",
-  m4a: "audio/mp4",
-  wav: "audio/wav",
-  jpg: "image/jpeg",
-  jpeg: "image/jpeg",
-  png: "image/png",
-  gif: "image/gif",
-  webp: "image/webp",
-  mp4: "video/mp4",
-  webm: "video/webm",
-  pdf: "application/pdf",
-};
-
-/** Content type from the key's extension, for objects stored without one. */
-export function contentTypeForKey(key: string): string {
-  const ext = key.split(".").pop()?.toLowerCase();
-  return CONTENT_TYPES[ext || ""] || "application/octet-stream";
 }

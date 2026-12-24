@@ -1,5 +1,5 @@
 // Streaming speech-to-text engine using native platform APIs.
-// iOS: SFSpeechRecognizer (on-device). Android: deferred.
+// iOS: SFSpeechRecognizer (on-device when supported, else Apple's speech service). Android: deferred.
 //
 // Replaces the old batch ExecuTorch Whisper wrapper.
 // Key difference: partial results arrive in real-time as the user speaks.
@@ -78,7 +78,7 @@ export function useSpeechToTextEngine(options?: UseSTTOptions): UseSpeechToTextE
     });
 
     const endedSub = SpeechRecognition.addListener('onSessionEnded', (data) => {
-      console.log(`[STTEngine] onSessionEnded: reason=${data.reason}, latestText="${latestTextRef.current}"`);
+      console.log(`[STTEngine] onSessionEnded: reason=${data.reason}, latest characters=${latestTextRef.current.length}`);
       setIsListening(false);
       setAudioLevel(0);
       onSessionEndedRef.current?.(data.reason as SessionEndReason, latestTextRef.current);

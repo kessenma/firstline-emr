@@ -42,9 +42,10 @@ outside services listed below, such as Telegram and Apple.
 | Goes to | What | When |
 | --- | --- | --- |
 | **Telegram** | Everything exchanged with patients: messages, photos, videos, voice notes, staff replies with the staff member's name, and Firstline's links (intake form, video calls, prescriptions and their access codes) | Always, if you use the Telegram bot |
-| **Apple push notifications** | Staff notifications. Ones about a patient say only what kind of notice it is, with no patient name or message text, unless an admin sets the [staff bot's](/admin/staff-bot/#settings) **How much a notice says** to **Full** | When staff use the iPhone app |
+| **Apple push notifications** | Staff notifications. Ones about a patient say only what kind of notice it is, with no patient name or message text, unless an admin sets the [staff bot's](/admin/staff-bot/#settings) **How much a notice says** to **Full** | When your server sends push to the iPhone app (see [below](#the-iphone-app-and-notifications)) |
 | **Telegram (staff bot)** | Short notices to staff who connect Telegram. By default only that something happened, with no names; an admin can choose more detail, up to the full notification text | If you turn on the [staff Telegram bot](/admin/staff-bot/) |
 | **Apple speech recognition** | Voice dictation for notes, on iPhones that can't recognize speech on the phone itself | When staff dictate notes |
+| **GitHub** | The repository, branch and commit your server runs, to see whether a newer version exists. Nothing about patients or staff | At most once a day, unless `FIRSTLINE_UPDATE_CHECK=off` (see [Running your server](/self-hosting/running-your-server/)) |
 | **Email provider** (Resend) | Staff account emails, such as sign-up and password reset | If your IT person sets up email |
 | **Your own OpenEMR server** | Patients an admin chooses to send: their details, problems, allergies, medicines, medicine orders, prescriptions, surgeries, visits with their vitals and lab results, the chief complaint, family history, smoking, drinking and other drugs (in one summary document), and finished notes, including call transcripts. With them go the names of the staff who wrote the notes, recorded the visits, or wrote the prescriptions and medicine orders | Only when an admin sends patients, or automatically after each change, if you [connect an OpenEMR server](/openemr/connect/) |
 | **Other systems you register for the FHIR API** | For all patients or chosen missions, the record types an admin ticks for that system: patient details, problems, diagnosis and chief complaint, allergies, medicines, medicine orders, prescriptions, surgeries, family history, smoking, drinking and other drugs, visits with their vitals and lab results, finished notes including call transcripts, and the organization and missions. Records carry the names of the staff who recorded or wrote them; staff and care-team lists only if ticked. For records deleted outright, their type and id, without content | Only when a system an admin [registered](/openemr/api/) asks; it can read, not change anything |
@@ -61,10 +62,21 @@ These optional services run **on your own server**, so their data stays there:
 The iPhone app's optional offline translation and dictation models run on the phone. Firstline has
 no built-in analytics, advertising or crash-reporting services.
 
-<Callout type="warn" title="The iPhone app and self-hosted servers">
-  Today the iPhone app connects to Firstline's own servers, so staff on a self-hosted install use the
-  web app. See [The iPhone app with your server](/self-hosting/mobile-app/).
-</Callout>
+### The iPhone app and notifications
+
+The iPhone app works with your own server: staff type its address or open an invite link, and the
+app talks only to that server (see [The iPhone app with your server](/self-hosting/mobile-app/)).
+
+How staff get notices when the app is closed is a choice your admin makes:
+
+- **Apple push.** Apple accepts pushes only from the app's publisher. Organizations Firstline hosts
+  get them through Firstline's central push server. A self-hosted server can send push only to
+  [its own copy of the app](/publishing/push/).
+- **Telegram instead.** With the [staff Telegram bot](/admin/staff-bot/), notices go to staff in
+  Telegram and nothing goes to Apple's push service. The app checks your server and offers Telegram
+  instead of asking for notification permission.
+
+See [Notifications](/admin/notifications/) and [Telegram bot and push](/services/telegram-bot/).
 
 ## On staff phones
 
@@ -85,6 +97,13 @@ no built-in analytics, advertising or crash-reporting services.
 - Signing out can also remove the phone's patient data (see [Signing
   out](/clinicians/mobile-app/#signing-out)). Denying an account signs it out of every phone.
 - Ask staff to use a passcode and to tell an admin straight away if a phone is lost.
+
+## On shared computers
+
+Photos, voice notes and videos opened in a chart stay in the browser's private cache for up to an
+hour, so a chart doesn't load them again at every click. This is a deliberate choice. On a computer
+several people use, give each person their own browser profile, or clear the browser's data after
+signing out.
 
 ## Consent during video calls
 

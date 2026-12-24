@@ -7,6 +7,7 @@ import { Smartphone, Plus, Trash2, AlertCircle, Loader2, Check, ShieldCheck, Ext
 import { CopyButton } from "@/components/ui/CopyButton"
 import Image from "next/image"
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_MANUAL_SETUP_STEPS } from "@firstline/shared/2fa"
+import { TWO_FACTOR_CHANGED_EVENT } from "./twoFactorNotice"
 
 interface TotpManagementProps {
     userEmail: string
@@ -116,6 +117,8 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
             setManualEntryKey(null)
             setSetupToken(null)
             setTotpCode("")
+            // A new authenticator ends the set-up-again banner (SetUpAgainBanner).
+            window.dispatchEvent(new Event(TWO_FACTOR_CHANGED_EVENT))
         } catch {
             setSetupError("Network error")
         } finally {
@@ -414,6 +417,26 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                         </div>
                     </div>
                 )}
+
+                {/* A new phone (D10): replaces the authenticator; the server needs this session. */}
+                <div className="flex flex-col gap-1 pt-2">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={handleStartSetup}
+                        disabled={setupLoading}
+                        className="w-full"
+                    >
+                        {setupLoading ? (
+                            <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Setting up...</>
+                        ) : (
+                            <><Smartphone className="h-4 w-4 mr-2" />Set up on a new phone</>
+                        )}
+                    </Button>
+                    <p className="text-xs text-muted-foreground">The old phone stops working for sign-in.</p>
+                    {setupError && <p className="text-sm text-red-700 dark:text-red-400">{setupError}</p>}
+                </div>
                 </>
             ) : (
                 <div className="p-6 bg-muted/30 rounded-lg border border-dashed border-border text-center">

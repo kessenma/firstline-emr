@@ -27,6 +27,8 @@ import type {
 import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
 import { useCallPermissions } from '../patient-chart/video-call/hooks/useCallPermissions';
+import { errorForLog, serverAnswerError } from '../../utils/logSafe';
+import { encryptedCallAddress } from '../../utils/encryptedTransport';
 
 export type CallPhase =
   | { kind: 'idle' }
@@ -84,7 +86,7 @@ export function useStaffCall(): StaffCallController {
     try {
       await AudioSession.stopAudioSession();
     } catch (err) {
-      console.warn('[StaffCall] stopAudioSession failed:', err);
+      console.warn('[StaffCall] stopAudioSession failed:', errorForLog(err));
     }
   }, []);
 
@@ -188,20 +190,21 @@ export function useStaffCall(): StaffCallController {
 
         if (!res.ok) {
           const data = await res.json().catch(() => null);
-          throw new Error(data?.error || 'Could not place the call');
+          throw serverAnswerError(data?.error || 'Could not place the call', res.status);
         }
 
         const data = (await res.json()) as PlaceCallResponse;
         if (!data.token || !data.url) {
           throw new Error('Calling is not configured on this server');
         }
+        const callUrl = encryptedCallAddress(data.url);
 
         // Must precede connect(): on iOS the native audio session has to be
         // active before tracks are published, or the call is silent.
         await AudioSession.startAudioSession();
         audioSessionActive.current = true;
 
-        await room.connect(data.url, data.token);
+        await room.connect(callUrl, data.token);
         await room.localParticipant.setMicrophoneEnabled(true);
         setMicEnabled(true);
         setAnswered(room.remoteParticipants.size > 0);
@@ -220,7 +223,7 @@ export function useStaffCall(): StaffCallController {
           },
         });
       } catch (err) {
-        console.error('[StaffCall] place failed:', err);
+        console.error('[StaffCall] place failed:', errorForLog(err));
         await stopAudioSession();
         setPhaseSafe({
           kind: 'error',
@@ -250,7 +253,7 @@ export function useStaffCall(): StaffCallController {
       try {
         await room.disconnect();
       } catch (err) {
-        console.warn('[StaffCall] disconnect failed:', err);
+        console.warn('[StaffCall] disconnect failed:', errorForLog(err));
       }
       await stopAudioSession();
 
@@ -268,7 +271,7 @@ export function useStaffCall(): StaffCallController {
       } catch (err) {
         // The LiveKit room_finished webhook is the authoritative fallback, so a
         // failure here delays the log rather than corrupting it.
-        console.warn('[StaffCall] end notification failed:', err);
+        console.warn('[StaffCall] end notification failed:', errorForLog(err));
       }
     },
     [room, setPhaseSafe, stopAudioSession],
@@ -280,7 +283,7 @@ export function useStaffCall(): StaffCallController {
     try {
       await room.localParticipant.setMicrophoneEnabled(next);
     } catch (err) {
-      console.warn('[StaffCall] toggle mic failed:', err);
+      console.warn('[StaffCall] toggle mic failed:', errorForLog(err));
       setMicEnabled(!next);
     }
   }, [micEnabled, room]);

@@ -24,6 +24,10 @@ import {
   type OrgPrivacySettings,
   type PushDetailLevel,
 } from "@firstline/shared/org";
+import {
+  twoFactorResetPolicyOrDefault,
+  type TwoFactorResetPolicy,
+} from "@firstline/shared/2fa";
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
@@ -59,6 +63,8 @@ export interface OrgProfile {
   blockScreenshots: boolean;
   /** The patient's care-team lead may delete the patient as well as admins. */
   leadsDeletePatients: boolean;
+  /** Who may reset someone's two-factor sign-in (lib/twoFactorResetPolicy.ts). */
+  twoFactorResetPolicy: TwoFactorResetPolicy;
   updatedBy: string | null;
   updatedAt: Date | null;
 }
@@ -92,6 +98,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     pushDetailLevel: pushDetailLevelOr(row?.pushDetailLevel),
     blockScreenshots: row?.blockScreenshots ?? DEFAULT_BLOCK_SCREENSHOTS,
     leadsDeletePatients: row?.leadsDeletePatients ?? DEFAULT_LEADS_DELETE_PATIENTS,
+    twoFactorResetPolicy: twoFactorResetPolicyOrDefault(row?.twoFactorResetPolicy),
     updatedBy: row?.updatedBy ?? null,
     updatedAt: row?.updatedAt ?? null,
   };

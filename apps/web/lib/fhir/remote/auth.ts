@@ -9,7 +9,8 @@
 //         so a crash can't leave only a revoked token stored. A refused, replaced or revoked
 //         refresh token is RemoteError kind "auth" (someone signs in again).
 
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
+import { randomToken } from "@/lib/randomCodes";
 import type { RemoteHttp } from "./http";
 import { errorFromResponse, parseErrorBody } from "./errors";
 import { signClientAssertion } from "./keys";
@@ -283,12 +284,12 @@ export interface Pkce {
 }
 
 export function createPkce(): Pkce {
-  const verifier = randomBytes(32).toString("base64url");
+  const verifier = randomToken(32);
   return { verifier, challenge: createHash("sha256").update(verifier).digest("base64url") };
 }
 
 export function createState(): string {
-  return randomBytes(16).toString("base64url");
+  return randomToken(16);
 }
 
 /** The URL the admin's browser opens. `aud` is the FHIR base URL. */
