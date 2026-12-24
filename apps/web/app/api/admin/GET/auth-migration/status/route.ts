@@ -2,7 +2,7 @@
 // Admin-gated snapshot of auth-migration health: how many passkeys/TOTP secrets
 // live in this DB, whether the env keys that make them usable are present, and
 // whether Zitadel is reachable. Powers the read-only status card (web section
-// header + mobile). The interactive proofs live in the public /verify-auth page.
+// header + mobile). The interactive proofs live in /verify-auth (admins only too).
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
