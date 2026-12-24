@@ -2,8 +2,10 @@ import { describe, expect, test } from 'bun:test';
 import {
   CHART_ACCESS_ACTION_LABELS,
   CHART_ACCESS_ACTIONS,
+  CHART_ACCESS_REPEAT_ACTIONS,
   CHART_ACCESS_RETENTION_CHOICES,
   DEFAULT_CHART_ACCESS_RETENTION_DAYS,
+  chartUseOfMethod,
   clientOccurredAt,
   isChartAccessAction,
   isRetentionChoice,
@@ -22,6 +24,14 @@ describe('chart access record rules', () => {
     expect(isRetentionChoice(365)).toBe(true);
     expect(isRetentionChoice(1)).toBe(false);
     expect(isRetentionChoice('365')).toBe(false);
+  });
+
+  test('a read opens the chart, any other request changes it; opens and changes count once', () => {
+    expect(chartUseOfMethod('GET')).toBe('open');
+    expect(chartUseOfMethod('head')).toBe('open');
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) expect(chartUseOfMethod(method)).toBe('change');
+    expect([...CHART_ACCESS_REPEAT_ACTIONS].sort()).toEqual(['change', 'open']);
+    expect(CHART_ACCESS_ACTION_LABELS.change).toBe('Changed the chart');
   });
 
   test("a phone's open keeps its own time unless it is in the future or too old", () => {

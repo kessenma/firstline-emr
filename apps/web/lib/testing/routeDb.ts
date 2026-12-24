@@ -15,7 +15,10 @@
 //   `answer(table, params)`: the table's name and the bound values of its filter
 //   (so a test can tell "the row with this id" from "the patient's leads").
 //   Inserts, updates and deletes are recorded in `writes`; what they return
-//   comes from `answerWrite`.
+//   comes from `answerWrite`. The record of chart access (chart_access_log),
+//   which the shared chart checks write themselves, is kept apart in
+//   `chartAccess` (its reads find no earlier entry), so `writes` and `reads`
+//   hold the route's own work.
 //
 // Used only by tests (not part of the app).
 
@@ -24,6 +27,9 @@ import { PgDialect } from "drizzle-orm/pg-core";
 import * as conn from "@/db/connection";
 
 const dialect = new PgDialect();
+
+/** The record of chart access (lib/patient/chartAccessRecord.ts). */
+const CHART_ACCESS_LOG = "chart_access_log";
 
 export function tableName(table: unknown): string {
   const sym = Object.getOwnPropertySymbols(table ?? {}).find((s) => String(s).includes("Name"));
@@ -116,6 +122,7 @@ export interface RouteDbAnswers {
 export function routeDb(answers: RouteDbAnswers) {
   const writes: RecordedWrite[] = [];
   const reads: { table: string; params: unknown[] }[] = [];
+  const chartAccess: RecordedWrite[] = [];
 
   function selectBuilder() {
     let table: unknown;
@@ -130,6 +137,7 @@ export function routeDb(answers: RouteDbAnswers) {
       try {
         const name = tableName(table);
         const params = paramsOf(where);
+        if (name === CHART_ACCESS_LOG) return Promise.resolve([]).then(resolve, reject);
         reads.push({ table: name, params });
         return Promise.resolve(answers.answer(name, params)).then(resolve, reject);
       } catch (e) {
@@ -141,14 +149,16 @@ export function routeDb(answers: RouteDbAnswers) {
 
   function writeBuilder(op: RecordedWrite["op"], table: unknown) {
     const write: RecordedWrite = { op, table: tableName(table), params: [] };
-    writes.push(write);
+    (write.table === CHART_ACCESS_LOG ? chartAccess : writes).push(write);
     const b: AnyObject = {};
     b.values = (v: unknown) => ((write.values = v), b);
     b.set = (v: unknown) => ((write.values = v), b);
     b.where = (w: unknown) => ((write.params = paramsOf(w)), b);
     for (const m of ["returning", "onConflictDoUpdate", "onConflictDoNothing"]) b[m] = () => b;
     b.then = (resolve: (v: unknown) => unknown) =>
-      Promise.resolve(answers.answerWrite?.(write) ?? []).then(resolve);
+      Promise.resolve(
+        write.table === CHART_ACCESS_LOG ? [{ id: "entry" }] : (answers.answerWrite?.(write) ?? []),
+      ).then(resolve);
     return b;
   }
 
@@ -177,10 +187,12 @@ export function routeDb(answers: RouteDbAnswers) {
   return {
     writes,
     reads,
+    chartAccess,
     connStandIn: standIn.connStandIn,
     reset() {
       writes.length = 0;
       reads.length = 0;
+      chartAccess.length = 0;
     },
     handOver: standIn.handOver,
   };

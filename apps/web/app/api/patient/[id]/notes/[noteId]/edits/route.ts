@@ -31,7 +31,7 @@ export async function GET(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     // The note must belong to the patient in the path.

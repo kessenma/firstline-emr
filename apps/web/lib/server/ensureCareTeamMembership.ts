@@ -3,6 +3,7 @@ import { db } from "@/db";
 import { patientCareTeam } from "@/db/schema/patientCareTeam";
 import { getAutoEnrolRole, isLeadRole, type CareTeamRole } from "@firstline/shared/care-team";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
+import type { DbOrTx } from "@/lib/clinical/listItems";
 
 /**
  * Record that a user is on a patient's care team.
@@ -22,11 +23,14 @@ export async function ensureCareTeamMembership(params: {
   userId: string;
   role: CareTeamRole;
   assignedBy?: string;
+  /** An open transaction to write in (a patient being created); the app's database when left out. */
+  tx?: DbOrTx;
 }): Promise<"created" | "reactivated" | "unchanged"> {
   const { patientId, userId, role, assignedBy } = params;
+  const handle = params.tx ?? db;
 
   // Prefer an active row (removedAt IS NULL) over a soft-deleted one.
-  const [existing] = await db
+  const [existing] = await handle
     .select()
     .from(patientCareTeam)
     .where(
@@ -44,7 +48,7 @@ export async function ensureCareTeamMembership(params: {
   }
 
   if (existing) {
-    await db
+    await handle
       .update(patientCareTeam)
       .set({
         role,
@@ -55,11 +59,11 @@ export async function ensureCareTeamMembership(params: {
         updatedAt: new Date(),
       })
       .where(eq(patientCareTeam.id, existing.id));
-    await syncCareTeamToPatient(patientId);
+    await syncCareTeamToPatient(patientId, handle);
     return "reactivated";
   }
 
-  await db.insert(patientCareTeam).values({
+  await handle.insert(patientCareTeam).values({
     patientId,
     userId,
     role,
@@ -67,7 +71,7 @@ export async function ensureCareTeamMembership(params: {
     assignedAt: new Date(),
     assignedBy: assignedBy ?? userId,
   });
-  await syncCareTeamToPatient(patientId);
+  await syncCareTeamToPatient(patientId, handle);
   return "created";
 }
 

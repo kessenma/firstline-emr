@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     const patient = await db.query.patients.findFirst({

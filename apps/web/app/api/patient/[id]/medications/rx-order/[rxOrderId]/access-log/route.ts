@@ -30,7 +30,7 @@ export async function GET(
 
     const { id: patientId, rxOrderId } = await props.params;
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     // Scoped through the patient so a staff member cannot read the log of an
