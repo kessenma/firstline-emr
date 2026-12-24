@@ -22,6 +22,7 @@ import { randomUUID } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Pool, type PoolClient } from "pg";
+import { CLINICIAN } from "@firstline/shared/user";
 
 const url = process.env.CARE_TEAM_INDEX_TEST_DATABASE_URL;
 const MIGRATIONS = join(import.meta.dir, "migrations");
@@ -92,8 +93,8 @@ describe.skipIf(!url)("one active place per person on a care team, in the databa
     const id = randomUUID();
     await c.query(
       `insert into users (id, email, first_name, last_name, account_type, authorized)
-       values ($1, $2, 'Test', 'Person', 'Doctor', true)`,
-      [id, `once-${id.slice(0, 8)}@example.test`],
+       values ($1, $2, 'Test', 'Person', $3, true)`,
+      [id, `once-${id.slice(0, 8)}@example.test`, CLINICIAN],
     );
     return id;
   }
