@@ -17,7 +17,9 @@
 //   the change to the edit route.
 //
 // No rule of its own: who may open a chart is lib/patient/chartAccess.ts, through
-// denyUnlessChartAccess.
+// checkChartAccess, answered with denyUnlessChartAccess's 404. Nothing is written to the
+// record of chart access here: the request writes nothing, and the creator's own retry gets
+// back only what it sent.
 
 import { NextResponse } from "next/server";
 import { eq } from "drizzle-orm";
@@ -26,7 +28,7 @@ import { patients } from "@/db/schema";
 import { specialtiesDiffer } from "@firstline/shared/care-team";
 import type { UserSession } from "@/lib/dal";
 import { specialtyNamesOfPatient } from "@/lib/specialties/read";
-import { denyUnlessChartAccess } from "./chartAccessDb";
+import { checkChartAccess, PATIENT_NOT_FOUND } from "./chartAccessDb";
 
 export const PATIENT_EXISTS_MESSAGE =
   "A patient with this id already exists. Send changes to the patient's own address.";
@@ -53,8 +55,10 @@ export async function denyCreateOfExisting(
   session: UserSession,
   stored: Pick<StoredPatient, "id" | "createdById">,
 ): Promise<NextResponse | null> {
-  const denied = await denyUnlessChartAccess(session, stored.id);
-  if (denied) return denied;
+  const check = await checkChartAccess(session, stored.id);
+  if (check.status !== "allowed") {
+    return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
+  }
   return stored.createdById === session.userId ? null : patientExistsResponse();
 }
 

@@ -27,7 +27,7 @@ import {
   PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
-import { recordChartAccess, requestSource } from "@/lib/patient/chartAccessRecord";
+import { recordChartAccess, recordChartUse, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { patientRowWithSpecialties, patientSpecialtyNames } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
@@ -210,7 +210,7 @@ export async function PATCH(
     // row's fields only.
     let rowOnly = false;
     if (!isDashboardOnlyUpdate(requestData)) {
-      const denied = await denyUnlessChartAccess(session, patientId);
+      const denied = await denyUnlessChartAccess(session, patientId, request);
       if (denied) return denied;
     } else {
       const check = await checkChartAccess(session, patientId);
@@ -219,6 +219,8 @@ export async function PATCH(
         return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
       }
       rowOnly = check.status === "denied";
+      // Someone who may open the chart gets the whole record back: recorded as a change.
+      if (!rowOnly) await recordChartUse(session.userId, patientId, request);
     }
 
     // Only triage, coordinators and admins change a patient's specialties.

@@ -4,16 +4,24 @@
 // why: @firstline/shared/care-team chart-access-record.ts).
 //
 // A failed write never fails the read it records: the error is logged (ids only) and the
-// chart still opens. Opens of the same chart by the same person from the same place within
-// CHART_OPEN_REPEAT_MINUTES count once. A phone's queued open carries its own id, so a resend
-// is recorded once.
+// chart still opens. Opens (and changes) of the same chart by the same person from the same
+// place within CHART_OPEN_REPEAT_MINUTES count once; requests that arrive together (a chart
+// screen reading its parts at the same moment) share one write. A phone's queued open carries
+// its own id, so a resend is recorded once.
+//
+// recordChartUse is what the shared chart checks call once the chart rule let a request
+// through (lib/patient/chartAccessDb.ts, lib/clinical/access.ts and the helpers beside them):
+// a read records an open, any other request a change. chartAccessRecording.guard.test.ts holds
+// every route that applies the chart rule to it.
 
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { chartAccessLog, organizationProfile } from "@/db/schema";
 import {
+  CHART_ACCESS_REPEAT_ACTIONS,
   CHART_OPEN_REPEAT_MINUTES,
   DEFAULT_CHART_ACCESS_RETENTION_DAYS,
+  chartUseOfMethod,
   type ChartAccessAction,
   type ChartAccessSource,
 } from "@firstline/shared/care-team";
@@ -35,8 +43,8 @@ export function requestSource(request: Request): ChartAccessSource {
   return /^bearer\s+/i.test(auth) ? "phone" : "web";
 }
 
-/** True when this open repeats one recorded a few minutes ago (same person, chart, place). */
-async function isRepeatOpen(event: ChartAccessEvent, at: Date): Promise<boolean> {
+/** True when this open or change repeats one recorded a few minutes ago (same person, chart, place). */
+async function isRepeat(event: ChartAccessEvent, at: Date): Promise<boolean> {
   const since = new Date(at.getTime() - CHART_OPEN_REPEAT_MINUTES * 60_000);
   const [row] = await db
     .select({ id: chartAccessLog.id })
@@ -45,7 +53,7 @@ async function isRepeatOpen(event: ChartAccessEvent, at: Date): Promise<boolean>
       and(
         eq(chartAccessLog.userId, event.userId),
         eq(chartAccessLog.patientId, event.patientId),
-        eq(chartAccessLog.action, "open"),
+        eq(chartAccessLog.action, event.action),
         eq(chartAccessLog.source, event.source),
         gte(chartAccessLog.occurredAt, since),
       ),
@@ -57,14 +65,31 @@ async function isRepeatOpen(event: ChartAccessEvent, at: Date): Promise<boolean>
 
 export type RecordOutcome = "recorded" | "repeat" | "failed";
 
+/** Writes of counted-once actions running now in this process, by person, chart, action, place. */
+const running = new Map<string, Promise<RecordOutcome>>();
+
 /**
- * Record one access: "recorded", "repeat" (an open counted already, or a resend), or "failed"
- * (logged; the caller carries on).
+ * Record one access: "recorded", "repeat" (an open or change counted already, or a resend),
+ * or "failed" (logged; the caller carries on).
  */
 export async function recordChartAccess(event: ChartAccessEvent): Promise<RecordOutcome> {
+  const countedOnce = CHART_ACCESS_REPEAT_ACTIONS.includes(event.action) && !event.clientEventId;
+  if (!countedOnce) return writeChartAccess(event, false);
+  const key = `${event.userId}|${event.patientId}|${event.action}|${event.source}`;
+  const earlier = running.get(key);
+  if (earlier) {
+    const outcome = await earlier;
+    return outcome === "failed" ? "failed" : "repeat";
+  }
+  const write = writeChartAccess(event, true).finally(() => running.delete(key));
+  running.set(key, write);
+  return write;
+}
+
+async function writeChartAccess(event: ChartAccessEvent, countedOnce: boolean): Promise<RecordOutcome> {
   try {
     const at = event.occurredAt ?? new Date();
-    if (event.action === "open" && !event.clientEventId && (await isRepeatOpen(event, at))) {
+    if (countedOnce && (await isRepeat(event, at))) {
       return "repeat";
     }
     const rows = await db
@@ -92,6 +117,27 @@ export async function recordChartAccess(event: ChartAccessEvent): Promise<Record
     });
     return "failed";
   }
+}
+
+/**
+ * Record that the chart rule let `request` through to a part of this patient's chart: a read
+ * (GET, HEAD) is an open, any other request a change, from the web or the phone
+ * (requestSource). Counted once per person, chart and place within the repeat window. The
+ * shared chart checks call it; a route calls it itself only where it applies the rule without
+ * them (chartAccessRecording.guard.test.ts counts those). A failed write is logged and the
+ * request carries on.
+ */
+export async function recordChartUse(
+  userId: string,
+  patientId: string,
+  request: Request,
+): Promise<RecordOutcome> {
+  return recordChartAccess({
+    userId,
+    patientId,
+    action: chartUseOfMethod(request.method),
+    source: requestSource(request),
+  });
 }
 
 /** The organization's retention in days (DEFAULT_CHART_ACCESS_RETENTION_DAYS when unset). */

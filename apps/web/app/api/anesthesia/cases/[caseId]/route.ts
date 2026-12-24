@@ -33,7 +33,7 @@ export async function GET(request: NextRequest, props: Params) {
     if (!gate.ok) return gate.response;
     const { caseId } = await props.params;
     const found = isUuid(caseId) ? await getCase(db, caseId) : null;
-    if (!found || !(await mayOpen(gate.session, found.patientId, found))) return NOT_FOUND();
+    if (!found || !(await mayOpen(gate.session, found.patientId, request, found))) return NOT_FOUND();
     const record = await getCaseRecord(db, caseId);
     if (!record) return NOT_FOUND();
     return NextResponse.json(record satisfies CaseRecordResponse);
@@ -50,7 +50,7 @@ export async function PATCH(request: NextRequest, props: Params) {
     const parsed = validateCasePatch(await readJson(request));
     if (!parsed.ok) return badRequest(parsed.errors);
     const found = isUuid(caseId) ? await getCase(db, caseId) : null;
-    if (!found || !(await mayOpen(gate.session, found.patientId, found))) return NOT_FOUND();
+    if (!found || !(await mayOpen(gate.session, found.patientId, request, found))) return NOT_FOUND();
     const result = await updateCase(db, caseId, parsed.value, gate.actor);
     return NextResponse.json(result satisfies CaseWriteResponse);
   } catch (error) {
