@@ -8,6 +8,7 @@ export const dynamic = "force-dynamic";
 import { type NextRequest, NextResponse } from "next/server";
 import { and, desc, eq, gt } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { callAddressProblem } from "@/lib/org/serviceAddress";
 import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { db } from "@/db";
 import { patients, videoCallSessions } from "@/db/schema";
@@ -35,6 +36,8 @@ export async function POST(request: NextRequest) {
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
+    const callAddressRefused = callAddressProblem();
+    if (callAddressRefused) return NextResponse.json({ error: callAddressRefused }, { status: 503 });
 
     const body = await request.json().catch(() => null);
     const patientId: string | undefined = body?.patientId;

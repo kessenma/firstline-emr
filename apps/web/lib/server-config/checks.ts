@@ -1,7 +1,8 @@
 // apps/web/lib/server-config/checks.ts
 // Live checks for the admin Server setup section: can the app reach its
 // database, its storage bucket and the notifications server, and does its
-// configured address match the one the admin is using.
+// configured address match the one the admin is using, and are the sync and
+// call addresses it hands out encrypted.
 import { HeadBucketCommand } from "@aws-sdk/client-s3";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -9,9 +10,10 @@ import { createS3Client, validateS3Config } from "@/utils/s3-config";
 import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
+import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
 
 export interface ServerCheck {
-  id: "database" | "storage" | "notifications" | "address" | "totp" | "demo";
+  id: "database" | "storage" | "notifications" | "address" | "totp" | "service-addresses" | "demo";
   label: string;
   /** null: not applicable / not configured. */
   ok: boolean | null;
@@ -107,13 +109,48 @@ function checkTotp(): ServerCheck {
   return { id: "totp", label: "Two-factor key", ok: f === "hex" || f === "derived", detail };
 }
 
+/**
+ * Sync and call addresses (lib/org/serviceAddress.ts): a production server refuses plain
+ * http:// and ws:// ones; development mode passes them and says so.
+ */
+export function checkServiceAddresses(env?: Record<string, string | undefined>): ServerCheck {
+  const label = "Sync and call addresses";
+  const plain = plainServiceSettings(env);
+  if (plain.length === 0) {
+    return { id: "service-addresses", label, ok: true, detail: "Encrypted, or not set." };
+  }
+  if (plain.some((s) => s.refused)) {
+    return {
+      id: "service-addresses",
+      label,
+      ok: false,
+      detail: plain.map((s) => plainAddressMessage(s.name)).join(" "),
+    };
+  }
+  return {
+    id: "service-addresses",
+    label,
+    ok: null,
+    detail:
+      `${plain.map((s) => s.name).join(" and ")} start${plain.length === 1 ? "s" : ""} with http:// or ws://. ` +
+      "Accepted in development mode; a production server refuses it.",
+  };
+}
+
 export async function runServerChecks(requestHost: string | null): Promise<ServerCheck[]> {
   const [database, storage, notifications] = await Promise.all([
     checkDatabase(),
     checkStorage(),
     checkNotifications(),
   ]);
-  const checks = [database, storage, notifications, checkAddress(requestHost), checkTotp()];
+  const checks = [
+    database,
+    storage,
+    notifications,
+    checkAddress(requestHost),
+    checkTotp(),
+    checkServiceAddresses(),
+  ];
   // DEMO_MODE set on a server that is not a demo: say so (lib/demo/switchCheck.ts).
   if (!demoEnvOn()) return checks;
   const demo = demoSwitchCheck(true, await isDemo());
