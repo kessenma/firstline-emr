@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button"
 import { AlertTriangle } from "lucide-react"
 import { TelegramIcon } from "@/components/icons/TelegramIcon"
 import { CopyButton } from "@/components/ui/CopyButton"
+import { Clinical } from "@firstline/shared/i18n/react"
+import { patientDirection, URDU_LINE_ROOM } from "@/components/telegram-patient/patientDirection"
 
 // Reuse the same LanguageSelector from your intake form folder
 import { LanguageSelector } from "@/components/telegram-patient/container/intake-form/view/LanguageSelector"
@@ -37,6 +39,9 @@ export default function AccessDeniedPage() {
     // Helper to get code to copy
     const codeToCopy = getAccessDeniedTranslation("codeLabel", currentLanguage)
 
+    // The card reads in the language picked above, in that language's direction.
+    const { dir, lang } = patientDirection(currentLanguage)
+
     return (
         <div className="flex flex-col justify-center items-center p-4 min-h-screen">
 
@@ -49,7 +54,7 @@ export default function AccessDeniedPage() {
             </div>
 
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-                <Card backgroundOpacity={60} className="overflow-hidden w-full max-w-md shadow-lg shadow-muted">
+                <Card backgroundOpacity={60} className={`overflow-hidden w-full max-w-md shadow-lg shadow-muted ${URDU_LINE_ROOM}`} dir={dir} lang={lang}>
                     <motion.div
                         initial={{ y: -50 }}
                         animate={{ y: 0 }}
@@ -92,7 +97,8 @@ export default function AccessDeniedPage() {
                             whileHover={{ scale: 1.02 }}
                         >
                             <code className="font-mono text-lg">
-                                {codeLabel}
+                                {/* A bot command: always "/url", never "url/". */}
+                                <Clinical>{codeLabel}</Clinical>
                             </code>
 
                             <CopyButton
@@ -122,7 +128,7 @@ export default function AccessDeniedPage() {
                                 onClick={() => (window.location.href = telegramLink)}
                             >
                                 {openTelegramText}
-                                <TelegramIcon className="p-1 ml-2 w-8 bg-card rounded-xl" />
+                                <TelegramIcon className="p-1 ms-2 w-8 bg-card rounded-xl" />
                             </Button>
                         </motion.div>
                     </CardFooter>

@@ -10,10 +10,12 @@ import { CircleLoader } from "react-spinners"
 import {
     LANGUAGE_TAGS,
     RTL_LANGUAGES,
-    toPatientLanguage,
     withOrg,
     type PublishedLegalDocument,
 } from "@firstline/shared/org"
+import { Clinical } from "@firstline/shared/i18n/react"
+import { DirectionProvider } from "@radix-ui/react-direction"
+import { patientDirection, URDU_LINE_ROOM } from "@/components/telegram-patient/patientDirection"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Label } from "@/components/ui/label"
@@ -103,10 +105,13 @@ const ConfirmationContent = ({
     }
 
     const docDir = agreement && RTL_LANGUAGES.includes(agreement.language) ? "rtl" : "ltr"
-    const patientDir = RTL_LANGUAGES.includes(toPatientLanguage(language)) ? "rtl" : "ltr"
+    const { dir: patientDir, lang: patientLang } = patientDirection(language)
 
     return (
-        <div className="w-full h-full flex flex-col transition-all duration-1000">
+        // The drawer is drawn outside the form's box, so it carries the patient's direction
+        // itself; the document and its boxes keep the document's own (docDir).
+        <DirectionProvider dir={patientDir}>
+        <div className={`w-full h-full flex flex-col transition-all duration-1000 ${URDU_LINE_ROOM}`} dir={patientDir} lang={patientLang}>
             {submittingFromNoSession ? (
                 <div className="flex flex-col h-full">
                     <div className="flex justify-center p-4">
@@ -122,11 +127,12 @@ const ConfirmationContent = ({
                     {isSubmitting || (!agreement && !loadError) ? (
                         <div className="flex flex-col items-center justify-center p-12 gap-4">
                             <CircleLoader color="var(--org-secondary, #359d98)" size={60} />
-                            {isSubmitting && <p className="text-primary font-medium text-center">{"Submitting..."}</p>}
+                            {isSubmitting && <p className="text-primary font-medium text-center"><bdi>{"Submitting..."}</bdi></p>}
                         </div>
                     ) : loadError || !agreement ? (
                         <div className="p-6 text-center text-destructive">
-                            Could not load the registration terms. Please check your connection and try again.
+                            {/* English in every language: one run in its own direction. */}
+                            <bdi>Could not load the registration terms. Please check your connection and try again.</bdi>
                         </div>
                     ) : (
                         <>
@@ -208,10 +214,10 @@ const ConfirmationContent = ({
 
                     <div className="py-4 flex flex-col gap-2">
                         <p className="text-foreground">
-                            {confirmationModal.patientId[language]}: {patientId}
+                            {confirmationModal.patientId[language]}: <Clinical>{patientId}</Clinical>
                         </p>
                         <p className="text-foreground">
-                            {confirmationModal.name[language]}: {patientName.firstName} {patientName.lastName}
+                            {confirmationModal.name[language]}: <bdi>{patientName.firstName} {patientName.lastName}</bdi>
                         </p>
                         <p className="text-foreground">
                             {withOrg(confirmationModal.confirmationMessage[language], org.displayName)}
@@ -230,6 +236,7 @@ const ConfirmationContent = ({
                 </div>
             )}
         </div>
+        </DirectionProvider>
     )
 }
 

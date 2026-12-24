@@ -13,7 +13,8 @@ export function LoadingSpinner({
           className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto"
           style={{ borderBottomColor: "var(--org-secondary, #359d98)" }}
         ></div>
-        <p className="mt-4 text-muted-foreground">{message}</p>
+        {/* The message is English on a page that may read right to left: its own run. */}
+        <p className="mt-4 text-muted-foreground"><bdi>{message}</bdi></p>
       </div>
     </div>
   );
