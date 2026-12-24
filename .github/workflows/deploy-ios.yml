@@ -215,6 +215,13 @@ jobs:
           echo "BUMP_MARKETING_VERSION=1" >> $GITHUB_ENV
           echo "BUMP_MARKETING_VERSION_BUMP_TYPE=$VERSION_BUMP_TYPE" >> $GITHUB_ENV
 
+      # Languages (docs/features/languages D24, Kyle's Q22): a build from the languages branches
+      # carries the languages; any other branch stays English only. ios/.xcode.env on those
+      # branches gives the same value; this makes it plain in the run's log.
+      - name: 🌐 Languages for this branch
+        if: startsWith(github.ref_name, 'feat/languages') || startsWith(github.ref_name, 'lang-')
+        run: echo "UI_LANGUAGES=en,ar,de" >> $GITHUB_ENV
+
       - name: 🚀 Deploy to TestFlight
         if: inputs.deployment_type == 'testflight'
         working-directory: apps/mobile

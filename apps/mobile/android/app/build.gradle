@@ -6,6 +6,10 @@ apply plugin: "com.facebook.react"
  * This is the configuration block to customize your React Native Android app.
  * By default you don't need to apply any configuration, just uncomment the lines you need.
  */
+// Languages (docs/features/languages D24): the environment's UI_LANGUAGES when set, else the
+// branch's value in gradle.properties (`firstlineUiLanguages`), else none (English only).
+def firstlineUiLanguages = System.getenv("UI_LANGUAGES") ?: (findProperty("firstlineUiLanguages") ?: "")
+
 react {
     /* Folders */
     //   The root of your project, i.e. where "package.json" lives. Default is '../..'
@@ -26,6 +30,12 @@ react {
     /* Bundling */
     //   A list containing the node command and its flags. Default is just 'node'.
     // nodeExecutableAndArgs = ["node"]
+    //   Languages (D24): the bundle step reads UI_LANGUAGES from its environment. When the
+    //   value comes from gradle.properties, `env` puts it there. Not run yet: no Gradle build
+    //   was allowed when this was written (docs/features/languages/testing.md, package 6).
+    if (firstlineUiLanguages && !System.getenv("UI_LANGUAGES")) {
+        nodeExecutableAndArgs = ["env", "UI_LANGUAGES=" + firstlineUiLanguages, "node"]
+    }
     //
     //   The command to run when bundling. By default is 'bundle'
     // bundleCommand = "ram-bundle"
@@ -145,6 +155,6 @@ dependencies {
 // Not run yet: no Gradle build was allowed when this was written (testing.md, T13).
 tasks.configureEach { task ->
     if (task.name.startsWith("createBundle") && task.name.endsWith("JsAndAssets")) {
-        task.inputs.property("uiLanguages", System.getenv("UI_LANGUAGES") ?: "")
+        task.inputs.property("uiLanguages", firstlineUiLanguages)
     }
 }
