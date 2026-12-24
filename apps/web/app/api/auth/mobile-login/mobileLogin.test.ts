@@ -2,7 +2,7 @@
 // sign-in (NextAuth credentials) with a stand-in database: accounts with an
 // authenticator get a second step whatever the settings say, accounts without
 // one sign in as before.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { getTableName } from "drizzle-orm";
@@ -18,7 +18,7 @@ process.env.SKIP_2FA_IN_DEV = "false";
 interface FakeUser {
   id: string;
   email: string;
-  password: string;
+  password: string | null;
   firstName: string;
   lastName: string;
   accountType: StoredAccountType;
@@ -82,7 +82,13 @@ const fakeDb = {
   update: () => ({ set: () => ({ where: async () => [] }) }),
 };
 
-mock.module("@/db/connection", () => ({ db: fakeDb }));
+// Every name db/connection exports: lib/auth.ts (loaded below) reaches modules that import them.
+mock.module("@/db/connection", () => ({
+  db: fakeDb,
+  pool: {},
+  getPool: () => ({}),
+  testConnection: async () => true,
+}));
 mock.module("@/lib/confirmations/signIn", () => ({
   telegramSignInAvailable: async () => false,
 }));
@@ -132,6 +138,9 @@ beforeAll(async () => {
   state.users = [
     { ...common, id: "11111111-1111-4111-8111-111111111111", email: "basim@example.test", firstName: "Basim", lastName: "Test", admin: null },
     { ...common, id: "22222222-2222-4222-8222-222222222222", email: "amal@example.test", firstName: "Amal", lastName: "Test", admin: { id: "adm-1" }, twoFactorStatus: "active" },
+    // Waiting for approval, and an account without a password (sign-in answers below).
+    { ...common, id: "33333333-3333-4333-8333-333333333333", email: "cyrus@example.test", firstName: "Cyrus", lastName: "Test", admin: null, authorized: false },
+    { ...common, id: "44444444-4444-4444-8444-444444444444", email: "dalia@example.test", firstName: "Dalia", lastName: "Test", admin: null, password: null },
   ];
   state.totp = {
     "22222222-2222-4222-8222-222222222222": {
@@ -500,6 +509,125 @@ describe("the data shape number at phone sign-in", () => {
     for (const body of [[], [2], "text", 7]) {
       expect((await login(post("/api/auth/mobile-login", body))).status).toBe(400);
       expect((await verify2fa(post("/api/auth/mobile-login/verify-2fa", body))).status).toBe(400);
+    }
+  });
+});
+
+// Until the password is right, sign-in answers the same for every address and does the same
+// password-hash work (lib/signInAnswers.ts); an account's state is told only after the right
+// password.
+describe("sign-in answers before the password is known to be right", () => {
+  const CYRUS = { email: "cyrus@example.test", password: "made-up-password" };
+  let authorize: (credentials: Record<string, string>) => Promise<unknown>;
+  let compares: ReturnType<typeof spyOn>;
+  let limitsOf: (userId: string) => Promise<{ failures: number }>;
+
+  beforeAll(async () => {
+    // Other test files replace "@/lib/auth" for the whole run; the real module is loaded
+    // under another specifier (as lib/authDemoProvider.test.ts does).
+    const real = (await import(
+      `${new URL("../../../../lib/auth.ts", import.meta.url).pathname}?answers`
+    )) as typeof import("@/lib/auth");
+    const provider = real.authOptions.providers[0] as unknown as {
+      options: { authorize: (c: Record<string, string>, req: unknown) => Promise<unknown> };
+    };
+    authorize = (credentials) => provider.options.authorize(credentials, { headers: {} });
+    limitsOf = (await import("@/lib/signInLimits")).signInLimitOf;
+  });
+  beforeEach(() => {
+    compares = spyOn(bcrypt, "compare");
+  });
+  afterEach(() => compares.mockRestore());
+
+  /** The web answer: the Error text NextAuth passes to the sign-in form, or "signed in". */
+  const web = async (credentials: Record<string, string>) => {
+    try {
+      await authorize(credentials);
+      return "signed in";
+    } catch (error) {
+      return (error as Error).message;
+    }
+  };
+  const phone = async (body: unknown) => {
+    const res = await login(post("/api/auth/mobile-login", body));
+    return { status: res.status, body: await res.json() };
+  };
+
+  test("web: an email with no account, or an account with no password, gets the wrong-password answer after a password check", async () => {
+    const wrong = await web({ email: "basim@example.test", password: "not-it" });
+    expect(wrong).toBe("Invalid email or password");
+    expect(compares).toHaveBeenCalledTimes(1);
+    for (const email of ["nobody@example.test", "dalia@example.test", "NOBODY@example.test"]) {
+      compares.mockClear();
+      expect(await web({ email, password: "not-it" })).toBe(wrong);
+      expect(compares).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  test("web: an account waiting for approval hears so only after the right password, and that try is given back", async () => {
+    expect(await web({ ...CYRUS, password: "not-it" })).toBe("Invalid email or password");
+    expect((await limitsOf("33333333-3333-4333-8333-333333333333")).failures).toBe(1);
+    expect(await web(CYRUS)).toBe("Your account has not been approved yet.");
+    expect((await limitsOf("33333333-3333-4333-8333-333333333333")).failures).toBe(1);
+  });
+
+  test("web: a waiting account's right password gets the wrong-password answer while the account waits", async () => {
+    for (let i = 0; i < freeTries; i++) await web({ ...CYRUS, password: "not-it" });
+    expect(await web(CYRUS)).toBe("Invalid email or password");
+  });
+
+  test("web: an approved account's right password still signs in", async () => {
+    expect(await web({ email: "basim@example.test", password: "made-up-password" })).toBe("signed in");
+  });
+
+  test("web: a second-step proof that isn't one gets the same answer for every address", async () => {
+    for (const email of ["basim@example.test", "nobody@example.test", "cyrus@example.test"]) {
+      expect(await web({ email, passkeyToken: "not-a-proof" })).toBe("Invalid passkey authentication");
+    }
+  });
+
+  test("web: an account waiting for approval hears so after a finished second step", async () => {
+    const proof = jwt.sign(
+      { userId: "33333333-3333-4333-8333-333333333333", email: CYRUS.email, credentialId: "c-3", authMethod: "passkey" },
+      SECRET,
+      { expiresIn: "5m", jwtid: crypto.randomUUID() },
+    );
+    expect(await web({ email: CYRUS.email, passkeyToken: proof })).toBe("Your account has not been approved yet.");
+  });
+
+  test("phone: an email with no account, or an account with no password, gets the wrong-password answer after a password check", async () => {
+    const wrong = await phone({ email: "basim@example.test", password: "not-it" });
+    expect(wrong).toEqual({ status: 401, body: { success: false, error: "Invalid email or password" } });
+    expect(compares).toHaveBeenCalledTimes(1);
+    for (const email of ["nobody@example.test", "dalia@example.test"]) {
+      compares.mockClear();
+      expect(await phone({ email, password: "not-it" })).toEqual(wrong);
+      expect(compares).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  test("phone: a second-step proof that isn't one gets the same answer for every address", async () => {
+    const known = await phone({ email: "basim@example.test", passkeyToken: "not-a-proof" });
+    expect(known).toEqual({ status: 401, body: { success: false, error: "Invalid passkey authentication" } });
+    expect(await phone({ email: "nobody@example.test", passkeyToken: "not-a-proof" })).toEqual(known);
+  });
+
+  test("phone: an account waiting for approval still signs in to the waiting room, with the same fields", async () => {
+    const waiting = await phone(CYRUS);
+    const approved = await phone({ email: "basim@example.test", password: "made-up-password" });
+    expect(waiting.status).toBe(200);
+    expect(Object.keys(waiting.body)).toEqual(Object.keys(approved.body));
+    expect(waiting.body.user.authorized).toBe(false);
+  });
+
+  test("admin sign-in: an email with no account, or an account with no password, does a password check too", async () => {
+    const { verifyOidcLogin } = (await import(
+      `${new URL("../../../../lib/oidc-provider.ts", import.meta.url).pathname}?answers`
+    )) as typeof import("@/lib/oidc-provider");
+    for (const email of ["amal@example.test", "nobody@example.test", "dalia@example.test"]) {
+      compares.mockClear();
+      expect(await verifyOidcLogin(email, "not-it")).toEqual({ account: null, attempt: null });
+      expect(compares).toHaveBeenCalledTimes(1);
     }
   });
 });
