@@ -18,7 +18,9 @@ import { renderOidcErrorPage } from './oidc-error-page';
 import { db } from '@/db/connection';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import bcrypt from 'bcryptjs';
 import { type SignInTry, noteSignIn, startSignInTry } from '@/lib/signInLimits';
+import { checkPasswordWithoutAccount } from '@/lib/signInAnswers';
 
 // Types
 export interface OidcAccount {
@@ -105,7 +107,6 @@ export async function verifyOidcLogin(
   password: string,
   address: string | null = null,
 ): Promise<{ account: OidcAccount | null; attempt: SignInTry | null }> {
-  const bcrypt = await import('bcryptjs');
   const note = { path: 'admin', factor: 'password' } as const;
 
   try {
@@ -117,10 +118,16 @@ export async function verifyOidcLogin(
       },
     });
 
+    // No account, or no password: the work of a wrong password, and the same
+    // answer (lib/signInAnswers.ts).
     if (!user || !user.password) {
-      if (address) {
-        await noteSignIn(await startSignInTry({ address }), 'failure', note);
-      }
+      const attempt = user
+        ? await startSignInTry({ account: user.id, address })
+        : address
+          ? await startSignInTry({ address })
+          : null;
+      await checkPasswordWithoutAccount(password);
+      if (attempt) await noteSignIn(attempt, 'failure', note);
       return { account: null, attempt: null };
     }
 
