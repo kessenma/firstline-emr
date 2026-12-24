@@ -6,6 +6,7 @@ import { describe, expect, test } from "bun:test";
 import { isDemoBlocked } from "@firstline/shared/demo";
 import { DemoBlockedError } from "./errors";
 import { demoBlocked, demoBlockedResponse, withDemoBlocked } from "./http";
+import { StorageKeyRefusedError } from "@/lib/storage/storageKey";
 
 describe("demoBlockedResponse", () => {
   test("a DemoBlockedError becomes the 403 both clients understand", async () => {
@@ -37,6 +38,15 @@ describe("demoBlockedResponse", () => {
     const response = demoBlocked();
     expect(response.status).toBe(403);
     expect(isDemoBlocked(403, await response.json())).toBe(true);
+  });
+
+  test("a server without its storage key answers 503 with what to do, not the demo's answer", async () => {
+    const response = demoBlockedResponse(new StorageKeyRefusedError("no FIRSTLINE_STORAGE_KEY"));
+    expect(response?.status).toBe(503);
+    const body = await response!.json();
+    expect(body.error).toContain("FIRSTLINE_STORAGE_KEY");
+    expect(body.storageKeyMissing).toBe(true);
+    expect(isDemoBlocked(503, body)).toBe(false);
   });
 });
 

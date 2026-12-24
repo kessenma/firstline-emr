@@ -50,7 +50,7 @@ function isSet(env: Env, name: string): boolean {
 }
 
 export function varStatus(v: ConfigVar, env: Env): VarStatus {
-  const set = isSet(env, v.name);
+  const set = isSet(env, v.name) || (!!v.orSetting && isSet(env, v.orSetting));
   const value = (env[v.name] ?? "").trim();
   return {
     name: v.name,
@@ -59,7 +59,15 @@ export function varStatus(v: ConfigVar, env: Env): VarStatus {
     secret: v.secret,
     buildTime: !!v.buildTime,
     set,
-    display: set ? (v.secret ? secretHint(value) : value) : null,
+    display: set
+      ? !isSet(env, v.name)
+        ? `via ${v.orSetting}`
+        : v.noHint
+          ? "set"
+          : v.secret
+            ? secretHint(value)
+            : value
+      : null,
     description: v.description,
     fallback: v.fallback,
   };

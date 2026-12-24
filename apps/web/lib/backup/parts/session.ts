@@ -27,6 +27,7 @@ import {
   type BackupTableManifest,
 } from "@firstline/shared/admin";
 import { BackupDecryptStream } from "../encryptionService";
+import { isStorageKeyRefusedError } from "../../storage/storageKey";
 import { backupTablesFor } from "../tables";
 import { BackupJsonScanner, BackupScanError } from "./jsonScan";
 import { BodyTooLargeError, declaredLength, readBodyLimited } from "./body";
@@ -38,13 +39,21 @@ import {
   partSizeFor,
 } from "./limits";
 
+/** Seals one stored file as its bytes arrive (lib/storage/fileCrypto.ts, FileSealer). */
+export interface SealedObjectWriter {
+  push(bytes: Uint8Array): Uint8Array[];
+  finish(): Uint8Array[];
+}
+
 /** Object storage as the upload needs it (StorageService has these methods). */
 export interface PartStore {
   putObjectAt(key: string, body: Uint8Array | string, contentType: string): Promise<void>;
   getSmallObject(key: string, maxBytes: number): Promise<{ body: Buffer } | null>;
   deleteObject(key: string): Promise<boolean>;
   listAllFiles(prefix: string): Promise<{ files: { key: string }[]; truncated: boolean }>;
-  createMultipartUpload(key: string, contentType: string): Promise<string>;
+  createMultipartUpload(key: string, contentType: string, sealed?: boolean): Promise<string>;
+  /** The sealer for a file stored in parts at `key`; throws when the server has no storage key. */
+  startSealedObject(key: string): SealedObjectWriter;
   uploadPart(key: string, multipartId: string, partNumber: number, body: Uint8Array): Promise<string>;
   listParts(key: string, multipartId: string): Promise<{ partNumber: number; size: number; etag: string }[]>;
   completeMultipartUpload(
@@ -485,7 +494,9 @@ export function createPartUploads(deps: PartUploadDeps) {
       await writer.abort();
       const retry = err instanceof AssembleError && err.retry;
       const message =
-        err instanceof AssembleError ? err.message : "Failed to store the backup. Try again.";
+        err instanceof AssembleError || isStorageKeyRefusedError(err)
+          ? err.message
+          : "Failed to store the backup. Try again.";
       if (!(err instanceof AssembleError)) console.error("[backup parts] finish failed:", err);
       rec.status = retry ? "uploaded" : "failed";
       rec.message = message;
@@ -572,12 +583,17 @@ function backupKey(deps: PartUploadDeps, rec: UploadRecord): string {
 /** S3 refuses parts under 5 MiB (except the last); tests may use smaller upload parts. */
 const BACKUP_PART_SIZE_MIN = Math.min(BACKUP_PART_SIZE, 5 * 1024 * 1024);
 
-/** Writes a stream into a multipart upload, one part-sized buffer at a time. */
+/**
+ * Writes a stream into a multipart upload, one part-sized buffer at a time. The stored
+ * backup is sealed like every stored file (lib/storage/fileCrypto.ts): the plain bytes go
+ * through the store's sealer and the parts hold what comes out.
+ */
 class MultipartWriter {
   private id: string | null = null;
   private buf: Buffer;
   private fill = 0;
   private parts: { partNumber: number; etag: string }[] = [];
+  private sealer: SealedObjectWriter | null = null;
 
   constructor(
     private readonly store: PartStore,
@@ -588,17 +604,11 @@ class MultipartWriter {
   }
 
   async write(bytes: Uint8Array): Promise<void> {
-    let offset = 0;
-    while (offset < bytes.length) {
-      const take = Math.min(this.buf.length - this.fill, bytes.length - offset);
-      this.buf.set(bytes.subarray(offset, offset + take), this.fill);
-      this.fill += take;
-      offset += take;
-      if (this.fill === this.buf.length) await this.flush();
-    }
+    for (const sealed of this.sealing().push(bytes)) await this.take(sealed);
   }
 
   async complete(): Promise<void> {
+    for (const sealed of this.sealing().finish()) await this.take(sealed);
     if (this.fill > 0 || this.parts.length === 0) await this.flush();
     await this.store.completeMultipartUpload(this.key, this.id!, this.parts);
     this.id = null;
@@ -609,8 +619,25 @@ class MultipartWriter {
     this.id = null;
   }
 
+  /** Made on first use, inside the caller's error handling (no key: the store refuses). */
+  private sealing(): SealedObjectWriter {
+    if (!this.sealer) this.sealer = this.store.startSealedObject(this.key);
+    return this.sealer;
+  }
+
+  private async take(bytes: Uint8Array): Promise<void> {
+    let offset = 0;
+    while (offset < bytes.length) {
+      const take = Math.min(this.buf.length - this.fill, bytes.length - offset);
+      this.buf.set(bytes.subarray(offset, offset + take), this.fill);
+      this.fill += take;
+      offset += take;
+      if (this.fill === this.buf.length) await this.flush();
+    }
+  }
+
   private async flush(): Promise<void> {
-    if (!this.id) this.id = await this.store.createMultipartUpload(this.key, "application/json");
+    if (!this.id) this.id = await this.store.createMultipartUpload(this.key, "application/json", true);
     const partNumber = this.parts.length + 1;
     const etag = await this.store.uploadPart(this.key, this.id, partNumber, this.buf.subarray(0, this.fill));
     this.parts.push({ partNumber, etag });
