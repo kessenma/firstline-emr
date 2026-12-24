@@ -280,6 +280,10 @@ pass), and with one thing broken on purpose.
   36 (F1 and F2). Seed 272 (F6) and seed 118 (F5) failed the same way on a later run.
 - One exception by nature: F4 needs two requests in the same few milliseconds. Seed 104 hit it
   once and passed on the second run. The scenario was the same; the server's timing was not.
+- December 24, after the https fix: seeds 1 to 300 again on one stack: 298 passed, seed 272
+  failed on F6 and seed 300 on F4, as before; F1, F2 and F5 did not show. Four scenarios
+  (seeds 74, 75, 84, 143) first failed because the sync service's replication died after a cut
+  (see "False alarms"); they passed when run again after the rig's check was added.
 
 ## Later: real devices
 
