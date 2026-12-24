@@ -45,9 +45,6 @@ const INVITATION = "A step of accepting an invitation, before the new person can
 const DEMO = "Entering or leaving a demo needs no account; answers 404 on a server that is not a demo.";
 const RX_GATE = "A patient or pharmacist with a prescription link, behind the prescription's access gate.";
 const CALL_INVITE = "The patient in a video call, known by the call's invite link.";
-const VERIFY_AUTH =
-  "undecided, see lead: part of the Verify-Auth page, which is public so it can be used after a server move.";
-
 export const OPEN_ROUTES: readonly OpenRoute[] = [
   // ── Signing in ────────────────────────────────────────────────────────────────────────
   { file: "app/api/auth/[...nextauth]/route.ts", kind: "before-sign-in", why: "The web sign-in itself (NextAuth)." },
@@ -127,8 +124,5 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/cli/info/route.ts", kind: "public", why: "What the command-line tool reads before it has a key: the contract number and the build, nothing else." },
 
   // ── Undecided ─────────────────────────────────────────────────────────────────────────
-  { file: "app/api/auth/verify/totp/route.ts", kind: "undecided", why: VERIFY_AUTH },
-  { file: "app/api/auth/webauthn/verify-test/route.ts", kind: "undecided", why: VERIFY_AUTH },
-  { file: "app/api/auth/verify/zitadel/route.ts", kind: "undecided", why: VERIFY_AUTH },
   { file: "app/api/powersync/health/route.ts", kind: "undecided", why: "undecided, see lead: the sync service's status for the admin screens, the phone's among them." },
 ];
