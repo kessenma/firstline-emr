@@ -12,6 +12,7 @@ import bcrypt from "bcryptjs";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
+import { enumValueProblem } from "@/lib/enumField";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
 
 export async function POST(request: Request) {
@@ -53,6 +54,13 @@ export async function POST(request: Request) {
         { message: "Invalid email format" },
         { status: 400 },
       );
+    }
+
+    // gender goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500. Not sent or empty is stored as none, as before.
+    const genderProblem = gender ? enumValueProblem("gender", gender, users.gender) : null;
+    if (genderProblem) {
+      return NextResponse.json({ message: genderProblem, field: "gender" }, { status: 400 });
     }
 
     // Validate password length
