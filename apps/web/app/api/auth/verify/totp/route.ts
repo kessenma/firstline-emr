@@ -5,21 +5,21 @@
 // mutate the credential — it only reports whether 2FA survived the migration.
 //
 // Administrators only (403 otherwise). Wrong codes count on the account's own
-// sign-in count (lib/totpAttempts.ts, keyed by account id), the one web and
-// phone sign-in use: an account that sign-in has blocked is blocked here too,
-// and tries here use up the same 5 per 15 minutes.
+// limit on tries (lib/signInLimits.ts), the one every sign-in uses: an account
+// that is waiting is waiting here too, and tries here count the same. A code
+// that worked is used up, as at sign-in.
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdmin } from "@/lib/org/http";
-import { verifyTotpCode } from "@/lib/totp";
 import { db } from "@/db/connection";
 import { totpCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
+import { totpCodeStep } from "@/lib/totp";
 import {
-  TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
-  clearTotpFailures,
-  recordTotpFailure,
-  totpAttemptsBlocked,
-} from "@/lib/totpAttempts";
+  noteSignIn,
+  startSignInTry,
+  tooManyTriesMessage,
+  useAuthenticatorStepOnce,
+} from "@/lib/signInLimits";
 
 export async function POST(request: NextRequest) {
   const admin = await requireAdmin(request);
@@ -62,23 +62,26 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (totpAttemptsBlocked(user.id)) {
+    const attempt = await startSignInTry({ account: user.id });
+    if (!attempt.allowed) {
       return NextResponse.json(
-        { ok: false, error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
+        { ok: false, error: tooManyTriesMessage(attempt, "codes") },
         { status: 429 },
       );
     }
 
-    let isValid: boolean;
+    let step: number | null;
     try {
-      isValid = verifyTotpCode(
+      step = totpCodeStep(
         credential.encryptedSecret,
         credential.encryptionIv,
         credential.encryptionTag,
         code,
       );
     } catch {
-      // decryptSecret throws when TOTP_ENCRYPTION_KEY is wrong/missing.
+      // decryptSecret throws when TOTP_ENCRYPTION_KEY is wrong/missing: not a
+      // guess, so the try is given back.
+      await noteSignIn(attempt, "not-checked", { path: "admin-tool", factor: "authenticator" });
       return NextResponse.json({
         ok: false,
         keyMismatch: true,
@@ -86,16 +89,17 @@ export async function POST(request: NextRequest) {
           "The stored 2FA secret could not be decrypted — TOTP_ENCRYPTION_KEY does not match this server.",
       });
     }
+    const isValid = step !== null && (await useAuthenticatorStepOnce(user.id, step));
 
     if (!isValid) {
-      recordTotpFailure(user.id);
+      await noteSignIn(attempt, "failure", { path: "admin-tool", factor: "authenticator" });
       return NextResponse.json({
         ok: false,
         error: "Code did not validate. The secret decrypted, but the code is wrong or expired.",
       });
     }
 
-    clearTotpFailures(user.id);
+    await noteSignIn(attempt, "success", { path: "admin-tool", factor: "authenticator" });
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("TOTP verify-test error:", error);

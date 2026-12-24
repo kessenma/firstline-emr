@@ -131,7 +131,8 @@ After moving servers with **Include authentication**, these checks (also at `/ve
 that passkeys, Admin SSO (Zitadel) and 2FA codes work on the new server. They don't sign you in.
 They are for administrators only: `/verify-auth` (also what the iPhone app's admin card opens in the
 browser) asks you to sign in first and then brings you back. A wrong 2FA code counts toward that
-account's sign-in limit (5 wrong codes in 15 minutes block its sign-in for 15 minutes).
+account's [limit on tries](/self-hosting/security-checklist/#limits-on-tries), and a code that
+worked here is used up, as at sign-in.
 
 ## Related
 

@@ -202,6 +202,7 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/POST/two-factor-reset-requests", "block", WHY.lockOut),
   write("/api/admin/POST/two-factor-reset-requests/decide", "block", WHY.lockOut),
   write("/api/admin/POST/two-factor-reset-requests/code", "block", WHY.lockOut),
+  write("/api/admin/POST/clear-sign-in-limit", "block", WHY.accounts),
   write("/api/admin/POST/clear-expired-password-links", "block", WHY.accounts),
   write("/api/admin/get-token-expiry", "block", WHY.accounts),
   write("/api/admin/validate-verification-access", "block", WHY.accounts),

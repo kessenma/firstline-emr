@@ -72,6 +72,8 @@ export const WIPE_TABLES = [
   "totp_credentials",
   "two_factor_recovery_codes",
   "two_factor_reset_requests",
+  // Wrong sign-in tries and used one-time proofs (lib/signInLimits.ts)
+  "sign_in_limits",
   "staff_confirmations",
   "push_devices",
   // The identity provider's sessions, grants and tokens (they name accounts)

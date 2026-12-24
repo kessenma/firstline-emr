@@ -6,8 +6,8 @@
 //   lib/setUpAgain.ts; reading it also sends the reminder near the end).
 // - POST { password }: make a new set of ten (the old set stops working). The
 //   password is asked again so a phone or browser left signed in can't be
-//   used to make codes; wrong ones count like on change-password
-//   (lib/passwordChangeLimit.ts). The codes are in the answer once.
+//   used to make codes; wrong ones count on the account's one limit on tries
+//   (lib/signInLimits.ts). The codes are in the answer once.
 
 export const dynamic = "force-dynamic";
 
@@ -20,12 +20,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { backupCodesStatus, createBackupCodes } from "@/lib/recoveryCodes";
 import { loadSetUpAgainWindow, remindToSetUpAgain } from "@/lib/setUpAgain";
 import { setUpAgainStatusOf, type RecoveryCodesStatus } from "@firstline/shared/2fa";
-import {
-  clearWrongCurrentPasswords,
-  recordWrongCurrentPassword,
-  tooManyWrongCurrentPasswords,
-} from "@/lib/passwordChangeLimit";
-import { CHANGE_PASSWORD_WAIT_MINUTES } from "@firstline/shared/user";
+import { noteSignIn, startSignInTry, tooManyTriesMessage } from "@/lib/signInLimits";
 
 export async function GET(request: NextRequest) {
   const session = await verifySessionFromRequest(request);
@@ -61,32 +56,32 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Enter your password" }, { status: 400 });
   }
 
-  if (tooManyWrongCurrentPasswords(userId)) {
-    return NextResponse.json(
-      {
-        error: `Too many wrong passwords. Wait ${CHANGE_PASSWORD_WAIT_MINUTES} minutes, then try again.`,
-      },
-      { status: 429 },
-    );
-  }
-
   try {
+    const attempt = await startSignInTry({ account: userId });
+    if (!attempt.allowed) {
+      return NextResponse.json(
+        { error: tooManyTriesMessage(attempt, "passwords") },
+        { status: 429 },
+      );
+    }
+
     const user = await db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: { id: true, password: true },
     });
-    if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
-    if (!user.password) {
+    if (!user || !user.password) {
+      await noteSignIn(attempt, "not-checked", { path: "account", factor: "password" });
+      if (!user) return NextResponse.json({ error: "Sign in first" }, { status: 401 });
       return NextResponse.json(
         { error: "This account has no password yet. Use Forgot password to set one." },
         { status: 400 },
       );
     }
     if (!(await bcrypt.compare(password, user.password))) {
-      recordWrongCurrentPassword(userId);
+      await noteSignIn(attempt, "failure", { path: "account", factor: "password" });
       return NextResponse.json({ error: "Your password is not right" }, { status: 400 });
     }
-    clearWrongCurrentPasswords(userId);
+    await noteSignIn(attempt, "success", { path: "account", factor: "password" });
 
     return NextResponse.json(await createBackupCodes(userId));
   } catch (error) {

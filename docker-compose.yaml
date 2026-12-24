@@ -168,6 +168,12 @@ services:
       - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-}
       - REQUIRE_2FA_LOGIN=${REQUIRE_2FA_LOGIN:-}
       - TWO_FA_GRACE_PERIOD_DAYS=${TWO_FA_GRACE_PERIOD_DAYS:-}
+      # Limits on wrong sign-in tries (defaults: 10 free, waits up to 60 min, lock at 100;
+      # client addresses not counted)
+      - SIGN_IN_FREE_TRIES=${SIGN_IN_FREE_TRIES:-}
+      - SIGN_IN_MAX_WAIT_MINUTES=${SIGN_IN_MAX_WAIT_MINUTES:-}
+      - SIGN_IN_LOCK_AFTER=${SIGN_IN_LOCK_AFTER:-}
+      - SIGN_IN_ADDRESS_TRIES=${SIGN_IN_ADDRESS_TRIES:-}
       # Admin dashboard: link to Coolify (set by the installer) and the update check
       - FIRSTLINE_COOLIFY_URL=${FIRSTLINE_COOLIFY_URL:-}
       - FIRSTLINE_COOLIFY_RESOURCE_PATH=${FIRSTLINE_COOLIFY_RESOURCE_PATH:-}

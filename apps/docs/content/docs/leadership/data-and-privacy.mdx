@@ -69,9 +69,9 @@ app talks only to that server (see [The iPhone app with your server](/self-hosti
 
 How staff get notices when the app is closed is a choice your admin makes:
 
-- **Apple push.** Apple accepts pushes only from the app's publisher. Organizations Firstline hosts
-  get them through Firstline's central push server. A self-hosted server can send push only to
-  [its own copy of the app](/publishing/push/).
+- **Apple push.** Apple accepts pushes to the App Store app only when they are signed with the
+  publisher's key, which stays on Firstline's own servers (such as the demo). Your server can send
+  push only to [your own copy of the app](/publishing/push/).
 - **Telegram instead.** With the [staff Telegram bot](/admin/staff-bot/), notices go to staff in
   Telegram and nothing goes to Apple's push service. The app checks your server and offers Telegram
   instead of asking for notification permission.

@@ -10,8 +10,8 @@
 //   person signs in with password + that code and then sets up a new
 //   authenticator.
 //
-// Only bcrypt hashes are stored. Wrong codes count against the same limit as
-// wrong authenticator codes (lib/totpAttempts.ts); the routes apply it.
+// Only bcrypt hashes are stored. Wrong codes count on the account's one limit
+// on tries (lib/signInLimits.ts); the routes apply it.
 import { randomInt } from "node:crypto";
 import bcrypt from "bcryptjs";
 import { and, count, desc, eq, gt, isNull, or } from "drizzle-orm";
