@@ -202,6 +202,9 @@ readShownDate(text, i18n?)          // a date as shown, read back (tests and che
   never meets a refusal.
 - Every format x language pair has a table test for display and for reading back what was
   shown: `packages/shared/src/i18n/formats.test.ts`.
+- Where they are chosen: the person's three on the web profile page (card "Numbers and dates")
+  and in the phone's Settings; the organization's month set on Admin → Organization Profile,
+  card "Arabic month names", drawn only where `UI_LANGUAGES` offers Arabic.
 
 ## Mixed direction (D10)
 
@@ -304,7 +307,8 @@ Rules the tool holds:
 - **(6)** Patient side (Q3, Q4, Q17): English and Arabic are read patient languages. German,
   Farsi, Pashto, Turkish, Urdu, Spanish and French are draft (machine-written) patient languages
   (`MACHINE_WRITTEN_PATIENT_LANGUAGES` in `packages/shared/src/constants/patientDraftLanguages.ts`).
-  - Each has an admin switch (Admin → Patient intake → Patient languages), **on by default**,
+  - Each has an admin switch (Admin → Patient Intake → Telegram Bot Settings, card "Patient
+    languages written by a machine"), **on by default**,
     stored as the list of languages switched off (`organization_profile.patient_languages_off`).
     Off: read as English for patients and left out of menus, as German was before; the stored
     value never changes. On the web server the list is held by the organization profile's

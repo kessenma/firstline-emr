@@ -18,6 +18,7 @@ stored changes, only what is shown.
 | The phone's visit picker | `Dec 14, 2026 · In person · Cough` | `14 Dec 2026 · In person · Cough` |
 | The phone's medication dates | `Dec 23, 2026, 10:01 PM` | `23 Dec 2026, 22:01` |
 | The pharmacy page's prescribed and valid-till dates | the browser's own form (`3/4/2026` in a US browser) | `4 Mar 2026` |
+| An admin page's "last saved" time | `12/24/2026, 3:27:21 AM` (seconds shown) | `24 Dec 2026, 03:27` (no seconds) |
 | A clinical number (vital, dose, lab value) | `36.8` | `36.8` (no change: decimal point is the default) |
 
 Not changed:
@@ -29,6 +30,9 @@ Not changed:
 - What is typed: the strict reader reads the same input as before whatever the setting.
   `2,500` stays refused (Q18).
 - Server and IT pages that print their own log times (pinned in the format guard, see below).
+
+Seen in the English production build compare (`testing.md` → package 6): the chart's last
+visit and BMI visit, and two admin times. Everything else in that compare was equal.
 
 ## In Arabic
 

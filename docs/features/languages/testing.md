@@ -1670,4 +1670,54 @@ tests this package adds for that, and the review rule that changed:
 Review rule (Kyle, sync board Q13): a named person confirms a translation; a native reader is
 preferred. The draft label of a language goes when its patient and safety rows are confirmed.
 
-Results: below, filled in as each step is done.
+Results (head `927391bd`, local stack, made-up data):
+
+| Check | Result |
+|---|---|
+| `formats.test.ts` | 193 pass, 0 fail, 27,146 checks. Every number format x language reads back as the same number, except a value shown with exactly three decimals with a point or a comma (`0.125`, `0,125`): the strict reader refuses it, as it refuses `2,500`. Never another number |
+| the format guard | web 96 places in 51 files, phone 33 in 21, pinned; the vitals and visit screens hold none |
+| settings route (unit) and db test (scratch Postgres on 5621) | route: every value written, an unknown one refused with nothing written. db: columns and defaults as in 0099, every value written and read back, the units untouched, an unknown value refused (4 pass) |
+| consent on a draft text (db test) | built-in agreement in Farsi and Pashto stored with `draft_text = true`, English false; the shown document says `draftText` (3 pass) |
+| phone store | 9 pass: shown at once, kept offline and sent later, the synced row wins once it shows the change, each person on a shared phone keeps their own |
+| suites | shared 1311 pass; web 3744 pass, 695 skip, 0 fail; web types: 1 error, the old `scripts/migrate-license-keys.ts` one (also on main); phone types 0; phone jest 2645 pass, 3 fail in the 2 suites that fail on main too (`App.test.tsx`, `SharedComponents.test.tsx`) |
+| tool | `check` passed (5,709 texts, ar 5,941 rows, de 5,733 rows); `status --strict` up to date |
+| migration | 0099 applied on a fresh scratch database (100 migrations); `db:baseline:check` current |
+| iOS build setting | `ios/.xcode.env` sourced with `UI_LANGUAGES` unset gives `en,ar,de`; set to `en` or `en,de` it is kept; empty stays empty. No Xcode, no Gradle run |
+
+English with `UI_LANGUAGES` and `PATIENT_DRAFT_LANGUAGES` unset, production build of `9aa86d60`
+(feat/languages with main taken in, before this package's code) against `927391bd`, same folder,
+same scratch database:
+
+- Built files: 3,870 against 3,874; 3,276 equal; 484 with the same name and other bytes; 110
+  and 114 only on one side. The root layout imports changed, so chunks regroup; not compared
+  module by module.
+- Served HTML of 7 pages: every page differs in one place, the organization profile handed to
+  the browser now holds `"patientDraftLanguages":["German"]` (Q3: German on from the start).
+  `/my-profile` also holds the new card.
+- JSON: `/api/org/profile` gains `patientDraftLanguages: ["German"]`; `/api/user-settings`
+  gains `numberFormat: "point"`, `dateFormat: "month"`, `timeFormat: "24h"`.
+- The same 7 pages as drawn in a browser (text compared line by line): only these differ.
+
+| Page | Before | Now |
+|---|---|---|
+| chart | `Last visit: Dec 23, 2026, 12:02 AM` | `Last visit: 23 Dec 2026, 00:02` |
+| chart | `visit of Dec 20, 2026` | `visit of 20 Dec 2026` |
+| admin, Organization Profile | `Last saved 12/24/2026, 3:27:21 AM` | `Last saved 24 Dec 2026, 03:27` |
+| admin, Telegram Bot Settings | `12/24/2026, 3:02:17 AM` | `24 Dec 2026, 03:02` |
+| admin, Telegram Bot Settings | (none) | the card "Patient languages written by a machine" |
+| intake form | (none) | `Deutsch` in the language row (Q3) |
+| profile | (none) | the card "Numbers and dates" |
+
+The Arabic month-name card is not drawn with the languages off. Home and Messages: equal.
+
+Pictures: `~/.hermes/langs-sync-lead/pictures-p6-settings/` (25, at 1280 and 390 px):
+profile card (default, comma + day-month-year + 12-hour, German, Arabic), the chart's vitals and
+last visit in each number and date format (English default and mdy, English comma + dmy + 12-hour,
+German comma + ISO, Arabic with Arabic-Indic digits in both month sets), the admin month-name
+card before and after Levant, the patient-language switches, the intake form in Farsi and Pashto
+with the line, and with Farsi switched off.
+
+Seen and fixed while looking: with Farsi switched off the intake form still listed it (fixed,
+`927391bd`). Seen and left: the new settings' labels have no Arabic or German rows yet (the
+next `export` sends them); in Arabic the comma between date and time is the Latin `,`; the
+12-hour example reads `2:05 PM` in every language.
