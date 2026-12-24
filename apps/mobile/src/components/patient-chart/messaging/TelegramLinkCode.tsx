@@ -2,7 +2,7 @@
 // Component for generating and displaying a Telegram link code
 // Supports QR codes, multi-language instructions, and language override
 
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import {
   View,
   Text,
@@ -93,6 +93,11 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
 
   const { isConnected } = useSyncConnection();
+
+  // Back online: the button is offered again, so the "needs a connection" sentence goes.
+  useEffect(() => {
+    if (isConnected) setError(current => (current === NEEDS_CONNECTION_MESSAGE ? null : current));
+  }, [isConnected]);
 
   const isRtl = isRtlLanguage(selectedLanguage);
 

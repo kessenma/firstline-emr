@@ -56,6 +56,8 @@ export const UPLOAD_ROUTES = {
   // when it already has that visit (else it keeps the note without one).
   notes: { kind: 'special', handler: 'notes', uploadsAfter: ['patients', 'patient_encounters'] },
   patient_care_team: { kind: 'special', handler: 'patient_care_team' },
+  // Only the server makes link codes (rig finding F2): the screen asks it while connected. A row
+  // here was queued offline by an earlier build; it is not sent, and the sync sheet says so.
   telegram_link_codes: { kind: 'special', handler: 'telegram_link_codes' },
   // Uploads after `patients` in a batch: an item for a patient created offline needs the
   // patient on the server first (the list-item routes answer 404 for an unknown patient).

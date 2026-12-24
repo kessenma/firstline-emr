@@ -39,6 +39,14 @@ export function refusalLabel(table: string): string {
   return LABELS[table] ?? 'A change';
 }
 
+/**
+ * Only the server makes Telegram link codes (rig finding F2). An earlier build made a code
+ * offline, showed it and queued its row; sending that row only made the server create a new,
+ * different code. Such a row is not sent, and the sync sheet shows this sentence for it.
+ */
+export const OFFLINE_LINK_CODE_NOT_SENT =
+  'Link codes are made only by the server now, so the code shown offline will not work. Make a new one while connected.';
+
 const LIST_ENTRY_NOUNS: Record<string, string> = {
   problem: 'a problem',
   surgery: 'a surgery',
