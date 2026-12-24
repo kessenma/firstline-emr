@@ -20,6 +20,7 @@ import {
 } from '../config';
 import { powerSyncSchema } from '../db/powerSyncSchema';
 import { PowerSyncService } from './powersync/PowerSyncService';
+import { removeLeftovers } from './localLeftovers';
 import { sessionEvents } from './sessionEvents';
 import {
   changesLabel,
@@ -58,11 +59,20 @@ export function countPendingChanges(): Promise<number> {
   return PowerSyncService.getInstance().countPendingChangesOnDisk(powerSyncSchema);
 }
 
-/** Delete the local database and forget whose it was. Nobody may be syncing. */
+/**
+ * Delete the local database and forget whose it was. Nobody may be syncing. Then, once the
+ * listeners of onLocalDataCleared have dropped their own files and entries, what else the
+ * phone kept (services/localLeftovers.ts): the photo picker's copies, the network cache and
+ * cookies, and removed entries still in the key-value store's file.
+ */
 export async function clearLocalData(): Promise<void> {
-  await PowerSyncService.getInstance().clearForNewAccount();
-  clearLocalDataOwner();
-  sessionEvents.emitLocalDataCleared();
+  try {
+    await PowerSyncService.getInstance().clearForNewAccount();
+    clearLocalDataOwner();
+    sessionEvents.emitLocalDataCleared();
+  } finally {
+    await removeLeftovers();
+  }
 }
 
 /** Connect, let PowerSync upload, and wait (bounded). Returns what is still unsent. */

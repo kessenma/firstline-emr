@@ -8,6 +8,7 @@ jest.mock('@react-native-community/netinfo', () => ({
   default: { fetch: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })) },
 }));
 jest.mock('../../db/powerSyncSchema', () => ({ powerSyncSchema: {} }));
+jest.mock('../localLeftovers', () => ({ removeLeftovers: jest.fn(async () => undefined) }));
 jest.mock('../../config', () => ({
   clearLocalDataOwner: jest.fn(),
   countAccountsOnPhone: jest.fn(() => 1),

@@ -28,6 +28,7 @@ import {
 import type { QueueDrainSummary } from '../utils/telegramQueueDrain';
 import { sendPatientPhoto } from './PatientMediaService';
 import { NOT_BACKED_UP } from './backupExclusion';
+import { discardPickedFile } from './pickedFiles';
 import { photoQueueEvents } from './patientPhotoQueueEvents';
 import { sessionEvents } from './sessionEvents';
 
@@ -79,6 +80,8 @@ export async function queuePatientPhoto(
     await mkdir(queuedDir(), NOT_BACKED_UP);
     await copyFile(fsPath(localUri), `${queuedDir()}/${file}`);
     data = { file, fileName };
+    // The queue has its own copy now: the picker's copy goes.
+    await discardPickedFile(localUri);
   } catch (err) {
     // No copy: keep the picker's address; the drain says so if it is gone by then.
     console.warn('[PhotoQueue] Could not keep a copy of the photo:', err instanceof Error ? err.message : err);

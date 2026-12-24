@@ -44,6 +44,7 @@ jest.mock('../../../../../services/OrgProfileService', () => ({
 jest.mock('@dr.pogodin/react-native-fs', () => ({
   CachesDirectoryPath: '/caches',
   DocumentDirectoryPath: '/docs',
+  TemporaryDirectoryPath: '/app-tmp/',
   copyFile: jest.fn(async () => undefined),
   mkdir: jest.fn(async () => undefined),
   exists: jest.fn(async () => false),
@@ -200,6 +201,62 @@ describe('outside the demo: a photo for the chart', () => {
     expect(upload).toHaveBeenCalledTimes(1);
     expect(demoMediaStore.getSnapshot()).toEqual([]);
     expect(fsMock.moveFile).not.toHaveBeenCalled();
+  });
+});
+
+describe("the picker's copy of a chart photo", () => {
+  // iOS picker copies are <UUID>.<ext> in the app's temporary folder (utils/pickerFiles.ts).
+  const PICKED = {
+    uri: `file:///app-tmp/${['00000000', '0000', '4000', '8000', '000000000003'].join('-')}.jpg`,
+    fileName: 'picked.jpg',
+    fileSize: 1000,
+  };
+  const pickedPath = PICKED.uri.slice('file://'.length);
+  const fs = () => jest.requireMock('@dr.pogodin/react-native-fs') as { exists: jest.Mock; unlink: jest.Mock };
+
+  beforeEach(() => fs().exists.mockResolvedValue(true));
+  afterEach(() => fs().exists.mockResolvedValue(false));
+
+  it('is deleted once the upload is made', async () => {
+    gallery.mockResolvedValue({ assets: [PICKED] });
+    const { result } = renderHook(() => useMediaUpload());
+    await act(async () => {
+      await result.current.pickFromGallery();
+    });
+    expect(upload).toHaveBeenCalledWith('patient-1', PICKED.uri, 'picked.jpg');
+    expect(fs().unlink).toHaveBeenCalledWith(pickedPath);
+  });
+
+  it('is kept when the upload fails, for Retry', async () => {
+    upload.mockResolvedValue(null);
+    gallery.mockResolvedValue({ assets: [PICKED] });
+    const { result } = renderHook(() => useMediaUpload());
+    await act(async () => {
+      await result.current.pickFromGallery();
+    });
+    expect(fs().unlink).not.toHaveBeenCalled();
+    expect(result.current.uploadingItems[0]).toMatchObject({ status: 'error', localUri: PICKED.uri });
+  });
+
+  it('is deleted once the upload queue has its own copy (offline)', async () => {
+    powersync.isConnected = false;
+    gallery.mockResolvedValue({ assets: [PICKED] });
+    const { result } = renderHook(() => useMediaUpload());
+    await act(async () => {
+      await result.current.pickFromGallery();
+    });
+    expect(fsMock.copyFile).toHaveBeenCalledWith(pickedPath, expect.stringMatching(/^\/docs\/queued-photos\//));
+    expect(fs().unlink).toHaveBeenCalledWith(pickedPath);
+  });
+
+  it('a file that is not a picker copy is never deleted', async () => {
+    camera.mockResolvedValue({ assets: [SHOT] });
+    const { result } = renderHook(() => useMediaUpload());
+    await act(async () => {
+      await result.current.pickFromCamera();
+    });
+    expect(upload).toHaveBeenCalledTimes(1);
+    expect(fs().unlink).not.toHaveBeenCalled();
   });
 });
 
