@@ -25,6 +25,7 @@ import { doseTotals, fluidTotals, formatAmount, totalText } from '@firstline/sha
 import type { AnesCase, CaseRecord, StepKind } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { t } from '@firstline/shared/i18n';
+import { scrollsUpright } from '../../../i18n/neverMirrors';
 import { recordValue, recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { CaseHeader } from './CaseHeader';
 import { CaseLimitCheck } from './LimitCheck';
@@ -159,8 +160,14 @@ export const NowView: React.FC<{
         ? t('next round in {time}', { time: formatElapsed(timers.nextRoundInMs) })
         : null;
 
+  const upright = scrollsUpright();
   return (
-    <ScrollView contentContainerStyle={styles.content} testID="anesthesia-now-view">
+    <ScrollView
+      // Right to left, a mirrored scroll view loses its content after a redraw (i18n/neverMirrors.ts).
+      style={upright?.outer}
+      contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content}
+      testID="anesthesia-now-view"
+    >
       <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

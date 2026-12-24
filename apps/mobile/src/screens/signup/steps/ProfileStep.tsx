@@ -15,6 +15,7 @@ import { LanguagesList } from '../../../data/languages';
 import { CountriesList } from '../../../data/countries';
 import { palette } from '../../../utils/colors';
 import { isClinician } from '@firstline/shared/user';
+import { latinTyping } from '../../../i18n/typedDigits';
 
 // Inline date picker for DOB
 const DateInput: React.FC<{
@@ -31,7 +32,7 @@ const DateInput: React.FC<{
         value={value}
         onChangeText={(text) => {
           // Auto-format as user types
-          const cleaned = text.replace(/\D/g, '');
+          const cleaned = latinTyping(text).replace(/\D/g, '');
           let formatted = cleaned;
           if (cleaned.length > 2) {
             formatted = cleaned.slice(0, 2) + '/' + cleaned.slice(2);

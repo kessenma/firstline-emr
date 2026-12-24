@@ -22,6 +22,7 @@ import { caseTimers } from '@firstline/shared/anesthesia';
 import type { AnesCase, CaseRecord } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { plural, t } from '@firstline/shared/i18n';
+import { scrollsUpright } from '../../../i18n/neverMirrors';
 import { recordWord, screenReader } from '../../../utils/anesthesia/reader';
 import { CaseHeader } from './CaseHeader';
 import { CaseLimitCheck } from './LimitCheck';
@@ -51,8 +52,14 @@ export const WatcherView: React.FC<{
   const drugs = templateDrugsIn(lists, template);
   const draft = lists.builtInDrugs || lists.builtInTemplates ? ` ${recordWord(DRAFT_LABEL)}.` : '';
 
+  const upright = scrollsUpright();
   return (
-    <ScrollView contentContainerStyle={styles.content} testID="anesthesia-watcher-view">
+    <ScrollView
+      // Right to left, a mirrored scroll view loses its content after a redraw (i18n/neverMirrors.ts).
+      style={upright?.outer}
+      contentContainerStyle={upright ? [styles.content, upright.inner] : styles.content}
+      testID="anesthesia-watcher-view"
+    >
       <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

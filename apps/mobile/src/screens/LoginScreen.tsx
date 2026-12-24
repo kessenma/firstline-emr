@@ -57,6 +57,7 @@ import { askDemoVisitor, demoChoiceStore } from '../services/demoWizardCalls';
 import { startDemoFresh } from '../services/DemoService';
 import type { DemoStart } from './ServerChoiceScreen';
 import { dataShapeStanding, SERVER_NOT_UPDATED_MESSAGE } from '../utils/dataShape';
+import { latinTyping } from '../i18n/typedDigits';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -641,7 +642,7 @@ export default function LoginScreen({
                     <Input
                       placeholder="000000"
                       value={totpCode}
-                      onChangeText={(text: string) => setTotpCode(text.replace(/\D/g, '').slice(0, 6))}
+                      onChangeText={(text: string) => setTotpCode(latinTyping(text).replace(/\D/g, '').slice(0, 6))}
                       keyboardType="number-pad"
                       maxLength={6}
                       autoComplete="one-time-code"

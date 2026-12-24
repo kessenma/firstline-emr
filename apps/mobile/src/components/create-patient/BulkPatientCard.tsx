@@ -27,6 +27,7 @@ import { LanguagesList } from '../../data/languages';
 import { DoctorSpecialties } from '../../data/doctorSpecialty';
 import { stacksAtFontScale } from '../../utils/textScale';
 import { MissionOption } from '../../hooks/useMissions';
+import { latinTyping } from '../../i18n/typedDigits';
 
 interface RadioOption {
   label: string;
@@ -551,7 +552,7 @@ export function BulkPatientCard({
                 <TextInputField
                   value={patient.phone.phoneNumber}
                   onChangeText={(v) =>
-                    onUpdate(patient.id, 'phone.phoneNumber', v)
+                    onUpdate(patient.id, 'phone.phoneNumber', latinTyping(v))
                   }
                   placeholder="Phone number"
                   keyboardType="phone-pad"

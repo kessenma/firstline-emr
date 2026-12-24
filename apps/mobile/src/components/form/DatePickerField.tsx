@@ -24,6 +24,7 @@ import { Calendar, X, ChevronLeft, ChevronRight } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { format, parse, isValid, startOfDay } from 'date-fns';
+import { latinTyping } from '../../i18n/typedDigits';
 
 interface DatePickerFieldProps {
   label?: string;
@@ -158,7 +159,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
 
   const handleTextChange = (text: string) => {
     // Only allow numbers and slashes
-    const cleaned = text.replace(/[^0-9]/g, '');
+    const cleaned = latinTyping(text).replace(/[^0-9]/g, '');
     let formatted = cleaned;
 
     if (cleaned.length > 2) {
