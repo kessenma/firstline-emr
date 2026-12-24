@@ -2,7 +2,7 @@
 // sign-in (NextAuth credentials) with a stand-in database: accounts with an
 // authenticator get a second step whatever the settings say, accounts without
 // one sign in as before.
-import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { getTableName } from "drizzle-orm";
@@ -91,7 +91,9 @@ let login: (req: Request) => Promise<Response>;
 let webStep: (email: string) => Promise<{ kind: string; methods?: string[] }>;
 let verify2fa: (req: Request) => Promise<Response>;
 let totpSecret = "";
-let resetAttempts: () => void;
+let limits: ReturnType<typeof import("@/lib/signInLimits").memorySignInLimitStore>;
+const resetAttempts = () => limits.rows.clear();
+let freeTries = 0;
 
 beforeAll(async () => {
   const { NextRequest } = await import("next/server");
@@ -99,7 +101,11 @@ beforeAll(async () => {
   const verifyRoute = await import("./verify-2fa/route");
   login = (req) => loginRoute.POST(new NextRequest(req));
   verify2fa = (req) => verifyRoute.POST(new NextRequest(req));
-  resetAttempts = (await import("@/lib/totpAttempts"))._resetTotpFailures;
+  // Tries and used codes are counted in memory here (lib/signInLimits.ts).
+  const signInLimits = await import("@/lib/signInLimits");
+  limits = signInLimits.memorySignInLimitStore();
+  freeTries = signInLimits.SIGN_IN_LIMIT_DEFAULTS.freeTries;
+  signInLimits._useSignInLimitStore(limits);
   // Web sign-in (lib/auth.ts authorize) makes the same call after the password.
   const { passwordSignInSecondStep } = await import("@/lib/signInSecondStep");
   webStep = (email) => {
@@ -138,6 +144,7 @@ beforeAll(async () => {
 });
 
 beforeEach(() => resetAttempts());
+afterAll(async () => (await import("@/lib/signInLimits"))._useSignInLimitStore(null));
 
 const post = (path: string, body: unknown) =>
   new Request(`http://localhost${path}`, {
@@ -213,9 +220,9 @@ describe("phone sign-in with an authenticator", () => {
     expect(done.authToken).toBeUndefined();
   });
 
-  test("after 5 wrong codes even the right code waits", async () => {
+  test("after the free wrong codes even the right code waits", async () => {
     const { body } = await challenge();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < freeTries; i++) {
       const r = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken: body.loginToken, totpCode: wrongCode() }));
       expect(r.status).toBe(400);
     }
@@ -247,6 +254,59 @@ describe("phone sign-in with an authenticator", () => {
     const res = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken: body.loginToken, passkeyToken }));
     expect(res.status).toBe(200);
     expect(typeof (await res.json()).authToken).toBe("string");
+  });
+});
+
+// One limit on tries (lib/signInLimits.ts) and single-use codes and proofs.
+describe("limits on tries at phone sign-in", () => {
+  const BASIM = { email: "basim@example.test", password: "made-up-password" };
+  const signIn = async (body: unknown) => {
+    const res = await login(post("/api/auth/mobile-login", body));
+    return { status: res.status, body: await res.json() };
+  };
+
+  test("after the free wrong passwords the account answers exactly like a wrong password, even to the right one", async () => {
+    const wrong = await signIn({ ...BASIM, password: "not-it" });
+    expect(wrong).toEqual({ status: 401, body: { success: false, error: "Invalid email or password" } });
+    for (let i = 1; i < freeTries + 2; i++) expect(await signIn({ ...BASIM, password: "not-it" })).toEqual(wrong);
+    // Waiting: the right password gets the same answer, and so does an address with no account.
+    expect(await signIn(BASIM)).toEqual(wrong);
+    expect(await signIn({ email: "nobody@example.test", password: "not-it" })).toEqual(wrong);
+    // An administrator clears it: the right password signs in again.
+    const { clearSignInLimit } = await import("@/lib/signInLimits");
+    await clearSignInLimit("11111111-1111-4111-8111-111111111111");
+    expect((await signIn(BASIM)).status).toBe(200);
+  });
+
+  test("a right password clears the count", async () => {
+    for (let i = 0; i < freeTries - 1; i++) await signIn({ ...BASIM, password: "not-it" });
+    expect((await signIn(BASIM)).status).toBe(200);
+    for (let i = 0; i < freeTries - 1; i++) await signIn({ ...BASIM, password: "not-it" });
+    expect((await signIn(BASIM)).status).toBe(200);
+  });
+
+  test("an authenticator code that worked once does not work again", async () => {
+    const code = currentCode();
+    const first = await (await login(post("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }))).json();
+    expect((await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken: first.loginToken, totpCode: code }))).status).toBe(200);
+    const again = await (await login(post("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }))).json();
+    const res = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken: again.loginToken, totpCode: code }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).authToken).toBeUndefined();
+  });
+
+  test("a second-step proof that finished one sign-in does not finish another", async () => {
+    const proof = jwt.sign(
+      { userId: "22222222-2222-4222-8222-222222222222", email: "amal@example.test", credentialId: "c-1", authMethod: "passkey" },
+      SECRET,
+      { expiresIn: "5m", jwtid: crypto.randomUUID() },
+    );
+    expect((await login(post("/api/auth/mobile-login", { email: "amal@example.test", passkeyToken: proof }))).status).toBe(200);
+    const again = await login(post("/api/auth/mobile-login", { email: "amal@example.test", passkeyToken: proof }));
+    expect(again.status).toBe(401);
+    expect(await again.json()).toEqual({ success: false, error: "Invalid passkey authentication" });
+    const { loginToken } = await (await login(post("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }))).json();
+    expect((await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken, passkeyToken: proof }))).status).toBe(401);
   });
 });
 
@@ -331,11 +391,12 @@ describe("the data shape number at phone sign-in", () => {
   afterEach(() => force(null));
 
   const numberIn = (token: string) => (jwt.decode(token) as { ds?: unknown }).ds;
+  // A new proof each time, as the passkey step makes one (each is accepted once).
   const passkeyProof = () =>
     jwt.sign(
       { userId: "22222222-2222-4222-8222-222222222222", email: "amal@example.test", credentialId: "c-1", authMethod: "passkey" },
       SECRET,
-      { expiresIn: "5m" },
+      { expiresIn: "5m", jwtid: crypto.randomUUID() },
     );
   /** Every body the number can arrive in: left out, a number, or something that is none. */
   const stated = (values: unknown[]) => [{}, ...values.map((dataShape) => ({ dataShape }))];
@@ -366,6 +427,7 @@ describe("the data shape number at phone sign-in", () => {
 
   test("server at 1, the second step and the passkey sign-in: the same", async () => {
     for (const extra of stated([1, 2, ...junk])) {
+      resetAttempts(); // each round uses the same code and proof again
       const { loginToken } = await (await login(post("/api/auth/mobile-login", AMAL))).json();
       const code = await verify2fa(post("/api/auth/mobile-login/verify-2fa", { loginToken, totpCode: currentCode(), ...extra }));
       expect(code.status).toBe(200);
@@ -415,6 +477,7 @@ describe("the data shape number at phone sign-in", () => {
   test("server at 2: an app that states 2 or more signs in, and its token carries the server's number, not the app's", async () => {
     force(2);
     for (const dataShape of [2, 3, Number.MAX_SAFE_INTEGER]) {
+      resetAttempts(); // each round uses the same code and proof again
       const res = await login(post("/api/auth/mobile-login", { ...BASIM, dataShape }));
       const body = await res.json();
       expect(res.status).toBe(200);

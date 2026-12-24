@@ -9,6 +9,7 @@ import {
   validateUpdateObservation,
 } from '@firstline/shared/visits';
 import { PowerSyncService } from '../PowerSyncService';
+import { uploadRefusalStore } from '../uploadRefusals';
 
 jest.mock('@powersync/react-native', () => ({
   PowerSyncDatabase: class {},
@@ -162,7 +163,8 @@ function fakeDb(batch: ReturnType<typeof crud>[]) {
   return {
     complete,
     getCrudBatch: async () => (batch.length ? { crud: batch, complete, haveMore: false } : null),
-    getAll: async () => [{ patient_id: PATIENT }],
+    // Every local row asked for: a vital of PATIENT, whose chart names the patient.
+    getAll: async () => [{ patient_id: PATIENT, category: 'vital_signs', first_name: 'Amal', last_name: 'Testrow' }],
   };
 }
 
@@ -174,6 +176,7 @@ describe('PowerSyncService upload connector — visits and vitals', () => {
     server = new FakeServer();
     realFetch = global.fetch;
     (global as any).fetch = server.fetch;
+    uploadRefusalStore.dismissAll();
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
     jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -222,6 +225,43 @@ describe('PowerSyncService upload connector — visits and vitals', () => {
     expect(server.visits.has(VISIT)).toBe(false);
     expect(server.observations.get(T)).toMatchObject({ encounterId: SERVER_DAY_VISIT });
     expect(db.complete).toHaveBeenCalledTimes(1);
+    // The visit itself was refused: the sync sheet says so (sync rig F1). The vital was kept.
+    expect(uploadRefusalStore.list()).toEqual([
+      expect.objectContaining({
+        table: 'patient_encounters',
+        op: 'PUT',
+        recordId: VISIT,
+        status: 400,
+        message: 'Invalid request',
+        entry: 'A visit',
+        patientName: 'Amal Testrow',
+      }),
+    ]);
+  });
+
+  it('lists a refused vital and a refused removal of one in the sync sheet', async () => {
+    const service = newService();
+    server.visits.set(VISIT, { patientId: PATIENT, status: 'in_progress' });
+    server.failures.push({ match: /observations$/, status: 403, times: 1 });
+    // P is not on the server: its removal is answered 404.
+    const db = fakeDb([
+      vitalPut(T, '8310-5', 36.8, 'Cel'),
+      crud('patient_observations', 'PATCH', P, { status: 'entered_in_error', updated_at: NOW }),
+    ]);
+    (service as any).db = db;
+    await (service as any).uploadData(db);
+    expect(db.complete).toHaveBeenCalledTimes(1);
+    expect(uploadRefusalStore.list()).toEqual([
+      expect.objectContaining({ table: 'patient_observations', recordId: T, status: 403, message: 'forced', entry: 'A vital sign' }),
+      expect.objectContaining({
+        table: 'patient_observations',
+        recordId: P,
+        status: 404,
+        message: 'Observation not found',
+        entry: 'The removal of a vital sign',
+        patientName: 'Amal Testrow',
+      }),
+    ]);
   });
 
   it('sends an edit as PATCH and a remove as DELETE', async () => {

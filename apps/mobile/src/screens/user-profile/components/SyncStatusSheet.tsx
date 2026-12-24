@@ -183,8 +183,11 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
   const transcriptionJobs = jobs.filter(
     job => job.status === 'transcribing' || job.status === 'failed' || job.status === 'pending',
   );
-  // The call notes list names patients (utils/patientNameScreens.ts).
-  useSecureScreen(visible && transcriptionJobs.length > 0);
+  // Changes the server refused for good (DB-6)
+  const { refusals, summary: refusalText, dismiss: dismissRefusals } = useUploadRefusals();
+  // The call notes list names patients, and so does the line about a refused chart entry
+  // (utils/patientNameScreens.ts).
+  useSecureScreen(visible && (transcriptionJobs.length > 0 || refusals.some(r => !!r.patientName)));
 
   const isSyncing = isDownloading || isUploading;
 
@@ -246,8 +249,6 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
 
   // Pending changes count — poll every 5s while sheet is visible (Phase 5.1)
   const [pendingCount, setPendingCount] = useState(0);
-  // Changes the server refused for good (DB-6)
-  const { summary: refusalText, dismiss: dismissRefusals } = useUploadRefusals();
 
   useEffect(() => {
     if (!visible) return;

@@ -118,6 +118,9 @@ android {
             signingConfig signingConfigs.release
             minifyEnabled enableProguardInReleaseBuilds
             proguardFiles getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro"
+            // Release builds connect over https only (src/utils/encryptedTransport.ts).
+            // Debug builds keep plain http for a local development server.
+            manifestPlaceholders["usesCleartextTraffic"] = "false"
         }
     }
 }

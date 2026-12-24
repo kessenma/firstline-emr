@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { usePatientViewModel } from './PatientRxViewModel';
-import { prescriptionColumns } from './prescriptionTable';
+import { ClinicalValue, patientPrescriptionColumns } from './ClinicalValue';
 import { AccessCodeGate, AccessLockedCard } from './AccessCodeGate';
 import PatientCancelSection from './PatientCancelSection';
 import {
@@ -92,6 +92,11 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
     // Nullable on the wire, and an order can legitimately carry none.
     const prescriptions = rxOrder?.prescriptions ?? [];
+
+    // In digits, so it is shown as one left-to-right run like the other dates below.
+    const patientDob = rxOrder
+        ? formatDob(rxOrder.patientDob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' })
+        : '';
 
     if (gate.status === 'checking') {
         return (
@@ -244,7 +249,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                             <div style={{ contain: 'inline-size' }} className="[&_th]:text-start">
                             <Table
                                 data={prescriptions}
-                                columns={prescriptionColumns({
+                                columns={patientPrescriptionColumns({
                                     medication: t('medication'),
                                     dosage: t('dosage'),
                                     frequency: t('frequency'),
@@ -282,7 +287,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('dateOfBirth')}</h5>
-                                                    <p>{rxOrder.patientDob ? <Clinical>{formatDob(rxOrder.patientDob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' })}</Clinical> : t('notSpecified')}</p>
+                                                    <p>{patientDob ? <Clinical>{patientDob}</Clinical> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('country')}</h5>

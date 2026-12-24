@@ -4,6 +4,7 @@
 // exists for reconnects after an app restart or a dropped connection.
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { callAddressProblem } from "@/lib/org/serviceAddress";
 import {
   getCallForParticipant,
   livekitServerUrl,
@@ -18,6 +19,8 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const callAddressRefused = callAddressProblem();
+  if (callAddressRefused) return NextResponse.json({ error: callAddressRefused }, { status: 503 });
 
   const { id: callId } = await props.params;
 

@@ -58,6 +58,7 @@ import { installDemoUploadGuard } from './src/services/demoUploads';
 import { installDemoMediaCleanup } from './src/services/demoMedia';
 import { installCallDirectoryCleanup } from './src/stores/useCallDirectoryStore';
 import { installMemoryCacheCleanup } from './src/services/memoryCacheCleanup';
+import { keepPrivateFoldersOutOfBackup } from './src/services/backupExclusion';
 import { PrivacyCover } from './src/components/PrivacyCover';
 import { lastFour } from './src/utils/logSafe';
 import { settleDirectionAtStart, startLanguage } from './src/i18n';
@@ -142,6 +143,10 @@ installCallDirectoryCleanup();
 
 // Media and messages held in memory: emptied on sign-out and when the local data is cleared.
 installMemoryCacheCleanup();
+
+// iOS: the key-value store and the photos waiting to upload stay out of iCloud and computer
+// backups (Android's manifest keeps every app file out of backups and transfers).
+void keepPrivateFoldersOutOfBackup();
 
 const queryClient = new QueryClient({
   defaultOptions: {

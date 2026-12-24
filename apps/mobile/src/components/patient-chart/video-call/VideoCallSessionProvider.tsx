@@ -50,6 +50,7 @@ import { useLiveTranscriptNote } from './hooks/useLiveTranscriptNote';
 import { usePhotoCapture } from './hooks/usePhotoCapture';
 import type { PhotoCaptureController } from './hooks/usePhotoCapture';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
+import { encryptedCallAddress } from '../../../utils/encryptedTransport';
 
 interface VideoCallSessionValue {
   room: Room;
@@ -346,6 +347,7 @@ export const VideoCallSessionProvider: React.FC<
       }
 
       const call = (await response.json()) as StartCallResponse;
+      const callUrl = encryptedCallAddress(call.serverUrl);
 
       // Publish the call BEFORE connecting, not after. Everything downstream
       // keys off activeCall — the sheet uses its sessionId to know a new call
@@ -360,7 +362,7 @@ export const VideoCallSessionProvider: React.FC<
       await AudioSession.startAudioSession();
       audioSessionActive.current = true;
 
-      await room.connect(call.serverUrl, call.token);
+      await room.connect(callUrl, call.token);
       await room.localParticipant.setMicrophoneEnabled(true);
       await room.localParticipant.setCameraEnabled(true);
 

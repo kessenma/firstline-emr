@@ -2,8 +2,8 @@
 //
 // The verification step of an admin-created account's invitation: the email
 // plus the six-character code from the invitation email. There is no session
-// yet, so the route is listed as public in proxy.ts; wrong codes are limited
-// per account (lib/verificationCodeLimit.ts).
+// yet, so the route is listed as public in proxy.ts; wrong codes count per
+// email address on the one limit on tries (lib/signInLimits.ts).
 
 export const dynamic = "force-dynamic";
 
@@ -11,14 +11,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq, and, gt } from "drizzle-orm";
+import { verificationCodeMatches } from "@/lib/verificationCodeLimit";
 import {
-  VERIFICATION_CODE_WAIT_MINUTES,
-  clearWrongCodes,
-  recordWrongCode,
-  tooManyWrongCodes,
-  verificationCodeKey,
-  verificationCodeMatches,
-} from "@/lib/verificationCodeLimit";
+  noteSignIn,
+  signInAddress,
+  startSignInTry,
+  tooManyTriesMessage,
+} from "@/lib/signInLimits";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
   const { email, verificationCode } = await request.json();
@@ -38,19 +37,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  // While an account waits after too many wrong codes, no code is looked at.
-  const limitKey = verificationCodeKey(email);
-  if (tooManyWrongCodes(limitKey)) {
-    return NextResponse.json(
-      {
-        success: false,
-        error: `Too many wrong codes. Try again in ${VERIFICATION_CODE_WAIT_MINUTES} minutes.`,
-      },
-      { status: 429 },
-    );
-  }
-
   try {
+    // While an email address waits after too many wrong codes, no code is
+    // looked at.
+    const attempt = await startSignInTry({
+      emailedCode: { kind: "invite-code", email },
+      address: signInAddress(request.headers),
+    });
+    if (!attempt.allowed) {
+      return NextResponse.json(
+        { success: false, error: tooManyTriesMessage(attempt, "codes") },
+        { status: 429 },
+      );
+    }
+    const note = { path: "invitation", factor: "emailed-code" } as const;
+
     // Find the user by email
     const [user] = await db
       .select()
@@ -59,6 +60,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       .limit(1);
 
     if (!user) {
+      await noteSignIn(attempt, "failure", note);
       return NextResponse.json(
         { success: false, error: "User not found" },
         { status: 404 },
@@ -67,6 +69,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // Check if the account has already been confirmed (token already used)
     if (user.accountConfirmed) {
+      await noteSignIn(attempt, "failure", note);
       return NextResponse.json(
         {
           success: false,
@@ -82,6 +85,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       !user.verificationCodeExpiry ||
       Date.now() > user.verificationCodeExpiry.getTime()
     ) {
+      await noteSignIn(attempt, "failure", note);
       return NextResponse.json(
         {
           success: false,
@@ -94,13 +98,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
     // Check if the code matches
     if (!verificationCodeMatches(user.verificationCode, verificationCode)) {
-      recordWrongCode(limitKey);
+      await noteSignIn(attempt, "failure", note);
       return NextResponse.json(
         { success: false, error: "Invalid verification code" },
         { status: 401 },
       );
     }
-    clearWrongCodes(limitKey);
+    await noteSignIn(attempt, "success", note);
 
     // Set session expiry (30 minutes to complete the form after verification)
     const sessionExpiry = new Date(Date.now() + 30 * 60 * 1000); // 30 minutes from now

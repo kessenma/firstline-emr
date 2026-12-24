@@ -19,6 +19,14 @@ import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
+import {
+  type SignInTry,
+  noteSignIn,
+  signInAddress,
+  startSignInTry,
+  uncountedTry,
+  useSecondStepProofOnce,
+} from "@/lib/signInLimits";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
@@ -142,11 +150,13 @@ export const authOptions: NextAuthOptions = {
       },
       async authorize(
         credentials: Credentials | undefined,
+        req,
       ): Promise<SessionUser | null> {
         if (!credentials) throw new Error("Missing credentials");
         const { email, password, passkeyToken } = credentials;
         const isDev = process.env.NODE_ENV !== "production";
         if (isDev) console.log("🔐 Sign-in attempt");
+        const address = signInAddress(req?.headers);
 
         // Find user by email (case-insensitive)
         const user = await db.query.users.findFirst({
@@ -160,6 +170,10 @@ export const authOptions: NextAuthOptions = {
 
         if (!user) {
           if (isDev) console.log("❌ Sign-in refused: no such account");
+          if (password && address) {
+            const attempt = await startSignInTry({ address });
+            await noteSignIn(attempt, "failure", { path: "web", factor: "password" });
+          }
           throw new Error("That email does not exist in our database.");
         }
 
@@ -168,17 +182,24 @@ export const authOptions: NextAuthOptions = {
           throw new Error("Your account has not been approved yet.");
         }
 
+        // Every try ends in noteSignIn (lib/signInLimits.ts).
+        let attempt: SignInTry;
+
         // Passkey authentication path
         if (passkeyToken) {
           // A finished second step (passkey, authenticator code or Telegram
-          // approval) for this account, issued in the last 5 minutes.
+          // approval) for this account, issued in the last 5 minutes, used
+          // once.
+          attempt = uncountedTry(user.id);
           const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
           if (
             !proof ||
             proof.userId !== user.id ||
-            proof.email.toLowerCase() !== email.toLowerCase()
+            proof.email.toLowerCase() !== email.toLowerCase() ||
+            !(await useSecondStepProofOnce(passkeyToken, proof))
           ) {
             if (isDev) console.log("❌ Second-step token refused");
+            await noteSignIn(attempt, "failure", { path: "web", factor: "passkey-or-proof" });
             throw new Error("Invalid passkey authentication");
           }
           if (isDev) console.log("✅ Second step accepted:", proof.authMethod);
@@ -190,9 +211,13 @@ export const authOptions: NextAuthOptions = {
             throw new Error("Please reset your password.");
           }
 
+          // While the account waits after too many wrong tries, the answer is
+          // the one for a wrong password, after the same work.
+          attempt = await startSignInTry({ account: user.id, address });
           const isPasswordValid = await bcrypt.compare(password, user.password);
-          if (!isPasswordValid) {
-            if (isDev) console.log("❌ Sign-in refused: wrong password");
+          if (!isPasswordValid || !attempt.allowed) {
+            if (isDev) console.log("❌ Sign-in refused: wrong password or waiting");
+            await noteSignIn(attempt, "failure", { path: "web", factor: "password" });
             throw new Error("Invalid password");
           }
         }
@@ -213,11 +238,13 @@ export const authOptions: NextAuthOptions = {
             gracePeriodDays: FeatureFlags.TWO_FA_GRACE_PERIOD_DAYS,
           });
           if (step.kind === "ask") {
+            await noteSignIn(attempt, "next-step", { path: "web", factor: "password" });
             throw new Error(
               `2FA_REQUIRED:${step.loginToken}:${step.methods.join(",")}`,
             );
           }
           if (step.kind === "setup-required") {
+            await noteSignIn(attempt, "next-step", { path: "web", factor: "password" });
             // The password was right: the setup page may add this account's
             // first passkey and authenticator with this token
             // (lib/secondStepSetup.ts).
@@ -229,6 +256,11 @@ export const authOptions: NextAuthOptions = {
             );
           }
         }
+
+        await noteSignIn(attempt, "success", {
+          path: "web",
+          factor: passkeyToken ? "passkey-or-proof" : "password",
+        });
 
         // Update last login
         await db

@@ -48,7 +48,7 @@ export async function POST(
 
     const { id: patientId, rxOrderId } = await props.params;
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     // Doctors send prescriptions (canPrescribe in @firstline/shared/medications).

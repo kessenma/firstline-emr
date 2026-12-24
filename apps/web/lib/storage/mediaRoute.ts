@@ -14,7 +14,8 @@ import { resolveS3Key } from "./mediaProxy";
 
 export interface MediaRouteDeps {
   getViewer(request: Request): Promise<MediaViewer | null>;
-  canView(viewer: MediaViewer, key: string): Promise<boolean>;
+  /** May the viewer open the file? The request comes along for the record of chart access. */
+  canView(viewer: MediaViewer, key: string, request: Request): Promise<boolean>;
   bucket: string | undefined;
   ensureThumbnail(key: string): Promise<"ready" | "unavailable">;
   thumbKeyFor(key: string): string | null;
@@ -70,7 +71,7 @@ export function createMediaRoute(deps: MediaRouteDeps) {
     } catch {
       return { response: notFound() };
     }
-    if (!(await deps.canView(viewer, key))) return { response: notFound() };
+    if (!(await deps.canView(viewer, key, request))) return { response: notFound() };
     return { key, params };
   }
 

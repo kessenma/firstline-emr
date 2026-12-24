@@ -18,8 +18,13 @@
 // rather than next to the code itself.
 
 import { normalizeLanguage, Languages } from '../constants/languages';
+import { isRtlLanguage } from './patient-rx-translations';
 import type { RxOrder } from './types';
 import { getPrescriptionLink } from './utils';
+
+/** Unicode "first strong isolate" and "pop directional isolate": invisible, plain-text bidi marks. */
+const ISOLATE_START = '\u2068';
+const ISOLATE_END = '\u2069';
 
 /**
  * Message 1, minus the link. Every line is localized.
@@ -281,14 +286,20 @@ export function buildCancellationMessage({
   role,
   reason,
 }: CancellationMessageOptions): string {
-  const body = cancellationBodies[normalizeLanguage(language)];
+  const lang = normalizeLanguage(language);
+  const body = cancellationBodies[lang];
   const trimmed = reason?.trim();
+  // A chat message has no markup. In a line that starts right to left, a reason typed as
+  // "40 mg out of stock" was shown as "mg out of stock 40". The two invisible marks keep the
+  // reason one run that takes its direction from its own first letter. Left-to-right
+  // languages get no marks: their text is exactly as before.
+  const shown = trimmed && isRtlLanguage(lang) ? `${ISOLATE_START}${trimmed}${ISOLATE_END}` : trimmed;
 
   return [
     body[role],
     // Quoted and last: it is the part the patient actually needs, and burying
     // it above the boilerplate is how it gets skimmed past.
-    ...(trimmed ? [`${body.reasonLabel}: ${trimmed}`] : []),
+    ...(shown ? [`${body.reasonLabel}: ${shown}`] : []),
     body.closing,
   ].join('\n');
 }

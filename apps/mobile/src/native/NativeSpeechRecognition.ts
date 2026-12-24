@@ -1,6 +1,7 @@
 // TypeScript wrapper for the NativeSpeechRecognition native module.
 // Provides streaming speech-to-text via platform APIs:
-// - iOS: SFSpeechRecognizer (on-device, auto-restart for >1min)
+// - iOS: SFSpeechRecognizer (on-device when the phone supports it, otherwise Apple's speech
+//   service; auto-restart for >1min)
 // - Android: SpeechRecognizer (deferred)
 
 import { NativeModules, NativeEventEmitter, Platform } from 'react-native';

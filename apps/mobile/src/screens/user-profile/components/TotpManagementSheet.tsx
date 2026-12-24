@@ -354,7 +354,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                   <Text style={[styles.manualEntryLabel, { color: colors.textTertiary }]}>Secret key</Text>
                   <View style={styles.manualEntryValueRow}>
                     <Text style={[styles.keyValue, { color: colors.primary }]} selectable>{manualEntryKey}</Text>
-                    <CopyButton textToCopy={manualEntryKey} label="Secret key" iconSize={14} />
+                    <CopyButton textToCopy={manualEntryKey} label="Secret key" iconSize={14} sensitive />
                   </View>
                 </View>
               </View>

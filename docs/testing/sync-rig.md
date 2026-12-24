@@ -121,6 +121,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/mobile/src/services/powersync/PowerSyncService.ts`, `processListItemChange` and `processVisitChange`: they ignore the `'drop'` outcome that `uploadListItemChange` and `uploadVisitChange` return. Only a thrown `UploadRefusedError` reaches `uploadRefusalStore.record` (same file, `processTableChanges`). |
 | Whose bug | The phone app |
 | How sure | Seen in the rig and confirmed by reading the code. The audit's DB-6 says refusals are listed in the sync sheet; these three tables are not. |
+| Status | Fixed on branch `fix/refused-upload-is-told`. `uploadListItemChange` and `uploadVisitChange` now throw `UploadRefusedError` like every other upload, so the sync sheet lists the refusal with the kind of entry, the patient and the server's sentence ("An allergy for … wasn't saved on the server: …"). The case must pass now, and the entry is gone from `findings.json`. Seen in jest and in the rig; not tried on a device. |
 
 ### F2. A Telegram link code made offline is never sent
 
@@ -151,9 +152,10 @@ Six causes, all ordinary bugs.
 | What a user sees | A person has unsent rows of other features in the phone's offline queue (a staff message or a patient message typed offline, a photo waiting to upload) and signs out. Someone else signs in on that phone. The phone starts the new person from an empty database, which is right. But it only asks about unsent chart changes; the queued rows are deleted and nobody is told. |
 | How often | 3 of 320 scenarios (seeds 118, 179, 251), and every run of the small case |
 | Smallest scenario | `scripts/sync-rig/cases/queued-sends-lost-on-account-switch.json` (5 steps, 1 phone) |
-| Where | `apps/mobile/src/services/LocalDataGuard.ts` `prepareLocalData`: the count it asks about comes from `countPendingChangesOnDisk`, which counts `ps_crud` only. `offline_queue` is not counted. |
+| Where | `apps/mobile/src/services/LocalDataGuard.ts` `prepareLocalData`: the count it asked about came from `countPendingChangesOnDisk`, which counted `ps_crud` only. `offline_queue` was not counted. |
 | Whose bug | The phone app |
 | How sure | Seen in the rig with stand-in rows shaped like those features' rows, and confirmed by reading the guard. The features' own send loops do not run in the rig. |
+| Status | Fixed on branch `fix/queued-sends-asked-before-switch`. The guard now reads `ps_crud` and `offline_queue` (`readUnsentOnDisk`) and names what it found ("2 messages and 1 photo from the last person who signed in here haven't been sent yet …"), at a sign-in by another person, at a server switch and before the data is removed at sign-out. The case must pass now, and the entry is gone from `findings.json`. The rig's stand-in rows now carry the operations the features write. Seen in jest and in the rig; not tried on a device. |
 
 ### F6. Signing out while an upload is under way drops the rest of the batch
 

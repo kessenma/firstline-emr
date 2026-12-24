@@ -21,6 +21,7 @@ import {
   type DemoInfo,
   type DemoRole,
 } from '@firstline/shared/demo';
+import { usableAddress } from './encryptedTransport';
 
 /** The product name, shown when no server is chosen or the server has no profile. */
 export const FIRSTLINE_NAME = 'Firstline';
@@ -314,11 +315,15 @@ export function demoInfoOf(profile: PublicOrgProfile | null | undefined): DemoIn
   return isDemoProfile(profile) ? profile.demo : null;
 }
 
-/** A service address the server advertises: http(s) or ws(s), no spaces; else null. */
+/**
+ * A service address the server advertises: http(s) or ws(s), no spaces; else null. A release
+ * build drops plain http:// and ws:// addresses (utils/encryptedTransport.ts), so the app
+ * falls back to the address it derives from the server's own https address.
+ */
 function serviceUrl(v: unknown, schemes: RegExp): string | null {
   const s = str(v)?.trim();
   if (!s || /\s/.test(s) || !schemes.test(s)) return null;
-  return s.replace(/\/+$/, '');
+  return usableAddress(s.replace(/\/+$/, ''));
 }
 
 /**

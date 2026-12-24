@@ -17,6 +17,9 @@ patchedDependencies:
   react-native-audio-api@0.8.4:
     hash: 4omnk25carkax6m7zo2qausb3i
     path: patches/react-native-audio-api@0.8.4.patch
+  react-native-image-picker@7.2.3:
+    hash: 6jasjbjmeribt72ty7kyjf5omu
+    path: patches/react-native-image-picker@7.2.3.patch
 
 importers:
 
@@ -251,7 +254,7 @@ importers:
         version: 2.0.0(react-native@0.84.0)
       react-native-image-picker:
         specifier: ^7.2.3
-        version: 7.2.3(react-native@0.84.0)(react@19.2.3)
+        version: 7.2.3(patch_hash=6jasjbjmeribt72ty7kyjf5omu)(react-native@0.84.0)(react@19.2.3)
       react-native-keychain:
         specifier: ^10.0.0
         version: 10.0.0
@@ -18038,7 +18041,7 @@ packages:
       react-native: 0.84.0(@babel/core@7.28.5)(@react-native-community/cli@20.1.1)(@types/react@19.2.7)(react@19.2.3)
     dev: false
 
-  /react-native-image-picker@7.2.3(react-native@0.84.0)(react@19.2.3):
+  /react-native-image-picker@7.2.3(patch_hash=6jasjbjmeribt72ty7kyjf5omu)(react-native@0.84.0)(react@19.2.3):
     resolution: {integrity: sha512-zKIZUlQNU3EtqizsXSH92zPeve4vpUrsqHu2kkpCxWE9TZhJFZBb+irDsBOY8J21k0+Edgt06TMQGJ+iPUIXyA==}
     peerDependencies:
       react: '*'
@@ -18047,6 +18050,7 @@ packages:
       react: 19.2.3
       react-native: 0.84.0(@babel/core@7.28.5)(@react-native-community/cli@20.1.1)(@types/react@19.2.7)(react@19.2.3)
     dev: false
+    patched: true
 
   /react-native-is-edge-to-edge@1.2.1(react-native@0.84.0)(react@19.2.3):
     resolution: {integrity: sha512-FLbPWl/MyYQWz+KwqOZsSyj2JmLKglHatd3xLZWskXOpRaio4LfEDEz8E/A6uD8QoTHW6Aobw1jbEwK7KMgR7Q==}

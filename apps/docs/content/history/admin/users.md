@@ -1,3 +1,4 @@
+- 2026-12-23: Admins see an account's wrong sign-in tries and clear a sign-in lock from Password & 2FA Reset. (07ea23df)
 - 2026-12-22: Staff accounts read "Clinician" where they read "Doctor". (b87adac2)
 - 2026-12-21: Approving a denied account again within 7 days puts back its care teams and conversations. (5d6815ed)
 - 2026-12-21: Denying an account signs it out everywhere and takes it off its care teams and conversations. (eae6f7e5)

@@ -46,12 +46,12 @@ export async function GET(request: NextRequest, props: Params) {
 
     if (caseId) {
       const found = isUuid(caseId) ? await getCase(db, caseId) : null;
-      if (!found || !(await mayOpen(gate.session, found.patientId, found))) return NOT_FOUND();
+      if (!found || !(await mayOpen(gate.session, found.patientId, request, found))) return NOT_FOUND();
       return NextResponse.json({ entries: await listEntries(db, table, { caseId }) } satisfies EntriesResponse);
     }
     if (table === "anesthesia_assessments" && patientId) {
       if (!isUuid(patientId)) return badRequest(["patientId must be a uuid."]);
-      if (!(await mayOpen(gate.session, patientId))) return NOT_FOUND();
+      if (!(await mayOpen(gate.session, patientId, request))) return NOT_FOUND();
       return NextResponse.json({ entries: await listEntries(db, table, { patientId }) } satisfies EntriesResponse);
     }
     return badRequest([table === "anesthesia_assessments" ? "Give a caseId or a patientId." : "Give a caseId."]);
@@ -75,7 +75,7 @@ export async function POST(request: NextRequest, props: Params) {
     // An entry belongs to its case's patient; an assessment names its patient itself.
     const patientId = table === "anesthesia_assessments" ? (value.patientId ?? "") : (found?.patientId ?? "");
     if (table !== "anesthesia_assessments" && !found) return NOT_FOUND();
-    if (!(await mayOpen(gate.session, patientId, found))) return NOT_FOUND();
+    if (!(await mayOpen(gate.session, patientId, request, found))) return NOT_FOUND();
 
     const result = await createEntry(db, table, parsed.value, gate.actor);
     return NextResponse.json(result satisfies EntryWriteResponse, { status: result.created ? 201 : 200 });
