@@ -17,6 +17,7 @@ import {
 import { eq, and, isNull, sql } from "drizzle-orm";
 import { notificationService } from "@/lib/NotificationService";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
+import { lockCareTeamPlace } from "@/lib/server/careTeamPlace";
 import {
   addUserToPatientTelegramThread,
   removeUserFromPatientTelegramThread,
@@ -164,35 +165,40 @@ export async function POST(request: NextRequest) {
     // Convert isLead to boolean (mobile sends 0/1 integers from SQLite)
     const isLeadBool = Boolean(isLead);
 
-    // Check for existing active or removed record for this patient+user
-    const existing = await db
-      .select()
-      .from(patientCareTeam)
-      .where(
-        and(
-          eq(patientCareTeam.patientId, patientId),
-          eq(patientCareTeam.userId, userId),
-        ),
-      )
-      .orderBy(sql`${patientCareTeam.removedAt} IS NULL DESC`)
-      .limit(1);
+    // Check for existing active or removed record for this patient+user, and
+    // write, under the pair's lock: the same request twice at the same moment
+    // (a phone's retry, an edit that enrols the person) must not add two rows.
+    const inserted = await db.transaction(async (tx) => {
+      await lockCareTeamPlace(tx, patientId, userId);
 
-    let inserted;
-    if (existing.length > 0) {
-      // Update existing record (re-activate if previously removed)
-      [inserted] = await db
-        .update(patientCareTeam)
-        .set({
-          role,
-          isLead: isLeadBool,
-          removedAt: null,
-          updatedAt: new Date(),
-        })
-        .where(eq(patientCareTeam.id, existing[0].id))
-        .returning();
-    } else {
+      const existing = await tx
+        .select()
+        .from(patientCareTeam)
+        .where(
+          and(
+            eq(patientCareTeam.patientId, patientId),
+            eq(patientCareTeam.userId, userId),
+          ),
+        )
+        .orderBy(sql`${patientCareTeam.removedAt} IS NULL DESC`)
+        .limit(1);
+
+      if (existing.length > 0) {
+        // Update existing record (re-activate if previously removed)
+        const [row] = await tx
+          .update(patientCareTeam)
+          .set({
+            role,
+            isLead: isLeadBool,
+            removedAt: null,
+            updatedAt: new Date(),
+          })
+          .where(eq(patientCareTeam.id, existing[0].id))
+          .returning();
+        return row;
+      }
       // Insert new record
-      [inserted] = await db
+      const [row] = await tx
         .insert(patientCareTeam)
         .values({
           ...(id ? { id } : {}),
@@ -204,7 +210,8 @@ export async function POST(request: NextRequest) {
           assignedBy: assignedBy || session.userId,
         })
         .returning();
-    }
+      return row;
+    });
 
     // Conflict detection: check for multiple active leads on the same patient
     let conflict = null;

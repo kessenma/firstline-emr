@@ -144,6 +144,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/web/lib/server/ensureCareTeamMembership.ts`: it looks for a row, then inserts one, with no transaction and no unique index on patient and person for rows that are not removed (`patient_care_team` has none) |
 | Whose bug | The server |
 | How sure | Seen in the rig and confirmed by reading the code |
+| Fixed | On branch `fix/care-team-once`. The three places that add a person to a team (after an edit, the join request, "take case") take a lock for the patient and person, then look and add in one transaction (`apps/web/lib/server/careTeamPlace.ts`). Before: the small case hit it 4 times out of 11. After: 0 out of 40, and seeds 104 and 300 pass. Migration `0099_care_team_once` then adds the unique index `pct_patient_user_active_idx` (one active row per patient and person), so the rule also holds for a restore or SQL by hand. It first merges rows already doubled: the earliest row stays (with a lead the person held on a later row), later ones are marked removed. Test: `apps/web/db/careTeamOnce.db.test.ts`. |
 
 ### F5. Queued sends are dropped without a question when another person signs in
 
