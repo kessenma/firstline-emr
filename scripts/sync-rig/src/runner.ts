@@ -13,7 +13,7 @@ import type { HttpLog } from './phone/net';
 import type { WriteResult } from './phone/writes';
 import type { ApiOp, Role, Scenario, Step, WriteOp } from './scenario';
 import { WebUser } from './server';
-import { pg, syncServiceNetwork, type Stack } from './stack';
+import { ensureReplication, pg, syncServiceNetwork, type Stack } from './stack';
 
 export interface JournalEntry {
   n: number;
@@ -102,6 +102,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
   };
   const settleMs = options.settleMs ?? 30_000;
   writeFileSync(join(dir, 'scenario.json'), JSON.stringify(scenario, null, 2));
+  // A sync service whose replication died in an earlier scenario would fail this one too.
+  const replication = await ensureReplication(stack);
+  if (replication) log(replication);
 
   const roles = unique<Role>([
     'admin',
