@@ -1,0 +1,91 @@
+{
+  "v": 1,
+  "name": "case-refused-404-never-drains",
+  "note": "F8: doctor A starts an anesthesia case with two staff rows offline, on a chart the server has taken away meanwhile (the patient moved to another specialty). Back online, the case gets 404 and is kept as 'Not on the server', but its staff rows retry while the case is still queued, so the batch never completes: the phone sends the case and its staff again and again and its queue never drains. The chart and the case stay on the phone (4 access, 1 old-equals-fresh follow from that).",
+  "expect": [
+    "1 old-equals-fresh",
+    "4 access",
+    "8 queue-drains"
+  ],
+  "phones": [
+    "doctorA",
+    "doctorC"
+  ],
+  "web": [
+    "admin"
+  ],
+  "steps": [
+    {
+      "do": "api",
+      "as": "admin",
+      "op": {
+        "kind": "api.patient.create",
+        "id": "$p1",
+        "firstName": "Dorit",
+        "lastName": "Placeholder",
+        "specialty": "S1"
+      }
+    },
+    {
+      "do": "api",
+      "as": "admin",
+      "op": {
+        "kind": "admin.beta",
+        "key": "anesthesia_record",
+        "enabled": true
+      }
+    },
+    {
+      "do": "settle"
+    },
+    {
+      "do": "net",
+      "phone": 0,
+      "api": "down",
+      "sync": "down"
+    },
+    {
+      "do": "api",
+      "as": "admin",
+      "op": {
+        "kind": "api.patient.specialties",
+        "id": "$p1",
+        "specialties": [
+          "S2"
+        ]
+      }
+    },
+    {
+      "do": "write",
+      "phone": 0,
+      "op": {
+        "kind": "anes.start",
+        "id": "$c1",
+        "patientId": "$p1",
+        "mode": "provider",
+        "operation": "Rig operation",
+        "staff": [
+          {
+            "id": "$s1",
+            "role": "surgeon",
+            "who": "doctorA"
+          },
+          {
+            "id": "$s2",
+            "role": "anesthesia_provider",
+            "who": "doctorC"
+          }
+        ]
+      }
+    },
+    {
+      "do": "net",
+      "phone": 0,
+      "api": "up",
+      "sync": "up"
+    },
+    {
+      "do": "settle"
+    }
+  ]
+}

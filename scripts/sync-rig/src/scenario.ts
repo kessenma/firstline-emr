@@ -40,7 +40,21 @@ export type WriteOp =
   | { kind: 'team.join'; id: string; patientId: string; role: string; lead: boolean }
   | { kind: 'team.leave'; patientId: string }
   | { kind: 'team.yield'; patientId: string }
-  | { kind: 'linkcode.create'; id: string; patientId: string; code: string };
+  | { kind: 'linkcode.create'; id: string; patientId: string; code: string }
+  // The anesthesia record (src/phone/anesthesia.ts). Staff and handover name scenario roles;
+  // the runner adds `people` (role → account id and name) before the phone gets the op.
+  | { kind: 'anes.start'; id: string; patientId: string; mode: AnesMode; operation: string; staff: { id: string; role: AnesStaffRole; who: Role }[]; people?: People }
+  | { kind: 'anes.entry'; id: string; caseId: string; table: AnesEntryTable; minutesAgo?: number; replaces?: string; step?: string }
+  | { kind: 'anes.strike'; id: string; caseId: string; table: AnesEntryTable }
+  | { kind: 'anes.sign'; caseId: string }
+  | { kind: 'anes.take'; caseId: string }
+  | { kind: 'anes.handover'; caseId: string; to: Role; staffId: string; people?: People };
+
+export type AnesMode = 'provider' | 'surgeon_led' | 'local_only';
+export type AnesStaffRole = 'surgeon' | 'anesthesia_provider' | 'watcher';
+/** The phone's names for the six entry tables (utils/anesthesia/rows.ts PhoneEntryTable). */
+export type AnesEntryTable = 'events' | 'doses' | 'fluids' | 'readings' | 'checklists' | 'controlledDrugs';
+export type People = Partial<Record<Role, { userId: string; name: string }>>;
 
 /** A request through the web API, as a web user or as the phone's own online-only screens. */
 export type ApiOp =
@@ -61,7 +75,11 @@ export type ApiOp =
   | { kind: 'admin.deny'; who: Role }
   | { kind: 'admin.reapprove'; who: Role }
   | { kind: 'admin.signOutPhones'; who: Role }
-  | { kind: 'admin.patient.delete'; id: string };
+  | { kind: 'admin.patient.delete'; id: string }
+  /** An admin switches a beta feature (the anesthesia record) on or off for the organization. */
+  | { kind: 'admin.beta'; key: string; enabled: boolean }
+  /** The assessment before a case, written on the web (the phone has no form for it). */
+  | { kind: 'api.anes.assessment'; id: string; patientId: string; caseId?: string; asaClass: number };
 
 export type Step =
   /** A local write on a phone. */
@@ -110,6 +128,12 @@ export interface GenerateOptions {
   phones?: number;
   /** Leave whole kinds of step out (used when shrinking and by the regression cases). */
   without?: string[];
+  /**
+   * The anesthesia record: switch the beta feature on first, and add anesthesia steps (cases,
+   * entries, strikes, signatures, who is charting, assessments on the web). Off by default,
+   * so every seed without it keeps the scenario it always had.
+   */
+  anesthesia?: boolean;
 }
 
 const FIRST = ['Amal', 'Bashir', 'Cyra', 'Dalia', 'Elias', 'Farah', 'Ghada', 'Hadi', 'Iman', 'Jad', 'Kamal', 'Lina'];
@@ -157,6 +181,10 @@ export function generateScenario(seed: number, options: GenerateOptions = {}): S
     steps.push({ do: 'api', as: 'admin', op: { kind: 'api.patient.create', id: p, firstName: rng.pick(FIRST), lastName: rng.pick(LAST), specialty: specs[i] } });
   }
   steps.push({ do: 'settle' });
+  if (options.anesthesia) {
+    // The record is a beta feature: the admin switches it on before anything else.
+    steps.push({ do: 'api', as: 'admin', op: { kind: 'admin.beta', key: 'anesthesia_record', enabled: true } }, { do: 'settle' });
+  }
 
   const patient = () => rng.pick(m.patients).sym;
   const writeFor = (phone: number): WriteOp => {
@@ -285,11 +313,62 @@ export function generateScenario(seed: number, options: GenerateOptions = {}): S
   let signedOutPhones = false;
   let serviceCut = false;
   let webDown = false;
+  let betaOn = true;
+
+  // --- The anesthesia record (only with options.anesthesia) ---------------------------------
+  const cases: { sym: string; patient: string; phone: number }[] = [];
+  const entries: { sym: string; caseSym: string; table: AnesEntryTable }[] = [];
+  const isDoctor = (r: Role) => ROLE_FACTS[r].accountType === 'Doctor' && r !== 'pending';
+  // The setup patients: $p1 and $p3 in S1 (doctors A and C), $p2 in S2 (doctor B).
+  const patientFor = (r: Role) => (ROLE_FACTS[r].specialty === 'S2' ? m.patients[1].sym : rng.pick([m.patients[0].sym, m.patients[2].sym]));
+  const staffPeople = phones.filter((r) => r !== 'pending');
+  const anesFor = (phone: number): WriteOp | null => {
+    const role = m.on[phone];
+    if (!cases.length || rng.chance(0.2)) {
+      if (!isDoctor(role)) return null;
+      const id = sym('c');
+      const mode = rng.pick<AnesMode>(['provider', 'surgeon_led', 'local_only']);
+      const staff: { id: string; role: AnesStaffRole; who: Role }[] = [{ id: sym('s'), role: 'surgeon', who: role }];
+      if (mode === 'provider') staff.push({ id: sym('s'), role: 'anesthesia_provider', who: rng.pick(staffPeople) });
+      if (mode === 'surgeon_led') staff.push({ id: sym('s'), role: 'watcher', who: rng.pick(staffPeople) });
+      const p = patientFor(role);
+      cases.push({ sym: id, patient: p, phone });
+      return { kind: 'anes.start', id, patientId: p, mode, operation: text('operation'), staff };
+    }
+    // Mostly a case this phone started (and so charts): other phones see it read-only.
+    const own = cases.filter((x) => x.phone === phone);
+    const c = own.length && rng.chance(0.8) ? rng.pick(own) : rng.pick(cases);
+    const mine = entries.filter((e) => e.caseSym === c.sym);
+    const kind = rng.weighted<string>([['entry', 12], ['strike', 2], ['correct', 2], ['sign', 2], ['take', 2], ['handover', 1]]);
+    if ((kind === 'strike' || kind === 'correct') && mine.length) {
+      const old = rng.pick(mine);
+      if (kind === 'strike') return { kind: 'anes.strike', id: old.sym, caseId: c.sym, table: old.table };
+      const id = sym('x');
+      entries.push({ sym: id, caseSym: c.sym, table: old.table });
+      return { kind: 'anes.entry', id, caseId: c.sym, table: old.table, replaces: old.sym };
+    }
+    if (kind === 'sign') return { kind: 'anes.sign', caseId: c.sym };
+    if (kind === 'take') return { kind: 'anes.take', caseId: c.sym };
+    if (kind === 'handover') return { kind: 'anes.handover', caseId: c.sym, to: rng.pick(staffPeople), staffId: sym('s') };
+    const table = rng.weighted<AnesEntryTable>([['readings', 4], ['doses', 3], ['events', 3], ['fluids', 1], ['checklists', 1], ['controlledDrugs', 1]]);
+    const id = sym('x');
+    entries.push({ sym: id, caseSym: c.sym, table });
+    return {
+      kind: 'anes.entry',
+      id,
+      caseId: c.sym,
+      table,
+      ...(table === 'events' ? { step: rng.pick(['anesthesia_start', 'induction', 'incision', 'surgery_end', 'note', 'anesthesia_end']) } : {}),
+      ...(rng.chance(0.2) ? { minutesAgo: rng.int(1, 30) } : {}),
+    };
+  };
+
   const total = options.steps ?? rng.int(28, 46);
   const kinds: [string, number][] = ([
     ['write', 46], ['api', 16], ['phoneApi', 5], ['offline', 7], ['online', 9], ['fault', 6], ['kill', 2],
     ['approve', 2], ['deny', 2], ['signOutPhones', 1], ['service', 2], ['webApi', 2], ['settle', 4],
     ['conflict', 3], ['signOut', 2], ['foreign', 2], ['switchType', 1],
+    ...(options.anesthesia ? ([['anes', 30], ['anesWeb', 3], ['anesBeta', 1]] as [string, number][]) : []),
   ] as [string, number][]).filter(([k]) => !without.has(k));
 
   for (let i = 0; i < total; i++) {
@@ -434,16 +513,40 @@ export function generateScenario(seed: number, options: GenerateOptions = {}): S
       case 'switchType':
         if (up.length) steps.push({ do: 'switchType', phone: rng.pick(up) });
         break;
+      case 'anes':
+        if (up.length) {
+          // Mostly the phone that started the latest case, so entries land where they are offered.
+          const last = cases[cases.length - 1];
+          const phone = last && up.includes(last.phone) && rng.chance(0.6) ? last.phone : rng.pick(up);
+          const op = anesFor(phone);
+          if (op) steps.push({ do: 'write', phone, op });
+        }
+        break;
+      case 'anesWeb':
+        // Doctor B writes the assessment before a case on the web, for the S2 patient.
+        if (!webDown) {
+          const p = m.patients[1].sym;
+          const c = cases.find((x) => x.patient === p);
+          steps.push({ do: 'api', as: 'doctorB', op: { kind: 'api.anes.assessment', id: sym('as'), patientId: p, ...(c && rng.chance(0.5) ? { caseId: c.sym } : {}), asaClass: rng.int(1, 4) } });
+        }
+        break;
+      case 'anesBeta':
+        if (!webDown) {
+          betaOn = !betaOn;
+          steps.push({ do: 'api', as: 'admin', op: { kind: 'admin.beta', key: 'anesthesia_record', enabled: betaOn } });
+        }
+        break;
     }
   }
 
   // Closing: everything back, then settle.
   if (serviceCut) steps.push({ do: 'syncService', state: 'back' });
   if (webDown) steps.push({ do: 'webApi', state: 'up' });
+  if (!betaOn) steps.push({ do: 'api', as: 'admin', op: { kind: 'admin.beta', key: 'anesthesia_record', enabled: true } });
   for (const phone of rng.shuffle([...m.offline])) steps.push({ do: 'net', phone, api: 'up', sync: 'up' });
   steps.push({ do: 'settle' });
 
-  return { v: 1, name: `seed-${seed}`, seed, phones, web, steps };
+  return { v: 1, name: options.anesthesia ? `anes-${seed}` : `seed-${seed}`, seed, phones, web, steps };
 }
 
 /** A stable text form, for comparing two generations of the same seed. */

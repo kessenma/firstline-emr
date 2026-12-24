@@ -116,6 +116,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
   const account = (role: Role): Account => set.accounts[role]!;
   const users = Object.fromEntries(roles.map((r) => [r, account(r).id])) as Partial<Record<Role, string>>;
   const ctxBase = { users, specialties: set.specialties };
+  const people = Object.fromEntries(roles.map((r) => [r, { userId: account(r).id, name: `${account(r).firstName} ${account(r).lastName}`.trim() }]));
 
   const web = new Map<Role, WebUser>();
   const togetherRoles = scenario.steps.flatMap((s) => (s.do === 'together' ? [s.as] : []));
@@ -297,6 +298,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             }
             const op = resolve(step.op);
             if (op.kind === 'patient.create') op.specialty = specialtyName(op.specialty);
+            // The anesthesia record names people by account: give the phone their ids and names.
+            if (op.kind === 'anes.start' || op.kind === 'anes.handover') op.people = people;
             entry.op = op;
             await catchUp(slot);
             entry.write = await slot.driver.write(op);

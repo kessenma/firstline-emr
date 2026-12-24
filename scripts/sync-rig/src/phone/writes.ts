@@ -7,6 +7,7 @@
 // runs here. Where the write lives inside a React hook, the statement is copied from the hook
 // and the comment names it; those copies are the stand-ins listed in README.md.
 import type { WriteOp } from '../scenario';
+import { applyAnesthesiaWrite } from './anesthesia';
 
 export interface LocalWrite {
   table: string;
@@ -47,6 +48,9 @@ export async function applyWrite(op: WriteOp, deps: WriteDeps): Promise<WriteRes
     ((await service.query(sql, params)) as Row[])[0] ?? null;
   const nowIso = new Date().toISOString();
   const fullName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+
+  // The anesthesia record has its own file (the app's own builders, its own screen rules).
+  if (op.kind.startsWith('anes.')) return applyAnesthesiaWrite(op as Parameters<typeof applyAnesthesiaWrite>[0], deps);
 
   switch (op.kind) {
     // hooks/usePatientDraftViewModel.ts, publish(): the patient row, then its list rows, in

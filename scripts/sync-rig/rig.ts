@@ -9,6 +9,7 @@
 //   bun rig.ts breaks                      break the rig's phones or rules on purpose; each must be caught
 //
 // Options: --stack <n> (default 1)  --out <dir>  --steps <n>  --phones <n>  --keep always|onFail|never
+//          --anesthesia (run, replay, show: scenarios with the anesthesia record; seeds name anes-<n>)
 import { existsSync, mkdirSync, readdirSync, readFileSync, statfsSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Violation } from './src/invariants';
@@ -26,11 +27,14 @@ interface CaseFile extends Scenario {
 
 const args = process.argv.slice(2);
 const command = args[0] ?? 'help';
+const BOOLEAN_FLAGS = new Set(['--anesthesia']);
 const flag = (name: string, fallback?: string): string | undefined => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : fallback;
 };
-const positional = args.slice(1).filter((a, i, all) => !a.startsWith('--') && !(all[i - 1] ?? '').startsWith('--'));
+const positional = args
+  .slice(1)
+  .filter((a, i, all) => !a.startsWith('--') && !((all[i - 1] ?? '').startsWith('--') && !BOOLEAN_FLAGS.has(all[i - 1])));
 
 const stateRoot = process.env.RIG_STATE_DIR ?? join(process.env.TMPDIR ?? '/tmp', 'fl-sync-rig');
 const outDir = flag('out') ?? join(stateRoot, 'runs');
@@ -40,6 +44,7 @@ const genOptions = {
   steps: flag('steps') ? Number(flag('steps')) : undefined,
   phones: flag('phones') ? Number(flag('phones')) : undefined,
   without: flag('without')?.split(','),
+  anesthesia: args.includes('--anesthesia'),
 };
 
 function parseSeeds(text: string): number[] {
@@ -165,7 +170,7 @@ function loadCases(names: string[]): { scenario: Scenario; expect?: string[]; ph
   const dir = join(RIG_DIR, 'cases');
   const files = names.length
     ? names.map((n) => (existsSync(n) ? n : join(dir, n.endsWith('.json') ? n : `${n}.json`)))
-    : readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => join(dir, f)); // not cases/racy/: named only
+    : readdirSync(dir).filter((f) => f.endsWith('.json')).sort().map((f) => join(dir, f)); // not cases/racy/ or cases/slow/: named only
   return files.map((file) => {
     const c = JSON.parse(readFileSync(file, 'utf8')) as CaseFile;
     const { expect, phoneEnv, ...scenario } = c;
