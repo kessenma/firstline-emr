@@ -17,7 +17,22 @@ scripts/sync-rig/run.sh cases              # the named regression scenarios (cas
 scripts/sync-rig/run.sh breaks             # break the rig on purpose; each break must be caught
 scripts/sync-rig/run.sh down               # stop the stack; prints what is left to remove
 bun scripts/sync-rig/rig.ts show 17        # print a seed's scenario; needs no stack
+scripts/sync-rig/ci.sh                     # what the pull request check runs (below)
 ```
+
+### On pull requests
+
+`.github/workflows/sync-rig.yml` runs `ci.sh` on pull requests that touch sync code: the
+phone's sync and upload code (`services/powersync/`, `db/`, the sign-in and local-data
+guards, where it connects), the routes it uploads to (`app/api/patient`, `anesthesia`,
+`user`, mobile sign-in and the PowerSync token), the sync rules, the migrations (the
+chart-access triggers), `up.sh` and the rig itself. `ci.sh` installs web, mobile and the rig
+from the lockfile, builds a fresh stack inside the job, runs the fixed small set, and takes
+the stack down. Known causes in `findings.json` stay green; anything new fails the job.
+Expected time: 6 to 9 minutes (install 1-2, image and database 1-2, the web server's first
+compiles 1-2, the set itself about 1-3). Failed runs' folders are kept as an artifact for
+7 days (made-up data only). On Linux `ci.sh` lets Postgres listen on Docker's bridge
+(`PS_PG_LISTEN`, `PS_PG_HBA_NET` of `up.sh`) so the container can reach it.
 
 `run.sh` starts a stack of its own with `scripts/openemr-test/powersync/up.sh` and a web dev
 server from this checkout, then runs `rig.ts`. Each scenario prints one line:
@@ -225,6 +240,7 @@ No file of the app or of `apps/powersync-server` changes. What a run printed is 
 
 ```
 run.sh            stack + web server + rig, one command
+ci.sh             the pull request check: install, fresh stack, fixed set, stack down
 rig.ts            command line
 src/scenario.ts   scenario format and the seeded generator
 src/runner.ts     plays a scenario

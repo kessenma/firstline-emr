@@ -26,6 +26,9 @@ scripts/sync-rig/run.sh breaks             # break the rig on purpose; each brea
 scripts/sync-rig/run.sh down               # stop the stack
 ```
 
+On pull requests that touch sync code, the workflow `Sync rig` runs the same fixed small set
+(`scripts/sync-rig/ci.sh`, 6 to 9 minutes). Known findings stay green; anything new fails.
+
 It starts its own stack (Postgres 5611, PowerSync 6611, web 3611, container `fl-syncrig-1`)
 with `scripts/openemr-test/powersync/up.sh`. Local stacks only: it creates accounts and writes
 rows, so never point it at a shared or deployed server.
