@@ -164,7 +164,9 @@ test.
   It still sends only the repository and the server's version, and the same setting turns it off.
 - **D11. Servers keep following `main` (default used for Q20; Kyle may still change it).** His
   answer was cut off ("I'm not sure … I'm ok with"), so the recommended choice stands until he
-  says otherwise. Releases are tags on `main`; installs keep
+  says otherwise. On Q22 he asked how other projects do it; the
+  [release channels research](release-channels-research.md) recommends a `stable` branch that
+  moves only to release tags (Q23, open). Releases are tags on `main`; installs keep
   redeploying the branch. The window (D3) is what makes this safe when a server updates before the
   matching phone release passes store review.
 
@@ -309,7 +311,7 @@ drafts). Q20's answer was cut off; the default is used.
 | Q17 | One version number for server and phone, or one each? | One each (SemVer), tied by the table (D2, D5) |
 | Q18 | Where What's new shows | All four: phone sheet, web menu, Server Setup, docs page (D9) |
 | Q19 | Changelog file format | Changed from the plan's default: `CHANGELOG.md`, converted at build (D7, D8) |
-| Q20 | Do installs keep following `main`? | Default used: yes, releases are tags on `main` (D11). Kyle may still change it |
+| Q20 | Do installs keep following `main`? | Default used; research for Kyle: [release-channels-research.md](release-channels-research.md) (his Q22 answer asked how Coolify and others do it). It recommends a `stable` branch that moves only to release tags and proposes Q23. Until he answers, releases are tags on `main` (D11) |
 
 ## Rules for agents working on this
 
