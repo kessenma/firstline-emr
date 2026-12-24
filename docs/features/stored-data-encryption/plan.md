@@ -24,7 +24,7 @@ What Firstline encrypts itself today:
 | Patient photos, voice notes, documents, licence uploads, mission attachments, Telegram media, thumbnails | Object storage (RustFS or any S3 service) | No: left to the server's disks |
 | Backups made in the admin dashboard | Object storage | No, as stored. Only the downloaded copy is encrypted, when the admin types a passphrase (Kyle on Q27: optional, with a much stronger warning) |
 | Patients, notes, messages, every other table | PostgreSQL volume | No: left to the server's disks |
-| The sync service's copy of synced rows | Its storage database | No: left to the server's disks |
+| The sync service's copy of synced rows | Its storage database (`powersync_storage` on the same Postgres server, `docker-compose.yaml`) | No: left to the server's disks |
 | The phone's database | Phone | Yes: SQLCipher, key in the Keychain or Keystore, this device only (`apps/mobile/src/services/EncryptionKeyManager.ts`) |
 | Photos and recordings waiting to upload, exported backups | Phone app files | The phone's own file encryption only |
 
@@ -58,7 +58,7 @@ running server."
 | Encryption by the storage service (S3 server-side encryption) | That provider's disks | Depends on the provider; the provider decrypts for anyone holding the access keys; not available the same way on every S3 service. RustFS's support not verified | No: does not protect a leaked access key or a copied bucket |
 | Encryption in Firstline before upload (envelope encryption) | Any S3 service, copies, the console, leaked access keys, backups in storage | Files must be read through the app (D3); a key to keep | **Yes**, the main piece |
 | Transparent encryption inside PostgreSQL | The database files | Community PostgreSQL has none; its docs point to file-system or block encryption and `pgcrypto` | Not available |
-| Field encryption of columns | Chosen columns, even in a database copy | Synced columns would reach phones as ciphertext; no search or sorting on them; the server holds the key anyway | Only for a short list of server-only secrets (D9) |
+| Field encryption of columns | Chosen columns, even in a database copy and the sync service's storage | Synced columns reach phones as ciphertext, so phones need the key and decrypt locally (PowerSync's documented pattern); no server search or sorting on them; the server holds the key | Server-only secrets now (D9); free-text clinical fields waiting for Q13 ([research](database-fields-research.md)) |
 | Disk or volume encryption (cloud provider disk encryption, LUKS) | Everything on the disk, including the database and the sync service's storage | Outside the app; unlocking after a reboot needs a key from somewhere | Guidance in the docs (decided, Q14) |
 
 Answer to Kyle's ask: the most built-in encryption that helps is envelope encryption of every
@@ -80,8 +80,9 @@ as a whole is best covered by disk encryption, which the docs explain (Q14).
 
 ## Non-goals
 
-- End-to-end encryption between staff devices. The server reads everything; that is how charts,
-  search, sync and Telegram work.
+- End-to-end encryption where the server never holds the key. Sync and phone charts would not
+  need the server to read fields, but the web app, PDFs, OpenEMR, Telegram, translation and notices
+  do ([research](database-fields-research.md), option c).
 - Hiding file sizes, dates or paths.
 - Protecting against a compromised running server (table above).
 - Changing how passwords, codes and tokens are stored (they are hashed).
@@ -97,7 +98,7 @@ as a whole is best covered by disk encryption, which the docs explain (Q14).
 | F4 | Object paths group a patient's files under the patient's id (`${env}/patient-photos/${patientId}`), and deleting a patient deletes by that prefix | `storage-service.ts` (`deleteByPrefix`) | Paths stay as they are; the "what a copy reveals" table says ids, sizes and dates remain visible |
 | F5 | Server backups are written through the same storage service | `apps/web/lib/backup/parts/server.ts` | Once uploads are encrypted, stored backups are too, with no backup-specific code |
 | F6 | The two existing keys are read as "64 hex characters, or any random string of 32+ characters hashed with SHA-256", so installer-made alphanumeric values work | `lib/totp.ts` (`deriveTotpKey`), `lib/fhir/secrets.ts` | The new key is read the same way |
-| F7 | Synced tables reach phones through the replication stream and the sync rules select on columns | `apps/powersync-server/config/sync-rules.yaml`, `apps/mobile/src/services/powersync/CLAUDE.md` | Field encryption of synced columns would break offline charts and sync rules (D9) |
+| F7 | Synced tables reach phones through the replication stream; the sync rules filter on ids and flags only, never on note or message text | `apps/powersync-server/config/sync-rules.yaml`, `apps/mobile/src/services/powersync/CLAUDE.md` | Encrypted text columns can pass through sync; phones then need the key to decrypt into local tables. Earlier drafts said this would break offline charts and sync rules; that was overstated ([research](database-fields-research.md), section 2) |
 | F8 | The phone database key is stored "when unlocked, this device only" | `EncryptionKeyManager.ts` | The phone's file key uses the same setting (D10) |
 | F9 | Files queued on the phone and recordings live in app files | `apps/mobile/src/services/patientPhotoQueue.ts`, `apps/mobile/src/utils/audioFileUtils.ts` | Phase 6 |
 
@@ -154,10 +155,11 @@ as a whole is best covered by disk encryption, which the docs explain (Q14).
 - **D9. Field encryption only for server-only secrets.** Phase 5 starts with an inventory of
   columns that hold secrets or contact details, never sync to phones and are never searched or
   sorted on, and encrypts those with the same envelope (one data key per column family, wrapped by
-  the server's key). Today's authenticator and OpenEMR encryption stay as they are. Patient names,
-  notes and messages are not field-encrypted, because they sync to phones, sync rules and searches
-  read them, and the server would decrypt them for every request anyway (Q13, open). Disk
-  encryption covers them.
+  the server's key). Today's authenticator and OpenEMR encryption stay as they are. Whether notes,
+  messages and transcripts get the same treatment, with a key signed-in phones also hold, is Q13
+  (open; see [the research](database-fields-research.md)). Until Kyle decides, disk encryption
+  covers them. Names stay plain either way: server search finds part of a name, which an
+  encrypted or hashed name can't do.
 - **D10. Phone files (decided, Q15).** Files waiting to upload (photos, recordings) are encrypted with a per-device
   file key kept in the Keychain or Keystore with the same "when unlocked, this device only" setting
   as the database key, kept out of the phone's own backups, and deleted after upload. The media
@@ -299,9 +301,19 @@ earlier drafts), each with the recommended choice. Q13 is open.
 | --- | --- | --- |
 | Q11 | Where the server's key lives by default | A setting made by the installer, with a printable copy to keep offline; key file and outside key service as options (D5) |
 | Q12 | Encrypt files stored before the update? | Yes, with a background job (D8) |
-| Q13 | Encrypt patient names and notes in the database too? | **Open.** Kyle: "can we do some more research with the power sync docs to see how they work with encrypted databases? I struggle to believe power sync doesn't support that?" Research follows; D9 and Phase 5 stand until he decides |
+| Q13 | Encrypt patient names and notes in the database too? | **Open.** Kyle: "can we do some more research with the power sync docs to see how they work with encrypted databases? I struggle to believe power sync doesn't support that?" See below; D9 and Phase 5 stand until he decides |
 | Q14 | Disk encryption for the database | Docs guidance only (Phase 4) |
 | Q15 | Encrypt files waiting to upload on the phone? | Yes, with the phone's own key (D10) |
+
+### Q13: PowerSync and encrypted data
+
+The research is in [`database-fields-research.md`](database-fields-research.md). In short:
+PowerSync supports an encrypted phone database (Firstline already uses it) and syncing fields the
+app encrypted itself, which phones decrypt into local tables, so offline charts and search keep
+working. The cost sits in the server features that read notes and messages. It recommends
+encrypting free-text clinical fields with an organization key the server and signed-in phones
+hold, as a phase after Phase 3, and proposes a board question (Q21) to replace Q13. If Kyle picks
+it, it becomes Phase 7 here, ordered with the versions plan's compatibility window.
 
 ## Rules for agents working on this
 
@@ -342,6 +354,9 @@ Next task: Phase 0.
   https://docs.aws.amazon.com/kms/latest/developerguide/kms-cryptography.html
 - PostgreSQL, "Encryption Options" (no built-in data file encryption; file-system or block
   encryption; pgcrypto): https://www.postgresql.org/docs/current/encryption-options.html
+- PowerSync, "Data Encryption" (TLS, the phone database at rest, end-to-end by syncing
+  ciphertext); the rest of the PowerSync sources are in the research file:
+  https://docs.powersync.com/client-sdks/advanced/data-encryption
 - OWASP ASVS 5.0.0 V11 (cryptography), V13.3 (secrets), V14 (data protection):
   https://github.com/OWASP/ASVS/tree/v5.0.0
 - Apple Platform Security, Data Protection classes:
