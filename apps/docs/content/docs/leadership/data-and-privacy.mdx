@@ -7,6 +7,7 @@ code:
   - apps/web/db/migrations/0083_org_privacy_settings.sql
   - apps/powersync-server/config/sync-rules.yaml
   - apps/mobile/src/services/EncryptionKeyManager.ts
+  - apps/web/lib/storage/fileCrypto.ts
   - apps/mobile/src/services/secureScreen.ts
   - apps/web/app/api/video-call/photo-consent/route.ts
   - apps/web/app/api/video-call/transcription-consent/route.ts
@@ -34,7 +35,10 @@ outside services listed below, such as Telegram and Apple.
 - **Your server's database (PostgreSQL)**: patient records, notes, prescriptions, messages, staff
   accounts.
 - **Object storage**: photos, videos, voice notes, documents, staff licenses and backups, on your
-  server or an S3-compatible provider you choose.
+  server or an S3-compatible provider you choose. Files are encrypted at rest with a key your
+  server holds, so whoever can open the file storage alone (a provider, a copied disk of storage
+  only) sees file names, sizes and dates but not what is in them. Files stored before this
+  encryption arrived stay as they were for now.
 - **Staff iPhones**: a copy of the records, so the app works offline (see below).
 
 ## What leaves your server

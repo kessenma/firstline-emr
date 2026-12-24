@@ -40,7 +40,7 @@ Backups are made by hand, not on a schedule: agree who takes them and how often.
 
 <Shot id="system-01-create-backup" where="web" alt="The Create Server Backup card with a passphrase entered and both backup buttons"
   marks={[
-    { title: 'Passphrase', text: 'At least 12 characters. Without one the backup is stored unencrypted.' },
+    { title: 'Passphrase', text: 'At least 12 characters. Without one the downloaded file is unencrypted.' },
     { title: 'Include authentication', text: 'Full Migration only; needs a passphrase.' },
     { title: 'Two kinds', text: 'Clinical Backup or Full Migration.' },
   ]}>
@@ -52,7 +52,8 @@ Backups are made by hand, not on a schedule: agree who takes them and how often.
 ### Take a backup
 
 1. Type an **Encryption Passphrase** (at least 12 characters) and keep it somewhere other than the
-   server. Without one the file is unencrypted: while the box is empty the card says so in red,
+   server. Without one the downloaded file is unencrypted (in file storage it is encrypted with the
+   server's file encryption key either way): while the box is empty the card says so in red,
    and a backup button then asks **Make this backup without a passphrase?** first. Only **Make it
    without a passphrase** makes it; **Add a passphrase** goes back to the box.
 2. Moving servers? Also tick **Include authentication (passkeys, 2FA, Zitadel SSO)**, plus **Embed

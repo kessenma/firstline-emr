@@ -7,6 +7,7 @@ keyFiles:
 code:
   - docker-compose.web.yml
   - docker-compose.yaml
+  - apps/web/lib/storage/storageKey.ts
   - apps/web/db/migrations/
   - apps/web/scripts/load-codes.ts
   - apps/web/data/codes/README.md
@@ -136,6 +137,23 @@ Use a different bot from the patient-facing one.
 - **New optional setting** `POWERSYNC_MAX_BUCKETS` on the sync service (default 5000: charts one
   clinician's phone may hold). See [Service: offline sync](/services/offline-sync/#which-charts-each-phone-holds).
 - **Shared patient cards** in staff chat no longer carry the diagnosis; older cards show without it.
+
+### Notes for the stored-file encryption update (December 2026)
+
+- **New files are encrypted at rest** with a new key, `FIRSTLINE_STORAGE_KEY`, in the web app and
+  the notifications server. Files stored before stay as they were and keep opening; a later update
+  encrypts them.
+- **Quick installs (Coolify, `docker-compose.yaml`)**: Coolify makes the key on the redeploy that
+  brings this update (`SERVICE_PASSWORD_64_STORAGEKEY`), and both services get it. Uploads keep
+  working. Your one step: open **Server Setup → File encryption key**, note the fingerprint, then
+  copy the key from Coolify's environment variables and keep a printed copy offline.
+- **Installs that set their own variables** (the separate compose files, your own `.env`): until
+  you set `FIRSTLINE_STORAGE_KEY` (`openssl rand -hex 32`, same value in the web app and the
+  notifications server) the server stores no new file. Uploads answer "Files can't be stored yet",
+  the phone app keeps queued photos and sends them once the key is set, and photos, videos and voice
+  messages patients send on Telegram are not saved (the chat shows a line saying so). Steps:
+  [Running your server → File encryption key](/self-hosting/running-your-server/#file-encryption-key).
+- Nothing else changes for staff or for phones already in use.
 
 ## Related
 
