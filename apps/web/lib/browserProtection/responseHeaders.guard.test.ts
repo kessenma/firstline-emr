@@ -50,7 +50,8 @@ const OWN_CACHE_RULES: Record<string, [pathname: string, search: string]> = {
 };
 
 /** The value written next to a cache header name or a `cacheControl` field (either branch of a choice). */
-const CACHE_VALUE = /(?:["']Cache-Control["']|\bcacheControl)\s*[:,]\s*(?:[^"'\n;]*\?\s*)?["']([^"']+)["'](?:\s*:\s*["']([^"']+)["'])?/gi;
+// The value sits on the same line: a field passed on (`"Cache-Control": answer.cacheControl,`) is not a rule.
+const CACHE_VALUE = /(?:["']Cache-Control["']|\bcacheControl)\s*[:,][ \t]*(?:[^"'\n;]*\?\s*)?["']([^"']+)["'](?:\s*:\s*["']([^"']+)["'])?/gi;
 
 describe("cache rules the proxy must not replace", () => {
   test("every source that states its own cache rule is on the keep list", () => {
