@@ -74,7 +74,7 @@ const KEY_METHODS = /^(has|get|delete|add)$/;
 const COMPARE_METHODS = /^(includes|indexOf|lastIndexOf|startsWith|endsWith|match|test|findIndex)$/;
 
 /** Calls whose text arguments a person reads at once, and state setters of shown text. */
-const SHOW_CALLS = /^(Alert\.alert|alert|confirm|window\.alert|window\.confirm|toast(\.(success|error|info|warning|message))?|showToast|setToast|triggerToast|showError|showSuccess|showAlert|console\.\w+|Error|TypeError|String|isolate|stripIsolates|React\.createElement|createElement|cloneElement|clinicalDateOr|cn|clsx|notify|removedLocally|wordFitFontScale)$/;
+const SHOW_CALLS = /^(Alert\.alert|alert|confirm|window\.alert|window\.confirm|toast(\.(success|error|info|warning|message))?|showToast|setToast|triggerToast|showError|showSuccess|showAlert|console\.\w+|Error|TypeError|String|isolate|stripIsolates|React\.createElement|createElement|cloneElement|clinicalDateOr|cn|clsx|notify|removedLocally|wordFitFontScale|readMeasureEntry|typedNumberHelp)$/;
 /** Components that only draw their `value=` (a field nobody can type in). */
 const DRAWN_VALUE_TAGS = new Set(["ReadOnlyField"]);
 const SET_CALLS = /^set([A-Z]\w*)?(Error|ErrorMessage|Warning|Notice|Success|SuccessMessage|StatusMessage|Toast|Title|Label|Hint|Feedback|Banner)$/;

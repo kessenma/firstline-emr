@@ -11,6 +11,7 @@
 import type { CaseTemplateInput, CaseTemplateRow, DrugListInput, DrugListRow } from './api';
 import { ALL_STEPS, DRUG_LIST, STEP_LABELS, TEMPLATES } from './catalog';
 import type { ReminderKey, StepKind } from './types';
+import { parseClinicalNumber } from '../i18n';
 
 export const BUILT_IN_IN_USE =
   'Nothing is saved here yet, so the built-in list is used. It is a draft, not yet checked by a clinician.';
@@ -48,12 +49,30 @@ export function listKeyFromName(name: string, taken: readonly string[]): string 
   return `${base}_${taken.length + 1}`;
 }
 
-/** Strengths as typed, one per comma or line ("0.5%, 50 mg/ml"). Kept as text, never parsed. */
+/** Strengths as typed, one per comma or line ("0.5%, 50 mg/ml"). Kept as text; a decimal comma
+ * between two digits stays inside its strength and is written as a point ("0,5%" → "0.5%"). */
 export function splitStrengths(typed: string): string[] {
   return typed
-    .split(/[,\n]/)
-    .map((s) => s.trim())
+    .split(STRENGTH_BREAK)
+    .map((s) => pointDecimals(s.trim()))
     .filter((s) => s !== '');
+}
+
+// A comma between two digits is a decimal comma ("0,5%"), not the start of a new strength.
+const STRENGTH_BREAK = /\n|,(?![\d\u0660-\u0669\u06f0-\u06f9])|(?<![\d\u0660-\u0669\u06f0-\u06f9]),/;
+const TYPED_DECIMAL = /[\d\u0660-\u0669\u06f0-\u06f9]+(?:[.,\u066b][\d\u0660-\u0669\u06f0-\u06f9]+)?/g;
+
+/**
+ * Numbers in a strength written with a decimal comma or Arabic digits, written the one way
+ * (plan D8): "0,5%" → "0.5%". A number that could be read two ways ("5,000") and numbers
+ * already written with Latin digits and a point stay exactly as typed.
+ */
+function pointDecimals(strength: string): string {
+  return strength.replace(TYPED_DECIMAL, (token) => {
+    if (/^[\d.]+$/.test(token)) return token;
+    const read = parseClinicalNumber(token);
+    return read.ok && read.value !== null ? read.text : token;
+  });
 }
 
 // --- Drugs ---

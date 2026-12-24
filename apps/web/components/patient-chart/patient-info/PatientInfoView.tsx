@@ -3,6 +3,8 @@ import { useEffect, useState, useMemo, useRef } from 'react';
 import { Card, CardContent } from "../../ui/card";
 import ReadOnlyField from '../../form/ReadOnlyField';
 import { Clinical } from "@firstline/shared/i18n/react";
+import { currentI18n } from "@firstline/shared/i18n";
+import { shown } from "@/lib/i18n/labels";
 import { usePatientDashboard } from '@/components/patient-chart/PatientViewModelContext';
 import { Button } from '@/components/ui/button';
 import { TextFormField } from '@/components/form/TextFormField';
@@ -146,8 +148,8 @@ const PatientInfoView: React.FC<{ isExpanded: boolean }> = ({ isExpanded }) => {
             setMeasureError(null);
         }
         if (isEditing) {
-            const height = readMeasureEntry(heightEntry, 'Height');
-            const weight = readMeasureEntry(weightEntry, 'Weight');
+            const height = readMeasureEntry(heightEntry, shown('Height'), currentI18n());
+            const weight = readMeasureEntry(weightEntry, shown('Weight'), currentI18n());
             if (!height.ok || !weight.ok) {
                 setMeasureError(!height.ok ? height.error : !weight.ok ? weight.error : null);
                 return;

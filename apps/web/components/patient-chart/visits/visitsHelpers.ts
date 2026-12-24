@@ -3,7 +3,7 @@
 // formatting, the vitals and labs forms (draft → request), the day's visit and the export shape.
 // Values are stored as entered (Q74). They are shown in the viewer's units (`system`, from
 // their settings) and converted only for display, BMI and the entry toggles (shared units.ts).
-import { clinicalDateOr, plural, t } from "@firstline/shared/i18n";
+import { clinicalDateOr, currentI18n, plural, t } from "@firstline/shared/i18n";
 import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import {
   DEFAULT_UNIT_SYSTEM,
@@ -16,8 +16,11 @@ import {
   emptyMeasureEntry,
   heightInMetres,
   isOutsideRange,
+  isUnclearNumber,
   measureKindOf,
   readMeasureEntry,
+  readTypedNumber,
+  typedNumberHelp,
   vitalSignByCode,
   weightInKg,
   type EncounterClass,
@@ -378,12 +381,11 @@ export function emptyVitalsDraft(system: UnitSystem = DEFAULT_UNIT_SYSTEM): Vita
   };
 }
 
-/** A typed number ("36,8" accepted), null for empty, NaN for anything else. */
+/** A typed number ("36,8" and Arabic digits accepted), null for empty, NaN for anything else.
+ * A number that could be read two ways ("2,500": 2.5 or 2500) is NaN too (plan D8). */
 export function parseDecimal(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "") return null;
-  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t)) return NaN;
-  return Number(t);
+  const read = readTypedNumber(text);
+  return read.ok ? read.value : NaN;
 }
 
 type Built<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -414,11 +416,15 @@ export function bloodPressureComponents(systolic: number, diastolic: number) {
   ];
 }
 
-function readPositive(label: string, text: string): Built<number | null> {
-  const n = parseDecimal(text);
+function readPositive(storedLabel: string, text: string): Built<number | null> {
+  const label = shown(storedLabel);
+  const read = readTypedNumber(text);
+  if (!read.ok) {
+    return { ok: false, error: isUnclearNumber(read) ? typedNumberHelp(label, currentI18n()) : t("{label}: enter a number", { label }) };
+  }
+  const n = read.value;
   if (n === null) return { ok: true, value: null };
-  if (Number.isNaN(n)) return { ok: false, error: `${label}: enter a number` };
-  if (n <= 0) return { ok: false, error: `${label}: enter a number above zero` };
+  if (n <= 0) return { ok: false, error: t("{label}: enter a number above zero", { label }) };
   return { ok: true, value: n };
 }
 
@@ -462,7 +468,7 @@ export function buildVitalsItems(
     }
     const field = draft.fields[key];
     // Stored in the unit the field's toggle shows; feet + inches as total inches (Q74).
-    const n = readMeasureEntry(field, VITAL_SIGNS[key].label);
+    const n = readMeasureEntry(field, shown(VITAL_SIGNS[key].label), currentI18n());
     if (!n.ok) return n;
     if (n.value === null) continue;
     items.push(vitalInput(key, opts.effectiveAt, { ...common(), valueNum: n.value, unit: n.unit }));
@@ -547,7 +553,7 @@ export function buildVitalUpdate(obs: ObservationRow, draft: VitalEditDraft): Bu
   let n: Built<number | null>;
   let unit: string | null = draft.unit || obs.unit || null;
   if (isMeasureVital(key)) {
-    const read = readMeasureEntry({ ...draft, unit: unit ?? "" }, obs.text);
+    const read = readMeasureEntry({ ...draft, unit: unit ?? "" }, shown(obs.text), currentI18n());
     if (!read.ok) return read;
     n = { ok: true, value: read.value };
     unit = read.unit || unit;
@@ -579,11 +585,16 @@ export function emptyLabsDraft(): LabsDraft {
   return { values: {}, ranges: {}, other: [{ name: "", value: "", unit: "" }] };
 }
 
-/** A lab value: a number (with its unit) when it reads as one, else text ("<0.5", "Negative"). */
-function labValue(text: string, unit: string | null): Partial<ObservationInput> {
-  const n = parseDecimal(text);
-  if (n !== null && !Number.isNaN(n)) return { valueNum: n, unit: unit || null };
-  return { valueText: text.trim() };
+/**
+ * A lab value: a number (with its unit) when it reads as one, else text ("<0.5", "Negative").
+ * A number that could be read two ways ("1,200": 1.2 or 1200) is refused with the help
+ * sentence instead of being stored as either (plan D8).
+ */
+function labValue(text: string, unit: string | null, label: string): Built<Partial<ObservationInput>> {
+  const read = readTypedNumber(text);
+  if (read.ok && read.value !== null) return { ok: true, value: { valueNum: read.value, unit: unit || null } };
+  if (isUnclearNumber(read)) return { ok: false, error: typedNumberHelp(label, currentI18n()) };
+  return { ok: true, value: { valueText: text.trim() } };
 }
 
 /** The create items for the labs typed. Empty rows are skipped. */
@@ -603,6 +614,12 @@ export function buildLabItems(
     const text = (draft.values[lab.key] ?? "").trim();
     if (!text) continue;
     const range = (draft.ranges[lab.key] ?? "").trim();
+    let value: Partial<ObservationInput> = { valueText: text };
+    if (lab.valueKind === "quantity") {
+      const read = labValue(text, lab.unit, shown(lab.label));
+      if (!read.ok) return read;
+      value = read.value;
+    }
     items.push({
       ...common(),
       category: "laboratory",
@@ -610,7 +627,7 @@ export function buildLabItems(
       code: lab.code,
       codeDisplay: lab.display,
       text: lab.label,
-      ...(lab.valueKind === "quantity" ? labValue(text, lab.unit) : { valueText: text }),
+      ...value,
       ...(range ? { referenceRangeText: range } : {}),
       effectiveAt: opts.effectiveAt,
     });
@@ -621,11 +638,13 @@ export function buildLabItems(
     if (!name && !value) continue;
     if (!name) return { ok: false, error: `Other test ${i + 1}: enter its name` };
     if (!value) return { ok: false, error: `${name}: enter a result` };
+    const read = labValue(value, row.unit.trim() || null, name);
+    if (!read.ok) return read;
     items.push({
       ...common(),
       category: "laboratory",
       text: name,
-      ...labValue(value, row.unit.trim() || null),
+      ...read.value,
       effectiveAt: opts.effectiveAt,
     });
   }
@@ -637,8 +656,10 @@ export function buildLabItems(
 export function buildLabUpdate(obs: ObservationRow, value: string): Built<UpdateObservationRequest | null> {
   const text = value.trim();
   if (!text) return { ok: false, error: `${obs.text}: enter a result, or remove it instead` };
-  const n = parseDecimal(text);
-  if (n !== null && !Number.isNaN(n)) {
+  const read = readTypedNumber(text);
+  if (isUnclearNumber(read)) return { ok: false, error: typedNumberHelp(shown(obs.text), currentI18n()) };
+  const n = read.ok ? read.value : null;
+  if (n !== null) {
     if (obs.valueNum === n && obs.valueText == null) return { ok: true, value: null };
     return { ok: true, value: { valueNum: n, valueText: null, unit: obs.unit ?? labUnitFor(obs) } };
   }
