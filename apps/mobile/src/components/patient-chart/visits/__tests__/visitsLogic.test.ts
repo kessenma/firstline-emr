@@ -296,7 +296,9 @@ describe('the vitals form', () => {
     expect(parseDecimal(' 98 ')).toBe(98);
     expect(parseDecimal('')).toBeNull();
     expect(parseDecimal('3x')).toBe('invalid');
-    expect(cleanDecimalTyping('36,8.5a')).toBe('36.85');
+    // The filter no longer moves or drops marks (36,8.5 became 36.85); the reader refuses it.
+    expect(cleanDecimalTyping('36,8.5a')).toBe('36,8.5');
+    expect(parseDecimal('36,8.5')).toBe('invalid');
   });
 
   it('warns about values outside the usual range without blocking', () => {

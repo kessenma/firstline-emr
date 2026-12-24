@@ -15,6 +15,7 @@ import { usePasskey } from '../../../hooks/usePasskey';
 import { CopyButton } from '../../../components/ui/CopyButton';
 import { API_CONFIG } from '../../../config';
 import { palette } from '../../../utils/colors';
+import { digitsOnly } from '../../../utils/numberTyping';
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_DIGITS, TOTP_PERIOD, TOTP_MANUAL_SETUP_STEPS } from '@firstline/shared/2fa';
 
 export const TwoFactorSetupStep: React.FC = () => {
@@ -231,7 +232,7 @@ export const TwoFactorSetupStep: React.FC = () => {
               placeholder="000000"
               placeholderTextColor="rgba(255,255,255,0.3)"
               value={totpCode}
-              onChangeText={(text) => setTotpCode(text.replace(/\D/g, '').slice(0, 6))}
+              onChangeText={(text) => setTotpCode(digitsOnly(text).slice(0, 6))}
               keyboardType="number-pad"
               maxLength={6}
               autoComplete="one-time-code"
