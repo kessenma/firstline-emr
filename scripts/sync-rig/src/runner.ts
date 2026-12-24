@@ -427,10 +427,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             if (slot.alive && slot.role) entry.result = await slot.driver.switchType();
             break;
           }
-          case 'syncService':
-            await syncServiceNetwork(stack, step.state);
+          case 'syncService': {
+            const note = await syncServiceNetwork(stack, step.state);
+            if (note) log(note);
             serviceCut = step.state === 'cut';
             break;
+          }
           case 'webApi':
             webDown = step.state === 'down';
             for (const slot of slots) await applyNet(slot);
@@ -451,7 +453,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
     }
 
     // The end state: everything reachable again, then settled.
-    await syncServiceNetwork(stack, 'back');
+    const back = await syncServiceNetwork(stack, 'back');
+    if (back) log(back);
     serviceCut = false;
     webDown = false;
     for (const slot of slots) {

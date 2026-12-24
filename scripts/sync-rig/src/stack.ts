@@ -66,12 +66,38 @@ async function docker(args: string[]): Promise<{ code: number; out: string }> {
   return { code: await proc.exited, out: out.trim() };
 }
 
-/** Cut the sync service off the network (every phone loses its stream), or let it back. */
-export async function syncServiceNetwork(stack: Stack, state: 'cut' | 'back'): Promise<void> {
+/**
+ * Cut the sync service off the network (every phone loses its stream), or let it back.
+ *
+ * The cut also takes the service's own replication link to Postgres. Mostly it comes back by
+ * itself; on a busy machine it sometimes does not (the replication slot stays inactive and
+ * the service waits on its own stale lock), and every later scenario on the stack then fails
+ * as if phones had lost data. So after "back" the rig waits for the slot to be active again;
+ * if it is not within 20 s it restarts the container and says so (the returned note goes into
+ * run.log). The phones' side of the cut is what the rig tests; the service's link is not.
+ */
+export async function syncServiceNetwork(stack: Stack, state: 'cut' | 'back'): Promise<string | null> {
   const res = await docker(['network', state === 'cut' ? 'disconnect' : 'connect', 'bridge', stack.container]);
   // "is not connected" / "already exists": the state asked for is the state it is in.
   if (res.code !== 0 && !/is not connected|already exists/i.test(res.out)) {
     throw new Error(`docker network ${state} failed: ${res.out}`);
+  }
+  if (state === 'cut' || /already exists/i.test(res.out)) return null;
+  if (await replicating(stack, 20_000)) return null;
+  const restart = await docker(['restart', stack.container]);
+  if (restart.code !== 0) throw new Error(`docker restart failed: ${restart.out}`);
+  if (await replicating(stack, 120_000)) return 'replication did not resume after the cut within 20 s: the rig restarted the sync service';
+  throw new Error('replication did not resume after the cut, nor after a restart of the sync service');
+}
+
+/** Is the stack's replication slot active (the service streams from Postgres)? Waits up to `ms`. */
+async function replicating(stack: Stack, ms: number): Promise<boolean> {
+  const until = Date.now() + ms;
+  for (;;) {
+    const rows = await pg<{ n: number }>(stack, 'select count(*)::int as n from pg_replication_slots where active').catch(() => [{ n: 0 }]);
+    if ((rows[0]?.n ?? 0) > 0) return true;
+    if (Date.now() > until) return false;
+    await Bun.sleep(500);
   }
 }
 
