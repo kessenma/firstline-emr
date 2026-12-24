@@ -26,6 +26,7 @@ import type { NewPatientFormTelegramValues } from "./container/intake-form/types
 import { languageEnumToString } from "./container/intake-form/patient-form-translations";
 import { DirectionProvider } from "@radix-ui/react-direction";
 import { patientDirection, TYPED_FIELDS, URDU_LINE_ROOM } from "./patientDirection";
+import { MachineTranslationLine } from "@/components/telegram-patient/MachineTranslationLine";
 
 type TelegramPatientFormContainerProps = {
   token: string;
@@ -125,6 +126,8 @@ export function TelegramPatientFormContainer({
           currentLanguage={language}
           onLanguageChange={handleLanguageChange}
         />
+        {/* A machine wrote this language's texts (D7): one line says so. */}
+        <MachineTranslationLine language={language} className="mt-4 mx-4" />
       </div>
 
       <div className={`px-4 pb-12 ${TYPED_FIELDS}`}>

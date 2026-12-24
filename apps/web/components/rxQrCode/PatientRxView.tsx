@@ -38,6 +38,7 @@ import {
 import {cn} from "@/lib/utils";
 import { OrgLogo } from "@/components/org/OrgLogo";
 import { patientDirection, URDU_LINE_ROOM } from "@/components/telegram-patient/patientDirection";
+import { MachineTranslationLine } from "@/components/telegram-patient/MachineTranslationLine";
 
 interface QRCodeDisplayProps {
     uuid: string;
@@ -167,6 +168,8 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                 </div>
             </CardHeader>
             <CardContent className="space-y-6">
+                {/* A machine wrote this language's texts (D7): one line says so. */}
+                <MachineTranslationLine language={language} />
                 {cancelled || describePrescriptionCancellation(rxOrder ?? {}) ? (
                     // Replaces the prescription outright: a cancelled script
                     // must not be presented at a pharmacy, so showing the QR

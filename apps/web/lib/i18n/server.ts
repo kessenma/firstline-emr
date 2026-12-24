@@ -24,6 +24,7 @@ import {
   type UiLanguage,
 } from "@firstline/shared/i18n";
 import { hasSessionCookie } from "@/lib/theme/bootTheme";
+import { getOrgProfile } from "@/lib/org/profile";
 import { FORMATS_COOKIE, formatsFromCookie } from "./formatsCookie";
 import { setRequestI18n } from "@firstline/shared/i18n/auto.server";
 import { loadCatalog, reviewStatusFile } from "./catalogs";
@@ -62,12 +63,14 @@ const ENGLISH_ONLY = answer(createI18n(SOURCE_LANGUAGE));
 
 /**
  * This request's display formats: the signed-in person's (cookie `fl_formats`, written by the
- * browser from their settings), else the defaults.
+ * browser from their settings), else the defaults; and the organization's Arabic month set.
  */
 export async function requestFormats(): Promise<DisplayFormats> {
   const cs = await cookies();
   const person = formatsFromCookie(cs.get(FORMATS_COOKIE)?.value, hasSessionCookie((name) => cs.has(name)));
-  return { ...DEFAULT_FORMATS, ...person };
+  // The Arabic month names are the organization's (D22).
+  const { arabicMonthNames } = await getOrgProfile();
+  return { ...DEFAULT_FORMATS, ...person, arabicMonths: arabicMonthNames };
 }
 
 async function readRequestI18n(): Promise<RequestI18n> {

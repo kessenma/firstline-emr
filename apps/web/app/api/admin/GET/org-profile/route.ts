@@ -10,6 +10,7 @@ import { listLegalDocuments } from "@/lib/org/legal";
 import { suggestionsForCurrentLogo } from "@/lib/org/logo-suggestions";
 import { requireAdmin } from "@/lib/org/http";
 import { db, users } from "@/db";
+import { offeredUiLanguages } from "@/lib/i18n/offered";
 import { eq } from "drizzle-orm";
 
 export async function GET(request: NextRequest) {
@@ -37,6 +38,8 @@ export async function GET(request: NextRequest) {
       contrastWarnings: contrastWarnings(profile.primaryColor, profile.secondaryColor),
       suggestedColors: await suggestionsForCurrentLogo(profile),
       documentsWithOldDetails: docs.filter((d) => d.detailsChanged).length,
+      // The Arabic month-name switch is shown only where staff can read Arabic screens (D22).
+      arabicOffered: offeredUiLanguages().includes("ar"),
     });
   } catch (error) {
     console.error("[admin][org-profile][GET]", error);

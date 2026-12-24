@@ -36,7 +36,7 @@ import {
 } from '../utils/orgProfile';
 import type { PublicOrgProfile } from '@firstline/shared/org';
 import type { DemoInfo } from '@firstline/shared/demo';
-import { setPatientDraftLanguages } from '@firstline/shared/constants/patientDraftLanguages';
+import { setPatientDraftLanguages, setPatientLanguagesOff } from '@firstline/shared/constants/patientDraftLanguages';
 
 type RNFSModule = typeof import('@dr.pogodin/react-native-fs');
 let _rnfs: RNFSModule | null = null;
@@ -105,6 +105,8 @@ function blobToDataUrl(blob: Blob): Promise<string> {
 function tellPatientDraftLanguages(profile: PublicOrgProfile | null): void {
   try {
     setPatientDraftLanguages(profile?.patientDraftLanguages ?? null);
+    // Machine-written patient languages an admin switched off (D23). Absent: all on.
+    setPatientLanguagesOff(profile?.patientLanguagesOff ?? []);
   } catch {
     // The rule keeps what it had; nothing else depends on this call.
   }

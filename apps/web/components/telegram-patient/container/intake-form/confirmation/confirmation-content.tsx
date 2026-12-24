@@ -26,6 +26,7 @@ import { OrgLogo } from "@/components/org/OrgLogo"
 import { useOrg } from "@/components/org/OrgProvider"
 import { notAvailableText, privacyLinkText } from "@/components/org/legalTranslations"
 import type { LanguageString } from "@/components/telegram-patient/container/intake-form/patient-form-translations"
+import { MachineTranslationLine } from "@/components/telegram-patient/MachineTranslationLine";
 
 type PatientName = {
     firstName: string
@@ -147,6 +148,9 @@ const ConfirmationContent = ({
                                             {notAvailableText(agreement.requestedLanguage)}
                                         </p>
                                     )}
+
+                                    {/* Consent on a machine-written text (Q17): the line stands next to it. */}
+                                    {agreement.draftText && <MachineTranslationLine language={agreement.language} />}
 
                                     <LegalDocumentContent
                                         document={agreement.content}

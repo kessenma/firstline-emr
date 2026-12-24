@@ -32,6 +32,7 @@ import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
 import { OrgLogo } from "@/components/org/OrgLogo"
 import { useOrganizationProfileViewModel, type DetailsForm } from "./OrganizationProfileViewModel"
+import { ArabicMonthNamesCard } from "./LanguageSwitches"
 
 /** 5969 → "5,969". */
 const formatCount = (n: number) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",")
@@ -402,6 +403,9 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
           </Button>
         </CardContent>
       </Card>
+
+      {/* Shown only where staff can read Arabic screens (docs/features/languages D22). */}
+      <ArabicMonthNamesCard />
     </div>
   )
 }

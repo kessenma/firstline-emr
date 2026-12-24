@@ -96,9 +96,12 @@ describe("where the answer comes from", () => {
     expect(switchedOnPatientDraftLanguages()).toEqual([]);
   });
 
-  test("on a web server only the environment counts", () => {
+  test("on a web server nothing told counts: the setting when set, else the admin's switch", () => {
     process.env.NEXT_RUNTIME = "nodejs";
     expect(setPatientDraftLanguages("German")).toBe(false);
+    // Q3 (D23): unset, German is on unless an admin switched it off
+    expect(switchedOnPatientDraftLanguages()).toEqual(["German"]);
+    process.env.PATIENT_DRAFT_LANGUAGES = "";
     expect(switchedOnPatientDraftLanguages()).toEqual([]);
     process.env.PATIENT_DRAFT_LANGUAGES = "de";
     expect(switchedOnPatientDraftLanguages()).toEqual(["German"]);
@@ -107,6 +110,7 @@ describe("where the answer comes from", () => {
   test("something told before the server started is not used on the server", () => {
     setPatientDraftLanguages("German");
     process.env.NEXT_RUNTIME = "nodejs";
+    process.env.PATIENT_DRAFT_LANGUAGES = "";
     expect(switchedOnPatientDraftLanguages()).toEqual([]);
   });
 });

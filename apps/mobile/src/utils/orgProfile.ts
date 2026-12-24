@@ -11,6 +11,8 @@ import { isPhoneCodeList, type PublicOrgProfile } from '@firstline/shared/org';
 import {
   isDraftPatientLanguageName,
   type DraftPatientLanguageName,
+  MACHINE_WRITTEN_PATIENT_LANGUAGES,
+  type MachineWrittenPatientLanguage,
 } from '@firstline/shared/constants/patientDraftLanguages';
 import { isUiLanguage, type UiLanguage } from '@firstline/shared/i18n';
 import {
@@ -145,6 +147,7 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
   const demo = parseDemoInfo(o.demo);
   const uiLanguages = parseUiLanguages(o.uiLanguages);
   const patientDraftLanguages = parsePatientDraftLanguageNames(o.patientDraftLanguages);
+  const patientLanguagesOff = parsePatientLanguagesOffNames(o.patientLanguagesOff);
 
   return {
     name,
@@ -185,6 +188,12 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     ...(uiLanguages ? { uiLanguages } : {}),
     // Draft patient languages the server has switched on. Absent: none is on.
     ...(patientDraftLanguages ? { patientDraftLanguages } : {}),
+    // Machine-written patient languages an admin switched off (D23). Absent: all on.
+    ...(patientLanguagesOff ? { patientLanguagesOff } : {}),
+    // The organization's Arabic month names (D22). Absent: Egypt and Gulf.
+    ...(o.arabicMonthNames === 'levant' || o.arabicMonthNames === 'both'
+      ? { arabicMonthNames: o.arabicMonthNames }
+      : {}),
   };
 }
 
@@ -229,6 +238,17 @@ export function parseUiLanguages(v: unknown): UiLanguage[] | undefined {
  */
 export function parsePatientDraftLanguageNames(v: unknown): DraftPatientLanguageName[] | undefined {
   return knownEntries(v, isDraftPatientLanguageName);
+}
+
+/**
+ * `patientLanguagesOff` of a profile: machine-written patient languages an admin switched off,
+ * by stored name, written exactly so. Anything else is dropped, so a profile can only switch
+ * off one of those, never one read by a person. Undefined when none: all are on.
+ */
+export function parsePatientLanguagesOffNames(v: unknown): MachineWrittenPatientLanguage[] | undefined {
+  return knownEntries(v, (e): e is MachineWrittenPatientLanguage =>
+    typeof e === 'string' && (MACHINE_WRITTEN_PATIENT_LANGUAGES as readonly string[]).includes(e),
+  );
 }
 
 const DEMO_ROLES: readonly DemoRole[] = ['admin', 'doctor', 'triage'];

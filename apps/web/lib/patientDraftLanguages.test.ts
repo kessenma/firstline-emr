@@ -424,6 +424,8 @@ describe("no other way in", () => {
     "apps/web/utils/telegram/sendPatientDeletionMessage.ts",
     "packages/shared/src/constants/languages.ts",
     "packages/shared/src/constants/patientDraftLanguages.ts",
+    // the machine-translation line; off German gets none (patientMachineLanguages.test.ts)
+    "packages/shared/src/constants/patientMachineLine.ts",
     "packages/shared/src/legal-content/templates/patient.ts",
     "packages/shared/src/medications/cancellation.ts",
     "packages/shared/src/medications/patient-rx-translations.ts",

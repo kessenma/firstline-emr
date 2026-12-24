@@ -37,6 +37,8 @@ export type OrgProfilePatch = Partial<{
   leadsDeletePatients: boolean;
   chartAccessRetentionDays: number | null;
   twoFactorResetPolicy: TwoFactorResetPolicy;
+  arabicMonthNames: string;
+  patientLanguagesOff: string[];
 }>;
 
 /** A connection, or the transaction `db.transaction()` hands its callback. */

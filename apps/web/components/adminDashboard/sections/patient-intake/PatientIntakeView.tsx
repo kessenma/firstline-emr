@@ -17,6 +17,7 @@ import type { TableColumn } from "@/components/ui/Table/types"
 import { useState, useEffect, useCallback } from "react"
 import type { SupportedLanguage } from "@/data/languages.enum"
 import { Languages } from "@/data/languages.enum"
+import { PatientLanguagesCard } from "../organization/LanguageSwitches"
 
 export function PatientIntakeView() {
     const {
@@ -257,6 +258,9 @@ export function PatientIntakeView() {
                             </div>
                         </CardContent>
                     </Card>
+
+                    {/* Machine-written patient languages, each on or off (docs/features/languages D23). */}
+                    <PatientLanguagesCard />
 
                     <Card className="mt-6">
                         <CardHeader>

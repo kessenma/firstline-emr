@@ -7,11 +7,20 @@
 // The rule itself is in @firstline/shared/constants/patientDraftLanguages, which reads the
 // same variable wherever shared code runs on the server. This file is how the web hands the
 // answer to the browser: a field of the organization profile, present only when a draft is on.
-import { parsePatientDraftLanguages } from "@firstline/shared/constants/patientDraftLanguages";
+import {
+  parsePatientDraftLanguages,
+  switchedOnPatientDraftLanguages,
+} from "@firstline/shared/constants/patientDraftLanguages";
 
-/** The draft patient languages switched on, by stored name: [] or ["German"]. */
+/**
+ * The draft patient languages switched on, by stored name: [] or ["German"]. The setting when
+ * it is set; else the admin's switch, on by default (D23, Kyle's Q3). Call after the
+ * organization profile was read (getOrgProfile), which hands the switches over.
+ */
 export function patientDraftLanguagesOn(): string[] {
-  return parsePatientDraftLanguages(process.env.PATIENT_DRAFT_LANGUAGES);
+  const env = process.env.PATIENT_DRAFT_LANGUAGES;
+  if (typeof env === "string") return parsePatientDraftLanguages(env);
+  return [...switchedOnPatientDraftLanguages()];
 }
 
 /** For the organization profile: nothing at all while no draft language is on. */

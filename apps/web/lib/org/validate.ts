@@ -6,6 +6,8 @@
 import { isPhoneCodeList, normalizeHex } from "@firstline/shared/org";
 import { isMissionFileAccess } from "@firstline/shared/media";
 import { isTwoFactorResetPolicy } from "@firstline/shared/2fa";
+import { isArabicMonthNames } from "@firstline/shared/i18n";
+import { MACHINE_WRITTEN_PATIENT_LANGUAGES, parsePatientLanguagesOff } from "@firstline/shared/constants/patientDraftLanguages";
 import type { OrgProfilePatch } from "./profile";
 
 export interface ValidationResult {
@@ -114,6 +116,23 @@ export function validateProfileInput(body: unknown): ValidationResult {
       patch.twoFactorResetPolicy = input.twoFactorResetPolicy;
     } else {
       errors.twoFactorResetPolicy = "Choose one of the options.";
+    }
+  }
+
+  // Which Arabic month names dates show (docs/features/languages D22).
+  if ("arabicMonthNames" in input) {
+    if (isArabicMonthNames(input.arabicMonthNames)) patch.arabicMonthNames = input.arabicMonthNames;
+    else errors.arabicMonthNames = "Choose one of the options.";
+  }
+
+  // Machine-written patient languages switched off (D23): only those names, nothing else.
+  if ("patientLanguagesOff" in input) {
+    const raw = input.patientLanguagesOff;
+    const known = MACHINE_WRITTEN_PATIENT_LANGUAGES as readonly string[];
+    if (Array.isArray(raw) && raw.every((v) => typeof v === "string" && known.includes(v))) {
+      patch.patientLanguagesOff = parsePatientLanguagesOff(raw);
+    } else {
+      errors.patientLanguagesOff = "Only machine-written patient languages can be switched off.";
     }
   }
 

@@ -187,6 +187,16 @@ export interface PublicOrgProfile {
    */
   uiLanguages?: UiLanguage[];
   /**
+   * Machine-written patient languages an admin switched off (docs/features/languages D23), by
+   * stored name: ["Farsi"]. Absent when all are on, and on older servers: then all are on.
+   */
+  patientLanguagesOff?: string[];
+  /**
+   * Which Arabic month names dates show (D22): "levant" or "both". Absent for the default
+   * Egypt and Gulf names, and on older servers.
+   */
+  arabicMonthNames?: "levant" | "both";
+  /**
    * Present when this server is a public demo with made-up data. Absent or
    * null everywhere else, and on older servers: treat missing as "not a demo".
    */
@@ -238,4 +248,10 @@ export interface PublishedLegalDocument {
   /** Patient agreement only. */
   checkboxes: ConsentCheckbox[];
   effectiveAt: string | null;
+  /**
+   * True when the text shown is in a machine-written patient language and no person marked it
+   * checked (docs/features/languages D7, Q17): the page shows the machine-translation line
+   * next to it, and a consent given on it is stored with `draft_text`. Absent: false.
+   */
+  draftText?: boolean;
 }

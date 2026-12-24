@@ -1,5 +1,6 @@
 import {
   isPatientLanguageSwitchedOn,
+  patientLanguagesOff,
   switchedOnPatientDraftLanguages,
 } from './patientDraftLanguages';
 
@@ -39,13 +40,15 @@ function withoutDrafts<T extends string>(names: Record<string, T>): T[] {
 export const LanguagesList: Languages[] = withoutDrafts(Languages);
 
 /**
- * The languages a menu offers right now: the eight, then each draft language the server has
- * switched on (PATIENT_DRAFT_LANGUAGES). With the setting unset this equals `LanguagesList`.
+ * The languages a menu offers right now: the eight without those an admin switched off (D23),
+ * then each added draft language that is switched on (German).
  */
 export function offeredLanguagesList(): Languages[] {
   const drafts = switchedOnPatientDraftLanguages() as readonly string[];
-  if (drafts.length === 0) return LanguagesList;
-  return [...LanguagesList, ...Object.values(Languages).filter((l) => drafts.includes(l))];
+  const off = patientLanguagesOff() as readonly string[];
+  const base = off.length === 0 ? LanguagesList : LanguagesList.filter((l) => !off.includes(l));
+  if (drafts.length === 0) return base;
+  return [...base, ...Object.values(Languages).filter((l) => drafts.includes(l))];
 }
 
 /** True for one of the eight, and for a draft language that is switched on. */
