@@ -12,6 +12,7 @@ More for readers: `docs/testing/sync-rig.md` (what it found, what it cannot chec
 pnpm install --frozen-lockfile --filter web... --filter mobile... --filter firstline-sync-rig   # once
 scripts/sync-rig/run.sh                    # the fixed small set: cases + 3 short seeds
 scripts/sync-rig/run.sh run --seeds 1-50   # random scenarios, one per seed
+scripts/sync-rig/run.sh run --seeds 1-30 --anesthesia   # with the anesthesia record (named anes-<n>)
 scripts/sync-rig/run.sh replay 17          # one seed again (--times 2: twice)
 scripts/sync-rig/run.sh cases              # the named regression scenarios (cases/)
 scripts/sync-rig/run.sh breaks             # break the rig on purpose; each break must be caught
@@ -91,6 +92,7 @@ unchanged. React Native modules are replaced at the edges only.
 | `__DEV__ = false` plus one allowance (`src/phone/preload.ts`) | a release build | The app's release rules run, including "encrypted connections only" (`utils/encryptedTransport.ts`). The one exception: plain `http://` and `ws://` to the rig's own stack on this machine (its web and sync host:port, loopback only). The app's file is loaded with `isPlainTransport` wrapped for that; the file itself is not changed. |
 | `src/phone/main.ts` | `AuthContext`, the sign-in screen, the waiting room (React) | The same calls in the same order, written again. A change there needs the same change here. |
 | `src/phone/writes.ts`, for notes, care team, creating a patient and link codes | the SQL inside `useNotes`, `useCareTeamActions`, `usePatientDraftViewModel`, `TelegramLinkCode` | Copies of those statements; each names its source. |
+| `src/phone/anesthesia.ts` | `services/anesthesiaCases.ts` and the case screen's rules | The app's own statement builders and `currentAuthor`, put together as the service does, with the scenario's ids. The beta switch as the phone sees it is not modelled: a write is offered whatever the switch says (a phone with an old profile, or offline), and the server's `feature_off` decides. |
 | `src/phone/net.ts` | the radio | "Offline" is a refused request and a cut socket, not a slow or half-open link. |
 | A Bearer session for web users | a browser's cookie session | Same routes, same session check; no page code runs. |
 
@@ -164,7 +166,8 @@ Tables with an upload route and where they are covered:
 | `patient_care_team` | join, leave, yield lead; two leads offline (the conflict path) |
 | `telegram_link_codes` | **No longer written by phones.** Since PR #57 the app makes a link code online only (the server makes it); the `linkcode.create` step is skipped and kept only so seeds keep their scenarios. |
 | `users` | the account-type switch (through `offline_queue`, as the app does) |
-| `surgical_cases`, `case_staff`, `case_events`, `case_doses`, `case_fluids`, `case_readings`, `case_checklist`, `case_controlled_drugs`, `anesthesia_assessments` | **Left out.** The anesthesia record needs its beta switch on, a case with staff, and its own invariants (who is charting, signed records). `anesthesiaUpload.ts` loads but no step writes these tables. |
+| `surgical_cases`, `case_staff`, `case_events`, `case_doses`, `case_fluids`, `case_readings`, `case_checklist`, `case_controlled_drugs` | With `--anesthesia` (`src/phone/anesthesia.ts`, the app's own builders from `utils/anesthesia/rows.ts` and `charting.ts`): start a case with its staff, the six kinds of entry (some back-timed), a correction (`replaces`), a strike, sign record, take over charting, hand over. A write is offered as the app's screen offers it: doctors only, the case on the phone, not while someone else charts it here. |
+| `anesthesia_assessments` | Written on the web by doctor B (`POST /api/anesthesia/assessments`): the phone has no form for it. Phones get it through sync. |
 
 ## Invariants (`src/invariants.ts`)
 
@@ -180,6 +183,11 @@ Checked when the scenario has settled, with everything reachable again.
 | 6 parents-first | No request for a patient's rows before the patient was on the server; no orphans in Postgres |
 | 7 no-server-errors | No 5xx answer, from any actor (answers the rig made itself are not counted) |
 | 8 queue-drains | An online, signed-in phone does not keep unsent changes |
+| 9 anesthesia | The record's own rules, read from Postgres for the scenario's cases: a signed case holds no entry typed after the signature that is not an addendum, and no staff row made after it; a case charted by another account or device than the one that started it has a `charting_taken_over` or `charting_handover` event |
+
+For the anesthesia record, invariant 2 also counts a change the phone keeps in
+`anesthesia_unsent` (shown on the case as "Not on the server") as told, and invariant 4 checks
+the nine tables as rows of a chart.
 
 Invariant 1 needs no second copy of the sync rules; invariant 4 asks the server and does not
 work the chart rule out again.

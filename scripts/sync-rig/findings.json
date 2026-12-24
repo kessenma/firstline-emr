@@ -10,5 +10,17 @@
     "title": "Signing out while an upload is under way drops the part of the batch not yet sent",
     "case": "racy/sign-out-during-upload-drops-rest",
     "causes": ["^2 nothing-vanished \\| .* \\| the row is not on the server \\| never sent, the person signed out later$"]
+  },
+  {
+    "id": "F7",
+    "title": "A doctor named on an anesthesia case holds the patient's chart on the phone, but the routes refuse that chart",
+    "case": "named-on-case-chart-refused",
+    "causes": ["^4 access \\| named on an anesthesia case: the phone holds the chart, the routes refuse it$"]
+  },
+  {
+    "id": "F8",
+    "title": "An anesthesia case refused with 404 is kept, yet resent forever with its staff: the queue never drains",
+    "case": "case-refused-404-never-drains",
+    "causes": ["^8 queue-drains \\| PUT (surgical_cases|case_staff)$"]
   }
 ]

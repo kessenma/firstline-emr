@@ -164,6 +164,9 @@ const ROUTES = [
   `/patient/${ZERO}/generate-telegram-link-code`, '/internal-messages/direct', `/internal-messages/${ZERO}`,
   `/user-settings/${ZERO}`, '/admin/POST/approve-users', '/admin/POST/deny-existing-users', '/admin/POST/re-approve-users',
   '/admin/POST/sign-out-phones', '/admin/POST/admin-mgmt-add', '/admin/patients/delete',
+  // The anesthesia record (only scenarios with it reach these; a request without a session is cheap).
+  '/admin/POST/beta-features', '/anesthesia/cases', `/anesthesia/cases/${ZERO}`, '/anesthesia/assessments',
+  ...['staff', 'events', 'doses', 'fluids', 'readings', 'checklist', 'controlled-drugs'].flatMap((s) => [`/anesthesia/${s}`, `/anesthesia/${s}/${ZERO}`]),
 ];
 
 /** One request per route, a few at a time. Answers are not looked at. */

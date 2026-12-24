@@ -70,6 +70,7 @@ every request to another address during a run.
 | 6 | No row was sent before its parent; no orphans on the server |
 | 7 | The server never answered 5xx |
 | 8 | An online, signed-in phone does not keep unsent changes |
+| 9 | The anesthesia record: a signed case takes addenda only (no plain entry typed after the signature, no new staff row), and a change of who is charting is recorded by an event |
 
 ## What it cannot check
 
@@ -79,7 +80,11 @@ every request to another address during a run.
 - The sign-in flow and four of the local writes (notes, care team, new patient, link code) are
   copies of the statements in the app's React hooks. A change there needs the same change in
   the rig (`src/phone/main.ts`, `src/phone/writes.ts`).
-- The anesthesia record's nine tables are not written by any step.
+- The anesthesia record is written only with `--anesthesia` (`run.sh run --seeds 1-30
+  --anesthesia`, and the cases named `anesthesia-*`). The beta switch as the phone sees it
+  (its cached org profile) is not modelled: a phone offers the record whatever the switch
+  says, and the server's `feature_off` answer decides. The assessment before a case is
+  written on the web only; the phone has no form for it.
 - Web users act through the API with a phone-style session. No browser page runs.
 - Steps run one after the other. Two things happening in the same millisecond are only tried
   with `RIG_RACE=1`, and such a run replays less exactly.
@@ -184,6 +189,30 @@ Six causes, all ordinary bugs.
 | Where | `apps/mobile/src/services/powersync/PowerSyncService.ts` `uploadData`: when one table of a batch was sent and another throws a plain error, the whole batch is still marked done ("Only complete the batch if at least one table succeeded"). Here the error is "No authentication token available" from `processTableChanges`, because sign-out (`AuthContext.logout`) clears the tokens before it closes the database. Any other unexpected error in one table of a batch would be dropped the same way. |
 | Whose bug | The phone app |
 | How sure | Seen in the rig (the phone's log shows the order) and confirmed by reading `uploadData`. The app's real sign-out makes one more network call before it clears the tokens, so the timing on a phone differs; the order of the two steps is the same. Not tried on a device. |
+
+### F7. A doctor named on an anesthesia case holds the chart, but the routes refuse it
+
+| | |
+|---|---|
+| What a user sees | Doctor A starts an anesthesia case and names doctor B, of another specialty and not on the care team, as the anesthesia provider (or watcher). Doctor B's phone then gets the patient's chart through sync, as `docs/features/chart-access-sync.md` says it should ("anesthesia cases they are named on"). But the routes refuse that chart to doctor B (`GET /api/patient/{id}` answers 403), so whatever doctor B changes in it on the phone is likely refused on upload. Not checked here: which of doctor B's chart changes the server refuses. |
+| How often | 2 of the first 2 anesthesia seeds (anes-1, anes-2), and every run of the small case |
+| Smallest scenario | `scripts/sync-rig/cases/named-on-case-chart-refused.json` (5 steps, 2 phones) |
+| Where | The sync side gives the chart to people named on a case (`apps/web/db/migrations/0092_chart_rule_on_tables.sql`, "Anesthesia cases: the people named on a case"). The routes' rule (`evaluateChartAccess` in `packages/shared/src/care-team/chart-access.ts`, through `apps/web/lib/patient/chartAccess.ts`) has no such path. |
+| Whose bug | The server: its two chart rules disagree. Which one is meant is for the lead; the doc reads as if both should allow it. |
+| How sure | Seen in the rig; the missing path confirmed by reading `chartAccess.ts`. Not tried on a device. |
+| Status | Not fixed (recorded only). In `findings.json` as F7. |
+
+### F8. An anesthesia case refused with 404 is sent again and again; the queue never drains
+
+| | |
+|---|---|
+| What a user sees | A doctor starts a case with two people on it while offline. Meanwhile the server takes the chart away (here: the patient moved to another specialty). Back online, the server answers 404 for the case. The phone keeps the case as "Not on the server", as meant, but then sends the case and its staff rows again and again: in 2.5 minutes about 180 requests, the case "kept" 24 times, and the queue still holds 3 changes. Every later change of that phone waits behind them. |
+| How often | 1 of 30 anesthesia seeds (anes-30), and 1 of 1 run of the small case. With one staff row instead of two, the same case drained after about 40 s (6 resends). |
+| Smallest scenario | `scripts/sync-rig/cases/case-refused-404-never-drains.json` (8 steps, 2 phones) |
+| Where (likely) | `apps/mobile/src/services/powersync/anesthesiaUpload.ts`: a 404 is retried a few times, then the case is held. Its staff rows also get 404, and while their case is still in the queue (`isParentPending`) they are retried, so the batch is not completed and the case comes back; its 404 count was cleared when it was held, so it starts over. Read, not traced step by step. |
+| Whose bug | The phone app |
+| How sure | Seen in the rig twice (the phone's log shows the loop); the cause above is from reading the code. Not tried on a device. |
+| Status | Not fixed (recorded only). In `findings.json` as F8 (the unsent changes). The chart and case left on the phone also break rules 1 and 4 in that scenario; those are not listed as F8, so a seed that hits F8 still shows them as new. |
 
 ### False alarms of the rig itself (fixed in the rig)
 
