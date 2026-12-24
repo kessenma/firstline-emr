@@ -1318,7 +1318,8 @@ keeping the scroll view left to right and setting its content right to left agai
 | Prescription card (medicine, `1 g`, `Every 6 hours`) | in order; Arabic label on the right, value on the left |
 | Record number `000001`, phone `+962 790001000`, initials `M.Q.` | in order |
 | Dates and times | in order, but in the English form (`Dec 22, 2026 at 9:38 AM`) |
-| A dose typed as `1,5 mg` | kept as typed; the dose is free text, `parseClinicalNumber` is not used on the phone |
+| A dose typed as `1,5 mg` | kept as typed; the prescription dose is free text |
+| A number typed into vitals, height, weight, controlled drugs, the limits table, the record's pad | read by `parseClinicalNumber` (`2,5` and `٢٫٥` are 2.5; `2,500` and `2.5.1` refused with one sentence); see `seen-phone.md` → Phase 5 |
 
 **Open: mirroring and layout, most serious first.** For the next phone package.
 

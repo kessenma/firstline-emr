@@ -240,3 +240,79 @@ A for the checklist and B for push text can be combined. The owner decides.
 4. Arabic plurals in `# things are missing`, `# steps of this template…`, `(# times)`.
 5. `Credits` = `Quellenangabe` / `حقوق المصدر`: a guess for the attribution page.
 6. `ALS NÄCHSTES: {step}` on the big button, and `Blutsperre angelegt seit {time}`.
+
+## Phase 5: numbers typed on the phone
+
+A German iPhone's decimal pad types `,`; an Arabic one types `٫` and Arabic-Indic digits.
+Before this phase each form read typed numbers its own way.
+
+### Which fields stored a different number than typed, without saying so
+
+On `main` (and on `feat/languages` before this phase):
+
+| Field | Typed | Stored | Why |
+|---|---|---|---|
+| Vitals (all number boxes, add and edit) | `2,500` | 2.5 | the typing filter turned the first comma into a point |
+| Vitals | `2.5.1` | 2.51 | the typing filter dropped the second point |
+| Height and weight (Patient Info, vitals) | `2,500`, `2.5.1` | 2.5, 2.51 | same filter (`MeasureEntryField`) |
+| Controlled drug, drawn up and wasted | `2,500` | 2.5 | `replace(',', '.')` then `Number` |
+| Own limits table (mg per kg, maximum) | `2,500` | 2.5 | `readPositive` turns the first comma into a point |
+
+Seen on the simulator with the old bundle: weight `2,500` on a German pad was saved as
+2.5 kg; temperature `37.5.1` as 37.51 °C. Both read back the same from the phone's database
+and from Postgres, and the screen said nothing.
+
+On `main` only (fixed on `feat/languages` by an earlier package): an Arabic pad typed
+nothing at all into vitals and height or weight (the digits were dropped), and the
+controlled-drug amount refused `٢٫٥` with "type a number".
+
+### All fields with a number keyboard
+
+`main` = whether `origin/main` has the same code. "Refused" means one translated sentence
+under the form; nothing is saved or queued.
+
+| Field | Keyboard | Read by (now) | `2,5` | `٢٫٥` | `2.5` | `2,500` | `2.5.1` | empty | `main` |
+|---|---|---|---|---|---|---|---|---|---|
+| Vitals: temperature, pulse, breathing, SpO2, blood pressure (add, edit) * | decimal pad | `readVitalField` → `readTyped` | 2.5 | 2.5 | 2.5 | refused | refused | not saved | differs |
+| Height, weight (Patient Info, vitals), feet and inches * | decimal pad | `strictMeasureEntry` | 2.5 | 2.5 | 2.5 | refused | refused | kept empty | same as base |
+| Controlled drug: drawn up, wasted * | decimal pad | `typedAmount` → `readTyped` | 2.5 | 2.5 | 2.5 | refused | refused | drawn up needed | differs |
+| Own limits table: 4 number fields * | decimal pad | `strictLimitSettings`; saved as `2.5` | 2.5 | 2.5 | 2.5 | refused | refused | allowed | same as base |
+| Anesthesia record's own pad: dose, volume, strength, fluid, round values * | the app's pad (`.` key, Latin digits) | `strictText` before `padNumber` | - | - | 2.5 | `1.000` refused | cannot type | not saved | differs |
+| Dose strength (typed) | text | `strictText` | 2.5 | 2.5 | 2.5 | refused | refused | not saved | differs |
+| Prescription quantity, dose | text | kept as text (free text by design) | as typed | as typed | as typed | as typed | as typed | needed | same |
+| Lab result values | none on the phone (read only) | - | | | | | | | |
+| Dates (date of birth, list dates), 2FA codes, phone numbers | number pad, phone pad | digits only (`latinTyping` first) | digits | digits | digits | digits | digits | - | `main` drops Arabic digits |
+| Age | none (from the date of birth) | - | | | | | | | |
+
+`*` = tried on the simulator with a German and an Arabic pad (rows in `READINGS.md` of the
+package; pictures outside the repo).
+
+### Before and after on the simulator (own server, made-up patient)
+
+| Field | Pad | Typed | Old bundle | New bundle |
+|---|---|---|---|---|
+| Weight | German | `2,500` | saved 2.5 kg, no message | refused: "Gewicht: 2,500 kann 2.5 oder 2500 bedeuten; …"; row unchanged |
+| Weight | German | `72,5` | - | saved 72.5 kg |
+| Temperature | German screen, hardware keys | `37.5.1` | saved 37.51 °C | refused: "Temperatur: Bitte geben Sie eine Zahl ein."; 21 rows before and after |
+| Temperature, pulse | German | `37,5`, `80` | - | saved 37.5 °C, 80 /min |
+| Temperature | Arabic | `٣٧٫٥` | saved 37.5 | - |
+| Height | Arabic | `١٧٦٫٥` | - | saved 176.5 cm |
+| Controlled drug, drawn up | Arabic | `٢٫٥` | refused "type a number" (wrong: it is a number) | saved 2.5 mg |
+| Anesthesia dose (own pad) | Arabic screen | `1.000` | saved 1 mg, no message | refused: "الجرعة: قد يعني 1.000 الرقم 1 أو 1000؛ …"; 1 dose before and after |
+| Own limits table, mg per kg | Arabic | `٤٫٥` | - | saved as `4.5` |
+| Temperature, pulse | English | `36.5`, `2` | - | saved 36.5 °C, 2 /min (unchanged) |
+
+### How it is wired
+
+- `apps/mobile/src/i18n/typedNumbers.ts` wraps `parseClinicalNumber` (plan D8). The
+  parser gives a reason code; the wrapper adds the sentence that names the field.
+- While typing, number boxes keep what was typed (Arabic digits shown as 0-9). Nothing is
+  dropped or moved, so the reader sees the mark the person chose.
+- Readers that take only Latin digits and a point (`padNumber`, `readMeasureEntry`,
+  `readPositive`, web too) get the parser's plain text (`2.5`).
+
+### Left
+
+- The parser has no sentence of its own; the phone writes one per reason.
+- The record's own pad has only a `.` key and Latin digits, so `2,5` cannot be typed there.
+- Prescription quantity and dose stay free text (by design); not read as numbers.
