@@ -3,6 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { db } from "@/db";
 import { pushDevices } from "@/db/schema";
+import { enumValueProblem } from "@/lib/enumField";
 import { eq, and } from "drizzle-orm";
 
 export async function POST(request: NextRequest) {
@@ -183,6 +184,13 @@ export async function DELETE(request: NextRequest) {
     }
 
     const { token, platform, deviceId } = await request.json();
+
+    // platform is compared with an enum column: a value outside the database's list is a 400
+    // that names the field (lib/enumField.ts), not a 500.
+    const platformProblem = platform ? enumValueProblem("platform", platform, pushDevices.platform) : null;
+    if (platformProblem) {
+      return NextResponse.json({ error: platformProblem, field: "platform" }, { status: 400 });
+    }
 
     // Build where clause based on what's provided
     let whereClause;
