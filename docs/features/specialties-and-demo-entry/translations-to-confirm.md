@@ -269,3 +269,35 @@ The patient agreement: the fourth box a patient ticks (the built-in text). File:
 | Urdu | میں اتفاق کرتا/کرتی ہوں کہ میرا ڈاکٹر اور {{org.name}} کا دیگر عملہ میری دیکھ بھال کے بارے میں، بشمول ٹیسٹ کے نتائج، نسخے، اپائنٹمنٹس اور بلنگ، SMS یا ٹیلیگرام جیسی میسجنگ ایپ کے ذریعے مجھ سے رابطہ کر سکتا ہے۔ | میں اتفاق کرتا/کرتی ہوں کہ میرا معالج اور {{org.name}} کا دیگر عملہ میری دیکھ بھال کے بارے میں، بشمول ٹیسٹ کے نتائج، نسخے، اپائنٹمنٹس اور بلنگ، SMS یا ٹیلیگرام جیسی میسجنگ ایپ کے ذریعے مجھ سے رابطہ کر سکتا ہے۔ | not confirmed | Today's word may be right as it is. |
 | Spanish | Acepto que mi médico y otros miembros del personal de {{org.name}} se comuniquen conmigo por SMS o mediante una aplicación de mensajería como Telegram sobre mi atención, incluidos resultados de pruebas, recetas, citas y facturación. | Acepto que mi profesional de salud y otros miembros del personal de {{org.name}} se comuniquen conmigo por SMS o mediante una aplicación de mensajería como Telegram sobre mi atención, incluidos resultados de pruebas, recetas, citas y facturación. | not confirmed |  |
 | French | J'accepte que mon médecin et d'autres membres du personnel de {{org.name}} me contactent par SMS ou via une application de messagerie comme Telegram au sujet de mes soins, y compris les résultats d'examens, les ordonnances, les rendez-vous et la facturation. | J'accepte que mon soignant et d'autres membres du personnel de {{org.name}} me contactent par SMS ou via une application de messagerie comme Telegram au sujet de mes soins, y compris les résultats d'examens, les ordonnances, les rendez-vous et la facturation. | not confirmed |  |
+
+## Arabic privacy notice (draft branch only)
+
+The Arabic patient privacy notice left out health problems, past operations, family
+history and the sentence about copying data to another records system. Branch
+`draft/arabic-privacy-notice` puts a machine-written correction in place for a reader of
+Arabic to start from; it is not meant to be merged as it is. Sentence by sentence:
+[ar-privacy-notice-review.md](../languages/ar-privacy-notice-review.md). The English does
+not change. File: `packages/shared/src/legal-content/templates/patient.ts`.
+
+On this branch the app already has the proposed text, so `patientWords.test.ts` fails
+on purpose for these two lines.
+
+### `privacy.ar.healthInformation`
+
+The list of health information under "What we collect". The whole line of the file.
+
+- English today: - Your health information: your symptoms, health problems and past operations, family health history, medicines, allergies, notes from your care team, and photos or voice messages you send.
+
+| Language | Today's text | Proposed text | Status | Note |
+| --- | --- | --- | --- | --- |
+| Arabic | - معلوماتك الصحية: أعراضك وأدويتك وحساسيتك وملاحظات فريق الرعاية، والصور أو الرسائل الصوتية التي ترسلها. | - معلوماتك الصحية: أعراضك ومشكلاتك الصحية والعمليات الجراحية السابقة والتاريخ الصحي العائلي وأدويتك وحساسيتك وملاحظات فريق الرعاية، والصور أو الرسائل الصوتية التي ترسلها. | not confirmed | Machine draft. |
+
+### `privacy.ar.whoCanSee`
+
+The paragraph under "Who can see it". The whole line of the file.
+
+- English today: Only the {{org.name}} staff who care for you can see your information. We may share it with other organizations that help with your care or provide medicine, as described in the registration terms. {{org.name}} may also copy your information into another medical records system that {{org.name}} runs, such as OpenEMR. We do not sell your information.
+
+| Language | Today's text | Proposed text | Status | Note |
+| --- | --- | --- | --- | --- |
+| Arabic | لا يرى معلوماتك إلا موظفو {{org.name}} الذين يقدمون لك الرعاية. قد نشاركها مع منظمات أخرى تساعد في رعايتك أو توفر الدواء، كما هو موضح في شروط التسجيل. نحن لا نبيع معلوماتك. | لا يرى معلوماتك إلا موظفو {{org.name}} الذين يقدمون لك الرعاية. قد نشاركها مع منظمات أخرى تساعد في رعايتك أو توفر الدواء، كما هو موضح في شروط التسجيل. قد ينسخ فريق {{org.name}} معلوماتك أيضًا إلى نظام آخر للسجلات الطبية يديره فريق {{org.name}}، مثل OpenEMR. نحن لا نبيع معلوماتك. | not confirmed | Machine draft. |
