@@ -47,16 +47,11 @@ const nextConfig = {
 
   images: {
     unoptimized: true, // Bypass Next.js image optimization
+    // Stored files come through this server's own file links (lib/storage/fileLinks.ts).
     remotePatterns: [
       {
         protocol: "http",
         hostname: "localhost",
-        pathname: "/**",
-      },
-      {
-        protocol: "https",
-        hostname: "storage.firstline.care",
-        port: "",
         pathname: "/**",
       },
     ],

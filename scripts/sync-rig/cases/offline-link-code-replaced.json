@@ -1,8 +1,8 @@
 {
   "v": 1,
   "name": "offline-link-code-replaced",
-  "note": "A doctor makes a Telegram link code offline. The app says it will sync. The upload asks the server for a new code instead, so the code the doctor read out is not on the server.",
-  "expect": ["2 nothing-vanished"],
+  "note": "F2, no longer possible: a doctor tries to make a Telegram link code offline. Since PR #57 the app makes codes online only and writes nothing locally, so the step is skipped and nothing can vanish. The case must pass.",
+  "expect": [],
   "phones": ["admin"],
   "web": ["admin"],
   "steps": [

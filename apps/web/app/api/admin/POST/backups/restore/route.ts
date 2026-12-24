@@ -186,14 +186,7 @@ export async function POST(request: Request) {
       // app tables (users must exist first). Preflight already validated above.
       let zitadelRestored = false;
       if (restoreAuth && backup.includesAuth && backup.authDumpPath) {
-        const authSignedUrl = await storageService.getSignedUrl(
-          backup.authDumpPath,
-        );
-        const authResponse = await fetch(authSignedUrl);
-        if (!authResponse.ok) {
-          throw new Error("Failed to download authentication bundle from storage");
-        }
-        const encryptedAuth = Buffer.from(await authResponse.arrayBuffer());
+        const encryptedAuth = await storageService.readObjectBytes(backup.authDumpPath);
         const envelope = decryptBackup(encryptedAuth, passphrase!);
         const authResult = await applyAuthBundle(envelope, conflictStrategy);
         results.push(...authResult.credentialResults);

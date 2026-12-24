@@ -1,8 +1,8 @@
 # PowerSync and encrypted data: research for Q13
 
-Status: research only, nothing built. Branch: `docs/security-plans`. Written for Q13 of the
-stored-data encryption plan (`docs/features/stored-data-encryption/plan.md`), which stays open
-until Kyle has read this.
+Status: research only, nothing built. Written for Q13 of the stored-data encryption plan
+(`docs/features/stored-data-encryption/plan.md`). Kyle answered the follow-up question (Q21) on
+24 Dec 2026 with option b; the plan's Phases 7 to 11 build it.
 Code facts were read on `main` at `a053e121` (24 Dec 2026). PowerSync docs were read on
 24 Dec 2026; sources are at the end.
 
