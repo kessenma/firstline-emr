@@ -1,14 +1,15 @@
 // The texts a patient reads say "your clinician" in English, and every other language keeps
 // the text it had (plan docs/features/specialties-and-demo-entry, "The remaining words", phase
-// W4, and D34: a text in another language changes only when a reader of that language has
-// confirmed the new wording).
+// W4, and D34: a text in another language changes only when a named person has confirmed the
+// new wording and the proposals file records who. A reader of that language is preferred; the
+// owner may confirm).
 //
 // Three things are held here:
 //   1. the English sentences, word for word;
 //   2. the proposals file (translations-to-confirm.md): a line marked "not confirmed" must
-//      still be today's text in the app, and a confirmed line must be in the app;
+//      still be today's text in the app, and a line "confirmed by <name>" must be in the app;
 //   3. against the main branch: no text in another language that was in these files is gone
-//      or changed, unless the proposals file says who confirmed the change.
+//      or changed, unless the proposals file names who confirmed the change.
 import { describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
@@ -61,6 +62,29 @@ const SENTENCES: Record<string, (language: Language) => string> = {
   "consent.contact_consent": (language) =>
     PATIENT_TEMPLATES[language].checkboxes.find((box) => box.key === "contact_consent")!.text,
 };
+
+/**
+ * Corrections in another language where the English was already right (the intake form's
+ * labels, Q13): the languages that have a line in the proposals file, and the text in the app.
+ */
+const CORRECTIONS: Record<string, { languages: Language[]; read: (language: Language) => string }> = {
+  "intakeForm.dob": {
+    languages: ["Arabic", "Farsi", "Pashto"],
+    read: (language) => intakeFormTranslations.dob[language],
+  },
+  "intakeForm.lastName": {
+    languages: ["Arabic"],
+    read: (language) => intakeFormTranslations.lastName[language],
+  },
+  "intakeForm.genderPreference.noPreference": {
+    languages: ["Arabic", "Farsi", "Pashto"],
+    read: (language) => intakeFormTranslations.genderPreference.options[language][2],
+  },
+};
+
+/** The text the app has for a line of the proposals file. */
+const inAppText = (key: string, language: Language): string | undefined =>
+  (SENTENCES[key] ?? CORRECTIONS[key]?.read)?.(language);
 
 /**
  * Two sentences a patient agrees to, each recorded with a version of its wording (the patient
@@ -153,7 +177,7 @@ function readProposals(markdown: string): { english: Record<string, Record<strin
     }
     if (line.startsWith("## ")) key = null;
     if (!key) continue;
-    const said = /^- English (before|now|today|proposed): (.+)$/.exec(line);
+    const said = /^- English (before|now|today|proposed|unchanged): (.+)$/.exec(line);
     if (said) (english[key] ??= {})[said[1]] = said[2];
     if (!line.startsWith("| ")) continue;
     const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
@@ -163,14 +187,15 @@ function readProposals(markdown: string): { english: Record<string, Record<strin
   return { english, rows };
 }
 
-describe("the other languages wait for a reader (the proposals file)", () => {
+describe("the other languages wait for someone to confirm them (the proposals file)", () => {
   const proposals = readProposals(readFileSync(join(ROOT, PROPOSALS), "utf8"));
 
-  test("every sentence has a line for each of the seven languages", () => {
+  test("every sentence has a line for each of the seven languages, and every correction for each language it corrects", () => {
     const listed = proposals.rows.map((row) => `${row.key} ${row.language}`).sort();
-    const wanted = Object.keys(SENTENCES)
-      .flatMap((key) => OTHER_LANGUAGES.map((language) => `${key} ${language}`))
-      .sort();
+    const wanted = [
+      ...Object.keys(SENTENCES).flatMap((key) => OTHER_LANGUAGES.map((language) => `${key} ${language}`)),
+      ...Object.entries(CORRECTIONS).flatMap(([key, { languages }]) => languages.map((language) => `${key} ${language}`)),
+    ].sort();
     expect(listed).toEqual(wanted);
   });
 
@@ -185,12 +210,15 @@ describe("the other languages wait for a reader (the proposals file)", () => {
         expect(said.before).not.toBe(said.now);
       }
     }
+    for (const [key, { read }] of Object.entries(CORRECTIONS)) {
+      expect(proposals.english[key]?.unchanged).toBe(read(ENGLISH));
+    }
   });
 
   test("a line not confirmed is today's text in the app; a confirmed line is in the app", () => {
     const wrong: string[] = [];
     for (const row of proposals.rows) {
-      const inApp = SENTENCES[row.key]?.(row.language as Language);
+      const inApp = inAppText(row.key, row.language as Language);
       const where = `${row.key} ${row.language}`;
       if (row.status === "not confirmed") {
         if (inApp !== row.today) wrong.push(`${where}: the app no longer has today's text`);

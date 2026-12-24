@@ -20,6 +20,10 @@ export function GenderPreferenceField({ form, language }: GenderPreferenceFieldP
         return options || translations.genderPreference.options.English
     }
 
+    // A choice is saved as the word it has always been saved as, which for a corrected label
+    // is not the word on screen (see savedAs in the translations table).
+    const savedAs = translations.genderPreference.savedAs[safeLanguage] || []
+
     return (
         <div className="space-y-3">
             <Label htmlFor="GenderPreference" className="text-dark-blue text-sm">
@@ -30,14 +34,17 @@ export function GenderPreferenceField({ form, language }: GenderPreferenceFieldP
                 onValueChange={(value) => form.setValue("genderPreference", value)}
                 className="space-y-2"
             >
-                {getGenderOptions().map((option: string) => (
-                    <div key={option} className="flex items-center space-x-2">
-                        <RadioGroupItem value={option} id={`gender-${option}`} />
-                        <Label htmlFor={`gender-${option}`} className="text-dark-blue">
-                            {option}
-                        </Label>
-                    </div>
-                ))}
+                {getGenderOptions().map((option: string, index: number) => {
+                    const saved = savedAs[index] ?? option
+                    return (
+                        <div key={saved} className="flex items-center space-x-2">
+                            <RadioGroupItem value={saved} id={`gender-${saved}`} />
+                            <Label htmlFor={`gender-${saved}`} className="text-dark-blue">
+                                {option}
+                            </Label>
+                        </div>
+                    )
+                })}
             </RadioGroup>
         </div>
     )

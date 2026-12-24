@@ -113,7 +113,7 @@ they are in this file's history.
 | F32 | A demo visitor's patients are copies in a "space": 26 tables in `SPACE_TABLES` carry `demo_space`, filled by triggers; a copy inserts whole patient rows; a visitor's accounts are always sync scope `chart` | `apps/web/lib/demo/spaces.ts`, `apps/web/db/migrations/demo_spaces.sql` | The two holdings tables need the column and their trigger; `patient_specialties` joins `SPACE_TABLES` at the cutover |
 | F33 | T1 as built: 420 lines of mirror SQL, 61 database tests in four files, a migration numbered 0087, which `main` has since used | `origin/feat/specialty-tables` | G3 |
 | F34 | Licence files are kept per specialty name in `users.medical_licenses`; the web form cannot be finished without one per specialty; Triage accounts upload nothing | `apps/web/components/auth/signup/4MedicalLicenseUpload.tsx`, `container/Submit.tsx` | Q49 changes the step's words and its rule, not its storage (K2, K3) |
-| F35 | Texts patients read exist in up to eight languages, in nine files | [The remaining words](#the-remaining-words-w4-and-other-languages) | English changes; other languages wait for a reader of the language (D34) |
+| F35 | Texts patients read exist in up to eight languages, in nine files | [The remaining words](#the-remaining-words-w4-and-other-languages) | English changes; other languages wait for a named person to confirm them (D34) |
 | F36 | The web session keeps only specialties from the list of eight compiled into the app | `apps/web/lib/auth.ts` (two filters on `DoctorSpecialtyList`) | G5 replaces both by the catalogue; left alone, an anesthesia clinician's web session would carry no specialty |
 
 ## Architecture decisions
@@ -153,7 +153,7 @@ D1, D3 to D7, D10 to D12, D14 to D20, repeated here in short.
 | D31 | The cutover ships with a script that undoes it, and the rehearsal runs it | [Going back](#going-back) | "Restore the backup" alone |
 | D32 | A stored name that matches no specialty becomes a specialty of a field `unsorted`, retired from the first day: not offered, kept by its holders, counted for the admin | F6; the chart rule matches such names today, so verdicts stay equal | Dropping them; refusing the migration |
 | D33 | On the phone, a patient's specialties can be changed offline (rows written locally, uploaded as one request per patient). A person's specialties change online only | Today's profile requests and admin edits need the server anyway | Offline edits of staff |
-| D34 | A text in another language changes only when someone who reads that language has confirmed the new wording. Until then it keeps today's text. The worker proposes, marks every proposal, and invents nothing | Brief; Q40 | Machine wording shipped to patients |
+| D34 | A text in another language changes only when a named person has confirmed the new wording, recorded in `translations-to-confirm.md`. A reader of that language is preferred; the owner may confirm (Kyle, Q13 of the sync-rig board: no native readers for every language yet). Until then it keeps today's text. The worker proposes, marks every proposal, and invents nothing | Brief; Q40; Q13 | Machine wording shipped to patients |
 
 ## The end state
 
@@ -960,8 +960,8 @@ phase that changes its text.
 - For each changed sentence the worker writes a proposal per language into
   `docs/features/specialties-and-demo-entry/translations-to-confirm.md`: the key, today's text,
   the proposed text, and "not confirmed". The app keeps today's text in that language until a
-  reader of the language has confirmed the line; then a small commit moves it into the code and
-  names who confirmed it.
+  named person has confirmed the line (a reader of the language preferred, the owner may
+  confirm); then a small commit moves it into the code and names who confirmed it.
 - A language whose word for "doctor" is also the everyday word for whoever treats you may be
   right as it is. The file says so per line instead of forcing a change.
 - The printed prescription mixes the two for a while: English "Prescriber", another language's
@@ -2149,7 +2149,7 @@ For Kyle to paste to the edge-case audit agent:
 | Two threads in the same files | The note; the first wave touches no rule of theirs; G4, C and A1 start only after the lead has told that thread |
 | A label reads as a credential | The kinds proposal's rules: "as recorded by", the banned-words test, no licence fields |
 | Clinical: a field nobody reviewed looks finished | Beta on the field everywhere; no clinical content added; the lists of questions for clinicians |
-| Wording shipped in a language nobody read | D34 |
+| Wording shipped in a language nobody confirmed | D34 |
 | Before outside testers or a store submission | Revisit: the wording of Beta fields and of the kind beside a prescription; a real minimum-version policy; whether going back must be possible for longer than a day |
 
 ## Decided by the plan, say if you disagree
@@ -2163,8 +2163,8 @@ For Kyle to paste to the edge-case audit agent:
 - An account type the code does not know gets no chart (D23).
 - Names in the arrays that match no specialty are kept as retired `unsorted` specialties (D32).
 - On the phone a patient's specialties change offline; a person's only online (D33).
-- Texts in other languages keep today's wording until a reader of the language confirms the
-  new one (D34). The consent text's English changes and is listed for Kyle to read.
+- Texts in other languages keep today's wording until a named person confirms the new one
+  (D34; a reader of the language preferred, the owner may confirm). The consent text's English changes and is listed for Kyle to read.
 - Exports say `Clinician` and "Specialties". Log entries and notices already written stay.
 - Fajr Mission EMR 1.2 gets nothing of its own.
 - Existing accounts are never asked for a kind, so after K4 nobody is "Dr." until they state
