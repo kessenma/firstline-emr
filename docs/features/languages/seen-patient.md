@@ -44,3 +44,78 @@ cancelled or dispensed prescription, an invalid or expired call link, a link alr
 | Portal notices (unmerged portal) | `packages/shared/src/patient-portal/texts/notices.ts` | 8 |
 | The Go bot's own replies | `apps/notifications-server/` (18 literals, `phases/1-patient-side.md` C) | English and some Arabic |
 | Chat messages translated by the service | `apps/web/app/api/translate/route.ts` | Arabic and English only |
+
+## What the walk found
+
+Walked twice ("before" on f63b3b1c, "after" on this branch): every page above, all nine
+patient languages, 390 and 1280 wide, light colours. 144 states before, 156 after. The pharmacy
+page only in Arabic and German (it has one language). Pictures read by eye.
+
+| # | What a patient saw before | Also on `main` | Now |
+|---|---|---|---|
+| 1 | Intake form in Arabic, Farsi, Urdu, Pashto: no direction at all. Labels at the left, colons and question marks at the wrong end, yes and no and the radio buttons in left-to-right order | yes (no `dir` in the form on `main`) | right to left, with its `lang`; Radix parts follow |
+| 2 | Date of birth on the intake form: typed day first (`10.01.1992`, as in Germany and most of the Arab world) it is read month first and kept as 1 October 1992. Arabic-Indic digits are dropped without a word: the field stays empty | yes (same field on `main`) | **not changed**: listed for the owner (it changes what is stored) |
+| 3 | Prescription page dates: the date of birth always month first (`1/10/1992`), the two other dates in the phone's own form: Solar Hijri on a Farsi phone (`۱۴۰۵/۹/۱۰`), `1.12.2026` on a German one | yes | **not changed**: listed for the owner (English would change too) |
+| 4 | Page about registering in Arabic, Farsi, Pashto: right aligned on a left-to-right base, so full stops and names sat at the wrong end; German title cut at 390 | yes, and on `main` German is drawn right to left too | right to left with its `lang`; German title whole |
+| 5 | Access-denied card, "form sent" view, confirmation drawer and footer: no direction; the `/url` command could read `url/` | yes | right to left with `lang`; `/url` and record ids are clinical runs |
+
+Smaller things fixed: table headers of the prescription page left-aligned on a right-to-left
+page; icons beside text with physical margins; the QR dialog had no direction; the cancel note
+and the pharmacy name field had no `dir="auto"`; the pharmacy date field had no `dir="ltr"`.
+
+Added by this branch's first fix and then put right: with `lang="ur"` browsers draw Urdu in
+Nastaliq, which needs taller lines; titles and labels touched or overlapped until the Urdu
+boxes got more line room (`URDU_LINE_ROOM`).
+
+English, Spanish, French, Turkish and German: the same text on every page before and after
+(compared by script); no picture showed a layout change.
+
+## The pharmacy's date-of-birth check
+
+Tried on the scratch stack against made-up patients (stored date of birth 10 January 1992).
+Nothing stored or compared was changed.
+
+- The pharmacist's date field is a browser date field. Typed on a browser set to Arabic (Egypt)
+  or German, it sends `1992-01-10`, and the check opens. So the field itself is fine.
+- Sent by hand, the check opens for `1992-01-10`, `1992-1-10`, `01/10/1992`, `10 Jan 1992` and
+  ISO with a time; it refuses `10.01.1992`, `10/01/1992` and Arabic-Indic or Persian digits.
+  It refuses a day off and day and month swapped. Family name: capitals and spaces are fine.
+- The risk is upstream (finding 2): a patient who types the date day first on the intake form
+  is stored with day and month swapped. The pharmacist then enters the true date from the
+  patient's papers and is refused, and every refusal counts towards the lock.
+- The prescription page shows the date of birth month first (`1/10/1992`): a pharmacist who
+  reads day first would type 1 October and be refused.
+
+## T7 and T9
+
+- T7 (page translation leaves `translate="no"` alone): **partly**. On the Arabic prescription
+  page the drug, the dose, the date of birth and both dates carry `translate="no"`. "How often"
+  (`Once daily at 22:00`) and the diagnosis do not: they are the clinician's words. A browser's
+  translation itself was not run (it cannot be driven in the test browser).
+- T9 (Arabic print keeps doses left to right): **yes**. Printed to PDF from the Arabic page:
+  `500 mg`, `0.5 g`, `12.5 units`, `2 puffs`, the dates and `Once daily at 22:00` read left to
+  right. The print is the screen as it is (grey background, dark details box); no print layout.
+
+## Texts that look wrong, for a native reader (not changed)
+
+Each comes from a patient text table; the guard in `apps/web/lib/patientWords.test.ts` keeps
+them until a named reader confirms new wording.
+
+| Where | Language | Text | Why it looks wrong | Seen in |
+|---|---|---|---|---|
+| intake form, date of birth label | Arabic | العمر | means "age" | picture `dob-typed-ar-latin-1` |
+| same | Farsi, Pashto | (the brief says "age" too) | not read by me | walk pictures `after-intake-fa/ps-390-1` |
+| intake form, family name label | Arabic | العائلة اسم | the two words in reversed order (اسم العائلة) | picture `after-intake-ar-390-1` |
+| intake form, gender preference "No Preference" | Arabic, Farsi, Pashto | (per the brief: reads "No" or "None") | not read by me | walk pictures `after-intake-*-390-2` |
+| intake form | all | `MM/DD/YYYY`, `ft/in`, "Patient ID", "Not available", "Select an option", "Submitting..." | English on every language's form | walk pictures |
+| confirmation drawer | all | "Could not load the registration terms ..." | English | code only |
+| prescription page | all | "Invalid or missing UUID" | English | code only |
+| pharmacy page | all | the whole page | English only (it is for staff) | `after-pharmacy-*` |
+| page about registering | Urdu, Turkish, Spanish, French | the whole page | English: the page has four languages | walk pictures |
+
+## Merging
+
+- `main` does not hold `ClinicalValue.tsx`; merging `main` into this branch touches none of these
+  files.
+- `fix/patient-rx-dose-direction` (not merged) conflicts in `PatientRxView.tsx`: keep this
+  branch's `Clinical` cells and leave out its `ClinicalValue.tsx`.
