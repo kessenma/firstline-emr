@@ -1,4 +1,4 @@
-import { shown } from '../../i18n/words';
+import { CHART_LIST, shown } from '../../i18n/words';
 import { addAnotherLabel } from '../patient-chart/clinical-lists/listWords';
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import {
@@ -261,10 +261,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       </Text>
 
       <ListEntriesField
-        label={shown(KIND_COPY.problem.title)}
+        label={shown(KIND_COPY.problem.title, CHART_LIST)}
         noun={KIND_COPY.problem.noun}
         addAnotherLabel={addAnotherLabel('problem')}
-        placeholder={shown(KIND_COPY.problem.textPlaceholder)}
+        placeholder={shown(KIND_COPY.problem.textPlaceholder, CHART_LIST)}
         values={vm.form.problems}
         onChange={(next) => vm.updateField('problems', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -273,10 +273,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       />
 
       <ListEntriesField
-        label={shown(KIND_COPY.surgery.title)}
+        label={shown(KIND_COPY.surgery.title, CHART_LIST)}
         noun={KIND_COPY.surgery.noun}
         addAnotherLabel={addAnotherLabel('surgery')}
-        placeholder={shown(KIND_COPY.surgery.textPlaceholder)}
+        placeholder={shown(KIND_COPY.surgery.textPlaceholder, CHART_LIST)}
         values={vm.form.surgeries}
         onChange={(next) => vm.updateField('surgeries', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -292,10 +292,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
       />
 
       <ListEntriesField
-        label={shown(KIND_COPY.family_history.title)}
+        label={shown(KIND_COPY.family_history.title, CHART_LIST)}
         noun={KIND_COPY.family_history.noun}
         addAnotherLabel={addAnotherLabel('family_history')}
-        placeholder={shown(KIND_COPY.family_history.textPlaceholder)}
+        placeholder={shown(KIND_COPY.family_history.textPlaceholder, CHART_LIST)}
         values={vm.form.familyHistory}
         onChange={(next) => vm.updateField('familyHistory', next)}
         maxLength={ENTRY_MAX_LENGTH}
@@ -325,10 +325,10 @@ export function SinglePatientForm({ onSuccess, onCancel, draftId }: SinglePatien
 
       {vm.form.allergyAnswer === 'yes' && (
         <ListEntriesField
-          label={shown(KIND_COPY.allergy.title)}
+          label={shown(KIND_COPY.allergy.title, CHART_LIST)}
           noun={KIND_COPY.allergy.noun}
         addAnotherLabel={addAnotherLabel('allergy')}
-          placeholder={shown(KIND_COPY.allergy.textPlaceholder)}
+          placeholder={shown(KIND_COPY.allergy.textPlaceholder, CHART_LIST)}
           values={vm.form.allergies}
           onChange={(next) => vm.updateField('allergies', next)}
           maxLength={ENTRY_MAX_LENGTH}

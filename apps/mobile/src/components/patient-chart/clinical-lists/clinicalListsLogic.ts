@@ -32,7 +32,7 @@ import {
   type ListItemSyncRow,
   type UpdateListItemRequest,
 } from '@firstline/shared/clinical';
-import { shown } from '../../../i18n/words';
+import { CHART_LIST, shown } from '../../../i18n/words';
 import { t } from '@firstline/shared/i18n';
 import { latinTyping } from '../../../i18n/typedDigits';
 
@@ -114,7 +114,7 @@ export function draftDateError(kind: ListItemKind, draft: ListItemDraft): string
   ];
   for (const [label, value] of checks) {
     if (label && value !== '' && !isRealDate(value)) {
-      return t('{label}: enter the date as YYYY-MM-DD, or leave it empty.', { label: shown(label) });
+      return t('{label}: enter the date as YYYY-MM-DD, or leave it empty.', { label: shown(label, CHART_LIST) });
     }
   }
   return null;

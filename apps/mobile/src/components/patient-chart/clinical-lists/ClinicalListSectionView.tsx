@@ -4,7 +4,7 @@
 // known allergies" as one tap, and "Add allergy" disabled while that row is active.
 import React, { useState } from 'react';
 import { addItemLabel } from './listWords';
-import { shown } from '../../../i18n/words';
+import { CHART_LIST, shown } from '../../../i18n/words';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ChevronDown, ChevronRight, Plus, ShieldCheck } from 'lucide-react-native';
 import type { KindCopy, ListItemKind, ListItemRow } from '@firstline/shared/clinical';
@@ -47,7 +47,7 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
     >
       <View style={styles.header}>
         <Text style={[styles.title, { color: colors.text }]} accessibilityRole="header">
-          {shown(copy.title)}
+          {shown(copy.title, CHART_LIST)}
           {active.length > 0 ? (
             <Text style={[styles.count, { color: colors.textSecondary }]}>{`  (${active.length})`}</Text>
           ) : null}
@@ -88,7 +88,7 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
       )}
 
       {active.length === 0 ? (
-        <Text style={[styles.empty, { color: colors.textSecondary }]}>{shown(copy.empty)}</Text>
+        <Text style={[styles.empty, { color: colors.textSecondary }]}>{shown(copy.empty, CHART_LIST)}</Text>
       ) : (
         <View style={styles.rows}>{active.map(renderRow)}</View>
       )}
@@ -107,7 +107,7 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
               <ChevronRight size={16} color={colors.textSecondary} />
             )}
             <Text style={[styles.inactiveTitle, { color: colors.textSecondary }]}>
-              {`${shown(copy.inactiveTitle)} (${inactive.length})`}
+              {`${shown(copy.inactiveTitle, CHART_LIST)} (${inactive.length})`}
             </Text>
           </TouchableOpacity>
           {showInactive && inactive.map(renderRow)}

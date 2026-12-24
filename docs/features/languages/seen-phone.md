@@ -311,6 +311,18 @@ package; pictures outside the repo).
 - Readers that take only Latin digits and a point (`padNumber`, `readMeasureEntry`,
   `readPositive`, web too) get the parser's plain text (`2.5`).
 
+### Word contexts, the rest (as on the web)
+
+- The chart lists' words (titles, empty lines, buttons, date labels, placeholders) are drawn
+  with the meaning `chart list`, at all 18 places, as the web marks them. 32 phone rows
+  merged into the web's rows; the drafts there were read and are right.
+- The kinds of a visit carry the meaning `visit`: `In person`, `Video` share the web's rows;
+  `Home visit` and `Field visit` (the phone's own words; the web says `Home`, `Field`) got
+  new rows with the drafts they had.
+- Left for the owner: the phone calls a running visit `Open`, the web `In progress`. Both
+  mean the same state; one English word for both would give one row.
+- `wordContexts.test.ts` fails when a phone word the web also lists has another meaning.
+
 ### Left
 
 - The parser has no sentence of its own; the phone writes one per reason.
