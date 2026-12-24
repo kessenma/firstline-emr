@@ -7,10 +7,13 @@ import { Button } from '@/components/ui/button';
 import { Loader2, ShieldCheck } from 'lucide-react';
 import type { PatientRxTranslationKey } from '@firstline/shared/medications';
 import type { RxGateError } from './PatientRxViewModel';
+import { URDU_LINE_ROOM } from '@/components/telegram-patient/patientDirection';
 
 interface AccessCodeGateProps {
     t: (key: PatientRxTranslationKey) => string;
     dir: 'ltr' | 'rtl';
+    /** The patient language's tag, so the browser picks the right letters (Urdu, Farsi). */
+    lang?: string;
     error: RxGateError | null;
     submitting: boolean;
     networkError: string | null;
@@ -30,6 +33,7 @@ function formatCountdown(ms: number): string {
 export const AccessCodeGate: React.FC<AccessCodeGateProps> = ({
     t,
     dir,
+    lang,
     error,
     submitting,
     networkError,
@@ -58,7 +62,8 @@ export const AccessCodeGate: React.FC<AccessCodeGateProps> = ({
     return (
         <Card
             dir={dir}
-            className="w-full max-w-md mx-auto mt-16 mb-8 relative z-10"
+            lang={lang}
+            className={`w-full max-w-md mx-auto mt-16 mb-8 relative z-10 ${URDU_LINE_ROOM}`}
             backgroundOpacity={0}
             borderSize={1}
             shadowSize="md"
@@ -115,7 +120,7 @@ export const AccessCodeGate: React.FC<AccessCodeGateProps> = ({
                     )}
 
                     <Button type="submit" variant="default" className="w-full" disabled={!canSubmit}>
-                        {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                        {submitting && <Loader2 className="me-2 h-4 w-4 animate-spin" />}
                         {t('unlock')}
                     </Button>
                 </form>
@@ -128,10 +133,12 @@ export const AccessCodeGate: React.FC<AccessCodeGateProps> = ({
 export const AccessLockedCard: React.FC<{
     t: (key: PatientRxTranslationKey) => string;
     dir: 'ltr' | 'rtl';
-}> = ({ t, dir }) => (
+    lang?: string;
+}> = ({ t, dir, lang }) => (
     <Card
         dir={dir}
-        className="w-full max-w-md mx-auto mt-16 mb-8 relative z-10"
+        lang={lang}
+        className={`w-full max-w-md mx-auto mt-16 mb-8 relative z-10 ${URDU_LINE_ROOM}`}
         backgroundColor=""
         borderColor="border-destructive"
         borderSize={1}
