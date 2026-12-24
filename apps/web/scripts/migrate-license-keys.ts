@@ -19,30 +19,14 @@
 //
 // Idempotent: already-migrated entries (scope segment == owner id) are skipped.
 
-import {
-  S3Client,
-  GetObjectCommand,
-  PutObjectCommand,
-  DeleteObjectCommand,
-  HeadObjectCommand,
-  ListObjectsV2Command,
-} from "@aws-sdk/client-s3";
 import { db } from "../db";
 import { users } from "../db/schema";
 import { eq, isNotNull, or, sql } from "drizzle-orm";
+import { storageService } from "../lib/storage";
 
 const APPLY = process.argv.includes("--apply");
 
 const BUCKET = process.env.OBJECT_STORAGE_BUCKET!;
-const s3 = new S3Client({
-  endpoint: `https://${process.env.OBJECT_STORAGE_ENDPOINT}`,
-  region: process.env.OBJECT_STORAGE_REGION || "us-east-1",
-  credentials: {
-    accessKeyId: process.env.OBJECT_STORAGE_KEY!,
-    secretAccessKey: process.env.OBJECT_STORAGE_SECRET!,
-  },
-  forcePathStyle: true,
-});
 
 const LEGACY_KEY = /^(dev|staging|prod)\/medical_license\/(.+)$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -80,32 +64,17 @@ function thumbKey(key: string): string {
 }
 
 async function head(key: string) {
-  try {
-    const r = await s3.send(new HeadObjectCommand({ Bucket: BUCKET, Key: key }));
-    return { exists: true, size: r.ContentLength ?? 0, contentType: r.ContentType, metadata: r.Metadata };
-  } catch {
-    return { exists: false, size: 0, contentType: undefined, metadata: undefined };
-  }
+  return storageService.objectExists(key);
 }
 
 /** GET+PUT instead of CopyObject — guaranteed on any S3-compatible store, and lets us stamp owner metadata. */
 async function copyObject(oldKey: string, newKey: string, userId: string): Promise<number> {
-  const got = await s3.send(new GetObjectCommand({ Bucket: BUCKET, Key: oldKey }));
-  const bytes = await got.Body!.transformToByteArray();
-  await s3.send(
-    new PutObjectCommand({
-      Bucket: BUCKET,
-      Key: newKey,
-      Body: Buffer.from(bytes),
-      ContentType: got.ContentType,
-      Metadata: { ...got.Metadata, userid: userId },
-    }),
-  );
+  const size = await storageService.copyObject(oldKey, newKey, { userid: userId });
   const check = await head(newKey);
-  if (!check.exists || check.size !== bytes.length) {
-    throw new Error(`verify failed for ${newKey} (size ${check.size} != ${bytes.length})`);
+  if (!check.exists || check.size !== size) {
+    throw new Error(`verify failed for ${newKey} (size ${check.size} != ${size})`);
   }
-  return bytes.length;
+  return size;
 }
 
 async function main() {
@@ -179,20 +148,11 @@ async function main() {
   // Orphan scan: everything under medical_license/ that the DB doesn't reference.
   const orphans: string[] = [];
   for (const env of ["prod", "staging", "dev"]) {
-    let token: string | undefined;
-    do {
-      const page = await s3.send(
-        new ListObjectsV2Command({
-          Bucket: BUCKET,
-          Prefix: `${env}/medical_license/`,
-          ContinuationToken: token,
-        }),
-      );
-      for (const obj of page.Contents ?? []) {
-        if (obj.Key && !referenced.has(obj.Key)) orphans.push(obj.Key);
-      }
-      token = page.IsTruncated ? page.NextContinuationToken : undefined;
-    } while (token);
+    const listed = await storageService.listAllFiles(`${env}/medical_license/`);
+    if (listed.truncated) throw new Error(`could not list ${env}/medical_license/ completely`);
+    for (const obj of listed.files) {
+      if (!referenced.has(obj.key)) orphans.push(obj.key);
+    }
   }
   if (orphans.length) {
     console.log(`\n[migrate-licenses] orphans — in storage but referenced by no user (not touched):`);
@@ -242,7 +202,7 @@ async function main() {
         .where(eq(users.id, m.userId));
 
       if ((await head(m.oldKey)).exists) {
-        await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: m.oldKey }));
+        await storageService.removeObjectAt(m.oldKey);
       }
 
       // Legacy thumbnail: move best-effort; a miss just means lazy regeneration.
@@ -250,7 +210,7 @@ async function main() {
       if ((await head(oldThumb)).exists) {
         try {
           await copyObject(oldThumb, thumbKey(m.newKey), m.userId);
-          await s3.send(new DeleteObjectCommand({ Bucket: BUCKET, Key: oldThumb }));
+          await storageService.removeObjectAt(oldThumb);
         } catch {
           console.log(`  (thumb move failed for ${oldThumb} — will regenerate lazily)`);
         }

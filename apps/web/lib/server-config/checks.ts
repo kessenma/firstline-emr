@@ -3,10 +3,10 @@
 // database, its storage bucket and the notifications server, and does its
 // configured address match the one the admin is using, and are the sync and
 // call addresses it hands out encrypted.
-import { HeadBucketCommand } from "@aws-sdk/client-s3";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { createS3Client, validateS3Config } from "@/utils/s3-config";
+import { validateS3Config } from "@/utils/s3-config";
+import { storageService } from "@/lib/storage";
 import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
@@ -44,8 +44,7 @@ async function checkStorage(): Promise<ServerCheck> {
     return { id: "storage", label: "File storage", ok: false, detail: "Storage settings are missing." };
   }
   try {
-    const client = createS3Client();
-    await withTimeout(client!.send(new HeadBucketCommand({ Bucket: config.bucket })));
+    await withTimeout(storageService.checkBucket());
     return { id: "storage", label: "File storage", ok: true, detail: `Bucket "${config.bucket}" is reachable.` };
   } catch (e) {
     const name = (e as { name?: string })?.name;
