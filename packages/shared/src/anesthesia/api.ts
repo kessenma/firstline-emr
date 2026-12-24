@@ -25,6 +25,7 @@
 // organization picked (or its own rows) and nothing else; the check runs on the client.
 import { OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
 import { readOwnRows, type LimitTableId, type OwnRowDraft } from './localAnestheticLimits';
+import { isUnclearNumber, plainNumberHelp, readTypedNumber } from '../visits/typedNumber';
 import type {
   CaseChecklist,
   CaseDose,
@@ -1170,5 +1171,8 @@ export function validateLimitTableChoice(body: unknown): ValidationResult<LimitT
     ownRows.push(out);
   }
   if (tableId === 'own' && readOwnRows(ownRows).rows.length === 0) errors.push(OWN_TABLE_NEEDS_A_ROW);
+  // A number that could be read two ways (2,500: 2.5 or 2500?) is never stored.
+  const unclear = ownRows.find((r) => [r.mgPerKg, r.maxMg, r.epiMgPerKg, r.epiMaxMg].some((t) => isUnclearNumber(readTypedNumber(t))));
+  if (tableId === 'own' && unclear) errors.push(plainNumberHelp(unclear.name));
   return done({ id: optionalUuid(b, 'id', errors), tableId, ownRows }, errors);
 }

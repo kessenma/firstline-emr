@@ -14,8 +14,11 @@ import {
   emptyMeasureEntry,
   heightInMetres,
   isOutsideRange,
+  isUnclearNumber,
   measureKindOf,
+  plainNumberHelp,
   readMeasureEntry,
+  readTypedNumber,
   vitalSignByCode,
   weightInKg,
   type EncounterClass,
@@ -360,12 +363,11 @@ export function emptyVitalsDraft(system: UnitSystem = DEFAULT_UNIT_SYSTEM): Vita
   };
 }
 
-/** A typed number ("36,8" accepted), null for empty, NaN for anything else. */
+/** A typed number ("36,8" and Arabic digits accepted), null for empty, NaN for anything else,
+ * including a number that could be read two ways ("1,200": 1.2 or 1200?). */
 export function parseDecimal(text: string): number | null {
-  const t = text.trim().replace(",", ".");
-  if (t === "") return null;
-  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t)) return NaN;
-  return Number(t);
+  const read = readTypedNumber(text);
+  return read.ok ? read.value : NaN;
 }
 
 type Built<T> = { ok: true; value: T } | { ok: false; error: string };
@@ -397,9 +399,10 @@ export function bloodPressureComponents(systolic: number, diastolic: number) {
 }
 
 function readPositive(label: string, text: string): Built<number | null> {
-  const n = parseDecimal(text);
+  const read = readTypedNumber(text);
+  if (!read.ok) return { ok: false, error: read.unclear ? plainNumberHelp(label) : `${label}: enter a number` };
+  const n = read.value;
   if (n === null) return { ok: true, value: null };
-  if (Number.isNaN(n)) return { ok: false, error: `${label}: enter a number` };
   if (n <= 0) return { ok: false, error: `${label}: enter a number above zero` };
   return { ok: true, value: n };
 }
@@ -561,11 +564,16 @@ export function emptyLabsDraft(): LabsDraft {
   return { values: {}, ranges: {}, other: [{ name: "", value: "", unit: "" }] };
 }
 
-/** A lab value: a number (with its unit) when it reads as one, else text ("<0.5", "Negative"). */
-function labValue(text: string, unit: string | null): Partial<ObservationInput> {
-  const n = parseDecimal(text);
-  if (n !== null && !Number.isNaN(n)) return { valueNum: n, unit: unit || null };
-  return { valueText: text.trim() };
+/**
+ * A lab value: a number (with its unit) when it reads as one, else text ("<0.5", "Negative").
+ * A number that could be read two ways ("1,200": 1.2 or 1200?) is refused with the sentence
+ * that says what to type, instead of being stored as either.
+ */
+function labValue(text: string, unit: string | null, label: string): Built<Partial<ObservationInput>> {
+  const read = readTypedNumber(text);
+  if (read.ok && read.value !== null) return { ok: true, value: { valueNum: read.value, unit: unit || null } };
+  if (isUnclearNumber(read)) return { ok: false, error: plainNumberHelp(label) };
+  return { ok: true, value: { valueText: text.trim() } };
 }
 
 /** The create items for the labs typed. Empty rows are skipped. */
@@ -585,6 +593,12 @@ export function buildLabItems(
     const text = (draft.values[lab.key] ?? "").trim();
     if (!text) continue;
     const range = (draft.ranges[lab.key] ?? "").trim();
+    let value: Partial<ObservationInput> = { valueText: text };
+    if (lab.valueKind === "quantity") {
+      const read = labValue(text, lab.unit, lab.label);
+      if (!read.ok) return read;
+      value = read.value;
+    }
     items.push({
       ...common(),
       category: "laboratory",
@@ -592,7 +606,7 @@ export function buildLabItems(
       code: lab.code,
       codeDisplay: lab.display,
       text: lab.label,
-      ...(lab.valueKind === "quantity" ? labValue(text, lab.unit) : { valueText: text }),
+      ...value,
       ...(range ? { referenceRangeText: range } : {}),
       effectiveAt: opts.effectiveAt,
     });
@@ -603,11 +617,13 @@ export function buildLabItems(
     if (!name && !value) continue;
     if (!name) return { ok: false, error: `Other test ${i + 1}: enter its name` };
     if (!value) return { ok: false, error: `${name}: enter a result` };
+    const read = labValue(value, row.unit.trim() || null, name);
+    if (!read.ok) return read;
     items.push({
       ...common(),
       category: "laboratory",
       text: name,
-      ...labValue(value, row.unit.trim() || null),
+      ...read.value,
       effectiveAt: opts.effectiveAt,
     });
   }
@@ -619,8 +635,10 @@ export function buildLabItems(
 export function buildLabUpdate(obs: ObservationRow, value: string): Built<UpdateObservationRequest | null> {
   const text = value.trim();
   if (!text) return { ok: false, error: `${obs.text}: enter a result, or remove it instead` };
-  const n = parseDecimal(text);
-  if (n !== null && !Number.isNaN(n)) {
+  const read = readTypedNumber(text);
+  if (isUnclearNumber(read)) return { ok: false, error: plainNumberHelp(obs.text) };
+  const n = read.ok ? read.value : null;
+  if (n !== null) {
     if (obs.valueNum === n && obs.valueText == null) return { ok: true, value: null };
     return { ok: true, value: { valueNum: n, valueText: null, unit: obs.unit ?? labUnitFor(obs) } };
   }

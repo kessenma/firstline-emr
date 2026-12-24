@@ -10,6 +10,9 @@
 // - a converted value is rounded to one decimal (`DISPLAY_DECIMALS`), trailing zero dropped;
 // - feet and inches: whole feet, inches to one decimal, 12 in carries to the next foot;
 // - a height typed as feet and inches is stored as total inches rounded to two decimals.
+//
+// Typed numbers are read strictly by `readTypedNumber` (typedNumber.ts).
+import { isUnclearNumber, plainNumberHelp, readTypedNumber, type TypedNumberRead } from "./typedNumber";
 
 /** The units a person sees and types in: metric (kg, cm, °C) or US (lb, ft/in, °F). */
 export type UnitSystem = "metric" | "us";
@@ -268,12 +271,11 @@ export function emptyMeasureEntry(kind: MeasureKind, system: UnitSystem): Measur
   return unit === FEET_INCHES ? { unit, value: "", feet: "", inches: "" } : { unit, value: "" };
 }
 
-/** A typed number ("36,8" accepted): null for empty, NaN for anything else. */
+/** A typed number ("36,8" and Arabic digits accepted): null for empty, NaN for anything else,
+ * including a number that could be read two ways ("2,500": 2.5 or 2500?). See typedNumber.ts. */
 export function parseMeasureNumber(text: string | null | undefined): number | null {
-  const t = (text ?? "").trim().replace(",", ".");
-  if (t === "") return null;
-  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t)) return NaN;
-  return Number(t);
+  const read = readTypedNumber(text);
+  return read.ok ? read.value : NaN;
 }
 
 export type EntryRead =
@@ -282,24 +284,31 @@ export type EntryRead =
 
 /**
  * The value and UCUM unit to store for what was typed. Empty gives `value: null`. Feet and
- * inches give total inches ([in_i]). Numbers must be above zero (inches may be zero).
+ * inches give total inches ([in_i]). Numbers must be above zero (inches may be zero). An
+ * unclear number ("2,500") is refused with the sentence that says what to type.
  */
 export function readMeasureEntry(entry: MeasureEntry, label: string): EntryRead {
+  const refused = (read: TypedNumberRead): EntryRead => ({
+    ok: false,
+    error: isUnclearNumber(read) ? plainNumberHelp(label) : `${label}: enter a number`,
+  });
   if (entry.unit === FEET_INCHES) {
-    const ft = parseMeasureNumber(entry.feet);
-    const inch = parseMeasureNumber(entry.inches);
+    const ftRead = readTypedNumber(entry.feet);
+    if (!ftRead.ok) return refused(ftRead);
+    const inRead = readTypedNumber(entry.inches);
+    if (!inRead.ok) return refused(inRead);
+    const ft = ftRead.value;
+    const inch = inRead.value;
     if (ft === null && inch === null) return { ok: true, value: null, unit: UCUM_UNITS.inch };
-    if ((ft !== null && Number.isNaN(ft)) || (inch !== null && Number.isNaN(inch))) {
-      return { ok: false, error: `${label}: enter a number` };
-    }
     if ((ft ?? 0) < 0 || (inch ?? 0) < 0) return { ok: false, error: `${label}: enter a number above zero` };
     const total = feetInchesToInches(ft ?? 0, inch ?? 0);
     if (total <= 0) return { ok: false, error: `${label}: enter a number above zero` };
     return { ok: true, value: total, unit: UCUM_UNITS.inch };
   }
-  const n = parseMeasureNumber(entry.value);
+  const read = readTypedNumber(entry.value);
+  if (!read.ok) return refused(read);
+  const n = read.value;
   if (n === null) return { ok: true, value: null, unit: entry.unit };
-  if (Number.isNaN(n)) return { ok: false, error: `${label}: enter a number` };
   if (n <= 0) return { ok: false, error: `${label}: enter a number above zero` };
   return { ok: true, value: n, unit: entry.unit };
 }
@@ -392,7 +401,9 @@ export function readTypedMeasures(body: Record<string, unknown>): TypedMeasuresR
       out[uKey] = null;
       continue;
     }
-    const n = typeof raw === "number" ? raw : typeof raw === "string" ? parseMeasureNumber(raw) : NaN;
+    const read = typeof raw === "string" ? readTypedNumber(raw) : null;
+    if (read && isUnclearNumber(read)) return { ok: false, error: plainNumberHelp(vKey) };
+    const n = typeof raw === "number" ? raw : read?.ok ? read.value : NaN;
     if (n === null || !Number.isFinite(n) || n <= 0 || n >= 10000) {
       return { ok: false, error: `${vKey} must be a number above zero` };
     }
