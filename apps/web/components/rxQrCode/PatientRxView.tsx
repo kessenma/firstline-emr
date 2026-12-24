@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { usePatientViewModel } from './PatientRxViewModel';
-import { prescriptionColumns } from './prescriptionTable';
+import { ClinicalValue, patientPrescriptionColumns } from './ClinicalValue';
 import { AccessCodeGate, AccessLockedCard } from './AccessCodeGate';
 import PatientCancelSection from './PatientCancelSection';
 import {
@@ -86,6 +86,11 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
 
     // Nullable on the wire, and an order can legitimately carry none.
     const prescriptions = rxOrder?.prescriptions ?? [];
+
+    // In digits, so it is shown as one left-to-right run like the other dates below.
+    const patientDob = rxOrder
+        ? formatDob(rxOrder.patientDob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' })
+        : '';
 
     if (gate.status === 'checking') {
         return (
@@ -225,7 +230,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                             <h3 className="text-lg font-semibold mb-2">{t('prescriptions')}</h3>
                             <Table
                                 data={prescriptions}
-                                columns={prescriptionColumns({
+                                columns={patientPrescriptionColumns({
                                     medication: t('medication'),
                                     dosage: t('dosage'),
                                     frequency: t('frequency'),
@@ -262,7 +267,7 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('dateOfBirth')}</h5>
-                                                    <p>{formatDob(rxOrder.patientDob, undefined, { year: 'numeric', month: 'numeric', day: 'numeric' }) || t('notSpecified')}</p>
+                                                    <p>{patientDob ? <ClinicalValue>{patientDob}</ClinicalValue> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('country')}</h5>
@@ -287,11 +292,11 @@ const PatientRxView: React.FC<QRCodeDisplayProps> = ({ uuid }) => {
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('prescribedDate')}</h5>
-                                                    <p>{rxOrder.prescribedDate ? new Date(rxOrder.prescribedDate).toLocaleDateString() : t('notSpecified')}</p>
+                                                    <p>{rxOrder.prescribedDate ? <ClinicalValue>{new Date(rxOrder.prescribedDate).toLocaleDateString()}</ClinicalValue> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('validTill')}</h5>
-                                                    <p>{rxOrder.validTill ? new Date(rxOrder.validTill).toLocaleDateString() : t('notSpecified')}</p>
+                                                    <p>{rxOrder.validTill ? <ClinicalValue>{new Date(rxOrder.validTill).toLocaleDateString()}</ClinicalValue> : t('notSpecified')}</p>
                                                 </div>
                                                 <div>
                                                     <h5 className="font-semibold border-b pb-1">{t('city')}</h5>

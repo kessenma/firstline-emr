@@ -9,7 +9,7 @@ import {
 import { PowerSyncService } from '../PowerSyncService';
 import { MAX_NOT_FOUND_RETRIES } from '../listItemUpload';
 import { SERVER_ERROR_GIVE_UP_MS } from '../uploadOutcome';
-import { uploadRefusalStore } from '../uploadRefusals';
+import { refusalSummary, uploadRefusalStore } from '../uploadRefusals';
 import { sessionEvents } from '../../sessionEvents';
 
 jest.mock('@powersync/react-native', () => ({
@@ -474,6 +474,66 @@ describe('PowerSyncService upload connector — refusals and retries (DB-6)', ()
     expect(uploadRefusalStore.list()).toEqual([
       expect.objectContaining({ table: 'patients', op: 'PATCH', recordId: EXISTING, status: 400, message: 'forced' }),
     ]);
+  });
+
+  // Sync rig F1: list entries went through their own rules file, whose refusal the connector
+  // dropped without listing it.
+  it('a refused list entry is listed, with its kind and the chart it was for', async () => {
+    // The chart is no longer this person's to open (it moved to another specialty): 404.
+    const AWAY = NEW_PATIENT;
+    const { db, result } = await upload([insertItem(ITEM, AWAY, { kind: 'allergy' })], {
+      [AWAY]: { first_name: 'Amal', last_name: 'Testrow' },
+    });
+    expect(result).toBe('ok');
+    expect(db.complete).toHaveBeenCalled();
+    expect(uploadRefusalStore.list()).toEqual([
+      expect.objectContaining({
+        table: 'patient_list_items',
+        op: 'PUT',
+        recordId: ITEM,
+        status: 404,
+        message: 'Patient Not Found',
+        entry: 'An allergy',
+        patientName: 'Amal Testrow',
+      }),
+    ]);
+    expect(refusalSummary(uploadRefusalStore.list())).toBe(
+      "An allergy for Amal Testrow wasn't saved on the server: Patient Not Found",
+    );
+  });
+
+  it('a refused edit of a list entry is listed too; the kind comes from the local row', async () => {
+    const { result } = await upload(
+      [crud('patient_list_items', 'PATCH', ITEM, { dose_text: '2 tablets daily', updated_at: 'y' })],
+      { [ITEM]: { patient_id: EXISTING, kind: 'medication' }, [EXISTING]: { first_name: 'Test', last_name: 'Patient' } },
+    );
+    expect(result).toBe('ok');
+    expect(uploadRefusalStore.list()).toEqual([
+      expect.objectContaining({
+        table: 'patient_list_items',
+        op: 'PATCH',
+        recordId: ITEM,
+        status: 404,
+        message: 'Item not found',
+        entry: 'A change to a medicine',
+        patientName: 'Test Patient',
+      }),
+    ]);
+  });
+
+  it('a refusal is still listed when the local rows cannot be read', async () => {
+    const db = fakeDb([insertItem(ITEM, NEW_PATIENT)], {});
+    db.getAll = async () => {
+      throw new Error('database closed');
+    };
+    (service as any).db = db;
+    await (service as any).uploadData(db);
+    expect(db.complete).toHaveBeenCalled();
+    // The kind is in the queued insert itself; the chart's name is not.
+    expect(uploadRefusalStore.list()).toEqual([
+      expect.objectContaining({ table: 'patient_list_items', recordId: ITEM, status: 404, entry: 'A medicine' }),
+    ]);
+    expect(uploadRefusalStore.list()[0].patientName).toBeUndefined();
   });
 
   it('a note that keeps getting 5xx counts as refused after the give-up time', async () => {

@@ -106,7 +106,10 @@ describe('patient name screens hold the screen protection', () => {
     ['screens/PatientDashboardScreen.tsx', 'useSecureScreen();'],
     ['screens/messages/MessagesScreenView.tsx', 'useSecureScreen();'],
     ['screens/NotificationsScreen.tsx', 'useSecureScreen();'],
-    ['screens/user-profile/components/SyncStatusSheet.tsx', 'useSecureScreen(visible && transcriptionJobs.length > 0);'],
+    [
+      'screens/user-profile/components/SyncStatusSheet.tsx',
+      'useSecureScreen(visible && (transcriptionJobs.length > 0 || refusals.some(r => !!r.patientName)));',
+    ],
     ['components/create-patient/BulkPatientUpload.tsx', 'useSecureScreen(patients.length > 0 || showResults);'],
     ['components/admin/AdminDashboardView.tsx', 'useSecureScreen(adminSectionListsPatients(openSection));'],
     ['screens/anesthesia/AnesthesiaCasesScreen.tsx', 'useSecureScreen();'],

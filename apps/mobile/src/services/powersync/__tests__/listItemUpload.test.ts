@@ -6,6 +6,7 @@ import {
   uploadListItemChange,
   type ListItemUploadDeps,
 } from '../listItemUpload';
+import { UploadRefusedError } from '../uploadOutcome';
 import { UploadRetryError } from '../uploadRoutes';
 
 const PATIENT = '11111111-1111-4111-8111-111111111111';
@@ -172,7 +173,7 @@ describe('uploadListItemChange', () => {
       fetch: async (url, init) => {
         calls.push({ url, method: init.method, body: JSON.parse(init.body) });
         if (status instanceof Error) throw status;
-        return { ok: status < 300, status };
+        return { ok: status < 300, status, json: async () => ({ error: 'Made-up refusal' }) };
       },
       apiUrl: path => `http://server.test/api${path}`,
       headers: { Authorization: 'Bearer t' },
@@ -198,13 +199,14 @@ describe('uploadListItemChange', () => {
     ]);
   });
 
-  it('drops a refused change and logs no item text', async () => {
+  it('throws UploadRefusedError for a refused change, with the server sentence, and logs no item text', async () => {
     for (const status of [400, 409]) {
       const { d, logs } = deps(status);
-      await expect(
-        uploadListItemChange({ op: 'PUT', id: ITEM, opData: insertOpData }, d),
-      ).resolves.toBe('drop');
+      const refusal = await uploadListItemChange({ op: 'PUT', id: ITEM, opData: insertOpData }, d).catch(e => e);
+      expect(refusal).toBeInstanceOf(UploadRefusedError);
+      expect(refusal).toMatchObject({ status, serverMessage: 'Made-up refusal' });
       expect(logs.join('\n')).toContain(String(status));
+      expect(logs.join('\n')).not.toContain('Made-up refusal');
       expect(logs.join('\n')).not.toContain('Made-up medicine');
       expect(logs.join('\n')).not.toContain('1 tablet daily');
     }
@@ -225,7 +227,7 @@ describe('uploadListItemChange', () => {
     for (let i = 0; i < MAX_NOT_FOUND_RETRIES; i++) {
       await expect(uploadListItemChange(change, d)).rejects.toBeInstanceOf(UploadRetryError);
     }
-    await expect(uploadListItemChange(change, d)).resolves.toBe('drop');
+    await expect(uploadListItemChange(change, d)).rejects.toBeInstanceOf(UploadRefusedError);
     expect(d.notFoundAttempts.size).toBe(0);
   });
 
