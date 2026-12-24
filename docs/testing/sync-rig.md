@@ -18,7 +18,7 @@ No test exercised sync with more than one device, and none at random.
 ## Run it
 
 ```
-pnpm install --frozen-lockfile --filter web... --filter mobile...   # once
+pnpm install --frozen-lockfile --filter web... --filter mobile... --filter firstline-sync-rig   # once
 scripts/sync-rig/run.sh                    # the fixed small set; exits 0 when nothing new broke
 scripts/sync-rig/run.sh run --seeds 1-50   # random scenarios
 scripts/sync-rig/run.sh replay 17          # one seed again
@@ -26,9 +26,25 @@ scripts/sync-rig/run.sh breaks             # break the rig on purpose; each brea
 scripts/sync-rig/run.sh down               # stop the stack
 ```
 
+On pull requests that touch sync code, the workflow `Sync rig` runs the same fixed small set
+(`scripts/sync-rig/ci.sh`, 6 to 9 minutes). Known findings stay green; anything new fails.
+
 It starts its own stack (Postgres 5611, PowerSync 6611, web 3611, container `fl-syncrig-1`)
 with `scripts/openemr-test/powersync/up.sh`. Local stacks only: it creates accounts and writes
 rows, so never point it at a shared or deployed server.
+
+## When the phone app changes under the rig
+
+The rig loads the phone's own files, so a phone change can stop it. Two did, on 2026-12-24:
+
+| What changed in the app | What the rig did | Fix in the rig |
+|---|---|---|
+| Release builds refuse `http://` sync and server addresses (`utils/encryptedTransport.ts`, PR #57) | The rig's phones run as a release build (`__DEV__` false), dropped the stack's `http://localhost` sync address and fell back to the guess `http://localhost:6061`, another program's PowerSync on the same Mac. Every case waited and timed out (`PSYNC_S2101 signature verification failed`). | `__DEV__` stays false. The rig allows plain http to its own stack only (its two host:port pairs, loopback hosts), by wrapping the app's `isPlainTransport` as it loads. The app's rule for real builds is unchanged. |
+| "Remove data" also clears picker copies, the network cache and old store bytes (`services/localLeftovers.ts`) | Every phone died at start: the rig's react-native-fs stand-in had no `CachesDirectoryPath` | The stand-ins gained the cache folders, `readDir`, MMKV stores per id with `importAllFrom` / `deleteMMKV`, and `TurboModuleRegistry` |
+
+So that the first kind cannot hide again, the rig now refuses to start when a phone would use
+any address but the rig's own stack (`The rig refuses to start: ...`, exit code 2), and refuses
+every request to another address during a run.
 
 ## What a scenario is
 
@@ -133,6 +149,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/mobile/src/components/patient-chart/messaging/TelegramLinkCode.tsx` (the offline branch makes the code and the message), `PowerSyncService.processTelegramLinkCodeChange` (sends a POST with no code), `apps/web/lib/telegram-db-helpers.ts` `generateLinkCode` (always makes a new one) |
 | Whose bug | The phone app and the route together: nothing carries the code |
 | How sure | Seen in the rig and confirmed by reading the code |
+| Status | No longer possible on `main` since PR #57: the phone makes a link code online only (the server makes it) and the button is disabled offline. The rig's `linkcode.create` step is now skipped, the case must pass, and the entry is gone from `findings.json`. |
 
 ### F4. Two edits at the same moment put one person on a care team twice
 
@@ -179,6 +196,7 @@ Six causes, all ordinary bugs.
 | Link codes, list rows "not on the server" | The first version compared with a phone's copy; removed rows are not synced. It now reads Postgres. |
 | A note delete or a care team join "was not kept" | Someone wrote the same row again later: a web save re-creates a note it does not know; the person left or joined again on another device. |
 | A step "could not run" (connection reset) | The rig's web user reused an idle connection the dev server was closing. It now opens one per request. |
+| Thousands of rows differ, phones "did not catch up", after the sync service was cut | Cutting the container off the network also cut its own replication link to Postgres, which on a busy machine sometimes did not come back. The rig now checks replication after "back" and before each scenario, and restarts the service if it is not running (a line in `run.log` says so). The scenario in which the link died can still fail this way; the ones after it no longer do. |
 
 ### F3. A value outside the server's list gets 500, not 400 (low)
 

@@ -13,7 +13,7 @@ import type { HttpLog } from './phone/net';
 import type { WriteResult } from './phone/writes';
 import type { ApiOp, Role, Scenario, Step, WriteOp } from './scenario';
 import { WebUser } from './server';
-import { pg, syncServiceNetwork, type Stack } from './stack';
+import { ensureReplication, pg, syncServiceNetwork, type Stack } from './stack';
 
 export interface JournalEntry {
   n: number;
@@ -102,6 +102,9 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
   };
   const settleMs = options.settleMs ?? 30_000;
   writeFileSync(join(dir, 'scenario.json'), JSON.stringify(scenario, null, 2));
+  // A sync service whose replication died in an earlier scenario would fail this one too.
+  const replication = await ensureReplication(stack);
+  if (replication) log(replication);
 
   const roles = unique<Role>([
     'admin',
@@ -427,10 +430,12 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             if (slot.alive && slot.role) entry.result = await slot.driver.switchType();
             break;
           }
-          case 'syncService':
-            await syncServiceNetwork(stack, step.state);
+          case 'syncService': {
+            const note = await syncServiceNetwork(stack, step.state);
+            if (note) log(note);
             serviceCut = step.state === 'cut';
             break;
+          }
           case 'webApi':
             webDown = step.state === 'down';
             for (const slot of slots) await applyNet(slot);
@@ -451,7 +456,8 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
     }
 
     // The end state: everything reachable again, then settled.
-    await syncServiceNetwork(stack, 'back');
+    const back = await syncServiceNetwork(stack, 'back');
+    if (back) log(back);
     serviceCut = false;
     webDown = false;
     for (const slot of slots) {

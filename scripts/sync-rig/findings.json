@@ -1,11 +1,5 @@
 [
   {
-    "id": "F2",
-    "title": "A Telegram link code made offline is never sent; the server makes a different one",
-    "case": "offline-link-code-replaced",
-    "causes": ["^2 nothing-vanished \\| linkcode\\.create \\| "]
-  },
-  {
     "id": "F6",
     "title": "Signing out while an upload is under way drops the part of the batch not yet sent",
     "case": "racy/sign-out-during-upload-drops-rest",
