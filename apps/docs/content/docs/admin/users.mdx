@@ -202,6 +202,15 @@ Choose it in **Organization Profile** → **Two-factor resets**. Password resets
   someone without any, whoever runs the server can reset the account with `pnpm 2fa:reset <email>`
   in `apps/web`, which prints the temporary code.
 
+### Locked out after wrong tries
+
+After 10 wrong passwords or codes in a row, each further try waits (30 seconds, doubling up to an
+hour); after 100 the account is locked
+([limits on tries](/self-hosting/security-checklist/#limits-on-tries)). The person sees only "wrong
+password". Search for them here: the **Two-factor sign-in** card shows how many wrong tries there
+were and until when tries wait. Once you know it was them, click **Clear sign-in lock**. A password
+reset by link or emailed code clears it too.
+
 ## Related
 
 - [Clinicians: create your account](/clinicians/getting-started/) (what staff see when they sign up)
