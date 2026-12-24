@@ -142,16 +142,41 @@ life of the server. If you change one, know what it touches:
 | `NEXTAUTH_SECRET` | Signs everyone out. Safe otherwise. |
 | `TOTP_ENCRYPTION_KEY` | **Don't.** Two-factor secrets are stored encrypted with it; everyone's authenticator stops working. Admin SSO's stored signing key is encrypted with it too (unless you set `OIDC_SIGNING_KEY`). |
 | `FHIR_CONNECTION_KEY` | The OpenEMR connection's key and sign-in are stored encrypted with it. Disconnect OpenEMR and connect again afterwards. |
+| `FIRSTLINE_STORAGE_KEY` | **Don't.** Every stored file is encrypted with it; files stored before can't be opened with another key, and the server stops storing files when it finds one it can't open. Changing it safely needs a later update that re-encrypts files. |
 | The database password | Changing the variable doesn't change the password inside an existing database. Change both, together. |
 | `FIRSTLINE_SETUP_CODE` | Only used before the first account exists. |
+
+## File encryption key
+
+Every file the server stores is encrypted at rest with `FIRSTLINE_STORAGE_KEY`, a key your server
+holds (see [Security checklist](/self-hosting/security-checklist/#the-file-encryption-key)).
+**Server Setup → File encryption key** shows whether it is set and its fingerprint, never the key.
+
+**If Server Setup says the key is not set** (uploads answer "Files can't be stored yet"):
+
+1. Make a key: `openssl rand -hex 32`.
+2. Set it as `FIRSTLINE_STORAGE_KEY` on the web app **and** the notifications server, the same
+   value in both. On a quick install, the Coolify resource has a generated
+   `SERVICE_PASSWORD_64_STORAGEKEY` that `docker-compose.yaml` passes to both: if it is there, it is
+   already set, and a redeploy picks it up.
+3. Redeploy. Server Setup shows the fingerprint; uploads work again. Files stored before kept
+   opening throughout.
+4. Print the key and keep it offline. Without it, files stored from now on can't be opened.
+
+**If Server Setup says stored files were made with another key**, the key set now is not the one
+those files were made with, and the server stores no new file until the right key is back. Set the
+key whose fingerprint Server Setup lists (your printed copy) and redeploy.
 
 ## Moving to another server
 
 1. Make both backups on the old server.
 2. Run the quick install on the new server, with the same addresses if you can.
-3. Restore the database backup from the admin dashboard (or the PostgreSQL dump), and copy the file
+3. Set the old server's `FIRSTLINE_STORAGE_KEY` on the new server's web app and notifications
+   server (on a quick install, as `SERVICE_PASSWORD_64_STORAGEKEY` in Coolify) and redeploy: the
+   copied files are encrypted with it.
+4. Restore the database backup from the admin dashboard (or the PostgreSQL dump), and copy the file
    storage across.
-4. Point the DNS records at the new server. Certificates follow within a few minutes.
+5. Point the DNS records at the new server. Certificates follow within a few minutes.
 
 ## Related
 

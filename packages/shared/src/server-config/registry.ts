@@ -71,6 +71,13 @@ export interface ConfigVar {
   example?: string;
   /** What the app does when the variable is empty. */
   fallback?: string;
+  /**
+   * Shown only as set or not, never as a hint of its value (a key whose fingerprint
+   * Server Setup shows among its checks instead).
+   */
+  noHint?: boolean;
+  /** Another variable that stands in for this one when set (a key file instead of the key). */
+  orSetting?: string;
 }
 
 export const CONFIG_FEATURES: readonly ConfigFeature[] = [
@@ -232,6 +239,8 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "OBJECT_STORAGE_SECRET", feature: "storage", need: "required", source: "generated", secret: true, services: WN, description: "Storage secret key (same value in the storage service)." },
   { name: "OBJECT_STORAGE_BUCKET", feature: "storage", need: "required", source: "fixed", secret: false, services: WN, description: "Bucket name.", example: "firstline-media" },
   { name: "OBJECT_STORAGE_REGION", feature: "storage", need: "optional", source: "fixed", secret: false, services: WN, description: "Storage region.", example: "us-east-1", fallback: "us-east-1." },
+  { name: "FIRSTLINE_STORAGE_KEY", feature: "storage", need: "required", source: "generated", secret: true, noHint: true, orSetting: "FIRSTLINE_STORAGE_KEY_FILE", services: WN, description: "Encrypts every file the server stores (each file's own key is locked with it). 64 hex characters, or any random string of 32+ characters. The same value in the web app and the notifications server. Keep a copy offline: stored files can't be opened without it. Server Setup shows its fingerprint.", fallback: "New files are refused; files stored before still open." },
+  { name: "FIRSTLINE_STORAGE_KEY_FILE", feature: "storage", need: "optional", source: "you", secret: false, services: WN, description: "Instead of FIRSTLINE_STORAGE_KEY: the path of a file that holds the key (a Docker secret or a separate volume). Set one of the two, not both.", example: "/run/secrets/firstline_storage_key", fallback: "FIRSTLINE_STORAGE_KEY." },
   { name: "OBJECT_STORAGE_QUOTA_BYTES", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Storage budget for the admin usage bar, in bytes.", example: "53687091200" },
   { name: "BACKUP_UPLOAD_MAX_GB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup the admin dashboard accepts, in gigabytes. It is sent in parts, so no request holds the whole file.", example: "50", fallback: "50." },
   { name: "BACKUP_SINGLE_UPLOAD_MAX_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup accepted in one request (the Setup page, the iPhone app), in megabytes. The server holds such a file in memory while it reads it.", example: "500", fallback: "500." },

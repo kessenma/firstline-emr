@@ -70,4 +70,19 @@ describe("serverConfigStatus", () => {
   test("short secrets don't reveal characters", () => {
     expect(secretHint("abc")).toBe("set");
   });
+
+  test("the storage key shows no characters, and its key file stands in for it", () => {
+    const value = `${"k".repeat(20)}-made-up-${"z".repeat(20)}`;
+    const withKey = serverConfigStatus({ FIRSTLINE_STORAGE_KEY: value }).flatMap((f) => f.vars);
+    expect(withKey.find((v) => v.name === "FIRSTLINE_STORAGE_KEY")!.display).toBe("set");
+    const viaFile = Object.fromEntries(
+      serverConfigStatus({ FIRSTLINE_STORAGE_KEY_FILE: "/run/secrets/k" }).map((f) => [f.id, f]),
+    );
+    const key = viaFile.storage.vars.find((v) => v.name === "FIRSTLINE_STORAGE_KEY")!;
+    expect(key.set).toBe(true);
+    expect(key.display).toBe("via FIRSTLINE_STORAGE_KEY_FILE");
+    expect(viaFile.storage.missing).not.toContain("FIRSTLINE_STORAGE_KEY");
+    const none = Object.fromEntries(serverConfigStatus({}).map((f) => [f.id, f]));
+    expect(none.storage.missing).toContain("FIRSTLINE_STORAGE_KEY");
+  });
 });

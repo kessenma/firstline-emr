@@ -12,6 +12,7 @@ code:
   - apps/mobile/src/services/EncryptionKeyManager.ts
   - apps/mobile/src/utils/encryptedTransport.ts
   - packages/shared/src/backup/encryption.ts
+  - apps/web/lib/storage/fileCrypto.ts
 ---
 
 Self-assessed against the HIPAA Security Rule (45 CFR 164.312) and the GDPR (Regulation (EU)
@@ -35,7 +36,7 @@ developer doesn't host patient data, and is glad to help you think through the c
 | Who opens a chart | A clinician opens the charts of their care team and specialties, others only through a 24-hour look with a recorded reason. Admins and triage open every chart |
 | Activity records | Opening a chart or any part of it, changes, exports, 24-hour looks and deletions, reviewed in **Chart Access Record**. Account changes too |
 | Signing in | A password and an optional second step. Backup codes and an admin's reset help someone who lost their phone |
-| Encryption | The copy on staff phones, stored secrets, and backups when an admin sets a passphrase. Passwords are hashed |
+| Encryption | The copy on staff phones, stored secrets, files in the server's file storage (with a key the server holds), and downloaded backups when an admin sets a passphrase. Passwords are hashed |
 | Connections | HTTPS through your server's proxy. Browsers are told to use HTTPS only; release builds of the iPhone app use encrypted connections only |
 | Patients' rights | Staff export a chart as a PDF or FHIR file and correct records; admins can delete a patient for good |
 
@@ -56,7 +57,8 @@ developer doesn't host patient data, and is glad to help you think through the c
 
 - No sign-out after a time without activity; sign-ins last 30 days.
 - Reading lists, search and messages isn't recorded in the Chart Access Record.
-- The server's database and file storage aren't encrypted by Firstline itself.
+- The server's database isn't encrypted by Firstline itself. Files stored before file encryption
+  arrived stay as they were for now.
 - Dashboard backups don't run on a schedule and leave out photos, documents and voice notes.
 - No remote wipe of a lost phone; its copy stays encrypted.
 - Staff accounts can be denied, not deleted. Patients can't read their own record in Firstline.

@@ -10,6 +10,7 @@
 // lookup is passed in.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { join } from "node:path";
 import axios from "axios";
 import { setDemoMarkerLookupForTests } from "./config";
@@ -285,9 +286,17 @@ describe("push (pushNotificationService, sendVoipCallPush)", () => {
 });
 
 describe("file storage (storageService.upload)", () => {
-  const before = { secret: process.env.NEXTAUTH_SECRET, address: process.env.NEXTAUTH_URL };
+  const before = {
+    secret: process.env.NEXTAUTH_SECRET,
+    address: process.env.NEXTAUTH_URL,
+    storageKey: process.env.FIRSTLINE_STORAGE_KEY,
+  };
   afterEach(() => {
-    for (const [name, value] of [["NEXTAUTH_SECRET", before.secret], ["NEXTAUTH_URL", before.address]] as const) {
+    for (const [name, value] of [
+      ["NEXTAUTH_SECRET", before.secret],
+      ["NEXTAUTH_URL", before.address],
+      ["FIRSTLINE_STORAGE_KEY", before.storageKey],
+    ] as const) {
       if (value === undefined) delete process.env[name];
       else process.env[name] = value;
     }
@@ -300,6 +309,8 @@ describe("file storage (storageService.upload)", () => {
     // The upload's link is signed with the server's sign-in secret (lib/storage/fileLinks.ts).
     process.env.NEXTAUTH_SECRET = "made-up-test-secret";
     process.env.NEXTAUTH_URL = "https://emr.example.org";
+    // Files are stored encrypted with the server's storage key (lib/storage/storageKey.ts).
+    process.env.FIRSTLINE_STORAGE_KEY = randomBytes(32).toString("hex");
     const { StorageService } = await import("@/lib/storage/storage-service");
     const storage = new StorageService();
     const sent: Array<{ command: string; input: Record<string, unknown> }> = [];
@@ -318,7 +329,7 @@ describe("file storage (storageService.upload)", () => {
     basePath: "patients/test",
   };
 
-  test("DEMO_MODE unset: the file is stored as before", async () => {
+  test("DEMO_MODE unset: the file is stored, encrypted", async () => {
     const { storage, sent } = await service();
     const result = await storage.upload(file);
 
@@ -328,6 +339,7 @@ describe("file storage (storageService.upload)", () => {
     expect(sent[0].input.ContentType).toBe("text/plain");
     expect(String(sent[0].input.Key)).toContain("patients/test/");
     expect(String(sent[0].input.Key).endsWith("note.txt")).toBe(true);
+    expect((sent[0].input.Body as Buffer).includes(file.file)).toBe(false);
     expect(result.filePath).toBe(String(sent[0].input.Key));
     // A link this server answers, never the storage service's address.
     expect(result.signedUrl).toStartWith("https://emr.example.org/api/media/file/");
