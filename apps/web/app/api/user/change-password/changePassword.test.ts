@@ -299,3 +299,77 @@ describe("change password from a browser", () => {
     expect((await res.json()).authToken).toBeString();
   });
 });
+
+// The session that changed the password keeps its staff session (lib/sessions/); one from
+// before sessions were written starts one.
+describe("change password and the staff session", () => {
+  let sessions: ReturnType<typeof import("@/lib/sessions").memoryStaffSessionStore>;
+  let startStaffSession: typeof import("@/lib/sessions").startStaffSession;
+  let sign: typeof import("@/lib/sessionToken").signSessionToken;
+
+  beforeAll(async () => {
+    const s = await import("@/lib/sessions");
+    sessions = s.memoryStaffSessionStore();
+    s._useStaffSessionStore(sessions);
+    startStaffSession = s.startStaffSession;
+    sign = (await import("@/lib/sessionToken")).signSessionToken;
+  });
+  beforeEach(() => sessions.rows.clear());
+  afterAll(async () => (await import("@/lib/sessions"))._useStaffSessionStore(null));
+
+  const sidOf = (token: string) =>
+    JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sid as string | undefined;
+
+  test("a phone: the new token names the same session, and no row is added", async () => {
+    const sid = (await startStaffSession({ userId: SAMI, kind: "phone" }))!;
+    const token = sign({ id: SAMI, email: "sami@example.test", sessionId: sid }, 0);
+    const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { bearer: token }));
+    expect(res.status).toBe(200);
+    expect(sidOf((await res.json()).authToken)).toBe(sid);
+    expect(sessions.rows.size).toBe(1);
+  });
+
+  test("a phone token from before sessions: one phone row is started for the new token", async () => {
+    const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { bearer: tokenFor(SAMI) }));
+    expect(res.status).toBe(200);
+    expect(sessions.rows.size).toBe(1);
+    const [row] = [...sessions.rows.values()];
+    expect(row).toMatchObject({ userId: SAMI, kind: "phone" });
+    expect(sidOf((await res.json()).authToken)).toBe(row.id);
+  });
+
+  test("a browser: the renewed cookie and its API token keep the session, and no row is added", async () => {
+    webSessionUser = NOOR;
+    const sid = (await startStaffSession({ userId: NOOR, kind: "web" }))!;
+    const cookie = `next-auth.session-token=${await encode({
+      token: { sub: NOOR, id: NOOR, email: "noor@example.test", wv: 0, sid },
+      secret: process.env.NEXTAUTH_SECRET!,
+    })}`;
+    const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { cookie }));
+    expect(res.status).toBe(200);
+    const renewed = await decode({ token: sessionFrom(res)!, secret: process.env.NEXTAUTH_SECRET! });
+    expect(renewed?.sid).toBe(sid);
+    expect(sidOf(renewed!.accessToken as string)).toBe(sid);
+    expect(sessions.rows.size).toBe(1);
+  });
+
+  test("a browser cookie from before sessions: one web row is started and the cookie names it", async () => {
+    webSessionUser = NOOR;
+    const res = await changePassword(
+      post({ currentPassword: OLD, newPassword: NEW }, { cookie: await browserCookie(NOOR, 0) }),
+    );
+    expect(res.status).toBe(200);
+    expect(sessions.rows.size).toBe(1);
+    const [row] = [...sessions.rows.values()];
+    expect(row).toMatchObject({ userId: NOOR, kind: "web" });
+    const renewed = await decode({ token: sessionFrom(res)!, secret: process.env.NEXTAUTH_SECRET! });
+    expect(renewed?.sid).toBe(row.id);
+    expect(sidOf(renewed!.accessToken as string)).toBe(row.id);
+  });
+
+  test("a refused change starts and changes no session", async () => {
+    const res = await changePassword(post({ currentPassword: "not-it-9", newPassword: NEW }, { bearer: tokenFor(SAMI) }));
+    expect(res.status).toBe(400);
+    expect(sessions.rows.size).toBe(0);
+  });
+});

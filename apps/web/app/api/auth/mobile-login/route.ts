@@ -7,7 +7,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { APP_TOO_OLD_BODY, APP_TOO_OLD_STATUS, appIsTooOld } from "@/lib/dataShape";
 import { FeatureFlags } from "@/lib/featureFlags";
-import { mobileSessionBody } from "@/lib/mobileSession";
+import { startPhoneSession } from "@/lib/mobileSession";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import {
@@ -177,7 +177,7 @@ export async function POST(request: NextRequest) {
 
     console.log("✅ [Mobile Auth] Sign-in finished");
 
-    return NextResponse.json(mobileSessionBody(user));
+    return NextResponse.json(await startPhoneSession(user, request, { dataShape }));
   } catch (error) {
     console.error("❌ [Mobile Auth] Error during login:", error);
     return NextResponse.json(

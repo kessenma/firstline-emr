@@ -8,7 +8,8 @@
 // A change ends the account's other sessions: both the web session version and
 // the phone token version go up. The session that made the change keeps
 // working: a browser gets its session cookie re-issued with the new version,
-// a phone gets a new session token in the reply.
+// a phone gets a new session token in the reply. Both keep their staff session
+// (lib/sessions/); a session from before sessions were written starts one.
 
 export const dynamic = "force-dynamic";
 
@@ -19,7 +20,8 @@ import { db } from "@/db";
 import { userProfileLogs, users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { signSessionToken } from "@/lib/sessionToken";
-import { nextTokenVersion } from "@/lib/sessionTokenAccount";
+import { bearerSessionId, nextTokenVersion } from "@/lib/sessionTokenAccount";
+import { isStaffSessionId, startStaffSession } from "@/lib/sessions";
 import { nextWebSessionVersion, webSessionVersionOf } from "@/lib/webSessions";
 import { noteSignIn, startSignInTry, tooManyTriesMessage } from "@/lib/signInLimits";
 import {
@@ -134,11 +136,15 @@ export async function POST(request: NextRequest) {
       webSessionVersionOf(web.token as { wv?: unknown }) === webVersionBefore;
     if (web && isThisBrowser) {
       // This browser: same session, new versions.
+      const sessionId = isStaffSessionId(web.token.sid)
+        ? web.token.sid
+        : await startStaffSession({ userId, kind: "web", headers: request.headers });
       const renewed = {
         ...web.token,
+        ...(sessionId ? { sid: sessionId } : {}),
         wv: updated.webSessionVersion ?? 0,
         accessToken: signSessionToken(
-          { id: userId, email: user.email, isAdmin: !!user.admin },
+          { id: userId, email: user.email, isAdmin: !!user.admin, sessionId: sessionId ?? undefined },
           updated.tokenVersion ?? 0,
           process.env.NEXTAUTH_SECRET!,
         ),
@@ -153,7 +159,11 @@ export async function POST(request: NextRequest) {
       return response;
     }
 
-    // A phone (Bearer token): a new session token for this phone.
+    // A phone (Bearer token): a new session token for this phone, in the same
+    // staff session.
+    const sessionId =
+      bearerSessionId(request, userId) ??
+      (await startStaffSession({ userId, kind: "phone", headers: request.headers }));
     const authToken = signSessionToken(
       {
         id: userId,
@@ -163,6 +173,7 @@ export async function POST(request: NextRequest) {
         firstName: user.firstName ?? undefined,
         lastName: user.lastName ?? undefined,
         doctorSpecialty: user.doctorSpecialty ?? [],
+        sessionId: sessionId ?? undefined,
       },
       updated.tokenVersion ?? 0,
     );
