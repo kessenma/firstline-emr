@@ -2,6 +2,7 @@
 // Singleton cache for telegram messages and media URLs
 
 import type { MessageCacheData, CacheEntry } from './telegramTypes';
+import { lastFour } from '../../../../utils/logSafe';
 
 class TelegramMessageCache {
   private static instance: TelegramMessageCache;
@@ -60,7 +61,7 @@ class TelegramMessageCache {
 
   public invalidateMessages(chatId: string): void {
     this.messageCache.delete(chatId);
-    console.log(`🗑️ [TelegramCache] Invalidated messages for chatId: ${chatId}`);
+    console.log(`🗑️ [TelegramCache] Invalidated messages for chat ${lastFour(chatId)}`);
   }
 
   public hasValidMessages(chatId: string): boolean {

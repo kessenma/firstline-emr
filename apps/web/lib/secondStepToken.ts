@@ -1,7 +1,8 @@
 // apps/web/lib/secondStepToken.ts
 // The 5-minute token that proves a sign-in's second step: a passkey, an
-// authenticator code (after the password) or an approval in the staff Telegram
-// bot (after the password). Web sign-in (lib/auth.ts), phone sign-in
+// authenticator code (after the password), an approval in the staff Telegram
+// bot (after the password) or a recovery code (after the password,
+// /api/auth/2fa/recovery). Web sign-in (lib/auth.ts), phone sign-in
 // (/api/auth/mobile-login and its verify-2fa step) and admin sign-in
 // (/api/oidc/interaction) accept it as `passkeyToken`.
 //
@@ -9,9 +10,13 @@
 // `authMethod`. Other short-lived tokens signed with the same secret (the
 // "password was right, second step needed" token, challenge tokens) are
 // refused, so they can't stand in for the second step.
+//
+// Each proof finishes one sign-in: the step that accepts it marks it used
+// (useSecondStepProofOnce in lib/signInLimits.ts), so the same token is
+// refused the next time.
 import jwt from "jsonwebtoken";
 
-export const SECOND_STEP_METHODS = ["passkey", "totp", "telegram"] as const;
+export const SECOND_STEP_METHODS = ["passkey", "totp", "telegram", "recovery"] as const;
 export type SecondStepMethod = (typeof SECOND_STEP_METHODS)[number];
 
 /** How long a second-step token is accepted after it was issued. */
@@ -21,6 +26,8 @@ export interface SecondStepProof {
   userId: string;
   email: string;
   authMethod: SecondStepMethod;
+  /** `iat`, in seconds. The proof is accepted once (useSecondStepProofOnce). */
+  issuedAt: number;
 }
 
 export function readSecondStepToken(
@@ -63,5 +70,6 @@ export function readSecondStepToken(
     userId: claims.userId,
     email: claims.email,
     authMethod: claims.authMethod as SecondStepMethod,
+    issuedAt: claims.iat,
   };
 }

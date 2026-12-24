@@ -7,6 +7,13 @@ import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessChartAccess } from "@/lib/patient/chartAccessDb";
 import { storageService } from "@/lib/storage";
+import {
+  UPLOAD_TAKES,
+  UPLOAD_TOO_LARGE_STATUS,
+  checkUploadedFile,
+  uploadBody,
+  uploadLimit,
+} from "@/lib/storage/fileRules";
 import { db } from "@/db";
 import { patients, patientMedia, PATIENT_MEDIA_SOURCE } from "@/db/schema";
 import { eq } from "drizzle-orm";
@@ -75,7 +82,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, req);
     if (denied) return denied;
 
     // Verify patient exists
@@ -89,12 +96,30 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
 
-    // Parse form data
-    const formData = await req.formData();
+    // Parse form data, reading no more of the request than a chart file (a photo or a scanned document) may be.
+    const limit = uploadLimit("document");
+    const upload = await uploadBody(req, limit);
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: upload.status });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File | null;
 
     if (!file) {
       return NextResponse.json({ error: "File is missing" }, { status: 400 });
+    }
+
+    if (file.size > limit.maxBytes) {
+      return NextResponse.json(
+        { error: limit.tooLargeMessage },
+        { status: UPLOAD_TOO_LARGE_STATUS },
+      );
+    }
+
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.photoOrPdf);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.message }, { status: checked.status });
     }
 
     console.log("[upload-photo] File received:", file.name, "size:", file.size);
@@ -114,7 +139,7 @@ export async function POST(req: NextRequest) {
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type || "image/jpeg",
+      contentType: checked.contentType,
       basePath,
       metadata: {
         patientId,
@@ -132,7 +157,7 @@ export async function POST(req: NextRequest) {
       .values({
         patientId: patientId,
         url: result.filePath,
-        contentType: file.type || "image/jpeg",
+        contentType: checked.contentType,
         source: PATIENT_MEDIA_SOURCE.UPLOAD,
         uploadedAt: new Date(),
       })

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import axios from 'axios';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
+import { errorForLog } from '../utils/logSafe';
 
 interface UnreadCountResponse {
   unreadCount: number;
@@ -35,17 +36,7 @@ export function useUnreadNotificationCount(userId?: string) {
         );
         return response.data;
       } catch (error) {
-        console.error('[useUnreadNotificationCount] API error:', error);
-        if (axios.isAxiosError(error)) {
-          console.error('[useUnreadNotificationCount] Error details:', {
-            message: error.message,
-            code: error.code,
-            url: error.config?.url,
-            method: error.config?.method,
-            status: error.response?.status,
-            data: error.response?.data,
-          });
-        }
+        console.error('[useUnreadNotificationCount] API error:', errorForLog(error));
         throw error;
       }
     },

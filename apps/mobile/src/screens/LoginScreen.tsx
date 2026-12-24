@@ -40,6 +40,8 @@ import { storageUtils } from '../utils/storage';
 import { hostLabel, isFirstlineCloud } from '../utils/serverAddress';
 import { TelegramApprovalPanel } from '../components/auth/TelegramApprovalPanel';
 import { firstTwoFactorMethod } from '../utils/telegramApproval';
+import { LOST_PHONE_LINE, recoverySignInNotice, recoveryStep, tidyRecoveryInput } from '../utils/recoverySignIn';
+import { looksLikeRecoveryCode, normalizeRecoveryCode } from '@firstline/shared/2fa';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { DEMO_DOCTOR_ROLE } from '../utils/demoEntry';
 import { DemoDoctorEntry } from '../components/demo/DemoDoctorEntry';
@@ -55,6 +57,7 @@ import { askDemoVisitor, demoChoiceStore } from '../services/demoWizardCalls';
 import { startDemoFresh } from '../services/DemoService';
 import type { DemoStart } from './ServerChoiceScreen';
 import { dataShapeStanding, SERVER_NOT_UPDATED_MESSAGE } from '../utils/dataShape';
+import { errorForLog, lastFour } from '../utils/logSafe';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -109,8 +112,19 @@ export default function LoginScreen({
   const [twoFALoading, setTwoFALoading] = useState(false);
   // With Telegram offered it comes first; this switches to the authenticator code.
   const [useCodeInstead, setUseCodeInstead] = useState(false);
+  // A backup code or an administrator's temporary code ('recovery' in methods).
+  const [useRecoveryCode, setUseRecoveryCode] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState('');
+  const recovery = twoFAState
+    ? recoveryStep(twoFAState.methods, { passkeyUsable: passkeySupported && passkeysForServer })
+    : null;
+  const showRecovery = !!recovery?.offered && (recovery.openAtOnce || useRecoveryCode);
+  const recoveryReady = looksLikeRecoveryCode(recoveryCode);
   const showTelegram =
-    !!twoFAState && firstTwoFactorMethod(twoFAState.methods) === 'telegram' && !useCodeInstead;
+    !!twoFAState &&
+    !showRecovery &&
+    firstTwoFactorMethod(twoFAState.methods) === 'telegram' &&
+    !useCodeInstead;
   const [termsDrawerOpen, setTermsDrawerOpen] = useState(false);
   // Demo: the entry panel comes first; the form only after "Sign in with an account instead".
   const [demoView, setDemoView] = useState<'panel' | 'form'>(
@@ -224,7 +238,7 @@ export default function LoginScreen({
     // Initialize push notifications (will only register if token changed)
     setTimeout(() => {
       pushNotificationService.initialize().catch(err => {
-        console.warn('Failed to initialize push notifications:', err);
+        console.warn('Failed to initialize push notifications:', errorForLog(err));
       });
     }, 1000);
 
@@ -274,7 +288,7 @@ export default function LoginScreen({
       }
 
       if (response.success && response.user) {
-        console.log('✅ Login successful:', response.user.email);
+        console.log('✅ Login successful, user:', lastFour(response.user.id));
         await finishSignIn(response.user);
       } else if (response.appTooOld) {
         // The full screen says it (App.tsx): no message here.
@@ -284,7 +298,7 @@ export default function LoginScreen({
         }
       }
     } catch (error) {
-      console.error('❌ Login error:', error);
+      console.error('❌ Login error:', errorForLog(error));
       if (toastFunction) {
         toastFunction({
           title: error instanceof Error ? error.message : 'An error occurred during login',
@@ -316,7 +330,7 @@ export default function LoginScreen({
         setDemoError(response.error || DEMO_UNAVAILABLE_MESSAGE);
       }
     } catch (error) {
-      console.error('[LoginScreen] Entering the demo failed:', error);
+      console.error('[LoginScreen] Entering the demo failed:', errorForLog(error));
       setDemoError(DEMO_UNAVAILABLE_MESSAGE);
     } finally {
       setDemoEntering(false);
@@ -342,7 +356,7 @@ export default function LoginScreen({
       if (response.appTooOld) return { ok: false, sentence: null };
       return { ok: false, gone: response.reason === 'gone', sentence: entryFailureSentence(response) };
     } catch (error) {
-      console.error('[LoginScreen] Entering the demo failed:', error);
+      console.error('[LoginScreen] Entering the demo failed:', errorForLog(error));
       return { ok: false, sentence: WIZARD_TEXT.problem };
     } finally {
       setDemoEntering(false);
@@ -398,7 +412,7 @@ export default function LoginScreen({
       );
 
       if (response.success && response.user) {
-        console.log('✅ Passkey login successful:', response.user.email);
+        console.log('✅ Passkey login successful, user:', lastFour(response.user.id));
         if (!(await confirmLocalData(response.user))) return;
 
         // AuthContext takes the user (pending accounts too)
@@ -407,7 +421,7 @@ export default function LoginScreen({
         // Initialize push notifications
         setTimeout(() => {
           pushNotificationService.initialize().catch(err => {
-            console.warn('Failed to initialize push notifications:', err);
+            console.warn('Failed to initialize push notifications:', errorForLog(err));
           });
         }, 1000);
 
@@ -418,7 +432,7 @@ export default function LoginScreen({
         }
       }
     } catch (error) {
-      console.error('❌ Passkey login error:', error);
+      console.error('❌ Passkey login error:', errorForLog(error));
       const errorMessage = error instanceof Error ? error.message : 'Passkey login failed';
 
       // Handle user cancellation gracefully
@@ -434,9 +448,13 @@ export default function LoginScreen({
     }
   };
 
-  // Finish a two-step sign-in with verify-2fa (code, passkey token or Telegram approval).
-  // Returns false (with a toast) when the server refuses.
-  const completeTwoFactor = async (proof: { totpCode?: string; passkeyToken?: string }): Promise<boolean> => {
+  // Finish a two-step sign-in with verify-2fa (code, passkey token, Telegram approval or a
+  // recovery code). Returns false (with a toast) when the server refuses.
+  const completeTwoFactor = async (proof: {
+    totpCode?: string;
+    passkeyToken?: string;
+    recoveryCode?: string;
+  }): Promise<boolean> => {
     if (!twoFAState) return false;
     authService.setBaseUrl(BASE_URL);
     const { data, appTooOld: tooOld } = await authService.verifyTwoFactor(twoFAState.loginToken, proof);
@@ -462,9 +480,7 @@ export default function LoginScreen({
     }
     if (data.user) {
       if (!(await confirmLocalData(data.user))) {
-        setTwoFAState(null);
-        setTotpCode('');
-        setUseCodeInstead(false);
+        resetTwoFactorStep();
         setTwoFALoading(false);
         return true;
       }
@@ -472,9 +488,35 @@ export default function LoginScreen({
       setTimeout(() => {
         pushNotificationService.initialize().catch(() => {});
       }, 1000);
+      // After a recovery code: set up the authenticator again, or few backup codes left.
+      const notice = recoverySignInNotice(data.recovery);
+      if (notice) toastFunction?.(notice);
       playExitAnimation(data.user);
     }
     return true;
+  };
+
+  // Back to the password form (or a fresh start of the second step).
+  const resetTwoFactorStep = () => {
+    setTwoFAState(null);
+    setTotpCode('');
+    setUseCodeInstead(false);
+    setUseRecoveryCode(false);
+    setRecoveryCode('');
+  };
+
+  // Sign in with a backup code or an administrator's temporary code.
+  const handleRecoveryVerify = async () => {
+    if (!twoFAState || !looksLikeRecoveryCode(recoveryCode)) return;
+    setTwoFALoading(true);
+    try {
+      if (!(await completeTwoFactor({ recoveryCode: normalizeRecoveryCode(recoveryCode) }))) {
+        setTwoFALoading(false);
+      }
+    } catch {
+      toastFunction?.({ title: 'Failed to verify code. Please try again.', variant: 'destructive' });
+      setTwoFALoading(false);
+    }
   };
 
   // Handle 2FA TOTP verification
@@ -584,7 +626,7 @@ export default function LoginScreen({
           {twoFAState ? (
             <View style={styles.form}>
               <TouchableOpacity
-                onPress={() => { setTwoFAState(null); setTotpCode(''); setUseCodeInstead(false); }}
+                onPress={resetTwoFactorStep}
                 style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 16 }}
               >
                 <Text style={{ color: 'rgba(255,255,255,0.6)', fontSize: 14 }}>{'< Back'}</Text>
@@ -594,14 +636,66 @@ export default function LoginScreen({
                 <Text style={[styles.title, { fontSize: 22, marginBottom: 4 }]}>
                   Two-Factor Authentication
                 </Text>
-                <Text style={styles.subtitle}>
-                  {showTelegram
-                    ? "Confirm it's you in Telegram"
-                    : twoFAState.methods.includes('totp')
-                      ? 'Enter the 6-digit code from your authenticator app'
-                      : 'Verify with your passkey to continue'}
+                <Text style={[styles.subtitle, styles.centered]}>
+                  {showRecovery && recovery
+                    ? recovery.prompt
+                    : showTelegram
+                      ? "Confirm it's you in Telegram"
+                      : twoFAState.methods.includes('totp')
+                        ? 'Enter the 6-digit code from your authenticator app'
+                        : 'Verify with your passkey to continue'}
                 </Text>
               </View>
+
+              {showRecovery && (
+                <>
+                  <View style={styles.inputContainer}>
+                    <Text style={styles.label}>Recovery code</Text>
+                    <Input
+                      placeholder="ABCDE-FGHJK"
+                      value={recoveryCode}
+                      onChangeText={(text: string) => setRecoveryCode(tidyRecoveryInput(text))}
+                      autoCapitalize="characters"
+                      autoCorrect={false}
+                      spellCheck={false}
+                      autoComplete="off"
+                      placeholderTextColor="rgba(255,255,255,0.35)"
+                      style={[styles.darkInput, styles.recoveryInput]}
+                      onSubmitEditing={() => { if (recoveryReady) handleRecoveryVerify(); }}
+                      accessibilityLabel="Recovery code"
+                    />
+                  </View>
+
+                  <Button
+                    variant="teal"
+                    onPress={handleRecoveryVerify}
+                    disabled={!recoveryReady || twoFALoading}
+                    style={styles.stepButton}
+                  >
+                    {twoFALoading ? (
+                      <ActivityIndicator color={tealContent(true)} />
+                    ) : (
+                      <View style={styles.buttonContent}>
+                        <Text
+                          style={[styles.buttonText, { color: tealContent(!recoveryReady || twoFALoading) }]}
+                        >
+                          Verify Code
+                        </Text>
+                      </View>
+                    )}
+                  </Button>
+
+                  {recovery && !recovery.openAtOnce && (
+                    <TouchableOpacity
+                      onPress={() => { setUseRecoveryCode(false); setRecoveryCode(''); }}
+                      style={styles.methodSwitch}
+                      accessibilityRole="link"
+                    >
+                      <Text style={styles.methodSwitchText}>Use another way</Text>
+                    </TouchableOpacity>
+                  )}
+                </>
+              )}
 
               {showTelegram && (
                 <>
@@ -626,13 +720,13 @@ export default function LoginScreen({
                 </>
               )}
 
-              {!showTelegram && twoFAState.methods.includes('telegram') && (
+              {!showRecovery && !showTelegram && twoFAState.methods.includes('telegram') && (
                 <TouchableOpacity onPress={() => setUseCodeInstead(false)} style={styles.methodSwitch}>
                   <Text style={styles.methodSwitchText}>Approve in Telegram instead</Text>
                 </TouchableOpacity>
               )}
 
-              {!showTelegram && twoFAState.methods.includes('totp') && (
+              {!showRecovery && !showTelegram && twoFAState.methods.includes('totp') && (
                 <>
                   <View style={styles.inputContainer}>
                     <Text style={styles.label}>Verification Code</Text>
@@ -673,7 +767,7 @@ export default function LoginScreen({
                 </>
               )}
 
-              {twoFAState.methods.includes('passkey') && passkeySupported && passkeysForServer && (
+              {!showRecovery && twoFAState.methods.includes('passkey') && passkeySupported && passkeysForServer && (
                 <Button
                   variant={twoFAState.methods.includes('totp') ? 'tealOutline' : 'teal'}
                   onPress={async () => {
@@ -739,6 +833,18 @@ export default function LoginScreen({
                   )}
                 </Button>
               )}
+
+              {recovery?.offered && !showRecovery && (
+                <TouchableOpacity
+                  onPress={() => setUseRecoveryCode(true)}
+                  style={styles.methodSwitch}
+                  accessibilityRole="link"
+                >
+                  <Text style={styles.methodSwitchText}>Use a recovery code</Text>
+                </TouchableOpacity>
+              )}
+
+              {!recovery?.offered && <Text style={styles.lostPhoneText}>{LOST_PHONE_LINE}</Text>}
             </View>
           ) : showDemoPanel && demoWithEntry ? (
             <View
@@ -1126,6 +1232,25 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.75)',
     fontSize: 14,
     textDecorationLine: 'underline',
+  },
+  centered: {
+    textAlign: 'center',
+  },
+  stepButton: {
+    marginBottom: 12,
+  },
+  recoveryInput: {
+    textAlign: 'center',
+    fontSize: 22,
+    letterSpacing: 3,
+    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+  },
+  lostPhoneText: {
+    fontSize: 13,
+    lineHeight: 18,
+    color: 'rgba(255,255,255,0.6)',
+    textAlign: 'center',
+    marginTop: 12,
   },
   buttonTextOutline: {
     color: brandColors.white,

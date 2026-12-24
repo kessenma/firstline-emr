@@ -178,6 +178,26 @@ describe('parseOrgProfile', () => {
     expect(parseServerServices([])).toBeUndefined();
   });
 
+  it('release build: drops advertised http:// and ws:// service addresses', () => {
+    const g = globalThis as { __DEV__?: boolean };
+    const before = g.__DEV__;
+    const services = {
+      powersync: 'http://sync.x.org',
+      livekit: 'ws://lk.x.org',
+    };
+    try {
+      g.__DEV__ = false;
+      expect(parseServerServices(services)).toEqual({ powersync: null, livekit: null });
+      expect(
+        parseServerServices({ powersync: 'https://sync.x.org', livekit: 'wss://lk.x.org' }),
+      ).toEqual({ powersync: 'https://sync.x.org', livekit: 'wss://lk.x.org' });
+    } finally {
+      g.__DEV__ = before;
+    }
+    // A development build keeps them, for a local server.
+    expect(parseServerServices(services)).toEqual(services);
+  });
+
   it('keeps the phones\' offline code list when the server names one (Q93)', () => {
     expect(parseOrgProfile({ ...fullProfile, phoneCodeList: 'extended' })?.phoneCodeList).toBe('extended');
     expect(parseOrgProfile({ ...fullProfile, phoneCodeList: 'everything' })).not.toHaveProperty('phoneCodeList');

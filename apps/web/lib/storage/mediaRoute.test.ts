@@ -2,10 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { createMediaRoute, type MediaRouteDeps } from "./mediaRoute";
 import type { MediaViewer } from "./mediaAccess";
 import { CLINICIAN } from "@firstline/shared/user";
+import { FILE_CONTENT_SECURITY_POLICY, PDF_CONTENT_SECURITY_POLICY } from "./fileResponse";
+import { bytes } from "@/lib/testing/fileBytes";
 
 const ALLOWED_KEY = "prod/patient-media/11111111-1111-4111-8111-111111111111/scan.pdf";
 const MISSING_KEY = "prod/patient-media/11111111-1111-4111-8111-111111111111/gone.pdf";
 const viewer: MediaViewer = { userId: "u1", accountType: CLINICIAN };
+const PDF_TEXT = "%PDF-1.4 made-up";
+const PDF_BYTES = new TextEncoder().encode(PDF_TEXT);
 
 function deps(over: Partial<MediaRouteDeps> = {}): MediaRouteDeps & { calls: string[] } {
   const calls: string[] = [];
@@ -27,7 +31,7 @@ function deps(over: Partial<MediaRouteDeps> = {}): MediaRouteDeps & { calls: str
       calls.push(`stream:${key}`);
       if (key !== ALLOWED_KEY) return null;
       return {
-        body: new Response("%PDF-1.4 made-up").body!,
+        body: new Response(PDF_TEXT).body!,
         contentType: "application/pdf",
         contentLength: 16,
       };
@@ -36,6 +40,10 @@ function deps(over: Partial<MediaRouteDeps> = {}): MediaRouteDeps & { calls: str
       key === ALLOWED_KEY
         ? { exists: true, size: 16, contentType: "application/pdf" }
         : { exists: false, size: 0 },
+    getObjectStart: async (key) => {
+      calls.push(`start:${key}`);
+      return key === ALLOWED_KEY ? PDF_BYTES : null;
+    },
     ...over,
   };
 }
@@ -96,11 +104,63 @@ describe("GET /api/media/get-signed-url", () => {
     expect(proxied.headers.get("content-type")).toBe("application/pdf");
     expect(proxied.headers.get("content-disposition")).toStartWith("inline;");
     expect(proxied.headers.get("cache-control")).toBe("private, max-age=3600");
-    expect(await proxied.text()).toBe("%PDF-1.4 made-up");
+    expect(proxied.headers.get("x-content-type-options")).toBe("nosniff");
+    expect(proxied.headers.get("content-security-policy")).toBe(PDF_CONTENT_SECURITY_POLICY);
+    expect(proxied.headers.get("content-length")).toBe("16");
+    expect(await proxied.text()).toBe(PDF_TEXT);
 
     const head = await route.HEAD(req(url(ALLOWED_KEY, "&proxy=true"), "HEAD"));
     expect(head.status).toBe(200);
     expect(head.headers.get("content-length")).toBe("16");
+    // HEAD describes the file exactly as GET does.
+    for (const name of ["content-type", "content-disposition", "content-security-policy", "x-content-type-options", "cache-control"]) {
+      expect(head.headers.get(name)).toBe(proxied.headers.get(name));
+    }
+  });
+
+  test("the streamed type comes from the file's content, not from what was stored with it", async () => {
+    const page = "<!doctype html><script>alert(1)</script>";
+    const stored = (body: Uint8Array, contentType: string | undefined): Partial<MediaRouteDeps> => ({
+      getObjectStream: async () => ({ body: new Response(body).body!, contentType, contentLength: body.length }),
+      objectExists: async () => ({ exists: true, size: body.length, contentType }),
+      getObjectStart: async () => body,
+    });
+
+    // A web page, whatever type its uploader stated: a download, never a page.
+    for (const contentType of ["text/html", "image/png", "application/pdf", "image/svg+xml", undefined]) {
+      const route = createMediaRoute(deps(stored(new TextEncoder().encode(page), contentType)));
+      for (const res of [
+        await route.GET(req(url(ALLOWED_KEY, "&proxy=true"))),
+        await route.HEAD(req(url(ALLOWED_KEY, "&proxy=true"), "HEAD")),
+      ]) {
+        expect(res.status).toBe(200);
+        expect(res.headers.get("content-type")).toBe("application/octet-stream");
+        expect(res.headers.get("content-disposition")).toStartWith("attachment;");
+        expect(res.headers.get("x-content-type-options")).toBe("nosniff");
+        expect(res.headers.get("content-security-policy")).toBe(FILE_CONTENT_SECURITY_POLICY);
+      }
+    }
+
+    // A PNG stored as a JPEG goes out as a PNG, shown in place.
+    const png = bytes("89", "'PNG'", "0d 0a 1a 0a 00 00 00 0d", "'IHDR'");
+    const picture = await createMediaRoute(deps(stored(png, "image/jpeg"))).GET(req(url(ALLOWED_KEY, "&proxy=true")));
+    expect(picture.headers.get("content-type")).toBe("image/png");
+    expect(picture.headers.get("content-disposition")).toStartWith("inline;");
+    expect(picture.headers.get("content-security-policy")).toBe(FILE_CONTENT_SECURITY_POLICY);
+    expect(new Uint8Array(await picture.arrayBuffer())).toEqual(png);
+  });
+
+  test("HEAD still answers when the file's first bytes can't be read", async () => {
+    const route = createMediaRoute(
+      deps({
+        getObjectStart: async () => {
+          throw new Error("storage is away");
+        },
+      }),
+    );
+    const head = await route.HEAD(req(url(ALLOWED_KEY, "&proxy=true"), "HEAD"));
+    expect(head.status).toBe(200);
+    expect(head.headers.get("content-type")).toBe("application/octet-stream");
   });
 
   test("a full signed storage URL is checked by its key", async () => {

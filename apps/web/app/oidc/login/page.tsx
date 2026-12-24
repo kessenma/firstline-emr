@@ -15,6 +15,7 @@ import { useToast } from "@/components/hooks/useToast";
 import { Eye, EyeOff, Fingerprint, KeyRound, ShieldAlert, ShieldCheck, ExternalLink, ArrowLeft } from "lucide-react";
 import { usePasskey } from "@/hooks/usePasskey";
 import { motion } from "framer-motion";
+import { looksLikeRecoveryCode } from "@firstline/shared/2fa";
 
 const loginSchema = z.object({
   email: z
@@ -61,6 +62,9 @@ export default function OidcLoginPage() {
     email: string;
   } | null>(null);
   const [totpCode, setTotpCode] = useState("");
+  // A backup code or an administrator's temporary code instead.
+  const [recoveryChosen, setRecoveryChosen] = useState(false);
+  const [recoveryCode, setRecoveryCode] = useState("");
   const [twoFASubmitting, setTwoFASubmitting] = useState(false);
 
   const { setToast } = useToast();
@@ -184,6 +188,32 @@ export default function OidcLoginPage() {
     }
   };
 
+  const handleRecoveryVerify = async () => {
+    if (!twoFAState || !looksLikeRecoveryCode(recoveryCode)) return;
+    setTwoFASubmitting(true);
+    try {
+      const res = await fetch("/api/auth/2fa/recovery", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: twoFAState.email,
+          code: recoveryCode,
+          loginToken: twoFAState.loginToken,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.verified) {
+        setToast({ title: "Code not accepted", description: data.error || "Please try again.", variant: "destructive" });
+        setTwoFASubmitting(false);
+        return;
+      }
+      await completeLogin(twoFAState.email, undefined, data.token);
+    } catch (err: any) {
+      setToast({ title: "Error", description: err.message || "Verification failed.", variant: "destructive" });
+      setTwoFASubmitting(false);
+    }
+  };
+
   const handle2FAPasskey = async () => {
     if (!twoFAState) return;
     setTwoFASubmitting(true);
@@ -239,6 +269,11 @@ export default function OidcLoginPage() {
     }
   };
 
+  const recoveryOffered = !!twoFAState?.methods.includes("recovery");
+  const recoveryOnly =
+    !!twoFAState && twoFAState.methods.length > 0 && twoFAState.methods.every((m) => m === "recovery");
+  const showRecovery = recoveryOffered && (recoveryChosen || recoveryOnly);
+
   // Show loading state
   if (loading) {
     return (
@@ -281,7 +316,7 @@ export default function OidcLoginPage() {
           <Card className="p-6 bg-slate-800 border-slate-700">
             <button
               type="button"
-              onClick={() => { setTwoFAState(null); setTotpCode(""); }}
+              onClick={() => { setTwoFAState(null); setTotpCode(""); setRecoveryChosen(false); setRecoveryCode(""); }}
               className="flex items-center gap-1 text-sm text-slate-400 hover:text-slate-300 mb-4"
             >
               <ArrowLeft className="h-4 w-4" /> Back
@@ -290,10 +325,44 @@ export default function OidcLoginPage() {
             <div className="text-center mb-6">
               <ShieldCheck className="mx-auto h-10 w-10 text-blue-500 mb-3" />
               <h1 className="text-xl font-semibold text-white">Two-Factor Authentication</h1>
-              <p className="text-sm text-slate-400 mt-2">Enter the 6-digit code from your authenticator app</p>
+              <p className="text-sm text-slate-400 mt-2">
+                {showRecovery
+                  ? "Enter a backup code, or the temporary code your administrator gave you"
+                  : "Enter the 6-digit code from your authenticator app"}
+              </p>
             </div>
 
-            {twoFAState.methods.includes("totp") && (
+            {showRecovery && (
+              <div className="space-y-4">
+                <div>
+                  <label htmlFor="recovery-code" className="block text-sm font-medium text-slate-300">Code</label>
+                  <input
+                    id="recovery-code"
+                    type="text"
+                    autoComplete="off"
+                    autoCapitalize="characters"
+                    spellCheck={false}
+                    maxLength={16}
+                    placeholder="ABCDE-FGHJK"
+                    value={recoveryCode}
+                    onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
+                    onKeyDown={(e) => { if (e.key === "Enter" && looksLikeRecoveryCode(recoveryCode)) handleRecoveryVerify(); }}
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-slate-600 bg-slate-700 text-white text-center text-xl tracking-widest font-mono placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                  />
+                </div>
+                <Button onClick={handleRecoveryVerify} disabled={!looksLikeRecoveryCode(recoveryCode) || twoFASubmitting} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
+                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  {twoFASubmitting ? "Checking..." : "Use Code"}
+                </Button>
+                {!recoveryOnly && (
+                  <button type="button" onClick={() => { setRecoveryChosen(false); setRecoveryCode(""); }} className="w-full text-sm text-slate-400 hover:text-slate-300">
+                    Back to the other options
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!showRecovery && twoFAState.methods.includes("totp") && (
               <div className="space-y-4">
                 <div>
                   <label htmlFor="totp-code" className="block text-sm font-medium text-slate-300">Verification Code</label>
@@ -317,7 +386,7 @@ export default function OidcLoginPage() {
               </div>
             )}
 
-            {twoFAState.methods.includes("passkey") && passkeySupported && (
+            {!showRecovery && twoFAState.methods.includes("passkey") && passkeySupported && (
               <>
                 <div className="relative my-4">
                   <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-600" /></div>
@@ -328,6 +397,17 @@ export default function OidcLoginPage() {
                   {twoFASubmitting ? "Authenticating..." : "Use Passkey Instead"}
                 </Button>
               </>
+            )}
+
+            {!showRecovery && recoveryOffered && (
+              <button type="button" onClick={() => setRecoveryChosen(true)} className="w-full mt-4 text-sm text-slate-400 hover:text-slate-300 underline">
+                Use a backup or temporary code
+              </button>
+            )}
+            {!recoveryOffered && (
+              <p className="mt-4 text-xs text-center text-slate-500">
+                Lost your phone? Ask another administrator to reset your two-factor sign-in.
+              </p>
             )}
 
             {twoFASubmitting && (

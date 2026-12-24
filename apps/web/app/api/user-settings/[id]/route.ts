@@ -6,6 +6,7 @@ import { db } from "@/db/connection";
 import { userSettings, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { isUnitSystem } from "@firstline/shared/visits";
+import { preferenceFieldsOf } from "@/lib/userSettingsFields";
 import { personRowColumns, personSpecialtyNames } from "@/lib/specialties/read";
 
 /** `user_settings` holds preferences only; these fields live on `users`. They
@@ -210,22 +211,12 @@ export async function PATCH(
           { status: 400 },
         );
       }
-      // Remove deprecated fields and internal timestamp fields to prevent DB
-      // errors. The `users`-owned fields are pulled out too and routed there.
-      const {
-        saveLastPage: _deprecated1,
-        useInfiniteScroll: _deprecated2,
-        createdAt: _internal1,
-        updatedAt: _internal2,
-        id: _internal3,
-        name: _owned1,
-        email: _owned2,
-        accountType: _owned3,
-        doctorSpecialty: _gated,
-        countries: incomingCountries,
-        languages: incomingLanguages,
-        ...settingsToUpdate
-      } = body.settings;
+      // Only the listed preference fields are written (lib/userSettingsFields.ts);
+      // anything else a client sends is left out. The `users`-owned fields are
+      // routed there.
+      const { countries: incomingCountries, languages: incomingLanguages } =
+        body.settings;
+      const settingsToUpdate = preferenceFieldsOf(body.settings);
 
       await writeUserFields({
         countries: incomingCountries,

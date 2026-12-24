@@ -8,6 +8,7 @@ keyFiles:
 code:
   - apps/mobile/src/components/ServerSwitcher.tsx
   - apps/mobile/src/config/index.ts
+  - apps/mobile/src/utils/encryptedTransport.ts
   - apps/mobile/src/services/ServerCheckService.ts
   - apps/mobile/src/services/OrgProfileService.ts
   - apps/mobile/src/components/org/ServerConfirmCard.tsx
@@ -70,12 +71,19 @@ shows only the address.
   **Organization's address**, with the same check and confirm card as the first launch.
 - **PowerSync address (optional)** is for servers that don't state their own sync address. Without
   it the app uses `sync.` in front of your domain.
-- Switching sends or discards unsent changes (it asks first), clears the phone's copy of the old
-  organization's data and signs the person out.
-- Use `https://` addresses. iOS refuses unencrypted connections to anything but a local test server.
+- Switching sends or discards what the phone hasn't sent yet (unsent changes, queued messages and
+  photos; it asks first), clears the phone's copy of the old organization's data and signs the
+  person out.
+- Release builds of the app (TestFlight and the App Store) connect over `https://` only: to your
+  server, and to the sync and call addresses it states. They refuse an `http://` or `ws://`
+  address. A server on a private network needs `https://` too, with a certificate the phone
+  trusts: a public one (Let's Encrypt, for example), or your organization's own certificate
+  authority installed and trusted on each phone. Plain `http://` works only in development builds,
+  for a test server on the developer's own computer or network.
 
 Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
-<Source path="apps/mobile/src/config/index.ts" />.
+<Source path="apps/mobile/src/config/index.ts" />,
+<Source path="apps/mobile/src/utils/encryptedTransport.ts" />.
 
 ## Limits on a self-hosted server
 

@@ -108,11 +108,6 @@ async function signupUser(testUser: TestUser): Promise<string | null> {
         languages: testUser.languages,
         countries: testUser.countries,
         gender: testUser.gender,
-        securityQuestions: [
-          { question: "What is your favorite color?", answer: "Blue" },
-          { question: "What is your pet's name?", answer: "Fluffy" },
-          { question: "What city were you born in?", answer: "New York" },
-        ],
       }),
     });
 

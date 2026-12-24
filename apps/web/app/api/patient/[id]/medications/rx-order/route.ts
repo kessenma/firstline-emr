@@ -68,7 +68,7 @@ export async function GET(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     const patient = await db
@@ -125,7 +125,7 @@ export async function POST(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     // Doctors write prescriptions (canPrescribe); the prescriber is the

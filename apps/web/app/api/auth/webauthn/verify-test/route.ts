@@ -3,13 +3,16 @@
 // Mirrors /api/auth/webauthn/authenticate/verify but creates NO session/token
 // and mutates NOTHING — it just proves a migrated passkey still authenticates
 // against this server's passkey_credentials and WebAuthn RP-ID/origin.
+// Administrators only (403 otherwise).
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/types";
 import { db } from "@/db/connection";
 import { passkeyCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import { SERVER_TOKEN_CHECK } from "@/lib/signedTokens";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 const rpID = process.env.WEBAUTHN_RP_ID || "localhost";
@@ -18,6 +21,9 @@ const webOrigin =
 const androidOrigin = process.env.WEBAUTHN_ANDROID_ORIGIN;
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const { credential, challengeToken } = (await request.json()) as {
       credential: AuthenticationResponseJSON;
@@ -34,7 +40,7 @@ export async function POST(request: NextRequest) {
     // Decode the challenge issued by the options endpoint (cookie-free path).
     let challenge: string;
     try {
-      const decoded = jwt.verify(challengeToken, JWT_SECRET) as {
+      const decoded = jwt.verify(challengeToken, JWT_SECRET, SERVER_TOKEN_CHECK) as {
         challenge: string;
       };
       challenge = decoded.challenge;

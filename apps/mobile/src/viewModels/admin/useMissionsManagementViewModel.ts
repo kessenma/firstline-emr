@@ -9,6 +9,7 @@ import { TABLES } from '../../db/powerSyncSchema';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getApiUrl, getBaseUrl } from '../../config';
 import { assertUploadAllowed } from '../../services/demoUploads';
+import { serverAnswerError } from '../../utils/logSafe';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -182,7 +183,7 @@ export function useMissionsManagementViewModel() {
       });
       if (!res.ok) {
         const text = await res.text();
-        throw new Error(text || `Request failed: ${res.status}`);
+        throw serverAnswerError(text || `Request failed: ${res.status}`, res.status);
       }
       return res.json();
     },
@@ -374,7 +375,7 @@ export function useMissionsManagementViewModel() {
 
         if (!res.ok) {
           const text = await res.text();
-          throw new Error(text || 'Upload failed');
+          throw serverAnswerError(text || 'Upload failed', res.status);
         }
 
         // Reactive attachments query picks up the new row when it syncs
@@ -409,7 +410,7 @@ export function useMissionsManagementViewModel() {
 
         if (!res.ok) {
           const text = await res.text();
-          throw new Error(text || 'Delete failed');
+          throw serverAnswerError(text || 'Delete failed', res.status);
         }
 
         // Optimistic update — hide until PowerSync syncs the delete
@@ -449,7 +450,7 @@ export function useMissionsManagementViewModel() {
 
         if (!res.ok) {
           const text = await res.text();
-          throw new Error(text || 'Upload failed');
+          throw serverAnswerError(text || 'Upload failed', res.status);
         }
 
         const data = await res.json();
@@ -481,7 +482,7 @@ export function useMissionsManagementViewModel() {
 
         if (!res.ok) {
           const text = await res.text();
-          throw new Error(text || 'Delete failed');
+          throw serverAnswerError(text || 'Delete failed', res.status);
         }
 
         return true;

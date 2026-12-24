@@ -59,6 +59,11 @@ a connection. It uses [PowerSync](https://www.powersync.com).
 3. Check `https://sync.emr.example.org/probes/liveness` answers 200. The app learns the address from
    your server (`/api/org/profile`), so staff don't type it.
 
+The address must start with `https://`. A production server doesn't hand out an `http://` sync
+address: the app gets none, **Server Setup** fails its **Sync and call addresses** check, and the
+web app's log says why when it starts. Only a development server (`next dev`) passes a plain address
+on, for a sync service on your own machine.
+
 On every start the `powersync` service prepares PostgreSQL itself
 (<Source path="apps/powersync-server/setup-database.sh" />):
 

@@ -31,7 +31,10 @@ import { createMediaRoute } from "@/lib/storage/mediaRoute";
  *                  { signedUrl: null, thumbStatus: "unavailable" } when no
  *                  thumbnail can be made — the original may still exist, so
  *                  clients show a "no preview" state, not a broken-file state.
- * @returns { signedUrl } or the file itself (proxy mode; 404 when it doesn't exist)
+ * @returns { signedUrl } or the file itself (proxy mode; 404 when it doesn't exist). The file
+ *          goes out with the type found in its content and the headers every stored file
+ *          gets (lib/storage/fileResponse.ts): shown in place when it is a picture, sound,
+ *          video or PDF, saved as a download otherwise
  *
  * HEAD (same query): whether the file exists and may be opened, without sending
  * it; the PDF viewer asks first so a missing file shows a message.
@@ -45,6 +48,7 @@ const route = createMediaRoute({
   getSignedUrl: (key, ttl) => storageService.getSignedUrl(key, ttl),
   getObjectStream: (key) => storageService.getObjectStream(key),
   objectExists: (key) => storageService.objectExists(key),
+  getObjectStart: (key) => storageService.getObjectStart(key),
 });
 
 export async function GET(request: NextRequest) {

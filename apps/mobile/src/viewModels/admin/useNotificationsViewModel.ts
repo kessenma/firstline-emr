@@ -7,6 +7,7 @@ import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
 import { assertUploadAllowed } from '../../services/demoUploads';
+import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 
 interface AdminNotificationLink {
   url: string;
@@ -248,7 +249,7 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
     } catch (err) {
       const errorObj = err instanceof Error ? err : new Error('Failed to send notification');
       setMutationError(errorObj);
-      console.error('[Notifications] Error sending notification:', err);
+      console.error('[Notifications] Error sending notification:', errorForLog(err));
       throw errorObj;
     } finally {
       setIsSending(false);
@@ -293,7 +294,7 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
 
       if (!response.ok) {
         const data = await response.json();
-        throw new Error(data.error || 'Failed to upload image');
+        throw serverAnswerError(data.error || 'Failed to upload image', response.status);
       }
 
       const result = await response.json();
@@ -301,7 +302,7 @@ export function useNotificationsViewModel(): UseNotificationsViewModelReturn {
     } catch (err) {
       const errorObj = err instanceof Error ? err : new Error('Failed to upload image');
       setMutationError(errorObj);
-      console.error('[Notifications] Image upload error:', err);
+      console.error('[Notifications] Image upload error:', errorForLog(err));
     } finally {
       setIsUploadingImage(false);
     }

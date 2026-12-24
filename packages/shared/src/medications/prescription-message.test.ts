@@ -37,6 +37,43 @@ describe("the cancellation message to a patient", () => {
     }
   });
 
+  // A chat message has no markup. In a line that starts in Arabic, a reason typed as
+  // "40 mg out of stock" showed as "mg out of stock 40". The two invisible marks keep the
+  // reason one run that takes its direction from its own first letter.
+  test("in a right-to-left language the reason is kept apart from the label, so a dose in it reads in order", () => {
+    const START = "\u2068"; // first strong isolate
+    const END = "\u2069"; // pop directional isolate
+    for (const [language, label] of [
+      ["Arabic", "السبب"],
+      ["Farsi", "دلیل"],
+      ["Pashto", "دلیل"],
+      ["Urdu", "وجہ"],
+    ]) {
+      const lines = buildCancellationMessage({ language, role: "pharmacist", reason: "40 mg out of stock" }).split("\n");
+      expect(lines).toHaveLength(3);
+      expect(lines[1]).toBe(`${label}: ${START}40 mg out of stock${END}`);
+    }
+  });
+
+  test("in a left-to-right language the reason line is as it was, with no added marks", () => {
+    for (const [language, label] of [
+      ["English", "Reason"],
+      ["Spanish", "Motivo"],
+      ["French", "Motif"],
+      ["Turkish", "Sebep"],
+    ]) {
+      const text = buildCancellationMessage({ language, role: "pharmacist", reason: "40 mg out of stock" });
+      expect(text.split("\n")[1]).toBe(`${label}: 40 mg out of stock`);
+      expect(text).not.toMatch(/[\u2066-\u2069\u200e\u200f]/);
+    }
+  });
+
+  test("a message without a reason carries no marks in any language", () => {
+    for (const language of ["Arabic", "Farsi", "Pashto", "Urdu", "English"]) {
+      expect(buildCancellationMessage({ language, role: "doctor" })).not.toMatch(/[\u2066-\u2069]/);
+    }
+  });
+
   test("the chat gets exactly that text, with the signature in the same message", () => {
     expect(buildCancellationTelegramPayload({ language: "English", role: "doctor" })).toEqual({
       text: buildCancellationMessage({ language: "English", role: "doctor" }),

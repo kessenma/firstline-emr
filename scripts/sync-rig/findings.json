@@ -1,23 +1,9 @@
 [
   {
-    "id": "F1",
-    "title": "A list entry, vital or visit the server refuses leaves the phone and the sync sheet lists nothing",
-    "case": "refused-list-entry-not-told",
-    "causes": [
-      "^2 nothing-vanished \\| (list\\.add|list\\.edit|list\\.remove|vitals\\.add|vital\\.remove|visit\\.remove|patient\\.create) \\| .* \\| last answer 4\\d\\d$"
-    ]
-  },
-  {
     "id": "F2",
     "title": "A Telegram link code made offline is never sent; the server makes a different one",
     "case": "offline-link-code-replaced",
     "causes": ["^2 nothing-vanished \\| linkcode\\.create \\| "]
-  },
-  {
-    "id": "F5",
-    "title": "Queued sends of other features are dropped without a question when another person signs in",
-    "case": "queued-sends-lost-on-account-switch",
-    "causes": ["^5 shared-queue \\| another person signed in$"]
   },
   {
     "id": "F6",

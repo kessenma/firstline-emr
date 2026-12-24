@@ -2,6 +2,7 @@
 // Place a staff-to-staff call.
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { callAddressProblem } from "@/lib/org/serviceAddress";
 import { db } from "@/db";
 import { calls, callParticipants, users } from "@/db/schema";
 import { and, eq, inArray } from "drizzle-orm";
@@ -27,6 +28,8 @@ export async function POST(req: NextRequest) {
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const callAddressRefused = callAddressProblem();
+  if (callAddressRefused) return NextResponse.json({ error: callAddressRefused }, { status: 503 });
 
   try {
     const body = await req.json();

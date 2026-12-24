@@ -1,6 +1,7 @@
 // app/api/calls/[id]/accept/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { callAddressProblem } from "@/lib/org/serviceAddress";
 import { db } from "@/db";
 import { calls, callParticipants } from "@/db/schema";
 import { and, eq, ne } from "drizzle-orm";
@@ -19,6 +20,8 @@ export async function POST(
   if (!session) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
+  const callAddressRefused = callAddressProblem();
+  if (callAddressRefused) return NextResponse.json({ error: callAddressRefused }, { status: 503 });
 
   const { id: callId } = await props.params;
 

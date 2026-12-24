@@ -4,6 +4,7 @@ import { patientCareTeam } from "@/db/schema/patientCareTeam";
 import { getAutoEnrolRole, isLeadRole, type CareTeamRole } from "@firstline/shared/care-team";
 import { lockCareTeamPlace } from "@/lib/server/careTeamPlace";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
+import type { DbOrTx } from "@/lib/clinical/listItems";
 
 /**
  * Record that a user is on a patient's care team.
@@ -23,11 +24,16 @@ export async function ensureCareTeamMembership(params: {
   userId: string;
   role: CareTeamRole;
   assignedBy?: string;
+  /** An open transaction to write in (a patient being created); the app's database when left out. */
+  tx?: DbOrTx;
 }): Promise<"created" | "reactivated" | "unchanged"> {
   const { patientId, userId, role, assignedBy } = params;
+  const handle = params.tx ?? db;
 
-  const outcome = await db.transaction(async (tx) => {
-    // Two edits by one person at the same moment would both find no row and both add one.
+  // In the caller's transaction when one is given (a patient being created: a savepoint), in
+  // a transaction of its own otherwise. Two edits by one person at the same moment would both
+  // find no row and both add one: the lock makes the second wait until the first is done.
+  const outcome = await handle.transaction(async (tx) => {
     await lockCareTeamPlace(tx, patientId, userId);
 
     // Prefer an active row (removedAt IS NULL) over a soft-deleted one.
@@ -74,7 +80,7 @@ export async function ensureCareTeamMembership(params: {
     return "created" as const;
   });
 
-  if (outcome !== "unchanged") await syncCareTeamToPatient(patientId);
+  if (outcome !== "unchanged") await syncCareTeamToPatient(patientId, handle);
   return outcome;
 }
 

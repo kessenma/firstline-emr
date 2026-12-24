@@ -21,6 +21,7 @@
 // Logs carry only the table, operation, row id and HTTP status: never values, reasons or the
 // server's error text (which may quote them).
 import { syncTimestamp } from '@firstline/shared/clinical';
+import { serverMessageFromJson, UploadRefusedError } from './uploadOutcome';
 import { UploadRetryError } from './uploadRoutes';
 import { removedAtFromResponse } from '../../utils/visitUndo';
 
@@ -261,6 +262,7 @@ export type VisitUploadOutcome = 'done' | 'retry' | 'drop';
  *   dropped (retrying would block every later upload).
  * - 400, 409 and other 4xx: refused for good; dropped. PowerSync then puts the server's state
  *   back on the phone at the next sync, so the refused change disappears there too.
+ * A dropped change is listed in the sync sheet: see {@link uploadVisitChange}.
  */
 export function classifyVisitResponse(
   status: number,
@@ -311,9 +313,17 @@ export interface VisitUploadDeps {
   log?: Pick<Console, 'log' | 'warn'>;
 }
 
-async function send(deps: VisitUploadDeps, request: VisitRequest, label: string): Promise<VisitFetchResponse> {
+/** A server's answer: its status, and its JSON body (null when there is none). */
+interface Answer {
+  status: number;
+  /** Safe to ask more than once: a fetch Response gives its body only once. */
+  json: () => Promise<unknown>;
+}
+
+async function send(deps: VisitUploadDeps, request: VisitRequest, label: string): Promise<Answer> {
+  let res: VisitFetchResponse;
   try {
-    return await deps.fetch(deps.apiUrl(request.path), {
+    res = await deps.fetch(deps.apiUrl(request.path), {
       method: request.method,
       headers: deps.headers,
       ...(request.body ? { body: JSON.stringify(request.body) } : {}),
@@ -321,28 +331,35 @@ async function send(deps: VisitUploadDeps, request: VisitRequest, label: string)
   } catch {
     throw new UploadRetryError(`${label}: network error`);
   }
+  let body: Promise<unknown> | undefined;
+  return { status: res.status, json: () => (body ??= jsonOrNull(res)) };
 }
 
-async function errorCode(res: VisitFetchResponse): Promise<string | null> {
-  if (!res.json) return null;
+async function jsonOrNull(res: VisitFetchResponse): Promise<unknown> {
   try {
-    const body = (await res.json()) as { code?: unknown } | null;
-    return body && typeof body.code === 'string' ? body.code : null;
+    return res.json ? await res.json() : null;
   } catch {
     return null;
   }
 }
 
+async function errorCode(res: Answer): Promise<string | null> {
+  const body = (await res.json()) as { code?: unknown } | null;
+  return body && typeof body.code === 'string' ? body.code : null;
+}
+
 /**
- * Upload one patient_encounters or patient_observations change. Returns when it is done,
- * skipped or dropped; throws {@link UploadRetryError} when it must be sent again (the
- * connector then keeps the batch).
+ * Upload one patient_encounters or patient_observations change. Returns when it is done or
+ * skipped. Throws {@link UploadRetryError} when it must be sent again (the connector then keeps
+ * the batch), and {@link UploadRefusedError} when the server refused it for good: the connector
+ * drops it from the queue and lists it in the sync sheet, as for every other table. A thrown
+ * refusal can't be overlooked by a caller, which a returned 'drop' was.
  */
 export async function uploadVisitChange(
   table: VisitTable,
   change: VisitChange,
   deps: VisitUploadDeps,
-): Promise<VisitUploadOutcome | 'skip'> {
+): Promise<'done' | 'skip'> {
   const log = deps.log ?? console;
   const { op, id } = change;
   const noun = table === ENCOUNTERS_TABLE ? 'visit' : 'vital';
@@ -404,12 +421,7 @@ export async function uploadVisitChange(
   if (op === 'PATCH' && change.opData?.status === 'entered_in_error') {
     const kind = table === ENCOUNTERS_TABLE ? 'visit' : 'reading';
     if (outcome === 'done') {
-      let removedAt: string | null = null;
-      try {
-        removedAt = res.json ? removedAtFromResponse(await res.json(), kind) : null;
-      } catch {
-        removedAt = null;
-      }
+      const removedAt = removedAtFromResponse(await res.json(), kind);
       if (kind === 'visit') deps.onVisitRemoved?.(id, removedAt);
       else deps.onReadingRemoved?.(id, removedAt);
     } else if (kind === 'visit') {
@@ -418,5 +430,9 @@ export async function uploadVisitChange(
       deps.onReadingRemovalRefused?.(id);
     }
   }
-  return outcome;
+  if (outcome === 'drop') {
+    // The server's sentence is for the person (the sync sheet); it is never logged.
+    throw new UploadRefusedError(`${label}: refused (${res.status})`, res.status, serverMessageFromJson(await res.json(), res.status));
+  }
+  return 'done';
 }

@@ -3,12 +3,14 @@
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
+import { randomDigits } from "@/lib/randomCodes";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { sendVerificationEmail } from "@/utils/emails/forgot-password";
 import { describeLinkedTelegram } from "@/lib/staff-bot/linking";
+import { sendAccountNotice } from "@/lib/staff-bot/accountNotices";
 
 export async function POST(request: NextRequest) {
   try {
@@ -53,10 +55,8 @@ export async function POST(request: NextRequest) {
 
     console.log("User found:", user.id);
 
-    // Generate 6-digit verification code
-    const verificationCode = Math.floor(
-      100000 + Math.random() * 900000,
-    ).toString();
+    // A 6-digit code, 100000 to 999999 as it has always been shown.
+    const verificationCode = randomDigits(6, { leadingZero: false });
 
     // Save the verification code and expiration to the database
     const expirationDate = new Date(Date.now() + 15 * 60 * 1000); // 15 minutes
@@ -75,6 +75,8 @@ export async function POST(request: NextRequest) {
     console.log("Sending verification email to user:", user.id);
     await sendVerificationEmail(user.email, verificationCode, await describeLinkedTelegram(user.id));
     console.log("Verification email sent successfully.");
+    // In Telegram too, when linked; never fails the reset.
+    await sendAccountNotice(user.id, "password_reset_email");
 
     return NextResponse.json({
       message: "Password reset email sent successfully.",

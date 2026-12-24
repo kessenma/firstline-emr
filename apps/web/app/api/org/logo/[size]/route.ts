@@ -10,6 +10,7 @@ import { LOGO_SIZES } from "@firstline/shared/org";
 import { getOrgProfile } from "@/lib/org/profile";
 import { MAX_SERVED_BYTES } from "@/lib/org/logo";
 import { storageService } from "@/lib/storage";
+import { storedFileResponse } from "@/lib/storage/fileResponse";
 
 /** The Firstline mark (app/icon.png), when there is no logo or storage is down. */
 function fallback(request: NextRequest) {
@@ -31,14 +32,10 @@ export async function GET(request: NextRequest, context: { params: Promise<{ siz
   if (!object) return fallback(request);
 
   const current = request.nextUrl.searchParams.get("v") === profile.logoHash;
-  return new NextResponse(new Uint8Array(object.body), {
-    headers: {
-      "Content-Type": "image/png",
-      "Content-Length": String(object.body.length),
-      "X-Content-Type-Options": "nosniff",
-      "Cache-Control": current
-        ? "public, max-age=31536000, immutable"
-        : "public, max-age=60",
-    },
+  return storedFileResponse(new Uint8Array(object.body), {
+    fileName: `logo-${size}.png`,
+    file: { made: "logo" },
+    size: object.body.length,
+    cacheControl: current ? "public, max-age=31536000, immutable" : "public, max-age=60",
   });
 }

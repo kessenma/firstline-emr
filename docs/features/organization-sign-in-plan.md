@@ -79,7 +79,8 @@ any name and logo.
 **D3. One organization's data on the phone at a time.**
 Changing organization, or a different person signing in on the same organization:
 
-1. Count unsent changes. If there are any, offer **Send now** (connect and upload first), or
+1. Count unsent changes, and what other features queued to send (`offline_queue`: messages,
+   photos, …). If there are any, offer **Send now** (connect and upload first), or
    **Discard and switch** after a second confirmation that names the count.
 2. Disconnect and clear the local database. The old server's organization profile stays (it
    holds no patient data).

@@ -22,6 +22,13 @@ import { ensureCareTeamMembership } from "@/lib/server/ensureCareTeamMembership"
 import { isClinician, TRIAGE } from "@firstline/shared/user";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
+import {
+  denyCreateOfExisting,
+  isRepeatOfCreate,
+  patientExistsResponse,
+  storedPatient,
+  type StoredPatient,
+} from "@/lib/patient/createExisting";
 
 // Phone app builds before the upload fix sent phone and specialties as JSON text
 // ("{\"countryCode\":…}", "[\"Spine\"]"). Store the real shapes whatever the client sends.
@@ -117,6 +124,16 @@ export async function POST(request: NextRequest) {
       dashboardNotes,
     } = payload;
 
+    // An id that is already a patient's: this request changes nothing. It is either the
+    // creator's own create arriving again, answered further down, or it is refused here the
+    // way the edit route refuses (lib/patient/createExisting.ts).
+    const sentId = typeof id === "string" && UUID_REGEX.test(id) ? id : null;
+    const existing = sentId ? await storedPatient(sentId) : null;
+    if (existing) {
+      const refused = await denyCreateOfExisting(session, existing);
+      if (refused) return refused;
+    }
+
     // Gender (Q90): required when the web form or web CSV asks for it; older phone builds and
     // the phone's CSV upload don't, and keep creating patients without one.
     const genderCheck = checkCreateGender(gender, requiresGender(payload));
@@ -142,8 +159,8 @@ export async function POST(request: NextRequest) {
     };
 
     // Use client-provided ID if valid (e.g. from PowerSync offline create)
-    if (id && UUID_REGEX.test(id)) {
-      patientData.id = id;
+    if (sentId) {
+      patientData.id = sentId;
     }
 
     // A new patient has no clearance yet: where the organization asks for the anesthesia
@@ -182,7 +199,7 @@ export async function POST(request: NextRequest) {
       specialty || specialties
         ? await checkPatientSpecialties(
             db,
-            typeof id === "string" && UUID_REGEX.test(id) ? id : null,
+            sentId,
             specialty ? [specialty] : specialtiesInput(specialties),
           )
         : null;
@@ -225,19 +242,34 @@ export async function POST(request: NextRequest) {
     const legacyFields = oldAppLegacyFields(pickLegacyFields(payload));
     const recorder = listItemUser(session);
 
-    // Create new patient (onConflictDoUpdate makes PowerSync retries idempotent). The history
-    // columns are never set from the request: rows are created for new lines and the columns
-    // rewritten from the rows, in the same transaction.
-    const { id: _excludeId, ...upsertFields } = patientData;
+    // The creator's create arriving again (a phone sends it again when the answer got lost):
+    // the same answer as the first time, with nothing written, notified or added. Anything
+    // else for an id that exists is a change, and changes go through the edit route.
+    const answerForExisting = async (stored: StoredPatient) => {
+      if (!(await isRepeatOfCreate(stored, patientData, held?.ok ? held.value : undefined))) {
+        return patientExistsResponse();
+      }
+      return NextResponse.json(
+        {
+          message: "Patient created successfully!",
+          patient: await patientRowWithSpecialties(db, stored),
+          ...cleared.extra,
+        },
+        { status: 201 },
+      );
+    };
+    if (existing) return answerForExisting(existing);
+
+    // Create the patient. The history columns are never set from the request: rows are
+    // created for new lines and the columns rewritten from the rows, in the same transaction.
+    // An id taken while this request ran (two tries close together) writes nothing here.
     const newPatient = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(patients)
         .values(patientData)
-        .onConflictDoUpdate({
-          target: patients.id,
-          set: upsertFields,
-        })
+        .onConflictDoNothing({ target: patients.id })
         .returning();
+      if (!row) return null;
       if (held?.ok) await writePatientSpecialties(tx, row.id, held.value);
       if (listItems.length > 0) {
         await createListItems(tx, row.id, listItems, { source: "clinician", user: recorder });
@@ -245,26 +277,31 @@ export async function POST(request: NextRequest) {
       if (hasLegacyText(legacyFields)) {
         await applyLegacyText(tx, row.id, legacyFields, { source: "legacy_app", user: recorder });
       }
+      // A doctor who registers a patient may open the chart they just made: the chart rule
+      // lets doctors in through the care team or a matching specialty, and a new patient often
+      // has no specialty yet. Added in this transaction, so the creator's own second try that
+      // arrives at the same moment already finds them on the team. A savepoint keeps a
+      // failure here from undoing the create.
+      if (isClinician(session.accountType) && !session.isAdmin) {
+        try {
+          await tx.transaction((sp) =>
+            ensureCareTeamMembership({ patientId: row.id, userId: session.userId, role: "consulting", tx: sp }),
+          );
+        } catch (error) {
+          console.error("[patient-create] could not add the creator to the care team", {
+            patientId: row.id,
+            error: error instanceof Error ? error.message : String(error),
+          });
+        }
+      }
       if (listItems.length === 0 && !hasLegacyText(legacyFields)) return [row];
       return tx.select().from(patients).where(eq(patients.id, row.id)).limit(1);
     });
 
-    // A doctor who registers a patient may open the chart they just made: the
-    // chart rule lets doctors in through the care team or a matching
-    // specialty, and a new patient often has no specialty yet.
-    if (isClinician(session.accountType) && !session.isAdmin) {
-      try {
-        await ensureCareTeamMembership({
-          patientId: newPatient[0].id,
-          userId: session.userId,
-          role: "consulting",
-        });
-      } catch (error) {
-        console.error("[patient-create] could not add the creator to the care team", {
-          patientId: newPatient[0].id,
-          error: error instanceof Error ? error.message : String(error),
-        });
-      }
+    if (!newPatient) {
+      const taken = sentId ? await storedPatient(sentId) : null;
+      if (!taken) throw new Error("patient insert wrote no row");
+      return (await denyCreateOfExisting(session, taken)) ?? answerForExisting(taken);
     }
 
 

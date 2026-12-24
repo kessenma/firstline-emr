@@ -39,7 +39,7 @@ export async function POST(request: NextRequest) {
     }
 
     // The call's chart rule (lib/video-call-access.ts).
-    const callDenied = await denyUnlessCallAccess(session, sessionId);
+    const callDenied = await denyUnlessCallAccess(session, sessionId, request);
     if (callDenied) return callDenied;
 
     const callSession = await db.query.videoCallSessions.findFirst({

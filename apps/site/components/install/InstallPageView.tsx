@@ -161,8 +161,8 @@ export function InstallPageView() {
         <div className="flex gap-3 rounded-xl border border-border bg-muted/50 p-4 sm:p-5">
           <BellOff className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-foreground/80">
-            iPhone push notifications go through Firstline&apos;s central push server. Apple accepts pushes only from the
-            app&apos;s publisher, so the central server serves organizations Firstline hosts. On your own server, staff
+            Apple accepts pushes to the App Store app only when they are signed with the publisher&apos;s key, which
+            stays on Firstline&apos;s own servers, so your server can&apos;t push to it. On your own server, staff
             get their notices through a staff Telegram bot instead. The installer offers to set one up.
           </p>
         </div>

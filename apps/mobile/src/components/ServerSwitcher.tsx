@@ -18,13 +18,13 @@ import { useOrgProfile } from '../hooks/useOrgProfile';
 import { useServerCheck } from '../hooks/useServerCheck';
 import { switchToServer } from '../services/ServerSwitchService';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
+import { powersyncAddressProblem } from '../utils/encryptedTransport';
 
 interface ServerSwitcherProps {
   /** Called after a server change triggers sign-out (to dismiss the sheet). */
   onClose?: () => void;
 }
 
-const isValidHttpUrl = (url: string): boolean => /^https?:\/\/[^\s]+$/i.test(url.trim());
 
 export const ServerSwitcher: React.FC<ServerSwitcherProps> = ({ onClose }) => {
   const colors = useThemeColors();
@@ -47,8 +47,9 @@ export const ServerSwitcher: React.FC<ServerSwitcherProps> = ({ onClose }) => {
 
   const handleCheck = async () => {
     setError(null);
-    if (powersyncUrl.trim() && !isValidHttpUrl(powersyncUrl)) {
-      setError('The PowerSync address must start with http:// or https://');
+    const powersyncProblem = powersyncAddressProblem(powersyncUrl);
+    if (powersyncProblem) {
+      setError(powersyncProblem);
       return;
     }
     const result = await check(address);

@@ -47,6 +47,14 @@ describe("validateProfileInput", () => {
     expect(validateProfileInput({ missionFileAccess: null }).errors.missionFileAccess).toBeDefined();
   });
 
+  test("two-factor reset policy takes one of the three choices", () => {
+    for (const value of ["any_admin", "two_admins", "off"]) {
+      expect(validateProfileInput({ twoFactorResetPolicy: value }).patch).toEqual({ twoFactorResetPolicy: value });
+    }
+    expect(validateProfileInput({ twoFactorResetPolicy: "nobody" }).errors.twoFactorResetPolicy).toBeDefined();
+    expect(validateProfileInput({ twoFactorResetPolicy: null }).errors.twoFactorResetPolicy).toBeDefined();
+  });
+
   test("non-object body", () => {
     expect(validateProfileInput(null).errors.body).toBeDefined();
   });

@@ -6,6 +6,7 @@
 // the server and forgets the id here, so the next entry starts with a new copy.
 
 import { storage } from '../utils/storage';
+import { errorForLog } from '../utils/logSafe';
 
 const PREFIX = 'demo_visitor:';
 const VISITOR_ID = /^[A-Za-z0-9_-]{22,64}$/;
@@ -36,7 +37,7 @@ export function keepDemoVisitorId(baseUrl: string, value: unknown): void {
   try {
     storage.set(keyFor(baseUrl), value);
   } catch (error) {
-    console.warn('[Demo] Could not keep the visitor id:', error);
+    console.warn('[Demo] Could not keep the visitor id:', errorForLog(error));
   }
 }
 
@@ -44,7 +45,7 @@ export function forgetDemoVisitorId(baseUrl: string): void {
   try {
     storage.remove(keyFor(baseUrl));
   } catch (error) {
-    console.warn('[Demo] Could not forget the visitor id:', error);
+    console.warn('[Demo] Could not forget the visitor id:', errorForLog(error));
   }
 }
 

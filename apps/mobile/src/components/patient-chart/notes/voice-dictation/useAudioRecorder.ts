@@ -191,8 +191,9 @@ export function useAudioRecorder(config?: AudioRecorderConfig): UseAudioRecorder
       try {
         const devices = await AudioManager.getDevicesInfo();
         console.log(`${DEBUG_PREFIX} route diagnostics`, {
-          currentInputs: devices.currentInputs?.map((d) => `${d.category}:${d.name}`) ?? [],
-          currentOutputs: devices.currentOutputs?.map((d) => `${d.category}:${d.name}`) ?? [],
+          // The kind of device only: its name is often a person's ("…'s AirPods").
+          currentInputs: devices.currentInputs?.map((d) => d.category) ?? [],
+          currentOutputs: devices.currentOutputs?.map((d) => d.category) ?? [],
         });
       } catch {
         // Best effort only.

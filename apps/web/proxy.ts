@@ -19,6 +19,8 @@ import { NextResponse } from "next/server";
 import { getToken } from "next-auth/jwt";
 import type { NextRequest } from "next/server";
 import { isPublicStaticFile } from "@/lib/publicFiles";
+import { crossSiteRefusal } from "@/lib/browserProtection/requestOrigin";
+import { withProtectionHeaders } from "@/lib/browserProtection/responseHeaders";
 
 /** `/api/fhir` and everything under it, and nothing else that merely starts with the letters. */
 function isFhirApiPath(pathname: string): boolean {
@@ -26,15 +28,30 @@ function isFhirApiPath(pathname: string): boolean {
 }
 
 /**
- * Every request passes here first. On a demo server (and only there) it is
- * checked against the demo policy before anything else: a request the demo
- * doesn't allow is answered here and never reaches its route, and every
- * answer is marked "noindex" (docs/features/demo-mode-contract.md, 3 and 7).
- *
- * Without DEMO_MODE this is one comparison and then the proxy as it always
- * was: no database call, no header, no other change.
+ * Every request passes here first, and every answer leaves with the browser
+ * protection headers (lib/browserProtection/responseHeaders.ts): what a route
+ * answers, and what is answered here (redirects, refusals).
  */
 export async function proxy(req: NextRequest) {
+  return withProtectionHeaders(req, await answer(req));
+}
+
+/**
+ * A request that changes something and carries a cookie has to come from this
+ * server's own pages (lib/browserProtection/requestOrigin.ts).
+ *
+ * On a demo server (and only there) the request is then checked against the
+ * demo policy before anything else: a request the demo doesn't allow is
+ * answered here and never reaches its route, and every answer is marked
+ * "noindex" (docs/features/demo-mode-contract.md, 3 and 7).
+ *
+ * Without DEMO_MODE that part is one comparison and then the proxy as it
+ * always was: no database call, no demo header, no other change.
+ */
+async function answer(req: NextRequest): Promise<NextResponse> {
+  const refused = crossSiteRefusal(req);
+  if (refused) return refused;
+
   if (!demoEnvOn() || !(await isDemo())) return authProxy(req);
 
   const decision = demoDecision(req.method, req.nextUrl.pathname);
@@ -160,9 +177,6 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     // Admin sign-in for outside services such as Zitadel. The page reads
     // ?interaction= and its API (/api/oidc/interaction) checks the sign-in.
     pathname === "/oidc/login" ||
-    // Sign-in check opened from the phone in the system browser, which has no
-    // web session; each check on the page proves itself (passkey, code, ...).
-    pathname === "/verify-auth" ||
     // Health check for installers and uptime monitors (no details returned).
     pathname === "/api/health" ||
     // The `firstline` command line (OpenEMR plan, Phase 8 → CD1, CF12): the bundled file built into
@@ -237,7 +251,9 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
   ) {
     return NextResponse.next();
   }
-  if (!token && /^\/go\/[0-9a-f-]{36}$/.test(pathname)) {
+  // The Verify-Auth tool (administrators only), opened from the phone's admin
+  // card in a browser that may not be signed in yet, comes back there too.
+  if (!token && (/^\/go\/[0-9a-f-]{36}$/.test(pathname) || pathname === "/verify-auth")) {
     const login = new URL("/auth/login", req.url);
     login.searchParams.set("next", pathname);
     return NextResponse.redirect(login);

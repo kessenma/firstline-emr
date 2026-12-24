@@ -4,7 +4,7 @@
 // screen shows a number, the person taps the same number in Telegram, and the app polls the
 // server until it decides. Kept pure so the wording matches the web and can be tested.
 
-import type { TelegramApprovalStatus } from '@firstline/shared/2fa';
+import type { TelegramApprovalStatus, TwoFactorMethod } from '@firstline/shared/2fa';
 
 export const TELEGRAM_POLL_MS = 2000;
 
@@ -54,10 +54,15 @@ export function waitingLabel(seconds: number): string {
   return `Waiting… ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 }
 
-/** Which second step to show first: Telegram when offered, else the code, else a passkey. */
-export function firstTwoFactorMethod(methods: readonly string[]): 'telegram' | 'totp' | 'passkey' | null {
+/**
+ * Which second step to show first: Telegram when offered, else the code, else a passkey, else
+ * a recovery code (a backup code, or an administrator's temporary code after a reset).
+ * Unknown methods from a newer server are skipped.
+ */
+export function firstTwoFactorMethod(methods: readonly string[]): TwoFactorMethod | null {
   if (methods.includes('telegram')) return 'telegram';
   if (methods.includes('totp')) return 'totp';
   if (methods.includes('passkey')) return 'passkey';
+  if (methods.includes('recovery')) return 'recovery';
   return null;
 }
