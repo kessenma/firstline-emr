@@ -3,6 +3,7 @@ import { Label } from "@/components/ui/label";
 import { TextFormField } from "@/components/ui/TextFormField";
 import { PhoneFormField } from "@/components/form/PhoneFormField";
 import { DatePickerFormField } from "@/components/form/DatePickerFormField";
+import { DATE_ENTRY_LOCALE_BY_LANGUAGE } from "@firstline/shared/patient-utils";
 import { SelectFormField } from "@/components/form/SelectFormField";
 import {
   getCountryOptions,
@@ -69,7 +70,13 @@ export function PatientInfoFields({ form, language }: PatientInfoFieldsProps) {
           {translations.dob[safeLanguage]}
         </Label>
         <div className={"shadow-xl"}>
-          <DatePickerFormField name="dob" label="" type="past" dateOnly />
+          <DatePickerFormField
+            name="dob"
+            label=""
+            type="past"
+            dateOnly
+            locale={DATE_ENTRY_LOCALE_BY_LANGUAGE[safeLanguage]}
+          />
         </div>
       </div>
 

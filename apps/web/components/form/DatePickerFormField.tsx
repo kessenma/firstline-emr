@@ -26,7 +26,17 @@ import {
 
 import { useEffect, useMemo, useState } from "react";
 import { isSameDay, isValid, parse, startOfDay } from "date-fns";
-import { dobToLocalDate, localDateToDateOnly } from "@firstline/shared/patient-utils";
+import {
+  DATE_ENTRY_MESSAGES,
+  dateEntryWords,
+  datePartsFromDate,
+  dobToLocalDate,
+  localDateToDateOnly,
+  readDateParts,
+  readDayPart,
+  readYearPart,
+  type DateParts,
+} from "@firstline/shared/patient-utils";
 
 interface CalendarProps {
   className?: string;
@@ -448,6 +458,12 @@ interface DatePickerFormFieldProps {
    * without a time-zone shift. Without it the value is the ISO time of local midnight.
    */
   dateOnly?: boolean;
+  /**
+   * The language of the month names and field names (an intake locale: en, ar, fa, ps, tr,
+   * ur, es, fr; DATE_ENTRY_LOCALE_BY_LANGUAGE). English when left out. The calendar button is
+   * shown only in English, as its own words are English.
+   */
+  locale?: string;
 }
 
 /** The form value as a Date at local midnight, or undefined. */
@@ -458,6 +474,19 @@ function fieldValueToDate(raw: unknown, dateOnly: boolean): Date | undefined {
   return isValid(d) ? startOfDay(d) : undefined;
 }
 
+const EMPTY_PARTS: DateParts = { day: "", month: null, year: "" };
+
+/** A CLDR field name as a label: first letter upper-cased in its own locale. */
+function asLabel(word: string, locale: string): string {
+  return word.charAt(0).toLocaleUpperCase(locale) + word.slice(1);
+}
+
+/**
+ * A date entered as a day box, the month chosen by name and a year box (Q19). Typed digits
+ * used to be read month first (10.01.1992 became 1 October), and Arabic digits were dropped;
+ * with the month named the entry reads one way only, in every language. What the form stores
+ * is unchanged ("YYYY-MM-DD" with dateOnly, else the ISO time of local midnight).
+ */
 export function DatePickerFormField({
   name,
   label,
@@ -468,156 +497,157 @@ export function DatePickerFormField({
   required = false,
   className,
   dateOnly = false,
+  locale,
 }: DatePickerFormFieldProps) {
-  const { control, setValue } = useFormContext();
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(
-    value || defaultDate || undefined,
-  );
-  const [inputValue, setInputValue] = useState("");
+  const { control, setValue, getValues } = useFormContext();
+  const words = dateEntryWords(locale);
+  const wordsLocale = words === dateEntryWords("en") ? "en" : (locale as string);
+  const showCalendar = wordsLocale === "en";
+  const [parts, setParts] = useState<DateParts>(() => {
+    const d = value ?? defaultDate ?? fieldValueToDate(getValues(name), dateOnly);
+    return d ? datePartsFromDate(startOfDay(d)) : EMPTY_PARTS;
+  });
+  const [problem, setProblem] = useState<keyof typeof DATE_ENTRY_MESSAGES | null>(null);
   const [isOpen, setIsOpen] = useState(false);
-  const [isInputFocused, setIsInputFocused] = useState(false);
   const toFormValue = (date: Date) =>
     dateOnly ? localDateToDateOnly(date) : date.toISOString();
+  const read = (p: DateParts) => readDateParts(p, { type, today: new Date() });
+  const current = read(parts);
+  const selectedDate = "date" in current ? current.date : undefined;
 
   useEffect(() => {
-    if (value) {
-      setSelectedDate(startOfDay(value));
-      setInputValue(format(value, "MM/dd/yyyy"));
-    } else if (defaultDate) {
-      setSelectedDate(startOfDay(defaultDate));
-      setInputValue(format(defaultDate, "MM/dd/yyyy"));
+    const d = value ?? defaultDate;
+    if (d) {
+      setParts(datePartsFromDate(startOfDay(d)));
+      setProblem(null);
     }
   }, [value, defaultDate]);
 
-  // Show values set through the form (form.reset with a saved draft or chart data): the input
-  // only listened to its own props, so a reopened draft showed an empty date of birth.
+  // Show values set through the form (form.reset with a saved draft or chart data).
   const fieldValue = useWatch({ control, name });
   useEffect(() => {
     if (value || defaultDate) return;
     const d = fieldValueToDate(fieldValue, dateOnly);
     if (d) {
       if (!selectedDate || !isSameDay(d, selectedDate)) {
-        setSelectedDate(d);
-        setInputValue(format(d, "MM/dd/yyyy"));
+        setParts(datePartsFromDate(d));
+        setProblem(null);
       }
-    } else if (inputValue.length === 10) {
-      // Form was cleared (reset) while the input showed a full date.
-      setSelectedDate(undefined);
-      setInputValue("");
+    } else if (selectedDate) {
+      // The form was cleared (reset) while the parts showed a whole date.
+      setParts(EMPTY_PARTS);
+      setProblem(null);
     }
   }, [fieldValue]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handleDateChange = (date: Date | undefined) => {
-    // DayPicker usually returns start of day, but we ensure it
-    const normalizedDate = date ? startOfDay(date) : undefined;
-    setSelectedDate(normalizedDate);
-    if (normalizedDate) {
-      setInputValue(format(normalizedDate, "MM/dd/yyyy"));
-      setValue(name, toFormValue(normalizedDate));
-      if (onChange) {
-        onChange(normalizedDate);
-      }
-    } else {
-      setInputValue("");
-      setValue(name, undefined);
+  /** Keep the parts; store the date once they name one, and nothing while they do not. */
+  const commit = (next: DateParts) => {
+    setParts(next);
+    const r = read(next);
+    if ("date" in r) {
+      setProblem(null);
+      setValue(name, toFormValue(r.date));
+      onChange?.(r.date);
+      return;
     }
+    setProblem(r.problem === "incomplete" ? null : r.problem);
+    // A half-typed or impossible date must not leave the earlier date in the form.
+    if (getValues(name)) setValue(name, dateOnly ? "" : undefined);
+  };
+
+  const handleDateChange = (date: Date | undefined) => {
+    if (date) commit(datePartsFromDate(startOfDay(date)));
     setIsOpen(false);
   };
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const text = e.target.value;
-    
-    // Allow digits and slashes, but we'll control the formatting
-    // Remove non-digit characters to re-format
-    const cleaned = text.replace(/[^0-9]/g, "");
-    
-    let formatted = cleaned;
-    if (cleaned.length > 2) {
-      formatted = cleaned.slice(0, 2) + "/" + cleaned.slice(2);
-    }
-    if (cleaned.length > 4) {
-      formatted = formatted.slice(0, 5) + "/" + formatted.slice(5, 9);
-    }
-    
-    // Limit to 10 characters (MM/DD/YYYY)
-    if (formatted.length > 10) {
-      formatted = formatted.slice(0, 10);
-    }
-
-    setInputValue(formatted);
-
-    // Validate and update if complete
-    if (formatted.length === 10) {
-      // Use startOfDay as reference to avoid time mismatch
-      const parsedDate = parse(formatted, "MM/dd/yyyy", startOfDay(new Date()));
-      if (isValid(parsedDate)) {
-        // Check constraints if needed (future/past)
-        // For now just update
-        setSelectedDate(parsedDate);
-        setValue(name, toFormValue(parsedDate));
-        if (onChange) {
-          onChange(parsedDate);
-        }
-      }
-    } else if (formatted === "") {
-        setSelectedDate(undefined);
-        setValue(name, undefined);
-    }
-  };
-
+  const partLabel = "text-xs text-muted-foreground";
   return (
     <FormField
       control={control}
       name={name}
       rules={{ required }}
-      render={({ field }) => (
+      render={() => (
         <FormItem className={cn("flex flex-col", className)}>
           <FormLabel>{label}</FormLabel>
-          <div className="relative">
-            <FormControl>
-              <Input
-                placeholder="MM/DD/YYYY"
-                value={inputValue}
-                onChange={handleInputChange}
-                onFocus={() => setIsInputFocused(true)}
-                onBlur={() => setIsInputFocused(false)}
-                className={cn("pr-14", !inputValue && "text-muted-foreground")}
-                inputMode="numeric"
-                maxLength={10}
-              />
-            </FormControl>
-            <Popover open={isOpen} onOpenChange={setIsOpen}>
-              <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className={cn(
-                    "absolute right-0 top-0 h-full w-40 rounded-l-none border-l hover:bg-transparent",
-                    isInputFocused || isOpen
-                      ? "border-primary bg-accent/10"
-                      : "border-input",
-                  )}
-                  type="button"
-                >
-                  <CalendarIcon
-                    className={cn(
-                      "w-5 h-5",
-                      isInputFocused || isOpen ? "text-primary opacity-100" : "opacity-50",
-                    )}
-                  />
-                </Button>
-              </PopoverTrigger>
-              <PopoverContent className="p-0 w-auto" align="end">
-                <Calendar
-                  mode="single"
-                  selected={selectedDate}
-                  onSelect={handleDateChange}
-                  type={type}
+          {/* Wraps in a narrow container (Patient Info at phone width) so the month name stays readable. */}
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="flex w-16 shrink-0 flex-col gap-1">
+              <span className={partLabel}>{asLabel(words.day, wordsLocale)}</span>
+              <FormControl>
+                <Input
+                  data-part="day"
+                  inputMode="numeric"
+                  autoComplete={dateOnly ? "bday-day" : "off"}
+                  maxLength={2}
+                  value={parts.day}
+                  aria-invalid={problem ? true : undefined}
+                  onChange={(e) => commit({ ...parts, day: readDayPart(e.target.value) })}
                 />
-              </PopoverContent>
-            </Popover>
+              </FormControl>
+            </label>
+            <label className="flex min-w-[7rem] flex-1 flex-col gap-1">
+              <span className={partLabel}>{asLabel(words.month, wordsLocale)}</span>
+              <select
+                data-part="month"
+                autoComplete={dateOnly ? "bday-month" : "off"}
+                value={parts.month ?? ""}
+                aria-invalid={problem ? true : undefined}
+                onChange={(e) =>
+                  commit({ ...parts, month: e.target.value === "" ? null : Number(e.target.value) })
+                }
+                className="flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1 text-sm text-foreground shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+              >
+                <option value="">—</option>
+                {words.months.map((monthName, index) => (
+                  <option key={monthName} value={index}>
+                    {monthName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="flex w-20 shrink-0 flex-col gap-1">
+              <span className={partLabel}>{asLabel(words.year, wordsLocale)}</span>
+              <Input
+                data-part="year"
+                inputMode="numeric"
+                autoComplete={dateOnly ? "bday-year" : "off"}
+                maxLength={4}
+                value={parts.year}
+                aria-invalid={problem ? true : undefined}
+                onChange={(e) => commit({ ...parts, year: readYearPart(e.target.value) })}
+              />
+            </label>
+            {showCalendar && (
+              <Popover open={isOpen} onOpenChange={setIsOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    type="button"
+                    aria-label="Open calendar"
+                    className="h-9 w-9 shrink-0"
+                  >
+                    <CalendarIcon className="w-5 h-5" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="p-0 w-auto" align="end">
+                  <Calendar
+                    mode="single"
+                    selected={selectedDate}
+                    onSelect={handleDateChange}
+                    type={type}
+                  />
+                </PopoverContent>
+              </Popover>
+            )}
           </div>
-          <FormMessage />
+          {problem ? (
+            <p role="alert" dir="auto" className="text-sm font-medium text-red-700 dark:text-red-400">
+              {DATE_ENTRY_MESSAGES[problem]}
+            </p>
+          ) : (
+            <FormMessage />
+          )}
         </FormItem>
       )}
     />
