@@ -220,6 +220,9 @@ moment). They run only when named: `run.sh cases cases/racy/same-person-twice-on
 A racy case that does not break this time prints `FAIL ... expected to break ... (fixed?)`;
 run it again before believing that.
 
+`cases/slow/` holds scenarios that take minutes (F8 waits about 2.5 minutes to show that the
+queue does not drain). They also run only when named, so the fixed set stays short.
+
 `findings.json` lists the causes already written down, as patterns over a violation's cause
 line. Remove an entry when its bug is fixed: the seeds that hit it then fail as `NEW` until
 they pass.

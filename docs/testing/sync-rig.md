@@ -130,7 +130,30 @@ Thin spots: removing a reading or a visit almost never ran (the seed rarely pick
 phone holds), and prescription orders mostly got refused. Those paths are not tested by these
 runs.
 
-Six causes, all ordinary bugs.
+### The anesthesia record (`--anesthesia`, December 24)
+
+Seeds 1 to 40 with `--anesthesia`, on one stack: 24 passed, 16 failed only on F7, none
+unexplained (615 s). An earlier run of seeds 1 to 30, before the generator wrote entries
+mostly on the phone that started the case, found F8 once (anes-30).
+
+What the 16 kept runs did (asked by the seed, and really done; a step is skipped when the
+app would not offer it: not a doctor, the case not on the phone, someone else charting it):
+
+| | Asked | Done |
+|---|---|---|
+| Start a case with its staff | 39 | 39 |
+| Entries (six kinds, some back-timed, some corrections) | 66 | 48 |
+| Sign; strike an entry; take over charting; hand over | 7; 5; 10; 2 | 7; 1; 1; 1 |
+| Assessment on the web; beta switch on or off | 11; 16 | all |
+
+Thin spots: strikes, take-overs and handovers ran only once each in these runs, and an
+entry after the signature (an addendum) is tried mainly by the case
+`anesthesia-take-over-and-late-entry`. Invariant 9 found nothing.
+
+### The findings
+
+The 320 seeds found six causes (F1 to F6), all ordinary bugs; the anesthesia runs found two
+more (F7, F8).
 
 ### F1. A refused list entry, vital or visit leaves the phone and nobody is told
 
@@ -195,7 +218,7 @@ Six causes, all ordinary bugs.
 | | |
 |---|---|
 | What a user sees | Doctor A starts an anesthesia case and names doctor B, of another specialty and not on the care team, as the anesthesia provider (or watcher). Doctor B's phone then gets the patient's chart through sync, as `docs/features/chart-access-sync.md` says it should ("anesthesia cases they are named on"). But the routes refuse that chart to doctor B (`GET /api/patient/{id}` answers 403), so whatever doctor B changes in it on the phone is likely refused on upload. Not checked here: which of doctor B's chart changes the server refuses. |
-| How often | 2 of the first 2 anesthesia seeds (anes-1, anes-2), and every run of the small case |
+| How often | 8 of the first 30 anesthesia seeds, 16 of the 40 after the generator change, and every run of the small case |
 | Smallest scenario | `scripts/sync-rig/cases/named-on-case-chart-refused.json` (5 steps, 2 phones) |
 | Where | The sync side gives the chart to people named on a case (`apps/web/db/migrations/0092_chart_rule_on_tables.sql`, "Anesthesia cases: the people named on a case"). The routes' rule (`evaluateChartAccess` in `packages/shared/src/care-team/chart-access.ts`, through `apps/web/lib/patient/chartAccess.ts`) has no such path. |
 | Whose bug | The server: its two chart rules disagree. Which one is meant is for the lead; the doc reads as if both should allow it. |
@@ -207,8 +230,8 @@ Six causes, all ordinary bugs.
 | | |
 |---|---|
 | What a user sees | A doctor starts a case with two people on it while offline. Meanwhile the server takes the chart away (here: the patient moved to another specialty). Back online, the server answers 404 for the case. The phone keeps the case as "Not on the server", as meant, but then sends the case and its staff rows again and again: in 2.5 minutes about 180 requests, the case "kept" 24 times, and the queue still holds 3 changes. Every later change of that phone waits behind them. |
-| How often | 1 of 30 anesthesia seeds (anes-30), and 1 of 1 run of the small case. With one staff row instead of two, the same case drained after about 40 s (6 resends). |
-| Smallest scenario | `scripts/sync-rig/cases/case-refused-404-never-drains.json` (8 steps, 2 phones) |
+| How often | 1 of the first 30 anesthesia seeds (anes-30, before the generator wrote entries mostly on the starting phone; 0 of 40 after), and 2 of 2 runs of the small case. With one staff row instead of two, the same case drained after about 40 s (6 resends). |
+| Smallest scenario | `scripts/sync-rig/cases/slow/case-refused-404-never-drains.json` (8 steps, 2 phones; about 2.5 minutes, so it is not in the fixed set: run it by name) |
 | Where (likely) | `apps/mobile/src/services/powersync/anesthesiaUpload.ts`: a 404 is retried a few times, then the case is held. Its staff rows also get 404, and while their case is still in the queue (`isParentPending`) they are retried, so the batch is not completed and the case comes back; its 404 count was cleared when it was held, so it starts over. Read, not traced step by step. |
 | Whose bug | The phone app |
 | How sure | Seen in the rig twice (the phone's log shows the loop); the cause above is from reading the code. Not tried on a device. |

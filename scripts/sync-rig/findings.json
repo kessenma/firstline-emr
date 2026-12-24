@@ -20,7 +20,7 @@
   {
     "id": "F8",
     "title": "An anesthesia case refused with 404 is kept, yet resent forever with its staff: the queue never drains",
-    "case": "case-refused-404-never-drains",
+    "case": "slow/case-refused-404-never-drains",
     "causes": ["^8 queue-drains \\| PUT (surgical_cases|case_staff)$"]
   }
 ]
