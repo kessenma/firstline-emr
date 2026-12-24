@@ -787,6 +787,15 @@ importers:
         specifier: ^4.19.0
         version: 4.21.0
 
+  scripts/sync-rig:
+    devDependencies:
+      '@powersync/common':
+        specifier: 2.1.0
+        version: 2.1.0
+      '@powersync/node':
+        specifier: 0.21.0
+        version: 0.21.0(@powersync/common@2.1.0)
+
 packages:
 
   /@alloc/quick-lru@5.2.0:
@@ -5709,7 +5718,21 @@ packages:
 
   /@powersync/common@2.1.0:
     resolution: {integrity: sha512-9TbmpTVJ22TA4ZQjfrRR/YkGzMuaNRnPHwT613efp/Sch0jbLhW6kObLmwp0nStUkRqAHSuNHwfclR4wyjvPpQ==}
-    dev: false
+
+  /@powersync/node@0.21.0(@powersync/common@2.1.0):
+    resolution: {integrity: sha512-mNDQ7dXmwdEf/jUXdN5IfFiI6hKczdoxqGzu3BKnuRhzeX2utWDZiW44Hnsihuqtryw1U2g5DATifQcx/gmlsg==}
+    peerDependencies:
+      '@powersync/common': ^2.1.0
+      better-sqlite3: 12.x
+    peerDependenciesMeta:
+      better-sqlite3:
+        optional: true
+    dependencies:
+      '@powersync/common': 2.1.0
+      '@powersync/shared-internals': 1.1.1(@powersync/common@2.1.0)
+      comlink: 4.4.2
+      undici: 7.30.5
+    dev: true
 
   /@powersync/react-native@2.1.0(@op-engineering/op-sqlite@17.2.0)(@powersync/common@2.1.0)(react-native@0.84.0)(react@19.2.3):
     resolution: {integrity: sha512-IMpCgExjA9AwrJXa9FZ0iraD8AZlmu0pqq0riwow3pZiJV+V+MfrS1oJmXMcrexJfQYI4Mrg6kdbLiRfqp79WQ==}
@@ -5743,7 +5766,6 @@ packages:
       '@powersync/common': 2.0.0
     dependencies:
       '@powersync/common': 2.1.0
-    dev: false
 
   /@protobufjs/aspromise@1.1.2:
     resolution: {integrity: sha512-j+gKExEuLmKwvz3OgROXtrJ2UG2x8Ch2YZUxahh+s1F2HZ+wAceUNLkvy6zKCPVRkU++ZWQrdxsUeQXmcg4uoQ==}
@@ -10296,6 +10318,10 @@ packages:
     engines: {node: '>= 0.8'}
     dependencies:
       delayed-stream: 1.0.0
+
+  /comlink@4.4.2:
+    resolution: {integrity: sha512-OxGdvBmJuNKSCMO4NTl1L47VRp6xn2wG4F/2hYzB6tiCb709otOxtEYCSvK80PtjODfXXZu8ds+Nw5kVCjqd2g==}
+    dev: true
 
   /comma-separated-tokens@2.0.3:
     resolution: {integrity: sha512-Fu4hJdvzeylCfQPp9SGWidpzrMs7tTrlu6Vb8XGaRGck8QSNZJJp538Wrb60Lax4fPwR64ViY468OIUTbRlGZg==}
@@ -20389,6 +20415,11 @@ packages:
 
   /undici-types@7.14.0:
     resolution: {integrity: sha512-QQiYxHuyZ9gQUIrmPo3IA+hUl4KYk8uSA7cHrcKd/l3p1OTpZcM0Tbp9x7FAtXdAYhlasd60ncPpgu6ihG6TOA==}
+
+  /undici@7.30.5:
+    resolution: {integrity: sha512-i3Q7zyqV+qOwVSWUtILr0mXTQt0oUevFobbyCKiQ2MZKgYufbel4+RtdTcfvFt89g0kIaLkTzuYsNZNrUNnwHA==}
+    engines: {node: '>=20.18.1'}
+    dev: true
 
   /unicode-canonical-property-names-ecmascript@2.0.1:
     resolution: {integrity: sha512-dA8WbNeb2a6oQzAQ55YlT5vQAWGV9WXOsi3SskE3bcCdM0P4SDd+24zS/OCacdRq5BkdsRj9q3Pg6YyQoxIGqg==}

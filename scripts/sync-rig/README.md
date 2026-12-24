@@ -9,7 +9,7 @@ More for readers: `docs/testing/sync-rig.md` (what it found, what it cannot chec
 ## Run it
 
 ```
-pnpm install --frozen-lockfile --filter web... --filter mobile...   # once
+pnpm install --frozen-lockfile --filter web... --filter mobile... --filter firstline-sync-rig   # once
 scripts/sync-rig/run.sh                    # the fixed small set: cases + 3 short seeds
 scripts/sync-rig/run.sh run --seeds 1-50   # random scenarios, one per seed
 scripts/sync-rig/run.sh replay 17          # one seed again (--times 2: twice)
@@ -81,10 +81,15 @@ unchanged. React Native modules are replaced at the edges only.
 
 No React screen, hook or view model runs: what a screen shows or offers is not checked.
 
-The one dependency is `@powersync/node`, in this folder's own `package.json` with its own
-`bun.lock`. This folder is not a pnpm workspace package, so the repo's `pnpm-lock.yaml` and
-every app's dependencies stay as they are. Its version must follow the app's
-`@powersync/common` (0.21.0 goes with 2.1.0); `run.sh` installs it on first use.
+The one dependency is `@powersync/node` (with the `@powersync/common` it carries), as
+devDependencies of this folder's `package.json`. The folder is a pnpm workspace package
+(`firstline-sync-rig`, listed in `pnpm-workspace.yaml`), so the versions are in the repo's
+`pnpm-lock.yaml`, where Dependabot and dependency updates see them. Nothing deployable
+depends on it: the web image installs from `apps/web/package.json` alone, the site and docs
+images install what `turbo prune` keeps for them (the rig is not among it), and
+`.dockerignore` leaves `scripts/` out of the repository-root build context. Its version must follow the
+app's `@powersync/common` (0.21.0 goes with 2.1.0); the rig refuses to start when the two
+differ.
 
 Not chosen: a phone modelled as SQLite tables fed by `/sync/stream`. It would need a second
 copy of the client's bucket logic and would not exercise the app's connector at all.

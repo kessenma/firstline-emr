@@ -18,7 +18,7 @@ No test exercised sync with more than one device, and none at random.
 ## Run it
 
 ```
-pnpm install --frozen-lockfile --filter web... --filter mobile...   # once
+pnpm install --frozen-lockfile --filter web... --filter mobile... --filter firstline-sync-rig   # once
 scripts/sync-rig/run.sh                    # the fixed small set; exits 0 when nothing new broke
 scripts/sync-rig/run.sh run --seeds 1-50   # random scenarios
 scripts/sync-rig/run.sh replay 17          # one seed again

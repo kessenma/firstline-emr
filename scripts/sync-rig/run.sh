@@ -54,12 +54,15 @@ if [[ "${1:-}" == "down" ]]; then
 fi
 
 mkdir -p "$RIG_STATE_DIR"
+# The rig is a pnpm workspace package (its @powersync/node is in pnpm-lock.yaml).
+INSTALL="pnpm install --frozen-lockfile --filter web... --filter mobile... --filter firstline-sync-rig"
 if [[ ! -d "$ROOT/apps/web/node_modules" || ! -d "$ROOT/apps/mobile/node_modules" ]]; then
-  echo "Install the app dependencies first: pnpm install --frozen-lockfile --filter web... --filter mobile..." >&2
+  echo "Install the app dependencies first: $INSTALL" >&2
   exit 1
 fi
 if [[ ! -d "$HERE/node_modules/@powersync/node" ]]; then
-  (cd "$HERE" && bun install --frozen-lockfile)
+  echo "Install the rig's dependency first: $INSTALL" >&2
+  exit 1
 fi
 
 # 1. The stack: Postgres, the database, the PowerSync container.
