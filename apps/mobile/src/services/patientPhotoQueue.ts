@@ -27,6 +27,7 @@ import {
 } from '../utils/patientPhotoQueue';
 import type { QueueDrainSummary } from '../utils/telegramQueueDrain';
 import { sendPatientPhoto } from './PatientMediaService';
+import { NOT_BACKED_UP } from './backupExclusion';
 import { photoQueueEvents } from './patientPhotoQueueEvents';
 import { sessionEvents } from './sessionEvents';
 
@@ -74,7 +75,8 @@ export async function queuePatientPhoto(
   const file = queuedPhotoFile(queueId, fileName);
   let data: QueuedPhotoData;
   try {
-    await mkdir(queuedDir());
+    // The folder stays out of iCloud and computer backups on iOS (services/backupExclusion.ts).
+    await mkdir(queuedDir(), NOT_BACKED_UP);
     await copyFile(fsPath(localUri), `${queuedDir()}/${file}`);
     data = { file, fileName };
   } catch (err) {
