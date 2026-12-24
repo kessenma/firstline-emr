@@ -7,12 +7,15 @@ import { patientCareTeam, patients } from "@/db/schema";
 import { users } from "@/db/schema/users";
 import { eq, and, isNull } from "drizzle-orm";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
+import type { DbOrTx } from "@/lib/clinical/listItems";
 
 export async function syncCareTeamToPatient(
   patientId: string,
+  /** An open transaction to write in; the app's database when left out. */
+  handle: DbOrTx = db,
 ): Promise<CareTeamMemberJSON[]> {
   // 1. Read all active members from patient_care_team JOIN users
-  const activeMembers = await db
+  const activeMembers = await handle
     .select({
       userId: patientCareTeam.userId,
       firstName: users.firstName,
@@ -41,7 +44,7 @@ export async function syncCareTeamToPatient(
   }));
 
   // 3. Write to patients.careTeam
-  await db
+  await handle
     .update(patients)
     .set({
       careTeam: careTeamArray,
