@@ -1,13 +1,5 @@
 [
   {
-    "id": "F1",
-    "title": "A list entry, vital or visit the server refuses leaves the phone and the sync sheet lists nothing",
-    "case": "refused-list-entry-not-told",
-    "causes": [
-      "^2 nothing-vanished \\| (list\\.add|list\\.edit|list\\.remove|vitals\\.add|vital\\.remove|visit\\.remove|patient\\.create) \\| .* \\| last answer 4\\d\\d$"
-    ]
-  },
-  {
     "id": "F2",
     "title": "A Telegram link code made offline is never sent; the server makes a different one",
     "case": "offline-link-code-replaced",
