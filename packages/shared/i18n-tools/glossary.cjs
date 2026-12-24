@@ -19,6 +19,9 @@ const GENERIC_DRUG_ENTRIES = new Set(["Antibiotic", "Lipid emulsion 20%"]);
 const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 const NOT_WORD_BEFORE = "(?<![\\p{L}\\p{N}])";
 const NOT_WORD_AFTER = "(?![\\p{L}\\p{N}])";
+// Units written like an English word; after a value they are the word when a word follows.
+const UNITS_THAT_ARE_WORDS = new Set(["in"]);
+const WORD_FOLLOWS = "(?!\\s+[\\p{L}{])";
 
 function readGlossary(root) {
   const file = path.join(root, GLOSSARY_FILE);
@@ -70,13 +73,16 @@ function readDrugNames(root) {
  * Finds the never-translate terms an English text holds. Units are only seen where a unit
  * stands: after a number or a value (`5 mg`, `{dose} mg`), between brackets or slashes
  * (`(kg)`, `mg/kg`), or as the whole text. So the unit `in` is not found in a sentence.
+ * A unit that is also an English word (`in`) is the word when another word or value follows
+ * it (`{total} in all`, `8000 in the firewall`) and the unit otherwise (`12 in`, `7 in (18 cm)`).
  */
 function makeNeverMatcher(glossary) {
   const terms = [];
   for (const row of glossary.never) {
     const t = escapeRe(row.term_en);
     if (row.kind === "unit") {
-      terms.push({ term: row.term_en, kind: "unit", res: [new RegExp(`(?<=[\\d}] ?)${t}${NOT_WORD_AFTER}`, "u"), new RegExp(`(?<=[(/])${t}(?=[)/])`, "u"), new RegExp(`^${t}$`, "u")] });
+      const word = UNITS_THAT_ARE_WORDS.has(row.term_en) ? WORD_FOLLOWS : "";
+      terms.push({ term: row.term_en, kind: "unit", res: [new RegExp(`(?<=[\\d}] ?)${t}${NOT_WORD_AFTER}${word}`, "u"), new RegExp(`(?<=[(/])${t}(?=[)/])`, "u"), new RegExp(`^${t}$`, "u")] });
     } else terms.push({ term: row.term_en, kind: row.kind, res: [new RegExp(NOT_WORD_BEFORE + t + NOT_WORD_AFTER, "u")] });
   }
   for (const name of glossary.drugs) terms.push({ term: name, kind: "drug", res: [new RegExp(NOT_WORD_BEFORE + escapeRe(name) + NOT_WORD_AFTER, "iu")] });
