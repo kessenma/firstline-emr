@@ -5,8 +5,13 @@ const zlib = require('zlib');
 const RUSTFS_HOST = process.env.RUSTFS_HOST || 'rustfs-server';
 const RUSTFS_PORT = process.env.RUSTFS_PORT || 9001;
 const PROXY_PORT = process.env.PROXY_PORT || 3001;
-const ACCESS_KEY = process.env.RUSTFS_ACCESS_KEY || 'admin';
-const SECRET_KEY = process.env.RUSTFS_SECRET_KEY || 'YourSecurePassword123!';
+// The console's keys come only from the environment; without them the bridge does not start.
+const ACCESS_KEY = process.env.RUSTFS_ACCESS_KEY;
+const SECRET_KEY = process.env.RUSTFS_SECRET_KEY;
+if (!ACCESS_KEY || !SECRET_KEY) {
+  console.error('[storage-proxy] RUSTFS_ACCESS_KEY and RUSTFS_SECRET_KEY must be set. Not starting.');
+  process.exit(1);
+}
 
 // Auto-login script that will be injected into the login page
 const AUTO_LOGIN_SCRIPT = `
