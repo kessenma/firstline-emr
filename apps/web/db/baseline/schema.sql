@@ -2,7 +2,7 @@
 -- Regenerate in the same commit as every new migration:
 --   cd apps/web && pnpm db:baseline
 -- Applied by scripts/check-migrations.ts --apply on an EMPTY database only.
--- covers-journal-through: 0098_sign_in_limits
+-- covers-journal-through: 0099_staff_sessions
 
 CREATE TYPE "public"."account_type" AS ENUM('Doctor', 'Triage');
 CREATE TYPE "public"."email_type" AS ENUM('follow-up', 'reminder');
@@ -672,6 +672,22 @@ CREATE TABLE "sign_in_limits" (
 	"last_failure_at" timestamp with time zone,
 	"expires_at" timestamp with time zone NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE "staff_sessions" (
+	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
+	"user_id" uuid NOT NULL,
+	"kind" varchar(8) NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_active_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"idle_minutes" integer,
+	"ended_at" timestamp with time zone,
+	"end_reason" varchar(24),
+	"device_label" varchar(80),
+	"last_ip" varchar(45),
+	"app_version" varchar(50),
+	"data_shape" integer
 );
 
 CREATE TABLE "oidc_access_tokens" (
@@ -2144,6 +2160,7 @@ ALTER TABLE "two_factor_reset_requests" ADD CONSTRAINT "two_factor_reset_request
 ALTER TABLE "two_factor_reset_requests" ADD CONSTRAINT "two_factor_reset_requests_requested_by_users_id_fk" FOREIGN KEY ("requested_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "two_factor_reset_requests" ADD CONSTRAINT "two_factor_reset_requests_approved_by_users_id_fk" FOREIGN KEY ("approved_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
 ALTER TABLE "two_factor_reset_requests" ADD CONSTRAINT "two_factor_reset_requests_declined_by_users_id_fk" FOREIGN KEY ("declined_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+ALTER TABLE "staff_sessions" ADD CONSTRAINT "staff_sessions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
 ALTER TABLE "missions" ADD CONSTRAINT "missions_group_chat_thread_id_internal_message_threads_id_fk" FOREIGN KEY ("group_chat_thread_id") REFERENCES "public"."internal_message_threads"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "missions" ADD CONSTRAINT "missions_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE no action ON UPDATE no action;
 ALTER TABLE "mission_attachments" ADD CONSTRAINT "mission_attachments_mission_id_missions_id_fk" FOREIGN KEY ("mission_id") REFERENCES "public"."missions"("id") ON DELETE cascade ON UPDATE no action;
@@ -2421,6 +2438,7 @@ CREATE INDEX "two_factor_recovery_codes_user_id_idx" ON "two_factor_recovery_cod
 CREATE INDEX "two_factor_reset_requests_user_id_idx" ON "two_factor_reset_requests" USING btree ("user_id");
 CREATE INDEX "two_factor_reset_requests_status_idx" ON "two_factor_reset_requests" USING btree ("status");
 CREATE INDEX "sign_in_limits_expires_at_idx" ON "sign_in_limits" USING btree ("expires_at");
+CREATE INDEX "staff_sessions_open_user_id_idx" ON "staff_sessions" USING btree ("user_id") WHERE "staff_sessions"."ended_at" is null;
 CREATE INDEX "oidc_access_tokens_expires_idx" ON "oidc_access_tokens" USING btree ("expires_at");
 CREATE INDEX "oidc_access_tokens_grant_id_idx" ON "oidc_access_tokens" USING btree ("grant_id");
 CREATE INDEX "oidc_auth_codes_expires_idx" ON "oidc_authorization_codes" USING btree ("expires_at");

@@ -74,6 +74,8 @@ export const WIPE_TABLES = [
   "two_factor_reset_requests",
   // Wrong sign-in tries and used one-time proofs (lib/signInLimits.ts)
   "sign_in_limits",
+  // Staff sign-ins (lib/sessions/): visitors' rows still in use stay (visitorAwareDeletes).
+  "staff_sessions",
   "staff_confirmations",
   "push_devices",
   // The identity provider's sessions, grants and tokens (they name accounts)
