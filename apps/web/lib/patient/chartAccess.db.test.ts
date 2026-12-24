@@ -1,5 +1,6 @@
-// The chart access record against a real Postgres: writes, repeats, the append-only table,
-// retention, and the admin view's filters. Runs only when CHART_ACCESS_TEST_DATABASE_URL points
+// The chart access record against a real Postgres: writes, repeats, the reads and changes of a
+// chart's parts through the shared checks, the append-only table, retention, and the admin
+// view's filters. Runs only when CHART_ACCESS_TEST_DATABASE_URL points
 // at a scratch database built with `bun scripts/check-migrations.ts --apply` and
 // `bun scripts/seed-demo.ts`. It adds rows for made-up ids and the seeded patients, then
 // removes its own rows again (through the retention sweep's purge flag).
@@ -8,6 +9,7 @@
 //     bun test lib/patient/chartAccess.db.test.ts
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
+import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 
 const url = process.env.CHART_ACCESS_TEST_DATABASE_URL;
 
@@ -36,7 +38,81 @@ describe.skipIf(!url)("chart access record on a scratch database", () => {
     await dbm.db.transaction(async (tx) => {
       await tx.execute(sql`select set_config('firstline.chart_access_purge', 'on', true)`);
       await tx.delete(dbm.chartAccessLog).where(sql`${dbm.chartAccessLog.userId} = ${viewer}`);
+      for (const id of partViewers) {
+        await tx.delete(dbm.chartAccessLog).where(sql`${dbm.chartAccessLog.userId} = ${id}`);
+      }
     });
+  });
+
+  // Made-up accounts for the reads and changes of chart parts below.
+  const partViewers: string[] = [];
+  const madeUpViewer = (accountType: string, specialties: string[] = []) => {
+    const userId = randomUUID();
+    partViewers.push(userId);
+    return {
+      isAuth: true as const,
+      userId,
+      email: `${userId}@example.test`,
+      accountType,
+      isAdmin: false,
+      doctorSpecialty: specialties,
+      demoSpace: null,
+    };
+  };
+  const rowsOf = (userId: string) =>
+    dbm.db.select().from(dbm.chartAccessLog).where(sql`${dbm.chartAccessLog.userId} = ${userId}`);
+  const req = (method: string, phone = false) =>
+    new Request(`http://localhost/api/patient/${patientId}/notes/doctor-notes`, {
+      method,
+      headers: phone ? { authorization: "Bearer made-up" } : {},
+    });
+
+  test("reads and changes of a chart's parts: one open and one change per person, chart and place", async () => {
+    const access = await import("./chartAccessDb");
+    const nurse = madeUpViewer(TRIAGE);
+    for (let i = 0; i < 3; i += 1) expect(await access.denyUnlessChartAccess(nurse, patientId, req("GET"))).toBeNull();
+    for (const method of ["POST", "PATCH", "DELETE"]) {
+      expect(await access.denyUnlessChartAccess(nurse, patientId, req(method))).toBeNull();
+    }
+    expect(await access.denyUnlessChartAccess(nurse, patientId, req("GET", true))).toBeNull();
+    const rows = await rowsOf(nurse.userId);
+    expect(rows.map((r) => `${r.action}/${r.source}`).sort()).toEqual(["change/web", "open/phone", "open/web"]);
+    expect(rows.every((r) => r.patientId === patientId && r.reason === null)).toBe(true);
+  });
+
+  test("a request the chart rule refuses leaves no entry", async () => {
+    const access = await import("./chartAccessDb");
+    const outsider = madeUpViewer(CLINICIAN, ["Made-up specialty"]);
+    const patients = await dbm.db.select({ id: dbm.patients.id }).from(dbm.patients);
+    let refused: string | null = null;
+    for (const p of patients) {
+      if ((await access.checkChartAccess(outsider, p.id)).status === "denied") {
+        refused = p.id;
+        break;
+      }
+    }
+    expect(refused).not.toBeNull();
+    const answer = await access.denyUnlessChartAccess(outsider, refused as string, req("GET"));
+    expect(answer?.status).toBe(404);
+    expect(await rowsOf(outsider.userId)).toHaveLength(0);
+  });
+
+  test("reads that arrive together leave one entry", async () => {
+    const nurse = madeUpViewer(TRIAGE);
+    const outcomes = await Promise.all(
+      Array.from({ length: 6 }, () => rec.recordChartUse(nurse.userId, patientId, req("GET"))),
+    );
+    expect(outcomes.filter((o) => o === "recorded")).toHaveLength(1);
+    expect(await rowsOf(nurse.userId)).toHaveLength(1);
+  });
+
+  test("a chart's file is recorded as an open; a file of no chart is not", async () => {
+    const media = await import("@/lib/storage/mediaAccessDb");
+    const nurse = madeUpViewer(TRIAGE);
+    expect(await media.canViewMediaInDb(nurse, `prod/patient-photos/${patientId}/made-up.jpg`, req("GET"))).toBe(true);
+    expect(await media.canViewMediaInDb(nurse, "prod/branding/made-up.png", req("GET"))).toBe(true);
+    const rows = await rowsOf(nurse.userId);
+    expect(rows.map((r) => `${r.action}/${r.source}/${r.patientId}`)).toEqual([`open/web/${patientId}`]);
   });
 
   test("an open is recorded once per person, chart and place within the repeat window", async () => {

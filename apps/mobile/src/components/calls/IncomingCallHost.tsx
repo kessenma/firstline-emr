@@ -18,6 +18,7 @@ import { getStoredToken } from '../../utils/storage';
 import { staffCallKit } from '../../services/StaffCallKit';
 import { AudioCallModal } from './AudioCallModal';
 import { errorForLog } from '../../utils/logSafe';
+import { encryptedCallAddress } from '../../utils/encryptedTransport';
 
 interface AcceptResponse {
   token: string;
@@ -150,13 +151,14 @@ export function IncomingCallHost() {
 
         if (!res.ok) throw new Error(`accept failed: ${res.status}`);
         const data = (await res.json()) as AcceptResponse;
+        const callUrl = encryptedCallAddress(data.url);
 
         // Must precede connect(): on iOS the audio session has to be live
         // before tracks are published or the call is silent.
         await AudioSession.startAudioSession();
         audioSessionActive.current = true;
 
-        await room.connect(data.url, data.token);
+        await room.connect(callUrl, data.token);
         await room.localParticipant.setMicrophoneEnabled(true);
         setMicEnabled(true);
         activeCallIdRef.current = callId;

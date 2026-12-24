@@ -19,7 +19,7 @@ describe("readSecondStepToken", () => {
   test("accepts tokens from the passkey, authenticator-code and Telegram steps", () => {
     for (const authMethod of ["passkey", "totp", "telegram"]) {
       const proof = readSecondStepToken(sign({ ...base, authMethod }), { secret, now });
-      expect(proof).toEqual({ ...base, authMethod } as never);
+      expect(proof).toEqual({ ...base, authMethod, issuedAt: nowS - 10 } as never);
     }
   });
 

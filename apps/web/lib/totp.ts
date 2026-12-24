@@ -138,8 +138,27 @@ export function verifyTotpCode(
   tag: string,
   code: string,
 ): boolean {
-  const secret = decryptSecret(encryptedSecret, iv, tag);
+  return totpCodeStep(encryptedSecret, iv, tag, code) !== null;
+}
 
+/**
+ * The 30-second step whose code `code` is (within ±1 step of now), or null
+ * when it is no current code. Sign-in accepts each step's code once per
+ * account (useAuthenticatorStepOnce in lib/signInLimits.ts).
+ */
+export function totpCodeStep(
+  encryptedSecret: string,
+  iv: string,
+  tag: string,
+  code: string,
+  now = Date.now(),
+): number | null {
+  const secret = decryptSecret(encryptedSecret, iv, tag);
+  return totpRawCodeStep(secret, code, now);
+}
+
+/** totpCodeStep for a secret that is not stored yet (setup). */
+export function totpRawCodeStep(secret: string, code: string, now = Date.now()): number | null {
   const totp = new TOTP({
     issuer: TOTP_ISSUER,
     algorithm: TOTP_ALGORITHM,
@@ -149,8 +168,9 @@ export function verifyTotpCode(
   });
 
   // validate returns the time step difference, or null if invalid
-  const delta = totp.validate({ token: code, window: TOTP_WINDOW });
-  return delta !== null;
+  const delta = totp.validate({ token: code, window: TOTP_WINDOW, timestamp: now });
+  if (delta === null) return null;
+  return Math.floor(now / 1000 / TOTP_PERIOD) + delta;
 }
 
 /**

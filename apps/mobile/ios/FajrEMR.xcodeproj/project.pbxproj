@@ -331,7 +331,7 @@
 				DEVELOPMENT_TEAM = RHPLRY9X9P;
 				"DEVELOPMENT_TEAM[sdk=iphoneos*]" = RHPLRY9X9P;
 				ENABLE_BITCODE = NO;
-				INFOPLIST_FILE = FajrEMR/Info.plist;
+				INFOPLIST_FILE = FajrEMR/Info.Debug.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",

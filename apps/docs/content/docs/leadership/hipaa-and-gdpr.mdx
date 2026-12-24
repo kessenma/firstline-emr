@@ -1,0 +1,80 @@
+---
+title: "HIPAA and GDPR: how Firstline maps"
+description: What the software does for the HIPAA technical safeguards and the GDPR, what your organization does itself, and the limits that matter.
+code:
+  - docs/features/compliance/
+  - docs/security/README.md
+  - packages/shared/src/care-team/chart-access.ts
+  - apps/web/lib/patient/chartAccessRecord.ts
+  - apps/web/lib/recoveryCodes.ts
+  - apps/web/lib/twoFactorResetPolicy.ts
+  - apps/web/lib/browserProtection/
+  - apps/mobile/src/services/EncryptionKeyManager.ts
+  - apps/mobile/src/utils/encryptedTransport.ts
+  - packages/shared/src/backup/encryption.ts
+---
+
+Self-assessed against the HIPAA Security Rule (45 CFR 164.312) and the GDPR (Regulation (EU)
+2016/679) on 23 Dec 2026 at commit
+[`6cd0ee82`](https://github.com/kessenma/firstline-emr/commit/6cd0ee82). Not an audit by a third
+party.
+
+This page is a summary to help your own assessment. It is not legal advice.
+
+## Who is responsible
+
+Your organization runs Firstline on a server it controls and holds the records, so meeting HIPAA or
+the GDPR is its job. Your host is usually your business associate or processor. Firstline's
+developer doesn't host patient data, and is glad to help you think through the choice of a host.
+
+## What the software does
+
+| Safeguard | What Firstline does |
+| --- | --- |
+| Accounts | One per person. An admin approves each sign-up and can deny an account later |
+| Who opens a chart | A clinician opens the charts of their care team and specialties, others only through a 24-hour look with a recorded reason. Admins and triage open every chart |
+| Activity records | Opening a chart or any part of it, changes, exports, 24-hour looks and deletions, reviewed in **Chart Access Record**. Account changes too |
+| Signing in | A password and an optional second step. Backup codes and an admin's reset help someone who lost their phone |
+| Encryption | The copy on staff phones, stored secrets, and backups when an admin sets a passphrase. Passwords are hashed |
+| Connections | HTTPS through your server's proxy. Browsers are told to use HTTPS only; release builds of the iPhone app use encrypted connections only |
+| Patients' rights | Staff export a chart as a PDF or FHIR file and correct records; admins can delete a patient for good |
+
+## What your organization does
+
+- **Policies:** risk analysis, a security officer, training, an incident and emergency plan; for
+  the GDPR also a record of processing, an impact assessment and a legal basis.
+- **Agreements:** a business associate agreement (US) or data processing agreement (EU) with your
+  host, storage and email providers.
+- **Hosting:** disk encryption, location, and who can reach the server.
+- **Backups:** a schedule, copies off the server, a passphrase, a test restore
+  ([Backups and restore](/self-hosting/backups/)).
+- **Staff:** two-step sign-in for everyone
+  ([security checklist](/self-hosting/security-checklist/#sign-in-settings)), phone passcodes,
+  screen locks, and a regular look at the Chart Access Record.
+
+## Limits that matter
+
+- No sign-out after a time without activity; sign-ins last 30 days.
+- Reading lists, search and messages isn't recorded in the Chart Access Record.
+- The server's database and file storage aren't encrypted by Firstline itself.
+- Dashboard backups don't run on a schedule and leave out photos, documents and voice notes.
+- No remote wipe of a lost phone; its copy stays encrypted.
+- Staff accounts can be denied, not deleted. Patients can't read their own record in Firstline.
+- Not end-to-end encrypted. See [Data and privacy](/leadership/data-and-privacy/).
+- No independent security test.
+
+## The proposed HIPAA update
+
+HHS proposed changes in January 2025; they were not final on 23 Dec 2026. As written, they would
+require encryption at rest, two-step sign-in and automatic sign-out, among other things.
+
+## Full mapping
+
+- [HIPAA technical safeguards, row by row](https://github.com/kessenma/firstline-emr/blob/main/docs/features/compliance/hipaa-technical-safeguards.md)
+- [GDPR, row by row, with every place data leaves your server](https://github.com/kessenma/firstline-emr/blob/main/docs/features/compliance/gdpr-mapping.md)
+- [Security self-assessment totals](https://github.com/kessenma/firstline-emr/blob/main/docs/security/README.md)
+
+## Related
+
+- [Data and privacy](/leadership/data-and-privacy/)
+- [Status and limits](/leadership/status-and-limits/)

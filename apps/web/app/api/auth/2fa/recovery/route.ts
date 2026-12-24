@@ -6,16 +6,17 @@
 // /api/auth/mobile-login/verify-2fa instead.
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { users } from "@/db/schema";
 import { redeemRecoveryCode } from "@/lib/recoveryCodes";
 import {
-  TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
-  clearTotpFailures,
-  recordTotpFailure,
-  totpAttemptsBlocked,
-} from "@/lib/totpAttempts";
+  noteSignIn,
+  signInAddress,
+  startSignInTry,
+  tooManyTriesMessage,
+} from "@/lib/signInLimits";
 import type { RecoveryCodeVerifyResponse } from "@firstline/shared/2fa";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -70,22 +71,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "Invalid login session" }, { status: 401 });
     }
 
-    // Same count as wrong authenticator codes.
-    if (totpAttemptsBlocked(user.id)) {
-      return NextResponse.json({ error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE }, { status: 429 });
+    // The account's one limit on tries (lib/signInLimits.ts).
+    const attempt = await startSignInTry({
+      account: user.id,
+      address: signInAddress(request.headers),
+    });
+    if (!attempt.allowed) {
+      return NextResponse.json({ error: tooManyTriesMessage(attempt, "codes") }, { status: 429 });
     }
 
     const result = await redeemRecoveryCode(user.id, code);
     if (!result) {
-      recordTotpFailure(user.id);
+      await noteSignIn(attempt, "failure", { path: "web", factor: "recovery-code" });
       return NextResponse.json({ error: RECOVERY_CODE_REFUSED }, { status: 400 });
     }
-    clearTotpFailures(user.id);
+    await noteSignIn(attempt, "success", { path: "web", factor: "recovery-code" });
 
     const token = jwt.sign(
       { userId: user.id, email: user.email, authMethod: "recovery" },
       JWT_SECRET,
-      { expiresIn: "5m" },
+      // Its own id, so every proof is a new token (each is accepted once).
+      { expiresIn: "5m", jwtid: randomUUID() },
     );
 
     const answer: RecoveryCodeVerifyResponse = { verified: true, token, ...result };

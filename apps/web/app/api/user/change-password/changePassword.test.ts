@@ -2,7 +2,7 @@
 // database: the current password is required and wrong ones are limited, the
 // new one follows the reset rule, and a change ends the account's other web
 // and phone sessions while the session that made it keeps working.
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { CLINICIAN } from "@firstline/shared/user";
@@ -99,7 +99,8 @@ let readSessionToken: typeof import("@/lib/sessionToken").readSessionToken;
 let encode: typeof import("next-auth/jwt").encode;
 let decode: typeof import("next-auth/jwt").decode;
 let webSessionIsCurrent: typeof import("@/lib/webSessions").webSessionIsCurrent;
-let clearWrong: (id: string) => void;
+let clearWrong: () => void;
+let freeTries = 0;
 
 beforeAll(async () => {
   const { NextRequest } = await import("next/server");
@@ -114,8 +115,15 @@ beforeAll(async () => {
   accountFromSessionToken = (await import("@/lib/sessionTokenAccount")).accountFromSessionToken;
   ({ encode, decode } = await import("next-auth/jwt"));
   webSessionIsCurrent = (await import("@/lib/webSessions")).webSessionIsCurrent;
-  clearWrong = (await import("@/lib/passwordChangeLimit")).clearWrongCurrentPasswords;
+  // Wrong passwords are counted in memory here (lib/signInLimits.ts).
+  const signInLimits = await import("@/lib/signInLimits");
+  const limits = signInLimits.memorySignInLimitStore();
+  signInLimits._useSignInLimitStore(limits);
+  clearWrong = () => limits.rows.clear();
+  freeTries = signInLimits.SIGN_IN_LIMIT_DEFAULTS.freeTries;
 });
+
+afterAll(async () => (await import("@/lib/signInLimits"))._useSignInLimitStore(null));
 
 let oldHash = "";
 beforeAll(async () => {
@@ -133,8 +141,7 @@ beforeEach(() => {
   ];
   state.logs = [];
   webSessionUser = null;
-  clearWrong?.(NOOR);
-  clearWrong?.(SAMI);
+  clearWrong?.();
 });
 
 const post = (body: unknown, opts: { bearer?: string; cookie?: string } = {}) =>
@@ -190,9 +197,9 @@ describe("change password: refusals", () => {
     expect(state.logs).toHaveLength(0);
   });
 
-  test("after 5 wrong current passwords even the right one waits", async () => {
+  test("after the free wrong current passwords even the right one waits", async () => {
     const token = tokenFor(NOOR);
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < freeTries; i++) {
       const r = await changePassword(post({ currentPassword: `wrong-${i}x`, newPassword: NEW }, { bearer: token }));
       expect(r.status).toBe(400);
     }

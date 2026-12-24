@@ -5,6 +5,7 @@
 // one-time upgrade for installs from before "choose your organization".
 
 import { normalizeServerAddress } from './serverAddress';
+import { plainTransportAllowed, usableAddress } from './encryptedTransport';
 
 export interface RecentServer {
   baseUrl: string;
@@ -97,15 +98,19 @@ const toWs = (url: string): string =>
  * The PowerSync and LiveKit addresses to use (plan D4). In order:
  *   PowerSync: a manual override from Settings, the server's advertised address, the guess.
  *   LiveKit:   the server's advertised address (as ws/wss), the guess.
+ * A release build skips stored http:// and ws:// addresses (utils/encryptedTransport.ts).
  */
 export function resolveServiceUrls<T extends { POWERSYNC_URL: string; LIVEKIT_URL: string }>(
   derived: T,
   advertised: ServerServices | null,
   hasManualPowerSyncOverride: boolean,
+  allowPlain: boolean = plainTransportAllowed(),
 ): T {
+  const advertisedPowerSync = usableAddress(advertised?.powersync, allowPlain);
+  const advertisedLiveKit = usableAddress(advertised?.livekit, allowPlain);
   const powersync =
-    !hasManualPowerSyncOverride && advertised?.powersync ? advertised.powersync : null;
-  const livekit = advertised?.livekit ? toWs(advertised.livekit) : null;
+    !hasManualPowerSyncOverride && advertisedPowerSync ? advertisedPowerSync : null;
+  const livekit = advertisedLiveKit ? toWs(advertisedLiveKit) : null;
   return {
     ...derived,
     POWERSYNC_URL: powersync ?? derived.POWERSYNC_URL,

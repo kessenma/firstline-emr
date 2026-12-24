@@ -52,7 +52,9 @@ Backups are made by hand, not on a schedule: agree who takes them and how often.
 ### Take a backup
 
 1. Type an **Encryption Passphrase** (at least 12 characters) and keep it somewhere other than the
-   server. Without one the file is unencrypted.
+   server. Without one the file is unencrypted: while the box is empty the card says so in red,
+   and a backup button then asks **Make this backup without a passphrase?** first. Only **Make it
+   without a passphrase** makes it; **Add a passphrase** goes back to the box.
 2. Moving servers? Also tick **Include authentication (passkeys, 2FA, Zitadel SSO)**, plus **Embed
    masterkey for disaster recovery** if you use Admin SSO. Anyone with the passphrase can read
    what's inside.
@@ -127,6 +129,10 @@ Health of the Arabic–English translation service for patient messages. **Testi
 
 After moving servers with **Include authentication**, these checks (also at `/verify-auth`) test
 that passkeys, Admin SSO (Zitadel) and 2FA codes work on the new server. They don't sign you in.
+They are for administrators only: `/verify-auth` (also what the iPhone app's admin card opens in the
+browser) asks you to sign in first and then brings you back. A wrong 2FA code counts toward that
+account's [limit on tries](/self-hosting/security-checklist/#limits-on-tries), and a code that
+worked here is used up, as at sign-in.
 
 ## Related
 
