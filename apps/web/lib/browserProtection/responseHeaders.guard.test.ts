@@ -43,6 +43,7 @@ const OWN_FOLDER = "lib/browserProtection/";
 const OWN_CACHE_RULES: Record<string, [pathname: string, search: string]> = {
   "app/api/org/profile/route.ts": ["/api/org/profile", ""],
   "app/api/org/logo/[size]/route.ts": ["/api/org/logo/192", ""],
+  "app/api/i18n/[file]/route.ts": ["/api/i18n/ar.0123abcd.js", ""],
   "app/api/patient/realtime/route.ts": ["/api/patient/realtime", ""],
   "app/api/telegram-thread/realtime/route.ts": ["/api/telegram-thread/realtime", "chatId=1"],
   "lib/fhir/api/auth/discovery.ts": ["/api/fhir/.well-known/smart-configuration", ""],

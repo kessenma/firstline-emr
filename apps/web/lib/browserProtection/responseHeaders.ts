@@ -75,10 +75,13 @@ export function isApiPath(pathname: string): boolean {
  *  - /api/fhir: the API for other systems, which states a rule on every answer;
  *  - the event streams;
  *  - a stored file sent through the media route (private, one hour: a recorded choice). The
- *    same address without `proxy=true` answers a signed link as JSON and is not kept.
+ *    same address without `proxy=true` answers a signed link as JSON and is not kept;
+ *  - /api/i18n/: the public catalog script of a language (languages branch); kept for a year
+ *    when its name carries the hash of its content, `no-store` otherwise.
  */
 export function keepsOwnCacheRule(pathname: string, searchParams?: URLSearchParams): boolean {
   if (pathname.startsWith("/api/org/")) return true;
+  if (pathname.startsWith("/api/i18n/")) return true;
   if (pathname === "/api/fhir" || pathname.startsWith("/api/fhir/")) return true;
   if (EVENT_STREAMS.includes(pathname)) return true;
   if (pathname === "/api/media/get-signed-url") return searchParams?.get("proxy") === "true";

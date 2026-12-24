@@ -25,6 +25,7 @@ const ANSWERS_WITHOUT_A_STORED_FILE: Record<string, string> = {
   "app/api/admin/GET/chart-access/route.ts": "a CSV written from database rows, sent as a download",
   "app/api/oidc/[...oidc]/route.ts": "the sign-in error page, written by the server",
   "app/api/patient/notes/[id]/download.ts": "note text from the database, sent as a download",
+  "app/api/i18n/[file]/route.ts": "the catalog script of a language, written by the server from its own catalog files",
   "lib/backup/parts/body.ts": "a request body wrapped to read its form; never sent to anyone",
   "lib/storage/fileRules.ts": "an upload's request body wrapped to read its form; never sent to anyone",
 };
