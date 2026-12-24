@@ -1,6 +1,6 @@
 // apps/web/lib/i18n/webDates.test.ts
-// Dates the web formats itself: English keeps the text it shows today, another language gets the
-// clinical date (Gregorian, Latin digits, the month as a word, a 24-hour clock).
+// Dates the web formats itself: every language, English too (Q12), gets the clinical date in
+// the person's formats; by default Gregorian, Latin digits, the month as a word, a 24-hour clock.
 import { afterEach, describe, expect, test } from "bun:test";
 import { createI18n, setActiveI18n } from "@firstline/shared/i18n";
 import { formatVisitDate } from "@/components/patient-chart/visits/visitsHelpers";
@@ -18,11 +18,9 @@ const iso = moment.toISOString();
 afterEach(() => setActiveI18n(null));
 
 describe("a visit's date", () => {
-  test("English is what the screen showed", () => {
-    expect(formatVisitDate(iso)).toBe(
-      moment.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }),
-    );
-    expect(formatVisitDate(iso, false)).toBe(moment.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric" }));
+  test("English gets the clinical date too (Q12)", () => {
+    expect(formatVisitDate(iso)).toBe("22 Dec 2026, 07:23");
+    expect(formatVisitDate(iso, false)).toBe("22 Dec 2026");
     expect(formatVisitDate("not a date")).toBe("not a date");
   });
 
@@ -38,9 +36,9 @@ describe("a visit's date", () => {
 });
 
 describe("the time an undo ends", () => {
-  test("English is what the screen showed; other languages get a 24-hour clock", () => {
+  test("a 24-hour clock in every language, English too (Q12)", () => {
     const at = new Date(2026, 11, 22, 15, 5).getTime();
-    expect(undoUntil(at)).toBe(new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
+    expect(undoUntil(at)).toBe("15:05");
     setActiveI18n(createI18n("de", GERMAN));
     expect(undoUntil(at)).toBe("15:05");
     setActiveI18n(createI18n("ar", ARABIC));
@@ -50,7 +48,7 @@ describe("the time an undo ends", () => {
 
 describe("a date of birth", () => {
   test("the day as stored, in every language", () => {
-    expect(dobShown("1992-01-10")).toBe(dobDisplay("1992-01-10"));
+    expect(dobShown("1992-01-10")).toBe("10 Jan 1992");
     expect(dobShown(null)).toBe("N/A");
     setActiveI18n(createI18n("de", GERMAN));
     expect(dobShown("1992-01-10")).toBe("10 Jan 1992");

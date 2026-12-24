@@ -3,7 +3,7 @@
 // formatting, the vitals and labs forms (draft → request), the day's visit and the export shape.
 // Values are stored as entered (Q74). They are shown in the viewer's units (`system`, from
 // their settings) and converted only for display, BMI and the entry toggles (shared units.ts).
-import { clinicalDateOr, currentI18n, plural, t } from "@firstline/shared/i18n";
+import { clinicalDateOr, currentI18n, displayNumber, plural, t } from "@firstline/shared/i18n";
 import { VISIT_CONTEXT, shown } from "@/lib/i18n/labels";
 import {
   DEFAULT_UNIT_SYSTEM,
@@ -175,8 +175,17 @@ export function linkableVisits<T extends Pick<EncounterRow, "status">>(encounter
 // Values
 // ---------------------------------------------------------------------------------------------
 
-/** Up to two decimals, trailing zeros dropped. */
+/**
+ * A clinical number as shown: up to two decimals, trailing zeros dropped, in the person's
+ * number format (docs/features/languages README D21).
+ */
 export function formatNumber(n: number): string {
+  if (!Number.isFinite(n)) return String(n);
+  return displayNumber(n, 2);
+}
+
+/** The same number for an edit field: Latin digits and a point, which the reader always takes. */
+export function editNumber(n: number): string {
   if (!Number.isFinite(n)) return String(n);
   return String(Math.round(n * 100) / 100);
 }
@@ -524,10 +533,10 @@ export interface VitalEditDraft {
 export function vitalEditDraftOf(obs: ObservationRow): VitalEditDraft {
   const { systolic, diastolic } = bpParts(obs);
   return {
-    value: obs.valueNum != null ? formatNumber(obs.valueNum) : obs.valueText ?? "",
+    value: obs.valueNum != null ? editNumber(obs.valueNum) : obs.valueText ?? "",
     unit: obs.unit ?? "",
-    systolic: systolic != null ? formatNumber(systolic) : "",
-    diastolic: diastolic != null ? formatNumber(diastolic) : "",
+    systolic: systolic != null ? editNumber(systolic) : "",
+    diastolic: diastolic != null ? editNumber(diastolic) : "",
   };
 }
 

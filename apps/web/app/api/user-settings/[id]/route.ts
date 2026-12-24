@@ -6,6 +6,7 @@ import { db } from "@/db/connection";
 import { userSettings, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { isUnitSystem } from "@firstline/shared/visits";
+import { isDateFormat, isNumberFormat, isTimeFormat } from "@firstline/shared/i18n";
 import { preferenceFieldsOf } from "@/lib/userSettingsFields";
 import { personRowColumns, personSpecialtyNames } from "@/lib/specialties/read";
 
@@ -210,6 +211,19 @@ export async function PATCH(
           { error: "unitSystem must be 'metric' or 'us'" },
           { status: 400 },
         );
+      }
+      // Display formats (docs/features/languages README D21): a value the apps do not know
+      // would show every number or date in a form nobody chose, so refuse it.
+      const formatChecks: [string, (v: unknown) => boolean, string][] = [
+        ["numberFormat", isNumberFormat, "'point', 'comma' or 'arabic'"],
+        ["dateFormat", isDateFormat, "'month', 'dmy', 'mdy' or 'iso'"],
+        ["timeFormat", isTimeFormat, "'24h' or '12h'"],
+      ];
+      for (const [field, ok, allowed] of formatChecks) {
+        const value = (body.settings as Record<string, unknown>)[field];
+        if (value !== undefined && !ok(value)) {
+          return NextResponse.json({ error: `${field} must be ${allowed}` }, { status: 400 });
+        }
       }
       // Only the listed preference fields are written (lib/userSettingsFields.ts);
       // anything else a client sends is left out. The `users`-owned fields are

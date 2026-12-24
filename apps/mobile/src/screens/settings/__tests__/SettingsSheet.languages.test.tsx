@@ -75,6 +75,9 @@ jest.mock('../../../hooks/useCallTranscriptionMode', () => ({
   useCallTranscriptionMode: () => ({ mode: 'off', setMode: jest.fn() }),
 }));
 jest.mock('../../../hooks/useUnitSystem', () => ({ useUnitSystem: () => ({ unitSystem: 'metric', setUnitSystem: jest.fn() }) }));
+jest.mock('../../../hooks/useDisplayFormats', () => ({
+  useDisplayFormats: () => ({ formats: { number: 'point', date: 'month', time: '24h' }, setFormats: jest.fn() }),
+}));
 jest.mock('../../../native/NativeCallTranscription', () => ({
   // Never answers, so the test has no state change after it ends.
   CallTranscription: { isSupported: () => new Promise(() => {}) },

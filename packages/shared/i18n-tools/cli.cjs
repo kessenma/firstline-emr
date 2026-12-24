@@ -20,6 +20,7 @@ const repo = require("./repo.cjs");
 const rowsLib = require("./rows.cjs");
 const returned = require("./returned.cjs");
 const { checkAll } = require("./checks.cjs");
+const { formatCallsCommand } = require("./formatCalls.cjs");
 
 const HELP = `Translation tool. Commands:
 
@@ -50,6 +51,10 @@ const HELP = `Translation tool. Commands:
   check                   Refuse what must not ship: a message that does not parse, values
                           that differ from the English, a translated never-translate term,
                           catalogs that are not what the review files give.
+
+  format-calls            Count the places on screens that write a date, time or number
+                          without the helpers (the format guard, README D21).
+    --write               Pin today's counts (lower them after a fix).
 
   --root <dir>            Work on another checkout (default: the one this file is in).
 `;
@@ -232,6 +237,10 @@ const commands = {
     }
     out(`check passed: ${n(result.state.entries.length)} English texts, ${rowsLib.LANGS.map((l) => `${l} ${n(result.state.review[l].rows.length)} rows`).join(", ")}`);
     return 0;
+  },
+
+  "format-calls"({ flags, root }) {
+    return formatCallsCommand(root, flags.write ? ["--write"] : []);
   },
 
   mark() {

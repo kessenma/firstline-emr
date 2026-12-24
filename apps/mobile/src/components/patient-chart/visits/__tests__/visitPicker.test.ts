@@ -44,8 +44,9 @@ describe('visit picker choices', () => {
       null,
     );
     expect(opts.map((o) => o.value)).toEqual([NO_VISIT, 'a', 'b']);
-    expect(opts[1].label).toBe('Dec 14, 2026 · In person · Cough');
-    expect(opts[2].label).toBe('Dec 10, 2026 · Video');
+    // Q12: the month by name in English too, as on the web
+    expect(opts[1].label).toBe('14 Dec 2026 · In person · Cough');
+    expect(opts[2].label).toBe('10 Dec 2026 · Video');
   });
 
   it('leaves removed visits out but keeps the one a note already points at', () => {

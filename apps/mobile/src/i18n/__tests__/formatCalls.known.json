@@ -1,0 +1,23 @@
+{
+  "apps/mobile/src/components/admin/sections/backup/BackupView.tsx": 2,
+  "apps/mobile/src/components/admin/sections/imageStorage/ImageStorageView.tsx": 1,
+  "apps/mobile/src/components/admin/sections/powerSyncService/PowerSyncServiceView.tsx": 1,
+  "apps/mobile/src/components/admin/sections/statistics/StatisticsView.tsx": 1,
+  "apps/mobile/src/components/admin/sections/translationService/TranslationServiceView.tsx": 3,
+  "apps/mobile/src/components/admin/sections/userFeedback/UserFeedbackView.tsx": 1,
+  "apps/mobile/src/components/patient-chart/medications/RxOrderCreationSheet.tsx": 1,
+  "apps/mobile/src/components/patient-chart/messaging/components/TranslationModelMiniSheet.tsx": 2,
+  "apps/mobile/src/components/patient-chart/notes/voice-dictation/useAudioRecorder.ts": 2,
+  "apps/mobile/src/components/patient-chart/visits/visitsLogic.ts": 1,
+  "apps/mobile/src/hooks/useDataSizeEstimate.ts": 3,
+  "apps/mobile/src/hooks/useNotificationPreferences.ts": 3,
+  "apps/mobile/src/screens/user-profile/components/AudioRecorderTestSheet.tsx": 1,
+  "apps/mobile/src/screens/user-profile/components/TranslationModelSection.tsx": 2,
+  "apps/mobile/src/screens/user-profile/components/VoiceDictationSection.tsx": 2,
+  "apps/mobile/src/services/APNsDiagnostics.ts": 2,
+  "apps/mobile/src/services/PushNotificationService.ts": 1,
+  "apps/mobile/src/services/TranslationModelService.ts": 1,
+  "apps/mobile/src/services/powersync/PowerSyncService.ts": 1,
+  "apps/mobile/src/utils/appStorage.ts": 1,
+  "apps/mobile/src/viewModels/admin/useImageStorageViewModel.ts": 1
+}

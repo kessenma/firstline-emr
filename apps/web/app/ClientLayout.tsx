@@ -29,6 +29,9 @@ import { BANNER_CLOSED_BOOT } from "@/components/demo/bannerClose";
 import type { PublicOrgProfile } from "@firstline/shared/org";
 import type { ThemeMode } from "@/lib/theme/bootTheme";
 import { I18nProvider } from "@/components/i18n/I18nProvider";
+import { FormatsProvider } from "@/components/i18n/FormatsProvider";
+import { DEFAULT_FORMATS, type DisplayFormats } from "@firstline/shared/i18n";
+import { FormatsCookieSync } from "@/hooks/useDisplayFormats";
 import { LanguagePicker } from "@/components/i18n/LanguagePicker";
 import type { I18nBoot } from "@/lib/i18n/languages";
 
@@ -37,10 +40,17 @@ import type { I18nBoot } from "@/lib/i18n/languages";
  * app is returned as it is. With it, the app gets its language, and the sign-in page a menu
  * to change it; the signed-in screens get theirs with the shell (plan Phase 2).
  */
-function withLanguage(boot: I18nBoot | undefined, pathname: string | null, app: React.ReactNode) {
-  if (!boot) return app;
+function withLanguage(
+  boot: I18nBoot | undefined,
+  formats: DisplayFormats | undefined,
+  pathname: string | null,
+  app: React.ReactNode,
+) {
+  // The person's display formats (README D21) apply with or without languages. The provider
+  // is always there, so a change of formats redraws the app instead of building it anew.
+  if (!boot) return <FormatsProvider formats={formats ?? DEFAULT_FORMATS}>{app}</FormatsProvider>;
   return (
-    <I18nProvider boot={boot}>
+    <I18nProvider boot={boot} formats={formats}>
       {app}
       {pathname === "/auth/login" ? (
         <div className="fixed bottom-4 left-4 z-50">
@@ -58,6 +68,7 @@ export default function ClientLayout({
   bootThemeMode = "system",
   org,
   i18n,
+  formats,
 }: {
   children: React.ReactNode;
   initialHtmlClass?: string;
@@ -67,6 +78,8 @@ export default function ClientLayout({
   org: PublicOrgProfile;
   /** Language, direction and the offered languages; absent unless UI_LANGUAGES offers more than English. */
   i18n?: I18nBoot;
+  /** The signed-in person's display formats (README D21); absent when all are defaults. */
+  formats?: DisplayFormats;
 }) {
   const toastState = useToastState();
   const api = createApiWrapper(toastState.setToast);
@@ -123,6 +136,7 @@ export default function ClientLayout({
       <body className="flex flex-col w-full h-full">
         {withLanguage(
           i18n,
+          formats,
           pathname,
           <Providers>
             <OrgProvider profile={org}>
@@ -133,6 +147,8 @@ export default function ClientLayout({
                   <DemoBanner />
                   {/* After a sign-in with a backup code: set up the authenticator again. */}
                   <SetUpAgainBanner />
+                  {/* Keeps the fl_formats cookie in step with the account. Draws nothing. */}
+                  <FormatsCookieSync />
                   <DemoMediaSession />
                   <div className="relative w-full">
                     <div className="absolute inset-0 gradient" />

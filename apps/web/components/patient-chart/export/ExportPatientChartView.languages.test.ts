@@ -173,7 +173,8 @@ describe("printed chart, a reader of Arabic", () => {
     expect(html).toContain("<bdi>Takes it with breakfast.</bdi>");
     // the day of birth cannot be read as the month
     expect(html).not.toContain("4/12/1990");
-    expect(html).toContain("12 Apr 1990");
+    // the month in Arabic, from the organization's set (Q21)
+    expect(html).toContain("12 أبريل 1990");
   });
 });
 

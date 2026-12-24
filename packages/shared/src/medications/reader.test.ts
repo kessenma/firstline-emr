@@ -195,6 +195,7 @@ describe('a reader', () => {
     });
     const line = describePrescriptionDelivery({ patientLinkSentAt: SENT }, arabic).summary;
     expect(line).not.toBe(stripIsolates(line));
-    expect(stripIsolates(line)).toMatch(/^أُرسلت \d{1,2} Dec 2026 · لم تُفتح بعد$/);
+    // The month in Arabic from the organization's set (Q21), whatever the catalog holds.
+    expect(stripIsolates(line)).toMatch(/^أُرسلت \d{1,2} ديسمبر 2026 · لم تُفتح بعد$/);
   });
 });

@@ -89,7 +89,8 @@ describe("Rx share drawer", () => {
 
   test("date of birth is the stored day", async () => {
     const html = await render();
-    expect(html).toContain("2/11/1974");
+    // Q12: the month by name in English too (was 2/11/1974)
+    expect(html).toContain("11 Feb 1974");
   });
 
   // The global `* { margin: 0 }` cancels space-x/space-y, which ran the labels together

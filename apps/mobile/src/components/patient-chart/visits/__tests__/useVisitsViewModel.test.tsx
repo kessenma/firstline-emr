@@ -2,6 +2,7 @@
 // new one, edit one reading), remove with confirmation, with the local write and dialogs injected.
 import { renderHook, act } from '@testing-library/react-native';
 import type { EncounterRow, ObservationRow } from '@firstline/shared/visits';
+import { clinicalDate } from '@firstline/shared/i18n';
 
 jest.mock('../visitsStore', () => ({ runVisitStatements: jest.fn() }));
 
@@ -129,7 +130,8 @@ describe('useVisitsViewModel', () => {
     expect(readingUndo.removedLocally).toHaveBeenCalledWith(
       'o1',
       PATIENT,
-      `the pulse reading of ${NOW.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`,
+      // Q12: the month by name in English too
+      `the pulse reading of ${clinicalDate(NOW)}`,
     );
   });
 

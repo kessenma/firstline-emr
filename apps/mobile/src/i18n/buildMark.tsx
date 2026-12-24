@@ -22,6 +22,7 @@ function MarkedText() {
 /** True when calling `draw` asks the translator for a text. The translator in use is put back. */
 export function looksTextUp(draw: () => unknown): boolean {
   let asked = false;
+  const before = currentI18n();
   const listening: I18n = {
     lang: 'en',
     dir: 'ltr',
@@ -34,8 +35,9 @@ export function looksTextUp(draw: () => unknown): boolean {
       return count === 1 ? forms.one : forms.other;
     },
     has: () => false,
+    formats: before.formats,
+    withFormats: (formats) => before.withFormats(formats),
   };
-  const before = currentI18n();
   setActiveI18n(listening);
   try {
     draw();

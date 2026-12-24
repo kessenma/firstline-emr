@@ -7,6 +7,7 @@
 // English text is the message and its own key (plan D2). With no catalog every function
 // returns the English with its values filled in: that is the state of every test (D17).
 import { fillPlain, formatParts, hasIcuChoice, parseMessage, type MessagePart } from "./engine";
+import { DEFAULT_FORMATS, formatsOr, type DisplayFormats } from "./formats";
 import { clinicalNumber } from "./numbers";
 import { pluralCategory } from "./pluralRules";
 
@@ -130,6 +131,14 @@ export type Catalog = Readonly<Record<string, string>>;
 export interface I18n {
   readonly lang: UiLanguage;
   readonly dir: Direction;
+  /**
+   * The person's display formats (README D21): how clinical numbers and dates are shown.
+   * The defaults unless they were given; they travel with the translator, so on a server
+   * they belong to the request like the language.
+   */
+  readonly formats: DisplayFormats;
+  /** The same translator (language, catalog) with other formats. */
+  withFormats(formats: Partial<DisplayFormats>): I18n;
   /** The text for a message. No translation gives the English, values filled in. */
   t(message: Message, values?: MessageValues, opts?: MessageOptions): string;
   /** A plural: `plural(n, { one: "# patient", other: "# patients" })`. */
@@ -170,8 +179,9 @@ const isolatedValue = (v: unknown): string => isolate(String(v));
  * Makes the translator for one language. On a server make one per request and pass it on;
  * in a browser or on a phone make one and hand it to `setActiveI18n`.
  */
-export function createI18n(lang: UiLanguage, catalog?: Catalog | null): I18n {
+export function createI18n(lang: UiLanguage, catalog?: Catalog | null, formats?: Partial<DisplayFormats> | null): I18n {
   const dir = dirOf(lang);
+  const shownFormats: DisplayFormats = formats ? formatsOr(formats) : DEFAULT_FORMATS;
   const rtl = dir === "rtl";
   const show = rtl ? isolatedValue : plainValue;
   const entries: Catalog = lang === SOURCE_LANGUAGE || !catalog ? {} : catalog;
@@ -216,6 +226,10 @@ export function createI18n(lang: UiLanguage, catalog?: Catalog | null): I18n {
   return {
     lang,
     dir,
+    formats: shownFormats,
+    withFormats(next) {
+      return createI18n(lang, catalog, { ...shownFormats, ...next });
+    },
     t(message, values, opts) {
       const { text, context } = split(message, opts);
       return translate(text, context, values, () => sourceText(text, values, show));
@@ -260,11 +274,24 @@ export function setActiveI18n(i18n: I18n | null): boolean {
   return true;
 }
 
-/** `setActiveI18n(createI18n(lang, catalog))`; returns the translator. */
-export function setLanguage(lang: UiLanguage, catalog?: Catalog | null): I18n {
-  const i18n = createI18n(lang, catalog);
+/**
+ * `setActiveI18n(createI18n(lang, catalog, formats))`; returns the translator. The formats in
+ * use are kept unless others are given: a change of language is not a change of format.
+ */
+export function setLanguage(lang: UiLanguage, catalog?: Catalog | null, formats?: Partial<DisplayFormats>): I18n {
+  const i18n = createI18n(lang, catalog, formats ?? active.formats);
   setActiveI18n(i18n);
   return i18n;
+}
+
+/**
+ * Sets this browser tab's or this phone's display formats and keeps its language. Like
+ * `setActiveI18n` it does nothing on the web server and returns false there.
+ */
+export function setActiveFormats(formats: Partial<DisplayFormats>): boolean {
+  if (onWebServer()) return false;
+  active = active.withFormats(formats);
+  return true;
 }
 
 /**

@@ -38,6 +38,10 @@ interface UserSettings {
   lastViewSessionId?: string;
   themeMode?: ThemeMode;
   unitSystem?: UnitSystem;
+  /** Display formats (docs/features/languages README D21). */
+  numberFormat?: string;
+  dateFormat?: string;
+  timeFormat?: string;
 }
 
 // Using API wrapper in the hook below for auth-expiry handling and headers

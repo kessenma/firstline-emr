@@ -13,7 +13,7 @@
 //
 // Typed numbers are read by `readTypedNumber` (the i18n facade's strict reader, plan D8).
 
-import { createI18n, msg, type I18n } from "../i18n";
+import { createI18n, currentI18n, msg, shownNumbersIn, type I18n } from "../i18n";
 import { isUnclearNumber, readTypedNumber, typedNumberHelp, type TypedNumberRead } from "./typedNumber";
 
 const ENGLISH: I18n = createI18n("en");
@@ -213,7 +213,16 @@ export function displayMeasure(
   value: number,
   ucum: string | null | undefined,
   system: UnitSystem,
+  i18n: I18n = currentI18n(),
 ): MeasureDisplay | null {
+  const m = measureInSystem(value, ucum, system);
+  // The person's number format (docs/features/languages README D21) changes the text only.
+  const format = i18n.formats.number;
+  if (!m || format === "point") return m;
+  return { ...m, text: shownNumbersIn(m.text, format), original: shownNumbersIn(m.original, format) };
+}
+
+function measureInSystem(value: number, ucum: string | null | undefined, system: UnitSystem): MeasureDisplay | null {
   if (!ucum || !Number.isFinite(value)) return null;
   const def = UNITS[ucum];
   if (!def) return null;

@@ -57,7 +57,8 @@ export default async function RootLayout({
   };
   // Languages (docs/features/languages): `boot` exists only when UI_LANGUAGES offers more than
   // English. Without it nothing is passed on and the page is the one it always was.
-  const { boot } = await requestI18n();
+  // The signed-in person's display formats (README D21): present only when not all defaults.
+  const { boot, formats } = await requestI18n();
 
   return (
     <ClientLayout
@@ -66,6 +67,7 @@ export default async function RootLayout({
       bootThemeMode={bootMode}
       org={org}
       {...(boot ? { i18n: boot } : {})}
+      {...(formats ? { formats } : {})}
     >
       {children}
     </ClientLayout>

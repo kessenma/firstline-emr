@@ -18,7 +18,7 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { DirectionProvider } from "@radix-ui/react-direction";
-import { createI18n, setActiveI18n, type I18n, type UiLanguage } from "@firstline/shared/i18n";
+import { createI18n, setActiveI18n, type DisplayFormats, type I18n, type UiLanguage } from "@firstline/shared/i18n";
 import { I18nContext } from "@firstline/shared/i18n/auto";
 import { keptCatalog } from "@/lib/i18n/catalogStore";
 import { RTL_CSS } from "@/lib/i18n/rtlCss";
@@ -32,19 +32,32 @@ export function useI18nBoot(): I18nBoot | null {
 }
 
 let browserI18n: I18n | null = null;
+let browserFormats = "";
 
-function translatorFor(lang: UiLanguage): I18n {
+/** The person's display formats (README D21) travel with the translator. */
+function translatorFor(lang: UiLanguage, formats: DisplayFormats | undefined): I18n {
   // On the server: a new one for each render, handed down by context only.
-  if (typeof window === "undefined") return createI18n(lang, keptCatalog(lang));
-  if (!browserI18n || browserI18n.lang !== lang) {
-    browserI18n = createI18n(lang, keptCatalog(lang));
+  if (typeof window === "undefined") return createI18n(lang, keptCatalog(lang), formats);
+  const key = formats ? JSON.stringify(formats) : "";
+  if (!browserI18n || browserI18n.lang !== lang || browserFormats !== key) {
+    browserI18n = createI18n(lang, keptCatalog(lang), formats);
+    browserFormats = key;
     setActiveI18n(browserI18n);
   }
   return browserI18n;
 }
 
-export function I18nProvider({ boot, children }: { boot: I18nBoot; children: ReactNode }) {
-  const i18n = translatorFor(boot.lang);
+export function I18nProvider({
+  boot,
+  formats,
+  children,
+}: {
+  boot: I18nBoot;
+  /** Absent when all are defaults. */
+  formats?: DisplayFormats;
+  children: ReactNode;
+}) {
+  const i18n = translatorFor(boot.lang, formats);
   return (
     <BootContext.Provider value={boot}>
       <I18nContext.Provider value={i18n}>

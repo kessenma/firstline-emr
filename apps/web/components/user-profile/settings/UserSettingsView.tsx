@@ -9,6 +9,7 @@ import type { UserSettingsType } from "./view/types";
 import UserInfoSection from "./view/UserInfoSection";
 import SettingsLoadingSkeleton from "./view/SettingsLoadingSkeleton";
 import UnitsSetting from "./view/UnitsSetting";
+import FormatsSetting from "./view/FormatsSetting";
 import LanguageSetting from "./view/LanguageSetting";
 
 export default function UserSettingsView() {
@@ -65,6 +66,7 @@ export default function UserSettingsView() {
           <div className="flex flex-col gap-2">
             <LanguageSetting />
             <UnitsSetting />
+            <FormatsSetting />
             <UserInfoSection
               name={localSettings.name}
               email={localSettings.email}

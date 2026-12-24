@@ -192,17 +192,19 @@ describe("clinicalDate", () => {
     expect(new Set(MONTHS.map((m) => m.context))).toEqual(new Set(["month"]));
   });
 
-  test("Arabic: held together; an untranslated month stays one left-to-right run", () => {
+  test("Arabic: held together; the month from the organization's set, not the catalog (Q21)", () => {
     const d = new Date(2026, 2, 4, 14, 5);
     expect(clinicalDate(d, "date", createI18n("ar", AR))).toBe(`${FSI}4 \u0645\u0627\u0631\u0633 2026${PDI}`);
-    expect(clinicalDate(d, "date", createI18n("ar", {}))).toBe(`${LRI}4 Mar 2026${PDI}`);
+    expect(clinicalDate(d, "date", createI18n("ar", {}))).toBe(`${FSI}4 \u0645\u0627\u0631\u0633 2026${PDI}`);
     expect(clinicalDate(d, "time", createI18n("ar", AR))).toBe(`${LRI}14:05${PDI}`);
+    // German without a catalog entry: the English name, as before.
     expect(clinicalDate(d, "date", createI18n("de", {}))).toBe("4 Mar 2026");
   });
 
-  test("clinicalDateOr: English keeps today's text, the others get the clinical form", () => {
+  test("clinicalDateOr: every language gets the clinical form, English too (Q12)", () => {
     const d = new Date(2026, 2, 4);
-    expect(clinicalDateOr("3/4/2026", d)).toBe("3/4/2026");
+    expect(clinicalDateOr("3/4/2026", d)).toBe("4 Mar 2026");
+    expect(clinicalDateOr("3/4/2026", "not a date")).toBe("3/4/2026");
     expect(clinicalDateOr("3/4/2026", d, "date", createI18n("de", DE))).toBe("4 M\u00e4rz 2026");
     expect(stripIsolates(clinicalDateOr("3/4/2026", d, "date", createI18n("ar", AR)))).toBe("4 \u0645\u0627\u0631\u0633 2026");
   });

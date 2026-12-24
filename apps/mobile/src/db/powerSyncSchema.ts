@@ -789,6 +789,10 @@ const user_settings = new Table(
     // Mobile UI preferences
     patient_chart_view: column.text, // 'tabs' | 'dashboard'
     unit_system: column.text, // 'metric' | 'us' (Q74): units heights, weights and temperatures show in
+    // How numbers, dates and times are shown (docs/features/languages README D21)
+    number_format: column.text, // 'point' | 'comma' | 'arabic'
+    date_format: column.text, // 'month' | 'dmy' | 'mdy' | 'iso'
+    time_format: column.text, // '24h' | '12h'
 
     // Notification preferences
     push_notifications_enabled: column.integer, // boolean as 0/1, default 1 (true)

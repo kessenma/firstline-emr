@@ -130,11 +130,30 @@ describe("PATCH /api/user-settings/{id}", () => {
 
   test("every key that reaches the row is on the list, for a body naming every column", async () => {
     const everything = Object.fromEntries(Object.keys(getTableColumns(schemaModule.userSettings)).map((c) => [c, "x"]));
-    expect(await patch({ settings: { ...everything, unitSystem: "metric" } })).toBe(200);
+    expect(await patch({ settings: { ...everything, unitSystem: "metric", numberFormat: "point", dateFormat: "month", timeFormat: "24h" } })).toBe(200);
     const [row] = written("user_settings");
     const allowed = new Set<string>([...USER_SETTINGS_FIELDS, "updatedAt"]);
     expect(Object.keys(row).filter((k) => !allowed.has(k))).toEqual([]);
     expect(Object.keys(row)).toHaveLength(USER_SETTINGS_FIELDS.length + 1);
+  });
+
+  test("the number, date and time formats are written (README D21)", async () => {
+    expect(await patch({ settings: { numberFormat: "comma", dateFormat: "iso", timeFormat: "12h" } })).toBe(200);
+    expect(written("user_settings")[0]).toMatchObject({ numberFormat: "comma", dateFormat: "iso", timeFormat: "12h" });
+    for (const numberFormat of ["point", "comma", "arabic"]) {
+      expect(await patch({ settings: { numberFormat } })).toBe(200);
+    }
+    for (const dateFormat of ["month", "dmy", "mdy", "iso"]) {
+      expect(await patch({ settings: { dateFormat } })).toBe(200);
+    }
+  });
+
+  test("an unknown format is refused and nothing is written", async () => {
+    fake.writes.length = 0;
+    for (const bad of [{ numberFormat: "roman" }, { dateFormat: "yyyy" }, { timeFormat: "13h" }, { numberFormat: null }, { dateFormat: 3 }]) {
+      expect(await patch({ settings: bad })).toBe(400);
+    }
+    expect(fake.writes).toEqual([]);
   });
 
   test("countries and languages still go to the person's own row", async () => {

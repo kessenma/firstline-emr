@@ -50,7 +50,7 @@ import {
   type VitalSignKey,
 } from '@firstline/shared/visits';
 import { shown } from '../../../i18n/words';
-import { t } from '@firstline/shared/i18n';
+import { displayNumber, t } from '@firstline/shared/i18n';
 import { newListItemId, syncTimestamp } from '@firstline/shared/clinical';
 import { keepTyping, readTyped, strictMeasureEntry } from '../../../i18n/typedNumbers';
 
@@ -232,8 +232,16 @@ export const VITAL_SHORT_LABELS: Record<VitalSignKey, string> = {
   bmi: 'BMI',
 };
 
-/** 36.80 → "36.8", 98 → "98", 1.234 → "1.23". */
+/**
+ * A clinical number as shown: 36.80 → "36.8", 98 → "98", 1.234 → "1.23", in the person's
+ * number format (docs/features/languages README D21).
+ */
 export function formatNumber(n: number): string {
+  return displayNumber(Number(n.toFixed(2)));
+}
+
+/** The same number for an edit field: Latin digits and a point, which the reader always takes. */
+export function editNumber(n: number): string {
   return String(Number(n.toFixed(2)));
 }
 
@@ -789,8 +797,8 @@ export function draftFromVital(o: ObservationRow): { key: VitalSignKey; draft: V
     const [s, d] = VITAL_SIGNS.blood_pressure.components!;
     const sys = o.components?.find((c) => c.code === s.code)?.value;
     const dia = o.components?.find((c) => c.code === d.code)?.value;
-    draft.systolic = sys != null ? formatNumber(sys) : '';
-    draft.diastolic = dia != null ? formatNumber(dia) : '';
+    draft.systolic = sys != null ? editNumber(sys) : '';
+    draft.diastolic = dia != null ? editNumber(dia) : '';
     return { key, draft };
   }
   // The edit form starts from what was entered, in its own unit; the toggle converts from there.

@@ -72,6 +72,12 @@ export const organizationProfile = pgTable(
     // Who may reset someone's two-factor sign-in (@firstline/shared/2fa resetPolicy.ts):
     // "any_admin" (default), "two_admins" or "off".
     twoFactorResetPolicy: varchar("two_factor_reset_policy", { length: 16 }).default("any_admin").notNull(),
+    // Which Arabic month names dates show (docs/features/languages README D22): "gulf" يناير
+    // (default), "levant" كانون الثاني or "both".
+    arabicMonthNames: varchar("arabic_month_names", { length: 10 }).default("gulf").notNull(),
+    // Draft (machine-written) patient languages an admin switched off (README D23), by stored
+    // name ("Farsi"). Empty: every draft language is on. Off: read as English for patients.
+    patientLanguagesOff: jsonb("patient_languages_off").$type<string[]>().default([]).notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },
@@ -156,6 +162,12 @@ export const patientConsents = pgTable(
     language: varchar("language", { length: 20 }).notNull(),
     /** Keys of the checkboxes ticked. */
     checked: jsonb("checked").$type<string[]>().default([]).notNull(),
+    /**
+     * True when the consent was given on a machine-written text: the language is a draft
+     * patient language and the text shown was not marked checked (docs/features/languages
+     * README D7, Kyle's answer to Q17).
+     */
+    draftText: boolean("draft_text").default(false).notNull(),
     intakeTokenId: uuid("intake_token_id").references(() => telegramIntakeTokens.id, {
       onDelete: "set null",
     }),

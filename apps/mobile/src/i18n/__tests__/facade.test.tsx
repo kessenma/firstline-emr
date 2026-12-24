@@ -97,7 +97,8 @@ describe('shared i18n facade on the phone', () => {
     for (const lang of ['en', 'ar', 'de'] as const) {
       setLanguage(lang, {});
       expect(clinicalNumber(1.5)).toBe('1.5');
-      expect(stripIsolates(clinicalDate('2026-03-04'))).toBe('4 Mar 2026');
+      // Arabic names the month from the organization's set (Q21); digits are Latin everywhere.
+      expect(stripIsolates(clinicalDate('2026-03-04'))).toBe(lang === 'ar' ? '4 مارس 2026' : '4 Mar 2026');
       expect(parseClinicalNumber('1,5')).toEqual({ ok: true, value: 1.5, text: '1.5' });
       expect(parseClinicalNumber('١٫٥')).toEqual({ ok: true, value: 1.5, text: '1.5' });
       expect(parseClinicalNumber('1.500')).toMatchObject({ ok: false, reason: 'ambiguous' });

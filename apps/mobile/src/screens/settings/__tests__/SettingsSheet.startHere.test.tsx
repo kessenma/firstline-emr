@@ -47,6 +47,9 @@ jest.mock('../../../components/StaffBotCard', () => ({ StaffBotCard: () => null 
 jest.mock('../../../components/ServerSwitcher', () => ({ ServerSwitcher: () => null }));
 jest.mock('../../../components/ui/NetworkModeSwitch', () => ({ NetworkModeSwitch: () => null }));
 jest.mock('../../../components/ui/ToggleSwitch', () => ({ ToggleSwitch: () => null }));
+jest.mock('../../../hooks/useDisplayFormats', () => ({
+  useDisplayFormats: () => ({ formats: { number: 'point', date: 'month', time: '24h' }, setFormats: jest.fn() }),
+}));
 jest.mock('../../../components/form/RadioCardField', () => {
   const { Text } = require('react-native');
   return { RadioCardField: ({ label }: { label: string }) => <Text>{label}</Text> };

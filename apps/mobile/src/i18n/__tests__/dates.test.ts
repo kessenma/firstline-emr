@@ -1,7 +1,7 @@
 // apps/mobile/src/i18n/__tests__/dates.test.ts
 //
-// Dates on the phone (plan D8): English keeps the text it had; Arabic and German get day,
-// month name from the catalog, year, a 24-hour clock and Latin digits, never the device's
+// Dates on the phone (plan D8, Q12): every language, English too, gets day, month name, year
+// and a 24-hour clock by default (the person can choose another format), never the device's
 // own formatter. The last test holds the rule in the source: a date formatted with
 // `toLocaleDateString` / `toLocaleTimeString` is handed to `clinicalDateOr`.
 import fs from 'fs';
@@ -17,14 +17,10 @@ afterEach(() => {
 });
 
 describe('dates on the phone', () => {
-  it('keeps English as it was', () => {
-    expect(formatMedicationDate(AFTERNOON)).toBe(
-      new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(AFTERNOON),
-    );
-    expect(formatMedicationDateOnly(AFTERNOON)).toBe(
-      new Intl.DateTimeFormat('en-US', { year: 'numeric', month: 'short', day: 'numeric' }).format(AFTERNOON),
-    );
-    expect(formatDate(AFTERNOON)).toBe(AFTERNOON.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }));
+  it('gives English the month by name and a 24-hour clock (Q12)', () => {
+    expect(formatMedicationDate(AFTERNOON)).toBe('23 Dec 2026, 22:01');
+    expect(formatMedicationDateOnly(AFTERNOON)).toBe('23 Dec 2026');
+    expect(formatDate(AFTERNOON)).toBe('23 Dec 2026');
   });
 
   it('gives German the day, the month from the catalog, the year and a 24-hour clock', () => {
