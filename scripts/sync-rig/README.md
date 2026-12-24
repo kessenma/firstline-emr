@@ -112,7 +112,7 @@ other things and replays less well.
 | `fault` | The next upload of a phone: the answer is lost after the server took it, or the phone gets 400, 401, 500 or 503 |
 | `kill`, `restart` | The app dies with no goodbye and starts again from its files |
 | `signOut`, `signIn` | With unsent rows the app asks; the scenario answers send, discard or cancel. Signing in as someone else is the account switch. |
-| `queueForeign`, `switchType` | Rows of other features in the shared `offline_queue`; the account-type switch |
+| `queueForeign`, `switchType` | Rows of other features in the shared `offline_queue` (with `"held": true`, refused anesthesia changes in `anesthesia_unsent` instead); the account-type switch |
 | `syncService` | `docker network disconnect` / `connect` of the PowerSync container |
 | `webApi` | The web API unreachable for every phone while PowerSync still streams |
 | `together` | One web user sends several requests at the same moment (cases only; the generator does not make it) |
@@ -148,7 +148,7 @@ Checked when the scenario has settled, with everything reachable again.
 | 2 nothing-vanished | Every local write is on the server (read from Postgres), or the person was told (a refusal in the sync sheet's list, a discard they chose), or it is still queued |
 | 3 no-duplicates | Nobody is on a care team twice, no note was "created" twice, no row on the scenario's patients that no step made, no extra link codes |
 | 4 access | A phone holds exactly the charts `sync_scope` / `patient_access` give its account, no child row of a chart it does not hold, and `GET /api/patient/{id}` agrees chart by chart |
-| 5 shared-queue | Rows of other features are still in `offline_queue` |
+| 5 shared-queue | Rows of other features are still in `offline_queue`, and held anesthesia changes in `anesthesia_unsent` |
 | 6 parents-first | No request for a patient's rows before the patient was on the server; no orphans in Postgres |
 | 7 no-server-errors | No 5xx answer, from any actor (answers the rig made itself are not counted) |
 | 8 queue-drains | An online, signed-in phone does not keep unsent changes |

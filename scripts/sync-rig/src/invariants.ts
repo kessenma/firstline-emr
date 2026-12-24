@@ -390,7 +390,11 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
       (j) => j.actor === `phone:${slot.i}` && j.step.do === 'signOut' && (j.result as any)?.removed === true,
     );
     const clearedForAnother = told.some((t) => t.kind === 'alert' && t.pressed === 'Discard');
-    const have = new Set((read.offlineQueueRows ?? []).map((r) => r.id));
+    const have = new Set([
+      ...(read.offlineQueueRows ?? []).map((r) => r.id),
+      // Held anesthesia changes (queueForeign with `held`), by the row they belong to.
+      ...((read.unsent ?? []) as { row_id?: string }[]).map((r) => String(r.row_id)),
+    ]);
     const lost = slot.foreignIds.filter((id) => !have.has(id));
     if (lost.length && !removedOnRequest && !clearedForAnother && read.dbOpen) {
       // Did another person sign in on this phone after the rows were queued?
@@ -401,7 +405,7 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
       const switched = [...people].some((id) => id !== owner);
       v.push({
         invariant: '5 shared-queue',
-        what: `phone${slot.i}: ${lost.length} of ${slot.foreignIds.length} queued rows of other features are gone from the offline queue${switched ? ' after another person signed in, and nobody was asked' : ''}`,
+        what: `phone${slot.i}: ${lost.length} of ${slot.foreignIds.length} queued or held rows of other features are gone from the phone${switched ? ' after another person signed in, and nobody was asked' : ''}`,
         cause: `5 shared-queue | ${switched ? 'another person signed in' : 'same person throughout'}`,
         detail: lost.slice(0, 6),
       });

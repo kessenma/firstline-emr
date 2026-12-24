@@ -79,8 +79,11 @@ export interface PhoneDriver {
    * answer on purpose without a proxy in front of the server.
    */
   fault(fault: { kind: 'loseAnswer' | 'status'; status?: number; count?: number; path?: string }): Promise<void>;
-  /** Put rows of other features into the shared offline queue. Headless only. */
-  queueForeign(ids: string[]): Promise<{ queued: number; skipped?: string }>;
+  /**
+   * Put rows of other features into the shared offline queue, or (held) refused anesthesia
+   * changes into `anesthesia_unsent`. Headless only.
+   */
+  queueForeign(ids: string[], held?: boolean): Promise<{ queued: number; skipped?: string }>;
   /** Settings → switch account type. */
   switchType(): Promise<Record<string, unknown>>;
   status(): Promise<PhoneStatus>;

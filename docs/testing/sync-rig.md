@@ -156,6 +156,7 @@ Six causes, all ordinary bugs.
 | Whose bug | The phone app |
 | How sure | Seen in the rig with stand-in rows shaped like those features' rows, and confirmed by reading the guard. The features' own send loops do not run in the rig. |
 | Status | Fixed on branch `fix/queued-sends-asked-before-switch`. The guard now reads `ps_crud` and `offline_queue` (`readUnsentOnDisk`) and names what it found ("2 messages and 1 photo from the last person who signed in here haven't been sent yet …"), at a sign-in by another person, at a server switch and before the data is removed at sign-out. The case must pass now, and the entry is gone from `findings.json`. The rig's stand-in rows now carry the operations the features write. Seen in jest and in the rig; not tried on a device. |
+| Same for held anesthesia changes | Anesthesia changes the server refused for good are held in `anesthesia_unsent` until they are sent again from their case. They were cleared without a question the same way. Branch `fix/held-anesthesia-changes-asked-before-switch` counts them with the rest and names them ("2 refused anesthesia record changes from the last person who signed in here haven't been sent yet …"); "Send now" does not send them, and the message says "Refused anesthesia record changes are sent again from their case." Case `held-anesthesia-asked-on-account-switch` (failed on `main`, passes on the branch). |
 
 ### F6. Signing out while an upload is under way drops the rest of the batch
 
