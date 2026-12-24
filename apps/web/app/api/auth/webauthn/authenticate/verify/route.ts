@@ -7,6 +7,7 @@ import { db } from "@/db/connection";
 import { passkeyCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
 
 // Use the same JWT_SECRET as mobile-login to ensure passkey tokens can be verified
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -193,6 +194,8 @@ export async function POST(request: NextRequest) {
       JWT_SECRET,
       {
         expiresIn: "5m", // Short-lived for security
+        // Its own id, so every proof is a new token (each is accepted once).
+        jwtid: randomUUID(),
       }
     );
 

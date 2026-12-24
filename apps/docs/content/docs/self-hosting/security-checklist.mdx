@@ -61,10 +61,27 @@ Set these on the web app resource:
 | `REQUIRE_2FA_LOGIN` | `true` | Password sign-ins also need the account's passkey or Telegram approval, and staff without a second step must set one up. Off unless you set it. Staff with an authenticator app are asked for its code either way |
 | `TWO_FA_GRACE_PERIOD_DAYS` | `14` (default) or less | How long staff without two-factor have to set it up once `REQUIRE_2FA_LOGIN` is on |
 | `SKIP_2FA_IN_DEV` | `false` (the compose default) | Leave it off on a real server |
+| `SIGN_IN_FREE_TRIES` | `10` (default) | Wrong passwords or codes in a row an account gets before every further try waits: 30 seconds, then twice as long each time |
+| `SIGN_IN_MAX_WAIT_MINUTES` | `60` (default) | The longest of those waits |
+| `SIGN_IN_LOCK_AFTER` | `100` (default, also the most) | After this many wrong tries in a row the account is locked until an admin clears it or the password is reset |
+| `SIGN_IN_ADDRESS_TRIES` | leave unset, or e.g. `50` behind one proxy | Wrong tries from one client address in an hour before that address waits. The address is the last `X-Forwarded-For` entry, so set it only when the web app sits behind exactly one proxy of your own that adds the address it saw. Behind a CDN, or with no proxy, addresses can be made up or many people share one: leave it unset and only accounts are counted |
 | `NODE_ENV` | `production` | Production behavior throughout the web app |
 | `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | Your app domain | Lets staff use passkeys (see [Domains](/self-hosting/domains/#settings-you-must-point-at-your-own-domain)) |
 
 Encourage staff to add a passkey or authenticator app in their profile even before then.
+
+### Limits on tries
+
+Every check of a password or a code counts on one limit per account, kept in the database, so a
+restart doesn't reset it: web, phone and admin sign-in, the authenticator code, backup codes and an
+admin's temporary code, the profile's password checks, and the emailed reset and invitation codes
+(those per email address). The defaults follow NIST SP 800-63B: no more than 100 wrong tries in a
+row, with waits that grow before that. While an account waits, sign-in answers exactly like a wrong
+password, so the answer doesn't tell that the account is waiting or locked. Passkeys are not
+counted: they can't be guessed, so staff with a passkey still sign in while someone else tries
+passwords. An admin sees the count and clears it in **Password & 2FA Reset** (**Clear sign-in
+lock**); a password reset clears it too. An authenticator code and the proof of a finished second
+step each work once.
 
 ## Accounts
 

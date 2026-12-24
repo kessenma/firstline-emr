@@ -1,9 +1,9 @@
 // app/api/user/change-password/route.ts
 //
 // A signed-in user changes their own password (web profile and the phone's
-// profile screen). The current password is required; wrong ones are counted
-// per account (lib/passwordChangeLimit.ts). The new password follows the same
-// rule as a forgot-password reset (@firstline/shared/user).
+// profile screen). The current password is required; wrong ones count on the
+// account's one limit on tries (lib/signInLimits.ts). The new password follows
+// the same rule as a forgot-password reset (@firstline/shared/user).
 //
 // A change ends the account's other sessions: both the web session version and
 // the phone token version go up. The session that made the change keeps
@@ -21,18 +21,13 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { signSessionToken } from "@/lib/sessionToken";
 import { nextTokenVersion } from "@/lib/sessionTokenAccount";
 import { nextWebSessionVersion, webSessionVersionOf } from "@/lib/webSessions";
-import {
-  clearWrongCurrentPasswords,
-  recordWrongCurrentPassword,
-  tooManyWrongCurrentPasswords,
-} from "@/lib/passwordChangeLimit";
+import { noteSignIn, startSignInTry, tooManyTriesMessage } from "@/lib/signInLimits";
 import {
   readWebSessionCookie,
   renewedSessionCookies,
   setSessionCookies,
 } from "@/lib/webSessionCookie";
 import {
-  CHANGE_PASSWORD_WAIT_MINUTES,
   newPasswordProblem,
   type ChangePasswordResponse,
 } from "@firstline/shared/user";
@@ -68,17 +63,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (tooManyWrongCurrentPasswords(userId)) {
-    return reply(
-      {
-        ok: false,
-        message: `Too many wrong passwords. Wait ${CHANGE_PASSWORD_WAIT_MINUTES} minutes, then try again.`,
-      },
-      429,
-    );
-  }
-
   try {
+    const attempt = await startSignInTry({ account: userId });
+    if (!attempt.allowed) {
+      return reply({ ok: false, message: tooManyTriesMessage(attempt, "passwords") }, 429);
+    }
+
     const user = await db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: {
@@ -93,8 +83,9 @@ export async function POST(request: NextRequest) {
       extras: personSpecialtiesExtra(),
       with: { admin: true },
     });
-    if (!user) return reply({ ok: false, message: "Sign in first" }, 401);
-    if (!user.password) {
+    if (!user || !user.password) {
+      await noteSignIn(attempt, "not-checked", { path: "account", factor: "password" });
+      if (!user) return reply({ ok: false, message: "Sign in first" }, 401);
       return reply(
         { ok: false, message: "This account has no password yet. Use Forgot password to set one." },
         400,
@@ -102,10 +93,10 @@ export async function POST(request: NextRequest) {
     }
 
     if (!(await bcrypt.compare(currentPassword, user.password))) {
-      recordWrongCurrentPassword(userId);
+      await noteSignIn(attempt, "failure", { path: "account", factor: "password" });
       return reply({ ok: false, message: "Your current password is not right" }, 400);
     }
-    clearWrongCurrentPasswords(userId);
+    await noteSignIn(attempt, "success", { path: "account", factor: "password" });
     const webVersionBefore = user.webSessionVersion ?? 0;
 
     const hash = await bcrypt.hash(newPassword, 10);

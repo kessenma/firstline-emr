@@ -304,6 +304,10 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "WEBAUTHN_ANDROID_ORIGIN", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Android app signature for passkeys." },
   { name: "WEBAUTHN_RP_NAME", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Name shown in passkey prompts.", fallback: "Firstline." },
   { name: "SKIP_2FA_IN_DEV", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Development only. Leave false on a server.", example: "false" },
+  { name: "SIGN_IN_FREE_TRIES", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Wrong passwords or codes in a row an account gets before every further try waits (30 seconds, then doubling).", example: "10", fallback: "10." },
+  { name: "SIGN_IN_MAX_WAIT_MINUTES", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Longest wait between two sign-in tries once waits have started.", example: "60", fallback: "60." },
+  { name: "SIGN_IN_LOCK_AFTER", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Wrong passwords or codes in a row after which the account is locked until an admin clears it or the password is reset (at most 100).", example: "100", fallback: "100." },
+  { name: "SIGN_IN_ADDRESS_TRIES", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Wrong sign-in tries per client address and hour before that address waits. The address is the last X-Forwarded-For entry: set it only behind exactly one proxy of your own.", example: "50", fallback: "Addresses are not counted (0)." },
 
   // app links
   { name: "NEXT_PUBLIC_SITE_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address used by a few links.", fallback: "NEXTAUTH_URL (some older links use firstline.care)." },

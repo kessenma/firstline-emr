@@ -1,17 +1,18 @@
 // apps/web/app/api/auth/totp/verify/route.ts
 // Verifies a TOTP code during login (after password verification)
 import { NextRequest, NextResponse } from "next/server";
-import { verifyTotpCode } from "@/lib/totp";
 import { db } from "@/db/connection";
 import { totpCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
+import { randomUUID } from "node:crypto";
 import {
-  TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
-  clearTotpFailures,
-  recordTotpFailure,
-  totpAttemptsBlocked,
-} from "@/lib/totpAttempts";
+  authenticatorCodeAccepted,
+  noteSignIn,
+  signInAddress,
+  startSignInTry,
+  tooManyTriesMessage,
+} from "@/lib/signInLimits";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -61,13 +62,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: "User not found" }, { status: 404 });
     }
 
-    if (totpAttemptsBlocked(user.id)) {
-      return NextResponse.json(
-        { error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
-        { status: 429 },
-      );
-    }
-
     const credential = await db.query.totpCredentials.findFirst({
       where: and(
         eq(totpCredentials.userId, user.id),
@@ -83,22 +77,29 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify the TOTP code
-    const isValid = verifyTotpCode(
-      credential.encryptedSecret,
-      credential.encryptionIv,
-      credential.encryptionTag,
-      String(code),
-    );
+    // Wrong codes count on the account's one limit on tries
+    // (lib/signInLimits.ts); a code that worked once doesn't work again.
+    const attempt = await startSignInTry({
+      account: user.id,
+      address: signInAddress(request.headers),
+    });
+    if (!attempt.allowed) {
+      return NextResponse.json(
+        { error: tooManyTriesMessage(attempt, "codes") },
+        { status: 429 },
+      );
+    }
+
+    const isValid = await authenticatorCodeAccepted(user.id, credential, String(code));
 
     if (!isValid) {
-      recordTotpFailure(user.id);
+      await noteSignIn(attempt, "failure", { path: "web", factor: "authenticator" });
       return NextResponse.json(
         { error: "Invalid code. Please try again." },
         { status: 400 },
       );
     }
-    clearTotpFailures(user.id);
+    await noteSignIn(attempt, "success", { path: "web", factor: "authenticator" });
 
     // Update last used timestamp
     await db
@@ -116,7 +117,8 @@ export async function POST(request: NextRequest) {
         authMethod: "totp",
       },
       JWT_SECRET,
-      { expiresIn: "5m" },
+      // Its own id, so every proof is a new token (each is accepted once).
+      { expiresIn: "5m", jwtid: randomUUID() },
     );
 
     return NextResponse.json({ verified: true, token });
