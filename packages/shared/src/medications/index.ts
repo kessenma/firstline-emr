@@ -94,6 +94,7 @@ export {
   getPatientRxTranslator,
   isRtlLanguage,
   PATIENT_RX_KEYS_TO_REVIEW,
+  PATIENT_RX_KEYS_TO_TRANSLATE,
 } from './patient-rx-translations';
 
 export type {
@@ -106,3 +107,10 @@ export {
   PRESCRIBER_ACCOUNT_TYPES,
   PRESCRIBING_REFUSED_MESSAGE,
 } from './prescribing';
+
+export {
+  readValidTill,
+  isPrescriptionExpired,
+  VALID_TILL_REQUIRED_MESSAGE,
+  PRESCRIPTION_EXPIRED_MESSAGE,
+} from './validity';
