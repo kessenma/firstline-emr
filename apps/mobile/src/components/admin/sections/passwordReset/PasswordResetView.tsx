@@ -13,7 +13,7 @@ import {
   ActivityIndicator,
   Platform,
 } from 'react-native';
-import Clipboard from '@react-native-clipboard/clipboard';
+import { copySensitive } from '../../../../services/sensitiveClipboard';
 import {
   Search,
   Key,
@@ -131,7 +131,7 @@ export const PasswordResetView: React.FC = () => {
 
   const handleCopyCode = () => {
     if (!twoFactorReset) return;
-    Clipboard.setString(formatRecoveryCode(twoFactorReset.code));
+    copySensitive(formatRecoveryCode(twoFactorReset.code));
     setCodeCopied(true);
     setTimeout(() => setCodeCopied(false), 2000);
   };
@@ -194,7 +194,7 @@ export const PasswordResetView: React.FC = () => {
 
   const handleCopyLink = () => {
     if (selectedUser?.resetLink) {
-      Clipboard.setString(selectedUser.resetLink);
+      copySensitive(selectedUser.resetLink);
       setLinkCopied(true);
       setTimeout(() => setLinkCopied(false), 2000);
     }

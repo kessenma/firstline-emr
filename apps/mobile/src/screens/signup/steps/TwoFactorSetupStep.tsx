@@ -219,7 +219,7 @@ export const TwoFactorSetupStep: React.FC = () => {
                 <Text style={styles.manualEntryLabel}>Secret key</Text>
                 <View style={styles.manualEntryValueRow}>
                   <Text style={styles.keyValue} selectable>{manualEntryKey}</Text>
-                  <CopyButton textToCopy={manualEntryKey} label="Secret key" iconSize={14} />
+                  <CopyButton textToCopy={manualEntryKey} label="Secret key" iconSize={14} sensitive />
                 </View>
               </View>
             </View>

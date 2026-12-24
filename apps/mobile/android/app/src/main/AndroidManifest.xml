@@ -20,12 +20,17 @@
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
 
+    <!-- Backups: none of the app's files go into a cloud backup or a phone-to-phone transfer,
+         on any Android version: allowBackup="false" plus the two rule files in res/xml
+         (dataExtractionRules for Android 12 and later, fullBackupContent before that). -->
     <application
       android:name=".MainApplication"
       android:label="@string/app_name"
       android:icon="@mipmap/ic_launcher"
       android:roundIcon="@mipmap/ic_launcher_round"
       android:allowBackup="false"
+      android:dataExtractionRules="@xml/data_extraction_rules"
+      android:fullBackupContent="@xml/backup_rules"
       android:theme="@style/AppTheme"
       android:supportsRtl="true"
       android:usesCleartextTraffic="${usesCleartextTraffic}">
