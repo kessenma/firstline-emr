@@ -5,7 +5,7 @@
 //
 // Stand-ins, and what each one costs in fidelity: README.md, "What is real and what is not".
 import { plugin } from 'bun';
-import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { installNet, net } from './net';
 
@@ -96,24 +96,52 @@ plugin({
         Settings: { get: () => undefined, set: () => {} },
         Alert: { alert: alertStandIn },
         NativeModules: {},
+        // localLeftovers.ts clears React Native's cookies through this module at "remove data".
+        TurboModuleRegistry: {
+          get: (name: string) => (name === 'Networking' ? { clearCookies: (done: (ok: boolean) => void) => done(true) } : null),
+        },
         AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
         Linking: { openURL: async () => {} },
       }),
     );
     build.module('react-native-mmkv', () => {
-      const m = fileMap('mmkv.json');
-      const store = {
-        getString: (k: string) => (typeof m.get(k) === 'string' ? m.get(k) : undefined),
-        getNumber: (k: string) => (typeof m.get(k) === 'number' ? m.get(k) : undefined),
-        getBoolean: (k: string) => (typeof m.get(k) === 'boolean' ? m.get(k) : undefined),
-        set: (k: string, v: any) => m.set(k, v),
-        remove: (k: string) => m.del(k),
-        delete: (k: string) => m.del(k),
-        contains: (k: string) => m.get(k) !== undefined,
-        getAllKeys: () => m.keys(),
-        clearAll: () => m.clear(),
+      // One file per store id, as MMKV keeps one file per instance. The default store keeps
+      // the file name it always had. localLeftovers.ts copies the entries to a spare store,
+      // empties the main one and copies them back (importAllFrom), then deletes the spare.
+      const fileFor = (id?: string) => (!id || id === 'mmkv.default' ? 'mmkv.json' : `mmkv-${id.replace(/[^a-z0-9_-]/gi, '_')}.json`);
+      const stores = new Map<string, any>();
+      const makeStore = (id?: string) => {
+        const file = fileFor(id);
+        // MMKV hands every caller of one id the same store: share one in-memory copy per file.
+        if (stores.has(file)) return stores.get(file);
+        const m = fileMap(file);
+        const store = {
+          getString: (k: string) => (typeof m.get(k) === 'string' ? m.get(k) : undefined),
+          getNumber: (k: string) => (typeof m.get(k) === 'number' ? m.get(k) : undefined),
+          getBoolean: (k: string) => (typeof m.get(k) === 'boolean' ? m.get(k) : undefined),
+          set: (k: string, v: any) => m.set(k, v),
+          remove: (k: string) => m.del(k),
+          delete: (k: string) => m.del(k),
+          contains: (k: string) => m.get(k) !== undefined,
+          getAllKeys: () => m.keys(),
+          clearAll: () => m.clear(),
+          importAllFrom: (other: any) => {
+            const keys: string[] = other.getAllKeys();
+            for (const k of keys) m.set(k, other.__raw(k));
+            return keys.length;
+          },
+          __raw: (k: string) => m.get(k),
+        };
+        stores.set(file, store);
+        return store;
       };
-      return { loader: 'object', exports: { createMMKV: () => store, MMKV: class {} } };
+      const deleteMMKV = (id: string) => {
+        const file = fileFor(id);
+        stores.delete(file);
+        if (existsSync(join(PHONE_DIR!, file))) unlinkSync(join(PHONE_DIR!, file));
+        return true;
+      };
+      return { loader: 'object', exports: { createMMKV: (o?: { id?: string }) => makeStore(o?.id), deleteMMKV, MMKV: class {} } };
     });
     build.module('react-native-keychain', () => {
       const m = fileMap('keychain.json');
@@ -142,8 +170,19 @@ plugin({
       object({
         DocumentDirectoryPath: join(PHONE_DIR!, 'Documents'),
         LibraryDirectoryPath: PHONE_DIR!,
+        // The picker's copies and the network cache live here (pickedFiles.ts, localLeftovers.ts).
+        CachesDirectoryPath: join(PHONE_DIR!, 'Caches'),
+        TemporaryDirectoryPath: join(PHONE_DIR!, 'tmp'),
         exists: async (p: string) => existsSync(p),
-        unlink: async (p: string) => unlinkSync(p),
+        unlink: async (p: string) => rmSync(p, { recursive: true, force: false }),
+        mkdir: async (p: string) => void mkdirSync(p, { recursive: true }),
+        readDir: async (p: string) =>
+          readdirSync(p, { withFileTypes: true }).map((d) => ({
+            name: d.name,
+            path: join(p, d.name),
+            isFile: () => d.isFile(),
+            isDirectory: () => d.isDirectory(),
+          })),
       }),
     );
     build.module('react-native-device-info', () => {
