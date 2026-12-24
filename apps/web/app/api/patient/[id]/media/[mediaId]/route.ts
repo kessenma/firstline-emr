@@ -39,7 +39,7 @@ export async function DELETE(
       return NextResponse.json({ error: "Invalid identifier" }, { status: 400 });
     }
 
-    const denied = await denyUnlessChartAccess(session, patientId);
+    const denied = await denyUnlessChartAccess(session, patientId, request);
     if (denied) return denied;
 
     // Scoped to the patient in the path, not just the media id. Without the

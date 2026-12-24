@@ -13,15 +13,21 @@ import { db } from "@/db";
 import { videoCallSessions } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { checkChartAccess } from "@/lib/patient/chartAccessDb";
+import { recordChartUse } from "@/lib/patient/chartAccessRecord";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const CALL_NOT_FOUND = "Call not found";
 
-/** 404 unless the session may act on this call, else null. */
+/**
+ * 404 unless the session may act on this call, else null. A request let through is written to
+ * the record of chart access for the call's patient (a read as an open, anything else as a
+ * change).
+ */
 export async function denyUnlessCallAccess(
   session: UserSession,
   sessionId: unknown,
+  request: Request,
 ): Promise<NextResponse | null> {
   const notFound = NextResponse.json({ error: CALL_NOT_FOUND }, { status: 404 });
   if (typeof sessionId !== "string" || !UUID.test(sessionId)) return notFound;
@@ -31,7 +37,10 @@ export async function denyUnlessCallAccess(
     .where(eq(videoCallSessions.id, sessionId))
     .limit(1);
   if (!call) return notFound;
-  if (call.startedById && call.startedById === session.userId) return null;
-  const chart = await checkChartAccess(session, call.patientId);
-  return chart.status === "allowed" ? null : notFound;
+  const allowed =
+    (!!call.startedById && call.startedById === session.userId) ||
+    (await checkChartAccess(session, call.patientId)).status === "allowed";
+  if (!allowed) return notFound;
+  await recordChartUse(session.userId, call.patientId, request);
+  return null;
 }

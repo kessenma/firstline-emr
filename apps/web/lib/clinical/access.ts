@@ -7,6 +7,7 @@
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest, type UserSession } from "@/lib/dal";
 import { checkChartAccess, PATIENT_NOT_FOUND } from "@/lib/patient/chartAccessDb";
+import { recordChartUse } from "@/lib/patient/chartAccessRecord";
 import type { ListItemUser } from "./listItems";
 
 export const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -21,9 +22,15 @@ export function listItemUser(session: UserSession): ListItemUser {
   return name ? { id: session.userId, name } : { id: session.userId };
 }
 
+/**
+ * The checks above. A request let through is written to the record of chart access (a read as
+ * an open, anything else as a change), unless the route records it as something more exact
+ * itself (`recordsItself`: the exports record an export).
+ */
 export async function checkPatientAccess(
   request: Request,
   patientId: string,
+  options: { recordsItself?: "export" } = {},
 ): Promise<PatientAccess> {
   const session = await verifySessionFromRequest(request);
   if (!session) {
@@ -39,5 +46,7 @@ export async function checkPatientAccess(
   if (check.status !== "allowed") {
     return { ok: false, response: NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 }) };
   }
+  // The record of chart access: a read as an open, anything else as a change.
+  if (!options.recordsItself) await recordChartUse(session.userId, patientId, request);
   return { ok: true, session, user: listItemUser(session) };
 }
