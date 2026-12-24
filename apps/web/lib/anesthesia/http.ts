@@ -27,6 +27,7 @@ import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
 import { verifySessionFromRequest, type UserSession } from "@/lib/dal";
 import { errorSummary } from "@/lib/errorSummary";
 import { checkChartAccess } from "@/lib/patient/chartAccessDb";
+import { recordChartUse } from "@/lib/patient/chartAccessRecord";
 import { AnesthesiaError, isOnCase, type AnesthesiaActor } from "./service";
 
 const STATUS: Record<AnesthesiaErrorCode, number> = {
@@ -115,16 +116,22 @@ export async function listWriteGate(request: Request): Promise<Gate> {
 
 /**
  * May this account open this patient's anesthesia record? The chart rule decides; an account
- * named on the case (its maker, its charting user, its staff) may open that case as well.
+ * named on the case (its maker, its charting user, its staff) may open that case as well. A
+ * request let through is written to the record of chart access (a read as an open, anything
+ * else as a change).
  */
 export async function mayOpen(
   session: UserSession,
   patientId: string,
+  request: Request,
   surgicalCase?: SurgicalCase | null,
 ): Promise<boolean> {
   if (!isUuid(patientId)) return false;
   const check = await checkChartAccess(session, patientId);
-  if (check.status === "allowed") return true;
-  if (check.status === "missing" || !surgicalCase) return false;
-  return isOnCase(db, surgicalCase, session.userId);
+  let allowed = check.status === "allowed";
+  if (!allowed && check.status !== "missing" && surgicalCase) {
+    allowed = await isOnCase(db, surgicalCase, session.userId);
+  }
+  if (allowed) await recordChartUse(session.userId, patientId, request);
+  return allowed;
 }

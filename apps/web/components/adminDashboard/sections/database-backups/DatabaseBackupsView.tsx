@@ -39,7 +39,14 @@ import {
 } from "@/components/ui/dialog";
 import { formatBytes } from "@/lib/backup/parts/limits";
 import { useDatabaseBackupsViewModel } from "./DatabaseBackupsViewModel";
-import type { ConflictStrategy } from "@firstline/shared/admin";
+import type { BackupMode, ConflictStrategy } from "@firstline/shared/admin";
+import {
+  PLAIN_BACKUP_BACK,
+  PLAIN_BACKUP_CONFIRM,
+  PLAIN_BACKUP_TITLE,
+  isPlainBackup,
+  plainBackupWarning,
+} from "./plainBackup";
 
 function formatFileSize(bytes: number) {
   if (bytes < 1024) return `${bytes} B`;
@@ -130,6 +137,14 @@ export default function DatabaseBackupsView({
   const [uploadPassphrase, setUploadPassphrase] = useState("");
   const [uploadFile, setUploadFile] = useState<File | null>(null);
   const uploadInputRef = useRef<HTMLInputElement>(null);
+
+  // A backup without a passphrase waits for a deliberate second click (plainBackup.ts).
+  const [plainBackupMode, setPlainBackupMode] = useState<BackupMode | null>(null);
+  const passphraseInputRef = useRef<HTMLInputElement>(null);
+  const requestServerBackup = (mode: BackupMode) => {
+    if (isPlainBackup(vm.createPassphrase)) setPlainBackupMode(mode);
+    else vm.handleCreateServerBackup(mode);
+  };
 
   if (vm.isLoading) {
     return (
@@ -624,14 +639,15 @@ export default function DatabaseBackupsView({
         <p className="text-xs text-muted-foreground mb-4">
           Export data directly from the server database to object storage.
         </p>
-        <div className="space-y-3">
+        <div className="flex flex-col gap-3">
           <div>
             <label className="text-xs font-medium text-foreground block mb-1">
               Encryption Passphrase (optional, min 12 chars)
             </label>
             <input
+              ref={passphraseInputRef}
               type="password"
-              placeholder="Leave empty for unencrypted backup"
+              placeholder="At least 12 characters"
               value={vm.createPassphrase}
               onChange={(e) => vm.setCreatePassphrase(e.target.value)}
               className="border border-border rounded-md px-3 py-1.5 text-sm bg-background text-foreground w-full max-w-sm"
@@ -642,6 +658,18 @@ export default function DatabaseBackupsView({
                   {vm.createPassphrase.length}/12 characters minimum
                 </p>
               )}
+            {isPlainBackup(vm.createPassphrase) && (
+              <div
+                role="note"
+                data-plain-backup-warning
+                className="mt-2 flex items-start gap-2 rounded-md border border-red-300 dark:border-red-800 bg-red-50 dark:bg-red-950/30 p-3 max-w-xl"
+              >
+                <ShieldAlert className="h-4 w-4 flex-shrink-0 mt-0.5 text-red-700 dark:text-red-400" />
+                <p className="text-xs text-red-700 dark:text-red-400">
+                  <strong>Not encrypted.</strong> {plainBackupWarning(null)}
+                </p>
+              </div>
+            )}
           </div>
 
           {/* Include authentication bundle (Full Migration only) */}
@@ -700,7 +728,7 @@ export default function DatabaseBackupsView({
           <div className="flex items-center gap-3">
             <Button
               size="sm"
-              onClick={() => vm.handleCreateServerBackup("clinical")}
+              onClick={() => requestServerBackup("clinical")}
               disabled={
                 vm.isCreatingServer ||
                 (vm.createPassphrase.length > 0 &&
@@ -720,7 +748,7 @@ export default function DatabaseBackupsView({
             <Button
               size="sm"
               variant="outline"
-              onClick={() => vm.handleCreateServerBackup("full_migration")}
+              onClick={() => requestServerBackup("full_migration")}
               disabled={
                 vm.isCreatingServer ||
                 (vm.createPassphrase.length > 0 &&
@@ -744,6 +772,48 @@ export default function DatabaseBackupsView({
             </Button>
           </div>
         </div>
+        <Dialog
+          open={plainBackupMode !== null}
+          onOpenChange={(open) => {
+            if (!open) setPlainBackupMode(null);
+          }}
+        >
+          <DialogContent data-plain-backup-confirm>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                <ShieldAlert className="h-5 w-5 text-red-700 dark:text-red-400" />
+                {PLAIN_BACKUP_TITLE}
+              </DialogTitle>
+              <DialogDescription className="text-red-700 dark:text-red-400">
+                {plainBackupWarning(plainBackupMode)}
+              </DialogDescription>
+            </DialogHeader>
+            <DialogFooter className="gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                autoFocus
+                onClick={() => {
+                  setPlainBackupMode(null);
+                  setTimeout(() => passphraseInputRef.current?.focus(), 0);
+                }}
+              >
+                {PLAIN_BACKUP_BACK}
+              </Button>
+              <Button
+                type="button"
+                variant="destructive"
+                onClick={() => {
+                  const mode = plainBackupMode;
+                  setPlainBackupMode(null);
+                  if (mode) vm.handleCreateServerBackup(mode);
+                }}
+              >
+                {PLAIN_BACKUP_CONFIRM}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
       </Card>
 
       {/* Upload Encrypted Backup */}

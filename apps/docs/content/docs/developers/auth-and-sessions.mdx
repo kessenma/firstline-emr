@@ -18,6 +18,7 @@ code:
   - apps/web/lib/passkeyRegistration.ts
   - apps/web/lib/authenticatorSetup.ts
   - apps/web/lib/passwordResetProof.ts
+  - apps/web/lib/signInLimits.ts
   - apps/web/lib/confirmations/
   - apps/web/lib/oidc-provider.ts
   - apps/web/lib/cli/keys/
@@ -77,7 +78,14 @@ token kind follows the same pattern.
 2. The client finishes a passkey, an authenticator code or a Telegram approval
    ([staff bot](/admin/staff-bot/#approving-sign-ins)) and gets a second-step proof
    (<Source path="apps/web/lib/secondStepToken.ts" />).
-3. It signs in again with that proof. A passkey sign-in starts at this step.
+3. It signs in again with that proof. A passkey sign-in starts at this step. Each proof finishes
+   one sign-in only, and each authenticator code works once.
+
+Wrong passwords and codes on every path count on one limit per account, kept in the table
+`sign_in_limits` (<Source path="apps/web/lib/signInLimits.ts" />): a try is counted when it starts
+and given back when it turns out right, a waiting account answers like a wrong password, and every
+path reports how its try ended through `noteSignIn`. Numbers and settings:
+[limits on tries](/self-hosting/security-checklist/#limits-on-tries).
 
 Who is asked is decided in <Source path="apps/web/lib/signInSecondStep.ts" />, which the web, phone
 and admin sign-in routes share: an account with an authenticator app always; passkeys and Telegram

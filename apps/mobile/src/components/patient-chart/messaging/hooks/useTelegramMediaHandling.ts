@@ -13,6 +13,7 @@ import { TABLES } from '../../../../db';
 import { getCachedMedia } from '../../../../services/TelegramMediaCacheService';
 import { uploadsBlockedInDemo } from '../../../../services/demoUploads';
 import { keepDemoMedia } from '../../../../services/demoMedia';
+import { discardPickedFile } from '../../../../services/pickedFiles';
 import {
   SAMPLE_PHOTO_NAME,
   SAMPLE_VOICE_NOTE_NAME,
@@ -206,6 +207,8 @@ export function useTelegramMediaHandling({
       } finally {
         setIsUploading(false);
         setUploadProgress(0);
+        // Sent or not, nothing reads the picker's copy again (a new try picks the photo again).
+        void discardPickedFile(uri);
       }
     },
     [telegramChatId, currentUserName, isOffline, queueMediaOffline, onMediaSent, onMediaQueued],

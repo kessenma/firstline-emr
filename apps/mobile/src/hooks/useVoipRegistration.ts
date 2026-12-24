@@ -18,6 +18,7 @@ import { getApiUrl } from '../config';
 import { getStoredToken } from '../utils/storage';
 import { staffCallKit } from '../services/StaffCallKit';
 import { orgProfileStore } from '../services/OrgProfileService';
+import { errorForLog } from '../utils/logSafe';
 
 async function registerVoipToken(token: string): Promise<void> {
   if (!token) return;
@@ -53,7 +54,7 @@ async function registerVoipToken(token: string): Promise<void> {
     }
     console.log('[VoIP] PushKit token registered');
   } catch (err) {
-    console.warn('[VoIP] token registration error:', err);
+    console.warn('[VoIP] token registration error:', errorForLog(err));
   }
 }
 

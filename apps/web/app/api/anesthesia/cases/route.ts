@@ -25,7 +25,7 @@ export async function GET(request: NextRequest) {
     if (!gate.ok) return gate.response;
     const patientId = request.nextUrl.searchParams.get("patientId") ?? "";
     if (!isUuid(patientId)) return badRequest(["patientId must be a uuid."]);
-    if (!(await mayOpen(gate.session, patientId))) return NOT_FOUND();
+    if (!(await mayOpen(gate.session, patientId, request))) return NOT_FOUND();
     return NextResponse.json({ cases: await listCases(db, patientId) } satisfies CasesResponse);
   } catch (error) {
     return anesthesiaErrorResponse(error, "cases GET");
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     if (!parsed.ok) return badRequest(parsed.errors);
     // A case sent again is checked against the case the server already has.
     const existing = await getCase(db, parsed.value.id);
-    if (!(await mayOpen(gate.session, parsed.value.patientId, existing))) return NOT_FOUND();
+    if (!(await mayOpen(gate.session, parsed.value.patientId, request, existing))) return NOT_FOUND();
     const result = await createCase(db, parsed.value, gate.actor);
     return NextResponse.json(result satisfies CaseWriteResponse, { status: result.created ? 201 : 200 });
   } catch (error) {

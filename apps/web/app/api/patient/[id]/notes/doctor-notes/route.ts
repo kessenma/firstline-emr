@@ -74,7 +74,7 @@ export async function GET(
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
 
-    const denied = await denyUnlessChartAccess(session, id);
+    const denied = await denyUnlessChartAccess(session, id, request);
     if (denied) return denied;
 
     const patient = await db
@@ -138,7 +138,7 @@ export async function POST(
       return NextResponse.json({ error: "Invalid ID" }, { status: 400 });
     }
 
-    const denied = await denyUnlessChartAccess(session, id);
+    const denied = await denyUnlessChartAccess(session, id, request);
     if (denied) return denied;
 
     // Verify patient exists
@@ -243,7 +243,7 @@ export async function PATCH(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, id);
+    const denied = await denyUnlessChartAccess(session, id, request);
     if (denied) return denied;
 
     // Verify patient exists
@@ -455,7 +455,7 @@ export async function DELETE(
       );
     }
 
-    const denied = await denyUnlessChartAccess(session, id);
+    const denied = await denyUnlessChartAccess(session, id, request);
     if (denied) return denied;
 
     // Validate note UUID format

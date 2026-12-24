@@ -6,6 +6,11 @@
 //
 // Hermes note: RN's URL polyfill lacks hostname/port/searchParams, so this parses with
 // regexes.
+//
+// Plain http:// is accepted only by development builds, and only for local and private
+// addresses (utils/encryptedTransport.ts). A release build accepts https:// only.
+
+import { ENCRYPTED_ONLY_REASON, plainTransportAllowed } from './encryptedTransport';
 
 export type NormalizedAddress =
   | { ok: true; baseUrl: string }
@@ -20,6 +25,7 @@ const REASONS = {
   host: "That doesn't look like a web address. Check it and try again, like emr.example.org.",
   singleLabel: 'Enter the full address, like emr.example.org.',
   http: 'Plain http:// only works for addresses on your own network. Use https:// instead.',
+  httpsOnly: ENCRYPTED_ONLY_REASON,
 } as const;
 
 const SCHEME = /^([a-z][a-z0-9+.-]*):\/\//i;
@@ -37,7 +43,7 @@ function ipv4Parts(host: string): number[] | null {
 /**
  * Addresses on the phone itself or a private network: localhost, 127.x, 10.x (which
  * includes the Android emulator's 10.0.2.2), 172.16-31.x, 192.168.x, *.local and [::1].
- * Only these may use plain http://.
+ * Only these may use plain http://, and only in a development build.
  */
 export function isLocalOrPrivateHost(host: string): boolean {
   const h = host.toLowerCase().replace(/\.$/, '');
@@ -66,10 +72,14 @@ function validHost(host: string): string | null {
  * Turn what a person typed into a server base URL: scheme://host[:port], no path, query,
  * fragment or trailing slash, lower-case host, default port dropped.
  *
- * Without a scheme, https:// is assumed, except for local and private addresses
- * (`localhost:3000`, `192.168.1.20:3000`), where a development server is plain http.
+ * Without a scheme, https:// is assumed. In a development build local and private addresses
+ * (`localhost:3000`, `192.168.1.20:3000`) are the exception: a development server is plain
+ * http. A release build (`allowPlainHttp` false) refuses http:// for every address.
  */
-export function normalizeServerAddress(input: string | null | undefined): NormalizedAddress {
+export function normalizeServerAddress(
+  input: string | null | undefined,
+  allowPlainHttp: boolean = plainTransportAllowed(),
+): NormalizedAddress {
   const raw = (input ?? '').trim();
   if (!raw) return { ok: false, reason: REASONS.empty };
   if (/\s/.test(raw)) return { ok: false, reason: REASONS.spaces };
@@ -114,7 +124,8 @@ export function normalizeServerAddress(input: string | null | undefined): Normal
   if (hostProblem) return { ok: false, reason: hostProblem };
 
   const local = isLocalOrPrivateHost(host);
-  if (!scheme) scheme = local ? 'http' : 'https';
+  if (!scheme) scheme = local && allowPlainHttp ? 'http' : 'https';
+  if (scheme === 'http' && !allowPlainHttp) return { ok: false, reason: REASONS.httpsOnly };
   if (scheme === 'http' && !local) return { ok: false, reason: REASONS.http };
 
   if (port) port = String(Number(port));

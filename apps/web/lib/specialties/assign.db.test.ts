@@ -561,9 +561,13 @@ describe.skipIf(!url)("writing specialties, on a scratch database", () => {
       const added = await call(triageForm, "PATCH", `/api/patient/${holder}/triage`, triage, { specialties: [RETIRED, NOT_IN_USE, "spine"] });
       expect(added.status).toBe(200);
       expect(added.body.patient.specialties).toEqual([RETIRED, NOT_IN_USE, SPINE]);
-      // The same patient sent again as a whole (a phone's retry of its create).
-      const again = await call(POST, "POST", "/api/patient", triage, { id: holder, firstName: "Made-up", lastName: "Writer kept", specialties: [NOT_IN_USE, SPINE] });
-      expect(again.status).toBe(201);
+      // The same patient sent again as a whole (a phone's retry of its create): the create
+      // writes nothing, and the phone then sends the same fields to the edit route.
+      const whole = { id: holder, firstName: "Made-up", lastName: "Writer kept", specialties: [NOT_IN_USE, SPINE] };
+      const again = await call(POST, "POST", "/api/patient", triage, whole);
+      expect(again.status).toBe(409);
+      expect(await heldBy("patient", holder)).toEqual({ list: [RETIRED, NOT_IN_USE, SPINE], rows: [RETIRED, NOT_IN_USE, SPINE] });
+      expect((await call(PATCH, "PATCH", `/api/patient/${holder}`, triage, whole, { id: holder })).status).toBe(200);
       expect(await heldBy("patient", holder)).toEqual({ list: [NOT_IN_USE, SPINE], rows: [NOT_IN_USE, SPINE] });
       expect((await call(PATCH, "PATCH", `/api/patient/${holder}`, triage, { specialties: [] }, { id: holder })).status).toBe(200);
       expect(await heldBy("patient", holder)).toEqual({ list: [], rows: [] });

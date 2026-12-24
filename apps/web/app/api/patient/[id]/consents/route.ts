@@ -14,7 +14,7 @@ export async function GET(request: NextRequest, props: { params: Promise<{ id: s
   if (!session) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   const { id } = await props.params;
   if (!isValidUuid(id)) return NextResponse.json({ error: "Invalid patient ID format" }, { status: 400 });
-  const denied = await denyUnlessChartAccess(session, id);
+  const denied = await denyUnlessChartAccess(session, id, request);
   if (denied) return denied;
   try {
     return NextResponse.json({ consents: await getPatientConsents(id) });

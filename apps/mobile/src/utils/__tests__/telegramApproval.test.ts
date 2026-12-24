@@ -78,4 +78,16 @@ describe('firstTwoFactorMethod', () => {
     expect(firstTwoFactorMethod(['passkey'])).toBe('passkey');
     expect(firstTwoFactorMethod([])).toBeNull();
   });
+
+  it('puts a recovery code last, and alone after an administrator reset', () => {
+    expect(firstTwoFactorMethod(['recovery', 'totp'])).toBe('totp');
+    expect(firstTwoFactorMethod(['recovery', 'telegram'])).toBe('telegram');
+    expect(firstTwoFactorMethod(['passkey', 'recovery'])).toBe('passkey');
+    expect(firstTwoFactorMethod(['recovery'])).toBe('recovery');
+  });
+
+  it('skips methods it does not know', () => {
+    expect(firstTwoFactorMethod(['something-new'])).toBeNull();
+    expect(firstTwoFactorMethod(['something-new', 'recovery'])).toBe('recovery');
+  });
 });

@@ -6,6 +6,7 @@ import { storage } from '../../utils/mmkv';
 import { readPersonString, writePersonValue } from '../../utils/personPreferences';
 import { TokenStorage } from '../TokenStorage';
 import { PowerSyncService } from './PowerSyncService';
+import { errorForLog } from '../../utils/logSafe';
 
 // Kept per person (utils/personPreferences.ts): on a shared phone each person's own choice.
 const MMKV_KEY = 'data_sync_wifi_only';
@@ -94,7 +95,7 @@ export class SyncNetworkController {
       const state = await NetInfo.fetch();
       await this.handleNetworkChange(state);
     } catch (error) {
-      console.warn('[SyncNetworkController] evaluateNow failed:', error);
+      console.warn('[SyncNetworkController] evaluateNow failed:', errorForLog(error));
     }
   }
 
@@ -124,7 +125,7 @@ export class SyncNetworkController {
           await powerSync.reconnect();
           this.syncPausedByController = false;
         } catch (e) {
-          console.error('[SyncNetworkController] Reconnect failed:', e);
+          console.error('[SyncNetworkController] Reconnect failed:', errorForLog(e));
         }
       }
       return;
@@ -139,7 +140,7 @@ export class SyncNetworkController {
           await powerSync.reconnect();
           this.syncPausedByController = false;
         } catch (e) {
-          console.error('[SyncNetworkController] Reconnect on WiFi failed:', e);
+          console.error('[SyncNetworkController] Reconnect on WiFi failed:', errorForLog(e));
         }
       }
     } else if (isCellular || (!isWifi && isConnected)) {
@@ -150,7 +151,7 @@ export class SyncNetworkController {
           await powerSync.disconnectSync();
           this.syncPausedByController = true;
         } catch (e) {
-          console.error('[SyncNetworkController] Disconnect on cellular failed:', e);
+          console.error('[SyncNetworkController] Disconnect on cellular failed:', errorForLog(e));
         }
       }
     }

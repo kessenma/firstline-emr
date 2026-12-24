@@ -6,8 +6,12 @@
 // ("Chart Access Record"), filter it by person, patient and date, and export it.
 //
 // What is recorded:
-// - open: the chart was opened (web: the chart's own GET; phone: the chart screen, sent when
-//   online and queued while offline, with the time it was opened on the phone).
+// - open: the chart, or a part of it, was read (web: the chart's own GET and every read of a
+//   part through the server: notes, medicines, visits, readings, lists, consents, files, the
+//   anesthesia record, calls; phone: the chart screen, sent when online and queued while
+//   offline, with the time it was opened on the phone).
+// - change: something in the chart was added, changed or removed through the server (from
+//   the web, or a phone sending its changes).
 // - export: a printable or FHIR export of the chart.
 // - look: a 24-hour look at a chart outside the person's care team and specialties, with the
 //   reason they gave (chart-look.ts).
@@ -16,11 +20,12 @@
 // Reading charts the phone already holds locally can't be seen by the server beyond the
 // chart-screen opens the phone sends.
 
-export const CHART_ACCESS_ACTIONS = ['open', 'export', 'look', 'look-ended', 'delete'] as const;
+export const CHART_ACCESS_ACTIONS = ['open', 'change', 'export', 'look', 'look-ended', 'delete'] as const;
 export type ChartAccessAction = (typeof CHART_ACCESS_ACTIONS)[number];
 
 export const CHART_ACCESS_ACTION_LABELS: Record<ChartAccessAction, string> = {
   open: 'Opened the chart',
+  change: 'Changed the chart',
   export: 'Exported the chart',
   look: 'Started a 24-hour look',
   'look-ended': 'Ended a 24-hour look',
@@ -36,9 +41,20 @@ export function isChartAccessAction(value: unknown): value is ChartAccessAction 
 
 /**
  * Opens of the same chart by the same person from the same place within this many minutes
- * count once (a chart screen reloads its data several times while it is open).
+ * count once (a chart screen reloads its data and reads its parts several times while it is
+ * open), and so do changes. The rows a change wrote keep their own details (who wrote a note,
+ * a note's edits, who removed a visit).
  */
 export const CHART_OPEN_REPEAT_MINUTES = 10;
+
+/** The actions counted once per person, chart and place within CHART_OPEN_REPEAT_MINUTES. */
+export const CHART_ACCESS_REPEAT_ACTIONS: readonly ChartAccessAction[] = ['open', 'change'];
+
+/** What a request to a chart route does: a read (GET, HEAD) opens, anything else changes. */
+export function chartUseOfMethod(method: string): 'open' | 'change' {
+  const m = method.toUpperCase();
+  return m === 'GET' || m === 'HEAD' ? 'open' : 'change';
+}
 
 /** How long the record is kept, in days, when the organization hasn't chosen (six years). */
 export const DEFAULT_CHART_ACCESS_RETENTION_DAYS = 2190;

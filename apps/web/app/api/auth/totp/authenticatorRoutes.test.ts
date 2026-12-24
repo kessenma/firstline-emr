@@ -10,7 +10,7 @@
 // - Status and test answer only for the signed-in account.
 // - Removal needs the session plus a current code or the password, and keeps
 //   the last second step when the server requires one.
-import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -51,6 +51,8 @@ const state = {
   users: [] as UserRow[],
   totp: [] as TotpRow[],
   passkeys: [] as { userId: string; isActive: boolean }[],
+  /** Accounts with an administrator's temporary code waiting (lib/recoveryCodes.ts). */
+  temporaryCodeWaiting: [] as string[],
   logs: [] as Record<string, unknown>[],
 };
 
@@ -82,6 +84,9 @@ function selectRows(table: string, where: unknown): unknown[] {
   }
   if (table === "totp_credentials") {
     return [{ count: activeTotpOf(key) ? 1 : 0 }];
+  }
+  if (table === "two_factor_recovery_codes") {
+    return [{ count: key && state.temporaryCodeWaiting.includes(key) ? 1 : 0 }];
   }
   return []; // staff bot settings and links: no Telegram sign-in here
 }
@@ -159,6 +164,7 @@ let bearerFor: (userId: string) => string;
 let setupTokenFor: (userId: string) => string;
 let encrypt: (raw: string) => { encrypted: string; iv: string; tag: string };
 let resetCodeLimit: () => void;
+let freeTries = 0;
 let PASSWORD_HASH = "";
 
 beforeAll(async () => {
@@ -179,10 +185,16 @@ beforeAll(async () => {
   setupTokenFor = (id) => signSecondStepSetupToken(id, SECRET)!;
   const totp = await import("@/lib/totp");
   encrypt = totp.encryptSecret;
-  const attempts = await import("@/lib/totpAttempts");
-  resetCodeLimit = attempts._resetTotpFailures;
+  // Tries and used codes are counted in memory here (lib/signInLimits.ts).
+  const signInLimits = await import("@/lib/signInLimits");
+  const limits = signInLimits.memorySignInLimitStore();
+  signInLimits._useSignInLimitStore(limits);
+  resetCodeLimit = () => limits.rows.clear();
+  freeTries = signInLimits.SIGN_IN_LIMIT_DEFAULTS.freeTries;
   PASSWORD_HASH = await bcrypt.hash("correct horse battery", 4);
 });
+
+afterAll(async () => (await import("@/lib/signInLimits"))._useSignInLimitStore(null));
 
 const savedEnv = { ...process.env };
 beforeEach(() => {
@@ -206,6 +218,7 @@ beforeEach(() => {
   ];
   state.totp = [];
   state.passkeys = [];
+  state.temporaryCodeWaiting = [];
   state.logs = [];
 });
 
@@ -372,6 +385,49 @@ describe("authenticator setup for an existing account", () => {
     expect(state.totp.filter((t) => t.userId === RAMI)).toHaveLength(1);
   });
 
+  test("a passkey account without a session or setup token is refused (401)", async () => {
+    state.passkeys.push({ userId: RAMI, isActive: true });
+    const res = await finishSetup(earlierSetupToken("rami@example.test"));
+    expect(res.status).toBe(401);
+    expect(state.totp).toEqual([]);
+  });
+
+  test("the signed-in passkey account can add one", async () => {
+    state.passkeys.push({ userId: RAMI, isActive: true });
+    const started = await startSetup({}, bearerFor(RAMI));
+    const res = await finishSetup(started.body.setupToken!, {}, bearerFor(RAMI));
+    expect(res.status).toBe(200);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+  });
+
+  test("while an administrator's temporary code waits, only the account's session sets one up", async () => {
+    const token = setupTokenFor(RAMI);
+    const started = await startSetup({ email: "rami@example.test", registrationToken: token });
+    expect(started.res.status).toBe(200);
+    state.temporaryCodeWaiting.push(RAMI);
+
+    // The setup token handed out earlier no longer counts
+    const withToken = await finishSetup(started.body.setupToken!, { registrationToken: token });
+    expect(withToken.status).toBe(403);
+    expect((await withToken.json()).error).toContain("Sign in first");
+    const bare = await finishSetup(started.body.setupToken!);
+    expect(bare.status).toBe(401);
+    expect(state.totp).toEqual([]);
+    expect(state.logs).toEqual([]);
+
+    // Signed in (after the temporary code was used at sign-in, or still waiting): allowed
+    const own = await finishSetup(started.body.setupToken!, {}, bearerFor(RAMI));
+    expect(own.status).toBe(200);
+    expect(activeTotpOf(RAMI)).toBeDefined();
+
+    // Another account's temporary code changes nothing for this one
+    state.temporaryCodeWaiting = [LINA];
+    state.totp = [];
+    const fresh = await startSetup({ email: "rami@example.test", registrationToken: token });
+    const other = await finishSetup(fresh.body.setupToken!, { registrationToken: token });
+    expect(other.status).toBe(200);
+  });
+
   test("a wrong code stores nothing", async () => {
     const started = await startSetup({}, bearerFor(RAMI));
     const { rawSecret } = jwt.decode(started.body.setupToken!) as { rawSecret: string };
@@ -497,7 +553,7 @@ describe("removing the authenticator", () => {
 
   test("wrong codes stop after the sign-in limit", async () => {
     const raw = giveAuthenticator(RAMI);
-    for (let i = 0; i < 5; i++) await del({ code: wrongCodeFor(raw) }, bearerFor(RAMI));
+    for (let i = 0; i < freeTries; i++) await del({ code: wrongCodeFor(raw) }, bearerFor(RAMI));
     const res = await del({ code: codeFor(raw) }, bearerFor(RAMI));
     expect(res.status).toBe(429);
     expect(activeTotpOf(RAMI)).toBeDefined();

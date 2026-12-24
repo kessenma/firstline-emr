@@ -68,7 +68,7 @@ uploadRefusalStore.subscribe((list: readonly any[]) => {
     const key = `${r.table}:${r.op}:${r.recordId}:${r.at}`;
     if (seenRefusals.has(key)) continue;
     seenRefusals.add(key);
-    tell('refusal', { table: r.table, op: r.op, recordId: r.recordId, status: r.status, message: r.message });
+    tell('refusal', { table: r.table, op: r.op, recordId: r.recordId, status: r.status, message: r.message, entry: r.entry, patientName: r.patientName });
   }
 });
 let alertsTold = 0;
@@ -318,17 +318,20 @@ const commands: Record<string, (a: any) => Promise<unknown>> = {
     }
   },
 
-  /** Rows other features keep in the shared offline queue (the statements of their screens). */
+  /**
+   * Rows other features keep in the shared offline queue, with the operation and table their
+   * own inserts write, so the app names them as it would on a phone (utils/unsentOnPhone.ts).
+   */
   async queueForeign(a: { ids: string[] }) {
     const db = service().getDatabase();
     if (!db) return { queued: 0, skipped: 'the local database is not open' };
     const shapes = [
       // screens/messages/threads/useThreadDetailViewModel.ts (a staff message typed offline)
-      { operation: 'create', table: TABLES.INTERNAL_MESSAGES ?? 'internal_messages', data: { text: 'rig staff message', type: 'text' } },
+      { operation: 'send_message', table: 'internal_message_threads', data: { text: 'rig staff message', type: 'text' } },
       // components/patient-chart/messaging/hooks/useTelegramMessageSending.ts
-      { operation: 'create', table: TABLES.TELEGRAM_MESSAGES ?? 'telegram_messages', data: { text: 'rig patient message' } },
-      // the photo queue
-      { operation: 'create', table: 'patient_media', data: { fileName: 'rig.jpg' } },
+      { operation: 'send_telegram_message', table: 'telegram_threads', data: { text: 'rig patient message' } },
+      // services/patientPhotoQueue.ts
+      { operation: 'upload_patient_photo', table: 'patient_media', data: { fileName: 'rig.jpg' } },
     ];
     let n = 0;
     for (const id of a.ids) {

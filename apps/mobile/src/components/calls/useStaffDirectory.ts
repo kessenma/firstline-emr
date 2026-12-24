@@ -23,6 +23,7 @@ import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
 import { hiddenFromDemoViewer } from '@firstline/shared/demo';
 import { userSpecialtiesColumn } from '../../db/specialtySql';
+import { errorForLog } from '../../utils/logSafe';
 
 interface UserRow {
   id: string;
@@ -124,7 +125,7 @@ export function useStaffDirectory(query: string): StaffDirectoryResult {
       } catch (err) {
         // Leave any previously cached list in place — a failed refresh should
         // not empty a working directory.
-        console.warn('[Calls] directory fallback failed:', err);
+        console.warn('[Calls] directory fallback failed:', errorForLog(err));
       } finally {
         if (!cancelled) setApiLoading(false);
       }

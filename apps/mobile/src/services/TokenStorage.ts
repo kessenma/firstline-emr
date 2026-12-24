@@ -34,6 +34,7 @@ import {
   type SecretKey,
   type SessionSecrets,
 } from '../utils/sessionSecrets';
+import { lastFour } from '../utils/logSafe';
 
 const SECURE_SERVICE = 'firstline-session';
 const SECURE_ACCOUNT = 'session';
@@ -457,8 +458,7 @@ export class TokenStorage {
 
       storage.set(STORAGE_KEYS.USER_DATA, JSON.stringify(userData));
       console.log('[TokenStorage] User data stored successfully');
-      console.log('[TokenStorage] User ID:', userData.id);
-      console.log('[TokenStorage] User email:', userData.email);
+      console.log('[TokenStorage] User ID:', lastFour(userData.id));
     } catch (error) {
       console.error('[TokenStorage] Error storing user data:', error);
       throw error;

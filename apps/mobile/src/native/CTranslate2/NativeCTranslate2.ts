@@ -52,7 +52,7 @@ class CTranslate2Mock implements CTranslate2Spec {
 
   async translate(text: string, direction: string): Promise<string> {
     console.log(
-      `[CTranslate2Mock] translate called (${direction}): "${text.slice(0, 50)}..."`,
+      `[CTranslate2Mock] translate called (${direction}): ${text.length} characters`,
     );
     return `[mock-${direction}] ${text}`;
   }

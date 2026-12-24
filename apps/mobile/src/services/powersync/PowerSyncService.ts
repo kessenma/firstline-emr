@@ -24,14 +24,31 @@ import {
   UploadRefusedError,
   type ServerErrorClock,
 } from './uploadOutcome';
-import { uploadRefusalStore } from './uploadRefusals';
+import { refusedEntryLabel, uploadRefusalStore, type UploadRefusal } from './uploadRefusals';
 import { sessionEvents } from '../sessionEvents';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
-import { uploadVisitChange, type VisitTable } from './visitUpload';
+import { ENCOUNTERS_TABLE, OBSERVATIONS_TABLE, uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
 import { holdStatements } from '../../utils/anesthesia/unsent';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 import { ListenerRegistry } from '../../utils/listenerRegistry';
+import {
+  NOTHING_UNSENT,
+  OFFLINE_QUEUE_TABLE,
+  type QueuedSendCount,
+  type UnsentOnPhone,
+} from '../../utils/unsentOnPhone';
+import { errorForLog } from '../../utils/logSafe';
+
+/** The two counts behind PowerSyncService.readUnsentOnDisk, from an open database. */
+async function readUnsent(db: Pick<PowerSyncDatabase, 'getAll'>): Promise<UnsentOnPhone> {
+  const crud = await db.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
+  const queued = await db.getAll<QueuedSendCount>(
+    `SELECT operation, table_name AS tableName, COUNT(*) AS count
+     FROM ${OFFLINE_QUEUE_TABLE} GROUP BY operation, table_name`,
+  );
+  return { changes: crud[0]?.count || 0, queued };
+}
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -229,7 +246,7 @@ export class PowerSyncService {
         try {
           await this.reconnect();
         } catch (error) {
-          console.error('[PowerSync] Stale singleton reconnect failed:', error);
+          console.error('[PowerSync] Stale singleton reconnect failed:', errorForLog(error));
         }
         return;
       }
@@ -282,7 +299,7 @@ export class PowerSyncService {
           hung
             ? '[PowerSync] Database did not become ready — treating as unreadable and resetting'
             : '[PowerSync] Encrypted DB failed to open — resetting:',
-          dbError,
+          errorForLog(dbError),
         );
 
         // Delete before discarding the key. These paths used to be built from
@@ -324,7 +341,7 @@ export class PowerSyncService {
       this.eventListeners.emit('onConnected');
     } catch (error) {
       this.isConnecting = false;
-      console.error('❌ PowerSyncService initialization failed:', error);
+      console.error('❌ PowerSyncService initialization failed:', errorForLog(error));
       this.eventListeners.emit('onError', error as Error);
       throw error;
     }
@@ -454,7 +471,7 @@ export class PowerSyncService {
       } catch (testError) {
         console.warn(
           '⚠️ PowerSync server accessibility test failed:',
-          testError instanceof Error ? testError.message : testError,
+          errorForLog(testError),
         );
         console.warn(
           '⚠️ This might be OK if server does not expose health endpoint',
@@ -490,7 +507,7 @@ export class PowerSyncService {
           : '🔌 PowerSync not connected yet — proceeding with local data',
       );
     } catch (error) {
-      console.error('❌ PowerSync connection failed:', error);
+      console.error('❌ PowerSync connection failed:', errorForLog(error));
       console.error('📋 Error details:', {
         message: error instanceof Error ? error.message : 'Unknown error',
         stack: error instanceof Error ? error.stack : undefined,
@@ -549,7 +566,7 @@ export class PowerSyncService {
     } catch (error) {
       console.error(
         '❌ PowerSync token refresh error:',
-        error instanceof Error ? error.message : error,
+        errorForLog(error),
       );
       return null;
     }
@@ -652,7 +669,7 @@ export class PowerSyncService {
           }
           tablesFailed++;
           failedTables.push(table);
-          console.error(`❌ Upload failed for table '${table}':`, error);
+          console.error(`❌ Upload failed for table '${table}':`, errorForLog(error));
           // Continue processing other tables
         }
       }
@@ -674,7 +691,7 @@ export class PowerSyncService {
         throw new Error(`All ${tablesFailed} table uploads failed`);
       }
     } catch (error) {
-      console.error('❌ Upload failed:', error);
+      console.error('❌ Upload failed:', errorForLog(error));
       throw error;
     }
   }
@@ -730,6 +747,7 @@ export class PowerSyncService {
             status: error.status,
             message: error.serverMessage,
             at: new Date().toISOString(),
+            ...(await this.describeRefusedChartEntry(table, change)),
           });
           continue;
         }
@@ -750,6 +768,38 @@ export class PowerSyncService {
       throw new Error(
         `Table '${table}' upload: ${failed}/${total} records failed (>50% threshold)`,
       );
+    }
+  }
+
+  // For the sync sheet's line about a refused list entry, visit, vital or lab result: what
+  // kind of entry it was and whose chart it was for. Read from the phone's own rows, which
+  // are still there (PowerSync puts the server's state back only once the queue is empty).
+  // Best effort: without them the line names the table only.
+  private async describeRefusedChartEntry(
+    table: string,
+    change: CrudEntry,
+  ): Promise<Pick<UploadRefusal, 'entry' | 'patientName'>> {
+    if (table !== LIST_ITEMS_TABLE && table !== ENCOUNTERS_TABLE && table !== OBSERVATIONS_TABLE) return {};
+    const row = await this.localRowOrNull(table, change.id);
+    const patientId = change.opData?.patient_id ?? row?.patient_id;
+    // The chart, or its row in the patient list when the chart is no longer on this phone.
+    const patient =
+      typeof patientId === 'string'
+        ? (await this.localRowOrNull('patients', patientId)) ?? (await this.localRowOrNull('patient_list', patientId))
+        : null;
+    const patientName = [patient?.first_name, patient?.last_name].filter(Boolean).join(' ');
+    return {
+      entry: refusedEntryLabel(table, change.op, change.opData, row),
+      ...(patientName ? { patientName } : {}),
+    };
+  }
+
+  private async localRowOrNull(table: string, id: string): Promise<Record<string, unknown> | null> {
+    try {
+      const rows = await this.db?.getAll<Record<string, unknown>>(`SELECT * FROM ${table} WHERE id = ? LIMIT 1`, [id]);
+      return rows?.[0] ?? null;
+    } catch {
+      return null;
     }
   }
 
@@ -916,7 +966,8 @@ export class PowerSyncService {
   }
 
   // Clinical list items: the request, retry and refusal rules live in listItemUpload.ts.
-  // Throws UploadRetryError when the change must go again (the batch then stays queued).
+  // Throws UploadRetryError when the change must go again (the batch then stays queued), and
+  // UploadRefusedError when the server refused it for good (dropped and listed).
   private async processListItemChange(
     change: CrudEntry,
     headers: Record<string, string>,
@@ -943,7 +994,8 @@ export class PowerSyncService {
   }
 
   // Visits and vitals: the request, retry and refusal rules live in visitUpload.ts.
-  // Throws UploadRetryError when the change must go again (the batch then stays queued).
+  // Throws UploadRetryError when the change must go again (the batch then stays queued), and
+  // UploadRefusedError when the server refused it for good (dropped and listed).
   private async processVisitChange(
     table: VisitTable,
     change: CrudEntry,
@@ -1046,7 +1098,7 @@ export class PowerSyncService {
         );
         patientId = rows[0]?.patient_id;
       } catch (e) {
-        console.warn('Could not query patient_id for note PATCH:', e);
+        console.warn('Could not query patient_id for note PATCH:', errorForLog(e));
       }
     }
 
@@ -1175,7 +1227,7 @@ export class PowerSyncService {
           try {
             cb(status);
           } catch (err) {
-            console.error('[PowerSync] status subscriber threw:', err);
+            console.error('[PowerSync] status subscriber threw:', errorForLog(err));
           }
         });
         if (__DEV__) {
@@ -1217,14 +1269,14 @@ export class PowerSyncService {
           } else {
             console.error(
               '❌ PowerSync download error:',
-              status.dataFlowStatus.downloadError,
+              errorForLog(status.dataFlowStatus.downloadError),
             );
           }
         }
         if (status.dataFlowStatus?.uploadError) {
           console.error(
             '❌ PowerSync upload error:',
-            status.dataFlowStatus.uploadError,
+            errorForLog(status.dataFlowStatus.uploadError),
           );
         }
 
@@ -1272,7 +1324,7 @@ export class PowerSyncService {
           return result;
         }
       } catch (error) {
-        console.error(`Custom conflict resolver failed for ${table}:`, error);
+        console.error(`Custom conflict resolver failed for ${table}:`, errorForLog(error));
       }
     }
 
@@ -1333,7 +1385,7 @@ export class PowerSyncService {
       const result = await this.db.getAll<T>(sql, params);
       return result;
     } catch (error) {
-      console.error('Query failed:', sql, params, error);
+      console.error('Query failed:', sql, `(${params?.length ?? 0} values)`, errorForLog(error));
       throw error;
     }
   }
@@ -1454,7 +1506,7 @@ export class PowerSyncService {
       );
       return result[0]?.count || 0;
     } catch (error) {
-      console.warn('Could not get pending changes count:', error);
+      console.warn('Could not get pending changes count:', errorForLog(error));
       return 0;
     }
   }
@@ -1467,7 +1519,7 @@ export class PowerSyncService {
     try {
       await this.db.execute(sql, params);
     } catch (error) {
-      console.error('Execute failed:', sql, params, error);
+      console.error('Execute failed:', sql, `(${params?.length ?? 0} values)`, errorForLog(error));
       throw error;
     }
   }
@@ -1519,7 +1571,7 @@ export class PowerSyncService {
       await this.db.waitForReady();
       console.log('🔄 Manual sync completed');
     } catch (error) {
-      console.error('Manual sync failed:', error);
+      console.error('Manual sync failed:', errorForLog(error));
       throw error;
     }
   }
@@ -1542,7 +1594,7 @@ export class PowerSyncService {
       this.eventListeners.emit('onDisconnected');
       console.log('[PowerSync] Sync stream disconnected (DB still active)');
     } catch (error) {
-      console.error('[PowerSync] disconnectSync failed:', error);
+      console.error('[PowerSync] disconnectSync failed:', errorForLog(error));
       throw error;
     }
   }
@@ -1591,7 +1643,7 @@ export class PowerSyncService {
       console.log('[PowerSync] Sync stream reconnected');
     } catch (error) {
       this.reconnectAttempts++;
-      console.error('[PowerSync] Reconnect failed:', error);
+      console.error('[PowerSync] Reconnect failed:', errorForLog(error));
       throw error;
     } finally {
       this.isReconnecting = false;
@@ -1644,25 +1696,26 @@ export class PowerSyncService {
       console.log('✅ PowerSync database reset and reconnected');
     } catch (error) {
       this.isResettingDb = false;
-      console.error('❌ PowerSync database reset failed:', error);
+      console.error('❌ PowerSync database reset failed:', errorForLog(error));
     }
   }
 
   /**
-   * Unsent changes (ps_crud rows) in the local database, even when nobody is signed in.
+   * What this phone still has to send, even when nobody is signed in: unsent changes
+   * (ps_crud rows) and the rows other features keep in the shared `offline_queue` until
+   * they can send them (queued messages, photos, …; utils/unsentOnPhone.ts names them).
    *
-   * After sign-out the database handle usually still exists and is used directly. On a
-   * cold start before sign-in there is none, so the file is opened just long enough to
-   * count, without connecting, and closed again. Used before switching organization or
-   * account (organization sign-in plan, D3). An unreadable database counts as 0: its
-   * changes can't be sent anyway.
+   * Signed in, the open database is read. Signed out there is no handle, so the file is
+   * opened just long enough to count, without connecting, and closed again. Used before
+   * switching organization or account and before removing the data (organization sign-in
+   * plan, D3). An unreadable database counts as nothing unsent: it can't be sent anyway.
    */
-  async countPendingChangesOnDisk(schema: any): Promise<number> {
-    if (this.db) return this.getPendingChangesCount();
-    if (!(await this.localDatabaseExists())) return 0;
-
+  async readUnsentOnDisk(schema: any): Promise<UnsentOnPhone> {
     let probe: PowerSyncDatabase | null = null;
     try {
+      if (this.db) return await readUnsent(this.db);
+      if (!(await this.localDatabaseExists())) return NOTHING_UNSENT;
+
       const encryptionKey = await getOrCreateEncryptionKey();
       probe = new PowerSyncDatabase({
         schema,
@@ -1670,11 +1723,10 @@ export class PowerSyncService {
         logger: this.createSdkLogger(),
       });
       await withTimeout(probe.waitForReady(), 15_000, 'Opening the local database');
-      const rows = await probe.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
-      return rows[0]?.count || 0;
+      return await readUnsent(probe);
     } catch (error) {
-      console.warn('[PowerSync] Could not count unsent changes on disk:', error);
-      return 0;
+      console.warn('[PowerSync] Could not count what is unsent on disk:', errorForLog(error));
+      return NOTHING_UNSENT;
     } finally {
       try {
         await probe?.close();
@@ -1755,7 +1807,7 @@ export class PowerSyncService {
       this.eventListeners.emit('onDisconnected');
       console.log('🔌 Disconnected from PowerSync');
     } catch (error) {
-      console.error('Disconnect failed:', error);
+      console.error('Disconnect failed:', errorForLog(error));
       throw error;
     }
   }

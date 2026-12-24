@@ -49,6 +49,8 @@ import {
 import { useLiveTranscriptNote } from './hooks/useLiveTranscriptNote';
 import { usePhotoCapture } from './hooks/usePhotoCapture';
 import type { PhotoCaptureController } from './hooks/usePhotoCapture';
+import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
+import { encryptedCallAddress } from '../../../utils/encryptedTransport';
 
 interface VideoCallSessionValue {
   room: Room;
@@ -212,7 +214,7 @@ export const VideoCallSessionProvider: React.FC<
     try {
       await AudioSession.stopAudioSession();
     } catch (err) {
-      console.warn('[VideoCall] stopAudioSession failed:', err);
+      console.warn('[VideoCall] stopAudioSession failed:', errorForLog(err));
     }
   }, []);
 
@@ -341,10 +343,11 @@ export const VideoCallSessionProvider: React.FC<
 
       if (!response.ok) {
         const body = await response.json().catch(() => null);
-        throw new Error(body?.error || 'Could not start the call');
+        throw serverAnswerError(body?.error || 'Could not start the call', response.status);
       }
 
       const call = (await response.json()) as StartCallResponse;
+      const callUrl = encryptedCallAddress(call.serverUrl);
 
       // Publish the call BEFORE connecting, not after. Everything downstream
       // keys off activeCall — the sheet uses its sessionId to know a new call
@@ -359,14 +362,14 @@ export const VideoCallSessionProvider: React.FC<
       await AudioSession.startAudioSession();
       audioSessionActive.current = true;
 
-      await room.connect(call.serverUrl, call.token);
+      await room.connect(callUrl, call.token);
       await room.localParticipant.setMicrophoneEnabled(true);
       await room.localParticipant.setCameraEnabled(true);
 
       setMicEnabled(true);
       setCameraEnabled(true);
     } catch (err) {
-      console.error('[VideoCall] start failed:', err);
+      console.error('[VideoCall] start failed:', errorForLog(err));
       await stopAudioSession();
       setConnectionState('error');
       setError(
@@ -381,7 +384,7 @@ export const VideoCallSessionProvider: React.FC<
     try {
       await room.disconnect();
     } catch (err) {
-      console.warn('[VideoCall] disconnect failed:', err);
+      console.warn('[VideoCall] disconnect failed:', errorForLog(err));
     }
 
     await stopAudioSession();
@@ -406,7 +409,7 @@ export const VideoCallSessionProvider: React.FC<
         body: JSON.stringify({ sessionId }),
       });
     } catch (err) {
-      console.warn('[VideoCall] end notification failed:', err);
+      console.warn('[VideoCall] end notification failed:', errorForLog(err));
     }
   }, [activeCall, room, stopAudioSession]);
 
@@ -416,7 +419,7 @@ export const VideoCallSessionProvider: React.FC<
     try {
       await room.localParticipant.setMicrophoneEnabled(next);
     } catch (err) {
-      console.warn('[VideoCall] toggle mic failed:', err);
+      console.warn('[VideoCall] toggle mic failed:', errorForLog(err));
       setMicEnabled(!next);
     }
   }, [micEnabled, room]);
@@ -427,7 +430,7 @@ export const VideoCallSessionProvider: React.FC<
     try {
       await room.localParticipant.setCameraEnabled(next);
     } catch (err) {
-      console.warn('[VideoCall] toggle camera failed:', err);
+      console.warn('[VideoCall] toggle camera failed:', errorForLog(err));
       setCameraEnabled(!next);
     }
   }, [cameraEnabled, room]);
@@ -442,7 +445,7 @@ export const VideoCallSessionProvider: React.FC<
       await track?.restartTrack({ facingMode: next });
       facingMode.current = next;
     } catch (err) {
-      console.warn('[VideoCall] switch camera failed:', err);
+      console.warn('[VideoCall] switch camera failed:', errorForLog(err));
     }
   }, [room]);
 

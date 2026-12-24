@@ -30,6 +30,7 @@ jest.mock('../../../../../services/OrgProfileService', () => ({
 
 jest.mock('@dr.pogodin/react-native-fs', () => ({
   CachesDirectoryPath: '/caches',
+  TemporaryDirectoryPath: '/app-tmp/',
   mkdir: jest.fn(async () => undefined),
   exists: jest.fn(async () => false),
   moveFile: jest.fn(async () => undefined),
@@ -182,6 +183,42 @@ describe('outside the demo: a photo in the patient chat', () => {
     expect(fetchMock).toHaveBeenCalledTimes(1);
     expect(result.current.uploadError).toBe('Failed to upload image');
     expect(onMediaSent).not.toHaveBeenCalled();
+  });
+});
+
+describe("the picker's copy of a chat photo", () => {
+  // iOS picker copies are <UUID>.<ext> in the app's temporary folder (utils/pickerFiles.ts).
+  const PICKED = `file:///app-tmp/${['00000000', '0000', '4000', '8000', '000000000004'].join('-')}.jpg`;
+  const fs = () => jest.requireMock('@dr.pogodin/react-native-fs') as { exists: jest.Mock; unlink: jest.Mock };
+
+  beforeEach(() => fs().exists.mockResolvedValue(true));
+  afterEach(() => fs().exists.mockResolvedValue(false));
+
+  it('is deleted after sending, whether the send worked or not', async () => {
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({ filePath: 'prod/telegram/p.jpg', signedUrl: 'https://files.example.org/p' }))
+      .mockResolvedValueOnce(jsonResponse({ message: { _id: 'msg-2' } }))
+      .mockResolvedValueOnce(jsonResponse({}, false));
+    const { result } = renderMedia();
+    await act(async () => {
+      await result.current.sendImage(PICKED);
+    });
+    expect(fs().unlink).toHaveBeenCalledWith(PICKED.slice('file://'.length));
+
+    fs().unlink.mockClear();
+    await act(async () => {
+      await result.current.sendImage(PICKED);
+    });
+    expect(fs().unlink).toHaveBeenCalledWith(PICKED.slice('file://'.length));
+  });
+
+  it('is kept while offline: the queued send reads it later', async () => {
+    powersync.isConnected = false;
+    const { result } = renderMedia();
+    await act(async () => {
+      await result.current.sendImage(PICKED);
+    });
+    expect(fs().unlink).not.toHaveBeenCalled();
   });
 });
 

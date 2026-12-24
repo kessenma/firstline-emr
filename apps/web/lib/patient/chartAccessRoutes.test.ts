@@ -78,6 +78,11 @@ let currentUser: Viewer | null = null;
 let orgProfileRow: Record<string, unknown> | undefined;
 /** Tables other than the access check's own reads, plus every write. */
 let touched: string[] = [];
+/**
+ * Entries written to the record of chart access (chart_access_log), kept apart from `touched`:
+ * the record is written by the checks themselves, not by the route's own work.
+ */
+let recorded: { action: string; source: string; patientId: string; userId: string }[] = [];
 
 // ---- fake database ---------------------------------------------------------
 
@@ -134,7 +139,8 @@ function selectBuilder() {
     try {
       // The access check reads patients, patient_care_team and the running
       // 24-hour looks with the patient id in the filter; anything else is the
-      // route's own work.
+      // route's own work. The record's repeat check finds no earlier entry.
+      if (tableName(table) === "chart_access_log") return Promise.resolve([]).then(resolve, reject);
       const own = ["patients", "patient_care_team", "chart_access_grants"].includes(tableName(table));
       const rows = own ? rowsFor(table, where) : [];
       if (!own) touched.push(`select:${tableName(table)}`);
@@ -147,8 +153,17 @@ function selectBuilder() {
 }
 
 function writeBuilder(kind: string, table: unknown) {
-  touched.push(`${kind}:${tableName(table)}`);
   const b: Record<string, unknown> = {};
+  if (kind === "insert" && tableName(table) === "chart_access_log") {
+    for (const m of ["returning", "onConflictDoNothing"]) b[m] = () => b;
+    b.values = (v: (typeof recorded)[number]) => {
+      recorded.push({ action: v.action, source: v.source, patientId: v.patientId, userId: v.userId });
+      return b;
+    };
+    b.then = (resolve: (v: unknown) => unknown) => Promise.resolve([{ id: "entry" }]).then(resolve);
+    return b;
+  }
+  touched.push(`${kind}:${tableName(table)}`);
   for (const m of ["values", "set", "where", "returning", "onConflictDoUpdate", "onConflictDoNothing"]) {
     b[m] = () => b;
   }
@@ -236,6 +251,8 @@ type Case = {
   refused?: number;
   /** Prescribing: past the chart rule, a nurse is refused by canPrescribe (403 not-allowed). */
   doctorsOnly?: boolean;
+  /** What the record of chart access gets (default: an open for a read, else a change). */
+  records?: "export";
 };
 
 const base = "http://localhost:3456";
@@ -245,7 +262,7 @@ const cases: Case[] = [
   { name: "chart PATCH (chart field)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { diagnosis: "Made-up diagnosis" } },
   { name: "chart PATCH (rx order)", module: "@/app/api/patient/[id]/route", method: "PATCH", path: (p) => `/api/patient/${p}`, body: { rxOrderId: SUB, updatedRxOrder: { rxDispenserName: "X" } } },
   { name: "consents GET", module: "@/app/api/patient/[id]/consents/route", method: "GET", path: (p) => `/api/patient/${p}/consents` },
-  { name: "export GET", module: "@/app/api/patient/[id]/export/route", method: "GET", path: (p) => `/api/patient/${p}/export?mode=full` },
+  { name: "export GET", module: "@/app/api/patient/[id]/export/route", method: "GET", path: (p) => `/api/patient/${p}/export?mode=full`, records: "export" },
   { name: "link code GET", module: "@/app/api/patient/[id]/generate-telegram-link-code/route", method: "GET", path: (p) => `/api/patient/${p}/generate-telegram-link-code` },
   { name: "link code POST", module: "@/app/api/patient/[id]/generate-telegram-link-code/route", method: "POST", path: (p) => `/api/patient/${p}/generate-telegram-link-code`, body: {} },
   { name: "media DELETE", module: "@/app/api/patient/[id]/media/[mediaId]/route", method: "DELETE", path: (p) => `/api/patient/${p}/media/${SUB}`, params: (p) => ({ id: p, mediaId: SUB }) },
@@ -282,7 +299,7 @@ const cases: Case[] = [
   { name: "list items POST", module: "@/app/api/patient/[id]/list-items/route", method: "POST", path: (p) => `/api/patient/${p}/list-items`, body: {} },
   { name: "list item PATCH", module: "@/app/api/patient/[id]/list-items/[itemId]/route", method: "PATCH", path: (p) => `/api/patient/${p}/list-items/${SUB}`, params: (p) => ({ id: p, itemId: SUB }), body: {} },
   { name: "list item DELETE", module: "@/app/api/patient/[id]/list-items/[itemId]/route", method: "DELETE", path: (p) => `/api/patient/${p}/list-items/${SUB}`, params: (p) => ({ id: p, itemId: SUB }) },
-  { name: "FHIR export GET", module: "@/app/api/patient/[id]/export/fhir/route", method: "GET", path: (p) => `/api/patient/${p}/export/fhir` },
+  { name: "FHIR export GET", module: "@/app/api/patient/[id]/export/fhir/route", method: "GET", path: (p) => `/api/patient/${p}/export/fhir`, records: "export" },
   { name: "care team GET", module: "@/app/api/patient/care-team/route", method: "GET", path: (p) => `/api/patient/care-team?patientId=${p}` },
 ];
 
@@ -342,9 +359,11 @@ describe("patient routes apply the chart access rule", () => {
       test("doctor outside the specialty and team: refused, nothing read or written", async () => {
         currentUser = users.outsideDoctor;
         touched = [];
+        recorded = [];
         const r = await call(c, PATIENT);
         expect(r.status).toBe(c.refused ?? 404);
         expect(touched).toEqual([]);
+        expect(recorded).toEqual([]);
         if (c.refused === 403) {
           expect(r.body.chartAccess.reason).toBe("specialty-mismatch");
           expect(r.body.chartAccess.canLook).toBe(true);
@@ -375,8 +394,25 @@ describe("patient routes apply the chart access rule", () => {
       test("missing patient: 404 for an allowed user too", async () => {
         currentUser = users.nurse;
         touched = [];
+        recorded = [];
         const r = await call(c, MISSING);
         expect(r.status).toBe(404);
+        expect(recorded).toEqual([]);
+      });
+
+      test("an allowed call leaves one entry in the record of chart access", async () => {
+        const expected = c.records ?? (c.method === "GET" || c.method === "HEAD" ? "open" : "change");
+        for (const who of ["teamDoctor", "nurse", "adminDoctor"] as const) {
+          if (c.doctorsOnly && who === "nurse") continue;
+          currentUser = users[who];
+          recorded = [];
+          await call(c, PATIENT);
+          expect(`${c.name} as ${who}: ${JSON.stringify(recorded)}`).toBe(
+            `${c.name} as ${who}: ${JSON.stringify([
+              { action: expected, source: "web", patientId: PATIENT, userId: users[who].userId },
+            ])}`,
+          );
+        }
       });
 
       test("a 24-hour look lets its holder past the check, and only its holder", async () => {
@@ -462,9 +498,12 @@ describe("routes that stay open to a doctor outside the team", () => {
     test(`${c.name}: a doctor outside the team gets only the row's fields`, async () => {
       currentUser = users.outsideDoctor;
       touched = [];
+      recorded = [];
       const r = await call(c, PATIENT);
       expect(r.status).toBe(200);
       expect(touched).toContain("update:patients");
+      // The chart stays closed to them, so the record of chart access gets nothing.
+      expect(recorded).toEqual([]);
       expect(r.body.patient.id).toBe(PATIENT);
       expect(r.body.patient.priority).toBe("Urgent");
       for (const field of CHART_ONLY_FIELDS) expect(r.body.patient).not.toHaveProperty(field);
@@ -474,12 +513,26 @@ describe("routes that stay open to a doctor outside the team", () => {
       for (const who of ["teamDoctor", "nurse"] as const) {
         currentUser = users[who];
         touched = [];
+        recorded = [];
         const r = await call(c, PATIENT);
         expect(r.status).toBe(200);
         expect(r.body.patient.allergies).toBe("Made-up allergy");
+        expect(recorded.map((e) => e.action)).toEqual(["change"]);
       }
     });
   }
+
+  test("a call from the phone (Bearer token) is recorded as from the phone", async () => {
+    currentUser = users.teamDoctor;
+    recorded = [];
+    const mod = await import("@/app/api/patient/[id]/notes/doctor-notes/route");
+    const { NextRequest } = await import("next/server");
+    const req = new NextRequest(`${base}/api/patient/${PATIENT}/notes/doctor-notes`, {
+      headers: { authorization: "Bearer made-up" },
+    });
+    await mod.GET(req, { params: Promise.resolve({ id: PATIENT }) });
+    expect(recorded.map((e) => `${e.action}/${e.source}`)).toEqual(["open/phone"]);
+  });
 
   test("the phone's DELETE of a patient the user can't open answers 404, not a delete", async () => {
     currentUser = users.outsideDoctor;

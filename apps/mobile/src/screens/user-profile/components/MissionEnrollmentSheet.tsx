@@ -30,6 +30,7 @@ import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
 import { useSyncStatus } from '../../../hooks/powersync';
 import type { MissionOption } from '../../../hooks/useMissions';
+import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 
 interface PendingRequest {
   id: string;
@@ -85,7 +86,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
         );
       }
     } catch (err) {
-      console.warn('[MissionEnrollment] Failed to fetch join requests:', err);
+      console.warn('[MissionEnrollment] Failed to fetch join requests:', errorForLog(err));
     } finally {
       setRequestsLoading(false);
     }
@@ -148,7 +149,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
               );
               if (!res.ok) {
                 const data = await res.json().catch(() => ({}));
-                throw new Error(data.message || 'Failed to leave mission');
+                throw serverAnswerError(data.message || 'Failed to leave mission', res.status);
               }
               setLocallyLeftIds((prev) => new Set(prev).add(mission.id));
             } catch (err) {
@@ -180,7 +181,7 @@ export const MissionEnrollmentSheet: React.FC<MissionEnrollmentSheetProps> = ({
       });
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.message || 'Failed to submit requests');
+        throw serverAnswerError(data.message || 'Failed to submit requests', res.status);
       }
       setSelectedIds(new Set());
       await fetchPendingRequests();

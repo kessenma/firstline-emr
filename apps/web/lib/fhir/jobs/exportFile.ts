@@ -3,7 +3,9 @@
 // storage link (1 hour) for the web page, or with `?stream=1` the file itself streamed through
 // the app (Phase 8, `firstline export all` / `jobs download`): object storage may not be
 // reachable from the command line's machine, and a signed link printed in a log works as a key.
-// No imports, so it can be tested without storage.
+// Imports nothing that reaches storage, so it can be tested without it.
+
+import { storedFileResponse } from "@/lib/storage/fileResponse";
 
 export interface ExportFileRef {
   resourceType: string;
@@ -37,10 +39,10 @@ export async function exportFileResponse(file: ExportFileRef, deps: ExportFileDe
       { status: 404, headers: { "Cache-Control": "no-store" } },
     );
   }
-  const headers: Record<string, string> = {
-    "Content-Type": "application/fhir+ndjson",
-    "Cache-Control": "no-store",
-  };
-  if (typeof object.contentLength === "number") headers["Content-Length"] = String(object.contentLength);
-  return new Response(object.body, { status: 200, headers });
+  return storedFileResponse(object.body, {
+    fileName: `${file.resourceType}.ndjson`,
+    file: { made: "export-file" },
+    size: typeof object.contentLength === "number" ? object.contentLength : undefined,
+    cacheControl: "no-store",
+  });
 }
