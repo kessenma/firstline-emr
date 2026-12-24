@@ -3,6 +3,7 @@ import { createMediaRoute, type MediaRouteDeps } from "./mediaRoute";
 import type { MediaViewer } from "./mediaAccess";
 import { CLINICIAN } from "@firstline/shared/user";
 import { FILE_CONTENT_SECURITY_POLICY, PDF_CONTENT_SECURITY_POLICY } from "./fileResponse";
+import { fileLink, ticketOfLink } from "./fileLinks";
 import { bytes } from "@/lib/testing/fileBytes";
 
 const ALLOWED_KEY = "prod/patient-media/11111111-1111-4111-8111-111111111111/scan.pdf";
@@ -176,5 +177,42 @@ describe("GET /api/media/get-signed-url", () => {
     const route = createMediaRoute(deps());
     expect((await route.HEAD(req(url(ALLOWED_KEY), "HEAD", false))).status).toBe(401);
     expect((await route.HEAD(req(url(MISSING_KEY), "HEAD"))).status).toBe(404);
+  });
+
+  test("a file link of this server is checked by the key it names, expired or not", async () => {
+    const saved = process.env.NEXTAUTH_SECRET;
+    process.env.NEXTAUTH_SECRET = "made-up-test-secret";
+    try {
+      const d = deps();
+      const old = fileLink(ALLOWED_KEY, 60, { base: "https://emr.example.org", nowMs: Date.now() - 86400_000 });
+      const res = await createMediaRoute(d).GET(req(url(old, "&proxy=true")));
+      expect(res.status).toBe(200);
+      expect(d.calls).toEqual([`stream:${ALLOWED_KEY}`]);
+      // One whose signature doesn't hold names nothing: the same 404 as a refused file.
+      const ticket = ticketOfLink(old)!;
+      const forged = old.replace(ticket, `${ticket.slice(0, -1)}${ticket.endsWith("A") ? "B" : "A"}`);
+      const refused = await createMediaRoute(deps()).GET(req(url(forged, "&proxy=true")));
+      expect(refused.status).toBe(404);
+    } finally {
+      if (saved === undefined) delete process.env.NEXTAUTH_SECRET;
+      else process.env.NEXTAUTH_SECRET = saved;
+    }
+  });
+
+  test("proxy mode answers a byte range with 206", async () => {
+    const d = deps({
+      getObjectStream: async (key, range) => {
+        d.calls.push(`stream:${key}:${range ? `${range.start}-${range.end}` : "all"}`);
+        const part = range ? PDF_BYTES.subarray(range.start, range.end + 1) : PDF_BYTES;
+        return { body: new Response(part.slice()).body!, contentType: "application/pdf", contentLength: part.length };
+      },
+    });
+    const res = await createMediaRoute(d).GET(
+      new Request(url(ALLOWED_KEY, "&proxy=true"), { headers: { "x-test-user": "1", Range: "bytes=5-7" } }),
+    );
+    expect(res.status).toBe(206);
+    expect(res.headers.get("content-range")).toBe("bytes 5-7/16");
+    expect(await res.text()).toBe(PDF_TEXT.slice(5, 8));
+    expect(d.calls).toContain(`stream:${ALLOWED_KEY}:5-7`);
   });
 });

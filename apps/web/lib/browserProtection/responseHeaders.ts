@@ -75,13 +75,16 @@ export function isApiPath(pathname: string): boolean {
  *  - /api/fhir: the API for other systems, which states a rule on every answer;
  *  - the event streams;
  *  - a stored file sent through the media route (private, one hour: a recorded choice). The
- *    same address without `proxy=true` answers a signed link as JSON and is not kept.
+ *    same address without `proxy=true` answers a file link as JSON and is not kept;
+ *  - a stored file sent through a file link (/api/media/file/, private, never past the
+ *    link's own end: lib/storage/fileLinkRoute.ts).
  */
 export function keepsOwnCacheRule(pathname: string, searchParams?: URLSearchParams): boolean {
   if (pathname.startsWith("/api/org/")) return true;
   if (pathname === "/api/fhir" || pathname.startsWith("/api/fhir/")) return true;
   if (EVENT_STREAMS.includes(pathname)) return true;
   if (pathname === "/api/media/get-signed-url") return searchParams?.get("proxy") === "true";
+  if (pathname.startsWith("/api/media/file/")) return true;
   return false;
 }
 
@@ -128,12 +131,13 @@ function callServiceOrigins(env: Env): string[] {
  * The content policy pages are measured against, in report-only form: the browser loads
  * everything as before and writes a console line for anything outside the policy. It lists
  * what the app loads today: its own files, inline scripts and styles (Next's page data and
- * the styling library), files from this server's object storage, the call service and the
- * framed analytics console. `frame-ancestors` is not here: browsers ignore it in report-only
- * form, so it goes out enforced (FRAME_CONTENT_POLICY).
+ * the styling library), stored files (through this server's file links, at its own public
+ * address: lib/storage/fileLinks.ts; never from the storage service), the call service and
+ * the framed analytics console. `frame-ancestors` is not here: browsers ignore it in
+ * report-only form, so it goes out enforced (FRAME_CONTENT_POLICY).
  */
 export function reportOnlyContentPolicy(env: Env = process.env): string {
-  const storage = originOf(env.OBJECT_STORAGE_ENDPOINT);
+  const files = originOf(env.NEXTAUTH_URL);
   const analytics = originOf(env.NEXT_PUBLIC_ANALYTICS_URL);
   const development = env.NODE_ENV !== "production";
   const list = (...sources: (string | null | false)[]) => sources.filter(Boolean).join(" ");
@@ -142,10 +146,10 @@ export function reportOnlyContentPolicy(env: Env = process.env): string {
     // `next dev` evaluates its bundles; a built server does not.
     `script-src ${list("'self'", "'unsafe-inline'", development && "'unsafe-eval'")}`,
     "style-src 'self' 'unsafe-inline'",
-    `img-src ${list("'self'", "data:", "blob:", storage)}`,
-    `media-src ${list("'self'", "data:", "blob:", storage)}`,
+    `img-src ${list("'self'", "data:", "blob:", files)}`,
+    `media-src ${list("'self'", "data:", "blob:", files)}`,
     "font-src 'self' data:",
-    `connect-src ${list("'self'", storage, ...callServiceOrigins(env))}`,
+    `connect-src ${list("'self'", files, ...callServiceOrigins(env))}`,
     "worker-src 'self' blob:",
     `frame-src ${list("'self'", "blob:", analytics)}`,
     "object-src 'none'",

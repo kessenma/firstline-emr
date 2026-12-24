@@ -11,6 +11,9 @@ code:
   - apps/web/proxy.ts
   - apps/web/lib/dal.ts
   - apps/web/lib/browserProtection/
+  - apps/web/lib/storage/fileLinks.ts
+  - apps/web/lib/storage/fileLinkRoute.ts
+  - apps/web/lib/storage/storageDoor.guard.test.ts
   - apps/web/lib/demo/uploadGate.ts
   - apps/web/lib/sessionToken.ts
   - apps/web/lib/patient/chartAccess.ts
@@ -42,6 +45,7 @@ problem privately, as <Source path="SECURITY.md" /> says, never in a public issu
 | `firstline` command line | Command-line key, scoped per route | [Keys](/command-line/keys/) |
 | Other systems on the FHIR API | Registered client, read only | [FHIR API](/openemr/api/) |
 | Patients and pharmacists (no account) | A link token, plus a code where the page asks for one | [Prescription link](/patients/prescription-link/) |
+| Whoever holds a file link (an image tag, a player, Telegram) | A ticket the web app signed for one stored file, for an hour | [Stored files](#stored-files) |
 
 The other direction uses keys too: the web app calls the notifications server with the same service
 key (<Source path="apps/web/lib/notificationsServer.ts" />), and the translation service with
@@ -80,9 +84,25 @@ Two things happen in the proxy for every request it sees, and nowhere else
 A header the proxy sets replaces one a route sets for itself. So the proxy sets no content
 policy under `/api` (stored files carry their own), and it leaves `Cache-Control` alone on the
 few addresses that choose a cache rule: the organization profile and logo, the FHIR API, the
-event streams and files sent through the media route. A guard test fails when a new route states
+event streams and files sent through the media route or a file link. A guard test fails when a new route states
 a cache rule the proxy would replace. The built files under `/_next/static` and the answers of
 the upload routes do not pass the proxy and get none of these headers from it.
+
+## Stored files
+
+Every storage call in the web app goes through `storageService`
+(<Source path="apps/web/lib/storage/storage-service.ts" />);
+<Source path="apps/web/lib/storage/storageDoor.guard.test.ts" /> fails when a file outside
+`lib/storage/` imports the S3 client. Browsers, phones and Telegram never get the storage service's
+address: they get file links at the web app's own address, `/api/media/file/<ticket>/<name>`
+(<Source path="apps/web/lib/storage/fileLinks.ts" />). A ticket names one storage key and an expiry
+(an hour for links handed out), signed with HMAC-SHA256 under a key derived from `NEXTAUTH_SECRET`.
+The link route (<Source path="apps/web/lib/storage/fileLinkRoute.ts" />) asks for no session, since
+image tags, players and Telegram send none: the ticket is the permission, so the owner rule is
+checked before a link is made (`/api/media/get-signed-url`, upload answers). An altered or expired
+ticket is answered 403 before storage is asked. The file is streamed, with `Range` for seeking,
+and its type and `Content-Disposition` follow the file's own bytes
+(<Source path="apps/web/lib/storage/fileResponse.ts" />), never what the uploader said.
 
 ## Habits the code expects
 
