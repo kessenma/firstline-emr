@@ -21,6 +21,7 @@ import {
   type SimpleResult,
 } from '../../utils/profileChangeRequests';
 import type { AdminGatedProfileField, ProfileFormValuesBase } from '@firstline/shared/user';
+import { errorForLog, serverAnswerError } from '../../utils/logSafe';
 
 export interface ProfileFormValues extends ProfileFormValuesBase {
   city?: string;
@@ -122,12 +123,7 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error(
-          '❌ Failed to fetch profile:',
-          response.status,
-          errorText,
-        );
+        console.error('❌ Failed to fetch profile:', response.status);
         throw new Error(`Failed to fetch profile: ${response.statusText}`);
       }
 
@@ -140,7 +136,7 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
       // the loaded copy (Cancel then shows the fresh values).
       if (!isEditingRef.current) setFormData(data);
     } catch (err) {
-      console.error('❌ Error fetching profile:', err);
+      console.error('❌ Error fetching profile:', errorForLog(err));
       if (!quiet) {
         setError(err instanceof Error ? err.message : 'Failed to load profile');
       }
@@ -257,19 +253,20 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('❌ Failed to save profile:', response.status, errorText);
+        console.error('❌ Failed to save profile:', response.status);
         let refusal: unknown = null;
         try {
           refusal = JSON.parse(errorText);
         } catch {
           refusal = null;
         }
-        throw new Error(
+        throw serverAnswerError(
           profileSaveRefusal(
             response.status,
             refusal,
             `Failed to save profile: ${response.statusText || response.status}`,
           ),
+          response.status,
         );
       }
 
@@ -289,7 +286,7 @@ export function useProfileViewModel(userId: string): UseProfileViewModelReturn {
         await updateUser(userAfterProfileSave(authUser, updatedProfile));
       }
     } catch (err) {
-      console.error('❌ Error saving profile:', err);
+      console.error('❌ Error saving profile:', errorForLog(err));
       // Keep the form and what was typed: setting `error` replaced the whole screen with the
       // load-error view, and its Retry reloaded the profile over the edits.
       Alert.alert(

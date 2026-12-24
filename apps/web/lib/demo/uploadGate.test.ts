@@ -3,7 +3,8 @@
 // The file upload routes don't run the proxy (proxy.ts, matcher), so each one
 // asks the demo policy itself through demoBlockForUpload(). Checked here:
 // every route that reads an upload calls it before anything else in every
-// handler, and it answers exactly like the proxy for those addresses.
+// handler, and it answers exactly like the proxy for those addresses. The same
+// call applies the request-origin check, on every server.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, statSync } from "fs";
 import { join, relative, sep } from "path";
@@ -185,5 +186,99 @@ describe("demoBlockForUpload answers like the proxy", () => {
       expect(notes).toBe(0);
       expect(lookups).toBe(mode === "true" ? 1 : 0);
     }
+  });
+});
+
+describe("demoBlockForUpload applies the request-origin check like the proxy", () => {
+  const HOST = "emr.test";
+  let saved: Record<string, string | undefined> = {};
+  const warn = console.warn;
+
+  beforeEach(() => {
+    saved = {
+      DEMO_MODE: process.env.DEMO_MODE,
+      NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
+      NEXTAUTH_URL: process.env.NEXTAUTH_URL,
+    };
+    delete process.env.DEMO_MODE;
+    process.env.NEXTAUTH_SECRET = "a-made-up-test-secret";
+    process.env.NEXTAUTH_URL = `https://${HOST}`;
+    console.warn = () => {};
+  });
+  afterEach(() => {
+    for (const [key, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[key];
+      else process.env[key] = value;
+    }
+    console.warn = warn;
+  });
+
+  const upload = (method: string, path: string, headers: Record<string, string>) =>
+    new NextRequest(`https://${HOST}${path}`, { method, headers: { host: HOST, ...headers } });
+
+  test("the same refusal as the proxy gives, for every upload address and changing method", async () => {
+    const sent = { cookie: "next-auth.session-token=made-up", origin: "https://other.example" };
+    let refused = 0;
+    for (const { path } of routes) {
+      for (const method of METHODS) {
+        const label = `${method} ${path}`;
+        // The proxy never sees these addresses on a server; called directly it applies the same rule.
+        const viaProxy = await proxy(upload(method, path, sent));
+        const own = await demoBlockForUpload(upload(method, path, sent));
+        if (["POST", "PUT", "PATCH", "DELETE"].includes(method)) {
+          refused += 1;
+          expect(`${label}: ${own?.status}`).toBe(`${label}: 403`);
+          expect(`${label}: ${viaProxy.status}`).toBe(`${label}: 403`);
+          expect(await own!.json()).toEqual(await viaProxy.json());
+          expect(own!.headers.get("x-content-type-options")).toBe("nosniff");
+          expect(own!.headers.get("cache-control")).toBe("no-store");
+        } else {
+          expect(`${label}: ${own === null}`).toBe(`${label}: true`);
+        }
+      }
+    }
+    expect(refused).toBe(routes.length * 4);
+  });
+
+  test("the app's own pages, the phone app and scripts reach the route", async () => {
+    for (const headers of [
+      { cookie: "next-auth.session-token=made-up", origin: `https://${HOST}` },
+      { cookie: "next-auth.session-token=made-up", "sec-fetch-site": "same-origin" },
+      { cookie: "next-auth.session-token=made-up" },
+      { authorization: "Bearer made-up", origin: "https://other.example" },
+      { authorization: "Bearer made-up" },
+      {},
+    ] as Record<string, string>[]) {
+      for (const { path } of routes) {
+        expect(await demoBlockForUpload(upload("POST", path, headers))).toBeNull();
+      }
+    }
+  });
+
+  test("a refused upload is read to the end first, so the browser gets the answer", async () => {
+    let pulled = 0;
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pulled === 40) {
+          controller.close();
+          return;
+        }
+        pulled += 1;
+        controller.enqueue(new Uint8Array(64 * 1024));
+      },
+    });
+    const init = {
+      method: "POST",
+      body,
+      duplex: "half",
+      headers: { host: HOST, cookie: "next-auth.session-token=made-up", origin: "https://other.example" },
+    };
+    const req = new NextRequest(
+      `https://${HOST}/api/patient/x1/upload-photo`,
+      init as ConstructorParameters<typeof NextRequest>[1],
+    );
+    const res = await demoBlockForUpload(req);
+    expect(res?.status).toBe(403);
+    expect(pulled).toBe(40);
   });
 });

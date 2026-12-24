@@ -13,6 +13,7 @@ import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
+import { denyCreateOfExisting, patientExistsResponse, storedPatient } from "@/lib/patient/createExisting";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -55,6 +56,14 @@ export async function POST(request: NextRequest) {
     }
 
     const draft = draftRows[0];
+
+    // A draft becomes a new patient under the draft's id. Where that id is already a
+    // patient's, publishing changes nothing: it is refused the way the edit route refuses,
+    // or as a patient that exists (lib/patient/createExisting.ts). The draft stays.
+    const existing = await storedPatient(draft.id);
+    if (existing) {
+      return (await denyCreateOfExisting(session, existing)) ?? patientExistsResponse();
+    }
 
     // 2. Build patient data from draft + any override fields
     const patientData: Record<string, any> = {
@@ -129,15 +138,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    // An id taken while this request ran writes nothing here, and the draft stays.
     const newPatient = await db.transaction(async (tx) => {
       const [row] = await tx
         .insert(patients)
         .values(patientData)
-        .onConflictDoUpdate({
-          target: patients.id,
-          set: patientData,
-        })
+        .onConflictDoNothing({ target: patients.id })
         .returning();
+      if (!row) return null;
       if (held?.ok) await writePatientSpecialties(tx, row.id, held.value);
 
       let result = row;
@@ -153,6 +161,11 @@ export async function POST(request: NextRequest) {
       await tx.delete(patientDrafts).where(eq(patientDrafts.id, draftId));
       return [result];
     });
+
+    if (!newPatient) {
+      const taken = await storedPatient(draft.id);
+      return (taken && (await denyCreateOfExisting(session, taken))) ?? patientExistsResponse();
+    }
 
     return NextResponse.json(
       { data: await patientRowWithSpecialties(db, newPatient[0]), ...cleared.extra },

@@ -16,6 +16,7 @@ import {
 } from "@/lib/org/logo";
 import { requireAdmin } from "@/lib/org/http";
 import { demoBlockedResponse } from "@/lib/demo/http";
+import { uploadBody } from "@/lib/storage/fileRules";
 
 export async function POST(request: NextRequest) {
   const demoBlock = await demoBlockForUpload(request);
@@ -23,13 +24,17 @@ export async function POST(request: NextRequest) {
   const session = await requireAdmin(request);
   if (session instanceof NextResponse) return session;
 
-  const length = Number(request.headers.get("content-length") ?? 0);
-  if (length > MAX_LOGO_BYTES + 64 * 1024) {
-    return NextResponse.json({ message: "The file is bigger than 5 MB." }, { status: 413 });
+  // No more of the request is read than one logo file needs.
+  const upload = await uploadBody(request, {
+    maxBytes: MAX_LOGO_BYTES,
+    tooLargeMessage: "The file is bigger than 5 MB.",
+  });
+  if (!upload.ok) {
+    return NextResponse.json({ message: upload.message }, { status: 413 });
   }
   let file: File | null = null;
   try {
-    const form = await request.formData();
+    const form = await upload.body.formData();
     const value = form.get("file");
     file = value instanceof File ? value : null;
   } catch {

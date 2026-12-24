@@ -1,7 +1,8 @@
 // apps/web/lib/secondStepToken.ts
 // The 5-minute token that proves a sign-in's second step: a passkey, an
-// authenticator code (after the password) or an approval in the staff Telegram
-// bot (after the password). Web sign-in (lib/auth.ts), phone sign-in
+// authenticator code (after the password), an approval in the staff Telegram
+// bot (after the password) or a recovery code (after the password,
+// /api/auth/2fa/recovery). Web sign-in (lib/auth.ts), phone sign-in
 // (/api/auth/mobile-login and its verify-2fa step) and admin sign-in
 // (/api/oidc/interaction) accept it as `passkeyToken`.
 //
@@ -11,7 +12,7 @@
 // refused, so they can't stand in for the second step.
 import jwt from "jsonwebtoken";
 
-export const SECOND_STEP_METHODS = ["passkey", "totp", "telegram"] as const;
+export const SECOND_STEP_METHODS = ["passkey", "totp", "telegram", "recovery"] as const;
 export type SecondStepMethod = (typeof SECOND_STEP_METHODS)[number];
 
 /** How long a second-step token is accepted after it was issued. */

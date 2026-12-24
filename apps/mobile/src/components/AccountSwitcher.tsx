@@ -22,6 +22,7 @@ import { PowerSyncService } from '../services/powersync/PowerSyncService';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { STORED_ACCOUNT_TYPES, type StoredAccountType } from '@firstline/shared/user';
 import { sameAccountKind } from '../utils/accountKind';
+import { errorForLog, serverAnswerError } from '../utils/logSafe';
 
 type AccountType = StoredAccountType;
 
@@ -54,7 +55,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
         const count = await offlineAccountSwitcher.getPendingCount();
         setPendingCount(count);
       } catch (error) {
-        console.warn('[AccountSwitcher] Failed to check status:', error);
+        console.warn('[AccountSwitcher] Failed to check status:', errorForLog(error));
       }
     };
 
@@ -101,7 +102,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
               try {
                 await logout();
               } catch (error) {
-                console.error('[AccountSwitcher] Logout error:', error);
+                console.error('[AccountSwitcher] Logout error:', errorForLog(error));
               }
               if (onClose) {
                 onClose();
@@ -140,7 +141,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
               try {
                 await logout();
               } catch (error) {
-                console.error('[AccountSwitcher] Logout error:', error);
+                console.error('[AccountSwitcher] Logout error:', errorForLog(error));
               }
               if (onClose) {
                 onClose();
@@ -174,10 +175,10 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
       );
 
       if (!result.success) {
-        throw new Error(result.error || 'Failed to switch account type');
+        throw serverAnswerError(result.error || 'Failed to switch account type');
       }
 
-      console.log('[AccountSwitcher] Switch result:', result);
+      console.log('[AccountSwitcher] Switch accepted');
 
       // Update user in context and storage
       await updateUser(result.updatedUser);
@@ -212,7 +213,7 @@ export const AccountSwitcher: React.FC<AccountSwitcherProps> = ({
     } catch (error) {
       console.error(
         '[AccountSwitcher] ❌ Error switching account type:',
-        error,
+        errorForLog(error),
       );
 
       // Handle authentication errors specifically

@@ -213,6 +213,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "PORT_ENV", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Port the web container listens on (docker-compose.web.yml only).", example: "3000", fallback: "3000." },
   { name: "NEXT_PUBLIC_API_URL", feature: "core", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address, compiled into the app.", example: "https://emr.example.org", fallback: "NEXTAUTH_URL where it matters." },
   { name: "NEXTAUTH_URL_INTERNAL", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Address the server uses to reach itself.", fallback: "NEXTAUTH_URL." },
+  { name: "SEND_HSTS", feature: "core", need: "optional", source: "you", secret: false, services: W, description: "Set to false to stop telling browsers that this address is https-only (the Strict-Transport-Security header). Only for an address that must also answer over plain http.", example: "false", fallback: "On: sent with every answer to a request that arrived over https." },
   { name: "FIRSTLINE_SERVICE_KEY", feature: "core", need: "required", source: "generated", secret: true, services: WN, description: "Shared key between the web app and the notifications server." },
   { name: "JWT_SECRET", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "Signs iPhone app sign-in tokens.", fallback: "NEXTAUTH_SECRET." },
   { name: "FIRSTLINE_SETUP_CODE", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "One-time code the first admin enters on the Setup page.", fallback: "Anyone who opens the empty server first can become admin." },
@@ -235,6 +236,9 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "OBJECT_STORAGE_QUOTA_BYTES", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Storage budget for the admin usage bar, in bytes.", example: "53687091200" },
   { name: "BACKUP_UPLOAD_MAX_GB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup the admin dashboard accepts, in gigabytes. It is sent in parts, so no request holds the whole file.", example: "50", fallback: "50." },
   { name: "BACKUP_SINGLE_UPLOAD_MAX_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup accepted in one request (the Setup page, the iPhone app), in megabytes. The server holds such a file in memory while it reads it.", example: "500", fallback: "500." },
+  { name: "UPLOAD_MAX_PHOTO_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest photo accepted for a patient chat, a staff conversation or a profile, in megabytes.", example: "25", fallback: "25." },
+  { name: "UPLOAD_MAX_AUDIO_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest voice note or video-call recording accepted, in megabytes.", example: "100", fallback: "100." },
+  { name: "UPLOAD_MAX_DOCUMENT_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest file accepted for a patient chart (a photo or a scanned document) or attached to a staff conversation, in megabytes.", example: "50", fallback: "50." },
   { name: "OBJECT_STORAGE_BROWSE_PREFIX", feature: "storage", need: "optional", source: "fixed", secret: false, services: W, description: "Folder the admin storage browser starts in." },
 
   // email
@@ -251,7 +255,6 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "NEXT_PUBLIC_TELEGRAM_BOT_NAME", feature: "patient-telegram", need: "required", source: "you", secret: false, buildTime: true, services: W, description: "The patient bot's username, without @. The installer reads it from Telegram.", example: "ExampleClinicBot" },
   { name: "TELEGRAM_BOT_API_URL", feature: "patient-telegram", need: "optional", source: "you", secret: false, services: WN, description: "Your own Telegram Bot API server, if you run one.", fallback: "api.telegram.org." },
   { name: "NOTIFICATIONS_SERVER_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the notifications server.", fallback: "http://notifications-server:8080." },
-  { name: "NEXT_PUBLIC_PATIENT_INTAKE_FORM_CRYPTO_ENCRYPTION", feature: "patient-telegram", need: "optional", source: "generated", secret: false, buildTime: true, services: W, description: "Key for the Telegram intake form." },
 
   // push (Firstline-run servers)
   { name: "APNS_KEY_BASE64", feature: "push", need: "required", source: "you", secret: true, services: WN, description: "Apple push key (.p8), base64. Only the app's publisher has it." },

@@ -1,6 +1,6 @@
 ---
 title: Audit records and log hygiene
-description: Which actions leave a record in the database, how to add one, and the ids-only rule for server logs.
+description: Which actions leave a record in the database, how to add one, and the ids-only rule for server logs and the phone app's log.
 keyFiles:
   - packages/shared/src/care-team/chart-access-record.ts
   - apps/web/lib/routeLogs.test.ts
@@ -22,12 +22,17 @@ code:
   - apps/web/lib/authLogs.test.ts
   - apps/web/lib/patientDeleteLogs.test.ts
   - apps/notifications-server/logsafe.go
+  - apps/mobile/src/utils/logSafe.ts
+  - apps/mobile/src/utils/quietConsole.ts
+  - apps/mobile/src/testing/logLineScan.ts
+  - apps/mobile/src/config/__tests__/logLines.guard.test.ts
 ---
 
-Two different things go by "log" in Firstline:
+Three different things go by "log" in Firstline:
 
 - **Records**: rows in PostgreSQL that say who did what, kept for admins and the people concerned.
 - **Server logs**: what containers print. IT reads them; they should name no one.
+- **The phone app's log**: what the app prints to the device's log. It follows the same rule.
 
 <Illustration
   name="records-and-logs"
@@ -91,6 +96,29 @@ a route there when you add logging to it. CI runs them and blocks nothing yet: `
 
 For the operator's side (who may read container logs), see the [security
 checklist](/self-hosting/security-checklist/#logs).
+
+## The phone app's log: what happened, never what was said
+
+A log line of the phone app prints a status, a count, a length or the end of an id. It doesn't
+print a server's answer, a token or a part of one, a name or an address, or typed, sent or
+dictated text.
+
+- The helpers are in <Source path="apps/mobile/src/utils/logSafe.ts" />: `lastFour(id)` for an id,
+  `addressForLog(url)` for an address without its query, `errorForLog(error)` for a caught error.
+- When a failed request's message is the server's own sentence, throw
+  `serverAnswerError(message, status)`. The person still reads the sentence in the alert; a log
+  line that gets the error through `errorForLog` prints only the status. An HTTP client's error
+  is reduced the same way, because the object holds the request and both bodies.
+- In a release build `console.log`, `console.info` and `console.debug` do nothing
+  (<Source path="apps/mobile/src/utils/quietConsole.ts" />, the first import of `index.js`).
+  `console.warn` and `console.error` stay. When you read a release build's device log, expect
+  warnings and errors only; progress lines show in a development build.
+
+One test reads every source file of the app and fails on a console line with a shape that prints
+content, such as a body turned into JSON, a person's field or a value in quotes
+(<Source path="apps/mobile/src/config/__tests__/logLines.guard.test.ts" />; the shapes are listed
+in <Source path="apps/mobile/src/testing/logLineScan.ts" />). Run it with
+`pnpm --filter mobile test`.
 
 ## Design notes
 

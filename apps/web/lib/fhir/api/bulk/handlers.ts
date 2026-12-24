@@ -26,6 +26,7 @@ import { allows, readableTypes } from "../scopes";
 import { BULK_KEEP_H, BULK_RETRY_AFTER_S, BULK_STEP_MS, FHIR_API_PATH, POLL_MIN_S } from "../constants";
 import { buildManifest, bulkStatusUrl, deletionsKeptFrom, DELETED_FILE_NAME, ERROR_FILE_NAME, exportWindow } from "../rules";
 import { checkKickoff } from "./params";
+import { storedFileResponse } from "@/lib/storage/fileResponse";
 import {
   ACTIVE_STATUSES,
   cancelExport,
@@ -343,14 +344,15 @@ export function createBulkHandlers(getDeps: () => Promise<BulkDeps>) {
     }
     await count(type, lines);
     const gzip = acceptsGzip(request.headers.get("accept-encoding"));
-    const headers: Record<string, string> = {
-      "Content-Type": "application/fhir+ndjson",
-      "Cache-Control": "no-store",
-      Vary: "Accept-Encoding",
-    };
-    if (gzip) headers["Content-Encoding"] = "gzip";
+    const transfer: Record<string, string> = { Vary: "Accept-Encoding" };
+    if (gzip) transfer["Content-Encoding"] = "gzip";
     const body = gzip ? stream.pipeThrough(new CompressionStream("gzip") as unknown as ReadableWritablePair<Uint8Array, Uint8Array>) : stream;
-    return new Response(request.method === "HEAD" ? null : body, { status: 200, headers });
+    return storedFileResponse(request.method === "HEAD" ? null : body, {
+      fileName: route.file,
+      file: { made: "export-file" },
+      cacheControl: "no-store",
+      transfer,
+    });
   };
 
   return { export: exportHandler, status: statusHandler, cancel: cancelHandler, file: fileHandler };

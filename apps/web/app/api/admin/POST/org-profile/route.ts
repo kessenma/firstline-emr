@@ -9,6 +9,7 @@ import { updateOrgProfile } from "@/lib/org/profile";
 import { validateProfileInput } from "@/lib/org/validate";
 import { listLegalDocuments } from "@/lib/org/legal";
 import { requireAdmin } from "@/lib/org/http";
+import { getTwoFactorResetPolicy, recordPolicyChange } from "@/lib/twoFactorResetPolicy";
 
 export async function POST(request: NextRequest) {
   const session = await requireAdmin(request);
@@ -23,7 +24,12 @@ export async function POST(request: NextRequest) {
   delete patch.logoOriginalKey;
   delete patch.logoHash;
   try {
+    const policyBefore = patch.twoFactorResetPolicy ? await getTwoFactorResetPolicy() : null;
     const profile = await updateOrgProfile(patch, session.userId);
+    if (policyBefore && patch.twoFactorResetPolicy) {
+      // Logged, and the other administrators are told.
+      await recordPolicyChange({ adminId: session.userId, from: policyBefore, to: patch.twoFactorResetPolicy });
+    }
     const docs = await listLegalDocuments().catch(() => []);
     return NextResponse.json({
       ok: true,

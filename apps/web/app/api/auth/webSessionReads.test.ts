@@ -25,7 +25,8 @@ describe("web session reads", () => {
     const calls: string[] = [];
     for (const file of [...sources(join(WEB, "app")), ...sources(join(WEB, "lib")), ...sources(join(WEB, "components"))]) {
       const text = readFileSync(file, "utf8");
-      for (const match of text.matchAll(/getServerSession\(([^)]*)\)/g)) {
+      // A name inside quotes (a list that names the call, lib/routeCallers.allow.ts) is not a call.
+      for (const match of text.matchAll(/getServerSession\(([^)"'`]*)\)/g)) {
         calls.push(`${relative(WEB, file)}: getServerSession(${match[1].trim()})`);
       }
     }

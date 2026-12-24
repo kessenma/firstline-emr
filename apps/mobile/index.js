@@ -2,6 +2,10 @@
  * @format
  */
 
+// First on purpose: in a release build console.log, .info and .debug do nothing from here
+// on (console.warn and console.error stay). Modules write lines while they load, so this
+// has to run before the imports below.
+import './src/utils/quietConsole';
 import 'react-native-get-random-values';
 // Hermes ships no TextEncoder/TextDecoder, and livekit-client constructs both
 // unguarded at module scope (9 and 4 sites respectively as of 2.21.0). Without

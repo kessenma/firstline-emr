@@ -305,6 +305,8 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   telegram_threads: steps("threads of removed patients; the accounts' ids leave other threads' lists"),
   test_accounts: account,
   totp_credentials: account,
+  two_factor_recovery_codes: account,
+  two_factor_reset_requests: account,
   user_agreements: account,
   user_feedback: account,
   user_follow_up_emails: account,

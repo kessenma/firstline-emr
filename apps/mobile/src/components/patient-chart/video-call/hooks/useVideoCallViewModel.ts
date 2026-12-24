@@ -18,6 +18,7 @@ import { getStoredToken } from '../../../../utils/storage';
 import { usePatientChart } from '../../PatientChartContext';
 import { useVideoCallSession } from '../VideoCallSessionProvider';
 import { useCallTranscripts, type CallTranscript } from './useCallTranscripts';
+import { errorForLog } from '../../../../utils/logSafe';
 
 export type InviteSendState = 'idle' | 'sending' | 'sent' | 'failed';
 
@@ -135,7 +136,7 @@ export function useVideoCallViewModel(): VideoCallViewModel {
       setInviteSendState(response.ok ? 'sent' : 'failed');
       return response.ok;
     } catch (err) {
-      console.error('[VideoCall] telegram send failed:', err);
+      console.error('[VideoCall] telegram send failed:', errorForLog(err));
       setInviteSendState('failed');
       return false;
     }
@@ -156,7 +157,7 @@ export function useVideoCallViewModel(): VideoCallViewModel {
         // No local refresh needed — PowerSync syncs the row back.
         return response.ok;
       } catch (err) {
-        console.error('[VideoCall] save notes failed:', err);
+        console.error('[VideoCall] save notes failed:', errorForLog(err));
         return false;
       }
     },

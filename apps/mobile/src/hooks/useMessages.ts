@@ -8,6 +8,7 @@ import { TABLES } from '../db';
 import { Thread, Message } from '../types/messages';
 import { TokenStorage } from '../services/TokenStorage';
 import { getApiUrl } from '../config';
+import { errorForLog } from '../utils/logSafe';
 
 /** Safely parse a JSON text column from SQLite */
 function parseJson<T>(value: any, fallback: T): T {
@@ -207,7 +208,7 @@ export function useMessages(): UseMessagesReturn {
           },
         });
       } catch (err) {
-        console.error('Error marking thread as read:', err);
+        console.error('Error marking thread as read:', errorForLog(err));
       }
     },
     [],

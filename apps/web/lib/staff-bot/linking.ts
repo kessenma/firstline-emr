@@ -10,7 +10,8 @@
 //
 // Step 3 is the point: a forwarded or leaked link can't attach someone else's
 // Telegram, because only the signed-in owner can confirm.
-import { createHash, randomBytes, randomInt } from "node:crypto";
+import { createHash } from "node:crypto";
+import { randomDigits, randomToken } from "@/lib/randomCodes";
 import { and, desc, eq, gt, inArray, isNull, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { notificationDeliveries, staffBotLinks, staffBotLinkTokens } from "@/db/schema";
@@ -45,7 +46,7 @@ export class StaffBotError extends Error {
 }
 
 function newCode(): string {
-  return String(randomInt(0, 100_000_000)).padStart(8, "0");
+  return randomDigits(8);
 }
 
 /** For display: "1234 5678". */
@@ -144,7 +145,7 @@ export async function createLinkToken(
     );
 
   // t.me start parameters allow A-Z, a-z, 0-9, _ and -, up to 64 characters.
-  const token = randomBytes(24).toString("base64url");
+  const token = randomToken(24);
   const expiresAt = new Date(Date.now() + STAFF_BOT_LINK_TTL_MINUTES * 60 * 1000);
 
   // Codes are 8 digits; make sure no other live code is the same.

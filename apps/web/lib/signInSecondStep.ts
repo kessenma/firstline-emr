@@ -8,17 +8,27 @@
 // - Other second steps (passkey, Telegram approval) are asked for when the
 //   sign-in path enforces the second step (REQUIRE_2FA_LOGIN on web and phone,
 //   always on admin sign-in), unless SKIP_2FA_IN_DEV is on.
+// - An account with an administrator's temporary code waiting (the
+//   administrator reset its second step, lib/recoveryCodes.ts) is always
+//   asked too, so the password alone can't sign in until the code is used.
+// - "recovery" is offered when the account has a usable backup code or
+//   temporary code.
 import { and, count, eq } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import { db } from "@/db/connection";
 import { passkeyCredentials, totpCredentials, users } from "@/db/schema";
+import { loadRecoveryFacts } from "@/lib/recoveryCodes";
 
-export type SecondStepMethod = "telegram" | "totp" | "passkey";
+export type SecondStepMethod = "telegram" | "totp" | "passkey" | "recovery";
 
 export interface SecondStepFacts {
   hasTotp: boolean;
   hasPasskey: boolean;
   hasTelegram: boolean;
+  /** A usable backup code or temporary code. */
+  hasRecoveryCode?: boolean;
+  /** An administrator's temporary code is waiting to be used. */
+  hasPendingReset?: boolean;
 }
 
 /**
@@ -46,7 +56,7 @@ export function secondStepRequired(
   facts: SecondStepFacts,
   enforced: boolean,
 ): boolean {
-  if (facts.hasTotp) return true;
+  if (facts.hasTotp || facts.hasPendingReset) return true;
   return enforced && (facts.hasPasskey || facts.hasTelegram);
 }
 
@@ -56,6 +66,7 @@ export function secondStepMethods(facts: SecondStepFacts): SecondStepMethod[] {
   if (facts.hasTelegram) methods.push("telegram");
   if (facts.hasTotp) methods.push("totp");
   if (facts.hasPasskey) methods.push("passkey");
+  if (facts.hasRecoveryCode || facts.hasPendingReset) methods.push("recovery");
   return methods;
 }
 
@@ -84,10 +95,13 @@ export async function loadSecondStepFacts(
       ),
     );
   const hasTelegram = options.telegram ? await options.telegram(userId) : false;
+  const recovery = await loadRecoveryFacts(userId);
   return {
     hasTotp: (totpCount?.count ?? 0) > 0,
     hasPasskey: (passkeyCount?.count ?? 0) > 0,
     hasTelegram,
+    hasRecoveryCode: recovery.hasRecoveryCode,
+    hasPendingReset: recovery.hasPendingReset,
   };
 }
 

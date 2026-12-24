@@ -7,7 +7,7 @@ import { useToast } from '@/components/hooks/useToast';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 
 interface User {
-    _id: string;
+    id: string;
     firstName: string;
     lastName: string;
     email: string;
@@ -31,13 +31,14 @@ export function useForgotPasswordViewModel() {
     const [selectedUser, setSelectedUser] = useState<User | null>(null);
     const [loading, setLoading] = useState(false);
 
-    // Search for user by email
-    const handleSearch = useCallback(async () => {
-        if (!searchQuery) return;
+    // Search for user by email (the typed one, or one given, e.g. from a notification link)
+    const handleSearch = useCallback(async (email?: string) => {
+        const query = (email ?? searchQuery).trim();
+        if (!query) return;
 
         setLoading(true);
         try {
-            const res = await fetch(`/api/admin/GET/forgot-password/user-search?email=${searchQuery}`, {
+            const res = await fetch(`/api/admin/GET/forgot-password/user-search?email=${encodeURIComponent(query)}`, {
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
@@ -68,7 +69,7 @@ export function useForgotPasswordViewModel() {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ userId: selectedUser._id }),
+                body: JSON.stringify({ userId: selectedUser.id }),
             });
             if (!response.ok) throw new Error('Failed to generate reset link');
             return response.json();
@@ -153,7 +154,7 @@ export function useForgotPasswordViewModel() {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ userId: selectedUser._id }),
+                body: JSON.stringify({ userId: selectedUser.id }),
             });
             if (!response.ok) throw new Error('Failed to send password reset email');
             return response.json();
@@ -175,6 +176,7 @@ export function useForgotPasswordViewModel() {
     });
 
     return {
+        token,
         searchQuery,
         setSearchQuery,
         selectedUser,

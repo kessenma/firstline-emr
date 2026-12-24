@@ -37,6 +37,7 @@ const BEHIND: Record<string, { calls: string; in: string }> = {
   "app/api/auth/refresh-powersync/route.ts": { calls: "accountFromSessionToken(", in: "lib/sessionTokenAccount.ts" },
   "app/api/user/change-password/route.ts": { calls: "verifySessionFromRequest(", in: "lib/dal.ts" },
   "app/api/auth/totp/route.ts": { calls: "verifySessionFromRequest(", in: "lib/dal.ts" },
+  "app/api/user/recovery-codes/route.ts": { calls: "verifySessionFromRequest(", in: "lib/dal.ts" },
   "lib/mobileSession.ts": { calls: "syncTokenLifetime(", in: "lib/testAccounts/gate.ts" },
 };
 
@@ -45,6 +46,8 @@ const OTHER: Record<string, string> = {
   "lib/sessionToken.ts": "The signer itself; who gets a token is decided by its callers above.",
   "lib/signInSecondStep.ts": "Signs the 5-minute second-step token; it is exchanged at sign-in, which asks the gate.",
   "app/api/auth/totp/verify/route.ts": "Checks a code and signs a 5-minute proof; it is exchanged at lib/auth.ts, which asks the gate.",
+  "app/api/auth/2fa/recovery/route.ts": "Checks a recovery code and signs a 5-minute proof; it is exchanged at lib/auth.ts, which asks the gate.",
+  "lib/recoveryCodes.ts": "Compares a recovery code; sign-in with one finishes at lib/auth.ts or the phone's verify-2fa, which ask the gate.",
   "app/api/oidc/interaction/route.ts": "Signs the second-step token after lib/oidc-provider.ts let the account sign in.",
   "lib/confirmations/signIn.ts": "Signs the proof of a Telegram confirmation for a token lib/confirmations/loginToken.ts accepted.",
   "app/api/auth/webauthn/authenticate/options/route.ts": "Signs a passkey challenge; no account is let in here.",

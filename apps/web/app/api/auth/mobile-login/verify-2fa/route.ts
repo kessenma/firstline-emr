@@ -1,5 +1,6 @@
 // apps/web/app/api/auth/mobile-login/verify-2fa/route.ts
-// Completes mobile login after 2FA verification (TOTP code or passkey token)
+// Completes mobile login after 2FA verification (TOTP code, passkey token or
+// recovery code: a backup code or an administrator's temporary code)
 import { NextRequest, NextResponse } from "next/server";
 import { verifyTotpCode } from "@/lib/totp";
 import { db } from "@/db/connection";
@@ -9,6 +10,8 @@ import jwt from "jsonwebtoken";
 import { APP_TOO_OLD_BODY, APP_TOO_OLD_STATUS, appIsTooOld } from "@/lib/dataShape";
 import { mobileSessionBody } from "@/lib/mobileSession";
 import { readSecondStepToken } from "@/lib/secondStepToken";
+import { redeemRecoveryCode } from "@/lib/recoveryCodes";
+import type { RecoveryCodeSignIn } from "@firstline/shared/2fa";
 import {
   TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
   clearTotpFailures,
@@ -23,10 +26,11 @@ const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { loginToken, totpCode, passkeyToken } = body as {
+    const { loginToken, totpCode, passkeyToken, recoveryCode } = body as {
       loginToken: string;
       totpCode?: string;
       passkeyToken?: string;
+      recoveryCode?: string;
     };
 
     // As in mobile-login: an app that is too old for this server is told so first.
@@ -41,9 +45,9 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    if (!totpCode && !passkeyToken) {
+    if (!totpCode && !passkeyToken && !recoveryCode) {
       return NextResponse.json(
-        { success: false, error: "TOTP code or passkey token is required" },
+        { success: false, error: "An authenticator code, passkey or recovery code is required" },
         { status: 400 },
       );
     }
@@ -84,7 +88,28 @@ export async function POST(request: NextRequest) {
     }
 
     // Verify 2FA factor
-    if (totpCode) {
+    let recovery: RecoveryCodeSignIn | null = null;
+    if (recoveryCode && !totpCode && !passkeyToken) {
+      // Same count as wrong authenticator codes.
+      if (totpAttemptsBlocked(user.id)) {
+        return NextResponse.json(
+          { success: false, error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
+          { status: 429 },
+        );
+      }
+      recovery = await redeemRecoveryCode(user.id, String(recoveryCode));
+      if (!recovery) {
+        recordTotpFailure(user.id);
+        return NextResponse.json(
+          {
+            success: false,
+            error: "That code didn't work. Check it, or ask an administrator for a new one.",
+          },
+          { status: 400 },
+        );
+      }
+      clearTotpFailures(user.id);
+    } else if (totpCode) {
       if (totpAttemptsBlocked(user.id)) {
         return NextResponse.json(
           { success: false, error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
@@ -146,8 +171,11 @@ export async function POST(request: NextRequest) {
       .set({ lastLogin: new Date(), updatedAt: new Date() })
       .where(eq(users.id, user.id));
 
-    // Same body as a sign-in without a second step (lib/mobileSession.ts).
-    return NextResponse.json(mobileSessionBody(user));
+    // Same body as a sign-in without a second step (lib/mobileSession.ts),
+    // plus what a recovery code sign-in needs to tell the person.
+    return NextResponse.json(
+      recovery ? { ...mobileSessionBody(user), recovery } : mobileSessionBody(user),
+    );
   } catch (error) {
     console.error("❌ [Mobile Auth] 2FA verify error:", error);
     return NextResponse.json(

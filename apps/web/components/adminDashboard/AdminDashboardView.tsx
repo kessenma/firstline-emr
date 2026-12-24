@@ -277,6 +277,14 @@ const AdminDashboardContent = ({ serverSections }: { serverSections?: ServerSect
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fromServer]);
 
+  // A notification can link straight to one section: /admin?section=<id>
+  // (e.g. a two-factor reset waiting for a second administrator).
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("section");
+    const section = id ? sections.find((s) => s.id === id) : undefined;
+    if (section) selectSection(section);
+  }, [selectSection]);
+
   const handleRefreshAll = () => {
     setIsRefreshing(true);
     setTimeout(() => setIsRefreshing(false), 1000);

@@ -47,6 +47,7 @@ import {
   updateJob,
   type TranscriptionJob,
 } from '../components/patient-chart/video-call/hooks/useCallTranscriptionJobs';
+import { errorForLog } from '../utils/logSafe';
 
 const ENGINE = 'apple-speechanalyzer';
 
@@ -231,7 +232,7 @@ export const TranscriptionJobsProvider: React.FC<{
       } catch (err) {
         const message =
           err instanceof Error ? err.message : 'Transcription failed';
-        console.warn('[TranscriptionJobs] failed:', message);
+        console.warn('[TranscriptionJobs] failed:', errorForLog(err));
         // Audio is retained on purpose so Retry has something to work from.
         updateJob(job.jobId, { status: 'failed', error: message });
 
@@ -364,6 +365,6 @@ async function deleteRemoteAudio(job: TranscriptionJob): Promise<void> {
       headers: { Authorization: `Bearer ${token}` },
     });
   } catch (err) {
-    console.warn('[TranscriptionJobs] remote audio delete failed:', err);
+    console.warn('[TranscriptionJobs] remote audio delete failed:', errorForLog(err));
   }
 }

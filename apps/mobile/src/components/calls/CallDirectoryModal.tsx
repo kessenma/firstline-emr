@@ -44,6 +44,7 @@ import {
 } from '../../stores/useCallDirectoryStore';
 import { useCallDirectoryOwner } from './useCallDirectoryOwner';
 import { AccountTypeIcon, accountTypeLabel } from './accountTypeIcon';
+import { errorForLog } from '../../utils/logSafe';
 
 type DirectoryTab = 'recents' | 'contacts';
 
@@ -192,7 +193,7 @@ function RecentsTab({
         if (cancelled) return;
         const notDeployed =
           err instanceof Error && err.message === 'not-deployed';
-        console.warn('[Calls] recents unavailable:', err);
+        console.warn('[Calls] recents unavailable:', errorForLog(err));
         setError(notDeployed ? 'not-deployed' : 'failed');
       } finally {
         if (!cancelled) setIsFetching(false);

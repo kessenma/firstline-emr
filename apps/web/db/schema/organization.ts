@@ -69,6 +69,9 @@ export const organizationProfile = pgTable(
     // How long the chart access record is kept, in days (null: six years,
     // DEFAULT_CHART_ACCESS_RETENTION_DAYS in @firstline/shared/care-team).
     chartAccessRetentionDays: integer("chart_access_retention_days"),
+    // Who may reset someone's two-factor sign-in (@firstline/shared/2fa resetPolicy.ts):
+    // "any_admin" (default), "two_admins" or "off".
+    twoFactorResetPolicy: varchar("two_factor_reset_policy", { length: 16 }).default("any_admin").notNull(),
     updatedBy: uuid("updated_by").references(() => users.id, { onDelete: "set null" }),
     updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
   },

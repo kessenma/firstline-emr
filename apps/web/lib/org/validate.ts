@@ -5,6 +5,7 @@
 
 import { isPhoneCodeList, normalizeHex } from "@firstline/shared/org";
 import { isMissionFileAccess } from "@firstline/shared/media";
+import { isTwoFactorResetPolicy } from "@firstline/shared/2fa";
 import type { OrgProfilePatch } from "./profile";
 
 export interface ValidationResult {
@@ -106,6 +107,14 @@ export function validateProfileInput(body: unknown): ValidationResult {
   if ("missionFileAccess" in input) {
     if (isMissionFileAccess(input.missionFileAccess)) patch.missionFileAccess = input.missionFileAccess;
     else errors.missionFileAccess = "Choose one of the options.";
+  }
+
+  if ("twoFactorResetPolicy" in input) {
+    if (isTwoFactorResetPolicy(input.twoFactorResetPolicy)) {
+      patch.twoFactorResetPolicy = input.twoFactorResetPolicy;
+    } else {
+      errors.twoFactorResetPolicy = "Choose one of the options.";
+    }
   }
 
   return { patch, errors };
