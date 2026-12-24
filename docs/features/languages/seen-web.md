@@ -601,3 +601,178 @@ the export box, the printed chart full and anonymous.
 - Is a printed chart for another hospital wanted in English even when the screen reads in
   Arabic or German? Today print follows the screen.
 - The see-through fixed top bar lies over scrolled content in every language. Wanted?
+
+## Typed numbers on the web (`lang-p5-web-numbers`)
+
+Step 1: every staff web field a person types a number into, read as the code stands at
+`f63b3b1c`. "Same on main" compares the reader with `origin/main` (`d0ab32ec`): every reader
+below is the same there; this branch changed only how values are shown.
+
+Inputs used: `2,5`, `٢٫٥`, `2.5`, `2,500`, `2.500`, `2.5.1`, `2 5`, `2,5 mg`, empty, `２．５`
+(full width). The answers of each reader for each input come from one script that calls the
+readers themselves (`p5w/readers_table.ts`, output `readers-table-before.json`). Rows marked
+**tried** were also typed in a browser or sent by request on a local stack, and the stored
+value was read back from the database.
+
+### Headline: a different number stored than typed, without a word (main and this branch)
+
+| Field | Typed | Stored | Seen |
+|---|---|---|---|
+| Every vital on the chart (temperature, pulse, respiration, SpO2, height, weight, blood pressure) | `2,500` or `2.500` | 2.5 | tried: weight `2,500` saved as `2.5 kg`, "Vitals saved" |
+| Every lab result (the 15 number labs and "other test") | `1,200` | 1.2 | tried: ALT `1,200` → 1.2 U/L; ferritin `1,200` → 1.2 ng/mL |
+| Patient Info height and weight (and the same field sent as text) | `2,500`, `2.500` | 2.5 | tried by request: 200, `weight_value` 2.5 |
+| Admin › Beta › limit table, own rows (mg per kg, at most mg) | `2,500` | kept as typed, read as 2.5 by every check | tried by request; the check's reading from the readers script |
+| Admin › Beta › drug list, strengths stocked | `0,5%, 50 mg/ml` | `["0", "5%", "50 mg/ml"]` | tried in the browser; the list shows `0, 5%, 50 mg/ml` |
+| Messages › add people › "Include past N days" (not clinical) | `2,5` | 25 days | headless Chromium hands over `25` from a number box (below) |
+
+The first four all take the first comma as the decimal mark. So `2,500` means two and a half,
+where an English reader means two thousand five hundred, and `2.500` (a German thousand) is
+read as two and a half too. A range warning exists for vitals only, and a weight of 2.5 kg
+raised none. Platelets `250.000` happened to come out right (250 in the unit 10³/µL).
+
+Also on main, not a wrong number but not right either:
+
+- Arabic digits (`٧٢`) are refused on every vital with an English sentence ("Pulse: enter a
+  number"), also on the Arabic screen. In a lab field they are stored as text, not as a number.
+- `2,5` with a unit, `2.5.1`, `2 5` and full-width digits are refused on vitals and stored as
+  text in labs (labs accept text on purpose: "Negative", "<0.5").
+
+### The table
+
+| Screen | Field | Reader | `2,5` | Other forms | Stored where | Clinical | Same on main |
+|---|---|---|---|---|---|---|---|
+| Chart › Visits › Add vitals (**tried**) | temperature, pulse, respiration, SpO2, height, weight | `readMeasureEntry` → `parseMeasureNumber` (shared `visits/units.ts`) | 2.5 | `2,500`, `2.500` → 2.5; `٢٫٥`, `2.5.1`, `2 5`, `2,5 mg`, `２．５` refused ("enter a number", English); empty skipped | `patient_observations.value_num` | yes | yes |
+| same form | blood pressure, two boxes | `parseDecimal` (a copy in `visitsHelpers.ts`) | 2.5 | as above, then "systolic should be higher" | `components` | yes | yes |
+| Chart › a vital's Edit, inline blood pressure | the value | `buildVitalUpdate` → the same two readers | 2.5 | as above | `value_num`, `components` | yes | yes |
+| Chart › Add lab results (**tried**) | 15 number labs, "other test" result | `labValue` → `parseDecimal`; not a number → text | 2.5 | `2,500`, `2.500` → 2.5; `٢٫٥`, `2,5 mg`, `2.5.1`, `２．５` → text | `value_num` or `value_text` | yes | yes |
+| Chart › a lab's Edit | the result | `buildLabUpdate` → `parseDecimal` | 2.5 | as above | as above | yes | yes |
+| Chart › labs | reference range; type and screen, COVID, urinalysis | none (text) | text | text | `reference_range_text`, `value_text` | yes | yes |
+| Chart › Patient Info (**tried** by request) | height, weight | browser: `readMeasureEntry`, sends a number; server: `readTypedMeasures` → `parseMeasureNumber` for text | 2.5 | as vitals; server answers 400 for what it refuses | `patients.height_value`, `weight_value` | yes | yes |
+| Admin › Beta › limit table, own rows (**tried** by request) | mg per kg, at most mg, the same with epinephrine | `readPositive` (shared `localAnestheticLimits.ts`) when saving and at every check | 2.5 | `2,500`, `2.500` → 2.5; the rest refused ("use numbers above 0", English) | `la_limit_tables.own_rows`: the typed text | yes (the weight-based limit check) | yes |
+| Admin › Beta › drug list (**tried**) | strengths stocked | `splitStrengths`: split at every comma | `2`, `5%` | `5,000 units` → `5`, `000 units` | `drug_list.strengths` | yes (the phone offers them when a dose is charted) | yes |
+| Messages › add people (**tried**, the box alone) | include past N days | `<input type="number">` then `parseInt` | 25 | `2,500` → 2500 (`max={365}` does not stop typing) | request only | no | yes |
+| Chart › anesthesia assessment | fasting times | `datetime-local` | n/a | browser's own picker | | yes | yes |
+| Chart › medicines | "Dose and how often" | none (text) | text | text | list row text | yes | yes |
+| Create patient, chart, profile | date of birth typed `MM/DD/YYYY` | the date field's own reader | | step 4 | | yes | yes |
+| Create patient › CSV upload | date of birth | `YYYY-MM-DD` only, `parseInt` of each part | | | | yes | yes |
+| Server, phone uploads | observation values sent as text | `coerceNumber` (`lib/visits/rules.ts`): plain point format, refuses `2,5` with 400 | 400 | `2.500` → 2.5; `1e3` → 1000 | | yes | yes |
+| Server, phone uploads | anesthesia numbers sent as text | `num()` (shared `anesthesia/api.ts`): `Number()` | 400 | `2.500` → 2.5; `0x10` → 16 | | yes | yes |
+
+Not numbers, left alone: phone numbers, record numbers, codes, sign-in codes, page and limit
+parameters of routes. Prescriptions and anesthesia doses are typed on the phone only; the web
+shows them.
+
+Patient pages (not this package): the intake form's height and weight use the same shared
+reader (`readMeasureEntry`), so they behave like the vitals row.
+
+### What a browser hands over from a number box
+
+`p5w/numinput.mjs` started Chrome for Testing 158 headless with `--lang=de-DE`, `ar-SA` and
+`en-US` (`navigator.language` followed each) and typed into `<input type="number">` and into a
+text box with `inputmode="decimal"`:
+
+| Typed | number box, all three languages | text box with `inputmode="decimal"` |
+|---|---|---|
+| `2,5` | `25` | `2,5` |
+| `2,500` | `2500` | `2,500` |
+| `2.5.1` | `2.51` | `2.5.1` |
+| `2 5`, `2,5 mg` | `25` | as typed |
+| `٢٫٥` | empty (`NaN`) | `٢٫٥` |
+| `２．５` | `2.5` | `２．５` |
+
+The number box drops the comma without a word, in every language tried. A desktop Chrome
+with a German system was not tried. Every clinical field on the staff web is already a text
+box with `inputmode="decimal"`, which hands over what was typed; the only number box is the
+chat history days above. Decision: the clinical text boxes stay as they are (they hand over
+the text, and the strict reader reads it); the chat box stays a number box (a count of days,
+not clinical, and a person types whole days).
+
+### Step 2: what now reads typed clinical numbers
+
+One shared reader, `readTypedNumber` (`packages/shared/src/visits/typedNumber.ts`), calls
+`parseClinicalNumber`. Routed through it: the vitals form and a vital's edit, the labs form
+and a lab's edit, Patient Info height and weight (also the server's reading of a value sent as
+text), the own rows of the limit table (when saved and at every check), and the numbers inside
+a typed drug strength.
+
+- Read: a decimal point or comma, Arabic and Persian digits (`٢٫٥`, `۲٫۵`).
+- Refused, with one sentence, and nothing saved: what could be read two ways (`2,500`,
+  `2.500`, `1,250`, `10.000`), grouped numbers (`1,234.5`, `1 000`) and mixed digits. The
+  sentence: "{label}: type a plain number, such as 2.5 or 2500, without units or thousands
+  separators." It is shown where the form shows its error today, drafted in both languages.
+- Refused as before, with the same sentence as before (now translated too): words, `2.5.1`,
+  `2 5`, `2,5 mg`, full-width digits, zero. Labs still keep these as text on purpose.
+- Drug strengths: a comma between two digits stays in the strength and is written with a
+  point (`0,5%` → `0.5%`). A strength that could be read two ways (`5,000 units/mL`) stays as
+  typed and in one piece. Strengths typed with a point are kept byte for byte.
+
+Before and after, typed in the browser and read back:
+
+| Screen, language | Typed | Before (stored, said) | After (stored, said) | Picture |
+|---|---|---|---|---|
+| Vitals, English | weight `2,500` | 2.5 kg, "Vitals saved" | nothing; the help sentence | `before-en-vitals-weight-2500.png` |
+| Vitals, German | weight `2,500` | 2.5 kg | nothing; "Gewicht: Geben Sie eine einfache Zahl ein, etwa 2.5 oder 2500, …" | `after-de-vitals-weight-2500-refused.png` |
+| Vitals, German | weight `75,5` | 75.5 kg | 75.5 kg | `after-de-vitals-weight-75,5-saved.png` |
+| Vitals, Arabic | weight `1.500` | 1.5 kg | nothing; the Arabic help sentence | `after-ar-vitals-weight-1.500-refused.png` |
+| Vitals, Arabic | pulse `٧٢`, temperature `٣٧٫٢` | refused, "Pulse: enter a number" in English | 72 /min, 37.2 Cel | `before-ar-vitals-pulse-arabic-digits.png`, `after-ar-vitals-arabic-digits-saved.png` |
+| Labs, English | ALT `1,200` | 1.2 U/L | nothing; the help sentence | `before-en-labs.png`, `after-en-labs-alt-1,200-refused.png` |
+| Labs, English | hemoglobin `١٢٫٥` | text `١٢٫٥`, no number | 12.5 g/dL | same |
+| Limit table, German | at most `4,500` mg | kept, checked as 4.5 | nothing; the German help sentence | `after-de-admin-limit-4500-refused.png` |
+| Drug list, German | `0,5%, 50 mg/ml` | `0`, `5%`, `50 mg/ml` | `0.5%`, `50 mg/ml` | `before-en-admin-drug-strengths.png`, `after-de-admin-drug-strengths.png` |
+| Patient Info by request | weight `"2,500"` | 200, 2.5 | 400, nothing stored | `p5w/logs/req-before.json`, `req-after.json` |
+
+English: 731 answers of every reader for 43 inputs, before and after (`p5w/en_cmp.sh`). 620
+equal. What changed is the point of the change, in four groups:
+
+- 1-3 digits, a point or comma, then exactly three digits (`1.250`, `1,250`, `1.025`, `2,500`,
+  `2.500`, `1,000`, `10.000`): read as a decimal before (1.25, 1.025, 2.5, 1, 10), refused now.
+  `1.025` as a weight in kg, or `1.250` as a lab value, is no longer taken; the person types
+  `1.03` or `1.25`.
+- Arabic and Persian digits: refused or stored as text before, read now.
+- `1 000`: refused before with "enter a number" (labs: stored as text), now the help sentence.
+- Limit table only: `.5`, `5.`, `+3` were refused, now read as 0.5, 5, 3 (as vitals did already).
+
+Left as they are: the server readers of values sent as numbers by the phone (`coerceNumber`,
+the anesthesia API's `num`): they get JSON numbers, not typed text, and refuse `2,5`. The phone
+(`apps/mobile`, not this package) uses the same shared readers, so it reads and refuses the
+same way now; its sentences stay English (no translator passed).
+
+Patient pages (not this package): the intake form's height and weight use `readMeasureEntry`
+and now refuse `2,500` too, with the English sentence.
+
+### Step 3: shown numbers
+
+Nothing clinical to route on the staff web. Clinical values are drawn with `String(n)` through
+`formatMeasureNumber` and `displayMeasure` (Latin digits, point, no grouping), and the anesthesia
+record through the facade. Every `.toFixed(` and `toLocaleString()` left on the staff web is a
+count, a file size, a zoom factor or a date already in `clinicalDateOr`. The counts
+(`toLocaleString()`: records, files, imports) follow the browser's language, not the screen's;
+the contract allows a count to follow the language. Left.
+
+### Step 4: digit-only dates
+
+The prescription drawer's date of birth (`1/10/1992` in the lead's picture) already reads
+"10 يناير 1992" on this branch: the picture was taken before `a9eaeee8` (picture
+`branch-ar-rx-drawer-dob.png`). Routed now through `clinicalDateOr` (English text unchanged):
+the admin med orders table, past notifications, patient intake (admin), the sync queue's
+"Last updated", client issues' "Last sync", and dates in the user edit log.
+
+Left: times alone (`toLocaleTimeString`), dates with a month name in an English browser
+(`dateStyle: "medium"`, `month: "short"`), the med orders CSV file, the date written into a
+file by the database backup view, dates in the patient pages.
+
+**Question for the owner: the typed date field.** `components/form/DatePickerFormField.tsx`
+reads typed text only as `MM/dd/yyyy` and drops every character that is not 0-9 (so Arabic
+digits typed there vanish). Its hint `MM/DD/YYYY` says what it accepts, so it was left. Used
+on: create patient, Patient Info, profile, doctor and triage sign-up, missions, prescription
+order, procedure note. Should Arabic and German screens type day first (or pick from the
+calendar only)? The calendar beside the field works in every language.
+
+### Step 5: the tool's unit `in`
+
+`i18n-tools/glossary.cjs`: a unit written like an English word (`in`) counts as the unit after
+a value only when no word or value follows it. `{total} in all` and `8000 in your firewall`
+hold the word; `12 in`, `5 ft 7 in`, `7 in (18 cm)` hold the unit. With that the two Arabic
+drafts the tool refused are imported (status machine): `{drug}: {total} in all` and the setup
+checklist's port 8000 sentence.
+

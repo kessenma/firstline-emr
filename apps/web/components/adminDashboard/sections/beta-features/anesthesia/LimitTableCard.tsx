@@ -25,6 +25,7 @@ import {
   type LimitTableId,
   type OwnRowDraft,
 } from "@firstline/shared/anesthesia"
+import { currentI18n } from "@firstline/shared/i18n"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { whoAndWhen, type AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel"
@@ -55,7 +56,7 @@ export function readLimitTablePick(
   const typed = tableId === "own" ? ownRows.filter((r) => OWN_FIELDS.some((f) => r[f.key].trim() !== "")) : []
   if (tableId === "own") {
     if (typed.length === 0) return { ok: false, errors: ["Add at least one row to your own table."] }
-    const read = readOwnRows(typed)
+    const read = readOwnRows(typed, currentI18n())
     if (read.errors.length > 0) return { ok: false, errors: read.errors }
   }
   if (sameLimitChoice({ tableId, ownRows: typed }, inUse)) return { ok: false, errors: [LIMIT_CHOICE_UNCHANGED], unchanged: true }

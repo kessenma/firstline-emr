@@ -214,9 +214,11 @@ const ClientIssuesViewer: React.FC = () => {
                           </span>
                           <span>
                             {issue.syncDiagnostics.lastSyncTime
-                              ? new Date(
-                                  issue.syncDiagnostics.lastSyncTime
-                                ).toLocaleString()
+                              ? clinicalDateOr(
+                                  new Date(issue.syncDiagnostics.lastSyncTime).toLocaleString(),
+                                  new Date(issue.syncDiagnostics.lastSyncTime),
+                                  "dateTime",
+                                )
                               : "Never"}
                           </span>
                         </div>

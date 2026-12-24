@@ -10,6 +10,13 @@
 // - a converted value is rounded to one decimal (`DISPLAY_DECIMALS`), trailing zero dropped;
 // - feet and inches: whole feet, inches to one decimal, 12 in carries to the next foot;
 // - a height typed as feet and inches is stored as total inches rounded to two decimals.
+//
+// Typed numbers are read by `readTypedNumber` (the i18n facade's strict reader, plan D8).
+
+import { createI18n, msg, type I18n } from "../i18n";
+import { isUnclearNumber, readTypedNumber, typedNumberHelp, type TypedNumberRead } from "./typedNumber";
+
+const ENGLISH: I18n = createI18n("en");
 
 /** The units a person sees and types in: metric (kg, cm, °C) or US (lb, ft/in, °F). */
 export type UnitSystem = "metric" | "us";
@@ -268,39 +275,49 @@ export function emptyMeasureEntry(kind: MeasureKind, system: UnitSystem): Measur
   return unit === FEET_INCHES ? { unit, value: "", feet: "", inches: "" } : { unit, value: "" };
 }
 
-/** A typed number ("36,8" accepted): null for empty, NaN for anything else. */
+/** A typed number ("36,8" and Arabic digits accepted): null for empty, NaN for anything else.
+ * A number that could be read two ways ("2,500": 2.5 or 2500) is NaN too (`readTypedNumber`). */
 export function parseMeasureNumber(text: string | null | undefined): number | null {
-  const t = (text ?? "").trim().replace(",", ".");
-  if (t === "") return null;
-  if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(t)) return NaN;
-  return Number(t);
+  const read = readTypedNumber(text);
+  return read.ok ? read.value : NaN;
 }
 
 export type EntryRead =
   | { ok: true; value: number | null; unit: string }
   | { ok: false; error: string };
 
+const ENTER_A_NUMBER = msg("{label}: enter a number");
+const ABOVE_ZERO = msg("{label}: enter a number above zero");
+
 /**
  * The value and UCUM unit to store for what was typed. Empty gives `value: null`. Feet and
- * inches give total inches ([in_i]). Numbers must be above zero (inches may be zero).
+ * inches give total inches ([in_i]). Numbers must be above zero (inches may be zero). The
+ * sentences are English unless a reader's translator is passed.
  */
-export function readMeasureEntry(entry: MeasureEntry, label: string): EntryRead {
+export function readMeasureEntry(entry: MeasureEntry, label: string, i18n: I18n = ENGLISH): EntryRead {
+  const refused = (read: TypedNumberRead): EntryRead => ({
+    ok: false,
+    error: isUnclearNumber(read) ? typedNumberHelp(label, i18n) : i18n.t(ENTER_A_NUMBER, { label }),
+  });
+  const aboveZero: EntryRead = { ok: false, error: i18n.t(ABOVE_ZERO, { label }) };
   if (entry.unit === FEET_INCHES) {
-    const ft = parseMeasureNumber(entry.feet);
-    const inch = parseMeasureNumber(entry.inches);
+    const ftRead = readTypedNumber(entry.feet);
+    const inRead = readTypedNumber(entry.inches);
+    if (!ftRead.ok) return refused(ftRead);
+    if (!inRead.ok) return refused(inRead);
+    const ft = ftRead.value;
+    const inch = inRead.value;
     if (ft === null && inch === null) return { ok: true, value: null, unit: UCUM_UNITS.inch };
-    if ((ft !== null && Number.isNaN(ft)) || (inch !== null && Number.isNaN(inch))) {
-      return { ok: false, error: `${label}: enter a number` };
-    }
-    if ((ft ?? 0) < 0 || (inch ?? 0) < 0) return { ok: false, error: `${label}: enter a number above zero` };
+    if ((ft ?? 0) < 0 || (inch ?? 0) < 0) return aboveZero;
     const total = feetInchesToInches(ft ?? 0, inch ?? 0);
-    if (total <= 0) return { ok: false, error: `${label}: enter a number above zero` };
+    if (total <= 0) return aboveZero;
     return { ok: true, value: total, unit: UCUM_UNITS.inch };
   }
-  const n = parseMeasureNumber(entry.value);
+  const read = readTypedNumber(entry.value);
+  if (!read.ok) return refused(read);
+  const n = read.value;
   if (n === null) return { ok: true, value: null, unit: entry.unit };
-  if (Number.isNaN(n)) return { ok: false, error: `${label}: enter a number` };
-  if (n <= 0) return { ok: false, error: `${label}: enter a number above zero` };
+  if (n <= 0) return aboveZero;
   return { ok: true, value: n, unit: entry.unit };
 }
 

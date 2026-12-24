@@ -2,6 +2,7 @@
 "use client"
 
 import { usePatientIntake } from "./PatientIntakeViewModel"
+import { clinicalDateOr } from "@firstline/shared/i18n"
 import { Button } from "@/components/ui/button"
 import { Table } from "@/components/ui/Table/Table"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -136,7 +137,7 @@ export function PatientIntakeView() {
         {
             key: "updatedAt",
             header: "Updated At",
-            render: (value) => <span>{new Date(value as string).toLocaleString()}</span>,
+            render: (value) => <span>{clinicalDateOr(new Date(value as string).toLocaleString(), new Date(value as string), "dateTime")}</span>,
         },
     ]
 

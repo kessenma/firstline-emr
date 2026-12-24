@@ -466,6 +466,20 @@ describe("what a translation must hold", () => {
     expect(found("Antibiotic given?")).toEqual([]); // a kind of drug, not a name
   });
 
+  test("the word `in` after a value is not the unit inch; a real `12 in` is", () => {
+    const never = glossaryLib.makeNeverMatcher(repo.load(root).glossary);
+    const found = (text: string) => never(text).map((t: { term: string }) => t.term);
+    // The two sentences the tool refused drafts for: "in" is the word, not inches.
+    expect(found("{drug}: {total} in all")).toEqual([]);
+    expect(found("Open port 8000 in the firewall")).toEqual([]);
+    expect(found("Give {dose} mg in {minutes} minutes")).toEqual(["mg"]);
+    // The unit: at the end, before a bracket, a comma, a slash or a stop.
+    expect(found("Height: 12 in")).toEqual(["in"]);
+    expect(found("{feet} ft {inches} in")).toEqual(["in"]);
+    expect(found("{height} in ({cm} cm)")).toContain("in");
+    expect(found("Between 10 in, and 20 in.")).toEqual(["in"]);
+  });
+
   test("Arabic digits, direction controls and Arabic letters in the German file", () => {
     expect(refusal("ar", "Use 5 mg of Ketamine in the morning", "استخدم ٥ mg من Ketamine صباحًا")).toContain("Arabic or Persian digits");
     expect(refusal("ar", "Welcome back", "\u202bمرحبًا بعودتك\u202c")).toContain("direction control character");

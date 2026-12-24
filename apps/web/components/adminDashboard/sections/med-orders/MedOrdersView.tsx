@@ -2,6 +2,7 @@
 // ADMIN MED ORDERS view!!
 
 import React, { useState } from "react";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { Table } from "@/components/ui/Table/Table";
 import { TableColumn } from "@/components/ui/Table/types";
 import { Button } from "@/components/ui/button";
@@ -30,13 +31,17 @@ export default function MedOrdersView() {
       header: "D&T" + "",
       width: "w-32",
       render: (value) =>
-        new Date(value as Date).toLocaleString("en-US", {
-          hour: "2-digit",
-          minute: "2-digit",
-          month: "2-digit",
-          day: "2-digit",
-          year: "2-digit",
-        }),
+        clinicalDateOr(
+          new Date(value as Date).toLocaleString("en-US", {
+            hour: "2-digit",
+            minute: "2-digit",
+            month: "2-digit",
+            day: "2-digit",
+            year: "2-digit",
+          }),
+          new Date(value as Date),
+          "dateTime",
+        ),
     },
     {
       key: "patientId",

@@ -20,6 +20,7 @@ import { active, byHappened } from './entries';
 import { RECORD_ENGLISH, i18nFor } from './reader';
 import { formatAmount } from './totals';
 import type { CaseDose } from './types';
+import { isUnclearNumber, readTypedNumber, typedNumberHelp } from '../visits/typedNumber';
 
 /** A limit: mg per kg of body weight, and a ceiling in mg. Either may be missing in "our own table". */
 export interface Limit {
@@ -205,12 +206,11 @@ export function serializeLimitSettings(settings: LimitSettings): string {
   return JSON.stringify(settings);
 }
 
-/** A typed number above 0, or null. Accepts a comma as the decimal mark. */
+/** A typed number above 0, or null. Reads a decimal comma and Arabic digits; a number that
+ * could be read two ways ("2,500": 2.5 or 2500) is null (`readTypedNumber`, plan D8). */
 export function readPositive(typed: string): number | null {
-  const t = typed.trim().replace(',', '.');
-  if (!/^\d+(\.\d+)?$/.test(t)) return null;
-  const n = Number(t);
-  return Number.isFinite(n) && n > 0 ? n : null;
+  const read = readTypedNumber(typed);
+  return read.ok && read.value !== null && read.value > 0 ? read.value : null;
 }
 
 /** The id a drug is matched by: lower case, single spaces. */
@@ -222,16 +222,20 @@ export function nameKey(name: string): string {
  * A typed row of "our own table" as a limit row, or the reason it can't be used yet.
  * A row needs a name and at least one of mg per kg and a maximum in mg.
  */
-export function readOwnRow(draft: OwnRowDraft): { ok: true; row: LimitRow } | { ok: false; error: string } {
+export function readOwnRow(draft: OwnRowDraft, i18n: I18n = RECORD_ENGLISH): { ok: true; row: LimitRow } | { ok: false; error: string } {
+  const { t } = i18nFor(i18n);
   const name = draft.name.trim();
-  if (name === '') return { ok: false, error: 'Type the drug.' };
-  const bad = (typed: string) => typed.trim() !== '' && readPositive(typed) === null;
-  if (bad(draft.mgPerKg) || bad(draft.maxMg) || bad(draft.epiMgPerKg) || bad(draft.epiMaxMg)) {
-    return { ok: false, error: `${name}: use numbers above 0.` };
+  if (name === '') return { ok: false, error: t('Type the drug.') };
+  const typed = [draft.mgPerKg, draft.maxMg, draft.epiMgPerKg, draft.epiMaxMg];
+  if (typed.some((text) => isUnclearNumber(readTypedNumber(text)))) {
+    return { ok: false, error: typedNumberHelp(name, i18n) };
+  }
+  if (typed.some((text) => text.trim() !== '' && readPositive(text) === null)) {
+    return { ok: false, error: t('{name}: use numbers above 0.', { name }) };
   }
   const plain: Limit = { mgPerKg: readPositive(draft.mgPerKg), maxMg: readPositive(draft.maxMg) };
   if (plain.mgPerKg === null && plain.maxMg === null) {
-    return { ok: false, error: `${name}: type mg per kg, a maximum in mg, or both.` };
+    return { ok: false, error: t('{name}: type mg per kg, a maximum in mg, or both.', { name }) };
   }
   const epi: Limit = { mgPerKg: readPositive(draft.epiMgPerKg), maxMg: readPositive(draft.epiMaxMg) };
   return {
@@ -246,13 +250,14 @@ export function readOwnRow(draft: OwnRowDraft): { ok: true; row: LimitRow } | { 
 }
 
 /** The rows of "our own table" that can be used, and what is wrong with the others. */
-export function readOwnRows(drafts: readonly OwnRowDraft[]): { rows: LimitRow[]; errors: string[] } {
+export function readOwnRows(drafts: readonly OwnRowDraft[], i18n: I18n = RECORD_ENGLISH): { rows: LimitRow[]; errors: string[] } {
+  const { t } = i18nFor(i18n);
   const rows: LimitRow[] = [];
   const errors: string[] = [];
   for (const draft of drafts) {
-    const read = readOwnRow(draft);
+    const read = readOwnRow(draft, i18n);
     if (!read.ok) errors.push(read.error);
-    else if (rows.some((r) => r.key === read.row.key)) errors.push(`${read.row.name}: listed twice. The first row is used.`);
+    else if (rows.some((r) => r.key === read.row.key)) errors.push(t('{name}: listed twice. The first row is used.', { name: read.row.name }));
     else rows.push(read.row);
   }
   return { rows, errors };

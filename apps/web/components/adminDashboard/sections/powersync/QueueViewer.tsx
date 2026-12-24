@@ -2,6 +2,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { clinicalDateOr } from "@firstline/shared/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table } from "@/components/ui/Table/Table";
 import type { TableColumn } from "@/components/ui/Table/types";
@@ -514,7 +515,7 @@ export default function QueueViewer() {
       {/* Last Updated */}
       {lastUpdated && (
         <p className="text-xs text-muted-foreground">
-          Last updated: {lastUpdated.toLocaleString()}
+          Last updated: {clinicalDateOr(lastUpdated.toLocaleString(), lastUpdated, "dateTime")}
         </p>
       )}
 

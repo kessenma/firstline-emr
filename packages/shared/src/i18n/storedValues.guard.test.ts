@@ -148,6 +148,11 @@ describe("a translated text that is shown is left alone", () => {
     expect(inside(`return <TextField value={p.city || t("N/A")} />;`)).toEqual(["attribute"]);
   });
 
+  test("a field's label handed to the typed-number readers, which only put it in a sentence", () => {
+    expect(inside(`return p.readMeasureEntry(p.entry, shown("Weight"), p.reader);`)).toEqual([]);
+    expect(inside(`return typedNumberHelp(shown(p.label), p.reader);`)).toEqual([]);
+  });
+
   test("the stored value next to its word", () => {
     expect(inside(`return <SelectItem value={p.priority}>{shown(p.priority)}</SelectItem>;`)).toEqual([]);
     expect(inside(`const options = p.list.map((s: string) => ({ value: s, label: t(s) }));\nreturn options;`)).toEqual([]);
