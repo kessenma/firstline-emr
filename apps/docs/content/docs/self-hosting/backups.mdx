@@ -73,7 +73,9 @@ In **Admin → System Tools → Database Backups**, under **Create Server Backup
   [Admin SSO](/services/auth/). It also carries Admin SSO's signing key, encrypted with
   `TOTP_ENCRYPTION_KEY`; a server with a different key makes a new signing key on restore.
 - **Encryption Passphrase** (at least 12 characters) encrypts the file. Without one, the backup is a
-  plain `.json` file.
+  plain `.json` file that anyone who can open your file storage, or who gets a copy, can read. The
+  card says so before you start, and making such a backup takes a second click on **Make it without
+  a passphrase**.
 
 ## What it doesn't cover
 
