@@ -19,8 +19,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography } from '../../../utils/theme';
 import { getApiUrl } from '../../../config';
 import { getStoredToken } from '../../../utils/storage';
-import { usePowerSync, useSyncConnection } from '../../../hooks/powersync';
-import { TABLES } from '../../../db';
+import { useSyncConnection } from '../../../hooks/powersync';
 import {
   Languages,
   LanguagesList,
@@ -28,7 +27,6 @@ import {
   normalizeLanguage,
 } from '../../../data/languages';
 import { errorForLog } from '../../../utils/logSafe';
-import { randomCode } from '../../../utils/linkCode';
 
 // Localized patient-facing instructions (same as web linkCodeMessages.ts)
 const patientInstructions: Record<Languages, (code: string, botUsername: string) => string> = {
@@ -63,24 +61,9 @@ const nativeLabels: Record<Languages, string> = {
 };
 
 
-
-// Latin alphabet: A-Z minus O/I, digits 2-9
-const LATIN_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-// Arabic-script alphabet: distinct isolated letters + Arabic-Indic digits
-const ARABIC_ALPHABET = 'بتجدرسعفكلمنه٢٣٤٥٦٧٨٩';
-
-// Arabic-script languages use Arabic alphabet for codes
-const ARABIC_SCRIPT_LANGUAGES = new Set([Languages.ARABIC, Languages.FARSI, Languages.PASHTO, Languages.URDU]);
-
-function getAlphabetForLanguage(language: Languages): string[] {
-  return [...(ARABIC_SCRIPT_LANGUAGES.has(language) ? ARABIC_ALPHABET : LATIN_ALPHABET)];
-}
-
-// Six characters of the language's alphabet, from the platform's secure random source and
-// with every character equally likely (utils/linkCode.ts).
-function generateLocalCode(language: Languages): string {
-  return randomCode(getAlphabetForLanguage(language), 6);
-}
+// Only the server makes link codes: the code a patient sends must be one the server knows.
+// Without a connection the screen makes no code and says so.
+export const NEEDS_CONNECTION_MESSAGE = 'Making a link code needs a connection to the server.';
 
 // Bot username — the live production bot (@firstline_care_bot).
 // Mobile has no env layer for this, so it is pinned here; keep it in sync with
@@ -110,7 +93,6 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
 
   const { isConnected } = useSyncConnection();
-  const { service } = usePowerSync();
 
   const isRtl = isRtlLanguage(selectedLanguage);
 
@@ -119,14 +101,19 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
     setError(null);
 
     try {
-      if (isConnected) {
-        const token = await getStoredToken();
-        if (!token) {
-          setError('Not authenticated');
-          return;
-        }
+      if (!isConnected) {
+        setError(NEEDS_CONNECTION_MESSAGE);
+        return;
+      }
+      const token = await getStoredToken();
+      if (!token) {
+        setError('Not authenticated');
+        return;
+      }
 
-        const response = await fetch(
+      let response: Response;
+      try {
+        response = await fetch(
           getApiUrl(`/patient/${patientId}/generate-telegram-link-code`),
           {
             method: 'POST',
@@ -137,43 +124,29 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
             body: JSON.stringify({ language: selectedLanguage }),
           },
         );
-
-        if (!response.ok) {
-          const data = await response.json().catch(() => ({}));
-          setError(data.error || 'Failed to generate code');
-          return;
-        }
-
-        const data = await response.json();
-        setCode(data.code);
-        setExpiresAt(data.expiresAt);
-      } else {
-        const localCode = generateLocalCode(selectedLanguage);
-        const id = `link-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
-        const expires = new Date();
-        expires.setDate(expires.getDate() + 7);
-        const expiresIso = expires.toISOString();
-
-        await service.execute(
-          `INSERT INTO ${TABLES.TELEGRAM_LINK_CODES} (id, code, patient_id, created_by_id, is_used, expires_at, created_at)
-           VALUES (?, ?, ?, ?, ?, ?, ?)`,
-          [id, localCode, patientId, '', 0, expiresIso, new Date().toISOString()],
-        );
-
-        setCode(localCode);
-        setExpiresAt(expiresIso);
-        Alert.alert(
-          'Code Generated Offline',
-          'This code will sync when you reconnect. If the patient sends it before you reconnect, they\'ll be asked to try again shortly.',
-        );
+      } catch (networkError) {
+        // The request never reached the server.
+        console.warn('[TelegramLinkCode] No connection:', errorForLog(networkError));
+        setError(NEEDS_CONNECTION_MESSAGE);
+        return;
       }
+
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        setError(data.error || 'Failed to generate code');
+        return;
+      }
+
+      const data = await response.json();
+      setCode(data.code);
+      setExpiresAt(data.expiresAt);
     } catch (err: any) {
       console.error('[TelegramLinkCode] Error:', errorForLog(err));
       setError(err.message || 'Failed to generate code');
     } finally {
       setIsGenerating(false);
     }
-  }, [patientId, isConnected, service, selectedLanguage]);
+  }, [patientId, isConnected, selectedLanguage]);
 
   const copyCode = useCallback(() => {
     if (!code) return;
@@ -216,9 +189,14 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
       {!code ? (
         <>
           <TouchableOpacity
-            style={[styles.generateButton, { backgroundColor: colors.primary }]}
+            style={[
+              styles.generateButton,
+              { backgroundColor: colors.primary },
+              !isConnected && styles.generateButtonDisabled,
+            ]}
             onPress={generateCode}
-            disabled={isGenerating}
+            disabled={isGenerating || !isConnected}
+            accessibilityState={{ disabled: isGenerating || !isConnected }}
           >
             {isGenerating ? (
               <ActivityIndicator size="small" color="#fff" />
@@ -230,9 +208,9 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
             )}
           </TouchableOpacity>
 
-          {!isConnected && (
+          {!isConnected && !error && (
             <Text style={[styles.offlineHint, { color: (colors as any).warning || colors.textSecondary }]}>
-              You are offline. Code will sync when you reconnect.
+              {NEEDS_CONNECTION_MESSAGE}
             </Text>
           )}
         </>
@@ -395,6 +373,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
     borderRadius: 12,
+  },
+  generateButtonDisabled: {
+    opacity: 0.5,
   },
   generateButtonText: {
     color: '#fff',
