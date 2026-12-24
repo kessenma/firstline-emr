@@ -1,0 +1,15 @@
+{
+  "v": 1,
+  "name": "link-code-queued-by-earlier-build",
+  "note": "A phone still holds a link code row that a build before the F2 fix made offline and queued. Today's upload does not send it (the server would only make a different code), and the sync sheet says the code shown offline will not work. No code appears on the server.",
+  "phones": ["admin"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "settle" },
+    { "do": "net", "phone": 0, "api": "down", "sync": "down" },
+    { "do": "write", "phone": 0, "op": { "kind": "linkcode.queuedByEarlierBuild", "id": "$link1", "patientId": "$p1", "code": "RIG123456" } },
+    { "do": "net", "phone": 0, "api": "up", "sync": "up" },
+    { "do": "settle" }
+  ]
+}

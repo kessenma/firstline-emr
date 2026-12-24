@@ -67,7 +67,7 @@ unchanged. React Native modules are replaced at the edges only.
 | `@powersync/node` 0.21.0 (`src/phone/ps-shim.ts`) | `@powersync/react-native` with op-sqlite and SQLCipher | Not encrypted; `node:sqlite` instead of op-sqlite; the sync stream is undici's WebSocket, not React Native's. Retry delay 1 s instead of 5 s. |
 | `src/phone/preload.ts` | `react-native` (Platform, Settings, Alert), MMKV, the Keychain, react-native-fs, device-info, NetInfo | Files in the phone's folder. `Alert.alert` is recorded and answered by the scenario. No real Keychain failures. |
 | `src/phone/main.ts` | `AuthContext`, the sign-in screen, the waiting room (React) | The same calls in the same order, written again. A change there needs the same change here. |
-| `src/phone/writes.ts`, for notes, care team, creating a patient and link codes | the SQL inside `useNotes`, `useCareTeamActions`, `usePatientDraftViewModel`, `TelegramLinkCode` | Copies of those statements; each names its source. |
+| `src/phone/writes.ts`, for notes, care team, creating a patient and link codes | the SQL inside `useNotes`, `useCareTeamActions`, `usePatientDraftViewModel`, and the request of `TelegramLinkCode` (online only) | Copies of those statements and that request; each names its source. |
 | `src/phone/net.ts` | the radio | "Offline" is a refused request and a cut socket, not a slow or half-open link. |
 | A Bearer session for web users | a browser's cookie session | Same routes, same session check; no page code runs. |
 
@@ -134,7 +134,7 @@ Tables with an upload route and where they are covered:
 | `patient_list_items` | add (also with a new patient), edit, remove |
 | `patient_encounters`, `patient_observations` | vitals with a new visit, remove a reading, remove a visit |
 | `patient_care_team` | join, leave, yield lead; two leads offline (the conflict path) |
-| `telegram_link_codes` | a code made offline |
+| `telegram_link_codes` | a row a build before the F2 fix queued offline (case `link-code-queued-by-earlier-build`); today's screen writes no row and asks the server while connected |
 | `users` | the account-type switch (through `offline_queue`, as the app does) |
 | `surgical_cases`, `case_staff`, `case_events`, `case_doses`, `case_fluids`, `case_readings`, `case_checklist`, `case_controlled_drugs`, `anesthesia_assessments` | **Left out.** The anesthesia record needs its beta switch on, a case with staff, and its own invariants (who is charting, signed records). `anesthesiaUpload.ts` loads but no step writes these tables. |
 

@@ -40,7 +40,9 @@ export type WriteOp =
   | { kind: 'team.join'; id: string; patientId: string; role: string; lead: boolean }
   | { kind: 'team.leave'; patientId: string }
   | { kind: 'team.yield'; patientId: string }
-  | { kind: 'linkcode.create'; id: string; patientId: string; code: string };
+  | { kind: 'linkcode.create'; id: string; patientId: string; code: string }
+  /** Only in cases: the row a build before the F2 fix queued offline (writes.ts). */
+  | { kind: 'linkcode.queuedByEarlierBuild'; id: string; patientId: string; code: string };
 
 /** A request through the web API, as a web user or as the phone's own online-only screens. */
 export type ApiOp =
