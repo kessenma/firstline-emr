@@ -21,7 +21,7 @@ jest.mock('../powersync/PowerSyncService', () => {
     ready: true,
     pending: 0,
     isReady: jest.fn(() => service.ready),
-    countPendingChangesOnDisk: jest.fn(async () => service.pending),
+    readUnsentOnDisk: jest.fn(async () => ({ changes: service.pending, queued: [] })),
     getPendingChangesCount: jest.fn(async () => service.pending),
     reconnect: jest.fn(async () => {
       service.pending = service.afterSend ?? 0;

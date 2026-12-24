@@ -32,7 +32,23 @@ import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpl
 import { holdStatements } from '../../utils/anesthesia/unsent';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 import { ListenerRegistry } from '../../utils/listenerRegistry';
+import {
+  NOTHING_UNSENT,
+  OFFLINE_QUEUE_TABLE,
+  type QueuedSendCount,
+  type UnsentOnPhone,
+} from '../../utils/unsentOnPhone';
 import { errorForLog } from '../../utils/logSafe';
+
+/** The two counts behind PowerSyncService.readUnsentOnDisk, from an open database. */
+async function readUnsent(db: Pick<PowerSyncDatabase, 'getAll'>): Promise<UnsentOnPhone> {
+  const crud = await db.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
+  const queued = await db.getAll<QueuedSendCount>(
+    `SELECT operation, table_name AS tableName, COUNT(*) AS count
+     FROM ${OFFLINE_QUEUE_TABLE} GROUP BY operation, table_name`,
+  );
+  return { changes: crud[0]?.count || 0, queued };
+}
 
 /**
  * Raised when an operation exceeds its bound. Distinct from a real failure:
@@ -1685,20 +1701,21 @@ export class PowerSyncService {
   }
 
   /**
-   * Unsent changes (ps_crud rows) in the local database, even when nobody is signed in.
+   * What this phone still has to send, even when nobody is signed in: unsent changes
+   * (ps_crud rows) and the rows other features keep in the shared `offline_queue` until
+   * they can send them (queued messages, photos, …; utils/unsentOnPhone.ts names them).
    *
-   * After sign-out the database handle usually still exists and is used directly. On a
-   * cold start before sign-in there is none, so the file is opened just long enough to
-   * count, without connecting, and closed again. Used before switching organization or
-   * account (organization sign-in plan, D3). An unreadable database counts as 0: its
-   * changes can't be sent anyway.
+   * Signed in, the open database is read. Signed out there is no handle, so the file is
+   * opened just long enough to count, without connecting, and closed again. Used before
+   * switching organization or account and before removing the data (organization sign-in
+   * plan, D3). An unreadable database counts as nothing unsent: it can't be sent anyway.
    */
-  async countPendingChangesOnDisk(schema: any): Promise<number> {
-    if (this.db) return this.getPendingChangesCount();
-    if (!(await this.localDatabaseExists())) return 0;
-
+  async readUnsentOnDisk(schema: any): Promise<UnsentOnPhone> {
     let probe: PowerSyncDatabase | null = null;
     try {
+      if (this.db) return await readUnsent(this.db);
+      if (!(await this.localDatabaseExists())) return NOTHING_UNSENT;
+
       const encryptionKey = await getOrCreateEncryptionKey();
       probe = new PowerSyncDatabase({
         schema,
@@ -1706,11 +1723,10 @@ export class PowerSyncService {
         logger: this.createSdkLogger(),
       });
       await withTimeout(probe.waitForReady(), 15_000, 'Opening the local database');
-      const rows = await probe.getAll<{ count: number }>('SELECT COUNT(*) as count FROM ps_crud');
-      return rows[0]?.count || 0;
+      return await readUnsent(probe);
     } catch (error) {
-      console.warn('[PowerSync] Could not count unsent changes on disk:', errorForLog(error));
-      return 0;
+      console.warn('[PowerSync] Could not count what is unsent on disk:', errorForLog(error));
+      return NOTHING_UNSENT;
     } finally {
       try {
         await probe?.close();

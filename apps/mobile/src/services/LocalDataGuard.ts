@@ -3,8 +3,9 @@
 // One organization's data on the phone at a time (organization sign-in plan, D3).
 // Before a server switch or a sign-in:
 //   1. decide (utils/localDataDecision) whether the local database stays or goes;
-//   2. if it holds unsent changes, ask: Send now (only while their owner is signed in and
-//      online), or Discard after a second confirmation that names the count;
+//   2. if it holds anything unsent (changes, or what other features queued to send: messages,
+//      photos, …; utils/unsentOnPhone), ask: Send now (only while their owner is signed in and
+//      online), or Discard after a second confirmation that names what goes;
 //   3. clear the database (PowerSyncService.clearForNewAccount) and forget its owner.
 // The same person signing in again on the same server keeps their data.
 
@@ -22,13 +23,19 @@ import { powerSyncSchema } from '../db/powerSyncSchema';
 import { PowerSyncService } from './powersync/PowerSyncService';
 import { sessionEvents } from './sessionEvents';
 import {
-  changesLabel,
   decideLocalData,
   type LocalDataChoice,
   type LocalDataDecision,
 } from '../utils/localDataDecision';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
 import { signOutQuestion, type SignOutChoice, type SignOutQuestion } from '../utils/signOutData';
+import {
+  canSendSomeNow,
+  hasQueuedChatSends,
+  unsentCount,
+  unsentLabel,
+  type UnsentOnPhone,
+} from '../utils/unsentOnPhone';
 
 /** What to do with the local database once the person has decided. */
 export type LocalDataOutcome = 'keep' | 'clear' | 'cancel';
@@ -53,9 +60,17 @@ async function isOnline(): Promise<boolean> {
   }
 }
 
-/** Unsent changes in the local database, signed in or not. */
-export function countPendingChanges(): Promise<number> {
-  return PowerSyncService.getInstance().countPendingChangesOnDisk(powerSyncSchema);
+/** What the local database still has to send (changes and queued sends), signed in or not. */
+export function readUnsent(): Promise<UnsentOnPhone> {
+  return PowerSyncService.getInstance().readUnsentOnDisk(powerSyncSchema);
+}
+
+const CHAT_SENDS_HINT = ' Messages and other chat items are sent when their chat is opened online.';
+
+/** The end of a "still not sent" message: the chat hint, and what the buttons offer. */
+function stillUnsentAdvice(unsent: UnsentOnPhone, canSend: boolean, discard: string): string {
+  const hint = hasQueuedChatSends(unsent) ? CHAT_SENDS_HINT : '';
+  return canSend ? `${hint} Try again, or ${discard}.` : `${hint} Cancel to go back, or ${discard}.`;
 }
 
 /** Delete the local database and forget whose it was. Nobody may be syncing. */
@@ -65,11 +80,14 @@ export async function clearLocalData(): Promise<void> {
   sessionEvents.emitLocalDataCleared();
 }
 
-/** Connect, let PowerSync upload, and wait (bounded). Returns what is still unsent. */
-async function sendPendingChanges(): Promise<number> {
+/**
+ * Connect, let PowerSync upload the changes, and wait (bounded). Returns what is still
+ * unsent: the queued sends are their own features' to send, so they are read again after.
+ */
+async function sendPendingChanges(): Promise<UnsentOnPhone> {
   const powerSync = PowerSyncService.getInstance();
   // Nothing to send with: report what is on disk rather than a misleading 0.
-  if (!powerSync.isReady()) return countPendingChanges();
+  if (!powerSync.isReady()) return readUnsent();
   try {
     await powerSync.reconnect();
   } catch (error) {
@@ -81,7 +99,7 @@ async function sendPendingChanges(): Promise<number> {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     count = await powerSync.getPendingChangesCount();
   }
-  return count;
+  return readUnsent();
 }
 
 /** The organization's name for a server we used before, or its address. */
@@ -113,25 +131,33 @@ function ask<T extends string>(
 
 function askAboutUnsent(
   decision: Extract<LocalDataDecision, { action: 'ask' }>,
+  unsent: UnsentOnPhone,
   ownerServer: string,
   check: LocalDataCheck,
   afterFailedSend: boolean,
 ): Promise<LocalDataChoice> {
-  const changes = changesLabel(decision.pendingCount);
+  const changes = unsentLabel(unsent);
   const from = serverName(ownerServer);
-  const canSend = decision.choices.includes('send');
+  const canSend = decision.choices.includes('send') && canSendSomeNow(unsent);
+  // Only what a chat queued is left: being online is not what is missing.
+  const onlyChatSends = !canSendSomeNow(unsent);
 
   let title = 'Unsent changes';
   let message: string;
   if (afterFailedSend) {
     title = 'Not sent yet';
-    message = `${changes} still haven't been sent to ${from}. Try again, or discard them.`;
+    message =
+      `${changes} still haven't been sent to ${from}.` + stillUnsentAdvice(unsent, canSend, 'discard them');
   } else if (decision.reason === 'user') {
     message =
       `${changes} from the last person who signed in here haven't been sent yet. ` +
       'They can sign in to send them. Or discard them to continue.';
   } else if (canSend) {
     message = `${changes} on this phone haven't been sent to ${from} yet. Send them before switching?`;
+  } else if (check.ownerSignedIn && onlyChatSends) {
+    message =
+      `${changes} on this phone haven't been sent to ${from} yet.` +
+      stillUnsentAdvice(unsent, false, 'discard them');
   } else if (check.ownerSignedIn) {
     message =
       `${changes} on this phone haven't been sent to ${from} yet, and can't be sent right now. ` +
@@ -150,9 +176,9 @@ function askAboutUnsent(
   return ask(title, message, buttons, 'cancel');
 }
 
-function confirmDiscard(count: number): Promise<boolean> {
+function confirmDiscard(unsent: UnsentOnPhone): Promise<boolean> {
   return ask(
-    `Discard ${changesLabel(count)}?`,
+    `Discard ${unsentLabel(unsent)}?`,
     "They'll be deleted from this phone and can't be recovered.",
     [
       { text: 'Keep them', value: 'keep', style: 'cancel' },
@@ -163,7 +189,7 @@ function confirmDiscard(count: number): Promise<boolean> {
 }
 
 /**
- * Decide, asking the person when unsent changes are at stake, what happens to the local
+ * Decide, asking the person when anything unsent is at stake, what happens to the local
  * database. Doesn't clear anything itself: signed-in callers sign out first, then clear.
  */
 export async function prepareLocalData(check: LocalDataCheck): Promise<LocalDataOutcome> {
@@ -180,24 +206,21 @@ export async function prepareLocalData(check: LocalDataCheck): Promise<LocalData
   // Without counting first: most checks keep the data.
   if (decideLocalData({ ...base, pendingCount: 0, online: true }).action === 'keep') return 'keep';
 
-  let decision = decideLocalData({
-    ...base,
-    pendingCount: await countPendingChanges(),
-    online: await isOnline(),
-  });
+  let unsent = await readUnsent();
+  let decision = decideLocalData({ ...base, pendingCount: unsentCount(unsent), online: await isOnline() });
   let afterFailedSend = false;
 
   while (decision.action === 'ask') {
-    const choice = await askAboutUnsent(decision, owner.server ?? '', check, afterFailedSend);
+    const choice = await askAboutUnsent(decision, unsent, owner.server ?? '', check, afterFailedSend);
     if (choice === 'cancel') return 'cancel';
     if (choice === 'discard') {
-      if (await confirmDiscard(decision.pendingCount)) return 'clear';
+      if (await confirmDiscard(unsent)) return 'clear';
       continue;
     }
-    const left = await sendPendingChanges();
-    if (left === 0) return 'clear';
+    unsent = await sendPendingChanges();
+    if (unsentCount(unsent) === 0) return 'clear';
     afterFailedSend = true;
-    decision = decideLocalData({ ...base, pendingCount: left, online: await isOnline() });
+    decision = decideLocalData({ ...base, pendingCount: unsentCount(unsent), online: await isOnline() });
   }
   return decision.action === 'keep' ? 'keep' : 'clear';
 }
@@ -217,9 +240,10 @@ export async function prepareSignIn(userId: string): Promise<boolean> {
 
 /**
  * Safety net before sync starts (AuthContext), for sign-ins that didn't pass through
- * prepareSignIn (sign-up, a restored session). Never asks: with no unsent changes a
- * stranger's database is cleared; with some, sync doesn't start, so they are neither
- * lost nor uploaded under the wrong person. False when sync must not start.
+ * prepareSignIn (sign-up, a restored session). Never asks: with nothing unsent a
+ * stranger's database is cleared; with unsent changes or queued sends, sync doesn't start,
+ * so they are neither lost nor uploaded under the wrong person. False when sync must not
+ * start.
  */
 export async function ensureLocalDataBelongsTo(userId: string): Promise<boolean> {
   const server = getActiveBaseUrl();
@@ -234,12 +258,12 @@ export async function ensureLocalDataBelongsTo(userId: string): Promise<boolean>
     ownerSignedIn: false,
   });
   if (decision.action !== 'keep') {
-    const pending = await countPendingChanges();
-    if (pending > 0) {
+    const unsent = await readUnsent();
+    if (unsentCount(unsent) > 0) {
       console.warn('[LocalDataGuard] Unsent changes from another account: sync not started');
       Alert.alert(
         'Unsent changes from another account',
-        `This phone has ${changesLabel(pending)} from another sign-in that haven't been sent. ` +
+        `This phone has ${unsentLabel(unsent)} from another sign-in that haven't been sent. ` +
           'Your data will sync after you sign out and sign in again, where you can choose ' +
           'what happens to them.',
       );
@@ -251,18 +275,24 @@ export async function ensureLocalDataBelongsTo(userId: string): Promise<boolean>
   return true;
 }
 
-/** Unsent changes before removing the data at sign-out: send, discard or stay signed in. */
+/** What is unsent before removing the data at sign-out: send, discard or stay signed in. */
 function askUnsentBeforeRemoval(
-  count: number,
+  unsent: UnsentOnPhone,
   canSend: boolean,
   afterFailedSend: boolean,
 ): Promise<LocalDataChoice> {
-  const changes = changesLabel(count);
+  const changes = unsentLabel(unsent);
   let message: string;
   if (afterFailedSend) {
-    message = `${changes} still haven't been sent. Try again, or discard them with the data.`;
+    message =
+      `${changes} still haven't been sent.` + stillUnsentAdvice(unsent, canSend, 'discard them with the data');
   } else if (canSend) {
     message = `${changes} on this phone haven't been sent yet. Send them before removing the data?`;
+  } else if (!canSendSomeNow(unsent)) {
+    // Only what a chat queued is left: being online is not what is missing.
+    message =
+      `${changes} on this phone haven't been sent yet.` +
+      stillUnsentAdvice(unsent, false, 'discard them with the data');
   } else {
     message =
       `${changes} on this phone haven't been sent yet, and can't be sent right now. ` +
@@ -279,9 +309,9 @@ function askUnsentBeforeRemoval(
 /**
  * The sign-out question (profile screen): sign out and keep this phone's patient data, or
  * remove it too. Removing comes first when more than one account has used the phone.
- * Unsent changes are settled before anything happens (sent while still signed in, or
- * discarded after a second confirmation). Null when the person cancels; pass the answer to
- * useAuth().logout.
+ * Unsent changes and queued sends are settled before anything happens (sent while still
+ * signed in, or discarded after a second confirmation). Null when the person cancels; pass
+ * the answer to useAuth().logout.
  */
 export async function askSignOut(
   choose: (question: SignOutQuestion) => Promise<SignOutChoice> = (q) =>
@@ -294,18 +324,19 @@ export async function askSignOut(
   if (choice === 'cancel') return null;
   if (choice === 'keep') return { removeLocalData: false };
 
-  let pending = await countPendingChanges();
+  let unsent = await readUnsent();
   let afterFailedSend = false;
-  while (pending > 0) {
-    const canSend = PowerSyncService.getInstance().isReady() && (await isOnline());
-    const answer = await askUnsentBeforeRemoval(pending, canSend, afterFailedSend);
+  while (unsentCount(unsent) > 0) {
+    const canSend =
+      canSendSomeNow(unsent) && PowerSyncService.getInstance().isReady() && (await isOnline());
+    const answer = await askUnsentBeforeRemoval(unsent, canSend, afterFailedSend);
     if (answer === 'cancel') return null;
     if (answer === 'discard') {
-      if (await confirmDiscard(pending)) break;
+      if (await confirmDiscard(unsent)) break;
       continue;
     }
-    pending = await sendPendingChanges();
-    afterFailedSend = pending > 0;
+    unsent = await sendPendingChanges();
+    afterFailedSend = unsentCount(unsent) > 0;
   }
   return { removeLocalData: true };
 }
