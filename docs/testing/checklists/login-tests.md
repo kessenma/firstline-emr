@@ -107,13 +107,12 @@ _______________________________________________
 **Expected Logs:**
 ```
 [... login attempt logs ...]
-❌ Invalid password for: [email]
+❌ Sign-in refused: wrong email or password, or waiting
 ❌ LoginForm - Login failed
-❌ LoginForm - Error message: Invalid password
 ```
 
 **Expected Results:**
-- [ ] Error toast appears with "Invalid password" message
+- [ ] Error toast appears with "Invalid email or password" message
 - [ ] User stays on `/auth/login` page
 - [ ] Form is re-enabled (not stuck in loading state)
 - [ ] Can attempt login again
@@ -126,7 +125,7 @@ _______________________________________________
 ---
 
 ### Test 3: Non-existent Email
-**Goal:** Verify user not found handling
+**Goal:** Verify an address without an account gets the wrong-password answer
 
 **Steps:**
 1. Navigate to `http://localhost:3000/auth/login`
@@ -134,7 +133,7 @@ _______________________________________________
 3. Click "Login" button
 
 **Expected Results:**
-- [ ] Error message: "That email does not exist in our database."
+- [ ] Error message: "Invalid email or password" (the same as Test 2, after about as long)
 - [ ] User stays on login page
 - [ ] Form is re-enabled
 
@@ -151,9 +150,11 @@ _______________________________________________
 **Steps:**
 1. Create a user in database with `authorized: false`
 2. Try to login with that user's credentials
+3. Try again with a wrong password
 
 **Expected Results:**
-- [ ] Error message: "Your account has not been approved yet."
+- [ ] Right password: error message "Your account has not been approved yet."
+- [ ] Wrong password: "Invalid email or password", as in Test 2
 - [ ] User stays on login page
 - [ ] Cannot access protected routes
 
