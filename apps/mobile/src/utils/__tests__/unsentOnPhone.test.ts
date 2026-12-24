@@ -5,6 +5,7 @@ import {
   NOTHING_UNSENT,
   OFFLINE_QUEUE_TABLE,
   canSendSomeNow,
+  hasHeldAnesthesia,
   hasQueuedChatSends,
   queuedKind,
   unsentCount,
@@ -82,6 +83,25 @@ describe('unsentCount, hasQueuedChatSends and canSendSomeNow', () => {
     expect(canSendSomeNow({ changes: 0, queued: [accountSwitch()] })).toBe(true);
     expect(canSendSomeNow({ changes: 0, queued: [staffMessage(), chatPhoto()] })).toBe(false);
     expect(canSendSomeNow(NOTHING_UNSENT)).toBe(false);
+  });
+});
+
+// Anesthesia changes the server refused are kept in a table of their own (anesthesia_unsent,
+// utils/anesthesia/unsent.ts) until they are sent again from their case. Clearing the phone
+// for another person removed them without a question.
+describe('refused anesthesia record changes held on the phone', () => {
+  it('are named and counted with the rest', () => {
+    expect(unsentLabel({ changes: 0, queued: [], heldAnesthesia: 1 })).toBe('1 refused anesthesia record change');
+    expect(unsentLabel({ changes: 2, queued: [staffMessage()], heldAnesthesia: 3 })).toBe(
+      '2 changes, 1 message and 3 refused anesthesia record changes',
+    );
+    expect(unsentCount({ changes: 2, queued: [staffMessage()], heldAnesthesia: 3 })).toBe(6);
+  });
+
+  it('waiting online does not send them: they go again from their case', () => {
+    expect(canSendSomeNow({ changes: 0, queued: [], heldAnesthesia: 2 })).toBe(false);
+    expect(hasHeldAnesthesia({ changes: 0, queued: [], heldAnesthesia: 2 })).toBe(true);
+    expect(hasHeldAnesthesia({ changes: 4, queued: [staffMessage()] })).toBe(false);
   });
 });
 

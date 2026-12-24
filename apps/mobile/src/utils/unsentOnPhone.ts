@@ -6,6 +6,9 @@
 // - queued sends: rows of the shared local table `offline_queue`, where other features keep
 //   what they could not send yet. Each feature sends and removes its own rows, so the only
 //   thing that removes them all is clearing the database.
+// - held anesthesia changes: rows of the local table `anesthesia_unsent`, changes the server
+//   refused for good. The phone holds them until they are sent again from their case
+//   (utils/anesthesia/unsent.ts); clearing the database removes them too.
 //
 // The names below are for the person. They follow each feature's own insert:
 //
@@ -41,9 +44,21 @@ export interface UnsentOnPhone {
   /** Unsent changes (ps_crud rows). */
   changes: number;
   queued: QueuedSendCount[];
+  /**
+   * Anesthesia changes the server refused, held on the phone in `anesthesia_unsent`
+   * (utils/anesthesia/unsent.ts) until they are sent again from their case. Absent = none.
+   */
+  heldAnesthesia?: number;
 }
 
-export const NOTHING_UNSENT: UnsentOnPhone = { changes: 0, queued: [] };
+export const NOTHING_UNSENT: UnsentOnPhone = { changes: 0, queued: [], heldAnesthesia: 0 };
+
+/** The held anesthesia changes' name, one and many (named after the queued sends). */
+const HELD_ANESTHESIA = ['refused anesthesia record change', 'refused anesthesia record changes'] as const;
+
+export function hasHeldAnesthesia(unsent: UnsentOnPhone): boolean {
+  return (unsent.heldAnesthesia ?? 0) > 0;
+}
 
 /** One and many, in the order they are named to the person. */
 const KINDS = {
@@ -80,9 +95,9 @@ function queuedOf(unsent: UnsentOnPhone, kind: QueuedKind): number {
   return unsent.queued.filter((row) => queuedKind(row) === kind).reduce((sum, row) => sum + row.count, 0);
 }
 
-/** Everything unsent, as one number: changes plus queued sends. */
+/** Everything unsent, as one number: changes, queued sends and held anesthesia changes. */
 export function unsentCount(unsent: UnsentOnPhone): number {
-  return unsent.changes + unsent.queued.reduce((sum, row) => sum + row.count, 0);
+  return unsent.changes + unsent.queued.reduce((sum, row) => sum + row.count, 0) + (unsent.heldAnesthesia ?? 0);
 }
 
 /**
@@ -106,12 +121,15 @@ export function hasQueuedChatSends(unsent: UnsentOnPhone): boolean {
   return unsent.queued.some((row) => row.count > 0 && isChatSend(row));
 }
 
-/** True when waiting online can send some of it: anything but chat sends. */
+/**
+ * True when waiting online can send some of it: anything but chat sends. Held anesthesia
+ * changes are not sent by waiting either: a person sends them again from their case.
+ */
 export function canSendSomeNow(unsent: UnsentOnPhone): boolean {
   return unsent.changes > 0 || unsent.queued.some((row) => row.count > 0 && !isChatSend(row));
 }
 
-/** "3 changes", "2 messages and 1 photo", "1 change, 2 messages and 1 photo". */
+/** "3 changes", "2 messages and 1 photo", "1 change, 2 messages and 1 refused anesthesia record change". */
 export function unsentLabel(unsent: UnsentOnPhone): string {
   const parts: string[] = [];
   if (unsent.changes > 0) parts.push(changesLabel(unsent.changes));
@@ -119,6 +137,8 @@ export function unsentLabel(unsent: UnsentOnPhone): string {
     const count = queuedOf(unsent, kind);
     if (count > 0) parts.push(`${count} ${KINDS[kind][count === 1 ? 0 : 1]}`);
   }
+  const held = unsent.heldAnesthesia ?? 0;
+  if (held > 0) parts.push(`${held} ${HELD_ANESTHESIA[held === 1 ? 0 : 1]}`);
   if (parts.length === 0) return changesLabel(0);
   if (parts.length === 1) return parts[0];
   return `${parts.slice(0, -1).join(', ')} and ${parts[parts.length - 1]}`;
