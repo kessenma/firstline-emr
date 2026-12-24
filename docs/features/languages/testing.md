@@ -1628,3 +1628,28 @@ sections for IT, dark mode.
   the same one as in the last package (the message for an account that may only read).
 - Simulator: one iPhone through `sim-pick`, JS swapped into the kept Release app; no Xcode
   build. Saving from the Arabic screen was read back from the worker's own Postgres.
+
+### Phase 5, web: typed numbers (`lang-p5-web-numbers`)
+
+| Check | Base (`f63b3b1c`) | Branch |
+|---|---|---|
+| Web suite | 3,263 pass, 631 skip, 0 fail | 3,274 pass, 631 skip, 0 fail (11 new: `visits/typedNumbers.test.ts`) |
+| Web types | 1 old error (`scripts/migrate-license-keys.ts`) | the same 1 |
+| Shared tests (with the stored-value guard) | 1,061 pass | 1,083 pass (new: `visits/typedNumber.test.ts`, `anesthesia/typedNumbers.test.ts`, the unit `in` in `tool.test.ts`, one guard case) |
+| Phone types, phone jest for the folders that import the changed readers | | 0 errors; 13 suites, 193 pass |
+| `cli.cjs check` | passes | passes: 5,628 English texts, ar 5,861 rows, de 5,653 rows |
+| Stored-value guard | 7 findings | 7 findings (the two typed-number readers only put a label into a sentence) |
+
+- Each new test was run red first: the strict reader, the vitals and labs forms, the limit
+  table, the drug strengths, the unit `in`.
+- English: every reader answered 43 inputs before and after (731 answers, 620 equal). The
+  111 changes are listed in `seen-web.md`: numbers that could be read two ways are refused,
+  also where English read them right (`1.250` was 1.25), and Arabic digits are read. `2.5`,
+  `2`, `36,8`, `0.5`, `120` and the other plain numbers read the same.
+- Browser: Chrome for Testing 158 against the worker's own `next dev` on 3622 and Postgres on
+  5622, every save read back from the database. Pictures in German and Arabic of a refused
+  value and of an accepted value, read by eye.
+- Drafts through `import`, status machine: batch 1 (the help sentence and the six sentences
+  that are now marked, 7 rows each), batch 2 (the two Arabic rows the unit rule refused).
+- Not tried: a desktop Chrome with a German or Arabic system language (only `--lang`), the
+  phone, the patient pages.
