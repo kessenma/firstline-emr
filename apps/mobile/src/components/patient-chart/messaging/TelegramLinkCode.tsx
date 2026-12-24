@@ -13,7 +13,7 @@ import {
   ScrollView,
 } from 'react-native';
 import { Link2, Copy, Check, RefreshCw, Globe, ChevronDown } from 'lucide-react-native';
-import Clipboard from '@react-native-clipboard/clipboard';
+import { copySensitive } from '../../../services/sensitiveClipboard';
 import QRCode from 'react-native-qrcode-svg';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography } from '../../../utils/theme';
@@ -150,7 +150,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
 
   const copyCode = useCallback(() => {
     if (!code) return;
-    Clipboard.setString(code);
+    copySensitive(code);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   }, [code]);
@@ -158,7 +158,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
   const copyInstructions = useCallback(() => {
     if (!code) return;
     const instructions = patientInstructions[selectedLanguage](code, BOT_USERNAME);
-    Clipboard.setString(instructions);
+    copySensitive(instructions);
     Alert.alert('Copied', 'Patient instructions copied to clipboard');
   }, [code, selectedLanguage]);
 
