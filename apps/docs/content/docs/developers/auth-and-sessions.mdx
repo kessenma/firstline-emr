@@ -19,6 +19,7 @@ code:
   - apps/web/lib/authenticatorSetup.ts
   - apps/web/lib/passwordResetProof.ts
   - apps/web/lib/signInLimits.ts
+  - apps/web/lib/signInAnswers.ts
   - apps/web/lib/confirmations/
   - apps/web/lib/oidc-provider.ts
   - apps/web/lib/cli/keys/
@@ -86,6 +87,12 @@ Wrong passwords and codes on every path count on one limit per account, kept in 
 and given back when it turns out right, a waiting account answers like a wrong password, and every
 path reports how its try ended through `noteSignIn`. Numbers and settings:
 [limits on tries](/self-hosting/security-checklist/#limits-on-tries).
+
+Until the password or second-step proof is right, web, phone and admin sign-in answer the same for
+every address, with an account or without one, and do the same password-hash work
+(<Source path="apps/web/lib/signInAnswers.ts" />). Only after the right password does web sign-in
+say that an account is not approved yet. The invitation code step works the same way with its
+code: an expired or used invitation is named only after the right code.
 
 Who is asked is decided in <Source path="apps/web/lib/signInSecondStep.ts" />, which the web, phone
 and admin sign-in routes share: an account with an authenticator app always; passkeys and Telegram

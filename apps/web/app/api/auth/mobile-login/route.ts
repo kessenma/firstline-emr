@@ -19,6 +19,7 @@ import {
   useSecondStepProofOnce,
 } from "@/lib/signInLimits";
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
+import { WRONG_EMAIL_OR_PASSWORD, checkPasswordWithoutAccount } from "@/lib/signInAnswers";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 // JWT_SECRET is not base64-encoded
@@ -54,14 +55,22 @@ export async function POST(request: NextRequest) {
       extras: personSpecialtiesExtra(),
     });
 
+    // Until the password (or second-step proof) is right, the answer and the
+    // work are the same for every address (lib/signInAnswers.ts).
     if (!user) {
       console.log("❌ [Mobile Auth] Sign-in refused");
-      if (password && !passkeyToken && address) {
-        const attempt = await startSignInTry({ address });
-        await noteSignIn(attempt, "failure", { path: "phone", factor: "password" });
+      if (passkeyToken) {
+        await noteSignIn(uncountedTry(null), "failure", { path: "phone", factor: "passkey-or-proof" });
+        return NextResponse.json(
+          { success: false, error: "Invalid passkey authentication" },
+          { status: 401 },
+        );
       }
+      const attempt = address ? await startSignInTry({ address }) : uncountedTry(null);
+      await checkPasswordWithoutAccount(password);
+      await noteSignIn(attempt, "failure", { path: "phone", factor: "password" });
       return NextResponse.json(
-        { success: false, error: "Invalid email or password" },
+        { success: false, error: WRONG_EMAIL_OR_PASSWORD },
         { status: 401 },
       );
     }
@@ -99,13 +108,15 @@ export async function POST(request: NextRequest) {
     }
     // Password authentication path
     else {
+      // An account without a password: the answer and the work of a wrong
+      // password, counted on the account.
       if (!user.password) {
-        console.log("❌ [Mobile Auth] Account has no password");
+        console.log("❌ [Mobile Auth] Sign-in refused");
+        attempt = await startSignInTry({ account: user.id, address });
+        await checkPasswordWithoutAccount(password);
+        await noteSignIn(attempt, "failure", { path: "phone", factor: "password" });
         return NextResponse.json(
-          {
-            success: false,
-            error: "Please login with Google or reset your password",
-          },
+          { success: false, error: WRONG_EMAIL_OR_PASSWORD },
           { status: 401 },
         );
       }
@@ -118,7 +129,7 @@ export async function POST(request: NextRequest) {
         console.log("❌ [Mobile Auth] Sign-in refused");
         await noteSignIn(attempt, "failure", { path: "phone", factor: "password" });
         return NextResponse.json(
-          { success: false, error: "Invalid email or password" },
+          { success: false, error: WRONG_EMAIL_OR_PASSWORD },
           { status: 401 },
         );
       }
