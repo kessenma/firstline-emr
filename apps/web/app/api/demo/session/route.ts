@@ -32,7 +32,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse, type NextRequest } from "next/server";
 import { notFound } from "next/navigation";
 import { isDemo } from "@/lib/demo/config";
-import { mobileSessionBody } from "@/lib/mobileSession";
+import { startPhoneSession } from "@/lib/mobileSession";
 
 export async function POST(request: NextRequest) {
   if (!(await isDemo())) notFound();
@@ -54,5 +54,5 @@ export async function POST(request: NextRequest) {
       { status: entry.status },
     );
   }
-  return NextResponse.json({ ...mobileSessionBody(entry.user), visitor: entry.visitor });
+  return NextResponse.json({ ...(await startPhoneSession(entry.user, request)), visitor: entry.visitor });
 }

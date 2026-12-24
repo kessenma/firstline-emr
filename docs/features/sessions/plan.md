@@ -1,7 +1,7 @@
 # Sessions and real sign-out: plan
 
-Status: plan only, nothing built. Branch: `docs/security-plans`. Kyle answered its questions on
-24 Dec 2026 (Decisions, below).
+Status: Phase 0 built on branch `feat/sessions-p0` (not merged); Phases 1 to 5 not started. Kyle
+answered the plan's questions on 24 Dec 2026 (Decisions, below).
 Code facts were read on `main` at `55398347` (23 Dec 2026); the limits on sign-in tries (F14) at
 `a053e121` (24 Dec 2026). Standards and vendor facts were checked on 23 Dec 2026; sources are at
 the end.
@@ -156,14 +156,16 @@ days ago.
 
 Side lists a new table must be considered for:
 
-- [ ] Sync rules: none (server only). The publication publishes it anyway (F12): primary key is
+- [x] Sync rules: none (server only). The publication publishes it anyway (F12): primary key is
       there, and `last_active_at` writes are throttled.
-- [ ] Backups: left out of every backup mode (`apps/web/lib/backup/tables.ts`). A restore starts
+- [x] Backups: left out of every backup mode (`apps/web/lib/backup/tables.ts`). A restore starts
       with no sessions, so everyone signs in again.
-- [ ] Demo reset: `WIPE_TABLES` in `apps/web/lib/demo/resetPlan.ts` (its test fails otherwise).
-- [ ] Account deletion: cascades with the account.
-- [ ] The deploy check (`apps/web/scripts/check-migrations.ts`): a new table and columns with
-      defaults only, so it applies without stopping the deploy.
+- [x] Demo reset: `WIPE_TABLES` in `apps/web/lib/demo/resetPlan.ts` (its test fails otherwise),
+      keeping the rows of visitors still using their account (`visitorAwareDeletes`).
+- [x] Account deletion: cascades with the account.
+- [x] The deploy check (`apps/web/scripts/check-migrations.ts`): a new table and columns with
+      defaults only, so it applies without stopping the deploy. Phase 0 adds the table only; the
+      `organization_profile` columns come with Phase 2.
 
 ## Flows
 
@@ -230,6 +232,7 @@ offline phone  -> today's steps only; the row ends at its expiry, or from the se
 | Laptop asleep past the idle time | Page asks the server on wake (`visibilitychange`, focus); the server decides | 2 |
 | Several tabs | Activity is shared across tabs (D4); the sign-out reaches all tabs through the same channel | 2 |
 | Background polling, event streams, session refetch | Never move `last_active_at` (D4); a test lists the routes that may (the activity route and sign-in only) | 2 |
+| The web's own API token (`user.token`) sent as Bearer | It names the browser's row, and Bearer requests move only phone rows, so it never counts as browser activity | 0 |
 | An open event stream when the session ends | The stream's 30 s heartbeat checks the row and closes | 1 |
 | Typing a long note | Key input counts as activity, so only a form untouched for the whole idle time is lost; the warning says so | 2 |
 | A long upload in progress at the idle end | The upload was started by the person: its start calls the activity route; the server refuses the next request after it, not the upload in flight | 2 |
@@ -246,7 +249,8 @@ offline phone  -> today's steps only; the row ends at its expiry, or from the se
 | Ended by an admin with "remove patient data" | At next contact the phone deletes its local database after the sign-out; unsent changes are lost and the admin's dialog says so | 3 |
 | Push notifications after the session ends | The push device registration names the session; ending the row deactivates it | 3 |
 | Sync after the session ends | Stops within an hour (D8) | 3 |
-| Builds from before Phase 3 | Get `sid` in their tokens automatically (the server mints them); their sign-out does not call the server; they keep 24-hour sync tokens (D8) | 1, 3 |
+| Builds from before Phase 3 | Get `sid` in their tokens automatically (the server mints them); their sign-out does not call the server; they keep 24-hour sync tokens (D8). The app reads only `exp` and the account id from its token, so the new claim changes nothing for it | 0, 1, 3 |
+| The phone's stated data shape on its row | Kept from mobile-login and its second step; the phone's demo entry stores none (the route hands the body to the demo code whole) | 0 |
 | Two accounts on one phone (account switcher) | Each account has its own token and row | 1 |
 | Sign-out while offline | Tokens leave the phone as today; the row ends at its limit or from the list | 3 |
 
@@ -255,6 +259,12 @@ offline phone  -> today's steps only; the row ends at its expiry, or from the se
 | Case | Handling | Phase |
 | --- | --- | --- |
 | Rollout: sessions without `sid` | Refused once the check is on, so everyone signs in once (decided, Q6) | 1 |
+| A sign-in whose row cannot be written (database error, table missing) | Phase 0: signs in as before, with a token without `sid`, and the error kind is logged. Phase 1 decides whether such a sign-in fails instead, since its token would be refused at the next request | 0, 1 |
+| Lengths written before Phase 2 | Every row gets `expires_at` = sign-in + 30 days (the session token's own life) and no `idle_minutes`. Phase 2 writes the organization's browser lengths for new rows and applies the shorter ones to these at their next check (D11) | 0, 2 |
+| Rows that ended or expired | Nothing ends or sweeps rows in Phase 0; the daily sweep comes with the first ends | 1 |
+| A password change from a browser or phone signed in before Phase 0 | The change starts a row for it, and the renewed cookie or new token names it | 0 |
+| Demo visitor still using their account at the nightly reset | Their rows stay, like their account (the reset's visitor-aware deletes) | 0 |
+| Local before/after scripts that sign tokens (`apps/web/scripts/specialty-answers.ts`, `specialty-writes.ts`) | They sign as existing accounts without a row (listed in the guard test). Once Phase 1 refuses tokens without `sid`, they must start a row first | 1 |
 | Restore from a backup | No sessions in backups: everyone signs in again | 0 |
 | Demo server | Rows wiped with the nightly reset; demo entry makes rows like any sign-in | 0 |
 | Account removed or denied | Cascade, and the version numbers still move (D10) | 1 |
@@ -268,9 +278,9 @@ Order: server and web first (0, 1, 2, 4), then the phone release (3), then recor
 
 ### Phase 0: sessions are written (no behaviour change)
 
-- [ ] Table and migration (generated with Drizzle, in `_journal.json`), demo `WIPE_TABLES`,
+- [x] Table and migration (generated with Drizzle, in `_journal.json`), demo `WIPE_TABLES`,
       backups left out.
-- [ ] `apps/web/lib/sessions/` with `startStaffSession`, `readStaffSession`, `endStaffSession`
+- [x] `apps/web/lib/sessions/` with `startStaffSession`, `readStaffSession`, `endStaffSession`
       and the end reasons. Every place that signs a session token starts or carries a session:
       the NextAuth `jwt` callback (`apps/web/lib/auth.ts`, credentials and demo providers),
       `mobileSessionBody` in `apps/web/lib/mobileSession.ts` (called by
@@ -278,7 +288,10 @@ Order: server and web first (0, 1, 2, 4), then the phone release (3), then recor
       `app/api/demo/session/route.ts`), and `app/api/user/change-password/route.ts`, which
       re-issues the changing browser's cookie and keeps its `sid`. These are the callers of
       `signSessionToken` on 23 Dec 2026; Phase 0 greps again before starting.
-- [ ] Readers note `last_active_at` for phones but refuse nothing.
+      (Grep on 24 Dec, after PR 60 and PR 71: the same three files, plus two local scripts that
+      sign nobody in. The phone routes call `startPhoneSession` in `lib/mobileSession.ts`.)
+- [x] Readers note `last_active_at` for phones but refuse nothing (`lib/dal.ts` and
+      `lib/sessionTokenAccount.ts`, not awaited, at most once a minute per row).
 - **Done when:** a test signs in through each path and finds one row with the right kind; the
   answers of every route in the existing suites are unchanged; a guard test fails when a new
   `signSessionToken` caller does not start a session.
@@ -387,14 +400,14 @@ drafts of this plan). Each took the recommended choice. No questions are open.
 
 | Phase | Status |
 | --- | --- |
-| 0 Sessions written | Not started |
+| 0 Sessions written | Done on the branch `feat/sessions-p0`, not merged |
 | 1 Real sign-out | Not started |
 | 2 Browser lifetimes | Not started |
 | 3 Phone | Not started |
 | 4 Where you're signed in | Not started |
 | 5 Sign-in records | Not started (decided, Q5) |
 
-Next task: Phase 0.
+Next task: Phase 1, once Phase 0 is on `main`.
 
 ## Appendix: sign-in records (Kyle's question on Q32)
 

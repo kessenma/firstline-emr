@@ -17,6 +17,7 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { noteDemoActivity } from "@/lib/demo/activity";
+import { noteStaffSessionActivity } from "@/lib/sessions";
 import type { SessionEndReason } from "@firstline/shared/user";
 
 /**
@@ -171,6 +172,8 @@ export async function sessionEndReason(
 type RequestSession = UserSession & {
   /** Set when the session came from a Bearer session token. */
   bearerTokenVersion?: number;
+  /** The staff session the Bearer token names (`sid`), when it names one. */
+  bearerSessionId?: string;
 };
 
 /**
@@ -227,7 +230,11 @@ async function applyCurrentAccountState(
     return null;
   }
 
-  const { bearerTokenVersion: _version, ...rest } = session;
+  // A phone's accepted token notes the phone's last activity (lib/sessions/).
+  // Not awaited, and it refuses nothing.
+  if (session.bearerSessionId) void noteStaffSessionActivity(session.bearerSessionId);
+
+  const { bearerTokenVersion: _version, bearerSessionId: _session, ...rest } = session;
   return {
     ...rest,
     accountType: user.accountType,
@@ -273,6 +280,7 @@ async function readSessionFromRequest(
     firstName: claims.firstName,
     lastName: claims.lastName,
     bearerTokenVersion: claims.tokenVersion,
+    ...(claims.sessionId ? { bearerSessionId: claims.sessionId } : {}),
   };
 }
 

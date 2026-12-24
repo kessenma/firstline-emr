@@ -631,3 +631,87 @@ describe("sign-in answers before the password is known to be right", () => {
     }
   });
 });
+
+// Every phone sign-in starts one staff session, and its API token names it (lib/sessions/).
+describe("phone sign-ins start a staff session", () => {
+  const BASIM_ID = "11111111-1111-4111-8111-111111111111";
+  const AMAL_ID = "22222222-2222-4222-8222-222222222222";
+  let sessions: ReturnType<typeof import("@/lib/sessions").memoryStaffSessionStore>;
+
+  beforeAll(async () => {
+    const s = await import("@/lib/sessions");
+    sessions = s.memoryStaffSessionStore();
+    s._useStaffSessionStore(sessions);
+  });
+  beforeEach(() => sessions.rows.clear());
+  afterAll(async () => (await import("@/lib/sessions"))._useStaffSessionStore(null));
+
+  const fromPhone = (path: string, body: unknown) =>
+    new Request(`http://localhost${path}`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "user-agent": "okhttp/4.12.0", "x-forwarded-for": "203.0.113.7" },
+      body: JSON.stringify(body),
+    });
+  const sidOf = (token: string) => (jwt.decode(token) as Record<string, unknown>).sid;
+
+  test("a password sign-in: one phone row, named by the token", async () => {
+    const res = await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", password: "made-up-password", dataShape: 1 }));
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(sessions.rows.size).toBe(1);
+    const [row] = [...sessions.rows.values()];
+    expect(row).toMatchObject({
+      userId: BASIM_ID,
+      kind: "phone",
+      deviceLabel: "Firstline on Android",
+      lastIp: "203.0.113.7",
+      dataShape: 1,
+      endedAt: null,
+    });
+    expect(sidOf(body.authToken)).toBe(row.id);
+    expect(body.token).toBe(body.authToken);
+  });
+
+  test("with a second step: the password step starts none, the code starts one", async () => {
+    const first = await (await login(fromPhone("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }))).json();
+    expect(first.requires2FA).toBe(true);
+    expect(sessions.rows.size).toBe(0);
+    const res = await verify2fa(fromPhone("/api/auth/mobile-login/verify-2fa", { loginToken: first.loginToken, totpCode: currentCode(), dataShape: 1 }));
+    expect(res.status).toBe(200);
+    const done = await res.json();
+    expect(sessions.rows.size).toBe(1);
+    const [row] = [...sessions.rows.values()];
+    expect(row).toMatchObject({ userId: AMAL_ID, kind: "phone", dataShape: 1 });
+    expect(sidOf(done.authToken)).toBe(row.id);
+  });
+
+  test("refused tries start none", async () => {
+    expect((await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", password: "not-it" }))).status).toBe(401);
+    expect((await login(fromPhone("/api/auth/mobile-login", { email: "nobody@example.test", password: "not-it" }))).status).toBe(401);
+    expect((await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", passkeyToken: "not-a-proof" }))).status).toBe(401);
+    expect(sessions.rows.size).toBe(0);
+  });
+
+  test("a row that can't be written: the same answer, with a token that names no session", async () => {
+    const s = await import("@/lib/sessions");
+    const asBefore = await (await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", password: "made-up-password" }))).json();
+    s._useStaffSessionStore({
+      ...sessions,
+      insert: async () => {
+        throw new Error("relation does not exist");
+      },
+    });
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const res = await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", password: "made-up-password" }));
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(Object.keys(body)).toEqual(Object.keys(asBefore));
+      expect(body.user).toEqual(asBefore.user);
+      expect(sidOf(body.authToken)).toBeUndefined();
+    } finally {
+      errors.mockRestore();
+      s._useStaffSessionStore(sessions);
+    }
+  });
+});

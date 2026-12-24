@@ -59,6 +59,9 @@ export const PATIENT_PORTAL_BACKUP_TABLES = [
  * notice already sent; a restored waiting job is not announced again). A destructive restore
  * that includes `users` truncates it with CASCADE, which also empties `cli_keys` (and with it
  * the tokens and assertions): every key must be paired again after such a restore.
+ *
+ * Staff sessions (`staff_sessions`, lib/sessions/) are left out of every mode: a restore starts
+ * with no sessions, so everyone signs in again. The same CASCADE empties them with `users`.
  */
 export const SERVER_ONLY_BACKUP_TABLES = [
   "external_identifiers",

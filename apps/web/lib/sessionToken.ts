@@ -12,13 +12,16 @@
 //   (password change, denial) ends every session token issued before,
 // - carries the server's data shape number at the moment it was signed (`ds`,
 //   lib/dataShape.ts). A token whose number is lower than the server's now is
-//   refused; a token without one (issued before tokens carried it) counts as 1.
+//   refused; a token without one (issued before tokens carried it) counts as 1,
+// - names the staff session it belongs to (`sid`, lib/sessions/) when the
+//   sign-in started one. Tokens without it are read as before.
 //
 // Everything that accepts a Bearer session token goes through
 // `readSessionToken` and then `tokenVersionIsCurrent` against the database.
 import jwt from "jsonwebtoken";
 import { serverDataShape } from "@/lib/dataShape";
 import { JWT_CONFIG } from "@/lib/jwt-config";
+import { isStaffSessionId } from "@/lib/sessions/rules";
 
 export const SESSION_TOKEN_PURPOSE = "api_session";
 export const SESSION_TOKEN_ALGORITHM = "HS256" as const;
@@ -50,6 +53,8 @@ export interface SessionTokenUser {
   firstName?: string;
   lastName?: string;
   doctorSpecialty?: string[];
+  /** The staff session the token belongs to (lib/sessions/), signed as `sid`. */
+  sessionId?: string;
 }
 
 /**
@@ -69,6 +74,8 @@ export interface SessionTokenClaims {
   legacy: boolean;
   /** The server's data shape when the token was signed (1 for tokens without one). */
   dataShape: number;
+  /** The staff session the token names (`sid`); absent on tokens without one. */
+  sessionId?: string;
 }
 
 /** Sign a 30-day API session token for this account. */
@@ -89,6 +96,7 @@ export function signSessionToken(
       purpose: SESSION_TOKEN_PURPOSE,
       tv: tokenVersion,
       ds: serverDataShape(),
+      sid: user.sessionId,
     },
     secret,
     {
@@ -179,6 +187,7 @@ function verifySessionToken(
       claims.ds >= 1
         ? claims.ds
         : 1,
+    ...(isStaffSessionId(claims.sid) ? { sessionId: claims.sid } : {}),
   };
 }
 

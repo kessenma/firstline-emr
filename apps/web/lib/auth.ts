@@ -35,6 +35,7 @@ import {
 } from "@/lib/signInAnswers";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
+import { signInHeaders, startStaffSession } from "@/lib/sessions";
 import { currentWebSessionRights } from "@/lib/webSessions";
 import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
@@ -72,6 +73,8 @@ interface ExtendedJWT {
   accessToken?: string;
   /** Web session version (lib/webSessions.ts). */
   wv?: number;
+  /** The staff session this sign-in started (lib/sessions/). */
+  sid?: string;
 }
 
 interface SessionUser extends NextAuthUser {
@@ -93,6 +96,8 @@ interface SessionUser extends NextAuthUser {
   userSettingsId?: string;
   tokenVersion?: number;
   webSessionVersion?: number;
+  /** Device and address headers of the sign-in request, for its session row. */
+  signInHeaders?: Record<string, string>;
 }
 
 interface Credentials {
@@ -106,6 +111,7 @@ async function createSessionUser(
   isAdmin: boolean,
   accountType: AccountType,
   settings: any,
+  requestHeaders?: unknown,
 ): Promise<SessionUser> {
   return {
     id: user.id,
@@ -138,7 +144,14 @@ async function createSessionUser(
     userSettingsId: settings?.id,
     tokenVersion: user.tokenVersion ?? 0,
     webSessionVersion: user.webSessionVersion ?? 0,
+    ...withSignInHeaders(requestHeaders),
   };
+}
+
+/** The sign-in request's device and address headers, when it sent any. */
+function withSignInHeaders(requestHeaders: unknown): Pick<SessionUser, "signInHeaders"> {
+  const kept = signInHeaders(requestHeaders as Record<string, unknown> | undefined);
+  return Object.keys(kept).length > 0 ? { signInHeaders: kept } : {};
 }
 
 export const authOptions: NextAuthOptions = {
@@ -296,6 +309,7 @@ export const authOptions: NextAuthOptions = {
           isAdmin,
           accountType,
           user.settings,
+          req?.headers,
         );
       },
     }),
@@ -342,6 +356,14 @@ export const authOptions: NextAuthOptions = {
         extendedToken.gender = sessionUser.gender;
         extendedToken.userSettingsId = sessionUser.userSettingsId;
         extendedToken.wv = sessionUser.webSessionVersion ?? 0;
+        // Every web sign-in (password, passkey, demo) starts a staff session;
+        // the cookie and its API token both name it (lib/sessions/).
+        const sessionId = await startStaffSession({
+          userId: sessionUser.id,
+          kind: "web",
+          headers: sessionUser.signInHeaders,
+        });
+        if (sessionId) extendedToken.sid = sessionId;
         // Same kind of session token as the phone's (purpose and token
         // version included), still signed with NEXTAUTH_SECRET as before.
         extendedToken.accessToken = signSessionToken(
@@ -349,6 +371,7 @@ export const authOptions: NextAuthOptions = {
             id: sessionUser.id,
             email: sessionUser.email,
             isAdmin: sessionUser.isAdmin,
+            sessionId: sessionId ?? undefined,
           },
           sessionUser.tokenVersion ?? 0,
           process.env.NEXTAUTH_SECRET!,
@@ -523,7 +546,7 @@ export function withDemoProvider(options: NextAuthOptions): NextAuthOptions {
           });
           if (!user) return null;
           const accountType: AccountType = sessionAccountType(user.accountType);
-          return createSessionUser(user, !!user.admin, accountType, user.settings);
+          return createSessionUser(user, !!user.admin, accountType, user.settings, req?.headers);
         },
       }),
     ],
