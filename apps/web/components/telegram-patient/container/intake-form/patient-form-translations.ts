@@ -46,14 +46,14 @@ const DRAFT_LANGUAGE_STRINGS: readonly LanguageString[] = ["German"];
  * on (PATIENT_DRAFT_LANGUAGES). With the setting unset this is the eight of before.
  */
 export function offeredLanguageStrings(): LanguageString[] {
-  return [
-    ...ESTABLISHED_LANGUAGE_STRINGS,
-    ...DRAFT_LANGUAGE_STRINGS.filter((l) => isPatientLanguageSwitchedOn(l)),
-  ];
+  // An admin may switch a machine-written language off (D23): it is then left out too.
+  return [...ESTABLISHED_LANGUAGE_STRINGS, ...DRAFT_LANGUAGE_STRINGS].filter((l) => isPatientLanguageSwitchedOn(l));
 }
 
 // Helper function to convert Languages enum to LanguageString
 export function languageEnumToString(lang: Languages | string): LanguageString {
+  // A language switched off (D23) is read as English.
+  if (!isPatientLanguageSwitchedOn(String(lang))) return "English";
   switch (lang) {
     case Languages.ENGLISH:
     case "English":

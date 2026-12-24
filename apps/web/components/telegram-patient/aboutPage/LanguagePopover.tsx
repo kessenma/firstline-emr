@@ -28,6 +28,8 @@ const LanguagePopover = () => {
 
     // Map global language to local format for display
     const mapGlobalToLocalLanguage = (globalLang: string) => {
+        // A language an admin switched off (D23) is read as English.
+        if (!isPatientLanguageSwitchedOn(globalLang)) return 'english';
         switch (globalLang) {
             case 'English': return 'english';
             case 'Arabic': return 'arabic';
@@ -65,7 +67,7 @@ const LanguagePopover = () => {
         { value: "farsi", label: "فارسی" },
         // Offered only while PATIENT_DRAFT_LANGUAGES lists German (docs/features/languages).
         ...(isPatientLanguageSwitchedOn('German') ? [{ value: "german", label: "Deutsch" }] : []),
-    ];
+    ].filter((l) => isPatientLanguageSwitchedOn(l.value.charAt(0).toUpperCase() + l.value.slice(1)));
 
     return (
         <motion.div

@@ -34,6 +34,8 @@ export default function NewPatientTimeline({ initialLanguage = 'english' }: NewP
 
     // Map global language to local format
     const mapGlobalToLocalLanguage = (globalLang: any) => {
+        // A language an admin switched off (D23) is read as English.
+        if (typeof globalLang === 'string' && !isPatientLanguageSwitchedOn(globalLang)) return 'english';
         switch (globalLang) {
             case 'English': return 'english';
             case 'Arabic': return 'arabic';
