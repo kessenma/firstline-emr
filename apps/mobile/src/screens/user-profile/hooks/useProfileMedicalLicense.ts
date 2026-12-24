@@ -7,6 +7,7 @@ import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { assertUploadAllowed } from '../../../services/demoUploads';
 import type { MedicalLicense } from '../types';
+import { errorForLog } from '../../../utils/logSafe';
 
 interface UseProfileMedicalLicenseReturn {
   licenses: MedicalLicense[];
@@ -56,8 +57,7 @@ export function useProfileMedicalLicense(): UseProfileMedicalLicenseReturn {
           setLicenses([]);
           return;
         }
-        const errorText = await response.text();
-        console.error('❌ Failed to fetch licenses:', response.status, errorText);
+        console.error('❌ Failed to fetch licenses:', response.status);
         throw new Error('Failed to fetch medical licenses');
       }
 
@@ -65,7 +65,7 @@ export function useProfileMedicalLicense(): UseProfileMedicalLicenseReturn {
       console.log('✅ Medical licenses fetched:', data.length);
       setLicenses(Array.isArray(data) ? data : [data]);
     } catch (err) {
-      console.error('❌ Error fetching medical licenses:', err);
+      console.error('❌ Error fetching medical licenses:', errorForLog(err));
       setError(err instanceof Error ? err.message : 'Failed to load medical licenses');
     } finally {
       setIsLoading(false);
@@ -118,8 +118,7 @@ export function useProfileMedicalLicense(): UseProfileMedicalLicenseReturn {
         });
 
         if (!response.ok) {
-          const errorText = await response.text();
-          console.error('❌ Failed to upload license:', response.status, errorText);
+          console.error('❌ Failed to upload license:', response.status);
           throw new Error('Failed to upload medical license');
         }
 
@@ -130,7 +129,7 @@ export function useProfileMedicalLicense(): UseProfileMedicalLicenseReturn {
         await fetchMedicalLicenses(user.id);
         return true;
       } catch (err) {
-        console.error('❌ Error uploading medical license:', err);
+        console.error('❌ Error uploading medical license:', errorForLog(err));
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to upload medical license';
         setError(errorMessage);

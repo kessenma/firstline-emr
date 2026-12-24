@@ -16,6 +16,7 @@ import {
 import { getAnonymizedName } from "@firstline/shared/patient-utils";
 import type { UserSession } from "@/lib/dal";
 import { chartAccessFor, inSameDemoSpace, isRefusedSpecialtyChange, type ChartFacts } from "./chartAccess";
+import { recordChartUse } from "./chartAccessRecord";
 import { patientSpecialtyNames } from "@/lib/specialties/read";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -147,13 +148,21 @@ export async function checkChartAccess(
 
 export const PATIENT_NOT_FOUND = "Patient Not Found";
 
-/** 404 for a chart the session can't open (and for a missing patient), else null. */
+/**
+ * 404 for a chart the session can't open (and for a missing patient), else null. A request it
+ * lets through is written to the record of chart access (chartAccessRecord.ts recordChartUse):
+ * a read as an open, anything else as a change.
+ */
 export async function denyUnlessChartAccess(
   session: UserSession,
   patientId: string,
+  request: Request,
 ): Promise<NextResponse | null> {
   const check = await checkChartAccess(session, patientId);
-  if (check.status === "allowed") return null;
+  if (check.status === "allowed") {
+    await recordChartUse(session.userId, patientId, request);
+    return null;
+  }
   return NextResponse.json({ error: PATIENT_NOT_FOUND }, { status: 404 });
 }
 

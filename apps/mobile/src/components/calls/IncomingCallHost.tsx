@@ -17,6 +17,8 @@ import { getApiUrl } from '../../config';
 import { getStoredToken } from '../../utils/storage';
 import { staffCallKit } from '../../services/StaffCallKit';
 import { AudioCallModal } from './AudioCallModal';
+import { errorForLog } from '../../utils/logSafe';
+import { encryptedCallAddress } from '../../utils/encryptedTransport';
 
 interface AcceptResponse {
   token: string;
@@ -56,7 +58,7 @@ export function IncomingCallHost() {
     try {
       await AudioSession.stopAudioSession();
     } catch (err) {
-      console.warn('[IncomingCall] stopAudioSession failed:', err);
+      console.warn('[IncomingCall] stopAudioSession failed:', errorForLog(err));
     }
   }, []);
 
@@ -97,7 +99,7 @@ export function IncomingCallHost() {
           });
         } catch (err) {
           // The LiveKit webhook closes the log out regardless.
-          console.warn('[IncomingCall] end notification failed:', err);
+          console.warn('[IncomingCall] end notification failed:', errorForLog(err));
         }
       }
     },
@@ -149,13 +151,14 @@ export function IncomingCallHost() {
 
         if (!res.ok) throw new Error(`accept failed: ${res.status}`);
         const data = (await res.json()) as AcceptResponse;
+        const callUrl = encryptedCallAddress(data.url);
 
         // Must precede connect(): on iOS the audio session has to be live
         // before tracks are published or the call is silent.
         await AudioSession.startAudioSession();
         audioSessionActive.current = true;
 
-        await room.connect(data.url, data.token);
+        await room.connect(callUrl, data.token);
         await room.localParticipant.setMicrophoneEnabled(true);
         setMicEnabled(true);
         activeCallIdRef.current = callId;
@@ -163,7 +166,7 @@ export function IncomingCallHost() {
         // Flips CallKit's UI from "connecting" to a running call timer.
         void staffCallKit.reportConnected(callId);
       } catch (err) {
-        console.error('[IncomingCall] join failed:', err);
+        console.error('[IncomingCall] join failed:', errorForLog(err));
         await teardown({ notifyCallKit: true });
       }
     },
@@ -217,7 +220,7 @@ export function IncomingCallHost() {
     try {
       await room.localParticipant.setMicrophoneEnabled(next);
     } catch (err) {
-      console.warn('[IncomingCall] toggle mic failed:', err);
+      console.warn('[IncomingCall] toggle mic failed:', errorForLog(err));
       setMicEnabled(!next);
     }
   }, [micEnabled, room]);

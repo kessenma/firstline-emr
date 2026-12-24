@@ -12,6 +12,7 @@ code:
   - apps/web/lib/patient/chartAccessDb.ts
   - apps/web/lib/patient/chartLooks.ts
   - apps/web/lib/patient/chartAccessRoutes.test.ts
+  - apps/web/lib/patient/createExisting.ts
   - apps/web/lib/server/ensureCareTeamMembership.ts
   - apps/web/db/schema/chartAccess.ts
   - apps/web/db/schema/patientCareTeam.ts
@@ -80,6 +81,19 @@ From <Source path="apps/web/lib/patient/chartAccessDb.ts" />:
 Triage staff are added to a care team when they edit a patient
 (<Source path="apps/web/lib/server/ensureCareTeamMembership.ts" />), so the team shows who triaged.
 
+### A create for an id that exists
+
+A client may choose the id of the patient it creates: the phone makes patients offline and sends
+the same create again when the answer got lost. So `POST /api/patient` and
+`POST /api/patient/drafts/publish` can meet an id that is already a patient's. Such a request
+changes nothing (<Source path="apps/web/lib/patient/createExisting.ts" />):
+
+- the chart rule comes first, with the same 404 as on the edit route;
+- the person who created the patient, sending the same create again, gets the create's answer, so
+  a retry is safe;
+- anyone else who can open the chart gets 409. The phone answers a 409 by sending the change to
+  `PATCH /api/patient/{id}`, where the edit route's checks apply.
+
 ## Other records
 
 | Record | Rule |
@@ -93,13 +107,17 @@ Triage staff are added to a care team when they edit a patient
 
 ## Adding a route that touches a chart
 
-1. `verifySessionFromRequest`, then `denyUnlessChartAccess` before reading or writing anything.
+1. `verifySessionFromRequest`, then `denyUnlessChartAccess(session, patientId, request)` before
+   reading or writing anything. It also writes the request to the record of chart access (a read
+   as an open, anything else as a change).
 2. Add the route to <Source path="apps/web/lib/patient/chartAccessRoutes.test.ts" />. It calls each
-   listed route as four staff members and checks that refused calls touch nothing.
+   listed route as four staff members, checks that refused calls touch nothing and that allowed
+   calls leave one entry in the record of chart access.
 3. If phones should hold the new table, change the sync rules and their tests together
    (`docs/features/chart-access-sync.md`).
-4. If the route opens or exports a chart, write it to the record of chart access: see [Audit
-   records and logs](/developers/audit-and-logging/).
+4. If the route applies the chart rule some other way (`checkChartAccess` alone), write the record
+   yourself with `recordChartUse`, or a more exact action such as an export: see [Audit records
+   and logs](/developers/audit-and-logging/). A guard test fails otherwise.
 
 If you find a route that reaches patient data without these checks, report it privately as
 <Source path="SECURITY.md" /> says, not in a public issue.

@@ -22,6 +22,7 @@ import { GuidedDictationView } from './GuidedDictationView';
 import { HandsFreeDictationView } from './HandsFreeDictationView';
 import { SmartDictationView } from './SmartDictationView';
 import type { DictationResult } from './useVoiceDictation';
+import { DICTATION_PRIVACY_TIP } from './dictationPrivacy';
 
 type TabKey = 'guided' | 'handsfree' | 'smart';
 
@@ -203,7 +204,7 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
               contentStyle={styles.infoContent}
             >
               <Text style={[styles.infoText, { color: colors.textSecondary }]}>
-                {'\u2022'} Speech recognition runs on-device — works offline{'\n'}
+                {'\u2022'} {DICTATION_PRIVACY_TIP}{'\n'}
                 {'\u2022'} Medical terms (ORIF, arthroplasty, etc.) are recognized automatically{'\n'}
                 {'\u2022'} Tap any field card to switch to it while recording{'\n'}
                 {'\u2022'} Use the Back/Next buttons to navigate between fields{'\n'}

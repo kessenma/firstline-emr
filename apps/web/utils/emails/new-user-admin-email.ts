@@ -5,7 +5,7 @@ import { BRAND_NAME } from '@firstline/shared/constants';
 import { getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
 import { appInviteLink } from '@firstline/shared/org';
 import { getOrgDisplayName } from '@/lib/org/profile';
-import { escapeHtml } from './escape';
+import { emailHtml } from './escape';
 import { isClinician } from "@firstline/shared/user";
 
 // This server's own address (not the product site): links must come back here.
@@ -71,13 +71,13 @@ export const sendNewUserEmail = async ({
         await sendEmail({
             to: email,
             subject,
-            html: `
+            html: emailHtml`
         <div style="background-color: #ffffff; padding: 20px; color: #ffffff;">
           <h3 style="color: #ff5722; background-color: #ffffff; padding: 10px 20px; border-radius: 5px;">
             ${greeting}
           </h3>
           <p style="font-size: 16px; line-height: 1.6; color: #120f0b;">
-            Welcome to ${escapeHtml(orgName)}! Your ${accountTypeWord(accountType)} account has been created.
+            Welcome to ${orgName}! Your ${accountTypeWord(accountType)} account has been created.
           </p>
           <p style="font-size: 14px; line-height: 1.6; color: #120f0b;">
             ${senderInfo}
@@ -116,7 +116,7 @@ export const sendNewUserEmail = async ({
               <li>Install <a href="https://apps.apple.com/us/app/testflight/id899247664" style="color: #ff5722;">TestFlight</a> from the App Store</li>
               <li>Open <a href="https://testflight.apple.com/join/Arz6Fn8F" style="color: #ff5722;">this TestFlight invite link</a> to join the beta</li>
               <li>Install the ${BRAND_NAME} app from TestFlight</li>
-              <li>On your phone, open <a href="${escapeHtml(appInviteLink(SITE_URL))}" style="color: #ff5722;">this link</a> to connect the app, or type <strong>${escapeHtml(serverHostLabel(SITE_URL))}</strong> in the app</li>
+              <li>On your phone, open <a href="${appInviteLink(SITE_URL)}" style="color: #ff5722;">this link</a> to connect the app, or type <strong>${serverHostLabel(SITE_URL)}</strong> in the app</li>
             </ol>
             <p style="color: #999999; font-size: 12px;">
               Android version coming soon. iOS only for now.

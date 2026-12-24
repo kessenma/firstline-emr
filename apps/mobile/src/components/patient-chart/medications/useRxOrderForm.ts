@@ -17,6 +17,7 @@ import {
   isVisitOnlyOnPhone,
   rxVisitStep,
 } from '../visits/visitPicker';
+import { serverAnswerError } from '../../../utils/logSafe';
 
 interface RxOrderFormState {
   doctorSpecialty: string;
@@ -130,7 +131,7 @@ export function useRxOrderForm(patientId: string, encounters: readonly Encounter
           payload,
         );
         const step = rxVisitStep(res, { visitOnlyOnPhone, attempt });
-        if (step === null) throw new Error(res.error || 'Failed to create RX order.');
+        if (step === null) throw serverAnswerError(res.error || 'Failed to create RX order.', res.status);
         if (step.kind === 'done') break;
         if (step.kind === 'fail') {
           Alert.alert('Visit not found', step.message);

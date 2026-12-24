@@ -10,6 +10,7 @@ import {
   fetchMedia,
   type DbService,
 } from './MediaService';
+import { errorForLog } from '../utils/logSafe';
 
 /**
  * Get a signed URL for a patient photo.
@@ -105,7 +106,7 @@ export async function uploadPatientPhoto(
     if (!result.ok) return null;
     return { filePath: result.filePath, signedUrl: result.signedUrl, mediaId: result.mediaId };
   } catch (err) {
-    console.error('[PatientMedia] Upload error:', err);
+    console.error('[PatientMedia] Upload error:', errorForLog(err));
     return null;
   }
 }

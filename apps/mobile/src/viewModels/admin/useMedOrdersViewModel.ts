@@ -204,7 +204,7 @@ export const useMedOrdersViewModel = (): UseMedOrdersViewModel => {
             text: 'CSV',
             onPress: () => {
               // Generate CSV
-              console.log('Exporting to CSV:', filteredOrders);
+              console.log('Exporting to CSV, orders:', filteredOrders.length);
               Alert.alert('Success', 'Orders exported to CSV');
             },
           },
@@ -212,7 +212,7 @@ export const useMedOrdersViewModel = (): UseMedOrdersViewModel => {
             text: 'PDF',
             onPress: () => {
               // Generate PDF
-              console.log('Exporting to PDF:', filteredOrders);
+              console.log('Exporting to PDF, orders:', filteredOrders.length);
               Alert.alert('Success', 'Orders exported to PDF');
             },
           },
@@ -242,14 +242,14 @@ export const useMedOrdersViewModel = (): UseMedOrdersViewModel => {
           {
             text: 'CSV',
             onPress: () => {
-              console.log('Exporting order to CSV:', order);
+              console.log('Exporting one order to CSV');
               Alert.alert('Success', 'Order exported to CSV');
             },
           },
           {
             text: 'PDF',
             onPress: () => {
-              console.log('Exporting order to PDF:', order);
+              console.log('Exporting one order to PDF');
               Alert.alert('Success', 'Order exported to PDF');
             },
           },

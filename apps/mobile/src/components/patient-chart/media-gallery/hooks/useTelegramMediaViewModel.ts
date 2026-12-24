@@ -18,6 +18,7 @@ import { matchesMediaFilter } from '@firstline/shared/media';
 import type { MediaFilter } from '@firstline/shared/media';
 import { DEMO_MEDIA_LABEL, type DemoMediaItem } from '../../../../services/demoMedia';
 import { useDemoChatMedia } from '../../../../hooks/useDemoMedia';
+import { errorForLog } from '../../../../utils/logSafe';
 
 export type TelegramMediaFilter = MediaFilter;
 
@@ -117,7 +118,7 @@ export function useTelegramMediaViewModel(
       setAllItems(resolved);
       setError(unavailableMediaMessage(unavailable));
     } catch (err) {
-      console.error('[TelegramMediaVM] Error fetching media:', err);
+      console.error('[TelegramMediaVM] Error fetching media:', errorForLog(err));
       setError('Failed to load media');
     } finally {
       setIsLoading(false);

@@ -7,6 +7,7 @@ import { PowerSyncService } from '../../services/powersync/PowerSyncService';
 import { usePowerSync, usePowerSyncQuery } from '../../hooks/powersync';
 import { adminApi } from '../../utils/admin/adminApi';
 import type { AdminUser } from '../../types/admin';
+import { errorForLog, errorSaying } from '../../utils/logSafe';
 
 interface SearchResultUser {
   id: string;
@@ -170,7 +171,7 @@ export function useAdminManagementViewModel(): UseAdminManagementViewModelResult
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to search users';
         setSearchError(errorMessage);
-        console.error('[AdminManagement] Error searching users:', err);
+        console.error('[AdminManagement] Error searching users:', errorForLog(err));
         setSearchResults([]);
       } finally {
         setIsSearching(false);
@@ -209,8 +210,8 @@ export function useAdminManagementViewModel(): UseAdminManagementViewModelResult
       } catch (err) {
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to add admin';
-        console.error('[AdminManagement] Error adding admin:', err);
-        throw new Error(errorMessage);
+        console.error('[AdminManagement] Error adding admin:', errorForLog(err));
+        throw errorSaying(errorMessage, err);
       } finally {
         setIsAddingAdmin(false);
       }
@@ -237,8 +238,8 @@ export function useAdminManagementViewModel(): UseAdminManagementViewModelResult
       } catch (err) {
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to remove admin';
-        console.error('[AdminManagement] Error removing admin:', err);
-        throw new Error(errorMessage);
+        console.error('[AdminManagement] Error removing admin:', errorForLog(err));
+        throw errorSaying(errorMessage, err);
       } finally {
         setIsRemovingAdmin(false);
       }

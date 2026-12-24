@@ -10,6 +10,7 @@ import { CTranslate2 } from '../../../../native/CTranslate2/NativeCTranslate2';
 import { TranslationModelService } from '../../../../services/TranslationModelService';
 import { TABLES } from '../../../../db';
 import type { TelegramMessage } from '../utils/telegramTypes';
+import { errorForLog } from '../../../../utils/logSafe';
 
 interface UseTelegramTranslationParams {
   telegramChatId: string;
@@ -136,7 +137,7 @@ export function useTelegramTranslation({
 
       return translatedText;
     } catch (err) {
-      console.error('[Translation] Error:', err);
+      console.error('[Translation] Error:', errorForLog(err));
       return null;
     }
   };
@@ -234,7 +235,7 @@ export function useTelegramTranslation({
             );
             console.log('[Translation] Saved translations to database');
           } catch (err) {
-            console.warn('[Translation] Failed to save to database:', err);
+            console.warn('[Translation] Failed to save to database:', errorForLog(err));
           }
         } else {
           // Offline: queue for later
@@ -255,7 +256,7 @@ export function useTelegramTranslation({
             );
             console.log('[Translation] Queued translations for offline sync');
           } catch (err) {
-            console.warn('[Translation] Failed to queue translations:', err);
+            console.warn('[Translation] Failed to queue translations:', errorForLog(err));
           }
         }
       }
@@ -265,7 +266,7 @@ export function useTelegramTranslation({
     } catch (err) {
       const errorMessage =
         err instanceof Error ? err.message : 'Translation failed';
-      console.error('[Translation] Error:', errorMessage);
+      console.error('[Translation] Error:', errorForLog(err));
       setTranslationError(errorMessage);
       return { translatedCount: 0 };
     } finally {

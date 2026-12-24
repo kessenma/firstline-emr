@@ -7,6 +7,7 @@ import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { usePasskey } from '../../../hooks/usePasskey';
 import type { PasskeyCredential } from '../types';
+import { errorForLog } from '../../../utils/logSafe';
 
 interface UseProfilePasskeysReturn {
   passkeys: PasskeyCredential[];
@@ -49,8 +50,7 @@ export function useProfilePasskeys(): UseProfilePasskeysReturn {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        console.error('❌ Failed to fetch passkeys:', response.status, errorText);
+        console.error('❌ Failed to fetch passkeys:', response.status);
         throw new Error('Failed to fetch passkeys');
       }
 
@@ -58,7 +58,7 @@ export function useProfilePasskeys(): UseProfilePasskeysReturn {
       console.log('✅ Passkeys fetched:', data.passkeys?.length ?? 0);
       setPasskeys(data.passkeys || []);
     } catch (err) {
-      console.error('❌ Error fetching passkeys:', err);
+      console.error('❌ Error fetching passkeys:', errorForLog(err));
       setError(err instanceof Error ? err.message : 'Failed to load passkeys');
     } finally {
       setIsLoading(false);
@@ -84,7 +84,7 @@ export function useProfilePasskeys(): UseProfilePasskeysReturn {
           throw new Error('User not found');
         }
 
-        console.log('🔐 Registering new passkey for:', email);
+        console.log('🔐 Registering new passkey');
         await register(email, { userId: user.id });
 
         console.log('✅ Passkey registered successfully');
@@ -94,7 +94,7 @@ export function useProfilePasskeys(): UseProfilePasskeysReturn {
         await fetchPasskeys();
         return true;
       } catch (err) {
-        console.error('❌ Error adding passkey:', err);
+        console.error('❌ Error adding passkey:', errorForLog(err));
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to add passkey';
 
@@ -136,8 +136,7 @@ export function useProfilePasskeys(): UseProfilePasskeysReturn {
         });
 
         if (!response.ok) {
-          const errorText = await response.text();
-          console.error('❌ Failed to delete passkey:', response.status, errorText);
+          console.error('❌ Failed to delete passkey:', response.status);
           throw new Error('Failed to delete passkey');
         }
 
@@ -148,7 +147,7 @@ export function useProfilePasskeys(): UseProfilePasskeysReturn {
         await fetchPasskeys();
         return true;
       } catch (err) {
-        console.error('❌ Error deleting passkey:', err);
+        console.error('❌ Error deleting passkey:', errorForLog(err));
         const errorMessage =
           err instanceof Error ? err.message : 'Failed to delete passkey';
         setError(errorMessage);

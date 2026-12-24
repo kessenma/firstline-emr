@@ -124,7 +124,7 @@ export const sections: SectionDefinition[] = [
   },
   {
     id: "password-reset",
-    title: "Password Reset",
+    title: "Password & 2FA Reset",
     icon: RotateCcw,
     category: "userManagement",
     component: ForgotPasswordView,

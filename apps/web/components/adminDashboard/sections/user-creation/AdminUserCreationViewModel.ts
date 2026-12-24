@@ -20,7 +20,6 @@ interface CreateUserResponse {
     success: boolean;
     message: string;
     userId?: string;
-    confirmationToken?: string;
 }
 
 export const useAdminUserCreationViewModel = () => {

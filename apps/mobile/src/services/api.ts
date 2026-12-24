@@ -2,6 +2,7 @@ import { demoBlockedMessage } from '../utils/demoBlocked';
 import { TokenStorage } from './TokenStorage';
 import { getBaseUrl } from '../config';
 import { sessionEvents } from './sessionEvents';
+import { addressForLog, errorForLog } from '../utils/logSafe';
 
 interface RequestOptions extends RequestInit {
   requiresAuth?: boolean;
@@ -77,7 +78,7 @@ class ApiClient {
     }
 
     try {
-      console.log(`📡 API Request: ${options.method || 'GET'} ${url}`);
+      console.log(`📡 API Request: ${options.method || 'GET'} ${addressForLog(url)}`);
 
       const response = await fetch(url, {
         ...restOptions,
@@ -126,7 +127,7 @@ class ApiClient {
         status: response.status,
       };
     } catch (error) {
-      console.error('❌ API request error:', error);
+      console.error('❌ API request error:', errorForLog(error));
       return {
         error:
           error instanceof Error ? error.message : 'Network request failed',

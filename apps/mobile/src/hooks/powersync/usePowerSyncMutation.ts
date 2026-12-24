@@ -3,6 +3,7 @@
 
 import { useState, useCallback } from 'react';
 import { usePowerSync } from './usePowerSync';
+import { lastFour } from '../../utils/logSafe';
 
 // Mutation Options
 export interface PowerSyncMutationOptions<TData = any, TVariables = any> {
@@ -62,7 +63,7 @@ export function usePowerSyncMutation<TData = any, TVariables = any>(
       onSettled?.(result, null, variables);
 
       if (__DEV__) {
-        console.log('✅ PowerSync mutation success:', result);
+        console.log('✅ PowerSync mutation success');
       }
 
       return result;
@@ -158,7 +159,7 @@ export function usePowerSyncInsert(tableName: string, options?: PowerSyncMutatio
     async (data: Record<string, any>) => {
       // This would be implemented when the actual PowerSync service is available
       // For now, return a mock result
-      console.log(`Mock insert into ${tableName}:`, data);
+      console.log(`Mock insert into ${tableName}: ${Object.keys(data).length} fields`);
       return { id: 'mock-id', ...data };
     },
     options
@@ -170,7 +171,7 @@ export function usePowerSyncUpdate(tableName: string, options?: PowerSyncMutatio
   return usePowerSyncMutation(
     async ({ id, data }: { id: string; data: Record<string, any> }) => {
       // This would be implemented when the actual PowerSync service is available
-      console.log(`Mock update ${tableName} with id ${id}:`, data);
+      console.log(`Mock update ${tableName} with id ${lastFour(id)}: ${Object.keys(data).length} fields`);
       return { id, ...data };
     },
     options
@@ -199,7 +200,7 @@ export function usePowerSyncBatchMutation(options?: PowerSyncMutationOptions) {
       id?: string;
     }>) => {
       // This would be implemented when the actual PowerSync service is available
-      console.log('Mock batch operations:', operations);
+      console.log('Mock batch operations:', operations.length);
 
       const results = operations.map((op, index) => ({
         operation: op,
