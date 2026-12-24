@@ -3,6 +3,7 @@ import { Resend } from 'resend';
 import { randomUUID } from 'crypto';
 import { BRAND_NAME, BRAND_DOMAIN } from '@firstline/shared/constants';
 import { isDemo } from '@/lib/demo/config';
+import type { EmailHtml } from './escape';
 
 let _resend: Resend | null = null;
 const getResend = () => {
@@ -20,7 +21,8 @@ const FROM_ADDRESS =
 export interface EmailParams {
     to: string;
     subject: string;
-    html: string;
+    /** The body. Build it with `emailHtml` (./escape), which escapes every value placed in it. */
+    html: EmailHtml | string;
 }
 
 export const sendEmail = async ({ to, subject, html }: EmailParams) => {
@@ -35,7 +37,7 @@ export const sendEmail = async ({ to, subject, html }: EmailParams) => {
         from: FROM_ADDRESS,
         to: [to],
         subject,
-        html,
+        html: String(html),
     });
 
     if (error) {

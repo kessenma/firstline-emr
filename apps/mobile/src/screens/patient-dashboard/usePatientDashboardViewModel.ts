@@ -27,6 +27,7 @@ import {
   reduceDashboardFilters,
   clearDashboardFilters,
 } from './dashboardFilterTypes';
+import { errorForLog } from '../../utils/logSafe';
 
 export interface UsePatientDashboardViewModelReturn {
   // Data
@@ -174,7 +175,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
         });
         await powerSyncRefresh();
       } catch (err) {
-        console.error('[PatientDashboard] Error updating patient status:', err);
+        console.error('[PatientDashboard] Error updating patient status:', errorForLog(err));
         throw err;
       }
     },
@@ -192,7 +193,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
       } catch (err) {
         console.error(
           '[PatientDashboard] Error updating patient priority:',
-          err,
+          errorForLog(err),
         );
         throw err;
       }
@@ -209,7 +210,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
         });
         await powerSyncRefresh();
       } catch (err) {
-        console.error('[PatientDashboard] Error updating patient hospital:', err);
+        console.error('[PatientDashboard] Error updating patient hospital:', errorForLog(err));
         throw err;
       }
     },
@@ -225,7 +226,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
         });
         await powerSyncRefresh();
       } catch (err) {
-        console.error('[PatientDashboard] Error updating patient notes:', err);
+        console.error('[PatientDashboard] Error updating patient notes:', errorForLog(err));
         throw err;
       }
     },
@@ -294,7 +295,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
 
         await powerSyncRefresh();
       } catch (err) {
-        console.error('[PatientDashboard] Error taking case:', err);
+        console.error('[PatientDashboard] Error taking case:', errorForLog(err));
         throw err;
       }
     },

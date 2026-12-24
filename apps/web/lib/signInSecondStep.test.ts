@@ -25,6 +25,24 @@ describe("secondStepRequired", () => {
     expect(secondStepRequired(none, true)).toBe(false);
     expect(secondStepRequired(none, false)).toBe(false);
   });
+
+  test("an administrator's temporary code waiting is always asked for", () => {
+    expect(secondStepRequired({ ...none, hasPendingReset: true }, false)).toBe(true);
+    expect(secondStepRequired({ ...none, hasPendingReset: true }, true)).toBe(true);
+  });
+
+  test("backup codes alone don't add a second step", () => {
+    expect(secondStepRequired({ ...none, hasRecoveryCode: true }, false)).toBe(false);
+  });
+
+  test("after a backup code sign-in (D10, Q6) the second step is still asked; setup comes after it", () => {
+    // The days to set up again don't change who is asked: an account that
+    // still has its (lost) authenticator signs in with another backup code,
+    // and lib/setUpAgain.ts then sends it to setup (setUpAgain, no setUpBy).
+    const lostPhone = { ...none, hasTotp: true, hasRecoveryCode: true };
+    expect(secondStepRequired(lostPhone, false)).toBe(true);
+    expect(secondStepMethods(lostPhone)).toEqual(["totp", "recovery"]);
+  });
 });
 
 describe("secondStepMethods", () => {
@@ -35,6 +53,14 @@ describe("secondStepMethods", () => {
       "passkey",
     ]);
     expect(secondStepMethods({ ...none, hasTotp: true })).toEqual(["totp"]);
+  });
+
+  test("offers a recovery code last when the account has one", () => {
+    expect(secondStepMethods({ ...none, hasTotp: true, hasRecoveryCode: true })).toEqual([
+      "totp",
+      "recovery",
+    ]);
+    expect(secondStepMethods({ ...none, hasPendingReset: true })).toEqual(["recovery"]);
   });
 });
 

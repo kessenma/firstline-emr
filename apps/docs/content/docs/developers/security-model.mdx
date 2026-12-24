@@ -19,6 +19,8 @@ code:
   - apps/web/utils/telegram/validateApiKey.ts
   - apps/web/lib/notificationsServer.ts
   - apps/web/app/api/telegram-thread/callerChecks.test.ts
+  - apps/web/lib/routeCallers.guard.test.ts
+  - apps/web/lib/routeCallers.allow.ts
   - apps/web/lib/telegramBoundary.test.ts
   - apps/web/lib/cli/routes.ts
   - apps/web/lib/fhir/api/
@@ -94,6 +96,9 @@ the upload routes do not pass the proxy and get none of these headers from it.
 - Log ids, not people. See [Audit records and logs](/developers/audit-and-logging/).
 - Adding an address to the proxy's no-session list is a security decision: say why in a comment
   next to it, as the existing entries do, and make the route check its own caller.
+- Every handler asks for a staff session or the service key. A route that answers without either
+  (a step before sign-in, a caller with a token of their own, a public page's data) goes into
+  <Source path="apps/web/lib/routeCallers.allow.ts" /> with its kind and a one-line reason.
 - Change data only on `POST`, `PUT`, `PATCH` or `DELETE`: the request-origin check does not look
   at `GET`.
 - Don't set the protection headers in a route. A route that needs its own cache rule goes on the
@@ -101,8 +106,9 @@ the upload routes do not pass the proxy and get none of these headers from it.
 
 ## Tests that watch the boundaries
 
-Some tests read the source and fail when a new route skips a step: the Telegram routes' caller
-check (<Source path="apps/web/app/api/telegram-thread/callerChecks.test.ts" />), the command-line
+Some tests read the source and fail when a new route skips a step: every route's caller check
+(<Source path="apps/web/lib/routeCallers.guard.test.ts" />: checked, or listed with a reason), the
+Telegram routes' caller check (<Source path="apps/web/app/api/telegram-thread/callerChecks.test.ts" />), the command-line
 route list (<Source path="apps/web/lib/cli/routes.ts" />), the proxy tests next to `proxy.ts`, and
 the demo tests. CI runs the test suites and blocks nothing yet, so run `pnpm --filter web test`
 yourself before a pull request.

@@ -5,6 +5,7 @@
 // clock read: callers pass `now`.
 
 import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomToken } from "@/lib/randomCodes";
 import {
   CLI_TOKEN_PREFIX,
   PAIR_CODE,
@@ -70,7 +71,7 @@ export function pairExpiresAt(now: Date): Date {
 
 /** A fresh `flc_…` token; only its SHA-256 is stored. */
 export function newAccessToken(): string {
-  return `${CLI_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
+  return `${CLI_TOKEN_PREFIX}${randomToken(32)}`;
 }
 
 export function hashAccessToken(token: string): string {

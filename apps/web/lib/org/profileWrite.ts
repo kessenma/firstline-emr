@@ -11,6 +11,7 @@ import type { PhoneCodeList, PushDetailLevel } from "@firstline/shared/org";
 import * as schema from "@/db/schema";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import type { MissionFileAccess } from "@firstline/shared/media";
+import type { TwoFactorResetPolicy } from "@firstline/shared/2fa";
 
 export const PROFILE_ID = 1;
 
@@ -35,6 +36,7 @@ export type OrgProfilePatch = Partial<{
   blockScreenshots: boolean;
   leadsDeletePatients: boolean;
   chartAccessRetentionDays: number | null;
+  twoFactorResetPolicy: TwoFactorResetPolicy;
 }>;
 
 /** A connection, or the transaction `db.transaction()` hands its callback. */

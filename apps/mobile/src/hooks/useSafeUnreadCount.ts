@@ -6,6 +6,7 @@ import { AppState } from 'react-native';
 import axios from 'axios';
 import { getApiUrl } from '../config';
 import { storageUtils } from '../utils/storage';
+import { errorForLog } from '../utils/logSafe';
 
 interface UseSafeUnreadCountResult {
   unreadCount: number;
@@ -50,7 +51,7 @@ export function useSafeUnreadCount(userId: string | undefined): UseSafeUnreadCou
       console.log('[useSafeUnreadCount] Received count:', count);
       setUnreadCount(count);
     } catch (err) {
-      console.log('[useSafeUnreadCount] Error fetching count:', err);
+      console.log('[useSafeUnreadCount] Error fetching count:', errorForLog(err));
       setError(err as Error);
       // Don't crash, just set count to 0
       setUnreadCount(0);

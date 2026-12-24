@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "name": "one-phone-every-write",
+  "note": "One doctor's phone makes one of every local write, online. Everything must reach the server.",
+  "phones": ["doctorA"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Amal", "lastName": "Testrow", "specialty": "S1" } },
+    { "do": "settle" },
+    { "do": "write", "phone": 0, "op": { "kind": "note.create", "id": "$n1", "patientId": "$p1", "text": "first note", "draft": true } },
+    { "do": "write", "phone": 0, "op": { "kind": "note.edit", "id": "$n1", "text": "first note, edited" } },
+    { "do": "write", "phone": 0, "op": { "kind": "note.publish", "id": "$n1" } },
+    { "do": "write", "phone": 0, "op": { "kind": "list.add", "id": "$i1", "patientId": "$p1", "listKind": "allergy", "text": "made-up allergy" } },
+    { "do": "write", "phone": 0, "op": { "kind": "list.edit", "id": "$i1", "note": "seen once" } },
+    { "do": "write", "phone": 0, "op": { "kind": "vitals.add", "patientId": "$p1", "ids": ["$e1", "$v1", "$v2"], "heartRate": 72, "systolic": 120, "diastolic": 80 } },
+    { "do": "write", "phone": 0, "op": { "kind": "dashboard.edit", "id": "$p1", "fields": { "priority": "Urgent" } } },
+    { "do": "write", "phone": 0, "op": { "kind": "patient.edit", "id": "$p1", "fields": { "city": "Rigtown" } } },
+    { "do": "write", "phone": 0, "op": { "kind": "patient.create", "id": "$p2", "firstName": "Bashir", "lastName": "Rigford", "specialty": "S1", "complaint": "made-up complaint", "city": "Rigtown", "items": [{ "id": "$i2", "kind": "medication", "text": "made-up medicine" }] } },
+    { "do": "write", "phone": 0, "op": { "kind": "team.leave", "patientId": "$p2" } },
+    { "do": "write", "phone": 0, "op": { "kind": "list.remove", "id": "$i1" } },
+    { "do": "write", "phone": 0, "op": { "kind": "note.delete", "id": "$n1" } },
+    { "do": "settle" }
+  ]
+}

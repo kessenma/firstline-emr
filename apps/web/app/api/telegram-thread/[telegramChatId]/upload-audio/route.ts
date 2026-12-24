@@ -5,6 +5,13 @@ import { demoBlockForUpload } from "@/lib/demo/uploadGate";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { storageService } from "@/lib/storage";
+import {
+  UPLOAD_TAKES,
+  UPLOAD_TOO_LARGE_STATUS,
+  checkUploadedFile,
+  uploadBody,
+  uploadLimit,
+} from "@/lib/storage/fileRules";
 import { demoBlockedResponse } from "@/lib/demo/http";
 
 /**
@@ -68,8 +75,13 @@ export async function POST(
     const threadDenied = await denyUnlessThreadAccess(session, telegramChatId);
     if (threadDenied) return threadDenied;
 
-    // Parse form data
-    const formData = await req.formData();
+    // Parse form data, reading no more of the request than a recording may be.
+    const limit = uploadLimit("audio");
+    const upload = await uploadBody(req, limit);
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: upload.status });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File | null;
     const duration = formData.get("duration") as string;
 
@@ -79,6 +91,19 @@ export async function POST(
         { error: "File or duration is missing" },
         { status: 400 },
       );
+    }
+
+    if (file.size > limit.maxBytes) {
+      return NextResponse.json(
+        { error: limit.tooLargeMessage },
+        { status: UPLOAD_TOO_LARGE_STATUS },
+      );
+    }
+
+    // The type is read from the file's content. What the client stated is not stored.
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.audio);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.message }, { status: checked.status });
     }
 
     console.log(
@@ -115,7 +140,7 @@ export async function POST(
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type || "audio/mp4",
+      contentType: checked.contentType,
       basePath,
       metadata: {
         duration,

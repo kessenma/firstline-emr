@@ -24,6 +24,7 @@ import { CachesDirectoryPath, writeFile } from '@dr.pogodin/react-native-fs';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { generateWaveform, formatAudioTime, DEFAULT_WAVEFORM_BARS } from '@firstline/shared/media';
+import { errorForLog } from '../../../../utils/logSafe';
 
 interface InlineAudioPlayerProps {
   /** Ready-to-use URL (signed URL, data URI, or file:// path) */
@@ -210,7 +211,7 @@ export const InlineAudioPlayer: React.FC<InlineAudioPlayerProps> = ({
 
       return buffer;
     } catch (err) {
-      console.error('[InlineAudioPlayer] Failed to decode audio:', err);
+      console.error('[InlineAudioPlayer] Failed to decode audio:', errorForLog(err));
       setError('Cannot play this audio');
       return null;
     } finally {

@@ -235,6 +235,9 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "OBJECT_STORAGE_QUOTA_BYTES", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Storage budget for the admin usage bar, in bytes.", example: "53687091200" },
   { name: "BACKUP_UPLOAD_MAX_GB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup the admin dashboard accepts, in gigabytes. It is sent in parts, so no request holds the whole file.", example: "50", fallback: "50." },
   { name: "BACKUP_SINGLE_UPLOAD_MAX_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup accepted in one request (the Setup page, the iPhone app), in megabytes. The server holds such a file in memory while it reads it.", example: "500", fallback: "500." },
+  { name: "UPLOAD_MAX_PHOTO_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest photo accepted for a patient chat, a staff conversation or a profile, in megabytes.", example: "25", fallback: "25." },
+  { name: "UPLOAD_MAX_AUDIO_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest voice note or video-call recording accepted, in megabytes.", example: "100", fallback: "100." },
+  { name: "UPLOAD_MAX_DOCUMENT_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest file accepted for a patient chart (a photo or a scanned document) or attached to a staff conversation, in megabytes.", example: "50", fallback: "50." },
   { name: "OBJECT_STORAGE_BROWSE_PREFIX", feature: "storage", need: "optional", source: "fixed", secret: false, services: W, description: "Folder the admin storage browser starts in." },
 
   // email
@@ -251,7 +254,6 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "NEXT_PUBLIC_TELEGRAM_BOT_NAME", feature: "patient-telegram", need: "required", source: "you", secret: false, buildTime: true, services: W, description: "The patient bot's username, without @. The installer reads it from Telegram.", example: "ExampleClinicBot" },
   { name: "TELEGRAM_BOT_API_URL", feature: "patient-telegram", need: "optional", source: "you", secret: false, services: WN, description: "Your own Telegram Bot API server, if you run one.", fallback: "api.telegram.org." },
   { name: "NOTIFICATIONS_SERVER_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the notifications server.", fallback: "http://notifications-server:8080." },
-  { name: "NEXT_PUBLIC_PATIENT_INTAKE_FORM_CRYPTO_ENCRYPTION", feature: "patient-telegram", need: "optional", source: "generated", secret: false, buildTime: true, services: W, description: "Key for the Telegram intake form." },
 
   // push (Firstline-run servers)
   { name: "APNS_KEY_BASE64", feature: "push", need: "required", source: "you", secret: true, services: WN, description: "Apple push key (.p8), base64. Only the app's publisher has it." },

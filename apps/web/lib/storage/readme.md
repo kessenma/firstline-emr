@@ -13,7 +13,7 @@ import { storageService } from "@/lib/storage";
 const result = await storageService.upload({
   file,                                    // File or Buffer
   fileName: file.name,                     // Original filename
-  contentType: file.type || "image/jpeg",  // MIME type
+  contentType: checked.contentType,        // MIME type, read from the file (see below)
   basePath: "telegram/photos/123456789",   // Path (without env prefix)
 });
 
@@ -199,18 +199,42 @@ All upload endpoints follow consistent path patterns:
 // apps/web/app/api/your-domain/upload/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { storageService } from "@/lib/storage";
+import {
+  UPLOAD_TAKES,
+  UPLOAD_TOO_LARGE_STATUS,
+  checkUploadedFile,
+  uploadBody,
+  uploadLimit,
+} from "@/lib/storage/fileRules";
 
 export async function POST(req: NextRequest) {
   try {
-    // 1. Validate request
-    const formData = await req.formData();
+    // 1. Read the form through the size limit for this kind of file
+    const limit = uploadLimit("photo"); // "photo" | "audio" | "document"
+    const upload = await uploadBody(req, limit);
+    if (!upload.ok) {
+      return NextResponse.json({ error: upload.message }, { status: upload.status });
+    }
+    const formData = await upload.body.formData();
     const file = formData.get("file") as File;
-    
+
     if (!file) {
       return NextResponse.json(
         { error: "File is missing" },
         { status: 400 }
       );
+    }
+    if (file.size > limit.maxBytes) {
+      return NextResponse.json(
+        { error: limit.tooLargeMessage },
+        { status: UPLOAD_TOO_LARGE_STATUS }
+      );
+    }
+
+    // The type comes from the file's first bytes, never from file.type
+    const checked = await checkUploadedFile(file, UPLOAD_TAKES.photo);
+    if (!checked.ok) {
+      return NextResponse.json({ error: checked.message }, { status: checked.status });
     }
 
     // 2. Sanitize IDs and build base path
@@ -221,7 +245,7 @@ export async function POST(req: NextRequest) {
     const result = await storageService.upload({
       file,
       fileName: file.name,
-      contentType: file.type || "application/octet-stream",
+      contentType: checked.contentType,
       basePath,
       metadata: {
         uploadedBy: "user-id",
@@ -240,6 +264,10 @@ export async function POST(req: NextRequest) {
   }
 }
 ```
+
+`lib/storage/uploadRules.guard.test.ts` fails for an upload route that reads its form or stores a
+type any other way. A route that sends a stored file back answers with `storedFileResponse`
+(`lib/storage/fileResponse.ts`); `fileResponse.guard.test.ts` checks that.
 
 ### Step 2: Update the Tracking List
 
@@ -278,7 +306,7 @@ See the detailed migration guide: [`docs/STORAGE_SERVICE_MIGRATION_GUIDE.md`](..
    const result = await storageService.upload({
      file,
      fileName: file.name,
-     contentType: file.type || "application/octet-stream",
+     contentType: checked.contentType, // from checkUploadedFile, as in the example above
      basePath,
    });
    
@@ -400,7 +428,7 @@ Potential features to add to the service:
 - [ ] Image compression/optimization
 - [ ] Virus scanning integration
 - [ ] Automatic thumbnail generation
-- [ ] File size validation
+- [x] File size validation (`uploadBody`, `uploadLimit` in `fileRules.ts`)
 - [ ] CDN integration
 - [ ] Upload progress tracking
 - [ ] Batch upload support

@@ -6,6 +6,7 @@ import { TokenStorage } from '../../services/TokenStorage';
 import { getBaseUrl } from '../../config';
 import { NO_CONNECTION_MESSAGE, readFailure } from '../../utils/apiFailure';
 import { isClinician, isTriage, type StoredAccountType } from '@firstline/shared/user';
+import { errorForLog } from '../../utils/logSafe';
 
 export type AccountType = StoredAccountType;
 export type Gender = 'Male' | 'Female';
@@ -134,7 +135,7 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
     } catch (err) {
       setIsEmailValid(false);
       setError('Failed to validate email');
-      console.error('Error validating email:', err);
+      console.error('Error validating email:', errorForLog(err));
     } finally {
       setIsValidatingEmail(false);
     }
@@ -188,7 +189,7 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
       }
       return true;
     } catch (err) {
-      console.error('Error sending confirmation email:', err);
+      console.error('Error sending confirmation email:', errorForLog(err));
       return false;
     }
   }, [getAuthHeaders]);
@@ -247,7 +248,7 @@ export function useUserCreationViewModel(): UseUserCreationViewModelReturn {
           ? err.message
           : NO_CONNECTION_MESSAGE;
       setError(message);
-      console.error('Error creating user:', err);
+      console.error('Error creating user:', errorForLog(err));
       return { ok: false, message };
     } finally {
       setIsCreating(false);

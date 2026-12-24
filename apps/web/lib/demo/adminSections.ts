@@ -38,12 +38,18 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
   },
   "password-reset": {
     description:
-      "Help a staff member who is locked out: make a reset link, or email them one.",
+      "Help a staff member who is locked out: make a reset link, email them one, or reset their two-factor sign-in.",
     blockedRoutes: [
       "/api/admin/GET/forgot-password/user-search",
       "/api/admin/POST/forgot-password-link",
       "/api/admin/POST/send-password-reset-email",
       "/api/admin/POST/clear-expired-password-links",
+      "/api/admin/GET/two-factor",
+      "/api/admin/GET/two-factor-reset-requests",
+      "/api/admin/POST/reset-two-factor",
+      "/api/admin/POST/two-factor-reset-requests",
+      "/api/admin/POST/two-factor-reset-requests/decide",
+      "/api/admin/POST/two-factor-reset-requests/code",
     ],
   },
   "staff-bot": {

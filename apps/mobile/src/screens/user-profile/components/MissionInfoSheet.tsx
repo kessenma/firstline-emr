@@ -8,7 +8,6 @@ import {
   TouchableOpacity,
   StyleSheet,
   ActivityIndicator,
-  Linking,
   Alert,
 } from 'react-native';
 import {
@@ -46,6 +45,8 @@ import {
   missionJoinRequestResult,
 } from '@firstline/shared/media';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
+import { openServerLink } from '../../../utils/serverLinks';
 
 interface MissionMember {
   id: string;
@@ -107,7 +108,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
         setMembers(data.members || []);
       }
     } catch (err) {
-      console.warn('[MissionInfo] Failed to fetch members:', err);
+      console.warn('[MissionInfo] Failed to fetch members:', errorForLog(err));
     } finally {
       setMembersLoading(false);
     }
@@ -120,9 +121,9 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
   }, [visible, mission?.id, fetchMembers]);
 
   const handleOpenUrl = (url: string) => {
-    Linking.openURL(url).catch(() =>
-      Alert.alert('Error', 'Could not open link'),
-    );
+    openServerLink(url).then((opened) => {
+      if (!opened) Alert.alert('Error', 'Could not open link');
+    });
   };
 
   const askToJoin = async () => {
@@ -142,7 +143,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
       status = res.status;
       message = (await res.json().catch(() => ({})))?.message;
     } catch (err) {
-      console.warn('[MissionInfo] Failed to request to join:', err);
+      console.warn('[MissionInfo] Failed to request to join:', errorForLog(err));
     }
     Alert.alert(ASK_TO_JOIN_MISSION, missionJoinRequestResult(status, message).text);
   };
@@ -157,7 +158,9 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
   const openFile = (filePath: string) =>
     openMissionFile(filePath, {
       getSignedUrl: (key) => getSignedUrl(key),
-      openUrl: (url) => Linking.openURL(url),
+      openUrl: async (url) => {
+        if (!(await openServerLink(url))) throw new Error('The file link was not opened');
+      },
       isOutsider,
     });
 
@@ -203,7 +206,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
 
       if (!res.ok) {
         const data = await res.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to create direct message thread');
+        throw serverAnswerError(data.error || 'Failed to create direct message thread', res.status);
       }
 
       const data = await res.json();

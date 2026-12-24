@@ -94,6 +94,7 @@ import { sameAccountKind } from '../../utils/accountKind';
 import { askSignOut } from '../../services/LocalDataGuard';
 import { useSignOutSheet } from '../../components/SignOutSheet';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { errorForLog } from '../../utils/logSafe';
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -214,7 +215,7 @@ export default function ProfileScreenView() {
       // The one sign-out: App.tsx follows it (sessionEvents.onSignedOut).
       await logout(answer);
     } catch (err) {
-      console.error('❌ Logout error:', err);
+      console.error('❌ Logout error:', errorForLog(err));
       Alert.alert('Error', 'Failed to logout. Please try again.');
     }
   };

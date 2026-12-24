@@ -9,7 +9,7 @@ import {
   checkRateLimit,
 } from "@/lib/auth-db-helpers";
 import { errorSummary } from "@/lib/errorSummary";
-import CryptoJS from "crypto-js";
+import { randomHexCode } from "@/lib/randomCodes";
 
 /** The answer for every address, with an account or without. */
 const CODE_REQUESTED_MESSAGE =
@@ -57,9 +57,7 @@ export async function POST(request: Request) {
     const user = await findUserByEmail(email);
     if (user) {
       // Generate a 6-character hex code
-      const tempCode = CryptoJS.lib.WordArray.random(3)
-        .toString(CryptoJS.enc.Hex)
-        .toUpperCase();
+      const tempCode = randomHexCode(3);
 
       // Save the code with 30-minute expiry
       await setVerificationCode(email, tempCode, 30);
