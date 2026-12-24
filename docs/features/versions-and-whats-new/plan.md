@@ -1,6 +1,7 @@
 # Versions, phone and server compatibility, and What's new: plan
 
-Status: plan only, nothing built. Branch: `docs/security-plans`.
+Status: plan only, nothing built. Branch: `docs/security-plans`. Kyle answered its questions on
+24 Dec 2026 (Decisions, below); his answer on Q19 changed the changelog to `CHANGELOG.md` (D7, D8).
 Code facts were read on `main` at `55398347` (23 Dec 2026); App Store Connect was read with `asc`
 the same day. Die Kartei and PocketDev were read from their local checkouts (Die Kartei at
 `20829f1e`, 11 Dec 2026; PocketDev at `2f6a6ac`, 24 Nov 2026), read-only. Sources are at the end.
@@ -44,7 +45,8 @@ changing ... an entire version control plan ... very needed to keep this project
 | Play Store | The Android app has its own `whats_new_android.json`; no Play Store notes step was found in the local checkout | Not applicable |
 
 Lessons taken: Die Kartei's single file with an `unreleased` entry, a checking script and stamping at
-release work well and stop hand-typed versions. PocketDev shows that a compatibility table nobody's
+release work well and stop hand-typed versions. Firstline keeps that idea in Markdown instead of
+JSON (Kyle on Q19), with a build step that turns it into data. PocketDev shows that a compatibility table nobody's
 code reads goes stale after one row: Firstline's table must be read by the server and checked by a
 test.
 
@@ -81,7 +83,7 @@ test.
 | F6 | The deploy check applies only migrations that add; drops, renames, type changes and backfills stop the deploy for the operator to apply by hand | `apps/web/scripts/check-migrations.ts`, `self-hosting/updating` docs | "Add first, remove later" (D4) already matches the check; the remove step stays a reviewed, manual step listed in the upgrade notes |
 | F7 | A change to the sync rules makes every phone download its data again | `apps/mobile/src/services/powersync/CLAUDE.md` | Release notes must say so (an `it` note) |
 | F8 | The CLI has its own contract number and is downloaded from the server it talks to | `packages/shared/src/cli/contract.ts` | The CLI needs no row in the compatibility table |
-| F9 | The docs site may read repository files at build time but not import workspace packages | `apps/docs/CLAUDE.md` | The changelog and the table are plain JSON files the docs read by path |
+| F9 | The docs site may read repository files at build time but not import workspace packages | `apps/docs/CLAUDE.md` | The docs read the table and the changelog's generated JSON by path (D8) |
 | F10 | HTTP 426 is defined for protocol upgrades and RFC 9110 §15.5.22 says the server must send an `Upgrade` header with it; the sign-in's 426 has none | `apps/web/app/api/auth/mobile-login/route.ts` | Small thing: clients use the body's code; add the header or move to another status in Phase 1 |
 
 ## Architecture decisions
@@ -91,7 +93,8 @@ test.
   for fixes (SemVer 2.0.0). The build records the nearest tag next to the commit
   (`FIRSTLINE_VERSION`, like `FIRSTLINE_BUILD_COMMIT`); between tags the server shows "1.5.0 plus 12
   commits (abc1234)". `apps/web/package.json`'s version follows the tag.
-- **D2. Phone versions are SemVer marketing versions with a separate build number.** The bump script
+- **D2. Phone versions are SemVer marketing versions with a separate build number (decided, Q17:
+  one number each, tied by the table).** The bump script
   (`apps/mobile/scripts/bump-ios-version.js`) raises only the build number per upload; the marketing
   version moves at a release. Android uses the same version name and the build number as its
   `versionCode`, which must only grow (Android versioning docs).
@@ -99,7 +102,8 @@ test.
   the server `OLDEST_PHONE_SHAPE`, the phone `OLDEST_SERVER_SHAPE`, next to `DATA_SHAPE`. The server
   serves a phone whose shape is at least its oldest; the phone uses a server whose shape is at least
   its oldest. Default window: the current and the previous shape (oldest = current − 1). A release
-  may declare a clean break (oldest = current) when keeping the old shape would cost too much (P16).
+  may declare a clean break (oldest = current) when keeping the old shape would cost too much
+  (decided, Q16).
   Order rule: the phone release that understands the window ships before any server raises its
   number (F3).
 - **D4. Database changes: add, move, then remove.** A release that changes a shape adds the new
@@ -119,36 +123,62 @@ test.
   is available" that can be dismissed for that version. Outside the window: today's full screen,
   now naming the version needed. A phone newer than its server and outside the window: today's
   "This server has not been updated yet.", now naming the server's version.
-- **D7. One changelog file.** `packages/shared/src/whatsNew/whats_new.json`, Die Kartei's shape
-  with two additions: each highlight says its audience (`staff`, `admins`, `it`) and platforms
-  (`web`, `phone`, `server`), and a release may carry upgrade notes for IT. The rule for every pull
-  request with a change people notice: one highlight in the `unreleased` entry; never a version or a
-  date. The release script stamps them.
-- **D8. A script that checks, renders and stamps.** `scripts/release/whats-new.ts` (run with bun,
-  tested with bun test): `check` (valid file, at most one `unreleased`, versions descending, the
-  data shape matches the table, store length limits), `render <version> --for
-  testflight|appstore|play|docs`, `stamp <version>`. `check` runs in CI.
-- **D9. Where What's new shows.** Phone: a sheet once after an update (not on a fresh install) and
+- **D7. One `CHANGELOG.md`, Keep a Changelog style (decided, Q19).** At the repository root, read
+  easily on GitHub. An `## [Unreleased]` section on top, then one section per release, newest
+  first, with Keep a Changelog's groups (`Added`, `Changed`, `Deprecated`, `Removed`, `Fixed`,
+  `Security`) and one Firstline group, `Upgrade notes`, for IT. Two Firstline rules on top of the
+  format:
+  - Each line starts with who it is for and where: `- [staff] [phone, web] Notes keep your draft
+    when the app closes.` Audiences: `staff`, `admins`, `it`. Platforms: `web`, `phone`, `server`.
+    So clinicians never see server notes, and store notes take only phone lines.
+  - A released section has a heading `## [1.2.0] - 2027-01-20` (the server's version, a tag on
+    `main`) and one line under it that the script writes: `Phone 1.2.0 · data shape 1` (the phone
+    release that went with it, if any, and the data shape).
+  The rule for every pull request with a change people notice: one line under `[Unreleased]` in
+  the right group; never a version or a date. The release script stamps them.
+- **D8. A build step and a release script that read it.** `scripts/release/changelog.ts` (run with
+  bun, tested with bun test), one parser shared by every command:
+  - `check`: the file parses; one `[Unreleased]`, on top; versions descending and matching tags;
+    only the known groups; every line has an audience and a platform; the data shape lines match
+    `compat.json`; store length limits. Runs in CI.
+  - `build`: turns `CHANGELOG.md` into `packages/shared/src/whatsNew/whats-new.generated.json`
+    (not committed). The phone sheet, the web menu and Server Setup import it when their apps are
+    built; the docs page reads it by path (F9). Each of those builds runs `build` first and fails
+    loudly when the file is missing, so a build can't ship an empty What's new.
+  - `render <version> --for testflight|appstore|play|github|docs`: one section as text for that
+    place. Store notes keep only `staff` and `admins` lines with `phone`, without the tags, within
+    the store's limit; `github` is the whole section, which becomes the GitHub release text that
+    Server Setup reads for newer releases (D10).
+  - `stamp <version> [--phone <version>]`: renames `[Unreleased]` to the version with today's
+    date, writes the `Phone … · data shape …` line from `DATA_SHAPE`, puts a new empty
+    `[Unreleased]` on top and updates the compare links at the bottom of the file. It refuses an
+    empty `[Unreleased]` unless told it is a fixes-only release.
+- **D9. Where What's new shows (decided, Q18: all four).** Phone: a sheet once after an update (not on a fresh install) and
   Profile → What's new, staff and admin highlights by role. Web: "What's new" in the user menu with a
   dot until read, remembered per person in their settings. Admins: Server Setup lists what newer
   releases bring before they redeploy. Docs: a What's new page from the same file. Store notes come
-  from `render` (P18).
+  from `render`. The phone finds "what's new since the version I last showed" through the `Phone …`
+  lines (D7).
 - **D10. The update check counts releases.** When the server runs a tagged release, the daily check
   compares tags instead of commits and fetches the newer releases' notes from the same repository.
   It still sends only the repository and the server's version, and the same setting turns it off.
-- **D11. Servers keep following `main` (default; P20).** Releases are tags on `main`; installs keep
+- **D11. Servers keep following `main` (default used for Q20; Kyle may still change it).** His
+  answer was cut off ("I'm not sure … I'm ok with"), so the recommended choice stands until he
+  says otherwise. Releases are tags on `main`; installs keep
   redeploying the branch. The window (D3) is what makes this safe when a server updates before the
   matching phone release passes store review.
 
 ## Data model
 
-No database tables. Two repository files and one setting each side:
+No database tables. Two repository files, one generated file and one setting each side:
 
 - `packages/shared/src/version/compat.json`: rows `{ dataShape, oldestPhoneShape, oldestServerShape,
   firstServerVersion, firstPhoneVersion, date, note }`, newest first. First row: shape 1, both oldest
   1, server version of the first tag, phone version of the first release that carries the window.
-- `packages/shared/src/whatsNew/whats_new.json`: `{ releases: [{ version, date, dataShape,
-  highlights: [{ audience, platforms, title, detail }], upgradeNotes: [string] }] }`.
+- `CHANGELOG.md` (D7), edited by hand under `[Unreleased]` only.
+- `packages/shared/src/whatsNew/whats-new.generated.json`, written by `changelog.ts build`, not
+  committed: `{ releases: [{ version, date, phoneVersion, dataShape, unreleased, lines: [{ group,
+  audience, platforms, text }], upgradeNotes: [string] }] }`.
 - Server: `FIRSTLINE_VERSION` baked at build. Phone: version and build from the bundle.
 - Per person: the last What's new version read on the web, in `user_settings` (a synced table: the
   column is added only if the phone does not need it, otherwise kept on the device; Phase 3 decides
@@ -156,11 +186,12 @@ No database tables. Two repository files and one setting each side:
 
 ## Release steps (the checklist Phase 4 automates)
 
-1. Every merged change people notice has its highlight in `unreleased` (CI `check`).
+1. Every merged change people notice has its line under `[Unreleased]` in `CHANGELOG.md` (CI
+   `check`).
 2. If the data shape moves: compat row added, oldest constants set, migrations follow D4, upgrade
    notes written. The phone release goes to TestFlight first.
-3. `stamp <version>`: `unreleased` becomes the version with today's date; commit; tag `v<version>`
-   on `main`; GitHub release text from `render --for docs`.
+3. `stamp <version> [--phone <version>]`: `[Unreleased]` becomes the version with today's date;
+   commit; tag `v<version>` on `main`; GitHub release text from `render --for github`.
 4. Phone: build with the bumped marketing version; TestFlight "What to Test" from
    `render --for testflight`; at submission, the App Store's What's New from `render --for appstore`
    (4000 characters at most). Android, once published: Play release notes from `render --for play`
@@ -175,8 +206,8 @@ No database tables. Two repository files and one setting each side:
   versions, what it sends, and that `FIRSTLINE_UPDATE_CHECK=off` turns it off. Not edited in this
   plan. Since 23 Dec 2026 the row is on `main` (commit `79b8d7db`, the "GitHub" row); D10 changes
   its wording when releases land (the server's version instead of branch and commit).
-- TestFlight builds carry the `unreleased` highlights as "What to Test" instead of the fixed
-  sentence.
+- TestFlight builds carry the `[Unreleased]` phone lines as "What to Test" instead of the fixed
+  sentence (`render --for testflight` reads them before stamping).
 - The 426 answer gets an `Upgrade` header or another status (F10).
 - Admins see each person's app version (from the sessions plan) so they know who must update.
 
@@ -192,8 +223,11 @@ No database tables. Two repository files and one setting each side:
 | A clean break release | MAJOR version, both oldest = current, upgrade notes say every phone must update on the day | 1 |
 | Removing old columns | Manual, reviewed step after the window (F6, D4) | 2 |
 | Sync rules changed | Release notes say phones download again | 2 |
-| `unreleased` empty at release | `stamp` refuses unless told it is a fixes-only release | 2 |
-| Highlights longer than a store allows | `check` fails with the length and the limit | 2 |
+| `[Unreleased]` empty at release | `stamp` refuses unless told it is a fixes-only release | 2 |
+| Lines longer than a store allows | `check` fails with the length and the limit | 2 |
+| A line without audience or platform tags, or in an unknown group | `check` fails and names the line | 2 |
+| Someone edits a released section by hand | Allowed for typos; `check` still requires the heading, date and data shape line | 2 |
+| An app built without running `build` first | Its build fails: the generated file is missing | 2 |
 | What's new on a fresh install | Not shown; available in Profile | 3 |
 | Demo server | Same rules; the demo's phone entry already states its shape | 1 |
 
@@ -222,14 +256,16 @@ Order: server and docs first, the phone release once the window code is ready, a
   with servers at N and N+1 and is refused by N+2; the same from the phone's side; released builds'
   behaviour is unchanged while every number is 1.
 
-### Phase 2: the changelog file and the script
+### Phase 2: CHANGELOG.md and the script
 
-- [ ] `whats_new.json`, `scripts/release/whats-new.ts` with tests, `check` in CI, the "one highlight
-      per change" rule in `CLAUDE.md`'s neighbour docs (proposed edit to `CLAUDE.md` written to a
-      file for Kyle, not applied), the migrations rule (D4) on `developers/database-and-migrations`.
-- [ ] Docs: What's new page rendered from the file.
+- [ ] `CHANGELOG.md` with an `[Unreleased]` section; `scripts/release/changelog.ts` (`check`,
+      `build`, `render`, `stamp`) with tests; `check` in CI; `build` run by the web, phone and docs
+      builds; the generated file in `.gitignore`; the "one line per change" rule in `CLAUDE.md`'s
+      neighbour docs (proposed edit to `CLAUDE.md` written to a file for Kyle, not applied); the
+      migrations rule (D4) on `developers/database-and-migrations`.
+- [ ] Docs: What's new page read from the generated file.
 - **Done when:** `check` fails on each broken case in the edge table and passes on the real file;
-  the docs build shows the page.
+  `build` output matches a hand-checked sample; the docs build shows the page.
 
 ### Phase 3: What's new in the apps
 
@@ -256,30 +292,31 @@ Order: server and docs first, the phone release once the window code is ready, a
 - **Sessions plan**: Phase 3 there tells phone builds apart by what they state at sign-in; it stores
   the app version per session.
 - **Encryption plan**: its Phase 2 adds a setting servers need; it goes in the upgrade notes.
-- **Languages work** (`docs/features/languages/` on the languages branches): highlights are
-  user-facing text; leave room for translations in the file shape and do not hard-code English in
-  the sheet.
+- **Languages work** (`docs/features/languages/` on the languages branches): changelog lines are
+  user-facing text; leave room for translations in the generated file's shape (the Markdown stays
+  English) and do not hard-code English in the sheet.
 - The sidebar (`apps/docs/content/docs/meta.json`) and "What leaves your server" are single-writer
   pages for the lead.
 
-## Open questions
+## Decisions
 
-Board questions for Kyle are drafted in `~/.hermes/compliance-lead/out/plans-questions.json`
-(P16 to P20); the lead puts them on the survey site.
+Kyle answered Q16 to Q19 on the "security-plans" board on 24 Dec 2026 (P16 to P20 in earlier
+drafts). Q20's answer was cut off; the default is used.
 
-| # | Question | Default |
+| # | Question | Decided (Kyle, 24 Dec) |
 | --- | --- | --- |
-| P16 | How wide is the compatibility window? | One release: current and previous shape; a release may declare a clean break |
-| P17 | One version number for server and phone, or one each? | One each (SemVer), tied by the table |
-| P18 | Where What's new shows | Phone sheet, web menu, Server Setup, docs page |
-| P19 | Changelog file format | One JSON file edited per change, as in Die Kartei |
-| P20 | Do installs keep following `main`? | Yes; releases are tags on `main` |
+| Q16 | How wide is the compatibility window? | One release: current and previous shape; a release may declare a clean break (D3) |
+| Q17 | One version number for server and phone, or one each? | One each (SemVer), tied by the table (D2, D5) |
+| Q18 | Where What's new shows | All four: phone sheet, web menu, Server Setup, docs page (D9) |
+| Q19 | Changelog file format | Changed from the plan's default: `CHANGELOG.md`, converted at build (D7, D8) |
+| Q20 | Do installs keep following `main`? | Default used: yes, releases are tags on `main` (D11). Kyle may still change it |
 
 ## Rules for agents working on this
 
 - One phase per branch off `origin/main`. Phase 1 changes who may sign in: Kyle approves before
   `main`.
-- Never type a version or a date into `whats_new.json`; the script stamps them.
+- Never type a version or a date into `CHANGELOG.md`; write under `[Unreleased]` and let `stamp`
+  do it.
 - A data shape change needs its compat row, the oldest constants, upgrade notes and D4 migrations in
   the same pull request.
 - Do not edit `CLAUDE.md` or `AGENTS.md`; write proposed edits to

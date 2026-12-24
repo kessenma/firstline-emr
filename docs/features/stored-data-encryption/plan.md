@@ -1,6 +1,7 @@
 # Built-in encryption of stored data: plan
 
-Status: plan only, nothing built. Branch: `docs/security-plans`.
+Status: plan only, nothing built. Branch: `docs/security-plans`. Kyle answered its questions on
+24 Dec 2026 (Decisions, below); Q13 stays open.
 Code facts were read on `main` at `55398347` (23 Dec 2026). Standards and vendor facts were
 checked on 23 Dec 2026; sources are at the end.
 
@@ -58,11 +59,11 @@ running server."
 | Encryption in Firstline before upload (envelope encryption) | Any S3 service, copies, the console, leaked access keys, backups in storage | Files must be read through the app (D3); a key to keep | **Yes**, the main piece |
 | Transparent encryption inside PostgreSQL | The database files | Community PostgreSQL has none; its docs point to file-system or block encryption and `pgcrypto` | Not available |
 | Field encryption of columns | Chosen columns, even in a database copy | Synced columns would reach phones as ciphertext; no search or sorting on them; the server holds the key anyway | Only for a short list of server-only secrets (D9) |
-| Disk or volume encryption (cloud provider disk encryption, LUKS) | Everything on the disk, including the database and the sync service's storage | Outside the app; unlocking after a reboot needs a key from somewhere | Guidance, plus an installer option to decide (P14) |
+| Disk or volume encryption (cloud provider disk encryption, LUKS) | Everything on the disk, including the database and the sync service's storage | Outside the app; unlocking after a reboot needs a key from somewhere | Guidance in the docs (decided, Q14) |
 
 Answer to Kyle's ask: the most built-in encryption that helps is envelope encryption of every
 stored file and stored backup, a few encrypted columns, and the phone's queued files. The database
-as a whole is best covered by disk encryption, which the docs and maybe the installer handle.
+as a whole is best covered by disk encryption, which the docs explain (Q14).
 
 ## Outcome we want
 
@@ -135,7 +136,8 @@ as a whole is best covered by disk encryption, which the docs and maybe the inst
   printable key card. Two optional places for organizations that want the key off the server's
   settings: a key file (`FIRSTLINE_STORAGE_KEY_FILE`, e.g. a Docker secret or a separate volume),
   and later an outside key service (AWS KMS, HashiCorp Vault) that wraps and unwraps data keys
-  (P11). Only the outside service makes "a whole copy of the server's disk" stop revealing files.
+  (decided, Q11). Only the outside service makes "a whole copy of the server's disk" stop
+  revealing files.
 - **D6. Rotation.** A new key becomes `FIRSTLINE_STORAGE_KEY`; the old one moves to
   `FIRSTLINE_STORAGE_KEY_PREVIOUS`. Both are loaded; new files use the new one. A background job
   rewrites each file's header with the data key wrapped by the new key (the chunks are unchanged,
@@ -146,7 +148,7 @@ as a whole is best covered by disk encryption, which the docs and maybe the inst
   standard library. One written spec and a cross-language test (a file written by each side is read
   by the other) keep them equal. Test values are computed when the test runs, never stored as long
   literals.
-- **D8. Existing files are encrypted after the update (default; P12).** A resumable background job
+- **D8. Existing files are encrypted after the update (decided, Q12).** A resumable background job
   walks the bucket, skips files that already have the header, encrypts the rest and replaces them.
   It runs slowly enough not to disturb clinic hours, and Server Setup shows its progress.
 - **D9. Field encryption only for server-only secrets.** Phase 5 starts with an inventory of
@@ -154,9 +156,9 @@ as a whole is best covered by disk encryption, which the docs and maybe the inst
   sorted on, and encrypts those with the same envelope (one data key per column family, wrapped by
   the server's key). Today's authenticator and OpenEMR encryption stay as they are. Patient names,
   notes and messages are not field-encrypted, because they sync to phones, sync rules and searches
-  read them, and the server would decrypt them for every request anyway (P13). Disk encryption
-  covers them.
-- **D10. Phone files.** Files waiting to upload (photos, recordings) are encrypted with a per-device
+  read them, and the server would decrypt them for every request anyway (Q13, open). Disk
+  encryption covers them.
+- **D10. Phone files (decided, Q15).** Files waiting to upload (photos, recordings) are encrypted with a per-device
   file key kept in the Keychain or Keystore with the same "when unlocked, this device only" setting
   as the database key, kept out of the phone's own backups, and deleted after upload. The media
   cache is already inside the encrypted database.
@@ -259,8 +261,8 @@ switch.
 ### Phase 4: backups and the database volume
 
 - [ ] Stored backups are encrypted through Phase 2 already; this phase adds the backups page line,
-      the setup wizard note, and the docs section on disk encryption for the database volume (and
-      the installer option if P14 says so).
+      the setup wizard note, and the docs section on disk encryption for the database volume
+      (docs guidance only, Q14).
 - **Done when:** the docs say where each copy of the data is encrypted and by which key, checked
   against this plan's table.
 
@@ -288,18 +290,18 @@ switch.
   uploads, it does not stop the app).
 - **Sessions plan**: nothing shared.
 
-## Open questions
+## Decisions
 
-Board questions for Kyle are drafted in `~/.hermes/compliance-lead/out/plans-questions.json`
-(P11 to P15); the lead puts them on the survey site.
+Kyle answered Q11, Q12, Q14 and Q15 on the "security-plans" board on 24 Dec 2026 (P11 to P15 in
+earlier drafts), each with the recommended choice. Q13 is open.
 
-| # | Question | Default |
+| # | Question | Decided (Kyle, 24 Dec) |
 | --- | --- | --- |
-| P11 | Where the server's key lives by default | A setting made by the installer, with a printable copy to keep offline; key file and outside key service as options |
-| P12 | Encrypt files stored before the update? | Yes, with a background job |
-| P13 | Encrypt patient names and notes in the database too? | No: server-only secrets only; disk encryption for the rest |
-| P14 | Disk encryption for the database | Docs guidance only |
-| P15 | Encrypt files waiting to upload on the phone? | Yes, with the phone's own key |
+| Q11 | Where the server's key lives by default | A setting made by the installer, with a printable copy to keep offline; key file and outside key service as options (D5) |
+| Q12 | Encrypt files stored before the update? | Yes, with a background job (D8) |
+| Q13 | Encrypt patient names and notes in the database too? | **Open.** Kyle: "can we do some more research with the power sync docs to see how they work with encrypted databases? I struggle to believe power sync doesn't support that?" Research follows; D9 and Phase 5 stand until he decides |
+| Q14 | Disk encryption for the database | Docs guidance only (Phase 4) |
+| Q15 | Encrypt files waiting to upload on the phone? | Yes, with the phone's own key (D10) |
 
 ## Rules for agents working on this
 

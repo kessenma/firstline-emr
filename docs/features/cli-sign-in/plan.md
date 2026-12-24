@@ -1,6 +1,7 @@
 # Command-line sign-in with a code and a link: plan
 
-Status: plan only, nothing built. Branch: `docs/security-plans`.
+Status: plan only, nothing built. Branch: `docs/security-plans`. Kyle answered its questions on
+24 Dec 2026 (Decisions, below); his answer on Q8 changed how account tools work (D6).
 Code facts were read on `main` at `55398347` (23 Dec 2026). Standards facts were checked on
 23 Dec 2026; sources are at the end.
 
@@ -8,9 +9,11 @@ Code facts were read on `main` at `55398347` (23 Dec 2026). Standards facts were
 
 An admin signs the `firstline` command in from a terminal the way Kyle described on compliance Q39:
 "the CLI print a code + giving them a link to enter the code in. then when they click the link it
-makes sure they are logged in and have an admin account". The same approval step guards the few
-account tools that belong in a production CLI. The operator's command stays the very last resort,
-and becomes something an operator can actually run on a production server.
+makes sure they are logged in and have an admin account". Once signed in that way, the CLI runs
+commands, account tools included, without a new approval per run. Kyle on Q8: "I meant the 2fa
+sign in to let admins sign in and use the cli. Once they are signed in I didn't mean to make them
+do 2fa for every action in the cli." The operator's command stays the very last resort, and
+becomes something an operator can actually run on a production server.
 
 ## Why this is needed
 
@@ -34,8 +37,12 @@ and becomes something an operator can actually run on a production server.
   (with two-step sign-in, as always) opens the link, checks the code matches, chooses what the key
   may do and approves. The terminal finishes by itself.
 - The machine still makes its own key pair and keeps the private key; everything after pairing
-  works as today (5-minute tokens, scopes, expiry, revoking, last use).
-- A small set of account commands, each approved in the browser at the moment it runs.
+  works as today (5-minute tokens, scopes, revoking, last use). A key paired from the terminal ends
+  with its session; a key paired with a code keeps its expiry in days.
+- A command line signed in this way is a session like a browser's: same lifetime and idle limits,
+  listed under Where you're signed in, ended from there. While it is open it can run a small set of
+  account commands (two-step reset, ending sessions) without asking again, under the
+  organization's reset rule.
 - `firstline-operator` inside the server image for the last resort, run with `docker exec`.
 - Every step is written to the data exchange log and shown in the web.
 
@@ -86,47 +93,62 @@ and becomes something an operator can actually run on a production server.
   the code (`verification_uri_complete`) still shows the code to compare. API clients are never
   ticked for the admin, as in **New key** today.
 - **D5. Only a recently signed-in admin can approve.** The page needs a web session of an admin
-  account. If that sign-in is older than 15 minutes (P9), it asks for the password or second step
-  again (ASVS V7.5.3).
-- **D6. Account tools are approved one run at a time.** `firstline accounts reset-two-factor
-  <email>` and, once the sessions plan's Phase 1 is in, `firstline accounts end-sessions <email>`
-  create a pending action and print a code and link like D1. The page names the action and the
-  person ("Reset two-step sign-in for Amira Haddad?"). Only the admin who owns the key can
-  approve it, signed in as in D5. Then the server does exactly what the web admin section does,
-  including the organization's reset rule (F5): under "Two admins" the CLI makes the request and a
-  second admin approves in the web. No key scope can skip the browser step, so a copied key file
-  cannot reset anyone (P8).
+  account. If that sign-in is older than 15 minutes (decided, Q9), it asks for the password or
+  second step again (ASVS V7.5.3). This is the two-step check Kyle meant on Q8: it happens once,
+  at sign-in.
+- **D6. A browser sign-in makes a CLI session; account tools run inside it (decided, Q8).**
+  - A device sign-in (D1 to D5) makes a session row of kind `cli` in the sessions plan's
+    `staff_sessions` table, tied to the paired key. The CLI gets its 5-minute tokens only while
+    that row is open.
+  - The session has the browser's limits from the sessions plan (absolute lifetime, 12 hours to
+    start, and idle limit, 30 minutes to start, with the same organization settings). Idle means no
+    command was run. When it ends, `firstline` says so and asks to sign in again.
+  - It is listed under Where you're signed in ("Command line on <machine>") and ends from there,
+    by the admin or by any admin, like any session. Losing admin rights ends it.
+  - While it is open, `firstline accounts reset-two-factor <email>` and, once the sessions plan's
+    Phase 1 is in, `firstline accounts end-sessions <email>` run at once, with no new code or
+    browser step. The server does exactly what the web admin section does, through the same
+    functions, including the organization's reset rule (F5): under "Two admins" the CLI makes the
+    request and a second admin still approves it in the web; under "Off" it is refused.
+  - Every command is written to the data exchange log with the session, and a reset is also
+    written to the person's record, as the web does today.
+  - Keys paired with an admin-made code (D9) get no account tools and no session: they are for
+    scripts and keep their scopes and expiry. Only a browser sign-in with the admin's two-step
+    check can reach account tools.
+  - Trade-off, said plainly: someone who copies a signed-in machine's key file can use account
+    tools until the session ends. The limits above, ending it from the list, the log and the
+    notice the person gets after a reset are what bound that. Approving every run was the
+    stricter choice; Kyle chose not to (Q8).
 - **D7. The operator's last resort ships in the image.** `firstline-operator reset-two-factor
   <email>` runs inside the web container (`docker exec -it <web container> firstline-operator
   ...`), reads the container's own database setting, asks for the email again, and does what the
   script does today (works under any setting, closes open requests, signs the person out
   everywhere, prints one temporary code). It also tells every admin in the app and the staff bot
   that the operator command was used. It has no network side: shell access to the host is the
-  proof (P10).
+  proof (decided, Q10).
 - **D8. Keys made either way are the same keys.** The keys list shows "Paired from the terminal"
   or "Paired with a code", plus who approved. Revoke, expiry notices and "stops when the admin
-  loses admin rights" are unchanged.
+  loses admin rights" are unchanged. The one difference: a key paired from the terminal ends with
+  its session (D6) instead of after a number of days.
 - **D9. Admin-made codes stay.** A machine with no browser nearby, or a script, keeps the pairing
-  code path (P7).
+  code path (decided, Q7: keep both; code-and-link is the default).
 
 ## Data model
 
-`cli_approvals` (new, server only), one row per device sign-in or per CLI action:
+`cli_approvals` (new, server only), one row per device sign-in:
 
 | Column | Type | Note |
 | --- | --- | --- |
 | `id` | uuid, primary key | |
-| `kind` | varchar(16) | `pair` or `action` |
 | `device_code_hash` | varchar(64) | SHA-256 of the device code |
 | `user_code` | varchar(8) | Unique among open rows; matched case-blind without dashes |
 | `public_jwk`, `jwk_thumbprint` | jsonb, varchar(64) | The key the polls must sign with (D2) |
 | `machine_name`, `cli_version`, `request_ip` | varchar | Shown on the page (D4) |
-| `action`, `action_target_user_id` | varchar(32), uuid, null | For `action` rows (D6) |
-| `requested_by_key_id` | uuid, null | For `action` rows: the key that asked |
 | `status` | varchar(12) | `pending`, `approved`, `denied`, `expired`, `used` |
 | `decided_by`, `decided_at` | uuid, timestamptz, null | |
-| `scopes`, `expiry_days` | text[], integer, null | Chosen on approval (`pair`) |
+| `scopes` | text[], null | Chosen on approval |
 | `key_id` | uuid, null | The key made on approval |
+| `session_id` | uuid, null | The `cli` session made on approval (Phase 3; references `staff_sessions`) |
 | `created_at`, `expires_at`, `last_polled_at` | timestamptz | `expires_at` is 10 minutes after creation |
 
 Wrong user codes are counted per admin in the database (not in process memory), so the limit holds
@@ -153,39 +175,45 @@ firstline login https://org.example
                                            <- authorization_pending
                                                                           signs in (two-step as usual)
                                                                           enters code, sees machine,
-                                                                          version, address; ticks Export;
-                                                                          90 days; Approve
-                                           key made for that admin
-                                           <- paired: key id, scopes, expiry, first token
-  "Paired with https://org.example as Amira Haddad (export). Key expires 2027-03-22."
+                                                                          version, address; ticks Export
+                                                                          and Account tools; Approve
+                                           key and cli session made for that admin
+                                           <- paired: key id, scopes, session limits, first token
+  "Signed in to https://org.example as Amira Haddad (export, account tools) until 21:40."
 ```
 
-A CLI account command:
+A CLI account command, inside an open CLI session:
 
 ```
 firstline accounts reset-two-factor person@org.example
-  -> POST /api/cli/actions (normal 5-minute token) -> user_code, link
-  prints code and link; polls
-  admin (the key's owner) approves "Reset two-step sign-in for <name>?" in the browser
-  -> server runs the same reset as the web, under the organization's rule
-  <- the temporary code (any admin rule) or "request made, waiting for a second admin"
+  -> POST /api/cli/accounts/reset-two-factor (normal 5-minute token; server checks the cli session
+     is open, the key has Account tools, the admin is still an admin)
+  -> server runs the same reset as the web, under the organization's rule; session's last activity
+     moves; data exchange log and the person's record written
+  <- the temporary code (any admin rule), "request made, waiting for a second admin" (two admins)
+     or the web's refusal (off)
 ```
 
 Errors the CLI explains in one line each: code expired (start again), denied, slow down (it waits
-longer), server too old for device sign-in (use a code from Data Exchange instead).
+longer), server too old for device sign-in (use a code from Data Exchange instead), session ended
+(sign in again), account tools need a browser sign-in (a code-paired key).
 
 ## Admin and user experience
 
 - **`/cli/approve`** (web, admins): a code box, or the code already filled from the link; then the
   request card (machine, version, address, age), "Is this code on your screen right now?", the
-  scopes and expiry choices from **New key**, **Approve** and **Deny**. For an action: the action and
-  the person, **Approve** and **Deny**, nothing else to choose.
+  scopes from **New key** plus **Account tools** (offered only here, never ticked for the admin),
+  a line saying the session ends after 12 hours or 30 minutes without a command (the
+  organization's numbers), **Approve** and **Deny**.
 - **Data Exchange → Command-line keys**: pending requests at the top with **Deny**; each key says how
-  it was paired and who approved.
-- **Data Exchange → log**: requested, approved, denied, expired, paired; actions requested, approved,
-  done; operator command used.
-- Deliberately not possible: approving from the phone app (the page is web-only); approving an
-  action on someone else's key; ticking API clients by default.
+  it was paired and who approved; a browser-signed-in key shows its session and "ends with the
+  session".
+- **Profile → Where you're signed in** and the admin's per-person list (sessions plan): "Command
+  line on <machine>" lines, ended like any other.
+- **Data Exchange → log**: requested, approved, denied, expired, paired; each account command with
+  its session and target; operator command used.
+- Deliberately not possible: approving from the phone app (the page is web-only); account tools on
+  a code-paired key; ticking API clients or Account tools by default.
 
 ## Edge cases
 
@@ -204,8 +232,12 @@ longer), server too old for device sign-in (use a code from Data Exchange instea
 | Newer CLI against an older server | `GET /api/cli/info` shows no device sign-in; the CLI asks for a pairing code | 1 |
 | Inside the web container (`docker exec ... firstline login`) | Same flow; the link names the server's public address | 1 |
 | Demo server | Device sign-in refused like key making | 1 |
-| Action under the "Off" reset rule | Refused with the web's message; the operator command is named as the last resort | 3 |
-| Action under "Two admins" | Becomes a request; the CLI says who must approve | 3 |
+| Account command under the "Off" reset rule | Refused with the web's message; the operator command is named as the last resort | 3 |
+| Account command under "Two admins" | Becomes a request; a second admin approves in the web; the CLI says so | 3 |
+| Account command from a code-paired key | Refused: "account tools need a browser sign-in" | 3 |
+| CLI session reaches its idle or total limit mid-script | The next command gets the session's end reason; nothing half done (each command is one server call) | 3 |
+| CLI session ended from the sessions list | The next token request is refused; the CLI says it was ended | 3 |
+| Copied key file of a signed-in machine | Works only until the session ends (limits, list, losing admin rights); every command is logged (D6 trade-off) | 3 |
 | Admin loses admin rights while a request waits | Approval refused; existing keys stop as today | 1 |
 | Operator command run by mistake | Asks for the email a second time; every admin is told it ran | 2 |
 
@@ -227,6 +259,8 @@ longer), server too old for device sign-in (use a code from Data Exchange instea
       caller checks.
 - [ ] CLI: `firstline login <server>` uses the link and code when the server offers it;
       `firstline login <server> --code` keeps the pairing code. `CLI_CONTRACT` minor bump.
+- [ ] Until Phase 3, a key paired from the terminal expires 12 hours after approval and has no
+      account tools.
 - [ ] Docs: `command-line/keys` (new first section, screenshots from the local demo),
       `command-line/troubleshooting`, `self-hosting/security-checklist#command-line-keys`,
       `developers/auth-and-sessions` ("Ways in" table).
@@ -243,35 +277,42 @@ longer), server too old for device sign-in (use a code from Data Exchange instea
   reset-two-factor <email>` resets a test account, prints a code, writes the record and tells
   the admins.
 
-### Phase 3: account commands approved in the browser
+### Phase 3: CLI sessions and account commands
 
-- [ ] `firstline accounts reset-two-factor`, then `end-sessions` once the sessions plan's Phase 1
-      is on `main`. Action rows, the page's action card, the organization's reset rule.
+Waits for the sessions plan's Phases 1 and 2 (session rows, browser limits). Until then, Phase 1's
+browser-signed-in keys expire 12 hours after approval and have no account tools.
+
+- [ ] A device sign-in makes a `cli` session row; token requests check it; limits from the
+      sessions plan's settings; listed and ended in Where you're signed in.
+- [ ] The **Account tools** scope on the approval page; `firstline accounts reset-two-factor`,
+      then `end-sessions` once the sessions plan's Phase 1 is on `main`; the organization's reset
+      rule through the web's own functions; log and person's record.
 - [ ] Docs: `command-line/commands`, `admin/users`.
 - **Done when:** under each of the three reset rules the command does what the web section does,
-  and a copied key file on another machine cannot complete an action without the owner's browser
-  approval.
+  with no browser step after sign-in; a code-paired key is refused; a session past its idle limit
+  or ended from the list is refused at the next command.
 
 ## Coordinating with
 
-- **Sessions plan** (`docs/features/sessions/plan.md`): `end-sessions` waits for its Phase 1. D5's
-  "recent sign-in" reads the web session's sign-in time from its sessions table once that exists;
-  until then from the session cookie's issue time.
+- **Sessions plan** (`docs/features/sessions/plan.md`): Phase 3 here waits for its Phases 1 and 2
+  and adds the `cli` kind to its table (D1 there). D5's "recent sign-in" reads the web session's
+  sign-in time from its sessions table once that exists; until then from the session cookie's
+  issue time.
 - **Two-factor recovery** (on `main`): D6 and D7 call its server functions; no second copy of the
   reset logic.
 - Do not hard-code migration numbers.
 
-## Open questions
+## Decisions
 
-Board questions for Kyle are drafted in `~/.hermes/compliance-lead/out/plans-questions.json`
-(P7 to P10); the lead puts them on the survey site.
+Kyle answered Q7 to Q10 on the "security-plans" board on 24 Dec 2026 (P7 to P10 in earlier
+drafts). No questions are open.
 
-| # | Question | Default |
+| # | Question | Decided (Kyle, 24 Dec) |
 | --- | --- | --- |
-| P7 | Keep the admin-made pairing code next to the link-and-code sign-in? | Keep both; the link is the default |
-| P8 | Account tools in the CLI? | Yes, each run approved in the browser by the key's admin, under the organization's reset rule |
-| P9 | How recent must the admin's sign-in be to approve? | 15 minutes, else confirm again |
-| P10 | Ship the operator's last-resort command inside the server image? | Yes, as `firstline-operator` |
+| Q7 | Keep the admin-made pairing code next to the link-and-code sign-in? | Keep both; code-and-link is the default (D9) |
+| Q8 | Account tools in the CLI? | Changed from the plan's default. The two-step check is for signing the CLI in; after that the CLI session runs commands, account tools included, without approving each run. The reset rule, the session limits, ending it from the sessions list and the log stay (D6) |
+| Q9 | How recent must the admin's sign-in be to approve? | 15 minutes, else confirm again (D5) |
+| Q10 | Ship the operator's last-resort command inside the server image? | Yes, as `firstline-operator` (D7) |
 
 ## Rules for agents working on this
 
@@ -289,7 +330,7 @@ Board questions for Kyle are drafted in `~/.hermes/compliance-lead/out/plans-que
 | 0 One way to create a key | Not started |
 | 1 Device sign-in | Not started |
 | 2 Operator command in the image | Not started |
-| 3 Account commands | Waits for P8; `end-sessions` waits for the sessions plan |
+| 3 CLI sessions and account commands | Waits for the sessions plan's Phases 1 and 2 |
 
 Next task: Phase 0.
 

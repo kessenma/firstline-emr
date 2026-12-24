@@ -1,8 +1,10 @@
 # Sessions and real sign-out: plan
 
-Status: plan only, nothing built. Branch: `docs/security-plans`.
-Code facts were read on `main` at `55398347` (23 Dec 2026). Standards and vendor facts were
-checked on 23 Dec 2026; sources are at the end.
+Status: plan only, nothing built. Branch: `docs/security-plans`. Kyle answered its questions on
+24 Dec 2026 (Decisions, below).
+Code facts were read on `main` at `55398347` (23 Dec 2026); the limits on sign-in tries (F14) at
+`a053e121` (24 Dec 2026). Standards and vendor facts were checked on 23 Dec 2026; sources are at
+the end.
 
 ## Goal
 
@@ -44,8 +46,9 @@ browser 12 hours with 30 minutes idle, phone 30 days".
 
 - The patient portal's sessions. They have their own table (`portal_sessions`) and rules
   (`docs/features/patient-portal/`). This plan reuses their shape and words where it can.
-- Command-line keys. They have short tokens, expiry and revoking already; see
-  `docs/features/cli-sign-in/plan.md`.
+- Command-line keys paired with an admin-made code. They have short tokens, expiry and revoking
+  already. A command line signed in through the browser is a session of kind `cli` here (D1), but
+  its sign-in flow and commands are in `docs/features/cli-sign-in/plan.md`.
 - The admin single sign-on consoles behind Zitadel (`apps/auth`): Zitadel keeps those sessions.
   The docs page names them (ASVS V7.1.3) and nothing more.
 - Binding a session to a device (a copied cookie still works until it ends by any rule). Ending
@@ -62,20 +65,22 @@ browser 12 hours with 30 minutes idle, phone 30 days".
 | F3 | The web session carries a second token (`user.token`, the same kind as the phone's) that web code sends as Bearer | `apps/web/lib/auth.ts` (`accessToken = signSessionToken(...)`) | Both tokens of one browser sign-in carry the same session id |
 | F4 | NextAuth's `maxAge` is a sliding idle window (default 30 days) and the cookie is re-issued on session reads | NextAuth options docs | The absolute limit and the real idle rule must live in the session row, not in NextAuth's numbers |
 | F5 | The browser reads the session in the background (session refetch, unread counts, server-sent events) | `apps/web` providers and `useRealtimeMessages`, `useUnreadNotificationCount` on the phone | Background requests must not count as activity, or nobody is ever idle (D4) |
-| F6 | The phone signs itself out when its token's `exp` passes, online or not | `apps/mobile/src/services/TokenStorage.ts` (`isTokenExpired`), `AuthService.restoreSession` | Today a phone offline on day 30 loses access to its charts until it can reach the server. The phone rule must be stated for offline days (D6, P1) |
-| F7 | When a session ends, the phone closes its local database and keeps it and its unsent changes for the next sign-in by the same person | `apps/mobile/src/contexts/AuthContext.tsx` (`logout`, `closeForSignOut`), `services/LocalDataGuard.ts` | An admin sign-out does not remove patient data from the phone unless this plan adds that (P2) |
+| F6 | The phone signs itself out when its token's `exp` passes, online or not | `apps/mobile/src/services/TokenStorage.ts` (`isTokenExpired`), `AuthService.restoreSession` | Today a phone offline on day 30 loses access to its charts until it can reach the server. The phone rule must be stated for offline days (D6, Q1) |
+| F7 | When a session ends, the phone closes its local database and keeps it and its unsent changes for the next sign-in by the same person | `apps/mobile/src/contexts/AuthContext.tsx` (`logout`, `closeForSignOut`), `services/LocalDataGuard.ts` | An admin sign-out does not remove patient data from the phone unless this plan adds that (Q2) |
 | F8 | Phone sign-out clears the tokens on the phone and removes its push registration | `AuthService.logout`, `AuthContext.logout` | Phase 3 adds a call that ends the session row on the server |
 | F9 | The sync token lasts 24 hours and PowerSync checks only its signature; PowerSync documents 24 hours as the maximum and recommends 60 minutes or less | `apps/web/lib/jwt-config.ts`, PowerSync auth docs | Shorter sync tokens bound how long an ended session can still sync (D8) |
 | F10 | An admin can already end every phone session of one account | `apps/web/app/api/admin/POST/sign-out-phones/route.ts` | Phase 1 widens this route's idea (web, phone, both) instead of adding a parallel one |
 | F11 | The patient portal branch already built server-side sessions with idle and absolute ends, a sweep, and a page timer that asks the server at the idle limit | `origin/pp-p2-sign-in`: `apps/web/lib/portal/session/` | Same shape here: lengths stored on the row, ending is one `UPDATE ... where ended_at is null`, first reason wins |
 | F12 | The replication publication is created `FOR ALL TABLES` | `apps/powersync-server/setup-database.sh` | The new table is published the moment it exists: it needs a primary key, and frequent writes cost WAL the sync service reads and drops. Writes to `last_active_at` are throttled (D4) |
 | F13 | Organization settings live in `organization_profile` (e.g. `two_factor_reset_policy`) | `apps/web/db/schema/organization.ts` | The three numbers go there, edited in the admin dashboard |
+| F14 | Since PR 60 every check of a password or second step ends in one function, `noteSignIn(attempt, outcome, note)`, with the door (`web`, `phone`, `admin`, ...), the factor and the outcome (`success`, `next-step`, `refused`, `failure`, ...). Today it feeds only the limits on tries. 15 files call it on 24 Dec 2026 | `apps/web/lib/signInLimits.ts` | The sign-in record (Phase 5) is written there, so no sign-in path can be missed. A guard test already lists its callers |
 
 ## Architecture decisions
 
-- **D1. One `staff_sessions` table for web and phone sign-ins.** Each sign-in path makes one row
-  and puts its id (`sid`) in every token it issues. Rejected: a table per kind (two readers, two
-  lists to show).
+- **D1. One `staff_sessions` table for web, phone and command-line sign-ins.** Each sign-in path
+  makes one row and puts its id (`sid`) in every token it issues. A command line signed in through
+  the browser (CLI plan, Kyle on Q8) is a row of kind `cli` with the browser's limits. Rejected: a
+  table per kind (several readers, several lists to show).
 - **D2. Tokens stay as they are, plus `sid`; the server checks the row on each request.** Because
   every request already reads the account (F1, F2), a row read gives immediate revocation.
   Rejected: short access tokens with rotating refresh tokens (RFC 9700 §2.2.2). That is the right
@@ -93,7 +98,7 @@ browser 12 hours with 30 minutes idle, phone 30 days".
   will be signed out in 2:00" with **Stay signed in**. At the end it goes to the sign-in page with
   "Signed out after 30 minutes without activity" and comes back to the same page after sign-in.
   The page also asks the server when it wakes from sleep, since timers stop on a sleeping laptop.
-- **D6. Phone sessions count from the last time the phone reached the server (default; P1).**
+- **D6. Phone sessions count from the last time the phone reached the server (decided, Q1).**
   A phone that is used stays signed in; a phone that has not reached the server for 30 days signs
   out, also offline, as today. An absolute cap (90 days) still makes everyone sign in again
   sometimes (ASVS V7.3.2). The token's `exp` becomes the cap; the server checks the 30 days on
@@ -101,7 +106,7 @@ browser 12 hours with 30 minutes idle, phone 30 days".
   offline.
 - **D7. Revoking a phone takes effect at its next contact.** Offline-first means a phone that
   never reaches the server keeps showing what it already has. The docs say so plainly. An admin
-  can also ask that the phone remove its local data when it next connects (P2).
+  can also ask that the phone remove its local data when it next connects (Q2).
 - **D8. Sync tokens last 1 hour instead of 24.** The refresh route
   (`apps/web/app/api/auth/refresh-powersync/route.ts`) checks the session row, so an ended
   session stops syncing within the hour. The phone build must refresh earlier than its current
@@ -114,16 +119,17 @@ browser 12 hours with 30 minutes idle, phone 30 days".
   this plan (no `sid`) is also refused.
 - **D11. Settings in the admin dashboard.** `organization_profile` gets
   `web_session_max_hours` (12), `web_session_idle_minutes` (30) and `phone_session_days` (30),
-  clamped to bounds (P3). A shorter value applies to existing sessions at their next check; a
+  clamped to bounds (Q3). A shorter value applies to existing sessions at their next check; a
   longer one applies to new sessions. Each change is written to the admin's record, like the
   two-step reset setting.
 - **D12. Each end has a reason the person is told.** New codes beside today's
   `SESSION_END_CODES` (`packages/shared/src/user/sessionEnd.ts`): `signed_out` (this device),
   `ended_by_you` (from another device), `ended_by_admin`, `idle`, `max_age`. Phones built before
   a code exists read it as a session that ended, as they do today.
-- **D13. The sessions list is the base for sign-in records.** A row already holds when, which kind
-  of client, which device label and the last address. The appendix below recommends a small
-  record of sign-in events on top (P5).
+- **D13. The sign-in record is written in `noteSignIn` (decided, Q5).** Every password and
+  second-step check already reports there how it ended (F14). Phase 5 adds one insert in that
+  function, plus session ends from D9, so the record covers every door without touching the routes.
+  The sessions list gives the device label and address of the session a sign-in made.
 
 ## Data model
 
@@ -133,7 +139,7 @@ browser 12 hours with 30 minutes idle, phone 30 days".
 | --- | --- | --- |
 | `id` | uuid, primary key | The `sid` claim. Random, never reused |
 | `user_id` | uuid, references `users`, on delete cascade | |
-| `kind` | varchar(8) | `web` or `phone` |
+| `kind` | varchar(8) | `web`, `phone` or `cli` (CLI plan, Phase 3) |
 | `created_at` | timestamptz | Sign-in time |
 | `last_active_at` | timestamptz | Web: last activity call (D4). Phone: last request. Written at most once a minute per row |
 | `expires_at` | timestamptz | Absolute end: web max hours, phone cap (D6) |
@@ -165,7 +171,7 @@ Each request with a web cookie or a Bearer token:
 
 ```
 token valid (signature, purpose, data shape, token version)   as today
-  -> sid present?            no  -> refused after the rollout (P6), 401 SESSION_EXPIRED
+  -> sid present?            no  -> refused after the rollout (Q6), 401 SESSION_EXPIRED
   -> row found, not ended?   no  -> 401 with the row's end reason
   -> now > expires_at?       yes -> end(max_age), 401
   -> web and now > last_active_at + min(idle_minutes, setting)?  yes -> end(idle), 401
@@ -204,13 +210,16 @@ offline phone  -> today's steps only; the row ends at its expiry, or from the se
   web or phone, signed in, last active, "This device". **Sign out** per line and **Sign out
   everywhere else**. Asks for the password or second step first (ASVS V7.5.2).
 - **Admin dashboard → Users → a person → Sessions**: the same list, **End web sessions**, **End
-  phone sessions**, and on phone lines **Also remove patient data from this phone** (P2). The
+  phone sessions**, and on phone lines **Also remove patient data from this phone** (Q2). The
   person is told by notification. Ending is written to the person's record
   (`user_profile_logs`), as the phone sign-out route does today.
 - **Admin dashboard → Organization → Sign-in**: the three numbers with their bounds and one line
   each saying what staff will see. Nothing else.
+- Command-line sessions signed in through the browser show as "Command line on <machine>" and
+  end like any other line (Kyle on Q8: ending a CLI session from the sessions list).
 - What these screens deliberately cannot do: show another person's IP address to anyone but
-  admins; end the CLI keys (they have their own list); end patient portal sessions.
+  admins; end keys paired with an admin-made code (they have their own list); end patient portal
+  sessions.
 
 ## Edge cases
 
@@ -245,7 +254,7 @@ offline phone  -> today's steps only; the row ends at its expiry, or from the se
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| Rollout: sessions without `sid` | Refused once the check is on, so everyone signs in once (P6 default) | 1 |
+| Rollout: sessions without `sid` | Refused once the check is on, so everyone signs in once (decided, Q6) | 1 |
 | Restore from a backup | No sessions in backups: everyone signs in again | 0 |
 | Demo server | Rows wiped with the nightly reset; demo entry makes rows like any sign-in | 0 |
 | Account removed or denied | Cascade, and the version numbers still move (D10) | 1 |
@@ -319,36 +328,48 @@ Order: server and web first (0, 1, 2, 4), then the phone release (3), then recor
 - **Done when:** a person signed in on two browsers and a phone sees three lines and ends one;
   the admin view shows the same.
 
-### Phase 5: sign-in records (only if P5 says so)
+### Phase 5: sign-in records (decided, Q5)
 
-- [ ] See the appendix. Coordinates with the sign-in protections work so there is one table of
-      sign-in events, not two.
+- [ ] `sign_in_events` table (server only, left out of backups, in `WIPE_TABLES`), written from
+      `noteSignIn` in `apps/web/lib/signInLimits.ts` for every outcome, before its early return,
+      and from `endStaffSession` for session ends. The `note` already carries door and factor;
+      add the session id when the try made one. A failed try for an address with no account
+      stores no email (as the appendix says).
+- [ ] "Recent sign-ins" for the person and per person for admins, with a failures filter; a daily
+      sweep deletes rows older than 12 months.
+- [ ] Docs: `clinicians/getting-started`, `admin/users`, `developers/auth-and-sessions`.
+- **Done when:** a test signs in through each door that calls `noteSignIn` (right, wrong, second
+  step) and finds one event per try with the right door, factor and outcome; the existing
+  limits-on-tries tests pass unchanged.
 
 ## Coordinating with
 
 - **Two-factor recovery** (on `main` since PR 54): its admin reset already signs a person out
   everywhere; Phase 1 makes that end rows too.
-- **Sign-in protections** named in `docs/features/compliance-plan.md` (Phase 4 there): the same
-  sign-in routes. Rebase on `main` before each phase; whichever lands second adapts.
+- **Limits on sign-in tries** (on `main` since PR 60, `apps/web/lib/signInLimits.ts`): Phase 5
+  hooks into its `noteSignIn`; do not add a second way of reporting sign-ins. Rebase on `main`
+  before each phase.
+- **CLI plan** (`docs/features/cli-sign-in/plan.md`): its Phase 3 adds sessions of kind `cli`
+  and uses this plan's browser limits and sessions list; it waits for Phases 1 and 2 here.
 - **Patient portal** (`origin/pp-p2-sign-in`, not merged): reuse its words for end reasons and
   its page-timer approach; do not share its table.
 - **Versions plan** (`docs/features/versions-and-whats-new/plan.md`): Phase 3's "builds that
   refresh early" is told by the app's stated version or data shape from that plan.
 - Do not hard-code migration numbers; generate them when the phase is built.
 
-## Open questions
+## Decisions
 
-Board questions for Kyle are drafted in `~/.hermes/compliance-lead/out/plans-questions.json`
-(P1 to P6); the lead puts them on the survey site. Defaults below are what the phases assume.
+Kyle answered Q1 to Q6 on the "security-plans" board on 24 Dec 2026 (P1 to P6 in earlier
+drafts of this plan). Each took the recommended choice. No questions are open.
 
-| # | Question | Default |
+| # | Question | Decided (Kyle, 24 Dec) |
 | --- | --- | --- |
-| P1 | Phone 30 days: from the last time the phone reached the server, or from sign-in? | From the last contact, with a 90-day cap |
-| P2 | Admin ends a phone session: also remove patient data from that phone? | The admin chooses each time, off by default |
-| P3 | Bounds for the three settings | Browser idle 5 min to 8 h, browser total 1 to 24 h, phone 1 to 90 days |
-| P4 | Who sees and ends sessions | Each person their own; admins anyone's |
-| P5 | Sign-in records (appendix) | Build the small version |
-| P6 | Sessions from before the change | Everyone signs in once after the update |
+| Q1 | Phone 30 days: from the last time the phone reached the server, or from sign-in? | From the last contact, with a 90-day cap (D6) |
+| Q2 | Admin ends a phone session: also remove patient data from that phone? | The admin chooses each time, off by default |
+| Q3 | Bounds for the three settings | Browser idle 5 min to 8 h, browser total 1 to 24 h, phone 1 to 90 days |
+| Q4 | Who sees and ends sessions | Each person their own; admins anyone's |
+| Q5 | Sign-in records (appendix) | Build the small version, written in `noteSignIn` (D13, Phase 5) |
+| Q6 | Sessions from before the change | Everyone signs in once after the update |
 
 ## Rules for agents working on this
 
@@ -371,9 +392,9 @@ Board questions for Kyle are drafted in `~/.hermes/compliance-lead/out/plans-que
 | 2 Browser lifetimes | Not started |
 | 3 Phone | Not started |
 | 4 Where you're signed in | Not started |
-| 5 Sign-in records | Waits for P5 |
+| 5 Sign-in records | Not started (decided, Q5) |
 
-Next task: Phase 0, after Kyle has seen P1 to P6.
+Next task: Phase 0.
 
 ## Appendix: sign-in records (Kyle's question on Q32)
 
@@ -410,7 +431,7 @@ the piece that tells an organization who was signed in at the time.
 
 1. **Phase 4 of this plan** (the sessions list) covers the "where am I signed in" part that Google,
    GitHub and Facebook show.
-2. **A sign-in record** (Phase 5): one row per sign-in event: when, which account, web or phone,
+2. **A sign-in record** (Phase 5, written in `noteSignIn`): one row per sign-in event: when, which account, web or phone,
    which method (password, passkey, authenticator code, staff bot approval, single sign-on), whether
    it worked, the device label and address, and session ends with their reason. Kept 12 months, then
    deleted. Shown to the person ("Recent sign-ins" under Where you're signed in) and to admins per
