@@ -170,11 +170,11 @@ No database tables. Two repository files and one setting each side:
 
 ## Small things
 
-- **The update check on "What leaves your server"** (Kyle approved on Q31): one line on
+- **The update check on "What leaves your server"** (Kyle approved on Q31): one row on
   `leadership/data-and-privacy` saying the server asks GitHub at most once a day for newer
-  versions, sends only the repository and version (today: branch and commit), and that
-  `FIRSTLINE_UPDATE_CHECK=off` turns it off. Not edited in this plan; it goes with the docs
-  additions already queued for Q31, and D10 updates the wording when releases land.
+  versions, what it sends, and that `FIRSTLINE_UPDATE_CHECK=off` turns it off. Not edited in this
+  plan. Since 23 Dec 2026 the row is on `main` (commit `79b8d7db`, the "GitHub" row); D10 changes
+  its wording when releases land (the server's version instead of branch and commit).
 - TestFlight builds carry the `unreleased` highlights as "What to Test" instead of the fixed
   sentence.
 - The 426 answer gets an `Upgrade` header or another status (F10).
