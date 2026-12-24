@@ -1,16 +1,27 @@
-# Translations to confirm: "clinician" in the texts patients read
+# Translations to confirm: texts patients read in other languages
 
-The English texts a patient reads say "your clinician" where they said "your doctor" (phase W4
-of the [work order](./README.md#the-remaining-words-w4-and-other-languages)). The seven other
-languages keep today's text: a text in another language changes only when someone who reads that
-language has confirmed the new wording (D34).
+The rule (D34): a text in another language changes only when a named person has confirmed the
+new wording, and this file records who. Someone who reads the language is preferred; the owner
+may confirm. Until then the app keeps today's text.
 
-This file holds a proposal for each changed sentence in each language. **Every proposal was
-written by a machine, not by a reader of the language, and none is in the app.** A test
-(`apps/web/lib/patientWords.test.ts`) holds that: for a line marked `not confirmed` the app must
-still have today's text, word for word.
+Two kinds of lines are here:
 
-## What a reader of a language does
+- **"Clinician"**: the English texts a patient reads say "your clinician" where they said "your
+  doctor" (phase W4 of the
+  [work order](./README.md#the-remaining-words-w4-and-other-languages)). The seven other
+  languages keep today's text. Every proposal there was written by a machine, and none is in
+  the app.
+- **Corrections** (at the end): the intake form's labels, where the English was right and
+  another language was wrong (Q13). The Arabic lines are confirmed by Kyle Essenmacher (owner)
+  and are in the app; the Farsi and Pashto lines wait.
+
+A test (`apps/web/lib/patientWords.test.ts`) holds this: for a line marked `not confirmed` the
+app must still have today's text, word for word; a line `confirmed by <name>` must be in the
+app; and no other text in another language may change.
+
+## What the person who confirms does
+
+A reader of the language is preferred; the owner may confirm.
 
 1. Read the language's lines below, together with the word table.
 2. For each line, say one of: the proposal is right; today's text should stay; or give a better
@@ -269,3 +280,48 @@ The patient agreement: the fourth box a patient ticks (the built-in text). File:
 | Urdu | میں اتفاق کرتا/کرتی ہوں کہ میرا ڈاکٹر اور {{org.name}} کا دیگر عملہ میری دیکھ بھال کے بارے میں، بشمول ٹیسٹ کے نتائج، نسخے، اپائنٹمنٹس اور بلنگ، SMS یا ٹیلیگرام جیسی میسجنگ ایپ کے ذریعے مجھ سے رابطہ کر سکتا ہے۔ | میں اتفاق کرتا/کرتی ہوں کہ میرا معالج اور {{org.name}} کا دیگر عملہ میری دیکھ بھال کے بارے میں، بشمول ٹیسٹ کے نتائج، نسخے، اپائنٹمنٹس اور بلنگ، SMS یا ٹیلیگرام جیسی میسجنگ ایپ کے ذریعے مجھ سے رابطہ کر سکتا ہے۔ | not confirmed | Today's word may be right as it is. |
 | Spanish | Acepto que mi médico y otros miembros del personal de {{org.name}} se comuniquen conmigo por SMS o mediante una aplicación de mensajería como Telegram sobre mi atención, incluidos resultados de pruebas, recetas, citas y facturación. | Acepto que mi profesional de salud y otros miembros del personal de {{org.name}} se comuniquen conmigo por SMS o mediante una aplicación de mensajería como Telegram sobre mi atención, incluidos resultados de pruebas, recetas, citas y facturación. | not confirmed |  |
 | French | J'accepte que mon médecin et d'autres membres du personnel de {{org.name}} me contactent par SMS ou via une application de messagerie comme Telegram au sujet de mes soins, y compris les résultats d'examens, les ordonnances, les rendez-vous et la facturation. | J'accepte que mon soignant et d'autres membres du personnel de {{org.name}} me contactent par SMS ou via une application de messagerie comme Telegram au sujet de mes soins, y compris les résultats d'examens, les ordonnances, les rendez-vous et la facturation. | not confirmed |  |
+
+## Corrections to the intake form's labels (Q13)
+
+The English was right; these languages said something else. What the form saves did not change:
+the third gender-preference choice is still saved as the old word (`savedAs` in the file), only
+the word on screen changed. Sources of the proposals: the prescription page's own table
+(`packages/shared/src/medications/patient-rx-translations.ts`) for "date of birth" and the
+family name; for "no preference", a clinic booking form (Arabic) and NHS England's new patient
+questionnaire (Farsi); the Pashto choice is a plain phrase picked by the machine.
+
+### `intakeForm.dob`
+
+The label above the date of birth. It said "age". File:
+`apps/web/components/telegram-patient/container/intake-form/patient-form-translations.ts`.
+
+- English unchanged: Date of Birth
+
+| Language | Today's text | Proposed text | Status | Note |
+| --- | --- | --- | --- | --- |
+| Arabic | العمر | تاريخ الميلاد | confirmed by Kyle Essenmacher (owner) | As on the prescription page. |
+| Farsi | سن: | تاریخ تولد: | not confirmed | As on the prescription page. |
+| Pashto | عمر: | د زیږیدنې نیټه: | not confirmed | As on the prescription page. |
+
+### `intakeForm.lastName`
+
+The family-name label: its two Arabic words were in the wrong order. Same file.
+
+- English unchanged: Last Name
+
+| Language | Today's text | Proposed text | Status | Note |
+| --- | --- | --- | --- | --- |
+| Arabic | العائلة اسم | اسم العائلة | confirmed by Kyle Essenmacher (owner) | As on the prescription page. |
+
+### `intakeForm.genderPreference.noPreference`
+
+The third answer to "Clinician Gender Preference". It read "no" (Arabic) or "none" (Farsi,
+Pashto). Same file; the saved word stays the old one.
+
+- English unchanged: No Preference
+
+| Language | Today's text | Proposed text | Status | Note |
+| --- | --- | --- | --- | --- |
+| Arabic | كلا | بدون تفضيل | confirmed by Kyle Essenmacher (owner) | Saved as كلا, as before. |
+| Farsi | هیچ | فرقی نمی‌کند | not confirmed | "It makes no difference". |
+| Pashto | هیڅ | توپیر نه کوي | not confirmed | "It makes no difference"; the NHS Pashto form says "زه بد نه ګڼم". |
