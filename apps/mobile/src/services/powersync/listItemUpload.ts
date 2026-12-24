@@ -17,6 +17,7 @@
 // the operation, the item id and the HTTP status.
 import { LIST_ITEM_FIELD_COLUMNS, syncDate } from '@firstline/shared/clinical';
 import type { ListItemInput, UpdateListItemRequest } from '@firstline/shared/clinical';
+import { serverMessageFromJson, UploadRefusedError } from './uploadOutcome';
 import { UploadRetryError } from './uploadRoutes';
 
 export const LIST_ITEMS_TABLE = 'patient_list_items';
@@ -134,6 +135,7 @@ export type UploadOutcome = 'done' | 'retry' | 'drop';
  *   upload is in the same batch and `attempt` is within {@link MAX_NOT_FOUND_RETRIES};
  *   otherwise it can't clear, and retrying would block every later upload, so it is dropped.
  * - 400, 409 and other 4xx: refused for good; dropped (logged without item text).
+ * A dropped change is listed in the sync sheet: see {@link uploadListItemChange}.
  */
 export function classifyListItemResponse(
   status: number,
@@ -157,7 +159,7 @@ export interface ListItemChange {
 
 export interface ListItemUploadDeps {
   fetch: (url: string, init: { method: string; headers: Record<string, string>; body: string }) =>
-    Promise<{ ok: boolean; status: number }>;
+    Promise<{ ok: boolean; status: number; json?: () => Promise<unknown> }>;
   apiUrl: (path: string) => string;
   headers: Record<string, string>;
   /** The local row's patient_id for a PATCH (opData holds only changed columns). */
@@ -170,13 +172,16 @@ export interface ListItemUploadDeps {
 }
 
 /**
- * Upload one patient_list_items change. Returns when it is done, skipped or dropped; throws
- * {@link UploadRetryError} when it must be sent again (the connector then keeps the batch).
+ * Upload one patient_list_items change. Returns when it is done or skipped. Throws
+ * {@link UploadRetryError} when it must be sent again (the connector then keeps the batch), and
+ * {@link UploadRefusedError} when the server refused it for good: the connector drops it from
+ * the queue and lists it in the sync sheet, as for every other table. A thrown refusal can't be
+ * overlooked by a caller, which a returned 'drop' was.
  */
 export async function uploadListItemChange(
   change: ListItemChange,
   deps: ListItemUploadDeps,
-): Promise<UploadOutcome | 'skip'> {
+): Promise<'done' | 'skip'> {
   const log = deps.log ?? console;
   const { op, id } = change;
 
@@ -196,17 +201,17 @@ export async function uploadListItemChange(
   }
 
   const { request, patientId } = plan;
-  let status: number;
+  let response: Awaited<ReturnType<ListItemUploadDeps['fetch']>>;
   try {
-    const response = await deps.fetch(deps.apiUrl(request.path), {
+    response = await deps.fetch(deps.apiUrl(request.path), {
       method: request.method,
       headers: deps.headers,
       body: JSON.stringify(request.body),
     });
-    status = response.status;
   } catch {
     throw new UploadRetryError(`list item ${op} ${id}: network error`);
   }
+  const { status } = response;
 
   const key = `${change.clientId ?? ''}:${op}:${id}`;
   const attempt = status === 404 ? (deps.notFoundAttempts.get(key) ?? 0) + 1 : 0;
@@ -222,8 +227,10 @@ export async function uploadListItemChange(
   deps.notFoundAttempts.delete(key);
   if (outcome === 'drop') {
     log.warn(`⚠️ list item ${op} ${id} refused by the server (${status}); dropped`);
-  } else {
-    log.log(`✅ list item ${op} ${id} synced (${request.method} ${status})`);
+    // The server's sentence is for the person (the sync sheet); it is never logged.
+    const answer = await response.json?.().catch(() => null);
+    throw new UploadRefusedError(`list item ${op} ${id}: refused (${status})`, status, serverMessageFromJson(answer, status));
   }
-  return outcome;
+  log.log(`✅ list item ${op} ${id} synced (${request.method} ${status})`);
+  return 'done';
 }

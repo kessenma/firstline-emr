@@ -38,7 +38,8 @@ export interface PatientInfo {
   lastName: string;
   city: string;
   gender: string;
-  dob: Date;
+  /** Null when the patient has no date of birth on record. Screens show "N/A", as the web chart does. */
+  dob: Date | null;
   country: string;
   language: string;
   phone: {
@@ -204,7 +205,8 @@ export const PatientChartProvider: React.FC<PatientChartProviderProps> = ({
       language: powerSyncPatient.language || '',
       gender: powerSyncPatient.gender || '',
       // Calendar date at local midnight: new Date(<stored timestamp>) is a day early west of UTC.
-      dob: dobToLocalDate(powerSyncPatient.dob) ?? new Date(),
+      // No date of birth (or one that cannot be read) stays null: never a made-up date.
+      dob: dobToLocalDate(powerSyncPatient.dob),
       phone: {
         countryCode: powerSyncPatient.phone?.countryCode || '',
         phoneNumber: powerSyncPatient.phone?.phoneNumber || '',

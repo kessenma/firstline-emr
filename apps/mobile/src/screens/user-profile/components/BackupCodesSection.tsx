@@ -14,7 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Clipboard from '@react-native-clipboard/clipboard';
+import { copySensitive } from '../../../services/sensitiveClipboard';
 import { TemporaryDirectoryPath, unlink, writeFile } from '@dr.pogodin/react-native-fs';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import { KeyRound } from 'lucide-react-native';
@@ -125,7 +125,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
   };
 
   const copyAll = () => {
-    Clipboard.setString(backupCodesText(codes, userEmail));
+    copySensitive(backupCodesText(codes, userEmail));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
