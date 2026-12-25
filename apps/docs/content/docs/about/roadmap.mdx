@@ -10,7 +10,8 @@ code:
 
 The rest of these docs describe what Firstline does today. This page lists what isn't built yet.
 There are no dates. **Planned** means the direction is decided. **Being explored** means the idea is
-still being worked out and may change.
+still being worked out and may change. **Being built** means the work is under way on a branch and
+isn't in a release yet.
 
 <Shot id="roadmap-01-server-setting" where="ios-sim" alt="The SERVER section in the iPhone app's settings, where staff point the app at a server today">
   iOS app on the simulator, signed in as amira@demo.firstline.local. Profile tab, then the gear icon
@@ -68,7 +69,7 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 
 | What it will let you do | Status |
 | --- | --- |
-| Get iPhone push notifications and call rings on your own server through Firstline's push gateway, with no Apple key on your server. Built on the [`feat/push-gateway`](https://github.com/kessenma/firstline-emr/tree/feat/push-gateway) branch; it can be tested once the app is on the App Store | Being built |
+| Get iPhone push notifications and call rings on your own server through Firstline's push gateway, with no Apple key on your server. Built on the [`feat/push-gateway`](https://github.com/kessenma/firstline-emr/tree/feat/push-gateway) branch ([pull request 90](https://github.com/kessenma/firstline-emr/pull/90)); it goes live once the app is on the App Store. The Telegram bots move to their own optional container in the same change | Being built |
 | Send push notifications that carry only an ID: the phone fetches the text from your server, so neither the gateway nor Apple sees it | Planned |
 | Push notifications on Android | Being explored |
 
