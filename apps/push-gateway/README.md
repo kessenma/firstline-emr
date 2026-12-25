@@ -41,7 +41,7 @@ answers 503.
 | `POST /v1/push` | install key | 1 to 500 items, one result per item in order: `sent`, `dead`, `retry`, `refused` |
 | `GET /v1/whoami` | install key | The install's id, name, address, sandbox flag, allowed topics, mode |
 | `POST /v1/installs/challenge` | none, rate-limited | Step 1 of registration: a token to serve at `/.well-known/firstline-push/<token>` |
-| `POST /v1/installs` | none, rate-limited | Step 2: the gateway fetches the token, then returns the install key once |
+| `POST /v1/installs` | none, rate-limited | Step 2: the gateway fetches the token, then returns the install key once. An address already registered gets that install a new key (`reissued: true`) |
 | `POST /v1/installs/rotate` | install key | New key; the old one stops at once (registry mode) |
 
 Install keys go in `Authorization: Bearer <key>`. They are shown once and stored as SHA-256 only.

@@ -97,6 +97,10 @@ The address must be public `https://` with a host name. Until it answers, the we
 on each start and with **Register now** on the admin card. Firstline can also add an install by hand and give it a key
 for `PUSH_GATEWAY_KEY`.
 
+A server restored from a backup starts with push off (the push settings aren't in backups). When an
+admin turns it on, the same steps run. The address is already registered, so the gateway gives that
+install a new key and the old one stops working.
+
 ## Your own copy
 
 The same image runs with an organization's own Apple key and a fixed list of install keys

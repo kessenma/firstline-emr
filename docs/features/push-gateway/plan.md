@@ -257,7 +257,7 @@ web: gateway timeout / 5xx / retry   -> in-memory queue: 15 s, 30 s, 60 s, 120 s
 | Case | Handling | Phase |
 | --- | --- | --- |
 | Two installs register the same address | Second one is refused; the CLI can move the address to a new key | 3 |
-| An install is restored from backup on a new server | Same key works | 3 |
+| An install is restored from backup on a new server | The push settings table isn't in backups, so push starts off; when the admin turns it on, registration proves the address again and the gateway gives the same install a new key | 3 |
 | A key leaks | Rotate from the admin card; Kyle can revoke on the gateway | 3 |
 | A key from a test server is used on production | Separate keys per install; nothing stops it and nothing records it (D6) | 3 |
 | Self-service registration before the address answers | The web app tries again on each start and from the admin card; the installer never registers (D7b) | 3 |

@@ -100,10 +100,13 @@ Two steps, so the gateway knows the install controls the address it names.
 2. The install serves `GET <address>/.well-known/firstline-push/<token>` with body exactly `<token>`
    (text/plain) while the challenge is open.
 3. `POST /v1/installs` `{"challenge_id":"ch_..."}` → the gateway fetches that URL and compares →
-   `201 {"install_id":"in_...","key":"<install key>"}`. The key is shown once.
+   `201 {"install_id":"in_...","key":"<install key>","reissued":false}`. The key is shown once.
+   If an active install already holds that address, the check passing proves control of it: that
+   install gets a new key (the old one stops at once) and `reissued` is `true`. So a server
+   restored without its stored key registers again without the operator.
 
 Errors: `400 {"error":"bad_address","detail":"..."}`, `404 {"error":"unknown_challenge"}` (unknown
-or expired), `409 {"error":"address_taken"}`, `422 {"error":"check_failed","detail":"..."}`, `429`
+or expired), `422 {"error":"check_failed","detail":"..."}`, `429`
 rate limited (10 per hour per client IP over both routes), `403 {"error":"registration_closed"}`
 when `GATEWAY_REGISTRATION=closed`, `503 {"error":"busy"}` with more than 1000 open challenges.
 

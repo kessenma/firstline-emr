@@ -111,23 +111,35 @@ func TestRegistrationHappyPath(t *testing.T) {
 	}
 }
 
-func TestRegistrationAddressTaken(t *testing.T) {
+func TestRegistrationSameAddressGetsNewKey(t *testing.T) {
 	h := newHarness(t, map[string]string{"GATEWAY_ALLOW_PRIVATE_ADDRESSES": "true"})
 	site := newChallengeSite(t)
 
-	// Two challenges for the same address; the first one to finish wins.
-	r1 := h.do("POST", "/v1/installs/challenge", "", map[string]string{"address": site.srv.URL})
-	r2 := h.do("POST", "/v1/installs/challenge", "", map[string]string{"address": site.srv.URL})
-	site.serve(r1.JSON["token"].(string))
-	if r := h.do("POST", "/v1/installs", "", map[string]string{"challenge_id": r1.JSON["challenge_id"].(string)}); r.Code != 201 {
-		t.Fatalf("first: %d %s", r.Code, r.Raw)
+	register := func() resp {
+		r := h.do("POST", "/v1/installs/challenge", "", map[string]string{"address": site.srv.URL})
+		if r.Code != 200 {
+			t.Fatalf("challenge: %d %s", r.Code, r.Raw)
+		}
+		site.serve(r.JSON["token"].(string))
+		return h.do("POST", "/v1/installs", "", map[string]string{"challenge_id": r.JSON["challenge_id"].(string)})
 	}
-	site.serve(r2.JSON["token"].(string))
-	if r := h.do("POST", "/v1/installs", "", map[string]string{"challenge_id": r2.JSON["challenge_id"].(string)}); r.Code != 409 || r.JSON["error"] != "address_taken" {
-		t.Errorf("second register: %d %s", r.Code, r.Raw)
+	first := register()
+	if first.Code != 201 || first.JSON["reissued"] != false {
+		t.Fatalf("first: %d %s", first.Code, first.Raw)
 	}
-	if r := h.do("POST", "/v1/installs/challenge", "", map[string]string{"address": site.srv.URL}); r.Code != 409 {
-		t.Errorf("new challenge for a taken address: %d %s", r.Code, r.Raw)
+	// A server restored without its stored key proves the address again: same install, new key.
+	second := register()
+	if second.Code != 201 || second.JSON["reissued"] != true || second.JSON["install_id"] != first.JSON["install_id"] {
+		t.Fatalf("second: %d %s", second.Code, second.Raw)
+	}
+	if r := h.do("GET", "/v1/whoami", first.JSON["key"].(string), nil); r.Code != 401 {
+		t.Errorf("old key after re-registration: %d", r.Code)
+	}
+	if r := h.do("GET", "/v1/whoami", second.JSON["key"].(string), nil); r.Code != 200 {
+		t.Errorf("new key: %d %s", r.Code, r.Raw)
+	}
+	if list, _ := h.srv.registry.List(); len(list) != 1 {
+		t.Errorf("installs = %d, want 1", len(list))
 	}
 }
 

@@ -261,14 +261,6 @@ func (s *Server) handleChallenge(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusBadRequest, errorBody{Error: "bad_address", Detail: err.Error()})
 		return
 	}
-	taken, err := s.registry.AddressTaken(address)
-	if err != nil {
-		log.Printf("registry re-read failed, using the copy in memory: %v", err)
-	}
-	if taken {
-		writeJSON(w, http.StatusConflict, errorBody{Error: "address_taken"})
-		return
-	}
 	c, err := s.challenges.New(address, s.now())
 	if errors.Is(err, errTooManyChallenges) {
 		writeJSON(w, http.StatusServiceUnavailable, errorBody{Error: "busy", Detail: "too many open challenges, try again later"})
@@ -305,26 +297,17 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusNotFound, errorBody{Error: "unknown_challenge"})
 		return
 	}
-	if taken, _ := s.registry.AddressTaken(c.Address); taken {
-		writeJSON(w, http.StatusConflict, errorBody{Error: "address_taken"})
-		return
-	}
 	if err := s.checker.Check(r.Context(), c.Address, c.Token); err != nil {
 		writeJSON(w, http.StatusUnprocessableEntity, errorBody{Error: "check_failed", Detail: err.Error()})
 		return
 	}
-	address := c.Address
-	inst, key, err := s.registry.Add(installNameFor(address), &address)
-	if errors.Is(err, errAddressTaken) {
-		writeJSON(w, http.StatusConflict, errorBody{Error: "address_taken"})
-		return
-	}
+	inst, key, reissued, err := s.registry.AddOrReissue(installNameFor(c.Address), c.Address)
 	if err != nil {
 		internalError(w, "registry", err)
 		return
 	}
 	s.challenges.Delete(c.ID)
-	writeJSON(w, http.StatusCreated, map[string]string{"install_id": inst.ID, "key": key})
+	writeJSON(w, http.StatusCreated, map[string]any{"install_id": inst.ID, "key": key, "reissued": reissued})
 }
 
 // installNameFor names a self-registered install after its host.

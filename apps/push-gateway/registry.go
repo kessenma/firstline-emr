@@ -311,6 +311,36 @@ func findInstall(installs []Install, id string) int {
 	return -1
 }
 
+// AddOrReissue is self-service registration after the address check passed. A new address
+// gets a new install. An address an active install already holds gets that install a new key
+// (the old one stops at once): passing the check proves control of the address, so a server
+// restored without its stored key can register again without the operator. reissued says which.
+func (r *Registry) AddOrReissue(name, address string) (in Install, key string, reissued bool, err error) {
+	key, err = newInstallKey()
+	if err != nil {
+		return Install{}, "", false, err
+	}
+	id, err := newInstallID()
+	if err != nil {
+		return Install{}, "", false, err
+	}
+	err = r.update(func(f *registryFile) error {
+		if h := holderOf(f.Installs, address); h >= 0 {
+			f.Installs[h].KeySHA256 = hashKey(key)
+			in, reissued = f.Installs[h], true
+			return nil
+		}
+		a := address
+		in = Install{ID: id, Name: name, Address: &a, KeySHA256: hashKey(key), CreatedAt: r.now().Truncate(time.Second)}
+		f.Installs = append(f.Installs, in)
+		return nil
+	})
+	if err != nil {
+		return Install{}, "", false, err
+	}
+	return in, key, reissued, nil
+}
+
 // Revoke ends an install's key at once. Its address becomes free.
 func (r *Registry) Revoke(id string) error {
 	return r.update(func(f *registryFile) error {
