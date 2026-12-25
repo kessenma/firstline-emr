@@ -223,6 +223,8 @@ func (s *Server) sendAll(ctx context.Context, notes []Notification, idx []int, r
 	if len(idx) < workers {
 		workers = len(idx)
 	}
+	ctx, cancel := context.WithTimeout(ctx, batchTimeout)
+	defer cancel()
 	jobs := make(chan int)
 	var wg sync.WaitGroup
 	for w := 0; w < workers; w++ {
@@ -230,6 +232,11 @@ func (s *Server) sendAll(ctx context.Context, notes []Notification, idx []int, r
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
+				if ctx.Err() != nil {
+					// Out of time (or the caller left): don't start more sends.
+					results[i] = Result{Status: statusRetry, Reason: "timeout"}
+					continue
+				}
 				results[i] = s.sender.Send(ctx, notes[i])
 			}
 		}()

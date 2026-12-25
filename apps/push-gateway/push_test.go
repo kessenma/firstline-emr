@@ -349,6 +349,35 @@ func TestPushOrderWithConcurrency(t *testing.T) {
 	t.Logf("500 items in %s", elapsed)
 }
 
+func TestPushBatchDeadline(t *testing.T) {
+	old := batchTimeout
+	batchTimeout = 300 * time.Millisecond
+	t.Cleanup(func() { batchTimeout = old })
+
+	h := newHarness(t, nil)
+	_, key := h.addInstall("clinic", false)
+	items := make([]map[string]any, 64)
+	for i := range items {
+		token := tok("slow-" + strconv.Itoa(i))
+		h.prod.answer(token, appleAnswer{Delay: 5 * time.Second})
+		items[i] = alertItem(token)
+	}
+	start := time.Now()
+	got := results(t, h.do("POST", "/v1/push", key, pushBody(items...)))
+	if d := time.Since(start); d > 2*time.Second {
+		t.Errorf("request took %s despite the batch deadline", d)
+	}
+	for i, r := range got {
+		if r != (Result{Status: statusRetry, Reason: "timeout"}) {
+			t.Fatalf("item %d: %+v", i, r)
+		}
+	}
+	// Only the first round of workers reached Apple.
+	if n := len(h.prod.requests()); n > sendWorkers {
+		t.Errorf("%d sends started after the deadline was near", n)
+	}
+}
+
 func TestHealth(t *testing.T) {
 	h := newHarness(t, nil)
 	r := h.do("GET", "/health", "", nil)

@@ -61,3 +61,8 @@ const sendWorkers = 16
 
 // perItemTimeout bounds one Apple round trip (a var so tests can shorten it).
 var perItemTimeout = 8 * time.Second
+
+// batchTimeout bounds one /v1/push request. Items not sent by then answer
+// retry/timeout, so a slow Apple can't hold a request past the server's
+// write timeout.
+var batchTimeout = 25 * time.Second
