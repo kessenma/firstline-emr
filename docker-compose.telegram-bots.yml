@@ -5,7 +5,7 @@ x-build-args: &build-args
   BUILDKIT_INLINE_CACHE: 1
 
 services:
-  notifications-server:
+  telegram-bots:
     build:
       context: ./apps/telegram-bots
       dockerfile: Dockerfile
@@ -22,7 +22,7 @@ services:
       TELEGRAM_BOT_API_URL: ${TELEGRAM_BOT_API_URL:-}
       FIRSTLINE_SERVICE_KEY: ${FIRSTLINE_SERVICE_KEY}
       API_BASE_URL: http://web:${PORT_ENV:-3000}
-      NOTIFICATIONS_PORT: ${NOTIFICATIONS_PORT:-8080}
+      TELEGRAM_BOTS_PORT: ${TELEGRAM_BOTS_PORT:-8080}
       OBJECT_STORAGE_CDN_ENDPOINT: ${OBJECT_STORAGE_CDN_ENDPOINT}
       OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET}
       OBJECT_STORAGE_ENDPOINT: "http://rustfs-server:9100"
@@ -40,7 +40,7 @@ services:
           "CMD",
           "sh",
           "-c",
-          "wget --no-verbose --tries=1 --spider http://localhost:$${NOTIFICATIONS_PORT:-8080}/health",
+          "wget --no-verbose --tries=1 --spider http://localhost:$${TELEGRAM_BOTS_PORT:-8080}/health",
         ]
       interval: 30s
       timeout: 10s

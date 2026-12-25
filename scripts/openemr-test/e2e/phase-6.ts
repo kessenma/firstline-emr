@@ -366,7 +366,7 @@ function startTicker() {
       HOME: process.env.HOME ?? "",
       API_BASE_URL: BASE_URL,
       FIRSTLINE_SERVICE_KEY: SERVICE_KEY,
-      NOTIFICATIONS_PORT: TICKER_PORT,
+      TELEGRAM_BOTS_PORT: TICKER_PORT,
       NODE_ENV: "development",
     },
     stdio: ["ignore", fd, fd],

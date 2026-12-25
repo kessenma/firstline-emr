@@ -32,7 +32,7 @@ var (
 func main() {
 	// Configure logging
 	log.SetFlags(log.LstdFlags | log.Lmicroseconds)
-	log.SetPrefix("[TELEGRAM-BOT-GO] ")
+	log.SetPrefix("[TELEGRAM-BOTS] ")
 
 	// Load configuration
 	var err error
@@ -94,7 +94,7 @@ func main() {
 	if config.TelegramToken == "" {
 		log.Println("ℹ️ No TELEGRAM_BOT_TOKEN: patient Telegram bot disabled")
 		<-ctx.Done()
-		log.Println("🛑 Notifications server shutting down gracefully")
+		log.Println("🛑 Telegram bots shutting down gracefully")
 		return
 	}
 
@@ -444,7 +444,7 @@ func startHealthServer() {
 
 		response := HealthResponse{
 			Status:            status,
-			Service:           "notifications-server",
+			Service:           "telegram-bots",
 			Uptime:            uptime,
 			Timestamp:         time.Now().Format(time.RFC3339),
 			DatabaseConnected: dbConnected,

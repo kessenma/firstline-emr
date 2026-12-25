@@ -37,7 +37,7 @@ func LoadConfig() (*Config, error) {
 		ServiceKey:      os.Getenv("FIRSTLINE_SERVICE_KEY"),
 		APIBaseURL:      os.Getenv("API_BASE_URL"),
 		PublicURL:       os.Getenv("PUBLIC_URL"),
-		Port:            os.Getenv("NOTIFICATIONS_PORT"),
+		Port:            os.Getenv("TELEGRAM_BOTS_PORT"),
 		StorageEndpoint: os.Getenv("OBJECT_STORAGE_ENDPOINT"),
 		StorageRegion:   os.Getenv("OBJECT_STORAGE_REGION"),
 		StorageBucket:   os.Getenv("OBJECT_STORAGE_BUCKET"),

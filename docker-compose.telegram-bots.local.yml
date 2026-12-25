@@ -5,13 +5,13 @@ x-build-args: &build-args
   BUILDKIT_INLINE_CACHE: 1
 
 services:
-  notifications-server:
+  telegram-bots:
     build:
       context: ./apps/telegram-bots
       dockerfile: Dockerfile
       args:
         <<: *build-args
-    container_name: notifications-server-local
+    container_name: telegram-bots-local
     restart: always
     env_file:
       - ./.env
@@ -23,7 +23,7 @@ services:
       TELEGRAM_BOT_API_URL: ${TELEGRAM_BOT_API_URL:-}
       FIRSTLINE_SERVICE_KEY: ${FIRSTLINE_SERVICE_KEY}
       API_BASE_URL: http://host.docker.internal:${PORT_ENV:-3000}
-      NOTIFICATIONS_PORT: ${NOTIFICATIONS_PORT:-8080}
+      TELEGRAM_BOTS_PORT: ${TELEGRAM_BOTS_PORT:-8080}
       OBJECT_STORAGE_CDN_ENDPOINT: ${OBJECT_STORAGE_CDN_ENDPOINT}
       OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET}
       OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://localhost:9100}
@@ -35,7 +35,7 @@ services:
     networks:
       - firstline-local
     ports:
-      - "${NOTIFICATIONS_PORT:-8080}:8080"
+      - "${TELEGRAM_BOTS_PORT:-8080}:8080"
     healthcheck:
       test:
         [

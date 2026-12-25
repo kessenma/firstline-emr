@@ -2,7 +2,7 @@
 
 # Build for production
 build:
-	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o telegram-bot-go .
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -ldflags="-s -w" -o telegram-bots .
 
 # Run locally
 run:
@@ -14,11 +14,11 @@ test:
 
 # Clean build artifacts
 clean:
-	rm -f telegram-bot-go
+	rm -f telegram-bots
 
 # Docker build
 docker-build:
-	docker build -t telegram-bot-go:latest .
+	docker build -t telegram-bots:latest .
 
 # Format code
 fmt:

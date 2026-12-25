@@ -1,4 +1,4 @@
-module notifications-server
+module telegram-bots
 
 go 1.23
 

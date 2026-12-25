@@ -6,7 +6,7 @@
 *.dylib
 
 # Build artifacts
-telegram-bot-go
+telegram-bots
 followup-cron
 
 # Test binary, built with `go test -c`

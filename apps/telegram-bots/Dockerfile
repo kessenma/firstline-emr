@@ -15,7 +15,7 @@ RUN go mod download
 COPY . .
 
 # Build the application
-RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o notifications-server .
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o telegram-bots .
 
 # Runtime stage
 FROM alpine:latest
@@ -28,25 +28,25 @@ ARG UID=10001
 RUN adduser \
     --disabled-password \
     --gecos "" \
-    --home "/notifications" \
+    --home "/bots" \
     --shell "/sbin/nologin" \
     --uid "${UID}" \
-    notifications || true
+    bots || true
 
 # Create app directory
-RUN mkdir -p /notifications && chown -R notifications:notifications /notifications
+RUN mkdir -p /bots && chown -R bots:bots /bots
 
 # Set working directory
-WORKDIR /notifications
+WORKDIR /bots
 
 # Copy binary from builder
-COPY --from=builder /app/notifications-server .
+COPY --from=builder /app/telegram-bots .
 
 # Change ownership
-RUN chown notifications:notifications notifications-server
+RUN chown bots:bots telegram-bots
 
 # Switch to non-privileged user
-USER notifications
+USER bots
 
 # Expose port
 EXPOSE 8080
@@ -56,4 +56,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
   CMD wget --no-verbose --tries=1 --spider http://localhost:8080/health || exit 1
 
 # Run the application
-CMD ["./notifications-server"]
+CMD ["./telegram-bots"]

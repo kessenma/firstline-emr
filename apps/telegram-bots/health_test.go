@@ -38,6 +38,23 @@ func TestLoadConfigWithoutPatientBot(t *testing.T) {
 	}
 }
 
+func TestLoadConfigPort(t *testing.T) {
+	t.Setenv("FIRSTLINE_SERVICE_KEY", "secret")
+	t.Setenv("API_BASE_URL", "http://web:3000")
+	t.Setenv("TELEGRAM_BOTS_PORT", "")
+	cfg, err := LoadConfig()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Port != "8080" {
+		t.Errorf("default port = %q, want 8080", cfg.Port)
+	}
+	t.Setenv("TELEGRAM_BOTS_PORT", "18291")
+	if cfg, _ = LoadConfig(); cfg.Port != "18291" {
+		t.Errorf("port = %q, want TELEGRAM_BOTS_PORT", cfg.Port)
+	}
+}
+
 func TestLoadConfigStillRequiresServiceKey(t *testing.T) {
 	t.Setenv("FIRSTLINE_SERVICE_KEY", "")
 	t.Setenv("API_BASE_URL", "http://web:3000")
