@@ -197,7 +197,7 @@ services:
   # token is set; costs a few MB of memory.
   notifications-server:
     build:
-      context: ./apps/notifications-server
+      context: ./apps/telegram-bots
       dockerfile: Dockerfile
     restart: unless-stopped
     depends_on:

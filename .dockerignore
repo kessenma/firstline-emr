@@ -147,7 +147,7 @@ apps/mobile/node_modules/
 # Other apps that aren't needed for web build
 apps/analytics/
 apps/livekit-server/
-apps/notifications-server/
+apps/telegram-bots/
 apps/object-storage/
 apps/powersync-server/
 apps/telegram-bot/

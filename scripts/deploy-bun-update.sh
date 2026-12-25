@@ -120,13 +120,13 @@ print_info "Step 5: Deploying notifications server"
 echo "---------------------------------------"
 
 print_info "Stopping current notifications server..."
-run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.notifications.yml down"
+run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.telegram-bots.yml down"
 
 print_info "Building new image with improved logging..."
-run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.notifications.yml build notifications-server"
+run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.telegram-bots.yml build notifications-server"
 
 print_info "Starting notifications server..."
-run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.notifications.yml up -d notifications-server"
+run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.telegram-bots.yml up -d notifications-server"
 
 print_success "Notifications server deployed"
 

@@ -21,7 +21,7 @@ code:
   - apps/web/lib/routeLogs.test.ts
   - apps/web/lib/authLogs.test.ts
   - apps/web/lib/patientDeleteLogs.test.ts
-  - apps/notifications-server/logsafe.go
+  - apps/telegram-bots/logsafe.go
   - apps/mobile/src/utils/logSafe.ts
   - apps/mobile/src/utils/quietConsole.ts
   - apps/mobile/src/testing/logLineScan.ts
@@ -107,7 +107,7 @@ secrets.
   query values and email addresses.
 - The Go notifications server redacts its configured secrets from error text before logging or
   storing it, because the Telegram library puts the bot token in its errors
-  (<Source path="apps/notifications-server/logsafe.go" />).
+  (<Source path="apps/telegram-bots/logsafe.go" />).
 - Debug output stays behind `NODE_ENV !== "production"`, as in <Source path="apps/web/lib/auth.ts" />.
 
 Three tests read the source and fail on a console line that looks personal:

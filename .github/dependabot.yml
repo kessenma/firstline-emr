@@ -37,7 +37,7 @@ updates:
           - patch
 
   - package-ecosystem: gomod
-    directory: /apps/notifications-server
+    directory: /apps/telegram-bots
     schedule:
       interval: weekly
     cooldown:

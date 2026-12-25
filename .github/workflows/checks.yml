@@ -3,7 +3,7 @@ name: Checks
 # What the Tests workflow (tests.yml) does not run, on every change, as a report:
 #
 #   apps/web                  pnpm check-types (tsc)
-#   apps/notifications-server go vet, on the Go version its Dockerfile builds with
+#   apps/telegram-bots        go vet, on the Go version its Dockerfile builds with
 #   whole repository          Semgrep with the public rule packs listed in the scan step
 #
 # REPORT ONLY for now. A failing check shows red on its own job and blocks nothing: no
@@ -125,11 +125,11 @@ jobs:
       # check uses that one too and follows it when the Dockerfile changes.
       - name: 🐹 Read the Go version from the Dockerfile
         id: go
-        working-directory: apps/notifications-server
+        working-directory: apps/telegram-bots
         run: |
           version=$(sed -nE 's/^FROM golang:([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/p' Dockerfile | head -n 1)
           if [ -z "$version" ]; then
-            echo "::error::No golang base image found in apps/notifications-server/Dockerfile"
+            echo "::error::No golang base image found in apps/telegram-bots/Dockerfile"
             exit 1
           fi
           echo "Dockerfile builds with Go $version"
@@ -139,10 +139,10 @@ jobs:
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: ${{ steps.go.outputs.version }}
-          cache-dependency-path: apps/notifications-server/go.sum
+          cache-dependency-path: apps/telegram-bots/go.sum
 
-      - name: 🔎 apps/notifications-server go vet
-        working-directory: apps/notifications-server
+      - name: 🔎 apps/telegram-bots go vet
+        working-directory: apps/telegram-bots
         run: |
           set +e -uo pipefail
           log="$RUNNER_TEMP/go-vet.log"

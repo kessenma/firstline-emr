@@ -8,14 +8,14 @@ code:
   - docker-compose.web.yml
   - docker-compose.livekit.yml
   - docker-compose.auth.yml
-  - docker-compose.notifications.yml
+  - docker-compose.telegram-bots.yml
   - docker-compose.powersync.yml
   - apps/web/Dockerfile
   - apps/web/app/api/auth/webauthn/register/options/route.ts
   - apps/web/app/api/auth/webauthn/authenticate/options/route.ts
   - apps/web/utils/emails/resend-config.ts
   - apps/web/lib/oidc-config.ts
-  - apps/notifications-server/config.go
+  - apps/telegram-bots/config.go
   - apps/livekit-server/entrypoint.sh
   - .env.auth.example
   - docs/features/easy-install-env-audit.md
@@ -72,7 +72,7 @@ hostnames. In **your fork**, change each `caddy:` label, then redeploy:
 | --- | --- | --- |
 | <Source path="docker-compose.livekit.yml" /> | `livekit.firstline.care` | `livekit.example.org` |
 | <Source path="docker-compose.auth.yml" /> | `analytics.firstline.care` | `analytics.example.org` (also the cookie domain and redirect URLs in the same file) |
-| <Source path="docker-compose.notifications.yml" /> | `notifications.dev.firstline.care` | Delete the three `caddy` labels. The bot doesn't need a public hostname |
+| <Source path="docker-compose.telegram-bots.yml" /> | `notifications.dev.firstline.care` | Delete the three `caddy` labels. The bot doesn't need a public hostname |
 
 Don't also add these hostnames in Coolify's **Domains** field: two definitions of one site is a
 Caddy configuration error.

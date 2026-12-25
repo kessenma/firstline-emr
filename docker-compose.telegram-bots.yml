@@ -7,7 +7,7 @@ x-build-args: &build-args
 services:
   notifications-server:
     build:
-      context: ./apps/notifications-server
+      context: ./apps/telegram-bots
       dockerfile: Dockerfile
       args:
         <<: *build-args

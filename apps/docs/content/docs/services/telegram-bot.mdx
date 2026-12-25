@@ -2,20 +2,20 @@
 title: "Service: Telegram bot and push"
 description: The notifications server, which runs your patient Telegram bot, sends push notifications to the iPhone app, and keeps automatic sending to OpenEMR going.
 keyFiles:
-  - apps/notifications-server/main.go
-  - apps/notifications-server/handlers.go
+  - apps/telegram-bots/main.go
+  - apps/telegram-bots/handlers.go
 code:
-  - docker-compose.notifications.yml
-  - apps/notifications-server/
-  - apps/notifications-server/config.go
-  - apps/notifications-server/api.go
-  - apps/notifications-server/autosend.go
+  - docker-compose.telegram-bots.yml
+  - apps/telegram-bots/
+  - apps/telegram-bots/config.go
+  - apps/telegram-bots/api.go
+  - apps/telegram-bots/autosend.go
   - apps/web/app/api/telegram-thread/
   - apps/web/app/api/data-exchange/internal/auto-send/tick/route.ts
   - apps/web/lib/fhir/autosend/tick.ts
   - apps/web/components/adminDashboard/sections/data-exchange/AutoSendCard.tsx
-  - apps/notifications-server/health_test.go
-  - apps/notifications-server/README.md
+  - apps/telegram-bots/health_test.go
+  - apps/telegram-bots/README.md
 ---
 
 The notifications server is a small Go program with three jobs:
@@ -41,8 +41,8 @@ Data Exchange page open.
 
 | Item | Details |
 | --- | --- |
-| Compose file | <Source path="docker-compose.notifications.yml" /> |
-| Code | <Source path="apps/notifications-server/" /> |
+| Compose file | <Source path="docker-compose.telegram-bots.yml" /> |
+| Code | <Source path="apps/telegram-bots/" /> |
 | Containers | `notifications-server` (bot + push API on port 8080, internal), `gorush` and `gorush-sandbox` (push relays), `gorush-init` (one-time: writes the Apple key file) |
 | Talks to | The web app at `http://web:PORT_ENV`, PostgreSQL, object storage at `http://rustfs-server:9100`, and Telegram |
 | Resources | ~45 MB RAM |
@@ -93,7 +93,7 @@ Nothing to set up beyond what the bots already use. The server calls the web app
 `/api/data-exchange/internal/auto-send/tick` at `API_BASE_URL` (the compose files point it at the
 `web` service) with `FIRSTLINE_SERVICE_KEY`, whatever bot tokens are set. The web app does the work
 and says when to ask again (every 15 seconds, sooner while patients are due). The log shows
-`Automatic sending ticker started`. Code: <Source path="apps/notifications-server/autosend.go" />.
+`Automatic sending ticker started`. Code: <Source path="apps/telegram-bots/autosend.go" />.
 
 - **No notifications server, or it's down:** the Automatic sending card in Data Exchange says
   **The background sender (notifications server) isn't running** after 2 minutes. An admin page

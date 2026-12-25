@@ -8,7 +8,7 @@ name: Tests
 #   packages/shared           bun test
 #   apps/cli                  bun test src
 #   apps/mobile               jest
-#   apps/notifications-server go test ./...
+#   apps/telegram-bots        go test ./...
 #   apps/push-gateway         go vet ./... and go test -race ./...
 #
 # apps/web's `test` script calls ~/.bun/bin/bun, which a runner doesn't have, so the
@@ -219,11 +219,11 @@ jobs:
       - name: 🐹 Set up Go
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
-          go-version-file: apps/notifications-server/go.mod
-          cache-dependency-path: apps/notifications-server/go.sum
+          go-version-file: apps/telegram-bots/go.mod
+          cache-dependency-path: apps/telegram-bots/go.sum
 
-      - name: 🧪 apps/notifications-server
-        working-directory: apps/notifications-server
+      - name: 🧪 apps/telegram-bots
+        working-directory: apps/telegram-bots
         run: go test ./...
 
   push-gateway:

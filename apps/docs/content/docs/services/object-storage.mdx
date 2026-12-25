@@ -11,8 +11,8 @@ code:
   - apps/web/app/api/media/
   - apps/web/app/api/admin/GET/image-storage/
   - apps/web/components/adminDashboard/sections/image-storage/
-  - apps/notifications-server/storage.go
-  - docker-compose.notifications.yml
+  - apps/telegram-bots/storage.go
+  - docker-compose.telegram-bots.yml
   - apps/auth/storage-proxy/
   - scripts/test-rustfs-connection.js
   - docs/STORAGE_SERVICE_DESIGN.md
@@ -58,7 +58,7 @@ How files are reached:
 - **Telegram** fetches a photo or voice note the same way, through a fresh file link, when one is
   sent to a patient.
 - The **notifications server** uses `http://rustfs-server:9100` on the internal network (written into
-  <Source path="docker-compose.notifications.yml" />).
+  <Source path="docker-compose.telegram-bots.yml" />).
 - Files sit under a prefix per environment: `prod/` on a production install.
 
 ## Set it up
@@ -131,7 +131,7 @@ their own (see [Backups](/self-hosting/backups/) and [Import](/openemr/import/))
   Cloudflare R2, AWS S3).
 - Create a bucket and an access key limited to that bucket. Set `OBJECT_STORAGE_ENDPOINT` to the
   provider's hostname, without `https://`.
-- In your fork, change `OBJECT_STORAGE_ENDPOINT` in <Source path="docker-compose.notifications.yml" />
+- In your fork, change `OBJECT_STORAGE_ENDPOINT` in <Source path="docker-compose.telegram-bots.yml" />
   from `http://rustfs-server:9100` to the provider's `https://` endpoint.
 - Check the provider's region and data-processing terms: patient files will live there.
 

@@ -44,10 +44,10 @@ echo "  NOTIFICATIONS_SERVER_URL=http://localhost:${NOTIFICATIONS_PORT:-8080}"
 echo ""
 
 # Start services using local docker-compose
-docker-compose -f docker-compose.notifications.local.yml up \
+docker-compose -f docker-compose.telegram-bots.local.yml up \
     --build \
     --force-recreate \
     --remove-orphans
 
 # Cleanup on exit
-trap "echo '🧹 Cleaning up...'; docker-compose -f docker-compose.notifications.local.yml down" EXIT
+trap "echo '🧹 Cleaning up...'; docker-compose -f docker-compose.telegram-bots.local.yml down" EXIT

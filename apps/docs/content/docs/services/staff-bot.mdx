@@ -2,12 +2,12 @@
 title: "Service: staff Telegram bot"
 description: A second Telegram bot that sends staff their notices when the app is closed, without Apple push.
 keyFiles:
-  - apps/notifications-server/staffbot.go
-  - apps/notifications-server/outbox.go
+  - apps/telegram-bots/staffbot.go
+  - apps/telegram-bots/outbox.go
 code:
-  - docker-compose.notifications.yml
-  - apps/notifications-server/ratelimit.go
-  - apps/notifications-server/config.go
+  - docker-compose.telegram-bots.yml
+  - apps/telegram-bots/ratelimit.go
+  - apps/telegram-bots/config.go
   - apps/web/lib/delivery/
   - apps/web/lib/staff-bot/
   - apps/web/app/api/staff-bot/
@@ -19,7 +19,7 @@ code:
   - apps/web/components/adminDashboard/sections/staff-bot/
   - apps/web/components/user-profile/StaffBotCard.tsx
   - apps/mobile/src/components/StaffBotCard.tsx
-  - apps/notifications-server/outbox_test.go
+  - apps/telegram-bots/outbox_test.go
   - docs/features/staff-bot-plan.md
 ---
 
@@ -60,7 +60,7 @@ bot with its own token.
 
 | Item | Details |
 | --- | --- |
-| Code | <Source path="apps/notifications-server/staffbot.go" />, <Source path="apps/notifications-server/outbox.go" />, <Source path="apps/web/lib/delivery/" /> |
+| Code | <Source path="apps/telegram-bots/staffbot.go" />, <Source path="apps/telegram-bots/outbox.go" />, <Source path="apps/web/lib/delivery/" /> |
 | Container | `notifications-server` (no extra container) |
 | Talks to | PostgreSQL, the web app, and Telegram |
 
