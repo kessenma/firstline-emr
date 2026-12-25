@@ -67,6 +67,8 @@ All bodies are JSON. Install routes take `Authorization: Bearer <install key>`.
   with push type `voip`, topic `<topic>.voip`, priority 10.
 - `platform`: `ios` only for now; anything else gets `refused` with reason `platform`.
 - `data`: string values only. `alert.badge` optional int. `priority`: `high` (10, default) | `normal` (5).
+- `expires_in_s`: optional. Missing: no expiration header (Apple's default). `0`: try once, don't
+  store (call rings send this). Above 0: now plus that many seconds.
 - 1 to 500 items. Body at most 1 MB.
 
 `200 {"results":[{"status":"sent"},{"status":"dead","reason":"Unregistered"},...]}`, same length and
@@ -135,9 +137,11 @@ Bearer key → `200 {"key":"<new key>"}`; the old key stops working at once. Reg
 push routes. It exports:
 
 ```ts
-export interface AlertContent { title: string; body: string; data?: Record<string, string>; collapseKey?: string; priority?: "high" | "normal"; ttlMs?: number }
+export interface AlertContent { title: string; body: string; data?: Record<string, unknown>; collapseKey?: string; priority?: "high" | "normal"; ttlMs?: number }
+// data is widened so the old path's payloads stay byte-identical; the gateway path turns values into strings.
+export interface AlertDeliveryOptions { staffBotNotice?: StaffBotNotice; alreadyByBot?: string[] } // for the D7c fallback
 export interface AlertResult { sentUserIds: string[]; failedUserIds: string[]; deadTokens: number }
-export async function sendAlerts(userIds: string[], content: AlertContent): Promise<AlertResult>;
+export async function sendAlerts(userIds: string[], content: AlertContent, opts?: AlertDeliveryOptions): Promise<AlertResult>;
 export async function sendRing(opts: VoipCallPushOptions): Promise<VoipPushResult>; // types from today's lib/voipPush.ts
 ```
 
