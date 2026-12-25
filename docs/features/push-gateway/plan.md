@@ -339,8 +339,8 @@ web: gateway timeout / 5xx / retry   -> in-memory queue: 15 s, 30 s, 60 s, 120 s
 
 **Phase 4: push leaves the bots container** (after `patient-portal` and `feat/storage-p2` merge, F9).
 - [ ] Remove `push.go`, `pusher.go`, `voip.go`, `gorush-config.yml`, `fcm-key.json.example`, the
-      `/api/push/*` routes, the `apns` health part and `apns_configured` writes; migration drops the
-      column. (The Gorush code lives on in the gateway, D2.)
+      `/api/push/*` routes, the `apns` health part and `apns_configured` writes. The column stays
+      (the deploy gate refuses a drop while the running release reads it); a later release drops it. (The Gorush code lives on in the gateway, D2.)
 - [ ] Compose: Gorush services out of `docker-compose.notifications.yml` and the local file; the
       Caddy label (F10) out.
 - [ ] Rename to `telegram-bots` (Q6): folder `apps/telegram-bots`, compose file
