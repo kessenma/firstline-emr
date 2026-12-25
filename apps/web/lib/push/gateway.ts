@@ -25,6 +25,8 @@ import type { AlertSendOptions } from "./sender";
 import { gatewayRequest, postToGateway } from "./wire";
 
 export type { AlertSendOptions } from "./sender";
+/** The contract's name for the third argument of sendAlerts. */
+export type { AlertSendOptions as AlertDeliveryOptions } from "./sender";
 
 /** The gateway path's sender, loaded only when that path is used (it reads the database). */
 async function gatewaySender() {

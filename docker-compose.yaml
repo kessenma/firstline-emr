@@ -159,6 +159,11 @@ services:
       - RESEND_API_KEY=${RESEND_API_KEY:-}
       - EMAIL_FROM_ADDRESS=${EMAIL_FROM_ADDRESS:-}
       - STAFF_BOT_TOKEN=${STAFF_BOT_TOKEN:-}
+      # iPhone push through Firstline's push gateway: off until an admin turns it on, or true
+      # here (the installer sets it when you say yes). The server registers itself.
+      - PUSH_GATEWAY_ENABLED=${PUSH_GATEWAY_ENABLED:-}
+      - PUSH_GATEWAY_KEY=${PUSH_GATEWAY_KEY:-}
+      - PUSH_GATEWAY_URL=${PUSH_GATEWAY_URL:-}
       # Optional features
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - NEXT_PUBLIC_TELEGRAM_BOT_NAME=${NEXT_PUBLIC_TELEGRAM_BOT_NAME:-}

@@ -18,6 +18,7 @@ import {
 } from "@/db/schema";
 import { getStaffBotSettings, isStaffBotOnline } from "@/lib/staff-bot/settings";
 import { botsServerUp } from "@/lib/push/status";
+import { pushChecklistFacts } from "@/lib/push/checklist";
 import {
   isManualStep,
   type ChecklistAction,
@@ -40,6 +41,8 @@ export interface SetupFacts {
   orgName: string | null;
   notificationsServerUp: boolean;
   staffBotOnline: boolean;
+  /** iPhone push through the push gateway (lib/push): switched on, a key, the last check. */
+  push?: { enabled: boolean; registered: boolean; checkOk: boolean };
   adminHasTwoFactor: boolean;
   /** Authorized accounts that aren't admins. */
   staffCount: number;
@@ -113,6 +116,22 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
       action: "Open",
       target: { kind: "section", section: "staff-bot" },
     },
+    // Apart from the staff bot (plan D7b): the two are separate ways to reach staff.
+    {
+      id: "push",
+      title: "Turn on iPhone push",
+      detail: !f.push?.enabled
+        ? "Optional: staff iPhones get notices through Firstline's push gateway. Off until you turn it on."
+        : !f.push.registered
+          ? "On, but this server isn't registered with the push gateway yet."
+          : f.push.checkOk
+            ? "Staff iPhones get notices through the push gateway."
+            : "Registered, but the last check with the push gateway didn't pass.",
+      done: !!f.push?.enabled && f.push.registered && f.push.checkOk,
+      manual: false,
+      action: "Open",
+      target: { kind: "section", section: "notifications" },
+    },
     {
       id: "email",
       title: "Set up email",
@@ -185,7 +204,7 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
   const adminIds = db.select({ id: admins.userId }).from(admins);
 
-  const [org, staffBot, totp, passkey, staff, backup, rows, notifUp] = await Promise.all([
+  const [org, staffBot, totp, passkey, staff, backup, rows, notifUp, push] = await Promise.all([
     db.select({ name: organizationProfile.name }).from(organizationProfile).limit(1),
     getStaffBotSettings(),
     db
@@ -220,6 +239,7 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
       .from(adminSetupChecklist)
       .leftJoin(users, eq(users.id, adminSetupChecklist.doneBy)),
     botsServerUp(3000),
+    pushChecklistFacts(),
   ]);
 
   const manual: SetupFacts["manual"] = {};
@@ -239,6 +259,7 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
     orgName: org[0]?.name ?? null,
     notificationsServerUp: notifUp,
     staffBotOnline: isStaffBotOnline(staffBot),
+    push,
     adminHasTwoFactor: (totp[0]?.n ?? 0) + (passkey[0]?.n ?? 0) > 0,
     staffCount: staff[0]?.n ?? 0,
     recentBackup: (backup[0]?.n ?? 0) > 0,

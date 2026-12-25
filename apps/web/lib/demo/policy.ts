@@ -225,6 +225,8 @@ const ADMIN_RULES: DemoRule[] = [
   write("/api/admin/POST/setup-checklist", "block", WHY.server),
   write("/api/admin/push-devices/[id]", "block", WHY.tokens),
   write("/api/admin/push-devices/[id]/test", "block", WHY.tokens),
+  both("/api/admin/push-gateway", "block", "block", WHY.tokens),
+  write("/api/admin/push-gateway/actions", "block", WHY.tokens),
   both("/api/admin/staff-bot", "block", "block", WHY.tokens),
   write("/api/admin/staff-bot/actions", "block", WHY.tokens),
 

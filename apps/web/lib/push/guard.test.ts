@@ -28,6 +28,12 @@ const ALLOWED: { file: string; text: string; count: number; why: string }[] = [
     count: 2,
     why: "the old monitor page lists the notifications server's routes as text; Phase 3 replaces it",
   },
+  {
+    file: "components/adminDashboard/sections/notifications/PushGatewayCard.tsx",
+    text: "PUSH_GATEWAY_",
+    count: 2,
+    why: "the Push card tells the admin which env setting turned push on or holds the key",
+  },
 ];
 
 const SKIP_DIRS = new Set(["node_modules", ".next", ".turbo", "out", "public"]);

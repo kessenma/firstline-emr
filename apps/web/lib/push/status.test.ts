@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { StaffBotSettings } from "@/db/schema";
 import { apnsAvailable, GATEWAY_CHECK_TTL_MS, resetGatewayCheckForTests } from "./status";
+import { setStoredPushConfigLoaderForTests } from "./config";
 
 const ENV_KEYS = ["PUSH_GATEWAY_ENABLED", "PUSH_GATEWAY_KEY", "PUSH_GATEWAY_URL"] as const;
 let saved: Record<string, string | undefined> = {};
@@ -17,6 +18,7 @@ beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) process.env[k] = "";
   resetGatewayCheckForTests();
+  setStoredPushConfigLoaderForTests(async () => null);
   calls = [];
   whoamiStatus = 200;
   health = { status: "ok", apple_key: true };
@@ -32,6 +34,7 @@ beforeEach(() => {
 afterEach(() => {
   globalThis.fetch = realFetch;
   resetGatewayCheckForTests();
+  setStoredPushConfigLoaderForTests(null);
   for (const k of ENV_KEYS) {
     if (saved[k] === undefined) delete process.env[k];
     else process.env[k] = saved[k];

@@ -701,6 +701,13 @@
       "when": 1798095973190,
       "tag": "0099_care_team_once",
       "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1798178487872,
+      "tag": "0100_push_gateway_settings",
+      "breakpoints": true
     }
   ]
 }
