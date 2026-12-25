@@ -85,7 +85,7 @@ export type StaffBotQuietHoursBehavior = "drop" | "silent";
 
 /** GET /api/staff-bot/me */
 export interface StaffBotMe {
-  /** The bot is switched on and the notifications server is running it. */
+  /** The bot is switched on and the telegram-bots container is running it. */
   available: boolean;
   botUsername: string | null;
   link: {

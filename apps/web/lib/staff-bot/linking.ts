@@ -194,7 +194,7 @@ export interface ClaimInput {
   botId: number;
 }
 
-/** Step 2, called by the notifications server. Returns the bot's reply. */
+/** Step 2, called by the telegram-bots container. Returns the bot's reply. */
 export async function claimLinkToken(input: ClaimInput): Promise<string> {
   const settings = await getStaffBotSettings();
   if (!settings?.enabled) return staffBotText.notAvailable();

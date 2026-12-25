@@ -4,7 +4,7 @@
 // constants; no database or Next imports (the schema imports the unions from here).
 //
 // Model in one paragraph: one settings row per connection (`fhir_auto_send`, no row = off) and
-// one queue row per changed patient (`fhir_outbox`). A tick (the notifications server every 15 s,
+// one queue row per changed patient (`fhir_outbox`). A tick (the telegram-bots container every 15 s,
 // or an open admin page when that stops) scans the watched tables' `updated_at` for changed
 // patients, upserts their queue rows, and sends the due ones one at a time through the same
 // per-patient send code as a manual run, with overwrite off.
@@ -40,7 +40,7 @@ export type PauseReason = (typeof PAUSE_REASONS)[number];
 export const START_CHOICES = ["send_existing", "changes_only"] as const;
 export type StartChoice = (typeof START_CHOICES)[number];
 
-/** Who ran a tick: the notifications server, or the admin page standing in for it (AD3). */
+/** Who ran a tick: the telegram-bots container, or the admin page standing in for it (AD3). */
 export type TickSource = "ticker" | "admin_page";
 
 /** Who last sent a patient: automatic sending or a manual send job. */
@@ -97,13 +97,13 @@ export interface AutoSendSettings {
   /** A tick holds the row until this time (AD4). */
   leaseUntil: Date | null;
   lastTickAt: Date | null;
-  /** The notifications server's last tick (the admin page doesn't move it). */
+  /** The telegram-bots container's last tick (the admin page doesn't move it). */
   tickerSeenAt: Date | null;
 }
 
 // ── Numbers (phase file → P6-0) ──
 
-/** The notifications server ticks this often when the answer has no sooner hint (Q115). */
+/** The telegram-bots container ticks this often when the answer has no sooner hint (Q115). */
 export const TICK_EVERY_MS = 15_000;
 /** The ticker never follows a `nextInMs` below this… */
 export const TICK_MIN_MS = 1_000;

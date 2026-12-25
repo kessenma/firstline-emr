@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Bun Migration Deployment Script
-# Deploys updated web app (Bun) and notifications server to production
+# Deploys updated web app (Bun) and the Telegram bots to production
 
 set -e  # Exit on any error
 
@@ -87,7 +87,7 @@ run_remote "mkdir -p $BACKUP_DIR"
 
 print_info "Backing up current state..."
 run_remote "cd $PROJECT_DIR && docker ps > $BACKUP_DIR/docker-ps.txt"
-run_remote "cd $PROJECT_DIR && docker images | grep -E 'web|notifications' > $BACKUP_DIR/docker-images.txt"
+run_remote "cd $PROJECT_DIR && docker images | grep -E 'web|telegram-bots' > $BACKUP_DIR/docker-images.txt"
 print_success "Backup created at $BACKUP_DIR"
 
 # Step 3: Pull latest code
@@ -114,21 +114,21 @@ run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.web.yml up -d we
 
 print_success "Web app deployed"
 
-# Step 5: Rebuild and deploy notifications server
+# Step 5: Rebuild and deploy the Telegram bots
 echo ""
-print_info "Step 5: Deploying notifications server"
+print_info "Step 5: Deploying the Telegram bots"
 echo "---------------------------------------"
 
-print_info "Stopping current notifications server..."
-run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.notifications.yml down"
+print_info "Stopping the current Telegram bots..."
+run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.telegram-bots.yml down"
 
 print_info "Building new image with improved logging..."
-run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.notifications.yml build notifications-server"
+run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.telegram-bots.yml build telegram-bots"
 
-print_info "Starting notifications server..."
-run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.notifications.yml up -d notifications-server"
+print_info "Starting the Telegram bots..."
+run_remote "cd $PROJECT_DIR && docker-compose -f docker-compose.telegram-bots.yml up -d telegram-bots"
 
-print_success "Notifications server deployed"
+print_success "Telegram bots deployed"
 
 # Step 6: Wait for services to start
 echo ""
@@ -145,7 +145,7 @@ echo "-----------------------------"
 
 # Check if containers are running
 WEB_STATUS=$(run_remote "docker ps | grep web | wc -l")
-NOTIF_STATUS=$(run_remote "docker ps | grep notifications | wc -l")
+NOTIF_STATUS=$(run_remote "docker ps | grep telegram-bots | wc -l")
 
 if [ "$WEB_STATUS" -gt "0" ]; then
     print_success "Web app container is running"
@@ -154,9 +154,9 @@ else
 fi
 
 if [ "$NOTIF_STATUS" -gt "0" ]; then
-    print_success "Notifications server container is running"
+    print_success "Telegram bots container is running"
 else
-    print_error "Notifications server container is NOT running!"
+    print_error "Telegram bots container is NOT running!"
 fi
 
 # Check web app endpoint
@@ -186,9 +186,9 @@ echo "------------------------------"
 run_remote "docker logs web --tail 20"
 
 echo ""
-print_info "Notifications server logs (last 20 lines):"
+print_info "Telegram bots logs (last 20 lines):"
 echo "------------------------------------------"
-run_remote "docker logs notifications-server --tail 20"
+run_remote "docker logs telegram-bots --tail 20"
 
 # Step 9: Summary
 echo ""
@@ -198,7 +198,7 @@ echo "===================================="
 echo ""
 echo "📊 Summary:"
 echo "  • Web app: Migrated to Bun 1.3.4"
-echo "  • Notifications server: Enhanced error logging"
+echo "  • Telegram bots: Enhanced error logging"
 echo "  • Backup location: $BACKUP_DIR"
 echo ""
 echo "🧪 Testing Checklist:"

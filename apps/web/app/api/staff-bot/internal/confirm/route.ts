@@ -1,5 +1,5 @@
 // apps/web/app/api/staff-bot/internal/confirm/route.ts
-// Called by the notifications server when someone taps a confirmation button.
+// Called by the telegram-bots container when someone taps a confirmation button.
 // Body: { telegramUserId, data }. Returns { answer, editText }.
 import { NextRequest, NextResponse } from "next/server";
 import { validateApiKey } from "@/utils/telegram/validateApiKey";

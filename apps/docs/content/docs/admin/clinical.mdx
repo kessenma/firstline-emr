@@ -26,7 +26,7 @@ code:
   - apps/mobile/src/viewModels/admin/useMedOrdersViewModel.ts
   - apps/mobile/src/viewModels/admin/usePatientIntakeViewModel.ts
   - apps/mobile/src/hooks/useCareTeamConflicts.ts
-  - apps/notifications-server/handlers.go
+  - apps/telegram-bots/handlers.go
 ---
 
 Three sections touch patient care directly: **Medical Orders** and **Care Team Conflicts** (under
@@ -111,8 +111,8 @@ What to know:
   submits the form, the bot sends a built-in thank-you message in the language the patient chose.
 - **Previous Patient Intake Settings** shows the saved message, who saved it and when. Each save
   replaces the last one.
-- The bot itself (its name, picture and access token) is set up by IT: see [Service: Telegram bot
-  and push](/services/telegram-bot/).
+- The bot itself (its name, picture and access token) is set up by IT: see [Service: Telegram
+  bots](/services/telegram-bot/).
 
 Who should use it: the mission coordinator, who knows what patients should be told first (for
 example the mission name and what happens next).

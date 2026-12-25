@@ -1,6 +1,6 @@
 // apps/web/lib/staff-bot/outbox.ts
-// Putting messages in the staff bot's outbox. The notifications server sends
-// them, paced under Telegram's limits; see apps/notifications-server/outbox.go.
+// Putting messages in the staff bot's outbox. The telegram-bots container sends
+// them, paced under Telegram's limits; see apps/telegram-bots/outbox.go.
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
@@ -48,7 +48,7 @@ export interface OutboxMessage {
 }
 
 /**
- * Insert messages and wake the notifications server. Rows with a dedupe key
+ * Insert messages and wake the telegram-bots container. Rows with a dedupe key
  * that already exists are skipped. Returns the ids of the rows inserted.
  */
 export async function enqueueStaffBotMessages(
@@ -89,7 +89,7 @@ export async function enqueueStaffBotMessages(
   return inserted.map((r) => r.id);
 }
 
-/** Tell the notifications server there's work. It also polls, so this is best effort. */
+/** Tell the telegram-bots container there's work. It also polls, so this is best effort. */
 export async function wakeOutbox(): Promise<void> {
   try {
     await db.execute(sql`SELECT pg_notify(${OUTBOX_CHANNEL}, '')`);

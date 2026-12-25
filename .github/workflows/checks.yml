@@ -3,7 +3,8 @@ name: Checks
 # What the Tests workflow (tests.yml) does not run, on every change, as a report:
 #
 #   apps/web                  pnpm check-types (tsc)
-#   apps/notifications-server go vet, on the Go version its Dockerfile builds with
+#   apps/telegram-bots        go vet, on the Go version its Dockerfile builds with
+#   apps/push-gateway         the same
 #   whole repository          Semgrep with the public rule packs listed in the scan step
 #
 # REPORT ONLY for now. A failing check shows red on its own job and blocks nothing: no
@@ -107,9 +108,14 @@ jobs:
           echo "Type check: $known known, $other elsewhere."
 
   go-vet:
-    name: notifications-server (go vet)
+    name: ${{ matrix.app }} (go vet)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
+    strategy:
+      fail-fast: false
+      matrix:
+        app: [telegram-bots, push-gateway]
 
     env:
       # Like the golang build image: use the installed Go, never fetch another one.
@@ -125,11 +131,13 @@ jobs:
       # check uses that one too and follows it when the Dockerfile changes.
       - name: 🐹 Read the Go version from the Dockerfile
         id: go
-        working-directory: apps/notifications-server
+        working-directory: apps/${{ matrix.app }}
+        env:
+          APP: ${{ matrix.app }}
         run: |
           version=$(sed -nE 's/^FROM golang:([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/p' Dockerfile | head -n 1)
           if [ -z "$version" ]; then
-            echo "::error::No golang base image found in apps/notifications-server/Dockerfile"
+            echo "::error::No golang base image found in apps/$APP/Dockerfile"
             exit 1
           fi
           echo "Dockerfile builds with Go $version"
@@ -139,10 +147,12 @@ jobs:
         uses: actions/setup-go@40f1582b2485089dde7abd97c1529aa768e1baff # v5
         with:
           go-version: ${{ steps.go.outputs.version }}
-          cache-dependency-path: apps/notifications-server/go.sum
+          cache-dependency-path: apps/${{ matrix.app }}/go.sum
 
-      - name: 🔎 apps/notifications-server go vet
-        working-directory: apps/notifications-server
+      - name: 🔎 apps/${{ matrix.app }} go vet
+        working-directory: apps/${{ matrix.app }}
+        env:
+          APP: ${{ matrix.app }}
         run: |
           set +e -uo pipefail
           log="$RUNNER_TEMP/go-vet.log"
@@ -152,7 +162,7 @@ jobs:
           # One line per report: file:line:col: message.
           reports=$(grep -cE '^[^ #].*\.go:[0-9]+(:[0-9]+)?: ' "$log")
           {
-            echo "### notifications-server: go vet"
+            echo "### $APP: go vet"
             echo ""
             echo "| Go | Reports | Result |"
             echo "| --- | --- | --- |"

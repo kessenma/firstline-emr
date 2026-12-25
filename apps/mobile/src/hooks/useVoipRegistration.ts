@@ -39,7 +39,7 @@ async function registerVoipToken(token: string): Promise<void> {
         token,
         platform: 'ios_voip',
         // Must match the APNs gateway that minted it: a Debug build's token is
-        // only valid against sandbox. notifications-server routes on this.
+        // only valid against sandbox. The push gateway routes on this.
         environment: __DEV__ ? 'dev' : 'prod',
         deviceId: await DeviceInfo.getUniqueId(),
         deviceModel: DeviceInfo.getModel(),

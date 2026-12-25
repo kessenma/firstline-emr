@@ -37,7 +37,27 @@ updates:
           - patch
 
   - package-ecosystem: gomod
-    directory: /apps/notifications-server
+    directory: /apps/telegram-bots
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      go-minor-and-patch:
+        applies-to: version-updates
+        update-types:
+          - minor
+          - patch
+      go-security:
+        applies-to: security-updates
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: gomod
+    directory: /apps/push-gateway
     schedule:
       interval: weekly
     cooldown:

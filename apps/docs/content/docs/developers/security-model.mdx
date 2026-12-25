@@ -20,14 +20,14 @@ code:
   - packages/shared/src/care-team/
   - apps/web/lib/constantTimeEqual.ts
   - apps/web/utils/telegram/validateApiKey.ts
-  - apps/web/lib/notificationsServer.ts
+  - apps/web/lib/telegramBots.ts
   - apps/web/app/api/telegram-thread/callerChecks.test.ts
   - apps/web/lib/routeCallers.guard.test.ts
   - apps/web/lib/routeCallers.allow.ts
   - apps/web/lib/telegramBoundary.test.ts
   - apps/web/lib/cli/routes.ts
   - apps/web/lib/fhir/api/
-  - apps/notifications-server/logsafe.go
+  - apps/telegram-bots/logsafe.go
   - .gitleaks.toml
 ---
 
@@ -41,15 +41,16 @@ problem privately, as <Source path="SECURITY.md" /> says, never in a public issu
 | --- | --- | --- |
 | Staff in a browser | NextAuth session cookie | [Sign-in and sessions](/developers/auth-and-sessions/) |
 | Staff iPhone app | Bearer session token, plus a separate short-lived token for sync | [Sign-in and sessions](/developers/auth-and-sessions/) |
-| Notifications server (Telegram bot) | Shared service key, `FIRSTLINE_SERVICE_KEY` | <Source path="apps/web/app/api/telegram-thread/" /> |
+| Telegram bots (`telegram-bots`) | Shared service key, `FIRSTLINE_SERVICE_KEY` | <Source path="apps/web/app/api/telegram-thread/" /> |
 | `firstline` command line | Command-line key, scoped per route | [Keys](/command-line/keys/) |
 | Other systems on the FHIR API | Registered client, read only | [FHIR API](/openemr/api/) |
 | Patients and pharmacists (no account) | A link token, plus a code where the page asks for one | [Prescription link](/patients/prescription-link/) |
 | Whoever holds a file link (an image tag, a player, Telegram) | A ticket the web app signed for one stored file, for an hour | [Stored files](#stored-files) |
 
-The other direction uses keys too: the web app calls the notifications server with the same service
-key (<Source path="apps/web/lib/notificationsServer.ts" />), and the translation service with
-`TRANSLATION_API_KEY`. TLS ends at the reverse proxy in front of each service, and PostgreSQL stays
+The other direction uses keys too: the web app calls the translation service with
+`TRANSLATION_API_KEY` and the [push gateway](/services/push-gateway/) with its own install key. It
+only reads the Telegram bots' health check, which needs no key
+(<Source path="apps/web/lib/telegramBots.ts" />). TLS ends at the reverse proxy in front of each service, and PostgreSQL stays
 on a private network: see the [security checklist](/self-hosting/security-checklist/).
 
 ## Three checks on a request

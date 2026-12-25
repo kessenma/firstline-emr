@@ -111,7 +111,7 @@ tmp/
 *.tmp
 
 # compiled Go binaries (build output, not source)
-apps/notifications-server/notifications-server
+apps/telegram-bots/telegram-bots
 
 # Python bytecode (brand asset generator)
 __pycache__/

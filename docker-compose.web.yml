@@ -91,9 +91,10 @@ services:
       TRANSLATION_SERVICE_URL: ${TRANSLATION_SERVICE_URL:-http://translation-service:9000}
       TRANSLATION_PORT: ${TRANSLATION_PORT:-9000}
       TRANSLATION_API_KEY: ${TRANSLATION_API_KEY}
-      # Notifications server configuration
-      NOTIFICATIONS_SERVER_URL: ${NOTIFICATIONS_SERVER_URL:-http://notifications-server:8080}
-      GORUSH_URL: ${GORUSH_URL:-http://gorush:8088}
+      # The telegram-bots container (its health check)
+      TELEGRAM_BOTS_URL: ${TELEGRAM_BOTS_URL:-http://telegram-bots:8080}
+      # Only for your own copy of the iPhone app: its bundle id (default care.firstline).
+      PUSH_TOPIC: ${PUSH_TOPIC:-}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
       FHIR_CONNECTION_KEY: ${FHIR_CONNECTION_KEY:-}
       SKIP_2FA_IN_DEV: ${SKIP_2FA_IN_DEV:-false}

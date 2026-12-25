@@ -151,7 +151,7 @@ describe("a kind of care provider is a label, never a right", () => {
       join(WEB, "instrumentation.ts"),
       join(REPO, "packages", "shared", "src"),
       join(REPO, "apps", "mobile", "src"),
-      join(REPO, "apps", "notifications-server"),
+      join(REPO, "apps", "telegram-bots"),
       join(REPO, "apps", "powersync-server"),
     ];
     const all = roots.flatMap((root) => filesUnder(root, /\.(ts|tsx|js|mjs|go|sql|ya?ml)$/)).filter((file) => !isTest(file));

@@ -23,7 +23,8 @@ import { PreviousNotificationsTable } from "./PreviousNotificationsTable";
 import { Checkbox } from "@/components/ui/checkbox";
 import { AdminUserNotificationsView } from "@/components/adminDashboard/sections/notifications/AdminUserNotificationsView";
 import { CentralNotificationsView } from "@/components/adminDashboard/sections/notifications/CentralNotificationsView";
-import PushNotificationsMonitorView from "./PushNotificationsMonitorView";
+import { TelegramBotsStatusView } from "./TelegramBotsStatusView";
+import { PushGatewayCard } from "./PushGatewayCard";
 import { AdminPushDevicesView } from "@/components/adminDashboard/sections/notifications/AdminPushDevicesView";
 import { Plus, X, Upload, Image as ImageIcon, List, ListOrdered, Link as LinkIcon } from "lucide-react";
 import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection";
@@ -33,8 +34,9 @@ import { demoBlockedPart } from "@/lib/demo/adminSections";
 export function AdminNotificationsView() {
   // On a demo the two push parts show a note instead (lib/demo/adminSections.ts).
   const demo = useDemo();
-  const pushMonitoringOff = demo ? demoBlockedPart("notifications/push-monitoring") : null;
+  const telegramBotsOff = demo ? demoBlockedPart("notifications/telegram-bots") : null;
   const pushDevicesOff = demo ? demoBlockedPart("notifications/push-devices") : null;
+  const pushGatewayOff = demo ? demoBlockedPart("notifications/push-gateway") : null;
   const {
     message,
     setMessage,
@@ -335,13 +337,24 @@ export function AdminNotificationsView() {
           </AccordionContent>
         </AccordionItem>
 
-        <AccordionItem value="push-monitoring">
-          <AccordionTrigger>Push Notifications Monitoring</AccordionTrigger>
+        <AccordionItem value="push-gateway">
+          <AccordionTrigger>iPhone Push</AccordionTrigger>
           <AccordionContent>
-            {pushMonitoringOff ? (
-              <DemoBlockedSection section={pushMonitoringOff} />
+            {pushGatewayOff ? (
+              <DemoBlockedSection section={pushGatewayOff} />
             ) : (
-              <PushNotificationsMonitorView />
+              <PushGatewayCard />
+            )}
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem value="telegram-bots">
+          <AccordionTrigger>Telegram bots</AccordionTrigger>
+          <AccordionContent>
+            {telegramBotsOff ? (
+              <DemoBlockedSection section={telegramBotsOff} />
+            ) : (
+              <TelegramBotsStatusView />
             )}
           </AccordionContent>
         </AccordionItem>

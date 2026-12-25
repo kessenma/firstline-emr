@@ -1,5 +1,5 @@
 // lib/fhir/autosend/serviceKey.ts
-// The notifications server's tick carries `Authorization: Bearer <FIRSTLINE_SERVICE_KEY>`. The
+// The telegram-bots container's tick carries `Authorization: Bearer <FIRSTLINE_SERVICE_KEY>`. The
 // comparison runs in constant time over SHA-256 digests (equal length whatever was sent), and an
 // unset or short key on the server refuses everything.
 

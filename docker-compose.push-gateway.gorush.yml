@@ -1,0 +1,97 @@
+# Optional overlay: the push gateway sends through Gorush instead of talking to
+# Apple itself (plan D2, GATEWAY_SENDER=gorush). Kept to come back to; not the
+# default and not deployed.
+#
+#   docker compose -f docker-compose.push-gateway.yml -f docker-compose.push-gateway.gorush.yml up
+#
+# With Gorush the gateway can't tell dead tokens: Gorush answers before Apple
+# does, so the gateway reports "sent" on Gorush's 200 and "retry" on errors,
+# and installs don't turn off dead tokens.
+#
+# One Gorush process serves one Apple environment, so there are two: gorush
+# (production) and gorush-sandbox (debug builds). Both are internal only.
+
+services:
+  # Writes the Apple key from APNS_KEY_BASE64 to a volume Gorush reads.
+  gorush-init:
+    image: alpine:3.20
+    environment:
+      APNS_KEY_BASE64: ${APNS_KEY_BASE64:-}
+    volumes:
+      - gorush-keys:/keys
+    networks:
+      - coolify
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        if [ -z "$$APNS_KEY_BASE64" ]; then
+          echo "APNS_KEY_BASE64 is not set: Gorush can't sign for Apple"
+          exit 0
+        fi
+        echo "$$APNS_KEY_BASE64" | base64 -d > /keys/AuthKey.p8
+        chmod 644 /keys/AuthKey.p8
+        echo "Apple key written for Gorush"
+    restart: "no"
+
+  gorush:
+    image: appleboy/gorush:latest
+    depends_on:
+      gorush-init:
+        condition: service_completed_successfully
+    restart: always
+    volumes:
+      - gorush-keys:/keys:ro
+    environment: &gorush-env
+      GORUSH_CORE_PORT: "8088"
+      GORUSH_CORE_MODE: "release"
+      GORUSH_CORE_SYNC: "false"
+      GORUSH_CORE_MAX_NOTIFICATION: "100"
+      GORUSH_IOS_ENABLED: "true"
+      GORUSH_IOS_KEY_PATH: "/keys/AuthKey.p8"
+      GORUSH_IOS_KEY_TYPE: "p8"
+      GORUSH_IOS_KEY_ID: ${APNS_KEY_ID:-}
+      GORUSH_IOS_TEAM_ID: ${APNS_TEAM_ID:-}
+      GORUSH_IOS_PRODUCTION: "true"
+      GORUSH_IOS_MAX_RETRY: "3"
+      GORUSH_ANDROID_ENABLED: "false"
+      GORUSH_API_PUSH_URI: "/api/push"
+      GORUSH_API_HEALTH_URI: "/healthz"
+    networks:
+      - coolify
+    expose:
+      - "8088"
+    healthcheck:
+      disable: true
+
+  gorush-sandbox:
+    image: appleboy/gorush:latest
+    depends_on:
+      gorush-init:
+        condition: service_completed_successfully
+    restart: always
+    volumes:
+      - gorush-keys:/keys:ro
+    environment:
+      <<: *gorush-env
+      GORUSH_IOS_PRODUCTION: "false"
+    networks:
+      - coolify
+    expose:
+      - "8088"
+    healthcheck:
+      disable: true
+
+  push-gateway:
+    environment:
+      GATEWAY_SENDER: gorush
+      GORUSH_URL: http://gorush:8088
+      GORUSH_SANDBOX_URL: http://gorush-sandbox:8088
+    depends_on:
+      gorush:
+        condition: service_started
+      gorush-sandbox:
+        condition: service_started
+
+volumes:
+  gorush-keys:

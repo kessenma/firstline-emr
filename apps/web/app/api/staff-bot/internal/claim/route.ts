@@ -1,5 +1,5 @@
 // apps/web/app/api/staff-bot/internal/claim/route.ts
-// Called by the notifications server when someone presses Start with a link
+// Called by the telegram-bots container when someone presses Start with a link
 // token or sends an 8-digit code. Returns the text the bot should reply with.
 import { NextRequest, NextResponse } from "next/server";
 import { validateApiKey } from "@/utils/telegram/validateApiKey";

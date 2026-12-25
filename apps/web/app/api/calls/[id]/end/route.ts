@@ -13,7 +13,7 @@ import {
   notifyMissedCall,
   resolveTerminalStatus,
 } from "@/lib/calls";
-import { sendVoipCallPush } from "@/lib/voipPush";
+import { sendRing } from "@/lib/push/gateway";
 
 const TERMINAL_STATUSES = [
   "completed",
@@ -167,7 +167,7 @@ export async function POST(
     if (stillRinging.length > 0) {
       void Promise.all(
         stillRinging.map((p) =>
-          sendVoipCallPush({
+          sendRing({
             userId: p.userId,
             callId,
             event: "cancel",

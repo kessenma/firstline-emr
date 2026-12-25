@@ -171,11 +171,11 @@ export function StaffBotAdminView() {
               1. In Telegram, message @BotFather, send /newbot and follow the steps.
             </Text>
             <Text style={text}>
-              2. Put the token it gives you in the notifications server's environment as
+              2. Put the token it gives you in the telegram-bots container's environment as
               STAFF_BOT_TOKEN. Use a different bot from the patient bot.
             </Text>
             <Text style={text}>
-              3. Restart the notifications server. This page updates within a minute.
+              3. Restart the telegram-bots container. This page updates within a minute.
             </Text>
           </View>
         ) : (
@@ -187,12 +187,12 @@ export function StaffBotAdminView() {
             <StatusLine ok={bot.online}>
               {bot.online
                 ? 'Running'
-                : `Not running. Last seen ${formatWhen(bot.heartbeatAt)}. Check the notifications server.`}
+                : `Not running. Last seen ${formatWhen(bot.heartbeatAt)}. Check the telegram-bots container.`}
             </StatusLine>
             <StatusLine ok={bot.apnsConfigured}>
               {bot.apnsConfigured
-                ? 'Apple push is set up on this server'
-                : "Apple push isn't set up on this server"}
+                ? 'iPhone push is on (through the push gateway)'
+                : "iPhone push is off or can't reach the push gateway"}
             </StatusLine>
             {bot.lastError && (
               <View style={styles.statusLine}>

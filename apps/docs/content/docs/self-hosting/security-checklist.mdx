@@ -19,7 +19,7 @@ code:
   - packages/shared/src/server-config/registry.ts
   - docker-compose.web.yml
   - docker-compose.object-storage.yml
-  - docker-compose.notifications.yml
+  - docker-compose.telegram-bots.yml
   - docker-compose.translation.yml
   - SECURITY.md
   - docs/2fa/
@@ -42,11 +42,15 @@ it only in Coolify's environment variables and your organization's password mana
 | --- | --- | --- |
 | `NEXTAUTH_SECRET`, `JWT_SECRET` | Web app (sign-in sessions and app tokens) | `openssl rand -base64 48` |
 | `TOTP_ENCRYPTION_KEY` | Web app (encrypts authenticator-app secrets) | `openssl rand -hex 32` |
-| `FIRSTLINE_SERVICE_KEY` | Web app and notifications server (same value in both) | `openssl rand -hex 32` |
+| `FIRSTLINE_SERVICE_KEY` | Web app and Telegram bots (same value in both) | `openssl rand -hex 32` |
 | `TRANSLATION_API_KEY` | Web app and translation service (same value in both) | `openssl rand -hex 32` |
 | `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET` | Object storage and every service that uses it | `openssl rand -hex 16`, `openssl rand -base64 32` |
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit and web app (same values in both) | `openssl rand -hex 8`, `openssl rand -base64 32` |
 | `FHIR_CONNECTION_KEY` | Web app (encrypts the [OpenEMR connection](/openemr/connect/)'s key and sign-in) | `openssl rand -hex 32` |
+
+The [push gateway](/services/push-gateway/) key is not one you make: the web app gets its own when
+it registers and stores it. Set `PUSH_GATEWAY_KEY` only if Firstline gave you a key by hand, and
+get a new one with **New key** in **Admin → Notifications → iPhone Push** if it may have leaked.
 
 **Rotating:** changing `NEXTAUTH_SECRET` or `JWT_SECRET` signs everyone out, which is what you want
 after a possible leak. Changing `TOTP_ENCRYPTION_KEY` makes staff set up their authenticator app again.
@@ -135,7 +139,7 @@ step each work once.
   video (see [Provision a server](/self-hosting/provision-server/#set-up-a-firewall-at-your-provider)).
 - **Close Coolify's setup ports** `8000`, `6001` and `6002` once the dashboard has its own domain.
 - Keep the host ports containers publish for internal use closed at the provider firewall: the web
-  app (`PORT_ENV`), RustFS (`9100`, `9001`), Gorush (`8088`) and translation (`9000`). Docker
+  app (`PORT_ENV`), RustFS (`9100`, `9001`) and translation (`9000`). Docker
   bypasses `ufw`, so a server-side firewall alone isn't enough.
 - Keep PostgreSQL on a private network. Never publish its port.
 - Reach the storage console through an SSH tunnel:

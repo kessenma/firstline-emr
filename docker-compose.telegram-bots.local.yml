@@ -1,0 +1,54 @@
+version: "3.8"
+
+x-build-args: &build-args
+  DOCKER_BUILDKIT: 1
+  BUILDKIT_INLINE_CACHE: 1
+
+services:
+  telegram-bots:
+    build:
+      context: ./apps/telegram-bots
+      dockerfile: Dockerfile
+      args:
+        <<: *build-args
+    container_name: telegram-bots-local
+    restart: always
+    env_file:
+      - ./.env
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN}
+      # Staff bot: a separate bot for staff notices (optional; one per server).
+      STAFF_BOT_TOKEN: ${STAFF_BOT_TOKEN:-}
+      # Optional Bot API base URL (self-hosted Bot API server or proxy).
+      TELEGRAM_BOT_API_URL: ${TELEGRAM_BOT_API_URL:-}
+      FIRSTLINE_SERVICE_KEY: ${FIRSTLINE_SERVICE_KEY}
+      API_BASE_URL: http://host.docker.internal:${PORT_ENV:-3000}
+      TELEGRAM_BOTS_PORT: ${TELEGRAM_BOTS_PORT:-8080}
+      OBJECT_STORAGE_CDN_ENDPOINT: ${OBJECT_STORAGE_CDN_ENDPOINT}
+      OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET}
+      OBJECT_STORAGE_ENDPOINT: ${OBJECT_STORAGE_ENDPOINT:-http://localhost:9100}
+      OBJECT_STORAGE_KEY: ${OBJECT_STORAGE_KEY}
+      OBJECT_STORAGE_REGION: ${OBJECT_STORAGE_REGION}
+      OBJECT_STORAGE_SECRET: ${OBJECT_STORAGE_SECRET}
+      DATABASE_URL: ${DATABASE_URL}
+      NODE_ENV: ${NODE_ENV:-development}
+    networks:
+      - firstline-local
+    ports:
+      - "${TELEGRAM_BOTS_PORT:-8080}:8080"
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "sh",
+          "-c",
+          "wget --no-verbose --tries=1 --spider http://localhost:8080/health",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+networks:
+  firstline-local:
+    driver: bridge

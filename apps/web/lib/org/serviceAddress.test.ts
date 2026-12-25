@@ -104,7 +104,7 @@ describe("where the rule is applied", () => {
   });
 
   test.each([
-    ["app/api/calls/route.ts", "sendVoipCallPush"],
+    ["app/api/calls/route.ts", "sendRing({"],
     ["app/api/calls/[id]/token/route.ts", "mintStaffCallToken({"],
     ["app/api/calls/[id]/accept/route.ts", "db."],
     ["app/api/video-call/start/route.ts", "denyUnlessChartAccess("],

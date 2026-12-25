@@ -111,7 +111,7 @@ const SCOPED_PREFIXES: { prefix: string; owner: (scope: string) => MediaOwner | 
   // Sent from the web app.
   { prefix: "telegram/photos/", owner: (chatId) => ({ kind: "telegram", chatId }) },
   { prefix: "telegram/audio/", owner: (chatId) => ({ kind: "telegram", chatId }) },
-  // Received by the Telegram bot (notifications server).
+  // Received by the Telegram bot (telegram-bots container).
   { prefix: "images/", owner: (chatId) => ({ kind: "telegram", chatId }) },
   { prefix: "videos/", owner: (chatId) => ({ kind: "telegram", chatId }) },
   { prefix: "audio/", owner: (chatId) => ({ kind: "telegram", chatId }) },

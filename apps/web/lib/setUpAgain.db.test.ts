@@ -27,8 +27,9 @@ describe.skipIf(!url)("set up again after a backup code (database)", () => {
 
   beforeAll(async () => {
     process.env.DATABASE_URL = url;
-    // The reminder's push goes nowhere (closed port) in this test.
-    process.env.NOTIFICATIONS_SERVER_URL = "http://127.0.0.1:9";
+    // The reminder's push goes nowhere in this test: push stays off (no gateway settings).
+    process.env.PUSH_GATEWAY_ENABLED = "";
+    process.env.PUSH_GATEWAY_KEY = "";
     codes = await import("./recoveryCodes");
     lib = await import("./setUpAgain");
     const { getPool } = await import("@/db/connection");

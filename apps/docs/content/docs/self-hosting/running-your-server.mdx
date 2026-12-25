@@ -107,10 +107,10 @@ what's missing.
 | A certificate warning in the browser | DNS doesn't point at the server yet, or ports 80/443 are closed | Check the A records and the firewall; the doctor shows both |
 | A deploy failed | The database check stopped it, or the build ran out of memory | The deploy log in Coolify says which; see [Updating](/self-hosting/updating/) |
 | Photos or documents don't upload | The storage address has no certificate or doesn't resolve | Server Setup → File storage check; the doctor checks its certificate |
-| Patients' Telegram messages don't arrive | The patient bot token or name is missing, or the notifications server is down | Server Setup → Patient Telegram bot; a name change needs a redeploy |
+| Patients' Telegram messages don't arrive | The patient bot token or name is missing, or the telegram-bots container is down | Server Setup → Patient Telegram bot; a name change needs a redeploy |
 | Offline sync or video calls stay off; Server Setup fails **Sync and call addresses** | `PUBLIC_POWERSYNC_URL`, `NEXT_PUBLIC_LIVEKIT_URL` or `LIVEKIT_URL` starts with `http://` or `ws://`: a production server hands out encrypted addresses only (the web app's log says the same at start) | Use `https://` for sync and `wss://` for calls, then restart (redeploy for `NEXT_PUBLIC_LIVEKIT_URL`) |
 | The staff bot says it isn't running | The token is missing or wrong | Admin → Staff bot shows the last error |
-| Automatic sending says the background sender isn't running | The notifications server is down, or its `FIRSTLINE_SERVICE_KEY` differs from the web app's | Its log and health check: see [Automatic sending to OpenEMR](/services/telegram-bot/#automatic-sending-to-openemr). Meanwhile an open Data Exchange page sends |
+| Automatic sending says the background sender isn't running | The telegram-bots container is down, or its `FIRSTLINE_SERVICE_KEY` differs from the web app's | Its log and health check: see [Automatic sending to OpenEMR](/services/telegram-bot/#automatic-sending-to-openemr). Meanwhile an open Data Exchange page sends |
 | You can't log in to Coolify | Lost password | On the server: `docker exec -ti coolify php artisan root:reset-password` |
 | The server is out of disk | Old Docker images from earlier builds | `docker system prune -a` removes images no container uses |
 

@@ -1770,7 +1770,7 @@ export async function seedDemo(
     // ── Staff Telegram bot ───────────────────────────────────────────────────
     // A made-up bot, a few connected staff and recent deliveries, so the admin
     // section and profile card have something to show. No bot actually runs:
-    // with no notifications server, the section shows "Not running" after
+    // with no telegram-bots container, the section shows "Not running" after
     // two minutes and nothing is sent.
     const DEMO_BOT_ID = 7000000001;
     await db.insert(t.staffBotSettings).values({

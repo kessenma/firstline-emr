@@ -93,6 +93,8 @@ export interface SendToAdminsOptions {
   category?: NotificationCategory;
   /** Admins who don't get this one (e.g. the admin who handed a run over to the others). */
   excludeUserIds?: readonly string[];
+  /** false: in-app only; see SendNotificationOptions.external. */
+  external?: boolean;
 }
 
 export interface SendToSpecialtyOptions {
