@@ -24,6 +24,7 @@ var deadReasons = map[string]bool{
 	apns2.ReasonUnregistered:           true,
 	apns2.ReasonBadDeviceToken:         true,
 	apns2.ReasonDeviceTokenNotForTopic: true,
+	apns2.ReasonExpiredToken:           true, // 410: the device token has expired
 }
 
 type apnsSender struct {

@@ -70,6 +70,7 @@ func TestPushDeadReasons(t *testing.T) {
 		{Status: 410, Reason: "Unregistered"},
 		{Status: 400, Reason: "BadDeviceToken"},
 		{Status: 400, Reason: "DeviceTokenNotForTopic"},
+		{Status: 410, Reason: "ExpiredToken"},
 	}
 	var items []map[string]any
 	for _, c := range cases {
@@ -464,7 +465,7 @@ func TestMapAPNsResponse(t *testing.T) {
 	}{
 		{200, "", Result{Status: statusSent}},
 		{410, "Unregistered", Result{Status: statusDead, Reason: "Unregistered"}},
-		{410, "ExpiredToken", Result{Status: statusRefused, Reason: "ExpiredToken"}},
+		{410, "ExpiredToken", Result{Status: statusDead, Reason: "ExpiredToken"}},
 		{403, "InvalidProviderToken", Result{Status: statusRefused, Reason: "InvalidProviderToken"}},
 		{413, "PayloadTooLarge", Result{Status: statusRefused, Reason: "PayloadTooLarge"}},
 		{429, "", Result{Status: statusRetry, Reason: "apple_429"}},

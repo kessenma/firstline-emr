@@ -26,6 +26,7 @@ lead. Plan: [plan.md](./plan.md).
 | `GATEWAY_REGISTRATION` | optional | `open` (default) or `closed` (only the CLI adds installs) |
 | `GATEWAY_SENDER` | optional | `apns` (default) or `gorush` |
 | `GORUSH_URL`, `GORUSH_SANDBOX_URL` | with `gorush` | Gorush instances |
+| `GATEWAY_TEST_APNS_URL` | tests only | Plain `http://` address of a fake Apple service |
 | `GATEWAY_ALLOW_PRIVATE_ADDRESSES` | tests only | `true` lets the address check reach loopback/private hosts and plain http |
 | `PORT` | optional | Default `8090` |
 
@@ -64,7 +65,9 @@ All bodies are JSON. Install routes take `Authorization: Bearer <install key>`.
 
 - `environment`: `prod` | `dev` (dev = Apple sandbox; refused unless the install is allowed sandbox).
 - `kind`: `alert` | `voip`. A `voip` item has no `alert`; its `data` becomes the PushKit payload, sent
-  with push type `voip`, topic `<topic>.voip`, priority 10.
+  with push type `voip`, topic `<topic>.voip`, priority 10. The gateway sends it as `{"call": data}`,
+  the shape the app's PushKit handler reads. Alert `data` keys go at the top level of the payload.
+- Empty `environment`, `kind` or `platform` mean `prod`, `alert`, `ios`.
 - `platform`: `ios` only for now; anything else gets `refused` with reason `platform`.
 - `data`: string values only. `alert.badge` optional int. `priority`: `high` (10, default) | `normal` (5).
 - `expires_in_s`: optional. Missing: no expiration header (Apple's default). `0`: try once, don't
@@ -77,9 +80,9 @@ order as `items`.
 | `status` | Meaning | Install does |
 | --- | --- | --- |
 | `sent` | Apple accepted it | nothing |
-| `dead` | Apple: `Unregistered`, `BadDeviceToken`, `DeviceTokenNotForTopic` | turn the token off |
+| `dead` | Apple: `Unregistered`, `BadDeviceToken`, `DeviceTokenNotForTopic`, `ExpiredToken` | turn the token off |
 | `retry` | Apple 429/5xx, timeout, network | retry later |
-| `refused` | topic not allowed, sandbox not allowed, platform, bad item | log, no retry |
+| `refused` | topic not allowed, sandbox not allowed, platform, bad item (`bad_item`: a bad field, a non-string `data` value, a `data` key `aps`), any other Apple refusal (Apple's reason) | log, no retry |
 
 Errors: `400 {"error":"bad_request","detail":"..."}`, `401 {"error":"key"}` (unknown or revoked key),
 `413 {"error":"too_many_items"}`, `503 {"error":"apple_key"}`.
@@ -99,9 +102,10 @@ Two steps, so the gateway knows the install controls the address it names.
 3. `POST /v1/installs` `{"challenge_id":"ch_..."}` → the gateway fetches that URL and compares →
    `201 {"install_id":"in_...","key":"<install key>"}`. The key is shown once.
 
-Errors: `400` bad address, `404` unknown or expired challenge, `409 {"error":"address_taken"}`,
-`422 {"error":"check_failed","detail":"..."}`, `429` rate limited (10 per hour per client IP over
-both routes).
+Errors: `400 {"error":"bad_address","detail":"..."}`, `404 {"error":"unknown_challenge"}` (unknown
+or expired), `409 {"error":"address_taken"}`, `422 {"error":"check_failed","detail":"..."}`, `429`
+rate limited (10 per hour per client IP over both routes), `403 {"error":"registration_closed"}`
+when `GATEWAY_REGISTRATION=closed`, `503 {"error":"busy"}` with more than 1000 open challenges.
 
 Address rules: `https://` only, a host name (no IP literals), default port, no path; the fetch
 resolves the name and refuses loopback, private, link-local and unique-local addresses, follows no
