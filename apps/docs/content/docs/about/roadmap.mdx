@@ -6,12 +6,17 @@ code:
   - docs/features/telegram-family-rollout-plan.md
   - docs/features/anesthesia/README.md
   - docs/features/account-deletion-plan.md
+  - docs/features/specialties-and-demo-entry/
+  - docs/features/stored-data-encryption/
+  - docs/features/sessions/
+  - docs/features/versions-and-whats-new/
+  - docs/features/cli-sign-in/
 ---
 
 The rest of these docs describe what Firstline does today. This page lists what isn't built yet.
 There are no dates. **Planned** means the direction is decided. **Being explored** means the idea is
-still being worked out and may change. **Being built** means the work is under way on a branch and
-isn't in a release yet.
+still being worked out and may change. **Being built** means the work is under way and isn't in a
+release yet; where the code waits on its own branch, the row links to it.
 
 <Shot id="roadmap-01-server-setting" where="ios-sim" alt="The SERVER section in the iPhone app's settings, where staff point the app at a server today">
   iOS app on the simulator, signed in as amira@demo.firstline.local. Profile tab, then the gear icon
@@ -24,22 +29,32 @@ isn't in a release yet.
 
 | What it will let you do | Status |
 | --- | --- |
+| Let patients message the care team, see their prescriptions and visit summaries, and update their own details on a page on your server, with Telegram used only to sign in. Built on the [`patient-portal`](https://github.com/kessenma/firstline-emr/tree/patient-portal) branch ([commits](https://github.com/kessenma/firstline-emr/compare/main...patient-portal)) | Being built |
 | Reach patients on WhatsApp and Discord, as well as Telegram | Being explored |
-| Give patients who don't use Telegram a way to contact the team and receive their prescription code | Being explored |
+| Give patients who don't use Telegram a way to contact the team and get their prescription, for example by signing in to the patient portal with a code by SMS or email | Being explored |
 | Link more than one patient (for example family members) to one Telegram account | Being explored |
-| Send documents such as PDFs to patients, and receive them from patients | Being explored |
-| Get the bot's welcome message in each patient's own language | Being explored |
+| Send files such as PDFs to patients, and receive them from patients (today only text, photos and voice notes) | Being explored |
+| Have the welcome message an admin writes for the bot sent in each patient's own language | Being explored |
+
+## Languages
+
+| What it will let you do | Status |
+| --- | --- |
+| Use Firstline in Arabic (right to left) or German as well as English, on the web, the iPhone app and the patient pages. The texts are machine drafts until a native speaker has read them. Built on the [`feat/languages`](https://github.com/kessenma/firstline-emr/tree/feat/languages) branch ([commits](https://github.com/kessenma/firstline-emr/compare/main...feat/languages)) | Being built |
+| Translate chat messages between English and German, as well as Arabic and English | Planned |
 
 ## Clinical
 
 | What it will let you do | Status |
 | --- | --- |
-| Use Firstline for specialties beyond orthopedics, set up per instance (for example a clinic that mainly manages medications) | Planned |
-| See the pharmacy's status (filled, partly filled, declined) and notes in the patient's chart | Being explored |
-| Check prescriptions against the patient's allergies and other medicines (today prescriptions are free text) | Being explored |
-| Move patients between Firstline and OpenEMR: see [OpenEMR compatibility](/openemr/) | Being built |
-| See a history of changes to a patient's details, status and priority | Being explored |
-| Translate messages between more languages than Arabic and English | Being explored |
+| Use Firstline for anesthesia or mental health as well as orthopedics: an admin picks the fields the organization uses, and staff and patients get specialties from those fields only | Being built |
+| Say what kind of care provider you are (for example doctor, nurse, clinical officer or midwife; qualified, in training or student), shown to admins and on prescriptions | Being built |
+| See who changed a patient's details and their problem, allergy and medicine lists, and when. Built on the [`patient-portal`](https://github.com/kessenma/firstline-emr/tree/patient-portal) branch ([commits](https://github.com/kessenma/firstline-emr/compare/main...patient-portal)) | Being built |
+| See a history of changes to a patient's status and priority | Being explored |
+| See in the patient's chart what the pharmacy recorded: filled, partly filled or declined, with its notes and who dispensed it | Being explored |
+| Get a warning when a prescription clashes with the patient's allergies or other medicines (today prescriptions are typed as free text) | Being explored |
+
+[OpenEMR compatibility](/openemr/) has its own table of what works today and what is still to come.
 
 ### Anesthesia record <Beta /> [#anesthesia-record]
 
@@ -48,30 +63,43 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 
 | What it will let you do | Status |
 | --- | --- |
+| Mark a patient as "Anesthesia wanted" so anesthesia staff see the request | Planned |
 | Follow a running case live on a second phone, and tap the surgical steps from it | Planned |
-| Write the assessment before surgery in the iPhone app | Planned |
+| Write the assessment before surgery in the iPhone app (today only on the web) | Planned |
 | Keep the phone's screen awake while a case is open | Planned |
-| Find the anesthesia record in the chart's exported PDF | Planned |
-| See the clearance marks on the patient list | Being explored |
+| Find the anesthesia record in the chart's exported PDF (today each case prints on its own from the chart) | Planned |
+| Fill the operation note from the case's times and technique | Planned |
+| Name anesthesia staff as such: an Anesthesia specialty, a care-team role and their kind of provider (for example nurse anesthetist) | Being built |
+| See "Triage: cleared" and "Anesthesia: ready" on the patient list | Being explored |
 | Type less during a case: by voice, by reading the monitor with the camera, or from a Bluetooth device | Being explored |
-| Name anesthesia staff as such, with their own specialty, care-team role and provider type | Planned |
 
 ## Mobile and offline
 
 | What it will let you do | Status |
 | --- | --- |
-| Download the current app from the App Store as "Firstline EMR" (an older build is listed there as "Fajr Mission EMR") | Planned |
-| Install the app on Android phones | Being explored |
+| Download the current app from the App Store as "Firstline EMR" (today testers use TestFlight, and the App Store lists an older build as "Fajr Mission EMR") | Planned |
+| See the problem, allergy and medicine lists in the iPhone app's chart. Built on `main`; it reaches phones with the next app release | Being built |
+| Install the app on Android phones from Google Play (today it builds from the code but isn't published). Release-build fixes are on the [`openemr-android-build`](https://github.com/kessenma/firstline-emr/tree/openemr-android-build) branch ([commits](https://github.com/kessenma/firstline-emr/compare/main...openemr-android-build)) | Being explored |
 | Keep working in the web app when the connection drops | Being explored |
-| Reply to patients from the iPhone app's Messages tab | Being explored |
+| Reply to patients from the iPhone app's Messages tab (today you reply from the patient's chart) | Being explored |
 
 ## Notifications
 
 | What it will let you do | Status |
 | --- | --- |
 | Get iPhone push notifications and call rings on your own server through Firstline's push gateway, with no Apple key on your server. Built on the [`feat/push-gateway`](https://github.com/kessenma/firstline-emr/tree/feat/push-gateway) branch ([pull request 90](https://github.com/kessenma/firstline-emr/pull/90)); it goes live once the app is on the App Store. The Telegram bots move to their own optional container in the same change | Being built |
-| Send push notifications that carry only an ID: the phone fetches the text from your server, so neither the gateway nor Apple sees it | Planned |
+| Send push notifications that carry only an ID: the phone fetches the text from your server, so neither the gateway nor Apple sees it. This comes after the push gateway | Planned |
 | Push notifications on Android | Being explored |
+
+## Security and accounts
+
+| What it will let you do | Status |
+| --- | --- |
+| Keep stored photos, voice notes, documents and backups encrypted on your server. Built on the [`feat/storage-p2`](https://github.com/kessenma/firstline-emr/tree/feat/storage-p2) branch ([pull request 89](https://github.com/kessenma/firstline-emr/pull/89)) | Being built |
+| See where you're signed in and sign out of one device or all of them; admins can end a person's sessions. The first part is on the [`feat/sessions-p0`](https://github.com/kessenma/firstline-emr/tree/feat/sessions-p0) branch ([pull request 73](https://github.com/kessenma/firstline-emr/pull/73)) | Being built |
+| See recent sign-ins, including failed tries, for yourself and (for admins) for each person | Planned |
+| Keep notes, messages and call transcripts encrypted in the database with an organization key, still readable on staff phones | Planned |
+| Delete your own staff account from the phone or web app; your details are erased and the records you wrote stay | Planned |
 
 ## Self-hosting and operations
 
@@ -79,8 +107,10 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | --- | --- |
 | Back up photos, voice notes and documents along with the database records | Planned |
 | Size a server from published resource numbers, based on load and stress tests | Planned |
-| Schedule backups instead of starting them by hand | Being explored |
-| Keep a history of admin actions such as approvals, admin changes and patient deletions | Being explored |
+| Read a version number for your server and the iPhone app, see which app versions your server works with, and read What's new | Planned |
+| Sign in the `firstline` command from a terminal with a short code you approve in the browser | Planned |
+| Schedule backups and keep a copy in a second place off the server | Being explored |
+| See one history of admin actions, including who added or removed an admin and who changed settings (approvals and patient deletions are already recorded) | Being explored |
 | Filter statistics by mission and date | Being explored |
 
 Until then: 8 GB of RAM is the tested minimum for all features, and more is needed as usage grows.
@@ -90,7 +120,7 @@ Until then: 8 GB of RAM is the tested minimum for all features, and more is need
 | What it will let you do | Status |
 | --- | --- |
 | Write legal documents in a language other than English first, and translate from it | Being explored |
-| Read the results of an independent security review | Being explored |
+| Read the results of an independent security review, alongside the [self-assessment](/leadership/hipaa-and-gdpr/) published today | Being explored |
 
 Something missing that your team needs? Open an issue on
 [GitHub](https://github.com/kessenma/firstline-emr/issues).
