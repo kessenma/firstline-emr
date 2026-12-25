@@ -55,6 +55,14 @@ describe("effectiveMode", () => {
     expect(requests).toBe(0);
   });
 
+  test("push switched off: a chosen push first or both acts as Telegram only", async () => {
+    expect(await effectiveModeNow(bot({ mode: "push_first" }))).toBe("bot_only");
+    expect(await effectiveModeNow(bot({ mode: "both" }))).toBe("bot_only");
+    gatewayOn();
+    expect(await effectiveModeNow(bot({ mode: "push_first" }))).toBe("push_first");
+    expect(requests).toBe(0);
+  });
+
   test("push off: Telegram only, though the old column says Apple push", async () => {
     expect(await effectiveModeNow(bot({ apnsConfigured: true }))).toBe("bot_only");
     expect(effectiveMode(bot(), true)).toBe("push_first");

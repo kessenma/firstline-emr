@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { staffBotSettings, type StaffBotSettings } from "@/db/schema";
 import type { StaffBotMode } from "@firstline/shared/staff-bot";
 import { getOrgProfile } from "@/lib/org/profile";
+import { pushGatewayConfig } from "@/lib/push/config";
 import { apnsAvailable } from "@/lib/push/status";
 
 /** The telegram-bots container writes a heartbeat every 30 s. */
@@ -51,12 +52,15 @@ function chosenMode(s: StaffBotSettings | null): StaffBotMode | null {
 
 /**
  * effectiveMode with Apple push as this server has it now: push switched on, a key, and the
- * last gateway check passed (apnsAvailable in lib/push/status.ts). Asks only when no mode
- * was chosen.
+ * last gateway check passed (apnsAvailable in lib/push/status.ts). A chosen mode stays while
+ * push is switched on (a gateway outage is handled by the retry and staff-bot fallback in
+ * lib/push); with push switched off, "push first" and "both" act as Telegram only, so notices
+ * aren't lost.
  */
 export async function effectiveModeNow(s: StaffBotSettings | null): Promise<StaffBotMode> {
   const chosen = chosenMode(s);
-  if (chosen) return chosen;
+  if (chosen === "bot_only") return chosen;
+  if (chosen) return (await pushGatewayConfig()).active ? chosen : "bot_only";
   return effectiveMode(s, await apnsAvailable());
 }
 
