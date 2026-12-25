@@ -153,6 +153,8 @@ export const WIPE_TABLES = [
   "notification_deliveries",
   "admin_notifications",
   "staff_bot_settings",
+  // iPhone push through the gateway (lib/push/settings.ts): a demo sends no push.
+  "push_gateway_settings",
   "staff_bot_links",
   "staff_bot_link_tokens",
   // Missions

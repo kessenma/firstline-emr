@@ -108,6 +108,43 @@ export async function cachedGatewayCheck(config: PushGatewayConfig, now: number 
   return fresh ?? checking;
 }
 
+/**
+ * Ask the gateway now (the admin card's Check button, and after registering), remember the
+ * answer for server-info, and store it for the card. Never throws.
+ */
+export async function checkGatewayNow(now: number = Date.now()): Promise<GatewayCheck & { detail: string }> {
+  const config = await pushGatewayConfig();
+  let check: GatewayCheck = { keyAccepted: false, appleKey: null, checkedAt: now };
+  if (config.key) {
+    try {
+      check = await checkGateway(config, now);
+    } catch {
+      // stays "not accepted"
+    }
+  }
+  const detail = !config.key
+    ? "No key yet."
+    : !check.keyAccepted
+      ? check.appleKey === null
+        ? "The push gateway can't be reached, or refused this server's key."
+        : "The push gateway refused this server's key."
+      : check.appleKey === false
+        ? "The push gateway has no Apple key."
+        : "The push gateway accepts this server's key.";
+  lastCheck = { key: `${config.url} ${config.key ?? ""}`, check };
+  try {
+    const { writePushSettings } = await import("./settings");
+    await writePushSettings({
+      lastCheckAt: new Date(now),
+      lastCheckOk: check.keyAccepted && check.appleKey !== false,
+      lastCheckDetail: detail,
+    });
+  } catch {
+    // The card shows the answer from this call anyway.
+  }
+  return { ...check, detail };
+}
+
 /** Tests: forget the cached gateway check. */
 export function resetGatewayCheckForTests(): void {
   lastCheck = null;

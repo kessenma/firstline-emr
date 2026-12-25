@@ -27,6 +27,7 @@ const ANSWERS_WITHOUT_A_STORED_FILE: Record<string, string> = {
   "app/api/patient/notes/[id]/download.ts": "note text from the database, sent as a download",
   "lib/backup/parts/body.ts": "a request body wrapped to read its form; never sent to anyone",
   "lib/storage/fileRules.ts": "an upload's request body wrapped to read its form; never sent to anyone",
+  "lib/push/wellKnown.ts": "the push gateway's registration token, as plain text, while its challenge is open",
 };
 
 function sourceFiles(path: string): string[] {
