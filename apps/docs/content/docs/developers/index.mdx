@@ -19,8 +19,8 @@ repository. These pages point at the code and the guides beside it rather than r
 
 ## The repository in one minute
 
-- One pnpm workspace with Turborepo: the web app and API, the iPhone app, the Go
-  notifications server, the sync service, a few small services, the docs and the public site,
+- One pnpm workspace with Turborepo: the web app and API, the iPhone app, the Go Telegram bots
+  and push gateway, the sync service, a few small services, the docs and the public site,
   plus the shared package. The tree and what each part does:
   [How it works → Repository layout](/about/how-it-works/#repository-layout).
 - The web app (<Source path="apps/web/" />) owns the schema, the migrations and every API
@@ -36,7 +36,7 @@ repository. These pages point at the code and the guides beside it rather than r
 | pnpm | 8.15.4 (`packageManager` in <Source path="package.json" />) | Installing and running scripts. Never npm or yarn |
 | Bun | Any recent | The web app's tests, migrations and scripts. They call `~/.bun/bin/bun` by that exact path |
 | Docker | Any recent | PostgreSQL and the services on your computer |
-| Go | 1.23 | Only for the notifications server |
+| Go | 1.23 | Only for the Telegram bots and the push gateway |
 | Xcode, CocoaPods, rbenv, nvm | Current | Only for the iPhone app, on a Mac |
 
 Three dependencies carry small patches (<Source path="patches/" />), applied by `pnpm install`.

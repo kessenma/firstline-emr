@@ -72,7 +72,6 @@ hostnames. In **your fork**, change each `caddy:` label, then redeploy:
 | --- | --- | --- |
 | <Source path="docker-compose.livekit.yml" /> | `livekit.firstline.care` | `livekit.example.org` |
 | <Source path="docker-compose.auth.yml" /> | `analytics.firstline.care` | `analytics.example.org` (also the cookie domain and redirect URLs in the same file) |
-| <Source path="docker-compose.notifications.yml" /> | `notifications.dev.firstline.care` | Delete the three `caddy` labels. The bot doesn't need a public hostname |
 
 Don't also add these hostnames in Coolify's **Domains** field: two definitions of one site is a
 Caddy configuration error.
@@ -104,7 +103,7 @@ These fall back to Firstline's own domain, or `localhost`, when empty. Set all o
 | `WEBAUTHN_ORIGIN` | Web app | `https://emr.example.org` | Falls back to `NEXTAUTH_URL` |
 | `NEXT_PUBLIC_TELEGRAM_BOT_NAME` | Web app (build time) | Your bot's username, without `@` | Links point patients at Firstline's own bot |
 | `EMAIL_FROM_ADDRESS` | Web app | An address on your verified Resend domain | Emails use Firstline's sending domain and are rejected |
-| `PUBLIC_URL` | Notifications server | `https://emr.example.org` | Patients' intake links point at `firstline.care` |
+| `PUBLIC_URL` | Telegram bots | `https://emr.example.org` | Patients' intake links point at `firstline.care` |
 | `LIVEKIT_WEBHOOK_BASE_URL` | LiveKit | `https://emr.example.org` | Call-end events go to `firstline.care`, so your call records don't close |
 | `LIVEKIT_TURN_DOMAIN` | LiveKit | `livekit.example.org` | TURN advertises Firstline's hostname |
 | `NEXT_PUBLIC_ANALYTICS_URL` | Web app (build time) | `https://analytics.example.org` | Admin dashboard links to Firstline's database browser |

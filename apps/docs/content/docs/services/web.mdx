@@ -83,8 +83,9 @@ in the compose file.
 | Feature | Variables |
 | --- | --- |
 | Email (sign-up, approval, password reset) | `RESEND_API_KEY`, `EMAIL_FROM_ADDRESS` |
-| Telegram | `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_NAME` (see [Telegram bot](/services/telegram-bot/)) |
-| Notifications server (Telegram bots, push) | `FIRSTLINE_SERVICE_KEY`, shared with the notifications server |
+| Telegram | `TELEGRAM_BOT_TOKEN`, `NEXT_PUBLIC_TELEGRAM_BOT_NAME` (see [Telegram bots](/services/telegram-bot/)) |
+| Telegram bots container | `FIRSTLINE_SERVICE_KEY`, shared with the `telegram-bots` container |
+| iPhone push | `PUSH_GATEWAY_ENABLED`, `PUSH_GATEWAY_URL`, `PUSH_GATEWAY_KEY`. Usually none: an admin turns push on in the dashboard (see [Push gateway](/services/push-gateway/#environment-variables)) |
 | App sign-in tokens | `JWT_SECRET` (uses `NEXTAUTH_SECRET` when unset) |
 | Video calls | `LIVEKIT_URL`, `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` (see [Video calls](/services/video-calls/)) |
 | Translation | `TRANSLATION_API_KEY`, `TRANSLATION_SERVICE_URL` (see [Translation](/services/translation/)) |

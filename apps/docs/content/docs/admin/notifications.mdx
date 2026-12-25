@@ -31,8 +31,8 @@ code:
   - apps/web/components/adminDashboard/sections/notifications/PUSH_DEVICES_ARCHITECTURE.md
 ---
 
-The **Notifications** section has six panels: one to send an announcement to staff, three logs and
-two tools for push notifications. Announcements go to staff only, never to patients.
+The **Notifications** section has seven panels: one to send an announcement to staff, three logs and
+three for iPhone push notifications. Announcements go to staff only, never to patients.
 
 Who should use it: the mission lead or coordinator for announcements; IT for the push panels.
 
@@ -60,8 +60,8 @@ Open **Send Admin Notification**.
 
 What happens:
 
-- Every phone signed in to a matching Clinician or Triage account gets a push notification right away,
-  titled by the type (for example "Alert Notification"). If the [staff Telegram
+- If [push is on](#push-notifications-for-it), every phone signed in to a matching Clinician or
+  Triage account gets a push notification right away, titled by the type (for example "Alert Notification"). If the [staff Telegram
   bot](/admin/staff-bot/) is on, connected staff get it in Telegram too, after more urgent notices.
 - In the app, all staff see every announcement under Messages → **Admin Notifications**. The
   Clinicians/Triage choice decides who gets the push.
@@ -82,8 +82,16 @@ notification was created and for whom.
 
 ## Push notifications (for IT)
 
-- **Push Notifications Monitoring**: health of the notifications server and the push service
-  (Gorush), with **Overview**, **Services**, **Statistics** and **Details** tabs. Turn
+Your server sends iPhone pushes through [Firstline's push gateway](/services/push-gateway/), which
+holds the App Store app's Apple key.
+
+- **Push**: the switch for iPhone push, **off** until you turn it on, and what leaves your server
+  for each push (the phone's push address, the notice text at the **Privacy Settings** detail level,
+  the caller's name for a ring). It shows the registration, last check, last send and last problem.
+  - Turning it on registers your server with the gateway; your address must answer from the
+    internet.
+  - The key shows only its first and last two characters. **Rotate** gets a new one after asking.
+- **Push Notifications Monitoring**: the push gateway's answer as your server sees it. Turn
   **Auto-Refresh On** while you're fixing something.
 - **Push Devices Management**: every phone registered for push, with its owner, iOS or Android, app
   version, environment and **Active** or **Inactive** status.
@@ -91,6 +99,15 @@ notification was created and for whom.
   - **Deactivate** stops pushes to that phone; **Reactivate** turns them back on. It doesn't sign
     the phone out of Firstline.
   - The bin button deletes the device record after a confirmation.
+
+<Shot id="notify-03-push-card" where="web" alt="The Push card with the switch off and the list of what leaves the server">
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Notifications → Push, with
+  push off and the detail level at the default. Needs the push card from the push gateway branch.
+</Shot>
+
+When a push can't get through, your server tries again for about 4 minutes. Then staff linked to
+the [staff Telegram bot](/admin/staff-bot/) get it there, and admins get one in-app notice per hour,
+such as "iPhone push isn't reaching phones: the push gateway can't be reached."
 
 <Shot id="notify-02-push-devices" where="web" alt="Push Devices Management with device totals and the device table">
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Notifications → Push
@@ -112,4 +129,5 @@ if they're missing notifications.
 
 - [Users and approvals](/admin/users/)
 - [User feedback](/admin/feedback/)
-- [Service: Telegram bot and push](/services/telegram-bot/)
+- [Service: push gateway](/services/push-gateway/)
+- [Staff Telegram Bot](/admin/staff-bot/)
