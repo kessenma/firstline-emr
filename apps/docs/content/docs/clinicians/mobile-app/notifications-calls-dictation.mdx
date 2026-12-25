@@ -40,18 +40,18 @@ Choose which pushes you get, and **Quiet Hours**, in **Settings** → **NOTIFICA
 patient writes in on Telegram, their care team is told once per conversation until someone opens it
 (Triage, if the patient has no care team yet).
 
-If your organization's server can't send push to the app, the app doesn't ask for notification
+If your organization hasn't turned on iPhone push, the app doesn't ask for notification
 permission. You may be able to get your notices in [Telegram](/clinicians/telegram-notices/) instead
 (**Settings** → **Telegram notices**).
 
 Pushes about a patient say only what kind of notice it is and "Open Firstline to see it." They
 name no patient and quote no message unless your admin chose **Full** detail for staff notices.
-Pushes pass through Apple's push service. To keep them off the lock screen, set the iPhone's
+Pushes pass through Firstline's push service and Apple's. To keep them off the lock screen, set the iPhone's
 **Show Previews** to **When Unlocked**.
 
 <Shot id="mobile-04-push-lock-screen" where="device" alt="A Firstline notification on the iPhone lock screen">
-  Real iPhone signed in to a demo server that can send push (local demo with Gorush and APNs
-  configured), as huda@demo.firstline.local (Triage). Trigger a New Patient Registration by
+  Real iPhone signed in to a demo server that can send push (local demo with push turned on and a
+  push gateway holding an Apple key), as huda@demo.firstline.local (Triage). Trigger a New Patient Registration by
   submitting the demo intake form. Capture the lock-screen banner with previews on, at the default Minimal detail level (no patient name).
 </Shot>
 
@@ -60,12 +60,13 @@ Pushes pass through Apple's push service. To keep them off the lock screen, set 
 In **Messages**, tap the call button and pick a colleague. Staff calls ring even when the phone is
 locked or in quiet hours; turn off **Staff Calls** to be unreachable.
 
-If the app can't ring someone (common on self-hosted servers), the call screen says so. If they use
+If the app can't ring someone (for example when iPhone push is off), the call screen says so. If they use
 [Telegram notices](/clinicians/telegram-notices/) and your admin has turned calls on, it says they
 were told on Telegram instead, and they can call you back.
 
 <Shot id="mobile-05-incoming-call" where="device" alt="An incoming Firstline staff call ringing on the iPhone lock screen">
-  Real iPhone signed in to the local demo as omar@demo.firstline.local, with VoIP push configured.
+  Real iPhone signed in to the local demo as omar@demo.firstline.local, with push turned on and a
+  push gateway that can send call rings.
   Call omar from a second device or the simulator signed in as amira@demo.firstline.local. Capture
   the ringing screen.
 </Shot>

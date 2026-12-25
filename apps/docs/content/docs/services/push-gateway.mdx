@@ -149,8 +149,10 @@ PORT=18091 GATEWAY_DATA_DIR=/tmp/pg-data /tmp/push-gateway   # no Apple key: hea
 curl -s localhost:18091/health
 ```
 
-The tests use a fake Apple service, so they need no key. More in
-<Source path="apps/push-gateway/README.md" />.
+The tests use a fake Apple service, so they need no key. To send from a local web app, start the
+gateway with `GATEWAY_INSTALL_KEYS=local:<a key of 16 or more characters>` and give the web app
+`PUSH_GATEWAY_URL=http://localhost:18091`, the same key as `PUSH_GATEWAY_KEY`, and
+`PUSH_GATEWAY_ENABLED=true`. More in <Source path="apps/push-gateway/README.md" />.
 
 ## Related
 
