@@ -251,7 +251,7 @@ export const DeviceRegistration: React.FC = () => {
         debugLog.push('This should not happen - check build configuration');
       }
 
-      // Check APNs/Gorush configuration status
+      // Check the server's push gateway status
       debugLog.push('Checking backend APNs configuration...');
       try {
         // An admin route: it answers the signed-in admin's session only.
