@@ -207,8 +207,8 @@ jobs:
           '<rootDir>/__tests__/App.test.tsx'
           '<rootDir>/src/components/admin/shared/__tests__/SharedComponents.test.tsx'
 
-  go:
-    name: notifications-server (go)
+  telegram-bots:
+    name: telegram-bots (go)
     runs-on: ubuntu-latest
     timeout-minutes: 10
 
