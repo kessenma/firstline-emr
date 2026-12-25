@@ -12,9 +12,10 @@ import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
 import { fetchBotsServerHealth } from "@/lib/push/status";
+import { pushChecklistFacts } from "@/lib/push/checklist";
 
 export interface ServerCheck {
-  id: "database" | "storage" | "notifications" | "address" | "totp" | "service-addresses" | "demo";
+  id: "database" | "storage" | "notifications" | "push" | "address" | "totp" | "service-addresses" | "demo";
   label: string;
   /** null: not applicable / not configured. */
   ok: boolean | null;
@@ -73,6 +74,21 @@ async function checkNotifications(): Promise<ServerCheck> {
       detail: "Not reachable. Telegram bots need it; the web app works without it.",
     };
   }
+}
+
+/** iPhone push through the push gateway, apart from the notifications server (bots). */
+export async function checkPush(): Promise<ServerCheck> {
+  const label = "iPhone push";
+  const f = await pushChecklistFacts();
+  if (!f.enabled) {
+    return { id: "push", label, ok: null, detail: "Off. Turn it on in Notifications → iPhone Push." };
+  }
+  if (!f.registered) {
+    return { id: "push", label, ok: false, detail: "On, but this server isn't registered with the push gateway." };
+  }
+  return f.checkOk
+    ? { id: "push", label, ok: true, detail: "Registered; the last check with the push gateway passed." }
+    : { id: "push", label, ok: false, detail: "Registered, but the last check with the push gateway didn't pass." };
 }
 
 function checkAddress(requestHost: string | null): ServerCheck {
@@ -137,15 +153,17 @@ export function checkServiceAddresses(env?: Record<string, string | undefined>):
 }
 
 export async function runServerChecks(requestHost: string | null): Promise<ServerCheck[]> {
-  const [database, storage, notifications] = await Promise.all([
+  const [database, storage, notifications, push] = await Promise.all([
     checkDatabase(),
     checkStorage(),
     checkNotifications(),
+    checkPush(),
   ]);
   const checks = [
     database,
     storage,
     notifications,
+    push,
     checkAddress(requestHost),
     checkTotp(),
     checkServiceAddresses(),

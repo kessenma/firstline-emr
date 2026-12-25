@@ -121,8 +121,8 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     label: "iPhone push notifications",
     level: "optional",
     summary:
-      "Apple accepts pushes to the App Store app only when signed with the publisher's key, which stays on Firstline's own servers, so a self-hosted server can't push to it.",
-    whenOff: "Use the staff Telegram bot instead.",
+      "Staff iPhones get notices and call rings through Firstline's push gateway, which signs them for Apple. Off until an admin turns it on (Notifications → iPhone Push).",
+    whenOff: "Staff get their notices through the staff Telegram bot, or only while Firstline is open.",
     docs: "/services/telegram-bot/#push-notifications",
   },
   {
@@ -255,6 +255,10 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "TELEGRAM_BOT_API_URL", feature: "patient-telegram", need: "optional", source: "you", secret: false, services: WN, description: "Your own Telegram Bot API server, if you run one.", fallback: "api.telegram.org." },
   { name: "NOTIFICATIONS_SERVER_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the notifications server.", fallback: "http://notifications-server:8080." },
 
+  // push through the push gateway (docs/features/push-gateway)
+  { name: "PUSH_GATEWAY_ENABLED", feature: "push", need: "optional", source: "fixed", secret: false, services: W, description: "true turns iPhone push on at start (the installer sets it when you say yes); otherwise the admin's switch decides.", fallback: "Off until an admin turns it on." },
+  { name: "PUSH_GATEWAY_KEY", feature: "push", need: "optional", source: "you", secret: true, services: W, description: "A push gateway key issued by hand. Wins over the key the server gets by registering itself." },
+  { name: "PUSH_GATEWAY_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: W, description: "The push gateway's address.", fallback: "https://push.firstline.care." },
   // push (Firstline-run servers)
   { name: "APNS_KEY_BASE64", feature: "push", need: "required", source: "you", secret: true, services: WN, description: "Apple push key (.p8), base64. Only the app's publisher has it." },
   { name: "GORUSH_IOS_KEY_ID", feature: "push", need: "required", source: "you", secret: false, services: N, description: "Apple push key ID." },

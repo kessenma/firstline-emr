@@ -13,6 +13,7 @@ import { spawnSync } from "node:child_process";
 import { join } from "node:path";
 import axios from "axios";
 import { setDemoMarkerLookupForTests } from "./config";
+import { setStoredPushConfigLoaderForTests } from "@/lib/push/config";
 import { DemoBlockedError, isDemoBlockedError } from "./errors";
 import { isDemoBlocked } from "@firstline/shared/demo";
 
@@ -63,6 +64,9 @@ beforeEach(() => {
   markerLookups = 0;
   fetchAnswer = () => Response.json({ ok: true });
 
+  // No stored push settings: the push tests here check the notifications-server path.
+  setStoredPushConfigLoaderForTests(async () => null);
+
   // The marker is always "present" here: only the switch decides.
   setDemoMarkerLookupForTests(async () => {
     markerLookups += 1;
@@ -99,6 +103,7 @@ afterEach(() => {
     else process.env[k] = saved[k];
   }
   setDemoMarkerLookupForTests(null);
+  setStoredPushConfigLoaderForTests(null);
 });
 
 describe("email (sendEmail)", () => {

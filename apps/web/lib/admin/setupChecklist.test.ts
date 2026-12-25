@@ -17,7 +17,7 @@ describe("buildChecklist", () => {
   test("a fresh server has nothing done", () => {
     const c = buildChecklist(base);
     expect(c.doneCount).toBe(0);
-    expect(c.total).toBe(9);
+    expect(c.total).toBe(10);
     expect(c.complete).toBe(false);
   });
 
@@ -54,6 +54,7 @@ describe("buildChecklist", () => {
       orgName: "Clinic",
       notificationsServerUp: true,
       staffBotOnline: true,
+      push: { enabled: true, registered: true, checkOk: true },
       adminHasTwoFactor: true,
       staffCount: 3,
       recentBackup: true,
@@ -75,6 +76,7 @@ describe("buildChecklist", () => {
       orgName: "Clinic",
       notificationsServerUp: true,
       staffBotOnline: true,
+      push: { enabled: true, registered: true, checkOk: true },
       adminHasTwoFactor: true,
       staffCount: 1,
       recentBackup: true,
@@ -83,6 +85,25 @@ describe("buildChecklist", () => {
     expect(buildChecklist(done).visible).toBe(false);
     expect(buildChecklist({ ...done, shown: true }).visible).toBe(true);
     expect(buildChecklist({ ...done, shown: true, hidden: true }).visible).toBe(false);
+  });
+});
+
+describe("iPhone push step", () => {
+  const step = (push?: SetupFacts["push"]) => buildChecklist({ ...base, push }).steps.find((s) => s.id === "push")!;
+
+  test("its own step, right after the staff bot, opening Notifications", () => {
+    const ids = buildChecklist(base).steps.map((s) => s.id);
+    expect(ids.indexOf("push")).toBe(ids.indexOf("staff-bot") + 1);
+    expect(step().target).toEqual({ kind: "section", section: "notifications" });
+  });
+
+  test("done only when on, registered and the last check passed", () => {
+    expect(step().done).toBe(false);
+    expect(step().detail).toContain("Off until you turn it on");
+    expect(step({ enabled: true, registered: false, checkOk: false }).detail).toContain("isn't registered");
+    expect(step({ enabled: true, registered: true, checkOk: false }).detail).toContain("didn't pass");
+    expect(step({ enabled: true, registered: true, checkOk: false }).done).toBe(false);
+    expect(step({ enabled: true, registered: true, checkOk: true }).done).toBe(true);
   });
 });
 

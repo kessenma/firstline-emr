@@ -3,7 +3,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import axios from "axios";
 import { setDemoMarkerLookupForTests } from "../demo/config";
-import { pushGatewayConfig } from "./config";
+import { pushGatewayConfig, resolvePushGatewayConfig, setStoredPushConfigLoaderForTests } from "./config";
 import { sendAlerts, sendRing, sendTestAlert } from "./gateway";
 import { setGatewaySenderForTests } from "./runtime";
 import { GatewaySender, type SenderDeps } from "./sender";
@@ -52,6 +52,8 @@ beforeEach(() => {
   gatewayPosts = [];
   setDemoMarkerLookupForTests(async () => true);
   setGatewaySenderForTests(fakeSender());
+  // No stored settings: these tests are about env.
+  setStoredPushConfigLoaderForTests(async () => null);
   realAxiosPost = axios.post;
   axios.post = (async (url: string) => {
     axiosCalls.push(url.replace(/^https?:\/\/[^/]+/, ""));
@@ -76,6 +78,7 @@ afterEach(() => {
   globalThis.fetch = realFetch;
   console.log = realLog;
   setGatewaySenderForTests(null);
+  setStoredPushConfigLoaderForTests(null);
   setDemoMarkerLookupForTests(null);
   for (const k of ENV_KEYS) {
     if (saved[k] === undefined) delete process.env[k];
@@ -86,19 +89,18 @@ afterEach(() => {
 const notice = { title: "New message", body: "Open Firstline", data: { type: "message" } };
 const ring = { userId: "u1", callId: "c1", event: "invite" as const, callerId: "u2", callerName: "Omar" };
 
-describe("pushGatewayConfig", () => {
+describe("pushGatewayConfig (env only; precedence with stored settings: config.test.ts)", () => {
   test("on only with PUSH_GATEWAY_ENABLED=true and a key; Firstline's gateway by default", async () => {
-    expect(await pushGatewayConfig({})).toEqual({
-      enabled: false,
-      url: "https://push.firstline.care",
-      key: null,
-      active: false,
-    });
-    expect((await pushGatewayConfig({ PUSH_GATEWAY_ENABLED: "true" })).active).toBe(false);
-    expect((await pushGatewayConfig({ PUSH_GATEWAY_ENABLED: "1", PUSH_GATEWAY_KEY: "k" })).active).toBe(false);
-    expect(
-      await pushGatewayConfig({ PUSH_GATEWAY_ENABLED: "true", PUSH_GATEWAY_KEY: " k ", PUSH_GATEWAY_URL: "http://gw.test/" }),
-    ).toEqual({ enabled: true, url: "http://gw.test", key: "k", active: true });
+    const off = resolvePushGatewayConfig({}, null);
+    expect([off.enabled, off.url, off.key, off.active]).toEqual([false, "https://push.firstline.care", null, false]);
+    expect(resolvePushGatewayConfig({ enabled: "true" }, null).active).toBe(false);
+    expect(resolvePushGatewayConfig({ enabled: "1", key: "k" }, null).active).toBe(false);
+    const on = resolvePushGatewayConfig({ enabled: "true", key: " k ", url: "http://gw.test/" }, null);
+    expect([on.enabled, on.url, on.key, on.active]).toEqual([true, "http://gw.test", "k", true]);
+    // pushGatewayConfig() reads process.env.
+    process.env.PUSH_GATEWAY_ENABLED = "true";
+    process.env.PUSH_GATEWAY_KEY = "k-env";
+    expect((await pushGatewayConfig()).active).toBe(true);
   });
 });
 

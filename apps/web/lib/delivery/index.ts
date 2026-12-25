@@ -16,7 +16,7 @@ import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { userSettings, users } from "@/db/schema";
 import { sendAlerts } from "../push/gateway";
-import { effectiveMode, getStaffBotSettings } from "../staff-bot/settings";
+import { effectiveModeNow, getStaffBotSettings } from "../staff-bot/settings";
 import {
   classifyByPreferences,
   type DeliveryPreferences,
@@ -163,7 +163,7 @@ export async function deliverExternal(
     settings = await getStaffBotSettings();
     if (settings?.enabled) {
       const candidates = [...sendIds, ...quietIds];
-      const mode = effectiveMode(settings);
+      const mode = await effectiveModeNow(settings);
       route = routeChannels({
         botEnabled: true,
         mode,

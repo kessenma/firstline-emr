@@ -62,6 +62,17 @@ async function sendByBot(userIds: string[], notice: StaffBotNotice): Promise<str
  * lazily: NotificationService imports lib/delivery, which imports this folder.
  */
 async function notifyAdmins(problem: PushProblem): Promise<void> {
+  // The admin card shows the last problem too (lib/push/settings.ts).
+  try {
+    const { writePushSettings } = await import("./settings");
+    await writePushSettings({
+      lastProblem: problem,
+      lastProblemDetail: PROBLEM_MESSAGES[problem].slice(0, 200),
+      lastProblemAt: new Date(),
+    });
+  } catch {
+    // The in-app notice below still goes out.
+  }
   const { notificationService } = await import("../NotificationService");
   await notificationService.sendToAdmins({
     type: "system_notification",

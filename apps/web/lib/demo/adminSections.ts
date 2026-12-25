@@ -120,6 +120,11 @@ export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSectio
       "/api/notifications/stats",
     ],
   },
+  "notifications/push-gateway": {
+    description:
+      "Turn on iPhone push through Firstline's push gateway, see whether this server is registered, and check it or get a new key.",
+    blockedRoutes: ["/api/admin/push-gateway", "/api/admin/push-gateway/actions"],
+  },
   "notifications/push-devices": {
     description:
       "See the phones registered for push notifications, send one a test, and remove old ones.",
