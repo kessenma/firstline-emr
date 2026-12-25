@@ -5,6 +5,7 @@
     "object-storage",
     "telegram-bot",
     "staff-bot",
+    "push-gateway",
     "video-calls",
     "translation",
     "offline-sync",

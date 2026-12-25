@@ -250,12 +250,12 @@ Open the patient from OpenEMR's search box (top right).
 ## Automatic sending
 
 Optional, once sending works by hand. It needs the
-[notifications server](/services/telegram-bot/#automatic-sending-to-openemr) running
+[telegram-bots container](/services/telegram-bot/#automatic-sending-to-openemr) running
 ([more](/openemr/send/#automatic-sending)).
 
 <Shot id="oemrit-14-auto-on" where="web" notes="below" alt="Automatic sending on for all patients: nothing waiting, the background sender last seen 4 seconds ago, and the counts" marks={[
   { title: 'On', text: 'And what is waiting.', x: 256, y: 212 },
-  { title: 'Background sender', text: 'When the notifications server last knocked.', x: 342, y: 319 },
+  { title: 'Background sender', text: 'When the telegram-bots container last knocked.', x: 342, y: 319 },
   { title: 'Who is sent', text: 'Off, all patients, or chosen missions.', x: 261, y: 439, box: [20, 411, 216, 277] },
 ]}>
   Local demo, after Turn on → Only changes from now on. Admin name blurred.

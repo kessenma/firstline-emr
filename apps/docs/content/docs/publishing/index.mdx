@@ -12,31 +12,31 @@ code:
 The Firstline app in TestFlight is published by Firstline, and it [connects to your own
 server](/self-hosting/mobile-app/). These pages are for an organization that wants **its own copy**
 in the App Store and Google Play, with its own name as the seller and push notifications sent by its
-own server.
+own push gateway.
 
 <Illustration
   name="push-signing-key"
-  alt="Two keys and two phones on either side of a push service. Firstline's key reaches the shared app; your server, signing with your own key, reaches your own copy of the app."
+  alt="Two keys and two phones on either side of a push service. Firstline's key reaches the shared app; your own servers, signing with your own key, reach your own copy of the app."
   caption="Apple delivers a push only when it is signed with a key from the team that published the app."
 />
 
 ## You probably don't need this
 
 For most organizations, staying on the shared app is the better choice. It costs nothing, Firstline
-keeps it up to date, and you skip the legal steps below.
+keeps it up to date, and you skip the legal steps below. Push notifications work with it too: your
+server sends them through [Firstline's push gateway](/services/push-gateway/), once an admin turns
+push on.
 
-The one thing a self-hosted server can't do with the shared app is send **push notifications**.
-Staff still see notifications inside the app, and the [staff Telegram bot](/services/staff-bot/) can
-send them to staff phones instead.
+Publish your own copy only if you need your organization's name on the app, or pushes that don't
+pass through a server Firstline runs. It takes a month or more of paperwork, a legal entity, and
+someone to look after the app afterwards.
 
-Publish your own copy only if push matters enough to spend a month or more on paperwork, and you
-have a legal entity and someone to look after the app afterwards.
-
-## Why push needs your own copy
+## Push with your own copy
 
 Apple only accepts a push notification signed with a key from the team that published the app.
-The shared app is published by Firstline, so only Firstline's key can reach it. With your own copy,
-your notifications server signs with your key. See [Your own push server](/publishing/push/).
+The shared app is published by Firstline, so only Firstline's key, on Firstline's push gateway, can
+reach it. With your own copy, you run the same gateway with your key. See [Your own push
+gateway](/publishing/push/).
 
 ## How long it takes
 
@@ -90,8 +90,8 @@ type into Apple. If your organization already exists and has a D-U-N-S number, s
   <Card title="2. A Mac to build on" href="/publishing/build-mac/">
     Register your team and app, make the app yours, then build and upload it.
   </Card>
-  <Card title="3. Your own push server" href="/publishing/push/">
-    Point the notifications server and Gorush at your Apple key.
+  <Card title="3. Your own push gateway" href="/publishing/push/">
+    Run the push gateway with your Apple key and point your web app at it.
   </Card>
   <Card title="4. Store review" href="/publishing/store-review/">
     Privacy answers, health declarations and what reviewers ask for.
@@ -105,7 +105,7 @@ enrolled you.
 
 - **Android** builds from the repository but isn't published, and Android push isn't wired up.
   Publishing on Google Play means finishing that work first (see [Your own push
-  server](/publishing/push/#android)).
+  gateway](/publishing/push/#android)).
 - **Offline sync** is off on a self-hosted install until you turn it on (the quick install's
   `--sync-domain`), and the app needs it to show patients. See [offline sync](/services/offline-sync/).
 - Firstline is pre-production and not certified for any regulatory regime. Your own copy doesn't

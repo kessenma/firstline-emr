@@ -23,26 +23,26 @@ code:
   - docs/features/staff-bot-plan.md
 ---
 
-Apple push only works for the App Store app on Firstline's own server (see [Telegram bot and
-push](/services/telegram-bot/#push-notifications)). On your own server, staff otherwise only see
-notices while the app or web page is open.
-
-The staff bot fills that gap. Each staff member connects their own Telegram account, and their
+Staff without the iPhone app, or on a server where push is off, only see notices while Firstline is
+open. The staff bot fills that gap. Each staff member connects their own Telegram account, and their
 notices arrive there as short messages with an **Open** button back to Firstline.
 
-**Optional.** It runs inside the notifications server, next to the patient bot, but it's a separate
-bot with its own token.
+It also backs up push: when the [push gateway](/services/push-gateway/) can't be reached for a few
+minutes, staff linked to the bot get their notices here instead.
+
+**Optional.** It runs inside the [telegram-bots container](/services/telegram-bot/), next to the
+patient bot, but it's a separate bot with its own token.
 
 <Illustration
   name="staff-notice-queue"
-  alt="The web app puts notices in a queue in the database, urgent ones first. The notifications server sends them through a chat service to a staff phone, where an Open button leads back to the web app through a sign-in check."
-  caption="Notices wait in a queue in the database, urgent ones first, until the notifications server sends them."
+  alt="The web app puts notices in a queue in the database, urgent ones first. The telegram-bots container sends them through a chat service to a staff phone, where an Open button leads back to the web app through a sign-in check."
+  caption="Notices wait in a queue in the database, urgent ones first, until the telegram-bots container sends them."
 />
 
 ## How it works
 
 - The web app writes each notice to a queue in the database (`notification_deliveries`). The
-  notifications server sends them, retries on errors, and keeps under Telegram's sending limit (25
+  telegram-bots container sends them, retries on errors, and keeps under Telegram's sending limit (25
   messages a second by default, at most one a second per person).
 - Urgent notices go first; announcements to everyone go last.
 - How much a message says is an admin setting. By default it says only that something happened,
@@ -55,13 +55,13 @@ bot with its own token.
 - **Calls** (if the admin turns them on): Telegram can't ring a phone, so the bot sends "Incoming
   call from …" ahead of everything else and edits it when the call ends. A notice still waiting when
   the call ends is never sent.
-- **Remove notices once read** (if the admin turns it on): every 30 seconds the server deletes the
+- **Remove notices once read** (if the admin turns it on): every 30 seconds the bot deletes the
   Telegram copies of notices read in the app since, up to 47 hours after sending.
 
 | Item | Details |
 | --- | --- |
 | Code | <Source path="apps/telegram-bots/staffbot.go" />, <Source path="apps/telegram-bots/outbox.go" />, <Source path="apps/web/lib/delivery/" /> |
-| Container | `notifications-server` (no extra container) |
+| Container | `telegram-bots` (no extra container) |
 | Talks to | PostgreSQL, the web app, and Telegram |
 
 Like the patient bot, it **polls** Telegram, so it doesn't need a public hostname.
@@ -81,15 +81,15 @@ record.
 
 | Variable | Set on | Value |
 | --- | --- | --- |
-| `STAFF_BOT_TOKEN` | Notifications server | The BotFather token. Leave empty to turn the staff bot off. There is no name setting: the bot's username is read from Telegram |
-| `FIRSTLINE_SERVICE_KEY` | Notifications server **and** web app | Already set for the patient bot |
+| `STAFF_BOT_TOKEN` | Telegram bots | The BotFather token. Leave empty to turn the staff bot off. There is no name setting: the bot's username is read from Telegram |
+| `FIRSTLINE_SERVICE_KEY` | Telegram bots **and** web app | Already set for the patient bot |
 | `PUBLIC_URL` | Web app | Your address, e.g. `https://emr.example.org`, used in the **Open** button. Falls back to `NEXTAUTH_URL` |
-| `STAFF_BOT_MAX_PER_SECOND` | Notifications server | Optional. Messages per second across all staff, 1 to 30. Default 25 |
+| `STAFF_BOT_MAX_PER_SECOND` | Telegram bots | Optional. Messages per second across all staff, 1 to 30. Default 25 |
 
 The token is only ever read from the environment. The admin dashboard shows its first and last two
 characters so you can tell which bot is in use, and can't show or change it.
 
-Restart the notifications server after setting it, then:
+Restart the telegram-bots container after setting it, then:
 
 1. In the admin dashboard, open **Notifications → Staff Telegram Bot**. **Status** should show the
    bot's username and **Running** within a minute.
@@ -102,11 +102,11 @@ Restart the notifications server after setting it, then:
 - The health check now lists each part separately:
 
   ```bash
-  docker exec <notifications-server-container> wget -qO- http://localhost:8080/health
+  docker exec <telegram-bots-container> wget -qO- http://localhost:8080/health
   ```
 
   `"staff_bot":"ok"` means the bot is running. Parts you haven't set up show `"not_configured"` and
-  don't make the server unhealthy.
+  don't make the container unhealthy.
 - Connect your own Telegram from your profile and click **Send test**.
 - The **Delivery log** in the admin section shows each notice and whether it arrived.
 
@@ -125,7 +125,8 @@ Restart the notifications server after setting it, then:
 
 - [Staff Telegram Bot (admin)](/admin/staff-bot/)
 - [Telegram notices (clinicians)](/clinicians/telegram-notices/)
-- [Telegram bot and push](/services/telegram-bot/)
+- [Telegram bots](/services/telegram-bot/)
+- [Push gateway](/services/push-gateway/)
 
 ## Upstream docs
 

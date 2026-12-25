@@ -26,13 +26,13 @@ it through Telegram; staff use the web app or the iPhone app.
 
 <Illustration
   name="telegram-to-chart"
-  alt="A patient's message goes from their phone through Telegram to the notifications server; photos go to file storage, the message goes through the web API into the database, and from there to an open chart in the browser and to staff phones through offline sync."
-  caption="Patient messages pass through the notifications server and the web API into the database; photos and voice notes go to object storage."
+  alt="A patient's message goes from their phone through Telegram to the Telegram bots; photos go to file storage, the message goes through the web API into the database, and from there to an open chart in the browser and to staff phones through offline sync."
+  caption="Patient messages pass through the Telegram bots and the web API into the database; photos and voice notes go to object storage."
 />
 
 <Shot id="arch-01-chart-messages" where="web" alt="A patient chart in the web app with the patient's Telegram messages and their English translations"
   marks={[
-    { title: 'Messages', text: 'Telegram messages from the patient, saved by the notifications server.' },
+    { title: 'Messages', text: 'Telegram messages from the patient, saved by the Telegram bots.' },
     { title: 'Translation', text: 'Arabic messages shown with an English translation from the translation service.' },
     { title: 'Chart sections', text: 'Patient info, notes, medications and media, all read from PostgreSQL.' },
   ]}>
@@ -50,7 +50,8 @@ it through Telegram; staff use the web app or the iPhone app.
 | **Database** | All records: patients, notes, messages, orders, accounts | PostgreSQL 17 with Drizzle ORM | <Source path="apps/web/db/schema/" /> |
 | **iPhone app** | Staff app that works offline, with an encrypted database on the phone | React Native (Hermes engine), PowerSync, SQLCipher | <Source path="apps/mobile/" /> |
 | **Offline sync** | Copies data from PostgreSQL to each phone | PowerSync | <Source path="apps/powersync-server/" /> |
-| **Notifications server** | The patients' Telegram bot, and push notifications to staff iPhones | Go, with Gorush sending to Apple's push service | <Source path="apps/telegram-bots/" /> |
+| **Telegram bots** (`telegram-bots`) | The patients' Telegram bot, the staff bot, and the timer for automatic sending to OpenEMR | Go | <Source path="apps/telegram-bots/" /> |
+| **Push gateway** (run by Firstline, not on your server) | Signs iPhone pushes and call rings with the App Store app's Apple key; the web app sends them there | Go, talking to Apple's push service | <Source path="apps/push-gateway/" /> |
 | **Video calls** | Patient video consults and calls between staff | LiveKit, self-hosted | <Source path="apps/livekit-server/" /> |
 | **Translation** | Arabic ↔ English translation of messages, on your own server | Python (FastAPI) with Helsinki-NLP opus-mt models | <Source path="apps/translation-service/" /> |
 | **Object storage** | Photos, voice notes, documents, licenses and backups | RustFS (S3-compatible), or any S3 service | <Source path="apps/object-storage/" /> |
@@ -61,8 +62,9 @@ it through Telegram; staff use the web app or the iPhone app.
 - Staff sign in to the web app with NextAuth (<Source path="apps/web/lib/auth.ts" />). The iPhone
   app gets its own tokens from the same API. Passkeys and two-factor codes are available, and new
   accounts wait for an admin to approve them.
-- What leaves your server: patient chats pass through Telegram, and push notifications go through
-  Apple's push service. Translation and video run on your own server.
+- What leaves your server: patient chats pass through Telegram, and push notifications, if an admin
+  turns them on, go through Firstline's push gateway to Apple's push service. Translation and video
+  run on your own server.
 - Other systems can read records over a read-only FHIR R4 API once an admin registers them (code
   in <Source path="apps/web/lib/fhir/api/" />; see [FHIR API](/openemr/api/)).
 - The web code follows a View + ViewModel split (`*View.tsx` / `*ViewModel.ts`), as it did in 2025.
@@ -73,7 +75,7 @@ it through Telegram; staff use the web app or the iPhone app.
 Patient's Telegram app
         │
         ▼
-Telegram ──► Notifications server (Go) ──► photos, video, voice ──► Object storage
+Telegram ──► Telegram bots (Go) ─────────► photos, video, voice ──► Object storage
                      │
                      │ message text + file path
                      ▼
@@ -84,8 +86,8 @@ Telegram ──► Notifications server (Go) ──► photos, video, voice ─�
         Web chart (server-sent events)              iPhone app (PowerSync)
 ```
 
-1. A patient writes to the organization's Telegram bot. The notifications server picks the message up
-   by polling Telegram (<Source path="apps/telegram-bots/handlers.go" />).
+1. A patient writes to the organization's Telegram bot. The `telegram-bots` container picks the
+   message up by polling Telegram (<Source path="apps/telegram-bots/handlers.go" />).
 2. On the first message, the web API creates a patient record and a chat thread. The bot sends the
    intake message and a personal link to the intake form.
 3. The patient fills in the form in a browser (8 languages). The record is updated and tagged with
@@ -134,7 +136,8 @@ Selective sync and other offline improvements are on the [Roadmap](/about/roadma
 apps/
   web/                   Next.js web app and API, Drizzle schema and migrations
   mobile/                React Native iPhone app
-  notifications-server/  Go: Telegram bot and push notifications
+  telegram-bots/         Go: patient bot, staff bot, OpenEMR sending timer
+  push-gateway/          Go: Firstline's push gateway for iPhone pushes
   powersync-server/      PowerSync service and sync rules
   livekit-server/        LiveKit configuration
   translation-service/   Arabic ↔ English translation API
@@ -150,7 +153,7 @@ docker-compose.*.yml     One Docker Compose stack per service
 
 - pnpm workspaces with Turborepo (<Source path="turbo.json" />).
 - Each service has its own compose file, for example <Source path="docker-compose.web.yml" />,
-  <Source path="docker-compose.telegram-bots.yml" /> and <Source path="docker-compose.powersync.yml" />.
+  <Source path="docker-compose.push-gateway.yml" /> and <Source path="docker-compose.powersync.yml" />.
 - Database migrations are generated by Drizzle (<Source path="apps/web/db/migrations/" />). On each
   deploy, a one-shot `migrate` container applies pending migrations and stops the deploy if one
   would drop or rename data (<Source path="apps/web/scripts/check-migrations.ts" />).
@@ -161,5 +164,6 @@ docker-compose.*.yml     One Docker Compose stack per service
 
 - [Self-hosting overview](/self-hosting/overview/)
 - [Service: offline sync (PowerSync)](/services/offline-sync/)
-- [Service: Telegram bot and push](/services/telegram-bot/)
+- [Service: Telegram bots](/services/telegram-bot/)
+- [Service: push gateway](/services/push-gateway/)
 - [What changed since the 2025 case report](/about/changes-since-2025/)

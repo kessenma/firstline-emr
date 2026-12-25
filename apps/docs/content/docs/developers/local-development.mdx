@@ -1,6 +1,6 @@
 ---
 title: Run Firstline locally
-description: PostgreSQL in Docker, the web app with made-up demo data, and optionally offline sync, the notifications server and the iPhone app against your own computer.
+description: PostgreSQL in Docker, the web app with made-up demo data, and optionally offline sync, the Telegram bots, the push gateway and the iPhone app against your own computer.
 keyFiles:
   - apps/web/scripts/seed-demo.ts
 code:
@@ -88,7 +88,8 @@ root file itself (<Source path="apps/web/db/connection.ts" />).
 | You're working on | Run | Notes |
 | --- | --- | --- |
 | The phone's offline data | <Source path="docker-compose.powersync.local.yml" /> | Port 6061. `JWT_SECRET` must match the web app's. PostgreSQL needs a publication named `powersync` ([offline sync](/services/offline-sync/)) |
-| Push or the Telegram bot | <Source path="scripts/run-telegram-bots-local.sh" />, <Source path="docker-compose.telegram-bots.local.yml" /> | Needs your own test bot and Apple push key |
+| The Telegram bots | <Source path="scripts/run-telegram-bots-local.sh" />, <Source path="docker-compose.telegram-bots.local.yml" /> | Needs your own test bot |
+| Push | The push gateway: `go run .` in <Source path="apps/push-gateway/" /> | Tests use a fake Apple service. Point the web app at it with `PUSH_GATEWAY_URL`, `PUSH_GATEWAY_KEY` and `PUSH_GATEWAY_ENABLED=true` ([details](/services/push-gateway/#run-it-locally)). Real pushes need an Apple key and a real iPhone |
 | Video calls | <Source path="apps/livekit-server/start-local.sh" /> | |
 | Translation | <Source path="apps/translation-service/LOCAL_DEVELOPMENT.md" /> | Downloads the models on first start |
 

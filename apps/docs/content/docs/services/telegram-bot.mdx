@@ -1,6 +1,6 @@
 ---
-title: "Service: Telegram bot and push"
-description: The notifications server, which runs your patient Telegram bot, sends push notifications to the iPhone app, and keeps automatic sending to OpenEMR going.
+title: "Service: Telegram bots"
+description: The telegram-bots container, which runs your patient Telegram bot and the staff bot, and keeps automatic sending to OpenEMR going.
 keyFiles:
   - apps/telegram-bots/main.go
   - apps/telegram-bots/handlers.go
@@ -18,19 +18,22 @@ code:
   - apps/telegram-bots/README.md
 ---
 
-The notifications server is a small Go program with three jobs:
+The `telegram-bots` container is a small Go program with three jobs:
 
 - **The patient Telegram bot.** It receives patients' messages, photos and voice notes, saves them to
   the web app, and sends patients their intake-form link.
-- **Push notifications** to staff iPhones, through Apple's push service (via Gorush), including the
-  ring for incoming calls.
+- **The [staff Telegram bot](/services/staff-bot/)**, if you give it a token: staff notices in
+  Telegram.
 - **Automatic sending to OpenEMR.** It asks the web app every 15 seconds to send what changed, if an
   admin turned [automatic sending](/openemr/send/#automatic-sending) on. See
   [below](#automatic-sending-to-openemr).
 
+It was called the notifications server until push moved out of it. It sends no push notifications:
+see [Push notifications](#push-notifications).
+
 **Optional**, but without it patients can't reach you on Telegram (see [How patients reach
 you](/leadership/how-patients-reach-you/)), and automatic sending moves only while an admin has the
-Data Exchange page open.
+Data Exchange page open. Sign-in, sync and push don't need it.
 
 <Shot id="bot-01-telegram-bot-settings" where="web" alt="The Telegram Bot Settings section of the admin dashboard with the Telegram preview">
   Capture note: local demo, signed in as amira@demo.firstline.local (admin). Admin dashboard →
@@ -43,11 +46,11 @@ Data Exchange page open.
 | --- | --- |
 | Compose file | <Source path="docker-compose.telegram-bots.yml" /> |
 | Code | <Source path="apps/telegram-bots/" /> |
-| Containers | `notifications-server` (bot + push API on port 8080, internal), `gorush` and `gorush-sandbox` (push relays), `gorush-init` (one-time: writes the Apple key file) |
+| Container | `telegram-bots` (port 8080, internal only). Each bot runs when its token is set |
 | Talks to | The web app at `http://web:PORT_ENV`, PostgreSQL, object storage at `http://rustfs-server:9100`, and Telegram |
 | Resources | ~45 MB RAM |
 
-The bot **polls** Telegram for new messages, so it doesn't need a public hostname or a webhook.
+The bots **poll** Telegram for new messages, so they don't need a public hostname or a webhook.
 
 ## Create your bot
 
@@ -63,47 +66,42 @@ servers their own bot.
 
 | Variable | Set on | Value |
 | --- | --- | --- |
-| `TELEGRAM_BOT_TOKEN` | Notifications server **and** web app | The BotFather token. Leave empty if you don't use the patient bot |
+| `TELEGRAM_BOT_TOKEN` | Telegram bots **and** web app | The BotFather token. Leave empty if you don't use the patient bot |
 | `NEXT_PUBLIC_TELEGRAM_BOT_NAME` | Web app (build time) | The bot's username without `@` |
-| `FIRSTLINE_SERVICE_KEY` | Notifications server **and** web app | The same random value in both (required) |
-| `PUBLIC_URL` | Notifications server | `https://emr.example.org`. **Set this**: it's the address in the intake links the bot sends, and it defaults to `https://firstline.care` |
-| `DATABASE_URL` | Notifications server | Same database as the web app |
-| `PORT_ENV` | Notifications server | Same as the web app, so the bot can reach it |
-| `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET`, `OBJECT_STORAGE_REGION` | Notifications server | Same as the web app (patients' photos and voice notes) |
-| `NODE_ENV` | Notifications server | `production` |
-| `APNS_KEY_BASE64`, `GORUSH_IOS_KEY_ID`, `GORUSH_IOS_TEAM_ID`, `APNS_BUNDLE_TOPIC` | Notifications server | Apple push key, its key ID and team ID, and the app's bundle ID. Leave empty if you don't send push |
+| `STAFF_BOT_TOKEN` | Telegram bots | The staff bot's token. See [Staff Telegram bot](/services/staff-bot/#environment-variables) |
+| `FIRSTLINE_SERVICE_KEY` | Telegram bots **and** web app | The same random value in both (required) |
+| `PUBLIC_URL` | Telegram bots | `https://emr.example.org`. **Set this**: it's the address in the intake links the bot sends, and it defaults to `https://firstline.care` |
+| `DATABASE_URL` | Telegram bots | Same database as the web app |
+| `PORT_ENV` | Telegram bots | Same as the web app, so the bots can reach it |
+| `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET`, `OBJECT_STORAGE_REGION` | Telegram bots | Same as the web app (patients' photos and voice notes) |
+| `NODE_ENV` | Telegram bots | `production` |
 
-In your fork, delete the three `caddy` labels on `notifications-server` (they name a Firstline
-hostname, and the bot doesn't need one). If your object storage is external, also change the
-`OBJECT_STORAGE_ENDPOINT` line (see [Object storage](/services/object-storage/#using-an-external-s3-service-instead)).
+If your object storage is external, also change the `OBJECT_STORAGE_ENDPOINT` line (see [Object
+storage](/services/object-storage/#using-an-external-s3-service-instead)).
 
 ## Push notifications
 
-- Push is **iOS only**. Android push is turned off.
-- Apple only accepts pushes to the App Store app signed with the publishing team's key. The App
-  Store app is published by Firstline and that key stays on Firstline's own servers (such as the
-  demo), so a self-hosted server can't send push to it. Staff on a self-hosted install get notifications inside the app, and in Telegram through
-  the [staff Telegram bot](/services/staff-bot/). An organization that publishes its own copy of
-  the app can send push with its own key: see [Your own push server](/publishing/push/).
-- The notification text passes through Apple's push service.
+Not in this container. The web app sends iPhone pushes and call rings itself, through
+[Firstline's push gateway](/services/push-gateway/). Push works without the bots, and the bots work
+without push. When push can't get through, the staff bot carries the notice for staff linked to it.
 
 ## Automatic sending to OpenEMR
 
-Nothing to set up beyond what the bots already use. The server calls the web app's
+Nothing to set up beyond what the bots already use. The container calls the web app's
 `/api/data-exchange/internal/auto-send/tick` at `API_BASE_URL` (the compose files point it at the
 `web` service) with `FIRSTLINE_SERVICE_KEY`, whatever bot tokens are set. The web app does the work
 and says when to ask again (every 15 seconds, sooner while patients are due). The log shows
 `Automatic sending ticker started`. Code: <Source path="apps/telegram-bots/autosend.go" />.
 
-- **No notifications server, or it's down:** the Automatic sending card in Data Exchange says
+- **No Telegram bots container, or it's down:** the Automatic sending card in Data Exchange says
   **The background sender (notifications server) isn't running** after 2 minutes. An admin page
   left open on Data Exchange then does the asking, so sending goes on while it's open and stops
   when it's closed. Nothing is lost: changes wait.
-- **A web app older than the notifications server** answers 404. The log says so once, and the
-  server asks again every 5 minutes.
+- **A web app older than the container** answers 404. The log says so once, and the container asks
+  again every 5 minutes.
 - **A log line saying `FIRSTLINE_SERVICE_KEY must match the web app's`** means the web app refused
   the key: the two values differ.
-- When the web app can't be reached, the server waits 15 seconds, then 30, 60 and so on up to 5
+- When the web app can't be reached, the container waits 15 seconds, then 30, 60 and so on up to 5
   minutes. It never logs answers or the key.
 
 ## Check it works
@@ -112,15 +110,14 @@ and says when to ask again (every 15 seconds, sooner while patients are due). Th
 - Health check, from the server:
 
   ```bash
-  docker exec <notifications-server-container> wget -qO- http://localhost:8080/health
+  docker exec <telegram-bots-container> wget -qO- http://localhost:8080/health
   ```
 
   `"status":"healthy"` means every part you've set up is working. `components` lists each part
-  (`database`, `patient_bot`, `staff_bot`, `apns`, `openemr_auto_send`) as `ok`, `down` or
+  (`database`, `patient_bot`, `staff_bot`, `openemr_auto_send`) as `ok`, `down` or
   `not_configured`. `openemr_auto_send` is `ok` when the web app answered in the last 5 minutes and
-  `not_configured` while automatic sending is off (or the web app is older); it never makes the server unhealthy, because
-  restarting this server can't fix the web app. In the admin
-  dashboard, **Notifications → Push Notifications Monitoring** shows the same check.
+  `not_configured` while automatic sending is off (or the web app is older); it never makes the
+  container unhealthy, because restarting it can't fix the web app.
 - Message your bot from a personal Telegram account. The conversation should appear in the web app,
   and links the bot sends should start with your own domain.
 
@@ -128,12 +125,10 @@ and says when to ask again (every 15 seconds, sooner while patients are due). Th
 
 - [For patients](/patients/for-patients/)
 - [Messaging patients](/clinicians/messaging/)
-- [Notifications and announcements (admin)](/admin/notifications/)
 - [Staff Telegram bot](/services/staff-bot/)
+- [Push gateway](/services/push-gateway/)
 
 ## Upstream docs
 
 - [Telegram: BotFather](https://core.telegram.org/bots/features#botfather)
 - [Telegram: bot tutorial](https://core.telegram.org/bots/tutorial)
-- [Gorush](https://github.com/appleboy/gorush)
-- [Apple: token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns)
