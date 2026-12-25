@@ -1,0 +1,165 @@
+---
+title: "Service: push gateway"
+description: The server that signs iPhone pushes and call rings for the App Store app, run once by Firstline for every install that turns push on.
+code:
+  - apps/push-gateway/
+  - apps/push-gateway/server.go
+  - apps/push-gateway/push.go
+  - apps/push-gateway/apns.go
+  - apps/push-gateway/registry.go
+  - apps/push-gateway/address.go
+  - apps/push-gateway/cli.go
+  - apps/push-gateway/config.go
+  - apps/push-gateway/logsafe.go
+  - apps/push-gateway/gorush.go
+  - apps/push-gateway/Dockerfile
+  - apps/push-gateway/README.md
+  - docker-compose.push-gateway.yml
+  - docker-compose.push-gateway.gorush.yml
+  - apps/web/lib/push/
+  - apps/web/lib/push/gateway.ts
+  - apps/web/lib/push/sender.ts
+  - apps/web/lib/push/config.ts
+  - apps/web/lib/push/status.ts
+  - apps/web/app/api/server-info/route.ts
+  - docs/features/push-gateway/plan.md
+  - docs/features/push-gateway/contract.md
+---
+
+Apple delivers a push to the App Store app only when it is signed with the publisher's Apple key.
+The push gateway holds that key. Your server sends it the phone tokens and the notice text, and the
+gateway signs each push and passes it to Apple. The Apple key never leaves the gateway.
+
+<Callout type="info" title="Not live yet">
+  The gateway is built on the `feat/push-gateway` branch and isn't running yet. It can be tested once
+  the app is on the App Store; the branch is merged after that. See the [Roadmap](/about/roadmap/).
+</Callout>
+
+## Who runs it
+
+- **Firstline runs one copy** at `https://push.firstline.care`. It is the only push server for the
+  App Store app. Every install that turns push on sends to it.
+- **Your install runs nothing extra.** The web app sends to the gateway itself. Push doesn't need
+  the [telegram-bots container](/services/telegram-bot/), and the bots don't need push.
+- An organization that [publishes its own copy of the app](/publishing/push/) runs the same image
+  with its own Apple key.
+
+## What it keeps
+
+- Per install: an id, a name, the install's address, a hash of its key, when it was added or
+  revoked, and whether it may send to debug builds. One small file on a volume. Nothing else.
+- No message text, no phone tokens, no counts and no request logs.
+- Its log holds start-up lines, errors, and Apple's reason when a push fails, with only the last 6
+  characters of the phone token.
+
+What leaves your server for each push: the phone token, the notice text at your organization's
+detail level (see [Data and privacy](/leadership/data-and-privacy/#the-iphone-app-and-notifications)),
+and, for a call ring, the caller's name. Apple sees the same.
+
+## How a push travels
+
+```text
+Web app ──► reads its own phone list (push_devices)
+        ──► POST push.firstline.care/v1/push   (install key)
+Gateway ──► checks the key and the app id ──► Apple
+        ◄── one answer per phone: sent, dead, retry or refused
+Web app ──► turns off phones Apple calls dead
+```
+
+- Your server keeps the list of phones. The gateway never sees your database.
+- Up to 500 phones per request. Call rings use the same route.
+- **When the gateway can't be reached**, the web app tries again for about 4 minutes. Then staff
+  linked to the [staff Telegram bot](/services/staff-bot/) get the notice there, and admins get one
+  in-app notice per hour about the problem. Call rings are not retried.
+
+## Routes
+
+| Route | Who | Does |
+| --- | --- | --- |
+| `GET /health` | anyone | Whether it runs and whether the Apple key loaded. No counts |
+| `POST /v1/push` | install key | Sends 1 to 500 pushes, one answer each |
+| `GET /v1/whoami` | install key | The install's own entry (the admin card reads it) |
+| `POST /v1/installs/challenge`, `POST /v1/installs` | anyone, 10 an hour | Registration, below |
+| `POST /v1/installs/rotate` | install key | A new key; the old one stops at once |
+
+Full shapes: <Source path="docs/features/push-gateway/contract.md" />.
+
+## How an install registers
+
+An admin turns push on in **Admin → Notifications → Push** (off by default), or says yes in the
+[installer](/self-hosting/quick-install/). The web app then registers itself:
+
+1. It asks the gateway for a one-time token for its address, such as `https://emr.example.org`.
+2. It serves that token at `/.well-known/firstline-push/<token>`.
+3. The gateway fetches it from that address. If it matches, the gateway returns the install's key,
+   once. The web app stores it.
+
+So only a server that answers at an address can register that address. The address must be public
+`https://` with a host name. Until it answers, the web app tries again on each start and from the
+admin card. Firstline can also add an install by hand and hand over a key, which the
+install sets as `PUSH_GATEWAY_KEY`.
+
+## Your own copy
+
+An organization with its own copy of the app runs this image with its own Apple key and a fixed list
+of install keys (`GATEWAY_INSTALL_KEYS`). Registration is then switched off. Steps:
+[Your own push gateway](/publishing/push/).
+
+## Environment variables
+
+| Variable | Value |
+| --- | --- |
+| `APNS_KEY_BASE64` | The Apple `.p8` key, base64 on one line. Without it the gateway runs but can't send |
+| `APNS_KEY_ID`, `APNS_TEAM_ID` | The key's ID and the Apple team ID |
+| `APNS_TOPICS` | The app's bundle ID. Default `care.firstline`; call rings use `<bundle ID>.voip` |
+| `GATEWAY_INSTALL_KEYS` | Own copy only: `name:key,name2:key2`. Turns registration off |
+| `GATEWAY_REGISTRATION` | `open` (default) or `closed`: only the command below adds installs |
+| `GATEWAY_DATA_DIR` | Where the install list is kept. Default `/data` (a volume in the compose file) |
+| `GATEWAY_SENDER` | `apns` (default). `gorush` sends through the optional Gorush overlay |
+| `PORT` | Default `8090`. Coolify routes the domain to it; nothing is published on the host |
+
+On the web app:
+
+| Variable | Value |
+| --- | --- |
+| `PUSH_GATEWAY_ENABLED` | `true` turns push on at start (the installer sets it). Otherwise the admin switch decides |
+| `PUSH_GATEWAY_URL` | The gateway. Default `https://push.firstline.care` |
+| `PUSH_GATEWAY_KEY` | Only for a key given by hand. Wins over the stored one |
+
+## Managing installs
+
+The same program has a small command line inside the container:
+
+```bash
+docker exec <container> push-gateway installs list
+docker exec <container> push-gateway installs add --name <name> --address https://emr.example.org
+docker exec <container> push-gateway installs revoke <id>
+docker exec <container> push-gateway installs allow-sandbox <id> on
+```
+
+`add` prints the key once. `allow-sandbox` lets a test install send to debug builds from Xcode.
+
+## Run it locally
+
+```bash
+cd apps/push-gateway
+go vet ./... && go test ./...
+go build -o /tmp/push-gateway .
+PORT=18091 GATEWAY_DATA_DIR=/tmp/pg-data /tmp/push-gateway   # no Apple key: health says so
+curl -s localhost:18091/health
+```
+
+The tests use a fake Apple service, so they need no key. More in
+<Source path="apps/push-gateway/README.md" />.
+
+## Related
+
+- [Notifications (admin)](/admin/notifications/)
+- [Staff Telegram bot](/services/staff-bot/)
+- [Your own push gateway](/publishing/push/)
+- [Data and privacy](/leadership/data-and-privacy/)
+
+## Upstream docs
+
+- [Apple: token-based connection to APNs](https://developer.apple.com/documentation/usernotifications/establishing-a-token-based-connection-to-apns)
+- [Apple: handling notification responses from APNs](https://developer.apple.com/documentation/usernotifications/handling-notification-responses-from-apns)
