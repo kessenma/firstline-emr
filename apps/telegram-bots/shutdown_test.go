@@ -2,11 +2,24 @@ package main
 
 import (
 	"context"
+	"os"
 	"os/signal"
 	"syscall"
 	"testing"
 	"time"
 )
+
+// The tests below send SIGTERM to this test binary. If one arrives after its test's
+// NotifyContext has stopped listening, the default action would end the whole run after PASS
+// (seen once in CI). This listener lives for the whole run and drops them.
+func init() {
+	c := make(chan os.Signal, 8)
+	signal.Notify(c, syscall.SIGTERM)
+	go func() {
+		for range c {
+		}
+	}()
+}
 
 // SIGTERM (docker stop, a redeploy) ends the server's context like Ctrl-C does, so the ticker
 // and the bots stop through their normal shutdown path.
