@@ -9,12 +9,13 @@ import {
   getStaffBotSettings,
   isStaffBotAvailable,
 } from "@/lib/staff-bot/settings";
+import { apnsAvailable } from "@/lib/push/status";
 
 export const dynamic = "force-dynamic";
 
 export interface ServerInfo {
   push: {
-    /** The notifications server has an Apple push key. False on most self-hosted servers. */
+    /** This server can send Apple push (lib/push/status.ts, apnsAvailable). */
     apns: boolean;
   };
   staffBot: {
@@ -32,7 +33,7 @@ export async function GET(request: NextRequest) {
 
   const s = await getStaffBotSettings().catch(() => null);
   const info: ServerInfo = {
-    push: { apns: !!s?.apnsConfigured },
+    push: { apns: await apnsAvailable(s) },
     staffBot: {
       available: isStaffBotAvailable(s),
       botUsername: s?.botUsername ?? null,

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { GORUSH_DEFAULT_URL, NOTIFICATIONS_SERVER_DEFAULT_URL } from "@/lib/push/names";
 
 /**
  * Notifications Server Health Data
@@ -64,14 +65,8 @@ export function usePushNotificationsMonitorViewModel() {
   const [autoRefresh, setAutoRefresh] = useState(false);
 
   // Internal service URLs (not exposed externally)
-  const notificationsServerUrl =
-    typeof window !== "undefined"
-      ? "http://notifications-server:8080"
-      : "http://notifications-server:8080";
-  const gorushUrl =
-    typeof window !== "undefined"
-      ? "http://gorush:8088"
-      : "http://gorush:8088";
+  const notificationsServerUrl = NOTIFICATIONS_SERVER_DEFAULT_URL;
+  const gorushUrl = GORUSH_DEFAULT_URL;
 
   /**
    * Check health of notifications-server

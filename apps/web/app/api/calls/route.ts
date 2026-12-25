@@ -15,7 +15,7 @@ import {
   mintStaffCallToken,
   staffRoomName,
 } from "@/lib/calls";
-import { sendVoipCallPush } from "@/lib/voipPush";
+import { sendRing } from "@/lib/push/gateway";
 import {
   callBotLinked,
   calleeDelivery,
@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
     // delay handing the caller their token.
     void Promise.all(
       reachable.map((e) =>
-        sendVoipCallPush({
+        sendRing({
           userId: e.id,
           callId: call.id,
           event: "invite",

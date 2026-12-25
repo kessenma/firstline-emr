@@ -17,6 +17,7 @@ import {
   users,
 } from "@/db/schema";
 import { getStaffBotSettings, isStaffBotOnline } from "@/lib/staff-bot/settings";
+import { botsServerUp } from "@/lib/push/status";
 import {
   isManualStep,
   type ChecklistAction,
@@ -179,16 +180,6 @@ export function buildChecklist(f: SetupFacts): SetupChecklist {
   };
 }
 
-async function notificationsServerUp(): Promise<boolean> {
-  const base = process.env.NOTIFICATIONS_SERVER_URL || "http://notifications-server:8080";
-  try {
-    const res = await fetch(`${base}/health`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
 /** Reads every fact for the signed-in admin. */
 export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
   const weekAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
@@ -228,7 +219,7 @@ export async function loadSetupFacts(adminUserId: string): Promise<SetupFacts> {
       })
       .from(adminSetupChecklist)
       .leftJoin(users, eq(users.id, adminSetupChecklist.doneBy)),
-    notificationsServerUp(),
+    botsServerUp(3000),
   ]);
 
   const manual: SetupFacts["manual"] = {};

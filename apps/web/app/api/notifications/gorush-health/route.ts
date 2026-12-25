@@ -1,6 +1,7 @@
 // apps/web/app/api/notifications/gorush-health/route.ts
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { fetchGorush, gorushAddress } from "@/lib/push/status";
 
 /**
  * Health check endpoint for gorush service
@@ -16,13 +17,13 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const gorushUrl = process.env.GORUSH_URL || "http://gorush:8088";
+  const gorushUrl = gorushAddress();
 
   try {
     console.log(`[gorush-health] Fetching from: ${gorushUrl}/healthz`);
 
     // Gorush has a /healthz endpoint
-    const response = await fetch(`${gorushUrl}/healthz`, {
+    const response = await fetchGorush("/healthz", {
       method: "GET",
       headers: {
         "Content-Type": "application/json",

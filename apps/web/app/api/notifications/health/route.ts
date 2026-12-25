@@ -1,6 +1,7 @@
 // apps/web/app/api/notifications/health/route.ts
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { botsServerAddress, fetchBotsServerHealth } from "@/lib/push/status";
 
 /**
  * Health check endpoint for notifications-server
@@ -16,15 +17,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const notificationsServerUrl =
-    process.env.NOTIFICATIONS_SERVER_URL || "http://notifications-server:8080";
+  const notificationsServerUrl = botsServerAddress();
 
   try {
     console.log(
       `[notifications/health] Fetching from: ${notificationsServerUrl}/health`,
     );
 
-    const response = await fetch(`${notificationsServerUrl}/health`, {
+    const response = await fetchBotsServerHealth({
       method: "GET",
       headers: {
         "Content-Type": "application/json",

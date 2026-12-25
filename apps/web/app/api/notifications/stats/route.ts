@@ -1,7 +1,7 @@
 // apps/web/app/api/notifications/stats/route.ts
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { notificationsServerHeaders } from "@/lib/notificationsServer";
+import { fetchPushStats } from "@/lib/push/status";
 
 /**
  * Statistics endpoint for push notifications
@@ -18,13 +18,7 @@ export async function GET(request: Request) {
   }
 
   try {
-    const notificationsServerUrl =
-      process.env.NOTIFICATIONS_SERVER_URL ||
-      "http://notifications-server:8080";
-
-    const response = await fetch(`${notificationsServerUrl}/api/push/stats`, {
-      method: "GET",
-      headers: notificationsServerHeaders(),
+    const response = await fetchPushStats({
       // 5 second timeout
       signal: AbortSignal.timeout(5000),
     });

@@ -7,15 +7,15 @@
 //   - The few senders with no row in `notifications` (admin announcements,
 //     patient messages, calls).
 //
-// Channels: Apple push (pushNotificationService) and the staff Telegram bot
-// (lib/staff-bot). Which one each person gets depends on the bot's mode
-// (routing.ts). Nothing outside this folder should import
-// pushNotificationService (boundary.test.ts). See docs/features/staff-bot-plan.md.
+// Channels: Apple push (sendAlerts in lib/push/gateway.ts) and the staff Telegram
+// bot (lib/staff-bot). Which one each person gets depends on the bot's mode
+// (routing.ts). Nothing outside this folder sends alerts (boundary.test.ts).
+// See docs/features/staff-bot-plan.md.
 
 import { and, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { userSettings, users } from "@/db/schema";
-import { pushNotificationService } from "../pushNotifications";
+import { sendAlerts } from "../push/gateway";
 import { effectiveMode, getStaffBotSettings } from "../staff-bot/settings";
 import {
   classifyByPreferences,
@@ -220,8 +220,8 @@ export async function deliverExternal(
       title,
       body,
     });
-    // pushNotificationService logs and swallows its own errors.
-    await pushNotificationService.sendNotificationToUsers(route.push, {
+    // sendAlerts logs and swallows its own errors.
+    await sendAlerts(route.push, {
       title: pushed.title,
       body: pushed.body,
       data: data ?? {},

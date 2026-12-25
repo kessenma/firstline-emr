@@ -223,16 +223,14 @@ describe("Telegram (lib/telegram-send)", () => {
   });
 });
 
-describe("push (pushNotificationService, sendVoipCallPush)", () => {
+describe("push (lib/push/gateway.ts: sendAlerts, sendRing, sendTestAlert)", () => {
   const notice = { title: "New message", body: "Open Firstline", data: { type: "message" } };
 
   test("DEMO_MODE unset: pushes go to the notifications server as before", async () => {
-    const { pushNotificationService } = await import("@/lib/pushNotifications");
-    const { sendVoipCallPush } = await import("@/lib/voipPush");
+    const { sendAlerts, sendRing } = await import("@/lib/push/gateway");
 
-    await pushNotificationService.sendNotificationToUsers(["u1", "u2"], notice);
-    await pushNotificationService.sendNotificationToUser("u1", notice);
-    const voip = await sendVoipCallPush({
+    const alerts = await sendAlerts(["u1", "u2"], notice);
+    const voip = await sendRing({
       userId: "u1",
       callId: "c1",
       event: "invite",
@@ -242,7 +240,6 @@ describe("push (pushNotificationService, sendVoipCallPush)", () => {
 
     expect(axiosCalls.map((c) => c.url.replace(/^https?:\/\/[^/]+/, ""))).toEqual([
       "/api/push/send-batch",
-      "/api/push/send",
       "/api/push/voip",
     ]);
     expect(axiosCalls[0].body).toEqual([
@@ -251,36 +248,60 @@ describe("push (pushNotificationService, sendVoipCallPush)", () => {
     ]);
     expect(axiosCalls[1].body).toEqual({
       user_id: "u1",
-      title: notice.title,
-      message: notice.body,
-      data: notice.data,
-    });
-    expect(axiosCalls[2].body).toEqual({
-      user_id: "u1",
       payload: { callId: "c1", event: "invite", callerId: "u2", callerName: "Omar" },
     });
+    expect(alerts).toEqual({ sentUserIds: ["u1", "u2"], failedUserIds: [], deadTokens: 0 });
     expect(voip).toEqual({ delivered: 2, failed: 0 });
     expect(markerLookups).toBe(0);
   });
 
+  test("DEMO_MODE unset: the admin's test push goes to /api/push/send as before", async () => {
+    fetchAnswer = () => Response.json({ success: true });
+    const { sendTestAlert } = await import("@/lib/push/gateway");
+    const sent = await sendTestAlert({
+      id: "d1",
+      userId: "u1",
+      platform: "ios",
+      environment: "production",
+      token: "abc",
+    });
+
+    expect(fetchCalls.length).toBe(1);
+    expect(fetchCalls[0].url.replace(/^https?:\/\/[^/]+/, "")).toBe("/api/push/send");
+    expect(fetchCalls[0].method).toBe("POST");
+    expect(fetchCalls[0].body).toMatchObject({
+      user_id: "u1",
+      title: "Test Notification",
+      data: { type: "test", device_id: "d1" },
+    });
+    expect(sent).toEqual({ ok: true, result: { success: true } });
+  });
+
   test("a demo: no push leaves, and nothing is reported as failed", async () => {
     asDemo();
-    const { pushNotificationService } = await import("@/lib/pushNotifications");
-    const { sendVoipCallPush, cancelVoipRing } = await import("@/lib/voipPush");
+    const { sendAlerts, sendRing } = await import("@/lib/push/gateway");
 
-    await pushNotificationService.sendNotificationToUsers(["u1", "u2"], notice);
-    await pushNotificationService.sendNotificationToUser("u1", notice);
-    const voip = await sendVoipCallPush({
+    const alerts = await sendAlerts(["u1", "u2"], notice);
+    const voip = await sendRing({
       userId: "u1",
       callId: "c1",
       event: "invite",
       callerId: "u2",
       callerName: "Omar",
     });
-    await cancelVoipRing([{ userId: "u1" }], { callId: "c1", callerId: "u2", callerName: "Omar" });
+    const cancel = await sendRing({
+      userId: "u1",
+      callId: "c1",
+      event: "cancel",
+      callerId: "u2",
+      callerName: "Omar",
+    });
 
     expect(axiosCalls).toEqual([]);
+    expect(fetchCalls).toEqual([]);
+    expect(alerts).toEqual({ sentUserIds: [], failedUserIds: [], deadTokens: 0 });
     expect(voip).toEqual({ delivered: 0, failed: 0 });
+    expect(cancel).toEqual({ delivered: 0, failed: 0 });
   });
 });
 
@@ -400,9 +421,9 @@ describe("the switch alone is not enough", () => {
     process.env.TELEGRAM_BOT_TOKEN = "1:test";
 
     const { callTelegramBotApi } = await import("@/lib/telegram-send");
-    const { pushNotificationService } = await import("@/lib/pushNotifications");
+    const { sendAlerts } = await import("@/lib/push/gateway");
     await callTelegramBotApi("sendMessage", { chat_id: "1", text: "x" });
-    await pushNotificationService.sendNotificationToUser("u1", { title: "t", body: "b" });
+    await sendAlerts(["u1"], { title: "t", body: "b" });
 
     expect(fetchCalls.length).toBe(1);
     expect(axiosCalls.length).toBe(1);

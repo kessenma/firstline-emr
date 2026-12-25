@@ -11,6 +11,7 @@ import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
+import { fetchBotsServerHealth } from "@/lib/push/status";
 
 export interface ServerCheck {
   id: "database" | "storage" | "notifications" | "address" | "totp" | "service-addresses" | "demo";
@@ -59,9 +60,8 @@ async function checkStorage(): Promise<ServerCheck> {
 }
 
 async function checkNotifications(): Promise<ServerCheck> {
-  const base = process.env.NOTIFICATIONS_SERVER_URL || "http://notifications-server:8080";
   try {
-    const res = await withTimeout(fetch(`${base}/health`, { cache: "no-store" }));
+    const res = await withTimeout(fetchBotsServerHealth({ cache: "no-store" }));
     return res.ok
       ? { id: "notifications", label: "Notifications server", ok: true, detail: "Running." }
       : { id: "notifications", label: "Notifications server", ok: false, detail: `Answered ${res.status}.` };

@@ -1,6 +1,7 @@
 // apps/web/app/api/admin/notifications/validate-apns/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { fetchGorush, gorushAddress, pushEnvPresence } from "@/lib/push/status";
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,8 +11,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
 
-    const gorushUrl =
-      process.env.GORUSH_URL || "http://gorush:8088";
+    const gorushUrl = gorushAddress();
 
     const diagnostics: {
       gorush_reachable: boolean;
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
 
     // Check 1: Is Gorush reachable?
     try {
-      const healthResponse = await fetch(`${gorushUrl}/healthz`, {
+      const healthResponse = await fetchGorush("/healthz", {
         method: "GET",
         headers: { "Content-Type": "application/json" },
         signal: AbortSignal.timeout(5000),
@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
     // Check 2: Get Gorush configuration
     if (diagnostics.gorush_reachable) {
       try {
-        const configResponse = await fetch(`${gorushUrl}/api/config`, {
+        const configResponse = await fetchGorush("/api/config", {
           method: "GET",
           headers: { "Content-Type": "application/json" },
           signal: AbortSignal.timeout(5000),
@@ -130,11 +130,7 @@ export async function GET(request: NextRequest) {
     }
 
     // Check 3: Verify environment variables
-    const envChecks = {
-      GORUSH_URL: !!process.env.GORUSH_URL,
-      APNS_KEY_BASE64: !!process.env.APNS_KEY_BASE64,
-      NOTIFICATIONS_SERVER_URL: !!process.env.NOTIFICATIONS_SERVER_URL,
-    };
+    const envChecks = pushEnvPresence();
 
     if (!envChecks.APNS_KEY_BASE64) {
       diagnostics.warnings.push(
