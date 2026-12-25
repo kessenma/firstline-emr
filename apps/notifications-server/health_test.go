@@ -1,10 +1,6 @@
 package main
 
-import (
-	"net/http"
-	"net/http/httptest"
-	"testing"
-)
+import "testing"
 
 func TestHealthStatus(t *testing.T) {
 	cases := []struct {
@@ -12,43 +8,14 @@ func TestHealthStatus(t *testing.T) {
 		components map[string]string
 		want       string
 	}{
-		{"all ok", map[string]string{"database": componentOK, "patient_bot": componentOK, "apns": componentOK}, "healthy"},
-		{"parts left out on purpose", map[string]string{"database": componentOK, "patient_bot": componentNotConfigured, "apns": componentNotConfigured}, "healthy"},
+		{"all ok", map[string]string{"database": componentOK, "patient_bot": componentOK, "staff_bot": componentOK}, "healthy"},
+		{"parts left out on purpose", map[string]string{"database": componentOK, "patient_bot": componentNotConfigured, "staff_bot": componentNotConfigured}, "healthy"},
 		{"configured part down", map[string]string{"database": componentDown, "patient_bot": componentOK}, "unhealthy"},
 		{"bot configured but not running", map[string]string{"database": componentOK, "patient_bot": componentDown}, "unhealthy"},
 	}
 	for _, c := range cases {
 		if got := healthStatus(c.components); got != c.want {
 			t.Errorf("%s: healthStatus = %q, want %q", c.name, got, c.want)
-		}
-	}
-}
-
-func TestRequireServiceKey(t *testing.T) {
-	ok := func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(http.StatusOK) }
-
-	cases := []struct {
-		name   string
-		key    string
-		header string
-		want   int
-	}{
-		{"right key", "secret", "Bearer secret", http.StatusOK},
-		{"no header", "secret", "", http.StatusUnauthorized},
-		{"wrong key", "secret", "Bearer nope", http.StatusUnauthorized},
-		{"key without Bearer", "secret", "secret", http.StatusUnauthorized},
-		// An unset key must never mean "open".
-		{"server has no key", "", "Bearer ", http.StatusUnauthorized},
-	}
-	for _, c := range cases {
-		req := httptest.NewRequest(http.MethodPost, "/api/push/send", nil)
-		if c.header != "" {
-			req.Header.Set("Authorization", c.header)
-		}
-		rec := httptest.NewRecorder()
-		requireServiceKey(c.key, ok)(rec, req)
-		if rec.Code != c.want {
-			t.Errorf("%s: status = %d, want %d", c.name, rec.Code, c.want)
 		}
 	}
 }

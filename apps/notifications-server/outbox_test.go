@@ -477,8 +477,16 @@ func TestOutboxEditsAndDeletesEarlierMessage(t *testing.T) {
 
 func TestWriteStaffBotIdentityMarksOtherBotsLinks(t *testing.T) {
 	db := testDB(t)
-	if err := writeStaffBotIdentity(context.Background(), db, 888, "new_bot", "12…ab", false); err != nil {
+	// The old Apple push column stays in the schema until a later release drops it; this
+	// server no longer writes it (push moved to apps/push-gateway).
+	mustExec(t, db, `UPDATE staff_bot_settings SET apns_configured = true WHERE id = 1`)
+	if err := writeStaffBotIdentity(context.Background(), db, 888, "new_bot", "12…ab"); err != nil {
 		t.Fatal(err)
+	}
+	var old bool
+	db.QueryRow(`SELECT apns_configured FROM staff_bot_settings WHERE id = 1`).Scan(&old)
+	if !old {
+		t.Fatal("writeStaffBotIdentity changed the old push column")
 	}
 	if got := linkStatus(t, db, testUserA); got != "needs_relink" {
 		t.Fatalf("link %q, want needs_relink after a bot change", got)

@@ -44,9 +44,7 @@ Thumbs.db
 *.log
 logs/
 
-# Push notification credentials (DO NOT COMMIT)
-fcm-key.json
-apns-key.pem
-apns-key.p12
-AuthKey_*.p8
+# Private keys and certificates (never commit)
 *.p8
+*.p12
+*.pem

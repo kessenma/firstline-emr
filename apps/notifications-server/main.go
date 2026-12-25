@@ -3,7 +3,6 @@ package main
 
 import (
 	"context"
-	"crypto/subtle"
 	"database/sql"
 	"encoding/json"
 	"fmt"
@@ -27,8 +26,6 @@ var (
 	apiClient  *APIClient
 	httpClient = &http.Client{Timeout: 30 * time.Second}
 	db         *sql.DB
-	pusher     *GorushPusher
-	voipPusher *VoipPusher
 	autoSender *AutoSender
 )
 
@@ -65,28 +62,7 @@ func main() {
 		}
 		log.Println("✅ Database connected")
 	} else {
-		log.Println("⚠️ No DATABASE_URL provided, push notifications will not work")
-	}
-
-	// Initialize Gorush pusher
-	if config.GorushURL != "" {
-		pusher = NewGorushPusher(config.GorushURL, config.GorushSandboxURL)
-		log.Printf("✅ Gorush pusher initialized: prod=%s", config.GorushURL)
-		if config.GorushSandboxURL != "" {
-			log.Printf("✅ Gorush sandbox instance: %s", config.GorushSandboxURL)
-		} else {
-			// Worth shouting about: without it, Debug builds — the only way to
-			// exercise CallKit on a real device — cannot receive any push.
-			log.Println("⚠️ No GORUSH_SANDBOX_URL — dev-registered (Debug build) tokens will be sent to production APNs and fail with BadDeviceToken")
-		}
-	} else {
-		log.Println("⚠️ No GORUSH_URL provided, push notifications will not work")
-	}
-
-	// PushKit client for staff-call ringing. Independent of Gorush — see voip.go.
-	voipPusher = NewVoipPusher()
-	if voipPusher != nil {
-		log.Println("✅ VoIP (PushKit) pusher initialized")
+		log.Println("⚠️ No DATABASE_URL provided: the staff bot will not run")
 	}
 
 	log.Printf("🔗 Backend API: %s", config.APIBaseURL)
@@ -100,7 +76,7 @@ func main() {
 	// Built before the health server starts, which reads it.
 	autoSender = NewAutoSender(config.APIBaseURL, config.ServiceKey)
 
-	// Start health check and push API server in background
+	// Start the health server in background
 	go startHealthServer()
 
 	tickerDone := make(chan struct{})
@@ -114,7 +90,7 @@ func main() {
 	// The staff bot is optional and independent of the patient bot.
 	startStaffBot(ctx)
 
-	// The patient bot is optional: a server can run for push alone.
+	// The patient bot is optional: a server can run for the staff bot alone.
 	if config.TelegramToken == "" {
 		log.Println("ℹ️ No TELEGRAM_BOT_TOKEN: patient Telegram bot disabled")
 		<-ctx.Done()
@@ -390,7 +366,6 @@ type HealthResponse struct {
 	Uptime            float64 `json:"uptime"`
 	Timestamp         string  `json:"timestamp"`
 	DatabaseConnected bool    `json:"database_connected"`
-	GorushConnected   bool    `json:"gorush_connected"`
 	// Each optional part of this server, so an install that leaves one out
 	// on purpose isn't reported as broken. Values: "ok", "down",
 	// "not_configured".
@@ -424,20 +399,6 @@ func healthStatus(components map[string]string) string {
 	return "healthy"
 }
 
-// requireServiceKey rejects requests that don't carry FIRSTLINE_SERVICE_KEY.
-// Every /api/push/* route goes through it: they can reach any user's phone.
-func requireServiceKey(serviceKey string, next http.HandlerFunc) http.HandlerFunc {
-	return func(w http.ResponseWriter, r *http.Request) {
-		got := r.Header.Get("Authorization")
-		want := "Bearer " + serviceKey
-		if serviceKey == "" || subtle.ConstantTimeCompare([]byte(got), []byte(want)) != 1 {
-			http.Error(w, "Unauthorized", http.StatusUnauthorized)
-			return
-		}
-		next(w, r)
-	}
-}
-
 // startHealthServer starts a simple HTTP server for health checks
 func startHealthServer() {
 	mux := http.NewServeMux()
@@ -454,14 +415,10 @@ func startHealthServer() {
 			}
 		}
 
-		// Check gorush connection
-		gorushConnected := pusher != nil
-
 		components := map[string]string{
 			"database":    componentNotConfigured,
 			"patient_bot": componentNotConfigured,
 			"staff_bot":   componentNotConfigured,
-			"apns":        componentNotConfigured,
 		}
 		components[autoSendComponent] = autoSender.Health()
 		if db != nil {
@@ -482,11 +439,6 @@ func startHealthServer() {
 				components["staff_bot"] = componentOK
 			}
 		}
-		// The Apple key is what makes push possible at all; Gorush without it
-		// delivers nothing. voipPusher is only created when the key loads.
-		if voipPusher != nil {
-			components["apns"] = componentOK
-		}
 
 		status := healthStatus(components)
 
@@ -496,7 +448,6 @@ func startHealthServer() {
 			Uptime:            uptime,
 			Timestamp:         time.Now().Format(time.RFC3339),
 			DatabaseConnected: dbConnected,
-			GorushConnected:   gorushConnected,
 			Components:        components,
 		}
 
@@ -508,131 +459,6 @@ func startHealthServer() {
 		}
 		json.NewEncoder(w).Encode(response)
 	})
-
-	// Push notification endpoint
-	mux.HandleFunc("/api/push/send", requireServiceKey(config.ServiceKey, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-
-		if db == nil || pusher == nil {
-			http.Error(w, "Push notifications not configured", http.StatusServiceUnavailable)
-			return
-		}
-
-		var notification PushNotification
-		if err := json.NewDecoder(r.Body).Decode(&notification); err != nil {
-			http.Error(w, "Invalid request body", http.StatusBadRequest)
-			return
-		}
-
-		ctx := r.Context()
-		if err := SendPushNotification(ctx, db, pusher, &notification); err != nil {
-			log.Printf("❌ Failed to send push notification: %v", err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": true,
-			"message": "Push notification sent",
-		})
-	}))
-
-	// VoIP push endpoint — rings an incoming staff call via PushKit.
-	// Called by apps/web/lib/voipPush.ts; see voip.go for why this bypasses Gorush.
-	mux.HandleFunc("/api/push/voip", requireServiceKey(config.ServiceKey, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-
-		if db == nil || voipPusher == nil {
-			http.Error(w, "VoIP push not configured", http.StatusServiceUnavailable)
-			return
-		}
-
-		var body struct {
-			UserID string `json:"user_id"`
-			// map[string]string, not interface{}: the payload crosses into a
-			// native handler that reads every value as a string.
-			Payload map[string]string `json:"payload"`
-		}
-		if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
-			http.Error(w, "Invalid request body", http.StatusBadRequest)
-			return
-		}
-		if body.UserID == "" {
-			http.Error(w, "user_id is required", http.StatusBadRequest)
-			return
-		}
-
-		result, err := voipPusher.SendCallPush(r.Context(), db, body.UserID, body.Payload)
-		if err != nil {
-			log.Printf("❌ VoIP push failed for user %s: %v", body.UserID, err)
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(result)
-	}))
-
-	// Batch push notifications endpoint
-	mux.HandleFunc("/api/push/send-batch", requireServiceKey(config.ServiceKey, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-
-		if db == nil || pusher == nil {
-			http.Error(w, "Push notifications not configured", http.StatusServiceUnavailable)
-			return
-		}
-
-		var notifications []*PushNotification
-		if err := json.NewDecoder(r.Body).Decode(&notifications); err != nil {
-			http.Error(w, "Invalid request body", http.StatusBadRequest)
-			return
-		}
-
-		ctx := r.Context()
-		if err := SendPushNotifications(ctx, db, pusher, notifications); err != nil {
-			log.Printf("❌ Failed to send batch push notifications: %v", err)
-			http.Error(w, err.Error(), http.StatusInternalServerError)
-			return
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(map[string]interface{}{
-			"success": true,
-			"message": fmt.Sprintf("Sent %d notifications", len(notifications)),
-		})
-	}))
-
-	// Statistics endpoint (placeholder for now - can be enhanced with actual tracking)
-	mux.HandleFunc("/api/push/stats", requireServiceKey(config.ServiceKey, func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodGet {
-			http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
-			return
-		}
-
-		// TODO: Implement actual statistics tracking in database
-		// For now, return placeholder data
-		stats := map[string]interface{}{
-			"total_sent":   0,
-			"ios_sent":     0,
-			"android_sent": 0,
-			"failed":       0,
-			"last_24h":     0,
-			"last_hour":    0,
-		}
-
-		w.Header().Set("Content-Type", "application/json")
-		json.NewEncoder(w).Encode(stats)
-	}))
 
 	addr := ":" + config.Port
 	log.Printf("🏥 Health server starting on port %s", config.Port)

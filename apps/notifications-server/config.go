@@ -8,7 +8,7 @@ import (
 )
 
 type Config struct {
-	// Patient Telegram bot. Optional: without it the server still sends push.
+	// Patient Telegram bot. Optional: the staff bot and the automatic-sending ticker run without it.
 	TelegramToken string
 	// Bot API base URL. Optional, defaults to https://api.telegram.org. Set it
 	// to use a self-hosted Bot API server or a proxy where Telegram is blocked.
@@ -26,8 +26,6 @@ type Config struct {
 	StorageKey        string
 	StorageSecret     string
 	Environment       string
-	GorushURL         string
-	GorushSandboxURL  string
 	DatabaseURL       string
 }
 
@@ -46,12 +44,7 @@ func LoadConfig() (*Config, error) {
 		StorageKey:      os.Getenv("OBJECT_STORAGE_KEY"),
 		StorageSecret:   os.Getenv("OBJECT_STORAGE_SECRET"),
 		Environment:     os.Getenv("NODE_ENV"),
-		GorushURL:       os.Getenv("GORUSH_URL"),
-		// Second Gorush bound to the APNs sandbox gateway. Optional: unset
-		// means dev-registered tokens fall back to the production instance,
-		// which is the pre-split behaviour.
-		GorushSandboxURL: os.Getenv("GORUSH_SANDBOX_URL"),
-		DatabaseURL:      os.Getenv("DATABASE_URL"),
+		DatabaseURL:     os.Getenv("DATABASE_URL"),
 	}
 
 	// Set defaults
@@ -67,12 +60,9 @@ func LoadConfig() (*Config, error) {
 	if n, err := strconv.Atoi(os.Getenv("STAFF_BOT_MAX_PER_SECOND")); err == nil && n > 0 && n <= 30 {
 		cfg.StaffBotPerSecond = n
 	}
-	if cfg.GorushURL == "" {
-		cfg.GorushURL = "http://gorush:8088"
-	}
 
 	// Validate required fields. TELEGRAM_BOT_TOKEN is not one of them: each
-	// part of this server (patient bot, push) is optional on its own.
+	// part of this server (patient bot, staff bot) is optional on its own.
 	if cfg.StaffBotToken != "" && cfg.StaffBotToken == cfg.TelegramToken {
 		return nil, fmt.Errorf("STAFF_BOT_TOKEN must be a different bot from TELEGRAM_BOT_TOKEN")
 	}

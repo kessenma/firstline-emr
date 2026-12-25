@@ -172,7 +172,7 @@ func reasonOr(reason string, statusCode int) string {
 //
 // Alert: `aps` plus the data keys at the top level, the shape Gorush produced
 // for the app until now. Call ring: the data under "call", the shape the
-// app's PushKit handler reads (apps/notifications-server/voip.go).
+// app's PushKit handler reads (apps/mobile/ios/FajrEMR/StaffCallKit.swift).
 func apnsPayload(n Notification) ([]byte, error) {
 	if n.Kind == kindVoip {
 		call := n.Data

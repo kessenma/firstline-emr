@@ -8,6 +8,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.19.5
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.93.2
 	github.com/go-telegram/bot v1.8.2
+	github.com/lib/pq v1.10.9
 )
 
 require (
@@ -26,9 +27,4 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/ssooidc v1.35.12 // indirect
 	github.com/aws/aws-sdk-go-v2/service/sts v1.41.5 // indirect
 	github.com/aws/smithy-go v1.24.0 // indirect
-	github.com/golang-jwt/jwt/v4 v4.4.1 // indirect
-	github.com/lib/pq v1.10.9 // indirect
-	github.com/sideshow/apns2 v0.25.0 // indirect
-	golang.org/x/net v0.0.0-20220403103023-749bd193bc2b // indirect
-	golang.org/x/text v0.3.7 // indirect
 )

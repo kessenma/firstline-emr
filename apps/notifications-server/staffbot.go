@@ -91,7 +91,7 @@ func (sb *StaffBot) Start(ctx context.Context) {
 		return
 	}
 	sb.botID.Store(me.ID)
-	if err := writeStaffBotIdentity(ctx, sb.db, me.ID, me.Username, tokenHint(sb.cfg.StaffBotToken), apnsConfigured()); err != nil {
+	if err := writeStaffBotIdentity(ctx, sb.db, me.ID, me.Username, tokenHint(sb.cfg.StaffBotToken)); err != nil {
 		log.Printf("❌ Staff bot: recording identity: %v", err)
 	}
 	log.Printf("✅ Staff bot started as @%s", me.Username)
@@ -113,8 +113,7 @@ func (sb *StaffBot) heartbeat(ctx context.Context) {
 			return
 		case <-t.C:
 			if _, err := sb.db.ExecContext(ctx,
-				`UPDATE staff_bot_settings SET bot_heartbeat_at = now(), apns_configured = $1 WHERE id = 1`,
-				apnsConfigured()); err != nil {
+				`UPDATE staff_bot_settings SET bot_heartbeat_at = now() WHERE id = 1`); err != nil {
 				log.Printf("⚠️ Staff bot heartbeat: %v", err)
 			}
 		}
@@ -124,7 +123,7 @@ func (sb *StaffBot) heartbeat(ctx context.Context) {
 // writeStaffBotIdentity records which bot is running. If it's a different bot
 // from last time, existing links can't work (Telegram only lets a bot message
 // people who started it), so they're marked for relinking.
-func writeStaffBotIdentity(ctx context.Context, db *sql.DB, botID int64, username, hint string, apns bool) error {
+func writeStaffBotIdentity(ctx context.Context, db *sql.DB, botID int64, username, hint string) error {
 	tx, err := db.BeginTx(ctx, nil)
 	if err != nil {
 		return err
@@ -132,11 +131,11 @@ func writeStaffBotIdentity(ctx context.Context, db *sql.DB, botID int64, usernam
 	defer tx.Rollback()
 
 	if _, err := tx.ExecContext(ctx, `
-		INSERT INTO staff_bot_settings (id, bot_id, bot_username, bot_token_hint, bot_heartbeat_at, apns_configured, bot_last_error, bot_last_error_at)
-		VALUES (1, $1, $2, $3, now(), $4, NULL, NULL)
+		INSERT INTO staff_bot_settings (id, bot_id, bot_username, bot_token_hint, bot_heartbeat_at, bot_last_error, bot_last_error_at)
+		VALUES (1, $1, $2, $3, now(), NULL, NULL)
 		ON CONFLICT (id) DO UPDATE SET bot_id = $1, bot_username = $2, bot_token_hint = $3,
-			bot_heartbeat_at = now(), apns_configured = $4, bot_last_error = NULL, bot_last_error_at = NULL`,
-		botID, username, hint, apns); err != nil {
+			bot_heartbeat_at = now(), bot_last_error = NULL, bot_last_error_at = NULL`,
+		botID, username, hint); err != nil {
 		return err
 	}
 	res, err := tx.ExecContext(ctx, `
@@ -158,8 +157,6 @@ func tokenHint(token string) string {
 	}
 	return token[:2] + "…" + token[len(token)-2:]
 }
-
-func apnsConfigured() bool { return voipPusher != nil }
 
 func (sb *StaffBot) handleUpdate(ctx context.Context, b *bot.Bot, update *models.Update) {
 	if update.MyChatMember != nil {
