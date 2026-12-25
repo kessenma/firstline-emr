@@ -24,6 +24,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { AdminUserNotificationsView } from "@/components/adminDashboard/sections/notifications/AdminUserNotificationsView";
 import { CentralNotificationsView } from "@/components/adminDashboard/sections/notifications/CentralNotificationsView";
 import PushNotificationsMonitorView from "./PushNotificationsMonitorView";
+import { PushGatewayCard } from "./PushGatewayCard";
 import { AdminPushDevicesView } from "@/components/adminDashboard/sections/notifications/AdminPushDevicesView";
 import { Plus, X, Upload, Image as ImageIcon, List, ListOrdered, Link as LinkIcon } from "lucide-react";
 import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection";
@@ -35,6 +36,7 @@ export function AdminNotificationsView() {
   const demo = useDemo();
   const pushMonitoringOff = demo ? demoBlockedPart("notifications/push-monitoring") : null;
   const pushDevicesOff = demo ? demoBlockedPart("notifications/push-devices") : null;
+  const pushGatewayOff = demo ? demoBlockedPart("notifications/push-gateway") : null;
   const {
     message,
     setMessage,
@@ -332,6 +334,17 @@ export function AdminNotificationsView() {
           <AccordionTrigger>User Notifications</AccordionTrigger>
           <AccordionContent>
             <AdminUserNotificationsView />
+          </AccordionContent>
+        </AccordionItem>
+
+        <AccordionItem value="push-gateway">
+          <AccordionTrigger>iPhone Push</AccordionTrigger>
+          <AccordionContent>
+            {pushGatewayOff ? (
+              <DemoBlockedSection section={pushGatewayOff} />
+            ) : (
+              <PushGatewayCard />
+            )}
           </AccordionContent>
         </AccordionItem>
 

@@ -11,6 +11,7 @@ export type SetupStepId =
   | 'org-name'
   | 'patient-bot'
   | 'staff-bot'
+  | 'push'
   | 'email'
   | 'two-factor'
   | 'staff'
