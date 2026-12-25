@@ -4,7 +4,8 @@
 // instead of naming the services' addresses themselves (guard.test.ts).
 import type { StaffBotSettings } from "@/db/schema";
 import { notificationsServerHeaders } from "../notificationsServer";
-import { botsServerUrl, gorushUrl } from "./config";
+import { botsServerUrl, gorushUrl, pushGatewayConfig, type PushGatewayConfig } from "./config";
+import { GATEWAY_TIMEOUT_MS } from "./wire";
 
 export { pushEnvPresence } from "./config";
 
@@ -47,10 +48,86 @@ export function fetchGorush(path: "/healthz" | "/api/config", init: RequestInit 
   return fetch(`${gorushUrl()}${path}`, init);
 }
 
+/** How long a gateway check is trusted (plan Phase 2: cached, 5 minutes). */
+export const GATEWAY_CHECK_TTL_MS = 5 * 60 * 1000;
+
+export interface GatewayCheck {
+  /** GET /v1/whoami took this server's key. */
+  keyAccepted: boolean;
+  /** GET /health says the gateway has its Apple key (null: no answer). */
+  appleKey: boolean | null;
+  checkedAt: number;
+}
+
+/** GET /health on the push gateway. Throws when it can't be reached. */
+export function fetchGatewayHealth(config: Pick<PushGatewayConfig, "url">, init: RequestInit = {}): Promise<Response> {
+  return fetch(`${config.url}/health`, { signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS), ...init });
+}
+
+/** GET /v1/whoami with this server's key. Throws when it can't be reached. */
+export function fetchGatewayWhoami(config: Pick<PushGatewayConfig, "url" | "key">, init: RequestInit = {}): Promise<Response> {
+  return fetch(`${config.url}/v1/whoami`, {
+    headers: { Authorization: `Bearer ${config.key ?? ""}` },
+    signal: AbortSignal.timeout(GATEWAY_TIMEOUT_MS),
+    ...init,
+  });
+}
+
+/** Asks the gateway now: is the key good, and does it have its Apple key. */
+export async function checkGateway(config: PushGatewayConfig, now: number = Date.now()): Promise<GatewayCheck> {
+  const [whoami, health] = await Promise.allSettled([fetchGatewayWhoami(config), fetchGatewayHealth(config)]);
+  const keyAccepted = whoami.status === "fulfilled" && whoami.value.status === 200;
+  let appleKey: boolean | null = null;
+  if (health.status === "fulfilled" && health.value.ok) {
+    const body = (await health.value.json().catch(() => null)) as { apple_key?: unknown } | null;
+    if (typeof body?.apple_key === "boolean") appleKey = body.apple_key;
+  }
+  return { keyAccepted, appleKey, checkedAt: now };
+}
+
+let lastCheck: { key: string; check: GatewayCheck } | null = null;
+let checking: Promise<GatewayCheck> | null = null;
+
+/**
+ * The last gateway check, at most 5 minutes old. The first call waits for the answer (5 s
+ * at most); later ones get the cached answer and refresh it in the background when old.
+ */
+export async function cachedGatewayCheck(config: PushGatewayConfig, now: number = Date.now()): Promise<GatewayCheck> {
+  const cacheKey = `${config.url} ${config.key ?? ""}`;
+  const fresh = lastCheck && lastCheck.key === cacheKey ? lastCheck.check : null;
+  if (fresh && now - fresh.checkedAt < GATEWAY_CHECK_TTL_MS) return fresh;
+
+  checking ??= checkGateway(config, now)
+    .then((check) => {
+      lastCheck = { key: cacheKey, check };
+      return check;
+    })
+    .finally(() => {
+      checking = null;
+    });
+  return fresh ?? checking;
+}
+
+/** Tests: forget the cached gateway check. */
+export function resetGatewayCheckForTests(): void {
+  lastCheck = null;
+  checking = null;
+}
+
 /**
  * Whether this server can send Apple push, as /api/server-info tells the app.
- * Written by the staff bot on each heartbeat (`staff_bot_settings.apns_configured`).
+ * - Gateway path on (lib/push/config.ts): the last gateway check took the key and the
+ *   gateway has its Apple key.
+ * - Otherwise: what the staff bot writes on each heartbeat
+ *   (`staff_bot_settings.apns_configured`), as before.
  */
-export async function apnsAvailable(staffBot: StaffBotSettings | null): Promise<boolean> {
-  return !!staffBot?.apnsConfigured;
+export async function apnsAvailable(staffBot: StaffBotSettings | null, now: number = Date.now()): Promise<boolean> {
+  const config = await pushGatewayConfig();
+  if (!config.active) return !!staffBot?.apnsConfigured;
+  try {
+    const check = await cachedGatewayCheck(config, now);
+    return check.keyAccepted && check.appleKey !== false;
+  } catch {
+    return false;
+  }
 }
