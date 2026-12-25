@@ -109,7 +109,12 @@ func gorushFor(n Notification) gorushNotification {
 	if n.Priority == 5 {
 		g.Priority = "normal"
 	}
-	if !n.Expiration.IsZero() {
+	if n.ExpireNow {
+		// Gorush passes this to apns2, which drops a zero expiration; with
+		// Gorush, "try once" falls back to Apple's default.
+		var zero int64
+		g.Expiration = &zero
+	} else if !n.Expiration.IsZero() {
 		e := n.Expiration.Unix()
 		g.Expiration = &e
 	}

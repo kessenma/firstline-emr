@@ -54,7 +54,45 @@ func newAPNSSender(key *ecdsa.PrivateKey, keyID, teamID, testURL string) *apnsSe
 			}
 		}
 	}
+	withExpireNow(s.prod)
+	withExpireNow(s.sandbox)
 	return s
+}
+
+// apns2 leaves apns-expiration out unless the time is after the Unix epoch,
+// so it can't send "0" (try once, don't store). Items asking for that carry
+// a context value, and this transport sets the header on their request.
+type expireNowKey struct{}
+
+type expireNowTransport struct {
+	next http.RoundTripper
+}
+
+func (t expireNowTransport) RoundTrip(r *http.Request) (*http.Response, error) {
+	if now, _ := r.Context().Value(expireNowKey{}).(bool); now {
+		r = r.Clone(r.Context())
+		r.Header.Set("apns-expiration", "0")
+	}
+	return t.next.RoundTrip(r)
+}
+
+func (t expireNowTransport) CloseIdleConnections() {
+	if c, ok := t.next.(interface{ CloseIdleConnections() }); ok {
+		c.CloseIdleConnections()
+	}
+}
+
+// withExpireNow wraps a client's transport once (safe to call again after the
+// HTTP client was replaced, as tests do).
+func withExpireNow(c *apns2.Client) {
+	if _, done := c.HTTPClient.Transport.(expireNowTransport); done {
+		return
+	}
+	next := c.HTTPClient.Transport
+	if next == nil {
+		next = http.DefaultTransport
+	}
+	c.HTTPClient.Transport = expireNowTransport{next: next}
 }
 
 func (s *apnsSender) Name() string { return senderAPNS }
@@ -77,6 +115,9 @@ func (s *apnsSender) Send(ctx context.Context, n Notification) Result {
 	}
 	ctx, cancel := context.WithTimeout(ctx, perItemTimeout)
 	defer cancel()
+	if n.ExpireNow {
+		ctx = context.WithValue(ctx, expireNowKey{}, true)
+	}
 
 	res, err := s.clientFor(n.Environment).PushWithContext(ctx, &apns2.Notification{
 		DeviceToken: n.Token,

@@ -180,6 +180,8 @@ func newHarness(t *testing.T, extra map[string]string) *harness {
 		hs.sandbox = newFakeApple(t)
 		as.prod.Host, as.prod.HTTPClient = hs.prod.srv.URL, hs.prod.srv.Client()
 		as.sandbox.Host, as.sandbox.HTTPClient = hs.sandbox.srv.URL, hs.sandbox.srv.Client()
+		withExpireNow(as.prod)
+		withExpireNow(as.sandbox)
 	}
 	return hs
 }

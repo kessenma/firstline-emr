@@ -45,7 +45,8 @@ type Notification struct {
 	Data        map[string]string
 	CollapseID  string
 	Priority    int       // 10 or 5
-	Expiration  time.Time // zero: let Apple decide
+	Expiration  time.Time // zero: no apns-expiration header (Apple's default)
+	ExpireNow   bool      // send apns-expiration 0: try once, don't store
 }
 
 // Sender delivers one notification and says what happened. It never returns

@@ -46,6 +46,10 @@ answers 503.
 
 Install keys go in `Authorization: Bearer <key>`. They are shown once and stored as SHA-256 only.
 
+`expires_in_s` per item: missing → no `apns-expiration` header (Apple's default); `0` →
+`apns-expiration: 0` (try once, don't store; call rings use it); more than 0 → now plus that many
+seconds (at most 30 days).
+
 Apple's answers map to results like this: `Unregistered`, `BadDeviceToken`,
 `DeviceTokenNotForTopic` → `dead`; 429 and 5xx, timeouts and network errors → `retry`; anything else
 Apple refuses → `refused` with Apple's reason. The gateway itself refuses an item with reason

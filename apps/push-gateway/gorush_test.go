@@ -61,7 +61,7 @@ func TestGorushSender(t *testing.T) {
 
 	dev := alertItem(tok("g-dev"))
 	dev["environment"] = "dev"
-	voip := map[string]any{"token": tok("g-voip"), "kind": "voip", "data": map[string]string{"callId": "c9", "event": "ring"}}
+	voip := map[string]any{"token": tok("g-voip"), "kind": "voip", "expires_in_s": 0, "data": map[string]string{"callId": "c9", "event": "ring"}}
 	got := results(t, h.do("POST", "/v1/push", key, pushBody(alertItem(tok("g-prod")), dev, voip)))
 	for i, r := range got {
 		if r.Status != statusSent {
@@ -87,8 +87,11 @@ func TestGorushSender(t *testing.T) {
 		t.Errorf("alert = %+v", alert)
 	}
 	call, _ := ring.Data["call"].(map[string]any)
-	if ring.Topic != "care.firstline.voip" || call["callId"] != "c9" || ring.Expiration == nil {
+	if ring.Topic != "care.firstline.voip" || call["callId"] != "c9" || ring.Expiration == nil || *ring.Expiration != 0 {
 		t.Errorf("ring = %+v", ring)
+	}
+	if alert.Expiration != nil {
+		t.Errorf("alert without expires_in_s got expiration %d", *alert.Expiration)
 	}
 }
 

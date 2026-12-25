@@ -215,6 +215,8 @@ func TestPushVoip(t *testing.T) {
 		"token": token, "environment": "prod", "kind": "voip", "platform": "ios",
 		"data":     map[string]string{"callId": "c1", "event": "ring", "callerName": "Dr A"},
 		"priority": "normal",
+		// What the web side sends for a ring: try once, don't store.
+		"expires_in_s": 0,
 	}
 	got := results(t, h.do("POST", "/v1/push", key, pushBody(item)))
 	if got[0].Status != statusSent {
@@ -224,9 +226,8 @@ func TestPushVoip(t *testing.T) {
 	if req.PushType != "voip" || req.Topic != "care.firstline.voip" || req.Priority != "10" {
 		t.Errorf("headers = %+v", req)
 	}
-	exp, err := strconv.ParseInt(req.Expiration, 10, 64)
-	if err != nil || time.Until(time.Unix(exp, 0)) > time.Minute {
-		t.Errorf("a ring must expire soon, got %q", req.Expiration)
+	if req.Expiration != "0" {
+		t.Errorf("apns-expiration = %q, want 0", req.Expiration)
 	}
 	call, _ := req.Body["call"].(map[string]any)
 	if call["callId"] != "c1" || call["event"] != "ring" {
@@ -234,6 +235,54 @@ func TestPushVoip(t *testing.T) {
 	}
 	if _, ok := req.Body["aps"]; ok {
 		t.Error("a ring carries no aps")
+	}
+}
+
+func TestPushExpiration(t *testing.T) {
+	h := newHarness(t, nil)
+	_, key := h.addInstall("clinic", false)
+	ring := func(token string) map[string]any {
+		return map[string]any{"token": token, "kind": "voip", "data": map[string]string{"callId": "c", "event": "ring"}}
+	}
+	cases := []struct {
+		name string
+		item map[string]any
+		set  func(map[string]any)
+		want string // "" = no header, "0", or "hour" = about now + 3600
+	}{
+		{"alert, missing", alertItem(tok("exp-a-missing")), func(map[string]any) {}, ""},
+		{"alert, 0", alertItem(tok("exp-a-zero")), func(m map[string]any) { m["expires_in_s"] = 0 }, "0"},
+		{"alert, 3600", alertItem(tok("exp-a-hour")), func(m map[string]any) { m["expires_in_s"] = 3600 }, "hour"},
+		{"ring, missing", ring(tok("exp-r-missing")), func(map[string]any) {}, ""},
+		{"ring, 0", ring(tok("exp-r-zero")), func(m map[string]any) { m["expires_in_s"] = 0 }, "0"},
+		{"ring, 3600", ring(tok("exp-r-hour")), func(m map[string]any) { m["expires_in_s"] = 3600 }, "hour"},
+	}
+	var items []map[string]any
+	for _, c := range cases {
+		c.set(c.item)
+		items = append(items, c.item)
+	}
+	for i, r := range results(t, h.do("POST", "/v1/push", key, pushBody(items...))) {
+		if r.Status != statusSent {
+			t.Fatalf("%s: %+v", cases[i].name, r)
+		}
+	}
+	for _, c := range cases {
+		req, ok := h.prod.find(c.item["token"].(string))
+		if !ok {
+			t.Fatalf("%s: not sent", c.name)
+		}
+		switch c.want {
+		case "hour":
+			exp, err := strconv.ParseInt(req.Expiration, 10, 64)
+			if d := time.Until(time.Unix(exp, 0)); err != nil || d < 3500*time.Second || d > 3700*time.Second {
+				t.Errorf("%s: apns-expiration %q is not about an hour away", c.name, req.Expiration)
+			}
+		default:
+			if req.Expiration != c.want {
+				t.Errorf("%s: apns-expiration %q, want %q", c.name, req.Expiration, c.want)
+			}
+		}
 	}
 }
 

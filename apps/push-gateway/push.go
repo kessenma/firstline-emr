@@ -12,11 +12,10 @@ import (
 )
 
 const (
-	maxItems       = 500
-	maxPushBody    = 1 << 20 // 1 MB
-	maxCollapseID  = 64
-	maxExpiresIn   = 30 * 24 * 3600 // Apple keeps a push at most about 30 days
-	voipExpiration = 30 * time.Second
+	maxItems      = 500
+	maxPushBody   = 1 << 20 // 1 MB
+	maxCollapseID = 64
+	maxExpiresIn  = 30 * 24 * 3600 // Apple keeps a push at most about 30 days
 
 	envProd     = "prod"
 	envDev      = "dev"
@@ -103,15 +102,20 @@ func checkItem(raw json.RawMessage, topic string, topicAllowed, sandboxAllowed b
 		return refuse(reasonBadItem)
 	}
 
+	// expires_in_s: missing → no apns-expiration (Apple's default);
+	// 0 → apns-expiration 0 (try once, don't store; call rings use it);
+	// > 0 → now + that many seconds.
 	if it.ExpiresInS != nil {
 		s := *it.ExpiresInS
-		if s < 0 {
+		switch {
+		case s < 0:
 			return refuse(reasonBadItem)
-		}
-		if s > maxExpiresIn {
-			s = maxExpiresIn
-		}
-		if s > 0 {
+		case s == 0:
+			n.ExpireNow = true
+		default:
+			if s > maxExpiresIn {
+				s = maxExpiresIn
+			}
 			n.Expiration = now.Add(time.Duration(s) * time.Second)
 		}
 	}
@@ -133,11 +137,7 @@ func checkItem(raw json.RawMessage, topic string, topicAllowed, sandboxAllowed b
 		}
 		n.Kind = kindVoip
 		n.Topic = topic + ".voip"
-		// A ring is worthless once stale; never let Apple hold one long.
 		n.Priority = 10
-		if n.Expiration.IsZero() || n.Expiration.After(now.Add(voipExpiration)) {
-			n.Expiration = now.Add(voipExpiration)
-		}
 	default:
 		return refuse(reasonBadItem)
 	}
