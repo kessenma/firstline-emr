@@ -133,10 +133,10 @@ export default function StaffBotAdminView() {
             <ol className="list-decimal space-y-1 pl-5">
               <li>In Telegram, message @BotFather, send /newbot and follow the steps.</li>
               <li>
-                Put the token it gives you in the notifications server&apos;s environment as{" "}
+                Put the token it gives you in the telegram-bots container&apos;s environment as{" "}
                 <code>STAFF_BOT_TOKEN</code>. Use a different bot from the patient bot.
               </li>
-              <li>Restart the notifications server. This page updates within a minute.</li>
+              <li>Restart the telegram-bots container. This page updates within a minute.</li>
             </ol>
           </div>
         ) : (
@@ -150,12 +150,12 @@ export default function StaffBotAdminView() {
             <StatusLine ok={bot.online}>
               {bot.online
                 ? "Running"
-                : `Not running. Last seen ${when(bot.heartbeatAt)}. Check the notifications server.`}
+                : `Not running. Last seen ${when(bot.heartbeatAt)}. Check the telegram-bots container.`}
             </StatusLine>
             <StatusLine ok={bot.apnsConfigured}>
               {bot.apnsConfigured
-                ? "Apple push is set up on this server"
-                : "Apple push isn't set up on this server"}
+                ? "iPhone push works on this server"
+                : "iPhone push is off or not working (Notifications → iPhone Push)"}
             </StatusLine>
             {bot.lastError && (
               <li className="flex items-start gap-2 text-amber-600 dark:text-amber-400">
@@ -209,7 +209,7 @@ export default function StaffBotAdminView() {
           <p className="text-sm text-muted-foreground">{MODE_TEXT[s.effectiveMode].help}</p>
           {!bot.apnsConfigured && s.effectiveMode !== "bot_only" && (
             <p className="text-sm text-amber-600 dark:text-amber-400">
-              Apple push isn&apos;t set up here, so in practice everyone gets Telegram.
+              iPhone push isn&apos;t working here, so in practice everyone gets Telegram.
             </p>
           )}
         </div>

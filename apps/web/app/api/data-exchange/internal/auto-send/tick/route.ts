@@ -1,6 +1,6 @@
 // app/api/data-exchange/internal/auto-send/tick/route.ts
 // POST → TickAnswer (lib/fhir/autosend/api.ts): one tick of automatic sending, called by the
-// notifications server every 15 s or after the answer's `nextInMs` (Phase 6, AD3). Auth: the
+// telegram-bots container every 15 s or after the answer's `nextInMs` (Phase 6, AD3). Auth: the
 // service key as a bearer token, compared in constant time; no session. The answer and the log
 // carry counts only. Errors answer 500 with a fixed word; their text is never echoed or logged.
 // After the tick, the command-line keys' expiry notices are checked, at most once a day per

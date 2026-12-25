@@ -22,7 +22,7 @@ export type ConfigLevel = "required" | "recommended" | "optional";
 export type ConfigSource = "generated" | "domain" | "fixed" | "you";
 
 /** Container that reads the variable. */
-export type ConfigService = "web" | "notifications" | "migrate";
+export type ConfigService = "web" | "telegram-bots" | "migrate";
 
 export type ConfigFeatureId =
   | "core"
@@ -123,7 +123,7 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     summary:
       "Staff iPhones get notices and call rings through Firstline's push gateway, which signs them for Apple. Off until an admin turns it on (Notifications → iPhone Push).",
     whenOff: "Staff get their notices through the staff Telegram bot, or only while Firstline is open.",
-    docs: "/services/telegram-bot/#push-notifications",
+    docs: "/services/push-gateway/",
   },
   {
     id: "video-calls",
@@ -198,12 +198,12 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
 ];
 
 const W: ConfigService[] = ["web"];
-const N: ConfigService[] = ["notifications"];
-const WN: ConfigService[] = ["web", "notifications"];
+const B: ConfigService[] = ["telegram-bots"];
+const WN: ConfigService[] = ["web", "telegram-bots"];
 
 export const CONFIG_VARS: readonly ConfigVar[] = [
   // core
-  { name: "DATABASE_URL", feature: "core", need: "required", source: "generated", secret: true, services: ["web", "notifications", "migrate"], description: "Postgres connection string.", example: "postgresql://firstline:…@postgres:5432/firstline" },
+  { name: "DATABASE_URL", feature: "core", need: "required", source: "generated", secret: true, services: ["web", "telegram-bots", "migrate"], description: "Postgres connection string.", example: "postgresql://firstline:…@postgres:5432/firstline" },
   { name: "NEXTAUTH_SECRET", feature: "core", need: "required", source: "generated", secret: true, services: W, description: "Signs sign-in sessions." },
   { name: "NEXTAUTH_URL", feature: "core", need: "required", source: "domain", secret: false, services: W, description: "The address people use to open Firstline.", example: "https://emr.example.org" },
   { name: "TOTP_ENCRYPTION_KEY", feature: "core", need: "required", source: "generated", secret: true, services: W, description: "Encrypts authenticator-app secrets. 64 hex characters, or any random string of 32+ characters.", fallback: "Two-factor setup fails." },
@@ -214,7 +214,7 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "NEXT_PUBLIC_API_URL", feature: "core", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address, compiled into the app.", example: "https://emr.example.org", fallback: "NEXTAUTH_URL where it matters." },
   { name: "NEXTAUTH_URL_INTERNAL", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "Address the server uses to reach itself.", fallback: "NEXTAUTH_URL." },
   { name: "SEND_HSTS", feature: "core", need: "optional", source: "you", secret: false, services: W, description: "Set to false to stop telling browsers that this address is https-only (the Strict-Transport-Security header). Only for an address that must also answer over plain http.", example: "false", fallback: "On: sent with every answer to a request that arrived over https." },
-  { name: "FIRSTLINE_SERVICE_KEY", feature: "core", need: "required", source: "generated", secret: true, services: WN, description: "Shared key between the web app and the notifications server." },
+  { name: "FIRSTLINE_SERVICE_KEY", feature: "core", need: "required", source: "generated", secret: true, services: WN, description: "Shared key between the web app and the telegram-bots container." },
   { name: "JWT_SECRET", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "Signs iPhone app sign-in tokens.", fallback: "NEXTAUTH_SECRET." },
   { name: "FIRSTLINE_SETUP_CODE", feature: "core", need: "optional", source: "generated", secret: true, services: W, description: "One-time code the first admin enters on the Setup page.", fallback: "Anyone who opens the empty server first can become admin." },
   { name: "SOURCE_COMMIT", feature: "core", need: "optional", source: "fixed", secret: false, services: W, description: "The commit this server runs. Coolify sets it on every deploy.", fallback: "Server Setup shows the version as unknown." },
@@ -246,27 +246,20 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
 
   // staff bot
   { name: "STAFF_BOT_TOKEN", feature: "staff-bot", need: "required", source: "you", secret: true, services: WN, description: "Token of a bot you create in Telegram's @BotFather, separate from the patient bot. Its name is read from Telegram, so there's no name setting." },
-  { name: "STAFF_BOT_MAX_PER_SECOND", feature: "staff-bot", need: "optional", source: "fixed", secret: false, services: N, description: "Sending limit.", fallback: "25 messages a second." },
+  { name: "STAFF_BOT_MAX_PER_SECOND", feature: "staff-bot", need: "optional", source: "fixed", secret: false, services: B, description: "Sending limit.", fallback: "25 messages a second." },
   { name: "PUBLIC_URL", feature: "staff-bot", need: "required", source: "domain", secret: false, services: WN, description: "Address used in the bots' Open buttons.", example: "https://emr.example.org" },
 
   // patient Telegram
   { name: "TELEGRAM_BOT_TOKEN", feature: "patient-telegram", need: "required", source: "you", secret: true, services: WN, description: "Token of the patient bot from @BotFather." },
   { name: "NEXT_PUBLIC_TELEGRAM_BOT_NAME", feature: "patient-telegram", need: "required", source: "you", secret: false, buildTime: true, services: W, description: "The patient bot's username, without @. The installer reads it from Telegram.", example: "ExampleClinicBot" },
   { name: "TELEGRAM_BOT_API_URL", feature: "patient-telegram", need: "optional", source: "you", secret: false, services: WN, description: "Your own Telegram Bot API server, if you run one.", fallback: "api.telegram.org." },
-  { name: "NOTIFICATIONS_SERVER_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the notifications server.", fallback: "http://notifications-server:8080." },
+  { name: "TELEGRAM_BOTS_URL", feature: "patient-telegram", need: "optional", source: "fixed", secret: false, services: W, description: "Where the web app reaches the telegram-bots container (its health check).", fallback: "http://telegram-bots:8080." },
 
   // push through the push gateway (docs/features/push-gateway)
   { name: "PUSH_GATEWAY_ENABLED", feature: "push", need: "optional", source: "fixed", secret: false, services: W, description: "true turns iPhone push on at start (the installer sets it when you say yes); otherwise the admin's switch decides.", fallback: "Off until an admin turns it on." },
   { name: "PUSH_GATEWAY_KEY", feature: "push", need: "optional", source: "you", secret: true, services: W, description: "A push gateway key issued by hand. Wins over the key the server gets by registering itself." },
   { name: "PUSH_GATEWAY_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: W, description: "The push gateway's address.", fallback: "https://push.firstline.care." },
-  // push (Firstline-run servers)
-  { name: "APNS_KEY_BASE64", feature: "push", need: "required", source: "you", secret: true, services: WN, description: "Apple push key (.p8), base64. Only the app's publisher has it." },
-  { name: "GORUSH_IOS_KEY_ID", feature: "push", need: "required", source: "you", secret: false, services: N, description: "Apple push key ID." },
-  { name: "GORUSH_IOS_TEAM_ID", feature: "push", need: "required", source: "you", secret: false, services: N, description: "Apple team ID." },
-  { name: "APNS_BUNDLE_TOPIC", feature: "push", need: "optional", source: "fixed", secret: false, services: N, description: "App bundle ID for push." },
-  { name: "GORUSH_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: WN, description: "Push gateway address.", fallback: "http://gorush:8088." },
-  { name: "GORUSH_SANDBOX_URL", feature: "push", need: "optional", source: "fixed", secret: false, services: N, description: "Push gateway for development builds." },
-  { name: "NEXT_PUBLIC_NOTIFICATIONS_SERVER_URL", feature: "push", need: "optional", source: "fixed", secret: false, buildTime: true, services: W, description: "Notifications server address for test pushes." },
+  { name: "PUSH_TOPIC", feature: "push", need: "optional", source: "you", secret: false, services: W, description: "The bundle id of your own copy of the iPhone app, if you publish one. The push gateway must allow it too.", example: "org.example.emr", fallback: "care.firstline (the App Store app)." },
 
   // video calls
   { name: "LIVEKIT_URL", feature: "video-calls", need: "required", source: "you", secret: false, services: W, description: "Your LiveKit server, server side.", example: "wss://calls.example.org" },

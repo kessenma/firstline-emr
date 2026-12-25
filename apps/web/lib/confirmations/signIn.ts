@@ -2,7 +2,7 @@
 //
 // Approving a sign-in in the staff Telegram bot (organization sign-in plan,
 // D6 and D7). The web app creates and decides every confirmation; the
-// notifications server sends the message and relays taps.
+// telegram-bots container sends the message and relays taps.
 
 import { createHash, randomUUID } from "node:crypto";
 import { and, count, eq, gt } from "drizzle-orm";
@@ -244,7 +244,7 @@ function closedText(status: ConfirmationStatus): string | null {
   return null;
 }
 
-/** A tap on a confirmation button, relayed by the notifications server. */
+/** A tap on a confirmation button, relayed by the telegram-bots container. */
 export async function decideFromTelegram(input: {
   data: string;
   telegramUserId: number;

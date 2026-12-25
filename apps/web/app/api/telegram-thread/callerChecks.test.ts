@@ -18,7 +18,7 @@ const dir = import.meta.dir;
 const STAFF_SESSION = /\b(verifySessionFromRequest|getServerSession)\(/;
 const SERVICE_KEY = /\bvalidateApiKey\(|FIRSTLINE_SERVICE_KEY/;
 
-// Called by the bot service alone (apps/notifications-server): what each
+// Called by the bot service alone (apps/telegram-bots): what each
 // one stores or hands out is the bot's to say, not a signed-in person's.
 const botOnly: Record<string, string> = {
   "[telegramChatId]/save-message/route.ts": "saves what a patient wrote to the bot",

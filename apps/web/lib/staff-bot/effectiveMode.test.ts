@@ -1,6 +1,6 @@
 // apps/web/lib/staff-bot/effectiveMode.test.ts
-// The staff bot's default routing mode takes "does Apple push work" from the push gateway when
-// that path is on, not from the notifications server's apns_configured column.
+// The staff bot's default routing mode takes "does Apple push work" from the push gateway, and
+// never from the old staff_bot_settings.apns_configured column.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import type { StaffBotSettings } from "@/db/schema";
 import { setStoredPushConfigLoaderForTests } from "@/lib/push/config";
@@ -55,10 +55,10 @@ describe("effectiveMode", () => {
     expect(requests).toBe(0);
   });
 
-  test("gateway off: the default follows the column, as before", async () => {
-    expect(await effectiveModeNow(bot({ apnsConfigured: true }))).toBe("push_first");
-    expect(await effectiveModeNow(bot({ apnsConfigured: false }))).toBe("bot_only");
-    expect(effectiveMode(bot({ apnsConfigured: true }))).toBe("push_first");
+  test("push off: Telegram only, though the old column says Apple push", async () => {
+    expect(await effectiveModeNow(bot({ apnsConfigured: true }))).toBe("bot_only");
+    expect(effectiveMode(bot(), true)).toBe("push_first");
+    expect(effectiveMode(bot(), false)).toBe("bot_only");
     expect(requests).toBe(0);
   });
 

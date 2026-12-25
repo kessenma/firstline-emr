@@ -180,7 +180,7 @@ export function startRunText(v: StartRunView, now: Date): string {
 }
 
 /**
- * The "send existing patients" run while the background sender (notifications server) is
+ * The "send existing patients" run while the background sender (telegram-bots container) is
  * running: its progress as the automatic sending card shows it, so the Send panel and Past runs
  * say it goes on in the background instead of "Paused · Open this page" (P6P-PANEL). Null for
  * any other job, a finished run, or while the background sender is silent (then only an open

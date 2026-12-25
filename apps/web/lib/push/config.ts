@@ -1,28 +1,17 @@
 // apps/web/lib/push/config.ts
-// Where the push services are, and whether push is on. Only lib/push reads these settings
+// Where the push gateway is, and whether push is on. Only lib/push reads these settings
 // (guard.test.ts).
-import { GORUSH_DEFAULT_URL, NOTIFICATIONS_SERVER_DEFAULT_URL } from "./names";
-
-/** The notifications server, as the push senders find it (the public variable is an old fallback). */
-export function notificationsServerUrl(): string {
-  return (
-    process.env.NOTIFICATIONS_SERVER_URL ||
-    process.env.NEXT_PUBLIC_NOTIFICATIONS_SERVER_URL ||
-    NOTIFICATIONS_SERVER_DEFAULT_URL
-  );
-}
-
-/** The notifications server, as the health and status reads find it. */
-export function botsServerUrl(): string {
-  return process.env.NOTIFICATIONS_SERVER_URL || NOTIFICATIONS_SERVER_DEFAULT_URL;
-}
-
-export function gorushUrl(): string {
-  return process.env.GORUSH_URL || GORUSH_DEFAULT_URL;
-}
 
 /** The App Store app's bundle id; call rings go to `<topic>.voip` (the gateway adds it). */
-export const PUSH_TOPIC = "care.firstline";
+export const PUSH_TOPIC_DEFAULT = "care.firstline";
+
+/**
+ * The app's bundle id sent with every push. PUSH_TOPIC is for an organization that publishes
+ * its own copy of the app; the gateway must allow that topic too (APNS_TOPICS).
+ */
+export function pushTopic(): string {
+  return process.env.PUSH_TOPIC?.trim() || PUSH_TOPIC_DEFAULT;
+}
 
 /** Firstline's central push gateway (docs/features/push-gateway/contract.md). */
 export const PUSH_GATEWAY_DEFAULT_URL = "https://push.firstline.care";
@@ -90,7 +79,7 @@ export const STORED_CONFIG_TTL_MS = 10_000;
 
 type StoredLoader = () => Promise<StoredPushConfig | null>;
 
-// Loaded lazily: the old push path and most tests never touch the database.
+// Loaded lazily: most tests never touch the database.
 const defaultLoader: StoredLoader = async () => (await import("./settings")).loadStoredPushSettings();
 let loader: StoredLoader = defaultLoader;
 let cached: { at: number; value: StoredPushConfig | null } | null = null;
@@ -122,17 +111,4 @@ export function invalidatePushGatewayConfig(): void {
 export function setStoredPushConfigLoaderForTests(fn: StoredLoader | null): void {
   loader = fn ?? defaultLoader;
   cached = null;
-}
-
-/** Which push settings are set in env (the admin APNs check shows it). */
-export function pushEnvPresence(): {
-  GORUSH_URL: boolean;
-  APNS_KEY_BASE64: boolean;
-  NOTIFICATIONS_SERVER_URL: boolean;
-} {
-  return {
-    GORUSH_URL: !!process.env.GORUSH_URL,
-    APNS_KEY_BASE64: !!process.env.APNS_KEY_BASE64,
-    NOTIFICATIONS_SERVER_URL: !!process.env.NOTIFICATIONS_SERVER_URL,
-  };
 }

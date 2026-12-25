@@ -120,7 +120,7 @@ export const TRANSCRIPT: TranscriptLine[] = [
   { kind: 'blank' },
   { kind: 'heading', text: 'Creating Firstline in Coolify' },
   { kind: 'ok', text: "project 'Firstline'" },
-  { kind: 'ok', text: "resource 'firstline' (web, database, storage, notifications)" },
+  { kind: 'ok', text: "resource 'firstline' (web, database, storage, telegram-bots)" },
   { kind: 'blank' },
   { kind: 'heading', text: 'Building and starting Firstline' },
   { kind: 'info', text: 'the first build takes 5-15 minutes' },

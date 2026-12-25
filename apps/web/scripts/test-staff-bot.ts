@@ -5,7 +5,7 @@
 //
 //   bun scripts/test-staff-bot.ts someone@example.org
 //
-// Uses DATABASE_URL like the app. The notifications server sends them.
+// Uses DATABASE_URL like the app. The telegram-bots container sends them.
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";

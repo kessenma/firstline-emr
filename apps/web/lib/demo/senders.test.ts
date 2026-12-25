@@ -11,9 +11,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
-import axios from "axios";
 import { setDemoMarkerLookupForTests } from "./config";
 import { setStoredPushConfigLoaderForTests } from "@/lib/push/config";
+import { setGatewaySenderForTests } from "@/lib/push/runtime";
+import { GatewaySender } from "@/lib/push/sender";
+import type { GatewayRequest } from "@/lib/push/wire";
 import { DemoBlockedError, isDemoBlockedError } from "./errors";
 import { isDemoBlocked } from "@firstline/shared/demo";
 
@@ -24,10 +26,10 @@ const ENV_KEYS = [
   "RESEND_API_KEY",
   "TELEGRAM_BOT_TOKEN",
   "TELEGRAM_BOT_API_URL",
-  "FIRSTLINE_SERVICE_KEY",
-  // Unset: the push tests here check the notifications-server path (lib/push/config.ts).
+  // Unset: push is off (lib/push/config.ts); pushOn() turns it on.
   "PUSH_GATEWAY_ENABLED",
   "PUSH_GATEWAY_KEY",
+  "PUSH_GATEWAY_URL",
   "OBJECT_STORAGE_ENDPOINT",
   "OBJECT_STORAGE_BUCKET",
   "OBJECT_STORAGE_KEY",
@@ -42,9 +44,8 @@ interface Call {
 
 let saved: Record<string, string | undefined> = {};
 let realFetch: typeof fetch;
-let realAxiosPost: typeof axios.post;
 let fetchCalls: Call[] = [];
-let axiosCalls: Call[] = [];
+let gatewayPosts: GatewayRequest[] = [];
 let markerLookups = 0;
 let fetchAnswer: () => Response = () => Response.json({ ok: true });
 let realLog: typeof console.log;
@@ -53,6 +54,37 @@ const asDemo = () => {
   process.env.DEMO_MODE = "true";
 };
 
+const pushOn = () => {
+  process.env.PUSH_GATEWAY_ENABLED = "true";
+  process.env.PUSH_GATEWAY_KEY = "k-test";
+  process.env.PUSH_GATEWAY_URL = "http://gw.test";
+};
+
+/** The gateway path's sender with its database parts faked; posts are recorded. */
+function recordingSender(): GatewaySender {
+  return new GatewaySender({
+    post: async (body) => {
+      gatewayPosts.push(body);
+      return { kind: "ok", results: body.items.map(() => ({ status: "sent" as const })) };
+    },
+    devices: async (userIds, kind) =>
+      userIds.map((u) => ({
+        id: `d-${u}`,
+        userId: u,
+        token: `tok-${u}-${kind}`,
+        platform: kind === "voip" ? ("ios_voip" as const) : ("ios" as const),
+        environment: "prod" as const,
+      })),
+    deactivate: async () => 0,
+    botReachable: async () => new Set(),
+    sendByBot: async () => [],
+    notifyAdmins: async () => {},
+    now: () => 0,
+    setTimer: () => {},
+    log: () => {},
+  });
+}
+
 beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   // Emptied, not deleted: db/connection loads the repo's .env the first time
@@ -60,12 +92,13 @@ beforeEach(() => {
   // empty, so a developer's real bot token or mail key can never be used here.
   for (const k of ENV_KEYS) process.env[k] = "";
   fetchCalls = [];
-  axiosCalls = [];
+  gatewayPosts = [];
   markerLookups = 0;
   fetchAnswer = () => Response.json({ ok: true });
 
-  // No stored push settings: the push tests here check the notifications-server path.
+  // No stored push settings: push is on only where a test calls pushOn().
   setStoredPushConfigLoaderForTests(async () => null);
+  setGatewaySenderForTests(recordingSender());
 
   // The marker is always "present" here: only the switch decides.
   setDemoMarkerLookupForTests(async () => {
@@ -84,19 +117,12 @@ beforeEach(() => {
     return fetchAnswer();
   }) as typeof fetch;
 
-  realAxiosPost = axios.post;
-  axios.post = (async (url: string, body: unknown) => {
-    axiosCalls.push({ url, method: "POST", body });
-    return { status: 200, data: { delivered: 2, failed: 0 } };
-  }) as typeof axios.post;
-
   realLog = console.log;
   console.log = () => {};
 });
 
 afterEach(() => {
   globalThis.fetch = realFetch;
-  axios.post = realAxiosPost;
   console.log = realLog;
   for (const k of ENV_KEYS) {
     if (saved[k] === undefined) delete process.env[k];
@@ -104,6 +130,7 @@ afterEach(() => {
   }
   setDemoMarkerLookupForTests(null);
   setStoredPushConfigLoaderForTests(null);
+  setGatewaySenderForTests(null);
 });
 
 describe("email (sendEmail)", () => {
@@ -233,79 +260,60 @@ describe("Telegram (lib/telegram-send)", () => {
 
 describe("push (lib/push/gateway.ts: sendAlerts, sendRing, sendTestAlert)", () => {
   const notice = { title: "New message", body: "Open Firstline", data: { type: "message" } };
+  const ring = { userId: "u1", callId: "c1", event: "invite" as const, callerId: "u2", callerName: "Omar" };
 
-  test("DEMO_MODE unset: pushes go to the notifications server as before", async () => {
+  test("DEMO_MODE unset, push on: alerts and rings go to the push gateway", async () => {
+    pushOn();
     const { sendAlerts, sendRing } = await import("@/lib/push/gateway");
 
     const alerts = await sendAlerts(["u1", "u2"], notice);
-    const voip = await sendRing({
-      userId: "u1",
-      callId: "c1",
-      event: "invite",
-      callerId: "u2",
-      callerName: "Omar",
-    });
+    const voip = await sendRing(ring);
 
-    expect(axiosCalls.map((c) => c.url.replace(/^https?:\/\/[^/]+/, ""))).toEqual([
-      "/api/push/send-batch",
-      "/api/push/voip",
+    expect(gatewayPosts.map((p) => p.items.map((i) => [i.token, i.kind]))).toEqual([
+      [
+        ["tok-u1-alert", "alert"],
+        ["tok-u2-alert", "alert"],
+      ],
+      [["tok-u1-voip", "voip"]],
     ]);
-    expect(axiosCalls[0].body).toEqual([
-      { user_id: "u1", title: notice.title, message: notice.body, data: notice.data },
-      { user_id: "u2", title: notice.title, message: notice.body, data: notice.data },
-    ]);
-    expect(axiosCalls[1].body).toEqual({
-      user_id: "u1",
-      payload: { callId: "c1", event: "invite", callerId: "u2", callerName: "Omar" },
-    });
     expect(alerts).toEqual({ sentUserIds: ["u1", "u2"], failedUserIds: [], deadTokens: 0 });
-    expect(voip).toEqual({ delivered: 2, failed: 0 });
+    expect(voip).toEqual({ delivered: 1, failed: 0 });
     expect(markerLookups).toBe(0);
   });
 
-  test("DEMO_MODE unset: the admin's test push goes to /api/push/send as before", async () => {
-    fetchAnswer = () => Response.json({ success: true });
+  test("DEMO_MODE unset, push on: the admin's test push goes to the gateway", async () => {
+    pushOn();
+    fetchAnswer = () => Response.json({ results: [{ status: "sent" }] });
     const { sendTestAlert } = await import("@/lib/push/gateway");
-    const sent = await sendTestAlert({
-      id: "d1",
-      userId: "u1",
-      platform: "ios",
-      environment: "production",
-      token: "abc",
-    });
+    const sent = await sendTestAlert({ id: "d1", userId: "u1", platform: "ios", environment: "prod", token: "abc" });
 
     expect(fetchCalls.length).toBe(1);
-    expect(fetchCalls[0].url.replace(/^https?:\/\/[^/]+/, "")).toBe("/api/push/send");
+    expect(fetchCalls[0].url).toBe("http://gw.test/v1/push");
     expect(fetchCalls[0].method).toBe("POST");
     expect(fetchCalls[0].body).toMatchObject({
-      user_id: "u1",
-      title: "Test Notification",
-      data: { type: "test", device_id: "d1" },
+      items: [{ token: "abc", kind: "alert", alert: { title: "Test Notification" }, data: { type: "test", device_id: "d1" } }],
     });
-    expect(sent).toEqual({ ok: true, result: { success: true } });
+    expect(sent).toEqual({ ok: true, result: { status: "sent" } });
+  });
+
+  test("DEMO_MODE unset, push off: nothing leaves", async () => {
+    const { sendAlerts, sendRing } = await import("@/lib/push/gateway");
+    expect(await sendAlerts(["u1"], notice)).toEqual({ sentUserIds: [], failedUserIds: [], deadTokens: 0 });
+    expect(await sendRing(ring)).toEqual({ delivered: 0, failed: 0 });
+    expect(gatewayPosts).toEqual([]);
+    expect(fetchCalls).toEqual([]);
   });
 
   test("a demo: no push leaves, and nothing is reported as failed", async () => {
     asDemo();
+    pushOn();
     const { sendAlerts, sendRing } = await import("@/lib/push/gateway");
 
     const alerts = await sendAlerts(["u1", "u2"], notice);
-    const voip = await sendRing({
-      userId: "u1",
-      callId: "c1",
-      event: "invite",
-      callerId: "u2",
-      callerName: "Omar",
-    });
-    const cancel = await sendRing({
-      userId: "u1",
-      callId: "c1",
-      event: "cancel",
-      callerId: "u2",
-      callerName: "Omar",
-    });
+    const voip = await sendRing(ring);
+    const cancel = await sendRing({ ...ring, event: "cancel" });
 
-    expect(axiosCalls).toEqual([]);
+    expect(gatewayPosts).toEqual([]);
     expect(fetchCalls).toEqual([]);
     expect(alerts).toEqual({ sentUserIds: [], failedUserIds: [], deadTokens: 0 });
     expect(voip).toEqual({ delivered: 0, failed: 0 });
@@ -427,6 +435,7 @@ describe("the switch alone is not enough", () => {
     const warnings: string[] = [];
     setDemoMarkerLookupForTests(async () => false, (m) => warnings.push(m));
     process.env.TELEGRAM_BOT_TOKEN = "1:test";
+    pushOn();
 
     const { callTelegramBotApi } = await import("@/lib/telegram-send");
     const { sendAlerts } = await import("@/lib/push/gateway");
@@ -434,7 +443,7 @@ describe("the switch alone is not enough", () => {
     await sendAlerts(["u1"], { title: "t", body: "b" });
 
     expect(fetchCalls.length).toBe(1);
-    expect(axiosCalls.length).toBe(1);
+    expect(gatewayPosts.length).toBe(1);
     expect(warnings.length).toBe(1);
   });
 });

@@ -1,6 +1,6 @@
 // apps/web/lib/server-config/checks.ts
 // Live checks for the admin Server setup section: can the app reach its
-// database, its storage bucket and the notifications server, and does its
+// database, its storage bucket and the telegram-bots container, and does its
 // configured address match the one the admin is using, and are the sync and
 // call addresses it hands out encrypted.
 import { sql } from "drizzle-orm";
@@ -11,11 +11,11 @@ import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
-import { fetchBotsServerHealth } from "@/lib/push/status";
+import { fetchTelegramBotsHealth } from "@/lib/telegramBots";
 import { pushChecklistFacts } from "@/lib/push/checklist";
 
 export interface ServerCheck {
-  id: "database" | "storage" | "notifications" | "push" | "address" | "totp" | "service-addresses" | "demo";
+  id: "database" | "storage" | "telegram-bots" | "push" | "address" | "totp" | "service-addresses" | "demo";
   label: string;
   /** null: not applicable / not configured. */
   ok: boolean | null;
@@ -60,23 +60,23 @@ async function checkStorage(): Promise<ServerCheck> {
   }
 }
 
-async function checkNotifications(): Promise<ServerCheck> {
+async function checkTelegramBots(): Promise<ServerCheck> {
   try {
-    const res = await withTimeout(fetchBotsServerHealth({ cache: "no-store" }));
+    const res = await withTimeout(fetchTelegramBotsHealth({ cache: "no-store" }));
     return res.ok
-      ? { id: "notifications", label: "Notifications server", ok: true, detail: "Running." }
-      : { id: "notifications", label: "Notifications server", ok: false, detail: `Answered ${res.status}.` };
+      ? { id: "telegram-bots", label: "Telegram bots", ok: true, detail: "Running." }
+      : { id: "telegram-bots", label: "Telegram bots", ok: false, detail: `Answered ${res.status}.` };
   } catch {
     return {
-      id: "notifications",
-      label: "Notifications server",
+      id: "telegram-bots",
+      label: "Telegram bots",
       ok: null,
-      detail: "Not reachable. Telegram bots need it; the web app works without it.",
+      detail: "Not reachable. The Telegram bots need it; the web app works without it.",
     };
   }
 }
 
-/** iPhone push through the push gateway, apart from the notifications server (bots). */
+/** iPhone push through the push gateway (the telegram-bots container has no part in it). */
 export async function checkPush(): Promise<ServerCheck> {
   const label = "iPhone push";
   const f = await pushChecklistFacts();
@@ -153,16 +153,16 @@ export function checkServiceAddresses(env?: Record<string, string | undefined>):
 }
 
 export async function runServerChecks(requestHost: string | null): Promise<ServerCheck[]> {
-  const [database, storage, notifications, push] = await Promise.all([
+  const [database, storage, telegramBots, push] = await Promise.all([
     checkDatabase(),
     checkStorage(),
-    checkNotifications(),
+    checkTelegramBots(),
     checkPush(),
   ]);
   const checks = [
     database,
     storage,
-    notifications,
+    telegramBots,
     push,
     checkAddress(requestHost),
     checkTotp(),

@@ -340,9 +340,7 @@ const OTHER_RULES: DemoRule[] = [
   read("/api/powersync/account-switches", "block", WHY.server),
   write("/api/powersync/clear-completed-queue", "block", WHY.server),
   write("/api/powersync/retry-all-failed", "block", WHY.server),
-  read("/api/notifications/stats", "block", WHY.server),
   read("/api/notifications/health", "block", WHY.server),
-  read("/api/notifications/gorush-health", "block", WHY.server),
   read("/api/translation/cache/stats", "block", WHY.server),
   write("/api/translation/cache/clear", "block", WHY.server),
 
@@ -367,7 +365,7 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/cli/pair", "block", WHY.cliKeys),
   write("/api/cli/token", "block", WHY.cliKeys),
   both("/api/cli/keys/self", "block", "block", WHY.cliKeys),
-  // Automatic sending's tick from the notifications server: it sends to OpenEMR.
+  // Automatic sending's tick from the telegram-bots container: it sends to OpenEMR.
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).
   both("/api/fhir/[[...path]]", "block", "block", WHY.fhirApi),

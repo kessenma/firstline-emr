@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
 
   const s = await getStaffBotSettings().catch(() => null);
   const info: ServerInfo = {
-    push: { apns: await apnsAvailable(s) },
+    push: { apns: await apnsAvailable() },
     staffBot: {
       available: isStaffBotAvailable(s),
       botUsername: s?.botUsername ?? null,

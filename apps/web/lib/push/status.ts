@@ -1,52 +1,9 @@
 // apps/web/lib/push/status.ts
-// Every health or status read of the push services and the notifications server
-// (docs/features/push-gateway/contract.md, "Web side"). Routes and admin checks call these
-// instead of naming the services' addresses themselves (guard.test.ts).
-import type { StaffBotSettings } from "@/db/schema";
-import { notificationsServerHeaders } from "../notificationsServer";
-import { botsServerUrl, gorushUrl, pushGatewayConfig, type PushGatewayConfig } from "./config";
+// Every health or status read of the push gateway (docs/features/push-gateway/contract.md,
+// "Web side"). Routes and admin checks call these instead of naming the gateway's address
+// themselves (guard.test.ts).
+import { pushGatewayConfig, type PushGatewayConfig } from "./config";
 import { GATEWAY_TIMEOUT_MS } from "./wire";
-
-export { pushEnvPresence } from "./config";
-
-/** The notifications server's address, for messages to admins. */
-export function botsServerAddress(): string {
-  return botsServerUrl();
-}
-
-/** GET /health on the notifications server. Throws when it can't be reached. */
-export function fetchBotsServerHealth(init: RequestInit = {}): Promise<Response> {
-  return fetch(`${botsServerUrl()}/health`, init);
-}
-
-/** True when the notifications server answers its health check in time. */
-export async function botsServerUp(timeoutMs = 3000): Promise<boolean> {
-  try {
-    const res = await fetchBotsServerHealth({ cache: "no-store", signal: AbortSignal.timeout(timeoutMs) });
-    return res.ok;
-  } catch {
-    return false;
-  }
-}
-
-/** The notifications server's push counters (GET /api/push/stats). Throws when unreachable. */
-export function fetchPushStats(init: RequestInit = {}): Promise<Response> {
-  return fetch(`${botsServerUrl()}/api/push/stats`, {
-    method: "GET",
-    headers: notificationsServerHeaders(),
-    ...init,
-  });
-}
-
-/** Gorush's address, for messages to admins. */
-export function gorushAddress(): string {
-  return gorushUrl();
-}
-
-/** A GET on Gorush (`/healthz`, `/api/config`). Throws when it can't be reached. */
-export function fetchGorush(path: "/healthz" | "/api/config", init: RequestInit = {}): Promise<Response> {
-  return fetch(`${gorushUrl()}${path}`, init);
-}
 
 /** How long a gateway check is trusted (plan Phase 2: cached, 5 minutes). */
 export const GATEWAY_CHECK_TTL_MS = 5 * 60 * 1000;
@@ -152,15 +109,13 @@ export function resetGatewayCheckForTests(): void {
 }
 
 /**
- * Whether this server can send Apple push, as /api/server-info tells the app.
- * - Gateway path on (lib/push/config.ts): the last gateway check took the key and the
- *   gateway has its Apple key.
- * - Otherwise: what the staff bot writes on each heartbeat
- *   (`staff_bot_settings.apns_configured`), as before.
+ * Whether this server can send Apple push, as /api/server-info tells the app: push is on
+ * with a key (lib/push/config.ts), the last gateway check took the key and the gateway has
+ * its Apple key. Push is off otherwise; there is no other way to send it.
  */
-export async function apnsAvailable(staffBot: StaffBotSettings | null, now: number = Date.now()): Promise<boolean> {
+export async function apnsAvailable(now: number = Date.now()): Promise<boolean> {
   const config = await pushGatewayConfig();
-  if (!config.active) return !!staffBot?.apnsConfigured;
+  if (!config.active) return false;
   try {
     const check = await cachedGatewayCheck(config, now);
     return check.keyAccepted && check.appleKey !== false;

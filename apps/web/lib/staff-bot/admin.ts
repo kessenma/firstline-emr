@@ -44,8 +44,8 @@ import { cancelOpenSignInConfirmations } from "@/lib/confirmations/signIn";
 
 export async function getStaffBotAdminOverview(): Promise<StaffBotAdminOverview> {
   const s = await getStaffBotSettings();
-  // Through the push gateway when that is on; otherwise the notifications server's column.
-  const apns = await apnsAvailable(s);
+  // Through the push gateway (push off: false).
+  const apns = await apnsAvailable();
 
   const [counts] = await db
     .select({

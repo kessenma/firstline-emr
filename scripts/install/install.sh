@@ -6,7 +6,7 @@
 #
 # Run it on the server, as root. It uses the Coolify already on the server, or
 # installs Coolify first if there isn't one. Then it deploys Firstline (web app,
-# database, file storage, notifications server) as one Coolify resource and
+# database, file storage, Telegram bots) as one Coolify resource and
 # prints the address and setup code for the first admin.
 #
 # On a server that already runs Coolify it only adds a "Firstline" project: it
@@ -452,7 +452,7 @@ run_doctor() {
     echo "---- disk"; df -h /
     echo "---- os"; . /etc/os-release && echo "$PRETTY_NAME, $(uname -m), kernel $(uname -r)"
     if [ "$WITH_LOGS" = 1 ]; then
-      for n in $(docker ps -a --format '{{.Names}}' | grep -E '^(web|migrate|notifications-server)-[a-z0-9]{24}-'); do
+      for n in $(docker ps -a --format '{{.Names}}' | grep -E '^(web|migrate|telegram-bots)-[a-z0-9]{24}-'); do
         echo "---- last 100 log lines: $n"
         docker logs --tail 100 "$n" 2>&1 | scrub
       done
@@ -870,7 +870,7 @@ else
       instant_deploy: false}')"
   resp="$(api POST /applications/public "$body")" || fail "Couldn't create the resource (HTTP $API_STATUS): $resp"
   APP_UUID="$(printf '%s' "$resp" | jq -r .uuid)"
-  ok "resource 'firstline' (web, database, storage, notifications)"
+  ok "resource 'firstline' (web, database, storage, telegram-bots)"
 fi
 
 # Offline sync: route the powersync service at --sync-domain. Coolify keeps a domain only for

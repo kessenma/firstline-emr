@@ -1,6 +1,6 @@
 // apps/web/app/api/admin/GET/server-setup/route.ts
 // Admin: every setting the server uses (set or missing, secrets as hints only)
-// live checks of the database, storage and notifications server, and the
+// live checks of the database, storage and telegram-bots container, and the
 // running version with any newer commits on its branch.
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";

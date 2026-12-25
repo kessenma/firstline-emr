@@ -4,7 +4,7 @@ import { buildChecklist, parseChecklistAction, type SetupFacts } from "./setupCh
 const base: SetupFacts = {
   env: {},
   orgName: null,
-  notificationsServerUp: false,
+  telegramBotsUp: false,
   staffBotOnline: false,
   adminHasTwoFactor: false,
   staffCount: 0,
@@ -21,14 +21,14 @@ describe("buildChecklist", () => {
     expect(c.complete).toBe(false);
   });
 
-  test("the patient bot needs both settings and a running notifications server", () => {
+  test("the patient bot needs both settings and a running telegram-bots container", () => {
     const env = { TELEGRAM_BOT_TOKEN: "1:abc", NEXT_PUBLIC_TELEGRAM_BOT_NAME: "ClinicBot" };
     const down = buildChecklist({ ...base, env }).steps.find((s) => s.id === "patient-bot")!;
     expect(down.done).toBe(false);
     expect(down.detail).toContain("isn't answering");
-    const up = buildChecklist({ ...base, env, notificationsServerUp: true }).steps.find((s) => s.id === "patient-bot")!;
+    const up = buildChecklist({ ...base, env, telegramBotsUp: true }).steps.find((s) => s.id === "patient-bot")!;
     expect(up.done).toBe(true);
-    const half = buildChecklist({ ...base, env: { TELEGRAM_BOT_TOKEN: "1:abc" }, notificationsServerUp: true });
+    const half = buildChecklist({ ...base, env: { TELEGRAM_BOT_TOKEN: "1:abc" }, telegramBotsUp: true });
     expect(half.steps.find((s) => s.id === "patient-bot")!.done).toBe(false);
   });
 
@@ -52,7 +52,7 @@ describe("buildChecklist", () => {
         EMAIL_FROM_ADDRESS: "a@b.org",
       },
       orgName: "Clinic",
-      notificationsServerUp: true,
+      telegramBotsUp: true,
       staffBotOnline: true,
       push: { enabled: true, registered: true, checkOk: true },
       adminHasTwoFactor: true,
@@ -74,7 +74,7 @@ describe("buildChecklist", () => {
       ...base,
       env: { TELEGRAM_BOT_TOKEN: "1:a", NEXT_PUBLIC_TELEGRAM_BOT_NAME: "B", RESEND_API_KEY: "r", EMAIL_FROM_ADDRESS: "a@b.org" },
       orgName: "Clinic",
-      notificationsServerUp: true,
+      telegramBotsUp: true,
       staffBotOnline: true,
       push: { enabled: true, registered: true, checkOk: true },
       adminHasTwoFactor: true,

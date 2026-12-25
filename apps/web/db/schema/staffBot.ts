@@ -1,6 +1,6 @@
 // db/schema/staffBot.ts
 // Staff Telegram bot: settings, account links, one-time link tokens, and the
-// outbox the notifications server drains. See docs/features/staff-bot-plan.md.
+// outbox the telegram-bots container drains. See docs/features/staff-bot-plan.md.
 //
 // None of these tables are in the PowerSync sync rules on purpose: clients read
 // them through the API.
@@ -53,7 +53,7 @@ export const staffBotSettings = pgTable("staff_bot_settings", {
     onDelete: "set null",
   }),
 
-  // Runtime (notifications server)
+  // Runtime (telegram-bots container)
   botId: bigint("bot_id", { mode: "number" }),
   botUsername: varchar("bot_username", { length: 64 }),
   // First two and last two characters of the token, e.g. "71…xQ".
@@ -61,7 +61,8 @@ export const staffBotSettings = pgTable("staff_bot_settings", {
   botHeartbeatAt: timestamp("bot_heartbeat_at", { withTimezone: true }),
   botLastError: text("bot_last_error"),
   botLastErrorAt: timestamp("bot_last_error_at", { withTimezone: true }),
-  // Whether the notifications server has an Apple push key.
+  // Unused since the push gateway; drop in a later release. Nothing writes or reads it any more
+  // (the running release still reads it, and the deploy gate refuses a DROP).
   apnsConfigured: boolean("apns_configured").default(false).notNull(),
 
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -136,7 +137,7 @@ export const staffBotLinkTokens = pgTable(
 );
 
 /**
- * Outbox and delivery log. The web app inserts rows; the notifications server
+ * Outbox and delivery log. The web app inserts rows; the telegram-bots container
  * claims, paces (see "Rate limits" in the plan), sends and records the result.
  */
 export const notificationDeliveries = pgTable(

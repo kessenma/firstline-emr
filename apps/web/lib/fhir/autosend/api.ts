@@ -3,7 +3,7 @@
 // to the package that builds it (phase file → Route contract).
 //
 //   POST /api/data-exchange/internal/auto-send/tick                       → TickAnswer      (P6-A)
-//        Called by the notifications server every TICK_EVERY_MS or after `nextInMs`, with
+//        Called by the telegram-bots container every TICK_EVERY_MS or after `nextInMs`, with
 //        `Authorization: Bearer <FIRSTLINE_SERVICE_KEY>` (compared in constant time); empty
 //        body. 401 without the key. A web app without this route answers 404: the ticker waits
 //        OLD_WEB_WAIT_MS and logs once. Never carries patient ids or names.
@@ -40,7 +40,7 @@ import type {
 } from "./types";
 
 export const AUTO_SEND_ROUTES = {
-  /** The notifications server's tick (service key). */
+  /** The telegram-bots container's tick (service key). */
   tick: "/api/data-exchange/internal/auto-send/tick",
   status: "/api/admin/data-exchange/auto-send",
   start: "/api/admin/data-exchange/auto-send/start",
@@ -108,7 +108,7 @@ export interface AutoSendStatus {
   oldestWaitingSince: string | null;
   /** The next waiting row's due time (ISO). */
   nextDueAt: string | null;
-  /** The notifications server's last tick; `tickerSilent` after TICKER_SILENT_MS. */
+  /** The telegram-bots container's last tick; `tickerSilent` after TICKER_SILENT_MS. */
   tickerSeenAt: string | null;
   tickerSilent: boolean;
   lastTickAt: string | null;

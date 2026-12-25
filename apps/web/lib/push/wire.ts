@@ -1,7 +1,7 @@
 // apps/web/lib/push/wire.ts
 // The push gateway's request and answer shapes (docs/features/push-gateway/contract.md,
 // POST /v1/push), and one call to it. No database here, so it is tested on its own.
-import { PUSH_TOPIC } from "./config";
+import { pushTopic } from "./config";
 
 /** Items per request: the gateway takes 1 to 500. */
 export const GATEWAY_BATCH_SIZE = 500;
@@ -104,7 +104,7 @@ export function alertItems(rows: DeviceRow[], content: AlertFields): GatewayItem
 
 /**
  * One ring item per PushKit device (`ios_voip` rows only). expires_in_s 0: Apple tries
- * once and doesn't store it, as the notifications server's voip.go does today; a stored
+ * once and doesn't store it, as the old voip.go in the bots server did; a stored
  * ring would show a call that ended minutes ago.
  */
 export function ringItems(rows: DeviceRow[], payload: Record<string, string>): GatewayItem[] {
@@ -128,7 +128,7 @@ export function chunk<T>(list: T[], size = GATEWAY_BATCH_SIZE): T[][] {
 }
 
 export function gatewayRequest(items: GatewayItem[]): GatewayRequest {
-  return { topic: PUSH_TOPIC, items };
+  return { topic: pushTopic(), items };
 }
 
 export interface PostOptions {

@@ -6,7 +6,7 @@
 // the key and a date or counts only: no patient content.
 //
 //   Expiry (CD15): 7 days, 3 days, 24 hours before and at expiry; only the newest step when several
-//   passed at once; none for revoked or unpaired keys. Checked after notifications-server ticks (at
+//   passed at once; none for revoked or unpaired keys. Checked after telegram-bots ticks (at
 //   most once a day per process), on each token request (that key) and when the keys panel loads.
 //   Hand-over (CD16): an import or pull waiting on possible duplicates, handed to the admins by an
 //   unattended CLI run or by a web admin ("Leave for another admin", who doesn't get it); one
@@ -127,7 +127,7 @@ export const TICK_EXPIRY_CHECK_EVERY_MS = 24 * 60 * 60 * 1000;
 let lastTickCheckAt = 0;
 
 /**
- * After a notifications-server tick: the full check, at most once a day per process. Token
+ * After a telegram-bots tick: the full check, at most once a day per process. Token
  * requests and the keys panel still check (and claim stages) every time.
  */
 export async function maybeCheckExpiryAfterTick(now = new Date(), run?: () => Promise<unknown>): Promise<boolean> {

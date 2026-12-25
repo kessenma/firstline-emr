@@ -150,7 +150,7 @@ services:
       - UPLOAD_MAX_PHOTO_MB=${UPLOAD_MAX_PHOTO_MB:-}
       - UPLOAD_MAX_AUDIO_MB=${UPLOAD_MAX_AUDIO_MB:-}
       - UPLOAD_MAX_DOCUMENT_MB=${UPLOAD_MAX_DOCUMENT_MB:-}
-      - NOTIFICATIONS_SERVER_URL=http://telegram-bots:8080
+      - TELEGRAM_BOTS_URL=http://telegram-bots:8080
       # Offline sync for the iPhone app: the address phones use (off when empty; see the
       # powersync service below) and where the admin dashboard checks its health.
       - PUBLIC_POWERSYNC_URL=${PUBLIC_POWERSYNC_URL:-}
@@ -164,6 +164,8 @@ services:
       - PUSH_GATEWAY_ENABLED=${PUSH_GATEWAY_ENABLED:-}
       - PUSH_GATEWAY_KEY=${PUSH_GATEWAY_KEY:-}
       - PUSH_GATEWAY_URL=${PUSH_GATEWAY_URL:-}
+      # Only for your own copy of the iPhone app: its bundle id (default care.firstline).
+      - PUSH_TOPIC=${PUSH_TOPIC:-}
       # Optional features
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
       - NEXT_PUBLIC_TELEGRAM_BOT_NAME=${NEXT_PUBLIC_TELEGRAM_BOT_NAME:-}

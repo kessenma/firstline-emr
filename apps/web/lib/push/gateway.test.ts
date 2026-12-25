@@ -1,21 +1,18 @@
 // apps/web/lib/push/gateway.test.ts
-// Which path a push takes (plan Phase 2, step 6), and the demo guard on both.
+// Push goes through the push gateway or not at all (plan Phase 4), and the demo guard.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import axios from "axios";
 import { setDemoMarkerLookupForTests } from "../demo/config";
 import { pushGatewayConfig, resolvePushGatewayConfig, setStoredPushConfigLoaderForTests } from "./config";
-import { sendAlerts, sendRing, sendTestAlert } from "./gateway";
+import { PUSH_OFF_DETAILS, sendAlerts, sendRing, sendTestAlert } from "./gateway";
 import { setGatewaySenderForTests } from "./runtime";
 import { GatewaySender, type SenderDeps } from "./sender";
 import type { GatewayRequest } from "./wire";
 
-const ENV_KEYS = ["DEMO_MODE", "PUSH_GATEWAY_ENABLED", "PUSH_GATEWAY_KEY", "PUSH_GATEWAY_URL", "FIRSTLINE_SERVICE_KEY"] as const;
+const ENV_KEYS = ["DEMO_MODE", "PUSH_GATEWAY_ENABLED", "PUSH_GATEWAY_KEY", "PUSH_GATEWAY_URL", "PUSH_TOPIC"] as const;
 
 let saved: Record<string, string | undefined> = {};
-let realAxiosPost: typeof axios.post;
 let realFetch: typeof fetch;
 let realLog: typeof console.log;
-let axiosCalls: string[] = [];
 let fetchCalls: { url: string; body: unknown; auth: string | null }[] = [];
 let gatewayPosts: GatewayRequest[] = [];
 
@@ -47,18 +44,12 @@ function fakeSender(): GatewaySender {
 beforeEach(() => {
   saved = Object.fromEntries(ENV_KEYS.map((k) => [k, process.env[k]]));
   for (const k of ENV_KEYS) process.env[k] = "";
-  axiosCalls = [];
   fetchCalls = [];
   gatewayPosts = [];
   setDemoMarkerLookupForTests(async () => true);
   setGatewaySenderForTests(fakeSender());
   // No stored settings: these tests are about env.
   setStoredPushConfigLoaderForTests(async () => null);
-  realAxiosPost = axios.post;
-  axios.post = (async (url: string) => {
-    axiosCalls.push(url.replace(/^https?:\/\/[^/]+/, ""));
-    return { status: 200, data: { delivered: 1, failed: 0 } };
-  }) as typeof axios.post;
   realFetch = globalThis.fetch;
   globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit) => {
     const headers = (init?.headers ?? {}) as Record<string, string>;
@@ -74,7 +65,6 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-  axios.post = realAxiosPost;
   globalThis.fetch = realFetch;
   console.log = realLog;
   setGatewaySenderForTests(null);
@@ -105,26 +95,33 @@ describe("pushGatewayConfig (env only; precedence with stored settings: config.t
 });
 
 describe("which path", () => {
-  test("push not switched on: the notifications server, as before", async () => {
-    await sendAlerts(["u1"], notice);
-    await sendRing(ring);
-    expect(axiosCalls).toEqual(["/api/push/send-batch", "/api/push/voip"]);
+  const nothing = { sentUserIds: [], failedUserIds: [], deadTokens: 0 };
+
+  test("push not switched on: nothing sent, nothing reported as failed, no request", async () => {
+    expect(await sendAlerts(["u1"], notice)).toEqual(nothing);
+    expect(await sendRing(ring)).toEqual({ delivered: 0, failed: 0 });
     expect(gatewayPosts).toEqual([]);
+    expect(fetchCalls).toEqual([]);
   });
 
-  test("switched on without a key: still the notifications server", async () => {
+  test("switched on without a key: still nothing sent", async () => {
     process.env.PUSH_GATEWAY_ENABLED = "true";
-    await sendAlerts(["u1"], notice);
-    expect(axiosCalls).toEqual(["/api/push/send-batch"]);
+    expect(await sendAlerts(["u1"], notice)).toEqual(nothing);
     expect(gatewayPosts).toEqual([]);
+    expect(fetchCalls).toEqual([]);
   });
 
-  test("switched on with a key: the gateway, and nothing to the notifications server", async () => {
+  test("the admin's test push while push is off says so, and calls nothing", async () => {
+    const res = await sendTestAlert({ id: "d1", userId: "u1", platform: "ios", environment: "dev", token: "abcd" });
+    expect(res).toEqual({ ok: false, status: 503, details: PUSH_OFF_DETAILS });
+    expect(fetchCalls).toEqual([]);
+  });
+
+  test("switched on with a key: the gateway", async () => {
     process.env.PUSH_GATEWAY_ENABLED = "true";
     process.env.PUSH_GATEWAY_KEY = "k-test";
     const alerts = await sendAlerts(["u1"], notice);
     const voip = await sendRing(ring);
-    expect(axiosCalls).toEqual([]);
     expect(gatewayPosts.map((p) => p.items.map((i) => [i.token, i.kind]))).toEqual([
       [["tok-u1-alert", "alert"]],
       [["tok-u1-voip", "voip"]],
@@ -141,7 +138,6 @@ describe("which path", () => {
     expect(await sendAlerts(["u1"], notice)).toEqual({ sentUserIds: [], failedUserIds: [], deadTokens: 0 });
     expect(await sendRing(ring)).toEqual({ delivered: 0, failed: 0 });
     expect(gatewayPosts).toEqual([]);
-    expect(axiosCalls).toEqual([]);
     expect(fetchCalls).toEqual([]);
   });
 
@@ -158,5 +154,14 @@ describe("which path", () => {
       topic: "care.firstline",
       items: [{ token: "abcd", environment: "dev", kind: "alert", platform: "ios", data: { type: "test", device_id: "d1" } }],
     });
+  });
+
+  test("PUSH_TOPIC sets the topic for an organization's own copy of the app", async () => {
+    process.env.PUSH_GATEWAY_ENABLED = "true";
+    process.env.PUSH_GATEWAY_KEY = "k-test";
+    process.env.PUSH_GATEWAY_URL = "http://gw.test";
+    process.env.PUSH_TOPIC = " org.example.emr ";
+    await sendTestAlert({ id: "d1", userId: "u1", platform: "ios", environment: "prod", token: "abcd" });
+    expect(fetchCalls[0].body).toMatchObject({ topic: "org.example.emr" });
   });
 });

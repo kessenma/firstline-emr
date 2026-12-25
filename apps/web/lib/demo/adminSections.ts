@@ -111,14 +111,10 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
  * "<section id>/<part>"; the section's own screen asks for its parts by key.
  */
 export const DEMO_BLOCKED_ADMIN_PARTS: Readonly<Record<string, DemoBlockedSection>> = {
-  "notifications/push-monitoring": {
+  "notifications/telegram-bots": {
     description:
-      "Watch the service that delivers push notifications to phones: whether it is up, and how many it has sent.",
-    blockedRoutes: [
-      "/api/notifications/health",
-      "/api/notifications/gorush-health",
-      "/api/notifications/stats",
-    ],
+      "See whether the container that runs the Telegram bots is up, and each of its parts.",
+    blockedRoutes: ["/api/notifications/health"],
   },
   "notifications/push-gateway": {
     description:

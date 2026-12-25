@@ -40,7 +40,7 @@ export const PORTAL_ROUTES = {
   },
 } as const;
 
-/** Bot-facing routes (`/api/portal-bot/*`): the Go notifications server, service key only. */
+/** Bot-facing routes (`/api/portal-bot/*`): the Go telegram-bots container, service key only. */
 export const PORTAL_BOT_ROUTES = {
   link: "/api/portal-bot/link",
   pairingClaim: "/api/portal-bot/pairing/claim",

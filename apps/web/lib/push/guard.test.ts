@@ -1,8 +1,9 @@
 // apps/web/lib/push/guard.test.ts
-// lib/push is the only place that knows where the push services are
-// (docs/features/push-gateway/plan.md, Phase 0). This reads every source file of the web
-// app with the TypeScript parser and fails when a push service's address or setting
-// appears outside lib/push in code: strings, template parts, JSX text and names. Comments
+// lib/push is the only place that knows where the push gateway is
+// (docs/features/push-gateway/plan.md, Phase 0), and lib/telegramBots.ts the only place that
+// knows where the telegram-bots container is. The old push path (the notifications server
+// and Gorush, removed in Phase 4) is named nowhere. This reads every source file of the web
+// app with the TypeScript parser: strings, template parts, JSX text and names. Comments
 // don't count.
 import { describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
@@ -12,22 +13,27 @@ import ts from "typescript";
 const webRoot = join(import.meta.dir, "..", "..");
 
 const WATCHED = [
-  "NOTIFICATIONS_SERVER_URL",
-  "GORUSH_URL",
-  "notifications-server:8080",
-  "/api/push/",
   // The gateway's settings (Phase 2): read only through pushGatewayConfig().
   "PUSH_GATEWAY_",
+  "PUSH_TOPIC",
 ];
+
+/** The old push path's names: in no file at all, lib/push included (plan Phase 4). */
+const GONE = [
+  "NOTIFICATIONS_SERVER_URL",
+  "NOTIFICATIONS_PORT",
+  "GORUSH",
+  "gorush",
+  "notifications-server",
+  "/api/push/",
+];
+
+/** The telegram-bots container's address: only lib/telegramBots.ts names it. */
+const BOTS = ["TELEGRAM_BOTS_URL", "telegram-bots:8080"];
+const BOTS_FILE = "lib/telegramBots.ts";
 
 /** Code that may still name one, with how often and why. */
 const ALLOWED: { file: string; text: string; count: number; why: string }[] = [
-  {
-    file: "components/adminDashboard/sections/notifications/push-monitor/PushMonitorDetailsTab.tsx",
-    text: "/api/push/",
-    count: 2,
-    why: "the old monitor page lists the notifications server's routes as text; Phase 3 replaces it",
-  },
   {
     file: "components/adminDashboard/sections/notifications/PushGatewayCard.tsx",
     text: "PUSH_GATEWAY_",
@@ -71,10 +77,10 @@ function codeTexts(fileName: string, source: string): string[] {
   return out;
 }
 
-function countWatched(fileName: string, source: string): Map<string, number> {
+function countWatched(fileName: string, source: string, watched: string[] = WATCHED): Map<string, number> {
   const counts = new Map<string, number>();
   for (const text of codeTexts(fileName, source)) {
-    for (const w of WATCHED) {
+    for (const w of watched) {
       const n = text.split(w).length - 1;
       if (n > 0) counts.set(w, (counts.get(w) ?? 0) + n);
     }
@@ -84,10 +90,17 @@ function countWatched(fileName: string, source: string): Map<string, number> {
 
 describe("push service addresses stay in lib/push", () => {
   const found: { file: string; text: string; count: number }[] = [];
+  const gone: { file: string; text: string; count: number }[] = [];
+  const bots: { file: string; text: string; count: number }[] = [];
   for (const path of sourceFiles(webRoot)) {
     const file = relative(webRoot, path);
+    const source = readFileSync(path, "utf8");
+    for (const [text, count] of countWatched(file, source, GONE)) gone.push({ file, text, count });
+    if (file !== BOTS_FILE) {
+      for (const [text, count] of countWatched(file, source, BOTS)) bots.push({ file, text, count });
+    }
     if (file.startsWith("lib/push/")) continue;
-    for (const [text, count] of countWatched(file, readFileSync(path, "utf8"))) {
+    for (const [text, count] of countWatched(file, source)) {
       found.push({ file, text, count });
     }
   }
@@ -95,15 +108,26 @@ describe("push service addresses stay in lib/push", () => {
   test("the scan reads the app (sanity check)", () => {
     expect(sourceFiles(webRoot).length).toBeGreaterThan(500);
     // lib/push itself names them, so the reader does find them.
-    const inside = countWatched("gateway.ts", readFileSync(join(import.meta.dir, "gateway.ts"), "utf8"));
-    expect(inside.get("/api/push/") ?? 0).toBeGreaterThan(0);
+    const inside = countWatched("config.ts", readFileSync(join(import.meta.dir, "config.ts"), "utf8"));
+    expect(inside.get("PUSH_GATEWAY_") ?? 0).toBeGreaterThan(0);
+    expect(inside.get("PUSH_TOPIC") ?? 0).toBeGreaterThan(0);
+    const botsFile = countWatched(BOTS_FILE, readFileSync(join(webRoot, BOTS_FILE), "utf8"), BOTS);
+    expect(Object.fromEntries(botsFile)).toEqual({ TELEGRAM_BOTS_URL: 1, "telegram-bots:8080": 1 });
   });
 
   test("comments are not code", () => {
-    const counts = countWatched("x.ts", "// GORUSH_URL\n/* /api/push/send */\nconst a = 1;\n");
+    const counts = countWatched("x.ts", "// PUSH_GATEWAY_URL\n/* GORUSH_URL /api/push/send */\nconst a = 1;\n", [...WATCHED, ...GONE]);
     expect([...counts.keys()]).toEqual([]);
-    const named = countWatched("x.ts", "const u = process.env.NOTIFICATIONS_SERVER_URL + `/api/push/x`;");
+    const named = countWatched("x.ts", "const u = process.env.NOTIFICATIONS_SERVER_URL + `/api/push/x`;", GONE);
     expect(Object.fromEntries(named)).toEqual({ NOTIFICATIONS_SERVER_URL: 1, "/api/push/": 1 });
+  });
+
+  test("the old push path is named nowhere, lib/push included", () => {
+    expect(gone).toEqual([]);
+  });
+
+  test("only lib/telegramBots.ts names the telegram-bots container's address", () => {
+    expect(bots).toEqual([]);
   });
 
   test("nothing outside lib/push names a push service, except the allow-list", () => {

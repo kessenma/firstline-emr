@@ -40,7 +40,7 @@ echo "  - Telegram bots: http://localhost:${TELEGRAM_BOTS_PORT:-8080}"
 echo "  - Health Check: http://localhost:${TELEGRAM_BOTS_PORT:-8080}/health"
 echo ""
 echo "To reach the bots from your web app, add this to your .env.local:"
-echo "  NOTIFICATIONS_SERVER_URL=http://localhost:${TELEGRAM_BOTS_PORT:-8080}"
+echo "  TELEGRAM_BOTS_URL=http://localhost:${TELEGRAM_BOTS_PORT:-8080}"
 echo ""
 
 # Start services using local docker-compose

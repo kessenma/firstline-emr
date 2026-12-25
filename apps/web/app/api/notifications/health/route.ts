@@ -1,11 +1,10 @@
 // apps/web/app/api/notifications/health/route.ts
 import { NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { botsServerAddress, fetchBotsServerHealth } from "@/lib/push/status";
+import { fetchTelegramBotsHealth, telegramBotsUrl } from "@/lib/telegramBots";
 
 /**
- * Health check endpoint for notifications-server
- * Proxies to internal notifications-server health endpoint
+ * Health of the telegram-bots container (apps/telegram-bots): its own /health, passed on.
  */
 export async function GET(request: Request) {
   // Service status is server administration: admins only.
@@ -17,14 +16,14 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Admin access required" }, { status: 403 });
   }
 
-  const notificationsServerUrl = botsServerAddress();
+  const botsUrl = telegramBotsUrl();
 
   try {
     console.log(
-      `[notifications/health] Fetching from: ${notificationsServerUrl}/health`,
+      `[telegram-bots health] Fetching from: ${botsUrl}/health`,
     );
 
-    const response = await fetchBotsServerHealth({
+    const response = await fetchTelegramBotsHealth({
       method: "GET",
       headers: {
         "Content-Type": "application/json",
@@ -36,14 +35,14 @@ export async function GET(request: Request) {
     // Get the raw text first for debugging
     const responseText = await response.text();
     console.log(
-      `[notifications/health] Response status: ${response.status}, body: ${responseText.substring(0, 500)}`,
+      `[telegram-bots health] Response status: ${response.status}, body: ${responseText.substring(0, 500)}`,
     );
 
     if (!response.ok) {
       return NextResponse.json(
         {
           status: "unhealthy",
-          service: "notifications-server",
+          service: "telegram-bots",
           error: `HTTP ${response.status}: ${response.statusText}`,
           responseBody: responseText.substring(0, 200),
           timestamp: new Date().toISOString(),
@@ -58,14 +57,14 @@ export async function GET(request: Request) {
       return NextResponse.json(data, { status: 200 });
     } catch (parseError) {
       console.error(
-        "[notifications/health] JSON parse error. Response was:",
+        "[telegram-bots health] JSON parse error. Response was:",
         responseText,
       );
       return NextResponse.json(
         {
           status: "unhealthy",
-          service: "notifications-server",
-          error: `Invalid JSON response from notifications-server`,
+          service: "telegram-bots",
+          error: "Invalid JSON response from telegram-bots",
           responseBody: responseText.substring(0, 200),
           timestamp: new Date().toISOString(),
         },
@@ -74,15 +73,15 @@ export async function GET(request: Request) {
     }
   } catch (error) {
     console.error(
-      `[notifications/health] Failed to reach ${notificationsServerUrl}:`,
+      `[telegram-bots health] Failed to reach ${botsUrl}:`,
       error,
     );
 
     return NextResponse.json(
       {
         status: "unhealthy",
-        service: "notifications-server",
-        url: notificationsServerUrl,
+        service: "telegram-bots",
+        url: botsUrl,
         error:
           error instanceof Error ? error.message : "Unknown error occurred",
         timestamp: new Date().toISOString(),
