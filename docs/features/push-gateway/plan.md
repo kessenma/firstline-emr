@@ -1,7 +1,7 @@
 # Central push gateway and a bots-only container: plan
 
-Status: plan only, nothing built. Worktree `~/ws/firstline-emr-notif-split-plan`, branch
-`notif-split-plan`. Code facts read on `main` at `18a28cf2` (24 Dec 2026). Live servers read the
+Status: Phases 0-4 built and the docs written on branch `feat/push-gateway` (25 Dec 2026); not
+merged, not deployed. See Tracking at the end. Code facts read on `main` at `18a28cf2` (24 Dec 2026). Live servers read the
 same day (read-only). Kyle answered all 13 questions on 25 Dec 2026 (Decisions from Kyle, below).
 No open questions. Routes and shapes: [contract.md](./contract.md).
 
@@ -394,17 +394,43 @@ None. New ones go on the survey board `push-gateway` with a default.
 
 ## Tracking
 
+All built on `feat/push-gateway` on 25 Dec 2026 overnight (Kyle's clearance in the status line at
+the top). Not merged to `main`; not deployed.
+
 | Phase | Status |
 | --- | --- |
-| 0 | not started |
-| 1 | not started |
-| 2 | not started |
-| 3 | not started |
-| 4 | waits for two branches |
-| 5 | not started |
+| 0 | built: `lib/push` is the one push door; guard test |
+| 1 | built: `apps/push-gateway` (apns2 and the kept Gorush sender), Dockerfile, compose files, CI job |
+| 2 | built: web sends to the gateway; retry, staff-bot fallback, admin notices |
+| 3 | built: `push_gateway_settings` (migration 0100), registration, admin iPhone Push card, installer step |
+| 4 | built on the branch: `apps/telegram-bots` (no push), env and compose renames. Merge after `patient-portal` and `feat/storage-p2` (Q11) |
+| 5 | docs written (marked not live). Live part waits: DNS, Coolify app, Apple key (Q10: ask Kyle right before) |
+| 6 | later, needs the App Store listing |
 
-Next task: Phase 0 and Phase 1 can run side by side (web folder and a new Go folder, no shared file).
-Phase 4 waits for `feat/storage-p2` and `patient-portal` on `main`.
+Checked locally: the web app's real `lib/push` against the real gateway binary and a fake Apple
+service on a scratch database (register, alerts, a dead token turned off, sandbox refused, rings
+with push type voip and expiration 0, rotate, re-register after a restore, gateway down).
+
+Before merging to `main`:
+
+1. `feat/storage-p2` and `patient-portal` are on `main`; merge `main` into this branch. Their
+   changes to `apps/notifications-server` land in `apps/telegram-bots` (the rename commit is a pure
+   `git mv`, so git follows it). Renumber migration 0100 if `main` has taken that number.
+2. Rerun: Go tests in both Go folders, web types and tests, code-refs, docs build.
+3. The env renames need the live web app's Coolify env updated in the same deploy:
+   `NOTIFICATIONS_SERVER_URL` → `TELEGRAM_BOTS_URL` (only if a bots container runs), and drop
+   `GORUSH_*`, `APNS_*`, `NEXT_PUBLIC_NOTIFICATIONS_SERVER_URL` from the web app.
+
+When the app is on the App Store (Phase 5 live):
+
+1. Kyle's go. A record `push.firstline.care` → `178.104.93.199`; Coolify app from
+   `docker-compose.push-gateway.yml` with `APNS_KEY_BASE64`, `APNS_KEY_ID`, `APNS_TEAM_ID`.
+2. `curl https://push.firstline.care/health` says `apple_key: true`.
+3. On the demo/test install: turn on Admin → Notifications → iPhone Push; it registers. Send the
+   test push to a phone with the App Store build; ring a call; check the dead-token path by
+   deleting the app and sending again (the device row turns inactive).
+4. TestFlight builds use the production environment too; debug builds need
+   `installs allow-sandbox <id> on`.
 
 ## Sources
 
