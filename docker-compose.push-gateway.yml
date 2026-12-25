@@ -1,0 +1,54 @@
+# Firstline push gateway: signs and forwards iPhone pushes and call rings for
+# self-hosted installs. Code: apps/push-gateway. Spec:
+# docs/features/push-gateway/contract.md.
+#
+# Deployed as its own Coolify app. Coolify sets the domain and routes it to
+# port 8090; nothing is published on the host and there are no proxy labels.
+#
+# Optional Gorush path (not the default, not deployed):
+#   docker compose -f docker-compose.push-gateway.yml -f docker-compose.push-gateway.gorush.yml up
+#
+# Admin CLI: docker exec <container> push-gateway installs list
+
+services:
+  push-gateway:
+    build:
+      context: ./apps/push-gateway
+      dockerfile: Dockerfile
+      args:
+        SOURCE_COMMIT: ${SOURCE_COMMIT:-dev}
+    restart: always
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    environment:
+      # Apple key (.p8 as base64 on one line), key id and team id. Without
+      # them the gateway runs, /health says apple_key: false, /v1/push is 503.
+      APNS_KEY_BASE64: ${APNS_KEY_BASE64:-}
+      APNS_KEY_ID: ${APNS_KEY_ID:-}
+      APNS_TEAM_ID: ${APNS_TEAM_ID:-}
+      APNS_TOPICS: ${APNS_TOPICS:-care.firstline}
+      # Static mode for a publisher's own copy: name:key,name2:key2.
+      # Leave empty for the registry of installs kept in /data.
+      GATEWAY_INSTALL_KEYS: ${GATEWAY_INSTALL_KEYS:-}
+      # open (self-service registration) or closed (only the CLI adds installs).
+      GATEWAY_REGISTRATION: ${GATEWAY_REGISTRATION:-open}
+      GATEWAY_SENDER: ${GATEWAY_SENDER:-apns}
+      GATEWAY_DATA_DIR: /data
+      PORT: "8090"
+    expose:
+      - "8090"
+    volumes:
+      - push-gateway-data:/data
+    networks:
+      - coolify
+
+volumes:
+  push-gateway-data:
+
+networks:
+  coolify:
+    name: coolify
+    external: true
