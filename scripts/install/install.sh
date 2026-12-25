@@ -22,6 +22,7 @@
 #   --docker-version VER     install exactly this Docker Engine and hold it (e.g. 29.10.0)
 #   --patient-bot-token TOKEN  patient Telegram bot token (needed for patients to reach you)
 #   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
+#   --push                   turn on iPhone push through Firstline's push gateway (default: off)
 #   --resend-key KEY --email-from ADDRESS               email through Resend
 #   --project NAME           Coolify project name (default: Firstline)
 #   --repo URL --branch NAME source to deploy (default: the public repo, main)
@@ -55,6 +56,7 @@ STORAGE_DOMAIN="${FIRSTLINE_STORAGE_DOMAIN:-}"
 SYNC_DOMAIN="${FIRSTLINE_SYNC_DOMAIN:-}"
 ADMIN_EMAIL="${FIRSTLINE_EMAIL:-}"
 STAFF_BOT_TOKEN="${FIRSTLINE_STAFF_BOT_TOKEN:-}"
+PUSH="${FIRSTLINE_PUSH:-0}"
 PATIENT_BOT_TOKEN="${FIRSTLINE_PATIENT_BOT_TOKEN:-}"
 PATIENT_BOT_NAME="${FIRSTLINE_PATIENT_BOT_NAME:-}"
 RESEND_KEY="${FIRSTLINE_RESEND_KEY:-}"
@@ -90,6 +92,7 @@ Firstline installer. Run on the server as root:
   --docker-version VER     install exactly this Docker Engine and hold it (e.g. 29.10.0)
   --patient-bot-token TOKEN  patient Telegram bot token (needed for patients to reach you)
   --staff-bot-token TOKEN  staff Telegram bot token (recommended)
+  --push                   turn on iPhone push through Firstline's push gateway (default: off)
   --resend-key KEY --email-from ADDRESS               email through Resend
   --project NAME           Coolify project name (default: Firstline)
   --repo URL --branch NAME source to deploy (default: the public repo, main)
@@ -112,6 +115,7 @@ while [ $# -gt 0 ]; do
     --sync-domain) SYNC_DOMAIN="$2"; shift 2 ;;
     --email) ADMIN_EMAIL="$2"; shift 2 ;;
     --staff-bot-token) STAFF_BOT_TOKEN="$2"; shift 2 ;;
+    --push) PUSH=1; shift ;;
     --patient-bot-token) PATIENT_BOT_TOKEN="$2"; shift 2 ;;
     --patient-bot-name) PATIENT_BOT_NAME="$2"; shift 2 ;;
     --resend-key) RESEND_KEY="$2"; shift 2 ;;
@@ -631,12 +635,20 @@ if [ "$INTERACTIVE" = 1 ]; then
   [ -n "$PATIENT_BOT_TOKEN" ] || ask_bot PATIENT_BOT_TOKEN PATIENT_BOT_NAME "Patient bot"
   [ -n "$PATIENT_BOT_TOKEN" ] || warn "No patient bot: patients can't message you until you add one in Coolify."
   echo
-  info "Staff notifications. iPhone push goes through Firstline's central push server,"
-  info "which only serves organizations Firstline hosts: Apple accepts pushes only from"
-  info "the app's publisher. On your own server, staff get their notices through a staff"
-  info "Telegram bot instead (recommended). Make it a second bot, not the patient bot."
+  info "Staff notifications. Staff can get their notices two ways; each is off unless you"
+  info "say yes, and you can change both later in the admin dashboard:"
+  info "  - a staff Telegram bot (recommended). Make it a second bot, not the patient bot."
+  info "  - iPhone push through Firstline's push gateway at push.firstline.care, which signs"
+  info "    notices for Apple. Your server registers itself with it on first start."
   if [ -z "$STAFF_BOT_TOKEN" ] && confirm "Set up the staff Telegram bot?" Y; then
     ask_bot STAFF_BOT_TOKEN STAFF_BOT_NAME "Staff bot"
+  fi
+  if [ "$PUSH" != 1 ]; then
+    info "With iPhone push on, this leaves your server for each notice: the phone's device"
+    info "token, the notice text at your privacy level (by default only what happened, no"
+    info "patient name or message text) and, for calls, the caller's name. It goes to"
+    info "Firstline's push gateway, then to Apple. The gateway keeps no copy of it."
+    if confirm "Turn on iPhone push?" N; then PUSH=1; fi
   fi
   echo
   if [ -z "$RESEND_KEY" ] && confirm "Send email (sign-up confirmations, password resets) through Resend?" Y; then
@@ -888,6 +900,9 @@ set_env() { # set_env KEY VALUE: create or update one variable on the resource
     fail "Couldn't set $1 (HTTP $API_STATUS)"
 }
 set_env STAFF_BOT_TOKEN "$STAFF_BOT_TOKEN"
+# iPhone push (off unless the admin said yes): the web app registers itself with the push
+# gateway once its address answers.
+[ "$PUSH" != 1 ] || set_env PUSH_GATEWAY_ENABLED true
 # Where admins open Coolify from Firstline's admin dashboard: Coolify's own
 # domain if it has one, otherwise the server's address on port 8000.
 coolify_fqdn="$(cq "select coalesce(fqdn, '') from instance_settings limit 1" || true)"
@@ -971,6 +986,7 @@ bot_line() { # bot_line TOKEN NAME OFF_TEXT
 }
 printf '  Patient bot %s\n' "$(bot_line "$PATIENT_BOT_TOKEN" "$PATIENT_BOT_NAME" "${R}off: patients can't message you. Add TELEGRAM_BOT_TOKEN and NEXT_PUBLIC_TELEGRAM_BOT_NAME in Coolify${N}")"
 printf '  Staff bot   %s\n' "$(bot_line "$STAFF_BOT_TOKEN" "$STAFF_BOT_NAME" "off (recommended: add STAFF_BOT_TOKEN in Coolify)")"
+printf '  iPhone push %s\n' "$([ "$PUSH" = 1 ] && echo "on (registers with push.firstline.care on first start)" || echo "off (turn it on in Admin → Notifications → iPhone Push)")"
 printf '  Sync        %s\n' "$([ -n "$SYNC_DOMAIN" ] && echo "on (https://$SYNC_DOMAIN)" || echo "off: the iPhone app needs it (run again with --sync-domain)")"
 printf '  Email       %s\n\n' "$([ -n "$RESEND_KEY" ] && echo "on" || echo "off (add RESEND_API_KEY in Coolify)")"
 info "Saved to $INSTALL_TXT (only root can read it)."
