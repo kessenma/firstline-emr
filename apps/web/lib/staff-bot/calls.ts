@@ -15,7 +15,7 @@ import {
   type StaffBotMode,
 } from "@firstline/shared/staff-bot";
 import { displayName, linkedUserIds, publicBaseUrl } from "@/lib/delivery/staffBot";
-import { effectiveMode, getStaffBotSettings, isStaffBotAvailable } from "./settings";
+import { effectiveModeNow, getStaffBotSettings, isStaffBotAvailable } from "./settings";
 import { DEFAULT_TTL_MS, enqueueStaffBotMessages, PRIORITY } from "./outbox";
 import { randomUUID } from "crypto";
 export { callNoticeTargets, calleeDelivery, type CalleeDelivery } from "./callRouting";
@@ -28,7 +28,7 @@ export async function callBotLinked(calleeIds: string[]): Promise<{
   try {
     const s = await getStaffBotSettings();
     if (!s || !isStaffBotAvailable(s) || !s.callsEnabled) return null;
-    return { mode: effectiveMode(s), linked: await linkedUserIds(calleeIds, s) };
+    return { mode: await effectiveModeNow(s), linked: await linkedUserIds(calleeIds, s) };
   } catch (error) {
     console.error("[staff-bot] call lookup failed:", error);
     return null;

@@ -5,7 +5,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { verifySessionFromRequest } from "@/lib/dal";
 import {
-  effectiveMode,
+  effectiveModeNow,
   getStaffBotSettings,
   isStaffBotAvailable,
 } from "@/lib/staff-bot/settings";
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
     staffBot: {
       available: isStaffBotAvailable(s),
       botUsername: s?.botUsername ?? null,
-      mode: s?.enabled ? effectiveMode(s) : null,
+      mode: s?.enabled ? await effectiveModeNow(s) : null,
     },
   };
   return NextResponse.json(info);
