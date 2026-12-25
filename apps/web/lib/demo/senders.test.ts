@@ -24,6 +24,9 @@ const ENV_KEYS = [
   "TELEGRAM_BOT_TOKEN",
   "TELEGRAM_BOT_API_URL",
   "FIRSTLINE_SERVICE_KEY",
+  // Unset: the push tests here check the notifications-server path (lib/push/config.ts).
+  "PUSH_GATEWAY_ENABLED",
+  "PUSH_GATEWAY_KEY",
   "OBJECT_STORAGE_ENDPOINT",
   "OBJECT_STORAGE_BUCKET",
   "OBJECT_STORAGE_KEY",

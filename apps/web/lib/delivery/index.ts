@@ -24,7 +24,12 @@ import {
 } from "./preferences";
 import { routeChannels } from "./routing";
 import { getOrgProfile } from "../org/profile";
-import { enqueueStaffBotNotice, linkedUserIds, usersWithPushDevice } from "./staffBot";
+import {
+  enqueueStaffBotNotice,
+  linkedUserIds,
+  usersWithPushDevice,
+  type StaffBotNotice,
+} from "./staffBot";
 import {
   pushNoticeContent,
   type StaffBotQuietHoursBehavior,
@@ -183,23 +188,24 @@ export async function deliverExternal(
   }
 
   // 3. Send.
+  const botNotice: StaffBotNotice = {
+    key: options.kind ?? (data?.type as string | undefined) ?? category ?? "notification",
+    title,
+    body,
+    senderId: options.senderId,
+    notificationId: options.notificationId,
+    dedupeScope: options.dedupeScope,
+    targetPath: options.targetPath,
+    priority: options.priority,
+    collapseKey: options.coalesceKey ?? options.collapseKey,
+    coalesce: !!options.coalesceKey,
+    ttlMs: options.ttlMs,
+  };
   let botUserIds: string[] = [];
   if (settings?.enabled && (route.bot.length > 0 || route.botSilent.length > 0)) {
     try {
       botUserIds = await enqueueStaffBotNotice(
-        {
-          key: options.kind ?? (data?.type as string | undefined) ?? category ?? "notification",
-          title,
-          body,
-          senderId: options.senderId,
-          notificationId: options.notificationId,
-          dedupeScope: options.dedupeScope,
-          targetPath: options.targetPath,
-          priority: options.priority,
-          collapseKey: options.coalesceKey ?? options.collapseKey,
-          coalesce: !!options.coalesceKey,
-          ttlMs: options.ttlMs,
-        },
+        botNotice,
         settings,
         route.bot,
         route.botSilent,
@@ -220,12 +226,23 @@ export async function deliverExternal(
       title,
       body,
     });
-    // sendAlerts logs and swallows its own errors.
-    await sendAlerts(route.push, {
-      title: pushed.title,
-      body: pushed.body,
-      data: data ?? {},
-    });
+    // sendAlerts logs and swallows its own errors. Through the push gateway, what it
+    // can't deliver goes to the staff bot for linked people who weren't told there
+    // already (lib/push/sender.ts); the old path ignores the third argument.
+    await sendAlerts(
+      route.push,
+      {
+        title: pushed.title,
+        body: pushed.body,
+        data: data ?? {},
+        ...(options.collapseKey ? { collapseKey: options.collapseKey } : {}),
+        ...(options.ttlMs !== undefined ? { ttlMs: options.ttlMs } : {}),
+      },
+      {
+        staffBotNotice: botNotice,
+        alreadyByBot: [...botUserIds, ...(options.skipBotFor ?? [])],
+      },
+    );
   }
 
   return { pushUserIds: route.push, botUserIds };

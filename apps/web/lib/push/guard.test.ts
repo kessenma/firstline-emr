@@ -11,7 +11,14 @@ import ts from "typescript";
 
 const webRoot = join(import.meta.dir, "..", "..");
 
-const WATCHED = ["NOTIFICATIONS_SERVER_URL", "GORUSH_URL", "notifications-server:8080", "/api/push/"];
+const WATCHED = [
+  "NOTIFICATIONS_SERVER_URL",
+  "GORUSH_URL",
+  "notifications-server:8080",
+  "/api/push/",
+  // The gateway's settings (Phase 2): read only through pushGatewayConfig().
+  "PUSH_GATEWAY_",
+];
 
 /** Code that may still name one, with how often and why. */
 const ALLOWED: { file: string; text: string; count: number; why: string }[] = [

@@ -2,7 +2,14 @@
 // The one door for Apple push (docs/features/push-gateway/contract.md, "Web side").
 // Nothing else in the web app calls a push service (guard.test.ts).
 //
-// Today every push goes through the notifications server:
+// Two paths, picked per send by pushGatewayConfig() (lib/push/config.ts):
+//
+// The push gateway, when push is switched on and there is a key (plan Phase 2): this
+// server reads push_devices itself, sends tokens and text to POST <gateway>/v1/push, turns
+// off tokens Apple calls dead, and retries what the gateway couldn't take, then hands it
+// to the staff bot and tells admins (lib/push/sender.ts, plan D7c).
+//
+// Otherwise, as before, the notifications server (until plan Phase 4):
 //   - alerts: POST /api/push/send-batch (it looks up devices and hands them to Gorush)
 //   - call rings: POST /api/push/voip (it talks to Apple itself with apns2: Gorush can't
 //     serve dev and prod tokens at once, and answers before Apple does, so a ring would
@@ -13,7 +20,16 @@
 import axios from "axios";
 import { isDemo } from "../demo/config";
 import { notificationsServerHeaders } from "../notificationsServer";
-import { notificationsServerUrl } from "./config";
+import { notificationsServerUrl, pushGatewayConfig } from "./config";
+import type { AlertSendOptions } from "./sender";
+import { gatewayRequest, postToGateway } from "./wire";
+
+export type { AlertSendOptions } from "./sender";
+
+/** The gateway path's sender, loaded only when that path is used (it reads the database). */
+async function gatewaySender() {
+  return (await import("./runtime")).gatewaySender();
+}
 
 export interface AlertContent {
   title: string;
@@ -49,15 +65,28 @@ export interface VoipPushResult {
 }
 
 /**
- * Send one notice to each of `userIds`, on every alert device they have.
+ * Send one notice to each of `userIds`, on every alert device they have. `options` tells
+ * the gateway path what the staff bot says if push can't deliver, and who was already
+ * told on Telegram (the old path ignores it).
  *
  * Never throws: a push failure must not fail the action behind it.
  */
-export async function sendAlerts(userIds: string[], content: AlertContent): Promise<AlertResult> {
+export async function sendAlerts(
+  userIds: string[],
+  content: AlertContent,
+  options: AlertSendOptions = {},
+): Promise<AlertResult> {
   const none: AlertResult = { sentUserIds: [], failedUserIds: [], deadTokens: 0 };
   // A demo server sends no push (docs/features/demo-mode-plan.md, D5).
   if (await isDemo()) return none;
-  return sendAlertsThroughNotificationsServer(userIds, content);
+  const config = await pushGatewayConfig();
+  if (!config.active) return sendAlertsThroughNotificationsServer(userIds, content);
+  try {
+    return await (await gatewaySender()).sendAlerts(userIds, content, options);
+  } catch (error) {
+    console.error("❌ Push through the gateway failed:", error instanceof Error ? error.message : "unknown error");
+    return { ...none, failedUserIds: [...userIds] };
+  }
 }
 
 async function sendAlertsThroughNotificationsServer(
@@ -101,7 +130,17 @@ export async function sendRing(opts: VoipCallPushOptions): Promise<VoipPushResul
   // A demo server rings nobody's phone (docs/features/demo-mode-plan.md, D5):
   // nothing sent, and nothing reported as failed.
   if (await isDemo()) return { delivered: 0, failed: 0 };
-  return sendRingThroughNotificationsServer(opts);
+  const config = await pushGatewayConfig();
+  if (!config.active) return sendRingThroughNotificationsServer(opts);
+  try {
+    return await (await gatewaySender()).sendRing(opts.userId, ringPayload(opts));
+  } catch (error) {
+    console.error(
+      `❌ VoIP push failed for user ${opts.userId} (call ${opts.callId}):`,
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return { delivered: 0, failed: 1 };
+  }
 }
 
 function ringPayload(opts: VoipCallPushOptions): Record<string, string> {
@@ -159,6 +198,9 @@ export type TestAlertResult =
  * the admin session and the demo guard.
  */
 export async function sendTestAlert(device: TestAlertDevice): Promise<TestAlertResult> {
+  const config = await pushGatewayConfig();
+  if (config.active && config.key) return sendTestAlertThroughGateway(device, config.url, config.key);
+
   const base = notificationsServerUrl();
   const notification = {
     user_id: device.userId,
@@ -189,4 +231,42 @@ export async function sendTestAlert(device: TestAlertDevice): Promise<TestAlertR
     return { ok: false, status: response.status, details: errorText };
   }
   return { ok: true, result: await response.json() };
+}
+
+/** The test push through the gateway: one item, to this device only. */
+async function sendTestAlertThroughGateway(
+  device: TestAlertDevice,
+  url: string,
+  key: string,
+): Promise<TestAlertResult> {
+  if (device.platform !== "ios" && device.platform !== "android") {
+    return { ok: false, status: 400, details: "Test pushes go to alert devices only" };
+  }
+  const outcome = await postToGateway(
+    gatewayRequest([
+      {
+        token: device.token,
+        environment: device.environment === "dev" ? "dev" : "prod",
+        kind: "alert",
+        platform: device.platform,
+        alert: {
+          title: "Test Notification",
+          body: `This is a test notification sent from the admin dashboard at ${new Date().toLocaleString()}`,
+          sound: "default",
+        },
+        data: { type: "test", device_id: device.id, timestamp: new Date().toISOString() },
+      },
+    ]),
+    { url, key },
+  );
+  console.log(`📤 Test notification to device ${device.id} through the push gateway: ${outcome.kind}`);
+  if (outcome.kind === "ok") {
+    const [r] = outcome.results;
+    if (r.status === "sent") return { ok: true, result: r };
+    return { ok: false, status: 502, details: `The gateway answered ${r.status}${r.reason ? ` (${r.reason})` : ""}` };
+  }
+  if (outcome.kind === "unreachable") return { ok: false, status: 503, details: `The push gateway can't be reached (${outcome.detail})` };
+  if (outcome.kind === "key") return { ok: false, status: outcome.status, details: "The push gateway refused this server's key" };
+  if (outcome.kind === "apple_key") return { ok: false, status: 503, details: "The push gateway has no Apple key" };
+  return { ok: false, status: outcome.status, details: outcome.detail || "The push gateway turned the request down" };
 }
