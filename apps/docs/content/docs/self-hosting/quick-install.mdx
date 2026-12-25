@@ -83,7 +83,8 @@ It asks:
      [Staff bot](/services/staff-bot/).
    - **iPhone push** through [Firstline's push gateway](/services/push-gateway/). It shows what
      leaves your server for each push first. A yes sets `PUSH_GATEWAY_ENABLED=true`; the web app
-     registers with the gateway on its first start, once your address answers.
+     registers with the gateway on its first start, once your address answers. To say yes without
+     being asked, run the installer with `--push` (or `FIRSTLINE_PUSH=1`).
 5. Whether to send email through [Resend](https://resend.com) (recommended: sign-up confirmations and
    password resets).
 
@@ -130,7 +131,7 @@ are missing, and checks the database, file storage, the Telegram bots and push.
 You can change anything the installer set up:
 
 - **In Firstline's admin dashboard**: day-to-day settings such as staff accounts, sign-in rules,
-  the staff bot and iPhone push (**Notifications → Push**). These take effect without a redeploy.
+  the staff bot and iPhone push (**Notifications → iPhone Push**). These take effect without a redeploy.
 - **In Coolify**: server settings are environment variables on the **firstline** resource (your
   project → firstline → Environment Variables). Change one there and press **Redeploy**. Settings
   whose name starts with `NEXT_PUBLIC_` are built into the app, so they always need a redeploy.

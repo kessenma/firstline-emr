@@ -50,7 +50,7 @@ it only in Coolify's environment variables and your organization's password mana
 
 The [push gateway](/services/push-gateway/) key is not one you make: the web app gets its own when
 it registers and stores it. Set `PUSH_GATEWAY_KEY` only if Firstline gave you a key by hand, and
-rotate it from **Admin → Notifications → Push** if it may have leaked.
+get a new one with **New key** in **Admin → Notifications → iPhone Push** if it may have leaked.
 
 **Rotating:** changing `NEXTAUTH_SECRET` or `JWT_SECRET` signs everyone out, which is what you want
 after a possible leak. Changing `TOTP_ENCRYPTION_KEY` makes staff set up their authenticator app again.

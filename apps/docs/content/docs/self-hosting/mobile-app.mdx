@@ -90,8 +90,8 @@ Code: <Source path="apps/mobile/src/components/ServerSwitcher.tsx" />,
 - **Offline sync is off until you turn it on.** The app reads patients from its own on-device
   database, which offline sync fills. Without it the app signs in but has nothing to show. The quick
   install turns it on with `--sync-domain`; see [offline sync](/services/offline-sync/).
-- **Push notifications are off until an admin turns them on** (**Admin → Notifications → Push**, or
-  a yes in the installer). Your server then sends them through [Firstline's push
+- **Push notifications are off until an admin turns them on** (**Admin → Notifications → iPhone Push**,
+  or a yes in the installer). Your server then sends them through [Firstline's push
   gateway](/services/push-gateway/), which holds the App Store app's Apple key. Until then, the
   [staff Telegram bot](/services/staff-bot/) can send staff their notices; the app checks the server
   and, without push, offers Telegram rather than asking for notification permission.

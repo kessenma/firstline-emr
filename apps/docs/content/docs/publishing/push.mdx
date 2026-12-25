@@ -12,7 +12,7 @@ code:
   - apps/web/lib/push/gateway.ts
   - apps/web/lib/push/status.ts
   - apps/web/db/schema/pushDevices.ts
-  - apps/web/components/adminDashboard/sections/notifications/push-monitor/
+  - apps/web/components/adminDashboard/sections/notifications/PushGatewayCard.tsx
   - apps/mobile/src/hooks/useVoipRegistration.ts
   - apps/mobile/src/hooks/useServerInfo.ts
   - apps/mobile/ios/FajrEMR/StaffCallKit.swift
@@ -89,8 +89,9 @@ settings: [Service: push gateway](/services/push-gateway/#environment-variables)
 On the web app resource, set `PUSH_GATEWAY_URL` to your gateway's address, `PUSH_GATEWAY_KEY` to the
 same key, and `PUSH_GATEWAY_ENABLED=true`. Redeploy.
 
-The web app names the app in each request. In your fork, set `PUSH_TOPIC` in
-<Source path="apps/web/lib/push/config.ts" /> to your bundle ID, the same value as `APNS_TOPICS`.
+The web app names the app in each request. Set `PUSH_TOPIC` on the web app resource to your bundle
+ID, the same value as `APNS_TOPICS`, and redeploy; no fork is needed for this
+(<Source path="apps/web/lib/push/config.ts" />).
 
 The app asks your server whether it has Apple push. With push on and the gateway answering, the app
 asks staff for notification permission and registers the phone; without it, the app offers
@@ -99,7 +100,7 @@ asks staff for notification permission and registers the phone; without it, the 
 ## Check it works
 
 - `GET /health` on the gateway says `"apple_key": true`.
-- **Admin → Notifications → Push** shows the gateway as reachable.
+- **Admin → Notifications → iPhone Push** shows the gateway as reachable.
 - Install your build from TestFlight on a real iPhone (simulators can't receive push), sign in,
   allow notifications, then send yourself a message from another account.
 - The gateway's log shows Apple's reason when a push fails, with the last characters of the token

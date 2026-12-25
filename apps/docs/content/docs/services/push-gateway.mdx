@@ -85,8 +85,8 @@ Full shapes: <Source path="docs/features/push-gateway/contract.md" />.
 
 ## How an install registers
 
-An admin turns push on in **Admin → Notifications → Push** (off by default), or says yes in the
-[installer](/self-hosting/quick-install/). The web app then registers itself:
+An admin turns push on in **Admin → Notifications → iPhone Push** (off by default), or says yes in
+the [installer](/self-hosting/quick-install/) (`--push`). The web app then registers itself:
 
 1. It asks the gateway for a one-time token for its address, such as `https://emr.example.org`.
 2. It serves that token at `/.well-known/firstline-push/<token>`.
@@ -94,7 +94,7 @@ An admin turns push on in **Admin → Notifications → Push** (off by default),
    once. The web app stores it.
 
 The address must be public `https://` with a host name. Until it answers, the web app tries again
-on each start and from the admin card. Firstline can also add an install by hand and give it a key
+on each start and with **Register now** on the admin card. Firstline can also add an install by hand and give it a key
 for `PUSH_GATEWAY_KEY`.
 
 ## Your own copy

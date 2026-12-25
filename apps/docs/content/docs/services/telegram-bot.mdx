@@ -94,7 +94,7 @@ and says when to ask again (every 15 seconds, sooner while patients are due). Th
 `Automatic sending ticker started`. Code: <Source path="apps/telegram-bots/autosend.go" />.
 
 - **No Telegram bots container, or it's down:** the Automatic sending card in Data Exchange says
-  **The background sender (notifications server) isn't running** after 2 minutes. An admin page
+  **The background sender (telegram-bots container) isn't running** after 2 minutes. An admin page
   left open on Data Exchange then does the asking, so sending goes on while it's open and stops
   when it's closed. Nothing is lost: changes wait.
 - **A web app older than the container** answers 404. The log says so once, and the container asks
