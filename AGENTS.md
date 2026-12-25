@@ -10,7 +10,8 @@ chart, admin dashboard, notifications, PowerSync, media, Telegram).
 |---|---|
 | `apps/web` | Next.js app — API routes, patient chart, admin dashboard |
 | `apps/mobile` | React Native (bare, Rock + Re.Pack, New Arch) — offline-first via PowerSync |
-| `apps/notifications-server` | Go — Telegram bot + push notifications |
+| `apps/telegram-bots` | Go — patient bot, staff bot, OpenEMR auto-send (no push) |
+| `apps/push-gateway` | Go — Firstline's central iPhone push gateway |
 | `apps/powersync-server` | PowerSync service and sync rules |
 | `apps/translation-service` | Translation API |
 | `apps/auth` | Zitadel SSO and oauth2-proxy |

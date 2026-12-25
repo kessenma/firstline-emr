@@ -1,55 +1,42 @@
-# Notifications Server (Go)
+# Telegram bots (Go)
 
-Go microservice that bridges the web backend to APNs/FCM via Gorush.
-
-## Architecture
-
-```
-Web backend
-  → POST /api/push/send or /api/push/send-batch
-  → push.go: query push_devices for active tokens
-  → pusher.go: POST to Gorush /api/push
-  → Gorush → APNs (iOS) / FCM (Android)
-```
+One optional container per install: the patient intake bot, the staff bot with its outbox, the
+OpenEMR auto-send ticker, and `/health`. It has no push code. iPhone push lives in
+`apps/push-gateway` (Firstline's central gateway) and the web app's `lib/push`;
+`nopush_test.go` keeps push out of this folder.
 
 ## Key Files
 
-- `main.go` — HTTP server (port 8080), health checks, routes, also runs Telegram bot
-- `push.go` — `GetUserDeviceTokens()`, `GetMultipleUsersDeviceTokens()`, `SendPushNotification()`, `SendPushNotifications()`
-- `pusher.go` — `GorushPusher` struct, `SendToiOS()`, `SendToAndroid()`, `SendToMultiplePlatforms()`, `HealthCheck()`
-- `gorush-config.yml` — Gorush config (iOS token-based auth with AuthKey.p8, Android disabled)
+- `main.go` — HTTP server (`TELEGRAM_BOTS_PORT`, default 8080), `/health`, starts the bots and tickers
+- `handlers.go`, `api.go` — patient bot: messages and media in, calls to the web backend
+- `staffbot.go`, `outbox.go` — staff bot and the `staff_bot_outbox` sender
+- `autosend.go` — OpenEMR auto-send ticker
+- `cron.go` — follow-ups and other timed jobs
+- `storage.go` — media uploads to object storage
+- `logsafe.go` — log redaction (bot links contain the token)
 
 ## Endpoints
 
-Every `/api/push/*` route requires `Authorization: Bearer $FIRSTLINE_SERVICE_KEY` (`requireServiceKey` in `main.go`). `/health` is open and reports each part in `components` (`database`, `patient_bot`, `apns`: `ok` / `down` / `not_configured`); it is unhealthy only when a configured part is down.
-
 | Route | Method | Purpose |
 |-------|--------|---------|
-| `/health` | GET | Status + uptime + DB/Gorush connectivity |
-| `/api/push/send` | POST | Send push to single user `{ user_id, title, message, data }` |
-| `/api/push/send-batch` | POST | Send to multiple users `[{ user_id, title, message, data }, ...]` |
+| `/health` | GET | Open. Reports each part in `components` (`database`, `patient_bot`, `staff_bot`, `openemr_auto_send`: `ok` / `down` / `not_configured`); unhealthy only when a configured part is down |
 
-## Docker Setup (`docker-compose.notifications.yml`)
+## Docker
 
-1. **gorush-init**: Decodes `APNS_KEY_BASE64` env var → writes `/keys/AuthKey.p8`
-2. **gorush**: Runs on port 8088, reads AuthKey.p8 from shared volume
-3. **notifications-server**: Builds from Dockerfile, connects to PostgreSQL + Gorush
-
-## Device Token Flow
-
-- Mobile registers token via `POST /api/user/device-token` (web API route)
-- Web stores in `push_devices` table (userId, token, platform, environment)
-- This server queries `push_devices` at send time: `WHERE user_id = ? AND is_active = true AND environment = 'prod'`
-- Gorush platform codes: 1 = iOS, 2 = Android
+`docker-compose.telegram-bots.yml` (local: `docker-compose.telegram-bots.local.yml`): one service
+`telegram-bots`, built from this folder's Dockerfile, connects to PostgreSQL. No published port.
 
 ## Environment Variables
 
-- `TELEGRAM_BOT_TOKEN` — patient bot. Optional: without it the server runs for push only
-- `TELEGRAM_BOT_API_URL` — optional Bot API base URL (self-hosted Bot API server or proxy). Media download links come from `b.FileDownloadLink()`, so they follow it. Those links contain the token: never log them
+- `TELEGRAM_BOT_TOKEN` — patient bot. Optional
+- `STAFF_BOT_TOKEN` — staff bot. Optional; `STAFF_BOT_MAX_PER_SECOND` paces it
+- `TELEGRAM_BOT_API_URL` — optional Bot API base URL (self-hosted Bot API server or proxy). Media
+  download links come from `b.FileDownloadLink()`, so they follow it. Those links contain the
+  token: never log them
 - `FIRSTLINE_SERVICE_KEY`, `API_BASE_URL` — required
-
 - `DATABASE_URL` — PostgreSQL connection string
-- `GORUSH_URL` — Gorush endpoint (default: `http://gorush:8088`)
-- `PORT` — Server port (default: 8080)
-- `APNS_KEY_BASE64` — Base64-encoded AuthKey.p8 (decoded by gorush-init)
-- `GORUSH_IOS_KEY_ID` / `GORUSH_IOS_TEAM_ID` — Apple Developer credentials
+- `TELEGRAM_BOTS_PORT` — server port (default 8080)
+- `OBJECT_STORAGE_*`, `PUBLIC_URL` — media storage
+
+The web app reaches this container at `TELEGRAM_BOTS_URL` (default `http://telegram-bots:8080`),
+read only in `apps/web/lib/telegramBots.ts`.

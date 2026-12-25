@@ -136,9 +136,13 @@ Bearer key → `200 {"key":"<new key>"}`; the old key stops working at once. Reg
 | `PUSH_GATEWAY_URL` | Gateway address. Default `https://push.firstline.care` |
 | `PUSH_GATEWAY_ENABLED` | `true` turns push on at start (the installer sets it); otherwise the admin switch decides |
 | `PUSH_GATEWAY_KEY` | A key issued by hand; wins over a stored one |
+| `PUSH_TOPIC` | App bundle id. Default `care.firstline`; an organization with its own copy of the app sets its own |
+| `TELEGRAM_BOTS_URL` | The optional bots container (not push). Default `http://telegram-bots:8080`, read only in `lib/telegramBots.ts` |
 
-`apps/web/lib/push/gateway.ts` is the only file that calls the gateway or the old notifications-server
-push routes. It exports:
+Registration uses the install's origin from `NEXTAUTH_URL`. The gateway, not the install, enforces
+https. The stored key is sealed with `TOTP_ENCRYPTION_KEY`; without it, registration stops.
+
+`apps/web/lib/push/gateway.ts` is the only file that sends to the gateway. It exports:
 
 ```ts
 export interface AlertContent { title: string; body: string; data?: Record<string, unknown>; collapseKey?: string; priority?: "high" | "normal"; ttlMs?: number }
@@ -149,5 +153,5 @@ export async function sendAlerts(userIds: string[], content: AlertContent, opts?
 export async function sendRing(opts: VoipCallPushOptions): Promise<VoipPushResult>; // types from today's lib/voipPush.ts
 ```
 
-`apps/web/lib/push/status.ts` holds every health or status read (gateway health, whoami, old
-notifications-server health for the bots part).
+`apps/web/lib/push/status.ts` holds the gateway health and whoami reads (`apnsAvailable()`). The bots container's
+health is read in `apps/web/lib/telegramBots.ts`.
