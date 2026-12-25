@@ -99,7 +99,7 @@ Use a different bot from the patient-facing one.
 
 ## Other things that change on update
 
-- **Upstream images.** Some services build on images tagged `latest` (Gorush, RustFS, LiveKit,
+- **Upstream images.** Some services build on images tagged `latest` (RustFS, LiveKit,
   Drizzle Gateway), so a rebuild can pull a newer upstream version. To control this, pin a
   version in the `FROM` or `image:` line in your fork.
 - **PowerSync image.** The sync service is pinned to one PowerSync release, tag and digest, in the

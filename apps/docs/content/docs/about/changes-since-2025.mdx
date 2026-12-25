@@ -107,7 +107,7 @@ See [How it works](/about/how-it-works/) for the sync design.
 | --- | --- | --- | --- |
 | Database | MongoDB, one per instance | PostgreSQL 17 with Drizzle ORM (<Source path="apps/web/db/schema/" />) | Changed |
 | Live updates | A socket.io Node.js app | PostgreSQL LISTEN/NOTIFY with server-sent events on the web; PowerSync on the iPhone. socket.io is gone | Changed |
-| Telegram bot | Built on the Telegram Bot API, paired with a socket.io Node.js app | Go notifications server: Telegram bot and Apple push (<Source path="apps/notifications-server/" />) | Changed |
+| Telegram bot | Built on the Telegram Bot API, paired with a socket.io Node.js app | Go `telegram-bots` container for the patient and staff bots. iPhone push goes through Firstline's push gateway (<Source path="apps/push-gateway/" />) | Changed |
 | Media storage | A central DigitalOcean bucket per client | Self-hosted RustFS on your server, or any S3-compatible service. Files are still private and opened with links that expire | Changed |
 | Video | LiveKit's hosted free tier | Self-hosted LiveKit (<Source path="apps/livekit-server/" />) | Changed |
 | Sign-in | NextAuth and JWTs | Still NextAuth on the web. The iPhone app uses its own tokens from the same API. Passkeys and two-factor codes are available. Optional Zitadel single sign-on covers only the admin consoles | Changed |

@@ -30,7 +30,7 @@ S3-compatible service.
 
 <Illustration
   name="file-access"
-  alt="Staff laptops and phones open files through the web app's file links, which expire; the web app reads them from storage at its public HTTPS address; the notifications server reaches storage directly inside the server."
+  alt="Staff laptops and phones open files through the web app's file links, which expire; the web app reads them from storage at its public HTTPS address; the Telegram bots reach storage directly inside the server."
   caption="Browsers and phones read files through the web app, with links that expire."
 />
 
@@ -57,7 +57,7 @@ How files are reached:
   before it makes a link, and sends the file in pieces, so audio and video can be skipped through.
 - **Telegram** fetches a photo or voice note the same way, through a fresh file link, when one is
   sent to a patient.
-- The **notifications server** uses `http://rustfs-server:9100` on the internal network (written into
+- The **Telegram bots** use `http://rustfs-server:9100` on the internal network (written into
   <Source path="docker-compose.notifications.yml" />).
 - Files sit under a prefix per environment: `prod/` on a production install.
 
@@ -106,7 +106,7 @@ mc ls firstline
 
 ### Give the other services the same values
 
-Set the same `OBJECT_STORAGE_*` variables on the web app and the notifications server. Optionally set
+Set the same `OBJECT_STORAGE_*` variables on the web app and the Telegram bots. Optionally set
 `OBJECT_STORAGE_QUOTA_BYTES` on the web app: S3 storage can't report free disk space, so the admin
 usage bar measures against this budget.
 

@@ -27,8 +27,8 @@ code:
 ---
 
 Apple delivers a push to the App Store app only when it is signed with the publisher's Apple key.
-The push gateway holds that key. Your server sends it the phone tokens and the notice text, and the
-gateway signs each push and passes it to Apple. The Apple key never leaves the gateway.
+The push gateway holds that key. Your server sends it phone tokens and notice text; the gateway signs
+each push and passes it to Apple.
 
 <Callout type="info" title="Not live yet">
   The gateway is built on the `feat/push-gateway` branch and isn't running yet. It can be tested once
@@ -37,18 +37,18 @@ gateway signs each push and passes it to Apple. The Apple key never leaves the g
 
 ## Who runs it
 
-- **Firstline runs one copy** at `https://push.firstline.care`. It is the only push server for the
-  App Store app. Every install that turns push on sends to it.
-- **Your install runs nothing extra.** The web app sends to the gateway itself. Push doesn't need
-  the [telegram-bots container](/services/telegram-bot/), and the bots don't need push.
+- **Firstline runs one copy** at `https://push.firstline.care`, the only push server for the App
+  Store app.
+- **Your install runs nothing extra.** The web app sends to the gateway itself; the
+  [telegram-bots container](/services/telegram-bot/) isn't involved.
 - An organization that [publishes its own copy of the app](/publishing/push/) runs the same image
   with its own Apple key.
 
 ## What it keeps
 
-- Per install: an id, a name, the install's address, a hash of its key, when it was added or
-  revoked, and whether it may send to debug builds. One small file on a volume. Nothing else.
-- No message text, no phone tokens, no counts and no request logs.
+- Per install: an id, a name, the address, a hash of its key, when it was added or revoked, and
+  whether it may send to debug builds. One small file. No message text, phone tokens, counts or
+  request logs.
 - Its log holds start-up lines, errors, and Apple's reason when a push fails, with only the last 6
   characters of the phone token.
 
@@ -66,8 +66,7 @@ Gateway ──► checks the key and the app id ──► Apple
 Web app ──► turns off phones Apple calls dead
 ```
 
-- Your server keeps the list of phones. The gateway never sees your database.
-- Up to 500 phones per request. Call rings use the same route.
+- Your server keeps the list of phones. Call rings use the same route.
 - **When the gateway can't be reached**, the web app tries again for about 4 minutes. Then staff
   linked to the [staff Telegram bot](/services/staff-bot/) get the notice there, and admins get one
   in-app notice per hour about the problem. Call rings are not retried.
@@ -94,16 +93,14 @@ An admin turns push on in **Admin → Notifications → Push** (off by default),
 3. The gateway fetches it from that address. If it matches, the gateway returns the install's key,
    once. The web app stores it.
 
-So only a server that answers at an address can register that address. The address must be public
-`https://` with a host name. Until it answers, the web app tries again on each start and from the
-admin card. Firstline can also add an install by hand and hand over a key, which the
-install sets as `PUSH_GATEWAY_KEY`.
+The address must be public `https://` with a host name. Until it answers, the web app tries again
+on each start and from the admin card. Firstline can also add an install by hand and give it a key
+for `PUSH_GATEWAY_KEY`.
 
 ## Your own copy
 
-An organization with its own copy of the app runs this image with its own Apple key and a fixed list
-of install keys (`GATEWAY_INSTALL_KEYS`). Registration is then switched off. Steps:
-[Your own push gateway](/publishing/push/).
+The same image runs with an organization's own Apple key and a fixed list of install keys
+(`GATEWAY_INSTALL_KEYS`), with registration off. Steps: [Your own push gateway](/publishing/push/).
 
 ## Environment variables
 
@@ -128,7 +125,7 @@ On the web app:
 
 ## Managing installs
 
-The same program has a small command line inside the container:
+A small command line inside the container:
 
 ```bash
 docker exec <container> push-gateway installs list

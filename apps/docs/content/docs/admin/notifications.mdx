@@ -85,15 +85,12 @@ notification was created and for whom.
 Your server sends iPhone pushes through [Firstline's push gateway](/services/push-gateway/), which
 holds the App Store app's Apple key.
 
-- **Push**: the switch for iPhone push, **off** until you turn it on. Beside it, what leaves your
-  server for each push: the phone's push address, the notice text at the detail level chosen in
-  **Privacy Settings**, and the caller's name for a call ring. It also shows whether your server is
-  registered with the gateway, the last check and the last send, and the last problem with its
-  time.
-  - Turning it on registers your server with the gateway. This needs your address to answer from
-    the internet.
-  - The gateway key is never shown, only its first and last two characters. **Rotate** gets a new
-    one after asking; the old one stops at once.
+- **Push**: the switch for iPhone push, **off** until you turn it on, and what leaves your server
+  for each push (the phone's push address, the notice text at the **Privacy Settings** detail level,
+  the caller's name for a ring). It shows the registration, last check, last send and last problem.
+  - Turning it on registers your server with the gateway; your address must answer from the
+    internet.
+  - The key shows only its first and last two characters. **Rotate** gets a new one after asking.
 - **Push Notifications Monitoring**: the push gateway's answer as your server sees it. Turn
   **Auto-Refresh On** while you're fixing something.
 - **Push Devices Management**: every phone registered for push, with its owner, iOS or Android, app
@@ -109,9 +106,8 @@ holds the App Store app's Apple key.
 </Shot>
 
 When a push can't get through, your server tries again for about 4 minutes. Then staff linked to
-the [staff Telegram bot](/admin/staff-bot/) get the notice there, and admins get one in-app notice per
-hour, such as "iPhone push isn't reaching phones: the push gateway can't be reached." A refused key
-is reported at once.
+the [staff Telegram bot](/admin/staff-bot/) get it there, and admins get one in-app notice per hour,
+such as "iPhone push isn't reaching phones: the push gateway can't be reached."
 
 <Shot id="notify-02-push-devices" where="web" alt="Push Devices Management with device totals and the device table">
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Notifications → Push
