@@ -46,3 +46,34 @@
   --color-fd-secondary: #102d2e;
   --color-fd-muted-foreground: #93adab;
 }
+
+/* Reading roles (typeRoles docs numbers, plan D4 docs column, Phase 8), applied to the prose
+   in global.css: h1 = display, h2 = section-title, h3 = card-title. */
+:root {
+  --docs-display-size: 2.25rem;
+  --docs-display-line-height: calc(41 / 36);
+  --docs-display-weight: 400;
+  --docs-display-tracking: -0.01em;
+  --docs-section-title-size: 1.5rem;
+  --docs-section-title-line-height: calc(30 / 24);
+  --docs-section-title-weight: 600;
+  --docs-card-title-size: 1.125rem;
+  --docs-card-title-line-height: calc(24 / 18);
+  --docs-card-title-weight: 600;
+  --docs-body-size: 1rem;
+  --docs-body-line-height: calc(27 / 16);
+  --docs-body-weight: 400;
+  --docs-caption-size: 0.875rem;
+  --docs-caption-line-height: calc(21 / 14);
+  --docs-caption-weight: 400;
+  --docs-overline-size: 0.75rem;
+  --docs-overline-line-height: calc(16 / 12);
+  --docs-overline-weight: 600;
+  --docs-overline-tracking: 0.06em;
+  --docs-code-size: 0.875em;
+  --docs-display-narrow-size: 1.75rem;
+  --docs-display-narrow-line-height: calc(34 / 28);
+  --docs-code-min: 12px;
+  --docs-measure: 38rem;
+  --docs-caption-measure: 36rem;
+}

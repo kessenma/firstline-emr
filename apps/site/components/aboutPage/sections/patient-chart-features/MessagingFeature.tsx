@@ -6,7 +6,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const messagingMeta = {
   id: "messaging",
-  title: "Secure Patient Messaging",
+  title: "Secure patient messaging",
   description:
     "Message patients directly through Telegram — send text, photos, voice notes, and videos without sharing personal numbers. Built-in Arabic↔English translation keeps communication clear.",
 };
@@ -57,7 +57,7 @@ export function MessagingVisual({ isActive }: { isActive?: boolean }) {
   }, [isActive]);
 
   return (
-    <MobileFrame>
+    <MobileFrame decorative={false}>
       {/* Header */}
       <div className="bg-card p-3.5 border-b border-border flex items-center gap-3 shadow-sm z-10">
         <div className="w-9 h-9 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-sm shadow-inner">

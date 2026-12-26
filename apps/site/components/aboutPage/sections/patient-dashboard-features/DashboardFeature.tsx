@@ -5,7 +5,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const dashboardMeta = {
   id: "dashboard",
-  title: "Mobile-Optimized Dashboard",
+  title: "Mobile-optimized dashboard",
   description:
     "Access patient records on the go with our responsive, card-based dashboard designed for quick scanning in high-pressure environments.",
 };

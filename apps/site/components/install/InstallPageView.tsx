@@ -56,7 +56,7 @@ const STEPS: { title: string; points: React.ReactNode[] }[] = [
 ];
 
 function Mono({ children }: { children: React.ReactNode }) {
-  return <code className="[overflow-wrap:anywhere] rounded bg-muted px-1 py-0.5 font-mono text-[0.85em] text-foreground">{children}</code>;
+  return <code className="[overflow-wrap:anywhere] rounded bg-muted px-1 py-0.5 font-mono text-[0.875em] text-foreground">{children}</code>;
 }
 
 function SectionHeading({ children, id }: { children: React.ReactNode; id?: string }) {
@@ -158,18 +158,18 @@ export function InstallPageView() {
           ))}
         </ol>
 
-        <div className="flex gap-3 rounded-xl border border-border bg-muted/50 p-4 sm:p-5">
-          <BellOff className="mt-0.5 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <p className="text-sm leading-relaxed text-foreground/80">
+        <div className="flex max-w-xl gap-3 rounded-xl border border-border bg-muted/50 p-4 sm:p-5">
+          <BellOff className="mt-1 h-5 w-5 shrink-0 text-muted-foreground" aria-hidden="true" />
+          <p className="text-base leading-relaxed text-foreground/80">
             Apple accepts pushes to the App Store app only when they are signed with the publisher&apos;s key, which
             stays on Firstline&apos;s own servers, so your server can&apos;t push to it. On your own server, staff
             get their notices through a staff Telegram bot instead. The installer offers to set one up.
           </p>
         </div>
 
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-xl text-base text-muted-foreground">
           Firstline is pre-production software and hasn&apos;t had an independent security audit. Read{' '}
-          <a href={`${DOCS_URL}/leadership/status-and-limits/`} className="text-sm text-foreground underline underline-offset-4">
+          <a href={`${DOCS_URL}/leadership/status-and-limits/`} className="text-foreground underline underline-offset-4">
             Status and limits
           </a>{' '}
           before you use it with real patient data.
@@ -180,7 +180,7 @@ export function InstallPageView() {
       <section className="relative mx-auto flex max-w-5xl flex-col gap-6 px-4 pb-24 sm:px-6" aria-labelledby="settings">
         <div className="flex flex-col gap-4">
           <SectionHeading id="settings">Every setting, and who fills it in</SectionHeading>
-          <ul className="flex flex-col gap-2 text-base text-foreground/80">
+          <ul className="flex max-w-xl flex-col gap-2 text-base text-foreground/80">
             <li>
               <span className="font-semibold text-foreground">Required:</span> the installer fills in all of it, except
               the patient Telegram bot. You create that bot in Telegram and paste its token.
@@ -197,14 +197,14 @@ export function InstallPageView() {
               settings in Coolify and redeploy; day-to-day settings are in the admin dashboard.
             </li>
           </ul>
-          <p className="text-sm text-muted-foreground">
+          <p className="max-w-xl text-base text-muted-foreground">
             This list is read from the same file as Firstline&apos;s Server setup page, so it matches the code.
           </p>
         </div>
         <SettingsExplorer />
-        <p className="text-sm text-muted-foreground">
+        <p className="max-w-xl text-base text-muted-foreground">
           Rather set it up by hand? The{' '}
-          <a href={SELF_HOSTING_DOCS_URL} className="text-sm text-foreground underline underline-offset-4">
+          <a href={SELF_HOSTING_DOCS_URL} className="text-foreground underline underline-offset-4">
             self-hosting docs
           </a>{' '}
           cover each step without the installer.

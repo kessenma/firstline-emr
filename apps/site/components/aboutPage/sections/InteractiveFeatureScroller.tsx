@@ -83,7 +83,7 @@ function MobileLayout({ heading, features }: { heading: string; features: Featur
                 >
                   {index + 1}
                 </div>
-                <h3 className="shrink-0 text-xl font-bold mb-1.5 text-primary">{feature.title}</h3>
+                <h3 className="shrink-0 text-xl font-semibold mb-1.5 text-primary">{feature.title}</h3>
                 <div className={`${isExpanded ? "bg-background pb-2 rounded-b-xl relative z-30" : ""}`}>
                   <p className={`text-sm text-muted-foreground leading-relaxed transition-all duration-300 ${isExpanded ? "" : "line-clamp-2"}`}>
                     {feature.description}
@@ -193,7 +193,7 @@ function DesktopLayout({ heading, features, reverseDesktop }: { heading: string;
                     {index + 1}
                   </div>
                   <h3
-                    className={`text-2xl font-bold mb-3 transition-colors duration-500 ${
+                    className={`text-2xl font-semibold mb-3 transition-colors duration-500 ${
                       current === index ? "text-primary drop-shadow-sm" : "text-foreground"
                     }`}
                   >

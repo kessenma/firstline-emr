@@ -12,7 +12,7 @@ import { TelegramIcon } from "@/components/icons/TelegramIcon";
 
 export const intakeBotMeta = {
   id: "intake-bot",
-  title: "Telegram Intake Bot",
+  title: "Telegram intake bot",
   description:
     "Patients message the bot on Telegram, receive a secure registration link, and complete their intake form in their own language. Their chart is created automatically — ready for triage.",
 };

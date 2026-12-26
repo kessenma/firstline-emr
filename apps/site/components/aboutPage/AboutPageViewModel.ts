@@ -54,19 +54,19 @@ export function useAboutPageViewModel() {
   const capabilities = [
     {
       id: "capability-offline",
-      label: "Offline-First",
+      label: "Offline-first",
       description: "Mobile app works without internet connectivity and syncs when online",
       icon: WifiOff,
     },
     {
       id: "capability-multi-mission",
-      label: "Multi-Mission",
+      label: "Multi-mission",
       description: "Admins create and manage missions for both patients and the medical team",
       icon: History,
     },
     {
       id: "capability-self-hosted",
-      label: "Self-Hosted",
+      label: "Self-hosted",
       description: "Records stay on a server your organization runs",
       icon: Shield,
     },
@@ -74,7 +74,7 @@ export function useAboutPageViewModel() {
 
   // Hero section content - medical mission focused
   const heroContent = {
-    title: "Orthopedic Medical Missions EMR",
+    title: "Orthopedic medical missions EMR",
     subtitle: "For field and humanitarian clinical work",
     description:
       "Firstline is built for low-connectivity environments, it enables longitudinal patient tracking across missions, postoperative surveillance, and gold-standard documentation—ensuring ethical accountability and continuity of care.",

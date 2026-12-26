@@ -21,7 +21,7 @@ export function UserRolesSection({ className = "" }: UserRolesSectionProps) {
       <div className="px-4 py-20 mx-auto max-w-6xl sm:px-6 lg:px-8">
         <div className="mb-20 text-center relative z-10">
           <h2 className="text-4xl font-normal text-transparent bg-clip-text bg-gradient-to-r from-primary to-primary/70 sm:text-5xl md:text-6xl font-display drop-shadow-sm">
-            App User-types
+            App user types
           </h2>
           <p className="mx-auto mt-6 max-w-2xl text-lg text-muted-foreground sm:text-xl leading-relaxed">
             Managed by Admins:
@@ -56,7 +56,7 @@ export function UserRolesSection({ className = "" }: UserRolesSectionProps) {
             {/* Mission Coordinators Card */}
             <UserRoleCard
               icon={<Users className="w-5 h-5 text-primary" />}
-              title="Triage Coordinators"
+              title="Triage coordinators"
               description="Coordinators manage mission logistics, patient scheduling, case prioritization, and ensure seamless handoffs between mission teams."
               animationComponent={<TriageRoleAnimation />}
               headerClassName="ring-1 ring-primary"

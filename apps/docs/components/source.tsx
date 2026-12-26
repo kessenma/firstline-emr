@@ -53,7 +53,7 @@ export function Source({
     >
       <Icon className="size-3.5 shrink-0 self-center opacity-70" aria-hidden />
       {children ?? (
-        <span className="font-mono text-[0.85em]">
+        <span className="fl-code">
           <Breakable text={repoPath} />
         </span>
       )}

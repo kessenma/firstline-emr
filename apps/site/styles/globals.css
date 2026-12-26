@@ -258,6 +258,18 @@
   }
 }
 
+/* Line breaks (design-system plan D4, D10): balanced headings, no lone word at the end of a
+   paragraph. text-wrap-style, not the text-wrap shorthand, so an inherited nowrap stays. */
+@layer base {
+  :where(h1, h2, h3, h4) {
+    text-wrap-style: balance;
+  }
+
+  :where(p, li, figcaption) {
+    text-wrap-style: pretty;
+  }
+}
+
 @utility text-balance {
   text-wrap: balance;
 }

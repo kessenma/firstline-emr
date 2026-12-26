@@ -6,7 +6,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const notesMeta = {
   id: "notes",
-  title: "Voice-Powered Clinical Notes",
+  title: "Voice-powered clinical notes",
   description:
     "Surgeons can create procedure notes with on-device voice-dictation using (pre)downloaded large language models on the mobile app — hands-free for sterile environments.",
 };
@@ -26,7 +26,7 @@ export function NotesVisual({ isActive }: { isActive?: boolean }) {
   }, [isActive]);
 
   return (
-    <MobileFrame>
+    <MobileFrame decorative={false}>
       {/* Header */}
       <div className="bg-card p-4 border-b border-border shadow-sm z-10">
         <div className="flex items-center gap-2">

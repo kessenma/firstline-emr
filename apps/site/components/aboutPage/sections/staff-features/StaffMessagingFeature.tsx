@@ -6,7 +6,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const staffMessagingMeta = {
   id: "staff-messaging",
-  title: "Team Coordination & Group Chat",
+  title: "Team coordination & group chat",
   description:
     "Built-in messaging keeps surgical, triage, and coordination teams aligned. Start direct messages, create group threads, and share updates — all synced offline.",
 };
