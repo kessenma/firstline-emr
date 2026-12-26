@@ -58,14 +58,14 @@ const ratchets: Ratchet[] = [
     what: 'literal fontSize numbers in apps/mobile/src',
     dir: 'apps/mobile/src',
     pattern: /\bfontSize:\s*-?\d/g,
-    instead: 'typography.fontSize.* today; typeStyles roles from the phone type phase',
+    instead: 'typeStyles roles / ui/Text (apps/mobile/src/theme/typography.ts)',
   },
   {
     id: 'mobile-fontWeight-literal',
     what: "literal fontWeight values ('600', 600, 'bold') in apps/mobile/src",
     dir: 'apps/mobile/src',
     pattern: /\bfontWeight:\s*(?:\d|['"`](?:\d{3}|bold|normal)['"`])/g,
-    instead: 'typography.fontWeight.*; typeStyles roles from the phone type phase',
+    instead: 'typeStyles roles / ui/Text (apps/mobile/src/theme/typography.ts)',
   },
   {
     id: 'mobile-lineHeight-literal',
@@ -80,7 +80,7 @@ const ratchets: Ratchet[] = [
     dir: 'apps/mobile/src',
     pattern:
       /\bfontFamily:\s*['"`]|['"`](?:Menlo|Menlo-Regular|Courier|Courier New|CourierNewPSMT|monospace|serif|sans-serif|System|SF Mono|Helvetica|Arial|Roboto|Inter[\w-]*)['"`]/g,
-    instead: 'one mono token (typeStyles.mono from the phone type phase)',
+    instead: 'SYSTEM_MONO_FAMILY or typeStyles.code (apps/mobile/src/theme/typography.ts)',
   },
   {
     id: 'mobile-hex-colour',

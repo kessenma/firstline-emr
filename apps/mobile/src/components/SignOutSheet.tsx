@@ -67,7 +67,7 @@ export function StorageBar({ storage }: { storage: PhoneStorage }) {
         </View>
         <Text style={[styles.legendText, { color: colors.textSecondary }]}>{lines.phone}</Text>
       </View>
-      <Text style={[styles.detail, { color: colors.textTertiary }]}>{lines.detail}</Text>
+      <Text style={[styles.detail, { color: colors.textSecondary }]}>{lines.detail}</Text>
     </View>
   );
 }
@@ -104,7 +104,7 @@ export function SignOutSheet({ question, storage, onChoose }: SignOutSheetProps)
               </Text>
               <Text style={[styles.message, { color: colors.textSecondary }]}>{question.message}</Text>
               {storage === 'loading' ? (
-                <Text style={[styles.detail, styles.storage, { color: colors.textTertiary }]}>
+                <Text style={[styles.detail, styles.storage, { color: colors.textSecondary }]}>
                   Measuring storage…
                 </Text>
               ) : storage ? (

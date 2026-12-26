@@ -116,7 +116,7 @@ export const CancelPrescriptionModal: React.FC<CancelPrescriptionModalProps> = (
             value={reason}
             onChangeText={setReason}
             placeholder="e.g. Switching you to a different medication."
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={colors.placeholder}
             multiline
             numberOfLines={3}
             textAlignVertical="top"

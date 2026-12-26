@@ -95,6 +95,10 @@ import { askSignOut } from '../../services/LocalDataGuard';
 import { useSignOutSheet } from '../../components/SignOutSheet';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog } from '../../utils/logSafe';
+import { Heading } from '../../components/ui/Heading';
+
+/** Room the title leaves for the screen padding, Edit and the three header buttons. */
+const TITLE_INSET = 230;
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -249,7 +253,7 @@ export default function ProfileScreenView() {
       <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <View style={styles.header}>
-            <Text style={styles.title}>Profile</Text>
+            <Heading horizontalInset={TITLE_INSET}>Profile</Heading>
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
@@ -287,7 +291,7 @@ export default function ProfileScreenView() {
       <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <View style={styles.header}>
-            <Text style={styles.title}>Profile</Text>
+            <Heading horizontalInset={TITLE_INSET}>Profile</Heading>
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
@@ -363,7 +367,7 @@ export default function ProfileScreenView() {
         value={formData[field] as string}
         onChangeText={value => updateFormData(field, value)}
         placeholder={placeholder}
-        placeholderTextColor={theme.colors.textTertiary}
+        placeholderTextColor={theme.colors.placeholder}
       />
     </View>
   );
@@ -598,7 +602,7 @@ export default function ProfileScreenView() {
         <View style={styles.header}>
           {/* The demo mark beside the title, only on a demo while its banner is closed. */}
           <View style={styles.titleGroup}>
-            <Text style={styles.title}>Profile</Text>
+            <Heading horizontalInset={TITLE_INSET}>Profile</Heading>
             <DemoHeaderMark />
           </View>
           <View style={styles.headerRight}>
@@ -758,7 +762,14 @@ export default function ProfileScreenView() {
                 />
               ) : (
                 <View style={styles.avatarContainer}>
-                  <Text style={styles.avatarText}>
+                  {/* Initials sit in a fixed circle: they never grow past it (audit M10). */}
+                  <Text
+                    style={styles.avatarText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.5}
+                    maxFontSizeMultiplier={1}
+                  >
                     {formData.firstName.charAt(0)}
                     {formData.lastName.charAt(0)}
                   </Text>
@@ -1360,11 +1371,6 @@ const createStyles = (theme: Theme) =>
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
     },
-    title: {
-      fontSize: typography.fontSize.xxl,
-      fontWeight: typography.fontWeight.bold,
-      color: theme.colors.text,
-    },
     titleGroup: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -1634,7 +1640,7 @@ const createStyles = (theme: Theme) =>
     },
     emptyChipText: {
       fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textTertiary,
+      color: theme.colors.textSecondary,
       fontStyle: 'italic',
     },
     lastSpecialtyHint: {

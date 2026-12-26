@@ -99,7 +99,7 @@ export const TranscriptView: React.FC<TranscriptViewProps> = ({
                   >
                     {isDoctor ? 'Clinician' : patientName}
                   </Text>
-                  <Text style={[styles.timestamp, { color: colors.textTertiary }]}>
+                  <Text style={[styles.timestamp, { color: colors.textSecondary }]}>
                     {formatSegmentTime(segment.startMs)}
                   </Text>
                 </View>

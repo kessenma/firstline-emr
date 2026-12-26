@@ -352,7 +352,7 @@ export default function PowerSyncServiceView() {
                     </Text>
                   </View>
                 </View>
-                <Text style={[styles.issueDate, { color: colors.textTertiary }]}>
+                <Text style={[styles.issueDate, { color: colors.textSecondary }]}>
                   {new Date(issue.created_at).toLocaleDateString()}
                 </Text>
                 {issue.syncDiagnostics && (

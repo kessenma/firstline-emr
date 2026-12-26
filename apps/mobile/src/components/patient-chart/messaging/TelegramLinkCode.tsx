@@ -27,6 +27,7 @@ import {
   normalizeLanguage,
 } from '../../../data/languages';
 import { errorForLog } from '../../../utils/logSafe';
+import { SYSTEM_MONO_FAMILY } from '../../../theme/typography';
 
 // Localized patient-facing instructions (same as web linkCodeMessages.ts)
 const patientInstructions: Record<Languages, (code: string, botUsername: string) => string> = {
@@ -403,7 +404,7 @@ const styles = StyleSheet.create({
     fontSize: 36,
     fontWeight: '800',
     letterSpacing: 8,
-    fontFamily: 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   copyButton: {
     flexDirection: 'row',

@@ -375,12 +375,12 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
                     ]}
                     onPress={() => setActiveTab(tab.id)}
                   >
-                    <Icon size={20} color={isActive ? activeColor : colors.textTertiary} />
+                    <Icon size={20} color={isActive ? activeColor : colors.textSecondary} />
                     <Text
                       maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
                       style={[
                         styles.tabLabel,
-                        { color: colors.textTertiary },
+                        { color: colors.textSecondary },
                         isActive && { color: activeColor, fontWeight: '600' },
                       ]}
                     >

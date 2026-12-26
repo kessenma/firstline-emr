@@ -34,6 +34,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from './ui/Dialog';
+import { SYSTEM_MONO_FAMILY } from '../theme/typography';
 
 // care.firstline = Firstline listing; com.fajr.emr = the old Fajr listing.
 const PRODUCTION_BUNDLE_IDS = ['care.firstline', 'com.fajr.emr'];
@@ -916,7 +917,7 @@ const styles = StyleSheet.create({
   tokenText: {
     flex: 1,
     fontSize: typography.fontSize.xs,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   copyButton: {
     padding: spacing.sm,
@@ -964,7 +965,7 @@ const styles = StyleSheet.create({
   },
   codeText: {
     fontSize: typography.fontSize.xs,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
     lineHeight: typography.lineHeight.relaxed * typography.fontSize.xs,
   },
   helpText: {

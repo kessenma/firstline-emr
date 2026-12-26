@@ -459,7 +459,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
           <View style={[styles.hospitalSection, { borderBottomColor: colors.border }]}>
             <View style={styles.hospitalLabelRow}>
               <Hospital size={12} color={colors.textTertiary} />
-              <Text style={[styles.hospitalLabel, { color: colors.textTertiary }]}>Hospital</Text>
+              <Text style={[styles.hospitalLabel, { color: colors.textSecondary }]}>Hospital</Text>
             </View>
             <RadioCardSelector
               options={[
@@ -477,7 +477,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
         {/* Status Options */}
         <View style={styles.statusLabelRow}>
           <Merge size={12} color={colors.textTertiary} />
-          <Text style={[styles.statusLabel, { color: colors.textTertiary }]}>Status</Text>
+          <Text style={[styles.statusLabel, { color: colors.textSecondary }]}>Status</Text>
         </View>
         <View style={styles.optionsList}>
           {filteredStatuses.map(status => {
@@ -567,7 +567,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
             value={notesText}
             onChangeText={setNotesText}
             placeholder="Enter notes about this patient..."
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={colors.placeholder}
             multiline
             textAlignVertical="top"
             onFocus={handleNotesInputFocus}
@@ -632,7 +632,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
                     </View>
                     <Text style={[styles.optionText, { color: colors.text }]}>{ROLE_LABELS[role]}</Text>
                   </View>
-                  <Text style={[styles.roleDescription, { color: colors.textTertiary }]}>{ROLE_DESCRIPTIONS[role]}</Text>
+                  <Text style={[styles.roleDescription, { color: colors.textSecondary }]}>{ROLE_DESCRIPTIONS[role]}</Text>
                 </View>
               </TouchableOpacity>
             );

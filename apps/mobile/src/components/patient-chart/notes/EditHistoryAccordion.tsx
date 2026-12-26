@@ -60,7 +60,7 @@ export const EditHistoryAccordion: React.FC<{ noteId: string }> = React.memo(({ 
       {expanded && (
         <View style={styles.editList}>
           {edits.length === 0 ? (
-            <Text style={[styles.editEmptyText, { color: colors.textTertiary }]}>
+            <Text style={[styles.editEmptyText, { color: colors.textSecondary }]}>
               No edit history
             </Text>
           ) : (
@@ -81,7 +81,7 @@ export const EditHistoryAccordion: React.FC<{ noteId: string }> = React.memo(({ 
                     </Text>
                   )}
                 </Text>
-                <Text style={[styles.editEntryMeta, { color: colors.textTertiary }]}>
+                <Text style={[styles.editEntryMeta, { color: colors.textSecondary }]}>
                   {EDIT_TYPE_LABELS[edit.editType] || edit.editType} · {formatEditDate(edit.createdAt)}
                 </Text>
               </View>

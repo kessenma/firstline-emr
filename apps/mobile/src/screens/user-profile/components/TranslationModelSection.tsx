@@ -199,7 +199,7 @@ export const TranslationModelSection: React.FC<TranslationModelSectionProps> = (
           <Text
             style={[
               styles.downloadedDate,
-              { color: colors.textTertiary },
+              { color: colors.textSecondary },
             ]}
           >
             Downloaded{' '}
@@ -398,7 +398,7 @@ export const TranslationModelSection: React.FC<TranslationModelSectionProps> = (
                 },
               ]}
               placeholder="Type text to translate..."
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={testInput}
               onChangeText={setTestInput}
               multiline

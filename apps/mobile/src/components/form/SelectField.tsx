@@ -173,7 +173,7 @@ export const SingleSelectField: React.FC<SingleSelectFieldProps> = ({
                 <TextInput
                   style={[styles.searchInput, { color: colors.text }]}
                   placeholder="Search..."
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={colors.placeholder}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                 />
@@ -458,7 +458,7 @@ export const MultiSelectField: React.FC<MultiSelectFieldProps> = ({
                 <TextInput
                   style={[styles.searchInput, { color: colors.text }]}
                   placeholder="Search..."
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={colors.placeholder}
                   value={searchQuery}
                   onChangeText={setSearchQuery}
                 />

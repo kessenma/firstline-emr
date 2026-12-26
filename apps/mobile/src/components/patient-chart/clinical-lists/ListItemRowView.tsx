@@ -2,7 +2,7 @@
 // One row of a clinical list: text, code (read-only), "From old record" and other source
 // labels, the detail line, the note, and the row's actions.
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { Ban, Pencil, RotateCcw, ShieldCheck, Trash2 } from 'lucide-react-native';
 import {
   KIND_COPY,
@@ -15,6 +15,7 @@ import {
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { canEdit } from './clinicalListsLogic';
+import { SYSTEM_MONO_FAMILY } from '../../../theme/typography';
 
 interface Props {
   item: ListItemRow;
@@ -177,7 +178,7 @@ const styles = StyleSheet.create({
   },
   codeText: {
     fontSize: typography.fontSize.sm,
-    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   chipText: {
     fontSize: typography.fontSize.sm,

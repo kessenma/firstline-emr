@@ -52,7 +52,7 @@ const Field: React.FC<{
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
-      placeholderTextColor={colors.textTertiary}
+      placeholderTextColor={colors.placeholder}
       maxLength={maxLength}
       multiline={multiline}
       autoFocus={autoFocus}
@@ -80,7 +80,7 @@ const DateField: React.FC<{
         value={value}
         onChangeText={(t) => onChange(formatDateTyping(t))}
         placeholder="YYYY-MM-DD"
-        placeholderTextColor={colors.textTertiary}
+        placeholderTextColor={colors.placeholder}
         keyboardType="number-pad"
         maxLength={10}
         accessibilityLabel={`${label}, year month day`}

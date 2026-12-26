@@ -264,6 +264,16 @@ export const fontFamilyTokens = {
       600: 'GeistMono-SemiBold',
     },
   },
+  /**
+   * The system faces the phone draws until its fonts are bundled. One mono spelling per
+   * platform: iOS has no family called monospace, Android has no Menlo or Courier.
+   */
+  nativeSystem: {
+    mono: {
+      ios: 'Menlo',
+      android: 'monospace',
+    },
+  },
 } as const;
 
 /** A web font stack as one CSS value. */

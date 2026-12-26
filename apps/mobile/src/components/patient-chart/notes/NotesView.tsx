@@ -40,6 +40,11 @@ import { FeatureFlags } from '../../../config/featureFlags';
 import { NOTE_TYPE_LABELS, formatDate, getNotePreview } from './noteUtils';
 import type { Note } from '../../../types/notes';
 import type { DictationResult } from './voice-dictation/useVoiceDictation';
+import { typeStyles, tabularNums } from '../../../theme/typography';
+import { Heading } from '../../ui/Heading';
+
+/** Room the tab title leaves for the padding and the buttons beside it. */
+const TITLE_INSET = 170;
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -426,7 +431,7 @@ export const NotesView: React.FC = () => {
 
         {/* Footer */}
         <View style={[styles.noteFooter, { borderTopColor: colors.border }]}>
-          <Text style={[styles.noteDate, { color: colors.textTertiary }]}>
+          <Text style={[styles.noteDate, { color: colors.textSecondary }]}>
             {formatDate(item.date || item.createdAt)}
           </Text>
           {item.authorName && (
@@ -451,7 +456,7 @@ export const NotesView: React.FC = () => {
       <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
         {selectedTab === 'published' ? 'No published notes' : 'No draft notes'}
       </Text>
-      <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
+      <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
         {selectedTab === 'published'
           ? 'Tap "Add Note" to create a clinical note'
           : 'Save notes as drafts to review them later'}
@@ -485,9 +490,9 @@ export const NotesView: React.FC = () => {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Heading level={2} horizontalInset={TITLE_INSET} style={styles.title}>
           Clinical Notes
-        </Text>
+        </Heading>
         <View style={styles.headerActions}>
           {FeatureFlags.VOICE_DICTATION && (
             <TouchableOpacity
@@ -664,8 +669,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '600',
+    flexShrink: 1,
   },
   headerActions: {
     flexDirection: 'row',
@@ -754,10 +758,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   noteDate: {
-    fontSize: 12,
+    ...typeStyles.caption,
+    ...tabularNums,
   },
   noteAuthor: {
-    fontSize: 12,
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   emptyContainer: {

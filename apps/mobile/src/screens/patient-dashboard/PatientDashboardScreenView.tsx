@@ -37,8 +37,8 @@ import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
 
 /** The filter, help and refresh buttons beside the title (3 x 40 pt, gaps, title margin). */
 const HEADER_BUTTONS_WIDTH = 3 * 40 + 3 * spacing.sm;
-/** The stat cards' big numbers: digits only, so a smaller cap keeps the header short. */
-const STAT_NUMBER_MAX_FONT_SCALE = 1.5;
+/** The stat cards' big numbers: fixed chrome like the rest of the header. */
+const STAT_NUMBER_MAX_FONT_SCALE = CHROME_MAX_FONT_SCALE;
 import type { PatientWithMessages } from '../../types/patient';
 import { useAuth } from '../../contexts/AuthContext';
 import { canChangePatientSpecialties } from '@firstline/shared/care-team';
@@ -47,6 +47,7 @@ import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
 import { DashboardHelpSheet } from './DashboardHelpSheet';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { typeStyles, tabularNums } from '../../theme/typography';
 
 export const PatientDashboardScreenView: React.FC = () => {
   const colors = useThemeColors();
@@ -303,7 +304,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               style={[styles.searchInput, { color: colors.text }]}
               placeholder="Search patients..."
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={filters.search}
               onChangeText={handleSearchChange}
             />
@@ -589,9 +590,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     ...shadows.sm,
   },
+  // Counters: page-title size with tabular figures, so the three cards' digits line up.
   statNumber: {
-    fontSize: typography.fontSize.xxxl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.pageTitle,
+    ...tabularNums,
     color: palette.easternBlue[600],
     marginBottom: spacing.xs,
   },

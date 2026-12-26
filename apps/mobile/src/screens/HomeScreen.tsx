@@ -35,6 +35,11 @@ import { useSetUpAgain } from '../hooks/useSetUpAgain';
 import { openSheetAtOnce, setUpAgainCard } from '../utils/setUpAgain';
 import { SetUpAgainNotice } from '../components/auth/SetUpAgainNotice';
 import { TotpManagementSheet } from './user-profile/components/TotpManagementSheet';
+import { typeStyles } from '../theme/typography';
+import { Heading } from '../components/ui/Heading';
+
+/** Room beside the welcome title: header padding (2 x 20), the icon (32) and its gap (12). */
+const WELCOME_TITLE_INSET = 2 * 20 + 32 + 12;
 
 interface QuickAction {
   icon: any;
@@ -195,9 +200,9 @@ export default function HomeScreen() {
           <View style={styles.headerLeft}>
             <Activity size={32} color={colors.primary} />
             <View style={styles.headerText}>
-              <Text style={[styles.welcomeTitle, { color: colors.text }]}>
+              <Heading horizontalInset={WELCOME_TITLE_INSET} style={styles.welcomeTitle}>
                 Welcome back, {user.firstName}!
-              </Text>
+              </Heading>
               {/* The demo mark sits beside the line under the title while the demo banner is
                   closed; it renders nothing anywhere else. */}
               <View style={styles.subtitleRow}>
@@ -396,15 +401,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerText: {
+    flexShrink: 1,
     marginLeft: 12,
   },
   welcomeTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
     marginBottom: 4,
   },
   welcomeSubtitle: {
-    fontSize: 16,
+    ...typeStyles.reading,
   },
   subtitleRow: {
     flexDirection: 'row',

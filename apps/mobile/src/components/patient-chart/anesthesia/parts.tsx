@@ -56,9 +56,12 @@ export const BigButton: React.FC<{
   compact?: boolean;
   /** Extra text style, for the one or two buttons that are larger still. */
   labelStyle?: StyleProp<TextStyle>;
-}> = ({ label, onPress, variant = 'default', disabled, style, testID, compact, labelStyle }) => (
+  /** Text-scale cap (fixed chrome such as the chart's anesthesia row). */
+  maxFontSizeMultiplier?: number;
+}> = ({ label, onPress, variant = 'default', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier }) => (
   <Button
     variant={variant}
+    maxFontSizeMultiplier={maxFontSizeMultiplier}
     onPress={onPress}
     disabled={disabled}
     style={[compact ? styles.bigButtonCompact : styles.bigButton, style]}
@@ -387,10 +390,14 @@ export const Panel: React.FC<{
 };
 
 /** The small "Beta" badge beside the feature's name (chart entry point, admin section). */
-export const BetaBadge: React.FC<{ testID?: string }> = ({ testID }) => {
+export const BetaBadge: React.FC<{ testID?: string; maxFontSizeMultiplier?: number }> = ({
+  testID,
+  maxFontSizeMultiplier,
+}) => {
   const colors = useThemeColors();
   return (
     <Text
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[styles.betaBadge, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceTertiary }]}
       accessibilityLabel={BETA_BADGE}
       testID={testID ?? 'anesthesia-beta-badge'}

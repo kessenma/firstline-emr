@@ -204,6 +204,7 @@ phone is JS-only.
 | German long words in buttons and titles | `nowrap` on buttons, `hyphens: auto` with `lang`, check on `feat/languages` | 3, 5 |
 | Big text on phones | Roles scale with Dynamic Type; fixed chrome capped at 1.35× and the chart header collapses on scroll (Q10) | 4 |
 | Clinical text truncation | Never truncate allergy, drug, dose, diagnosis; names may truncate at default size only (Q11) | 4 |
+| Text inside a fixed shape (avatar initials, count badges) at big text | `maxFontSizeMultiplier={1}` plus `adjustsFontSizeToFit`; the shape doesn't grow, so its text mustn't | 4 |
 | Android weights 500/600 | Static Inter instances per weight; no reliance on Roboto weights | 6 |
 | A brand colour fails contrast | Warnings in the editor; shared code darkens/lightens and picks black/white text; buttons and links read the derived tokens | 9 |
 | A brand colour close to a status colour (an org picks red) | Status colours stay fixed; the editor warns when primary is within a set distance of the error red | 9 |
@@ -360,16 +361,69 @@ Decided while building (say if you disagree):
       status text roles (W14).
 - Done when: ratchets for arbitrary sizes and `CardTitle` overrides at 0; page titles one style.
 
-### Phase 4: type roles on the phone (JS only)
+### Phase 4: type roles on the phone (JS only) (built, waiting for Kyle)
 
-- [ ] `apps/mobile/src/theme/typography.ts` `typeStyles` (PocketDev shape) with the system font
-      for now; `ui/Text` and `ui/Heading`; `ui/Button` label sizes per size (M6).
-- [ ] Tertiary text: readable text moves to `textSecondary`, placeholders to a 4.5:1 grey (M2);
-      Rx card hierarchy (M3); truncation policy (M4); chrome cap and collapsing chart header (M1);
-      mono through `typeStyles.mono` (M11); tabular figures in vitals, doses, counters (M12);
-      mid-word breaks and avatar initials (M9, M10).
+- [x] `apps/mobile/src/theme/typography.ts` `typeStyles` (PocketDev shape) with the system font
+      for now; `ui/Text` and `ui/Heading`. Not done: `ui/Button` label sizes per size (M6), left
+      for Phase 5d, which redraws the phone Button anyway (`typeStyles.buttonSm/Md/Lg` exist).
+- [x] Tertiary text: readable text moves to `textSecondary`, placeholders to a 4.5:1 grey (M2);
+      Rx card hierarchy (M3); truncation policy (M4); chrome cap (M1); mono (M11, as
+      `typeStyles.code` / `SYSTEM_MONO_FAMILY`); tabular figures in vitals, doses, counters
+      (M12); mid-word breaks and avatar initials (M9, M10). Not done: the chart header
+      collapsing on scroll (see below).
 - [ ] PocketDev's migration rules as ratchets (no literal fontSize/fontWeight/lineHeight in
-      `StyleSheet` outside the exceptions list).
+      `StyleSheet` outside the exceptions list). The count ratchets went down; a guard that
+      forbids literals outside `ui/Text` waits until the folder sweeps (Phase 11) bring the
+      counts near zero.
+
+What was built (branch `typography/phone-type`):
+
+- `theme/typography.ts`: `typeStyles` from the shared `typeRoles` (native column), whole-point
+  line heights, tracking converted from em, `includeFontPadding: false` (Android only),
+  `fontForWeight()` as the one place Phase 6 swaps to bundled files per weight,
+  `SYSTEM_MONO_FAMILY` from the new shared `fontFamilyTokens.nativeSystem.mono`.
+  `ui/Text` (`role`, `color` role, `tabular`; RN's ARIA `role` prop is replaced, use
+  `accessibilityRole`), `ui/Heading` (levels 1-3, header role, text-scale cap from
+  `wordFitFontScale` so the longest word stays on one line).
+- Shared `semantic.ts`: new `placeholder` colour (#6b6b6b light, #8f8f8f dark); the pinned phone
+  colour table and the shared contrast test carry it. 65 text sites moved from `textTertiary`
+  to `textSecondary`, 43 placeholders to `placeholder`; icons and disabled states kept tertiary.
+- Rx card and Rx detail sheet share `RxDetailField`: caption labels, body values, drug and dose in
+  `bodyStrong` (dose tabular), label column 84 pt growing with the text, stacked from
+  `STACK_FONT_SCALE`.
+- `nameLines(fontScale)` (one line at default size only) for names in the patient card and chat
+  card; no line limit on allergies, chief complaint and order details.
+- `CHROME_MAX_FONT_SCALE` 2 -> 1.35; the demo banner, patient-list counters, the anesthesia row
+  (`ui/Button` gained `maxFontSizeMultiplier`), the chat thread header and every `BottomSheet`
+  title use it.
+- Mono: 23 sites, 5 spellings -> `SYSTEM_MONO_FAMILY`. Tabular figures: Visits values (`value`
+  role), patient-list counters, sync counts, note dates. Page titles (Home, Messages,
+  Notifications, Profile) and the Meds/Notes tab titles through `ui/Heading`; Profile initials
+  capped inside their circle.
+
+Proof (iOS simulator, iPhone 18 Pro, demo as clinician with admin rights; sheets in the lead's
+notes, `shots/typo-p4/`): at the largest text size the chart's content starts at 411 pt instead
+of 687 pt (of 874; Accessibility Large 613 -> 411); "Welco / me", "Pro / file",
+"Medicatio / ns", "Diagn / osis" and "Setti…" gone. Contrast measured on the shots: Rx meta
+2.73 -> 5.50 (light), 4.04 -> 7.60 (dark); search placeholder 2.70 -> 5.06 (light),
+3.67 -> 5.38 (dark). Ratchets: literal fontSize 418 -> 387, fontWeight 269 -> 256, lineHeight
+116 -> 114, fontFamily 33 -> 0. Phone types 0 errors; jest the same 2 failing suites as the
+base (App, SharedComponents), 35 new tests; shared `bun test` green; lint errors in the changed
+files equal to the base (19, all old).
+
+Decided while building (say if you disagree):
+
+- Drug name and dose use `bodyStrong` (14/600), not `value` (16/600): a 16 pt dose under a
+  14 pt drug name read as the more important line.
+- Chief complaint counts as a diagnosis for Q11: never cut off.
+- The chart header does not collapse on scroll: tab content scrolls in five separate views
+  (Info, Notes, Meds, Media, Messages), so it needs a shared scroll container first. With the
+  1.35 cap the chart keeps about half the screen for content at every size.
+- The message composer stays uncapped (the person typing needs the size); the thread header is
+  capped.
+- Tab titles in the chart are section titles (20 pt), not page titles: the patient's name in
+  the header is the page title.
+
 - Done when: simulator shots at default, Accessibility Large and the largest size show the chart
   with room for content; ratchets lower.
 
@@ -590,9 +644,11 @@ superseded.
 | 0 | built, not merged | `typography/audit` |
 | 1 | built, not merged (29 before/after pairs) | `fix/web-css-resets` |
 | 2 | built, not merged | `typography/fonts` |
-| 4 | in progress | `typography/phone-type` |
+| 4 | built, not merged | `typography/phone-type` |
 | 5a | built, not merged | `typography/buttons` |
 | 3, 5b-11 | open | |
 
-Next task: Kyle looks at Phases 0 and 1; Phases 2, 4 and 5a build on branches off
-`typography/audit`.
+All built phases merged together for review: `typography/all` (checks in the merge commit).
+
+Next task: Kyle looks at Phases 0, 1, 2, 4 and 5a; then 3 (web type roles) and 5b
+(Appearance preview).

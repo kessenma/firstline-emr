@@ -116,7 +116,7 @@ export const MedicalLicenseSheet: React.FC<MedicalLicenseSheetProps> = ({
             <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
               No medical licenses uploaded
             </Text>
-            <Text style={[styles.emptySubtext, { color: colors.textTertiary }]}>
+            <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
               Upload your medical license to verify your credentials
             </Text>
           </View>
@@ -164,7 +164,7 @@ export const MedicalLicenseSheet: React.FC<MedicalLicenseSheetProps> = ({
                         {license.status.charAt(0).toUpperCase() + license.status.slice(1)}
                       </Text>
                       <Text
-                        style={[styles.licenseDate, { color: colors.textTertiary }]}
+                        style={[styles.licenseDate, { color: colors.textSecondary }]}
                       >
                         {' '}
                         · {formatDate(license.uploadedAt)}

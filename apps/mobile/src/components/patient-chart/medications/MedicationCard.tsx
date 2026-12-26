@@ -1,7 +1,7 @@
 // apps/mobile/src/components/patient-chart/medications/MedicationCard.tsx
 
 import React from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, useWindowDimensions } from 'react-native';
 import {
   AlertTriangle,
   Ban,
@@ -12,6 +12,8 @@ import {
   Share2,
 } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
+import { typeStyles, tabularNums } from '../../../theme/typography';
+import { RxDetailField as DetailField } from './RxDetailField';
 import {
   isRxOrder,
   formatMedicationDate,
@@ -45,6 +47,7 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
   const date = getMedicationDate(item);
   const itemCount = getMedicationItemCount(item);
   const doctorName = isRx ? item.prescribingDr : item.prescribingDr;
+  const { fontScale } = useWindowDimensions();
 
   return (
     <View style={[styles.card, { backgroundColor: colors.surface }]}>
@@ -64,7 +67,7 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
             <Text style={[styles.typeLabel, { color: colors.text }]}>
               {isRx ? 'RX Prescription' : 'Med Request'}
             </Text>
-            <Text style={[styles.countLabel, { color: colors.textTertiary }]}>
+            <Text style={[styles.countLabel, { color: colors.textSecondary }]}>
               {itemCount} {isRx ? 'prescription' : 'medication'}
               {itemCount !== 1 ? 's' : ''}
             </Text>
@@ -96,14 +99,14 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
           </Text>
         ) : null}
         {isRx && item.doctorSpecialty ? (
-          <Text style={[styles.specialty, { color: colors.textTertiary }]}>
+          <Text style={[styles.specialty, { color: colors.textSecondary }]}>
             {item.doctorSpecialty}
           </Text>
         ) : null}
       </View>
 
       {/* Date */}
-      <Text style={[styles.date, { color: colors.textTertiary }]}>
+      <Text style={[styles.date, { color: colors.textSecondary }]}>
         {formatMedicationDate(date)}
       </Text>
 
@@ -123,7 +126,7 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
               </Text>
             </View>
           )}
-          <Text style={[styles.deliveryText, { color: colors.textTertiary }]}>
+          <Text style={[styles.deliveryText, { color: colors.textSecondary }]}>
             {delivery.summary}
           </Text>
           {delivery.warning && (
@@ -165,10 +168,10 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
                   key={`rx-${idx}`}
                   style={[styles.medItem, { backgroundColor: colors.surfaceSecondary }]}
                 >
-                  <DetailField label="Diagnosis" value={med.diagnosis} colors={colors} />
-                  <DetailField label="Medication" value={med.medication} colors={colors} />
-                  <DetailField label="Dosage" value={med.dosage} colors={colors} />
-                  <DetailField label="Frequency" value={med.frequency} colors={colors} />
+                  <DetailField label="Diagnosis" value={med.diagnosis} colors={colors} fontScale={fontScale} />
+                  <DetailField label="Medication" value={med.medication} colors={colors} fontScale={fontScale} strong />
+                  <DetailField label="Dosage" value={med.dosage} colors={colors} fontScale={fontScale} strong tabular />
+                  <DetailField label="Frequency" value={med.frequency} colors={colors} fontScale={fontScale} />
                 </View>
               ))
             : (item.medications || []).map((med, idx) => (
@@ -176,16 +179,16 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
                   key={`med-${idx}`}
                   style={[styles.medItem, { backgroundColor: colors.surfaceSecondary }]}
                 >
-                  <DetailField label="Diagnosis" value={med.diagnosis} colors={colors} />
-                  <DetailField label="Medication" value={med.medication} colors={colors} />
-                  <DetailField label="Dosage" value={med.dosage} colors={colors} />
-                  <DetailField label="Frequency" value={med.frequency} colors={colors} />
-                  <DetailField label="Quantity" value={med.quantity} colors={colors} />
+                  <DetailField label="Diagnosis" value={med.diagnosis} colors={colors} fontScale={fontScale} />
+                  <DetailField label="Medication" value={med.medication} colors={colors} fontScale={fontScale} strong />
+                  <DetailField label="Dosage" value={med.dosage} colors={colors} fontScale={fontScale} strong tabular />
+                  <DetailField label="Frequency" value={med.frequency} colors={colors} fontScale={fontScale} />
+                  <DetailField label="Quantity" value={med.quantity} colors={colors} fontScale={fontScale} tabular />
                 </View>
               ))}
 
           {itemCount === 0 && (
-            <Text style={[styles.emptyMeds, { color: colors.textTertiary }]}>
+            <Text style={[styles.emptyMeds, { color: colors.textSecondary }]}>
               No {isRx ? 'prescriptions' : 'medications'} listed.
             </Text>
           )}
@@ -194,17 +197,6 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
     </View>
   );
 };
-
-const DetailField: React.FC<{
-  label: string;
-  value?: string;
-  colors: ReturnType<typeof useThemeColors>;
-}> = ({ label, value, colors }) => (
-  <View style={styles.fieldRow}>
-    <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>{label}:</Text>
-    <Text style={[styles.fieldValue, { color: colors.text }]}>{value || 'N/A'}</Text>
-  </View>
-);
 
 const styles = StyleSheet.create({
   card: {
@@ -237,11 +229,11 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   typeLabel: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
   },
   countLabel: {
-    fontSize: 12,
+    ...typeStyles.caption,
+    ...tabularNums,
     marginTop: 2,
   },
   shareButton: {
@@ -249,20 +241,21 @@ const styles = StyleSheet.create({
   },
   metaRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     alignItems: 'center',
-    gap: 8,
+    columnGap: 8,
     marginTop: 8,
   },
   doctorName: {
-    fontSize: 13,
-    fontWeight: '500',
+    ...typeStyles.label,
   },
   specialty: {
-    fontSize: 12,
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   date: {
-    fontSize: 12,
+    ...typeStyles.caption,
+    ...tabularNums,
     marginTop: 4,
   },
   deliveryRow: {
@@ -270,7 +263,7 @@ const styles = StyleSheet.create({
     gap: 3,
   },
   deliveryText: {
-    fontSize: 11,
+    ...typeStyles.caption,
   },
   deliveryWarningRow: {
     flexDirection: 'row',
@@ -278,7 +271,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   deliveryWarning: {
-    fontSize: 11,
+    ...typeStyles.caption,
     flex: 1,
   },
   expandedContent: {
@@ -288,20 +281,20 @@ const styles = StyleSheet.create({
   },
   detailRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
     marginBottom: 6,
     gap: 6,
   },
   detailLabel: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typeStyles.label,
   },
   detailValue: {
-    fontSize: 13,
+    ...typeStyles.body,
     flex: 1,
   },
   sectionTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     marginTop: 8,
     marginBottom: 8,
   },
@@ -310,22 +303,8 @@ const styles = StyleSheet.create({
     padding: 10,
     marginBottom: 8,
   },
-  fieldRow: {
-    flexDirection: 'row',
-    marginBottom: 4,
-    gap: 6,
-  },
-  fieldLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    width: 80,
-  },
-  fieldValue: {
-    fontSize: 12,
-    flex: 1,
-  },
   emptyMeds: {
-    fontSize: 13,
+    ...typeStyles.body,
     fontStyle: 'italic',
     textAlign: 'center',
     paddingVertical: 12,

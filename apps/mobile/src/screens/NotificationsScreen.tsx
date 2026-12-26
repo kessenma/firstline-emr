@@ -54,6 +54,11 @@ import {
   Megaphone,
   ShieldAlert,
 } from 'lucide-react-native';
+import { SYSTEM_MONO_FAMILY } from '../theme/typography';
+import { Heading } from '../components/ui/Heading';
+
+/** Room the title leaves for the screen padding, the demo mark and the read-all button. */
+const TITLE_INSET = 160;
 
 type TabValue = 'all' | 'unread' | 'read' | 'admin';
 
@@ -459,9 +464,7 @@ export default function NotificationsScreen() {
       <View style={styles.headerRow}>
         {/* The demo mark beside the title, only on a demo while its banner is closed. */}
         <View style={styles.titleGroup}>
-          <Text style={[styles.title, { color: colors.text }]}>
-            Notifications
-          </Text>
+          <Heading horizontalInset={TITLE_INSET}>Notifications</Heading>
           <DemoHeaderMark />
         </View>
         {unreadCount > 0 && (
@@ -686,10 +689,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
-  title: {
-    fontSize: 28,
-    fontWeight: '700',
-  },
   titleGroup: {
     flexDirection: 'row',
     flexWrap: 'wrap',
@@ -861,12 +860,12 @@ const styles = StyleSheet.create({
   errorListItem: {
     fontSize: 13,
     marginBottom: 8,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   errorDetails: {
     fontSize: 12,
     textAlign: 'center',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
     marginTop: 8,
   },
   switchButton: {

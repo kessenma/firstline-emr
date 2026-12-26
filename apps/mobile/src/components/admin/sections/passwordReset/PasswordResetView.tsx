@@ -11,7 +11,6 @@ import {
   Alert,
   StyleSheet,
   ActivityIndicator,
-  Platform,
 } from 'react-native';
 import { copySensitive } from '../../../../services/sensitiveClipboard';
 import {
@@ -58,6 +57,7 @@ import {
   twoFactorResetMode,
   twoFactorSummaryLines,
 } from '../../../../utils/admin/twoFactorReset';
+import { SYSTEM_MONO_FAMILY } from '../../../../theme/typography';
 
 export const PasswordResetView: React.FC = () => {
   const colors = useThemeColors();
@@ -1035,7 +1035,7 @@ const styles = StyleSheet.create({
     fontSize: 32,
     fontWeight: typography.fontWeight.bold,
     letterSpacing: 2,
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
     marginVertical: spacing.sm,
   },
   codeNote: {

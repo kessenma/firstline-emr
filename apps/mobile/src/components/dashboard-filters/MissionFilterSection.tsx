@@ -77,7 +77,7 @@ export function MissionFilterSection({
             key={group}
             style={[styles.groupContainer, isCompleted && styles.completedGroup]}
           >
-            <Text style={[styles.groupHeader, { color: colors.textTertiary }]}>
+            <Text style={[styles.groupHeader, { color: colors.textSecondary }]}>
               {MISSION_GROUP_LABELS[group]}
             </Text>
 
@@ -188,7 +188,7 @@ export function MissionFilterSection({
 
       {/* Empty state */}
       {missions.length === 0 && (
-        <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
+        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
           No missions available
         </Text>
       )}

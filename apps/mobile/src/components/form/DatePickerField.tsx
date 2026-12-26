@@ -504,7 +504,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
           value={inputValue}
           onChangeText={handleTextChange}
           placeholder={placeholder}
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           keyboardType="number-pad"
           maxLength={10}
           onFocus={() => setIsFocused(true)}

@@ -339,7 +339,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
           value={title}
           onChangeText={setTitle}
           placeholder="Brief summary"
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           maxLength={255}
         />
 
@@ -359,7 +359,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
           value={description}
           onChangeText={setDescription}
           placeholder="Describe the issue, feature, or feedback in detail..."
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           multiline
           numberOfLines={4}
           textAlignVertical="top"
@@ -370,7 +370,7 @@ export const FeedbackSheet: React.FC<FeedbackSheetProps> = ({
           Which part of the app? (optional)
         </Text>
         <Text
-          style={[styles.sectionHint, { color: colors.textTertiary }]}
+          style={[styles.sectionHint, { color: colors.textSecondary }]}
         >
           Tap to select all areas your feedback relates to
         </Text>

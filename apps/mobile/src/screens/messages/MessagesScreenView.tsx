@@ -31,6 +31,10 @@ import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { ThreadDetailScreenView } from './threads/ThreadDetailScreenView';
 import { ComposeMessageModal } from '../../components/messages';
 import { CallLauncher } from '../../components/calls';
+import { Heading } from '../../components/ui/Heading';
+
+/** Room the title leaves for the screen padding and the buttons beside it. */
+const TITLE_INSET = 160;
 
 type MessageTab = 'staff' | 'patient';
 
@@ -250,9 +254,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
               },
             ]}
           >
-            <Text style={[styles.headerTitle, { color: colors.text }]}>
-              Messages
-            </Text>
+            <Heading horizontalInset={TITLE_INSET}>Messages</Heading>
             <DemoHeaderMark />
           </View>
           <ErrorCard
@@ -281,9 +283,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
             },
           ]}
         >
-          <Text style={[styles.headerTitle, { color: colors.text }]}>
-            Messages
-          </Text>
+          <Heading horizontalInset={TITLE_INSET}>Messages</Heading>
           {/* Only on a demo while its banner is closed. */}
           <DemoHeaderMark />
         </View>
@@ -555,10 +555,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.base,
     borderBottomWidth: 1,
-  },
-  headerTitle: {
-    fontSize: typography.fontSize.xxxl,
-    fontWeight: typography.fontWeight.bold,
   },
   tabBar: {
     flexDirection: 'row',

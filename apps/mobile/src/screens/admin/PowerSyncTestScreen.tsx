@@ -27,6 +27,7 @@ import {
 import { offlineAccountSwitcher } from '../../services/powersync/OfflineAccountSwitcherService';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog } from '../../utils/logSafe';
+import { SYSTEM_MONO_FAMILY } from '../../theme/typography';
 
 interface SyncStats {
   totalUsers: number;
@@ -688,7 +689,7 @@ function createStyles(colors: any) {
     queueItemTable: {
       fontSize: 12,
       color: colors.textSecondary,
-      fontFamily: 'monospace',
+      fontFamily: SYSTEM_MONO_FAMILY,
     },
     queueItemData: {
       fontSize: 14,
@@ -718,7 +719,7 @@ function createStyles(colors: any) {
       fontSize: 12,
       color: colors.textSecondary,
       marginBottom: 4,
-      fontFamily: 'monospace',
+      fontFamily: SYSTEM_MONO_FAMILY,
     },
   });
 }
