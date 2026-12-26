@@ -18,14 +18,13 @@ import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
 } from 'react-native';
 import { Ban } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { isCancellationReasonRequired } from '@firstline/shared/medications';
+import { Button } from '../../ui/Button';
 
 interface CancelPrescriptionModalProps {
   visible: boolean;
@@ -127,33 +126,20 @@ export const CancelPrescriptionModal: React.FC<CancelPrescriptionModalProps> = (
           )}
 
           <View style={styles.actions}>
-            <TouchableOpacity
-              style={[styles.secondary, { borderColor: colors.border }]}
-              onPress={onDismiss}
-              disabled={submitting}
-            >
-              <Text style={[styles.secondaryText, { color: colors.text }]}>
-                Keep it
-              </Text>
-            </TouchableOpacity>
+            <Button variant="outline" onPress={onDismiss} disabled={submitting} style={styles.action}>
+              Keep it
+            </Button>
 
-            <TouchableOpacity
-              style={[
-                styles.primary,
-                { backgroundColor: colors.error, opacity: canConfirm ? 1 : 0.5 },
-              ]}
+            <Button
+              variant="destructive"
+              leftIcon={Ban}
               onPress={() => onConfirm(reason.trim())}
-              disabled={!canConfirm}
+              disabled={!canConfirm && !submitting}
+              loading={submitting}
+              style={styles.action}
             >
-              {submitting ? (
-                <ActivityIndicator size="small" color={colors.textInverse} />
-              ) : (
-                <Ban size={15} color={colors.textInverse} />
-              )}
-              <Text style={[styles.primaryText, { color: colors.textInverse }]}>
-                {submitting ? 'Cancelling…' : 'Cancel Rx'}
-              </Text>
-            </TouchableOpacity>
+              {submitting ? 'Cancelling…' : 'Cancel Rx'}
+            </Button>
           </View>
         </View>
       </View>
@@ -219,30 +205,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
     marginTop: spacing.xs,
   },
-  secondary: {
+  action: {
     flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  secondaryText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  primary: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-  },
-  primaryText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
   },
 });
 

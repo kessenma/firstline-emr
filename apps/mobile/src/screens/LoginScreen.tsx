@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -21,8 +20,7 @@ import { authService } from '../services/AuthService';
 import { API_CONFIG } from '../config';
 import { useAuth } from '../contexts/AuthContext';
 import { TokenStorage } from '../services/TokenStorage';
-import { Button, buttonContentColor } from '../components/ui/Button';
-import { useThemeColors } from '../contexts/ThemeContext';
+import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useOptionalToast } from '../hooks/useToast';
 import { pushNotificationService } from '../services/PushNotificationService';
@@ -88,9 +86,6 @@ export default function LoginScreen({
   const isDemo = org.isDemo;
   // Passkeys only work for firstline.care: the app's webcredentials entitlement names it.
   const passkeysForServer = isFirstlineCloud(BASE_URL) && !isDemo;
-  // Label and icon color inside a teal button (dark on the teal fill, muted when disabled).
-  const themeColors = useThemeColors();
-  const tealContent = (disabled: boolean) => buttonContentColor('teal', themeColors, disabled);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -668,22 +663,14 @@ export default function LoginScreen({
                   </View>
 
                   <Button
-                    variant="teal"
+                    variant="primary"
+                    surface="dark"
                     onPress={handleRecoveryVerify}
-                    disabled={!recoveryReady || twoFALoading}
+                    disabled={!recoveryReady && !twoFALoading}
+                    loading={twoFALoading}
                     style={styles.stepButton}
                   >
-                    {twoFALoading ? (
-                      <ActivityIndicator color={tealContent(true)} />
-                    ) : (
-                      <View style={styles.buttonContent}>
-                        <Text
-                          style={[styles.buttonText, { color: tealContent(!recoveryReady || twoFALoading) }]}
-                        >
-                          Verify Code
-                        </Text>
-                      </View>
-                    )}
+                    Verify Code
                   </Button>
 
                   {recovery && !recovery.openAtOnce && (
@@ -745,32 +732,24 @@ export default function LoginScreen({
                   </View>
 
                   <Button
-                    variant="teal"
+                    variant="primary"
+                    surface="dark"
                     onPress={handleTotpVerify}
-                    disabled={totpCode.length !== 6 || twoFALoading}
-                    style={{ marginBottom: 12 }}
+                    disabled={totpCode.length !== 6 && !twoFALoading}
+                    loading={twoFALoading}
+                    style={styles.stepButton}
                   >
-                    {twoFALoading ? (
-                      <ActivityIndicator color={tealContent(true)} />
-                    ) : (
-                      <View style={styles.buttonContent}>
-                        <Text
-                          style={[
-                            styles.buttonText,
-                            { color: tealContent(totpCode.length !== 6 || twoFALoading) },
-                          ]}
-                        >
-                          Verify Code
-                        </Text>
-                      </View>
-                    )}
+                    Verify Code
                   </Button>
                 </>
               )}
 
               {!showRecovery && twoFAState.methods.includes('passkey') && passkeySupported && passkeysForServer && (
                 <Button
-                  variant={twoFAState.methods.includes('totp') ? 'tealOutline' : 'teal'}
+                  variant={twoFAState.methods.includes('totp') ? 'outline' : 'primary'}
+                  surface="dark"
+                  leftIcon={Fingerprint}
+                  loading={twoFALoading && !twoFAState.methods.includes('totp')}
                   onPress={async () => {
                     setTwoFALoading(true);
                     try {
@@ -808,30 +787,10 @@ export default function LoginScreen({
                       setTwoFALoading(false);
                     }
                   }}
-                  disabled={twoFALoading}
-                  style={{ marginBottom: 12 }}
-                  textStyle={{ color: brandColors.white }}
+                  disabled={twoFALoading && twoFAState.methods.includes('totp')}
+                  style={styles.stepButton}
                 >
-                  {twoFALoading && !twoFAState.methods.includes('totp') ? (
-                    <ActivityIndicator color={tealContent(true)} />
-                  ) : (
-                    <View style={styles.buttonContent}>
-                      <Fingerprint
-                        size={16}
-                        color={twoFAState.methods.includes('totp') ? brandColors.white : tealContent(twoFALoading)}
-                        style={{ marginRight: 8 }}
-                      />
-                      <Text
-                        style={
-                          twoFAState.methods.includes('totp')
-                            ? styles.buttonTextOutline
-                            : [styles.buttonText, { color: tealContent(twoFALoading) }]
-                        }
-                      >
-                        {twoFAState.methods.includes('totp') ? 'Use Passkey Instead' : 'Verify with Passkey'}
-                      </Text>
-                    </View>
-                  )}
+                  {twoFAState.methods.includes('totp') ? 'Use Passkey Instead' : 'Verify with Passkey'}
                 </Button>
               )}
 
@@ -892,18 +851,14 @@ export default function LoginScreen({
               ) : null}
 
               <Button
-                variant="teal"
+                variant="primary"
+                surface="dark"
                 onPress={() => void handleEnterDemo()}
-                disabled={demoEntering || serverBehind}
+                disabled={(demoEntering && demoEnteringAsDoctor) || serverBehind}
+                loading={demoEntering && !demoEnteringAsDoctor}
                 style={styles.demoButton}
               >
-                {demoEntering && !demoEnteringAsDoctor ? (
-                  <ActivityIndicator color={tealContent(true)} />
-                ) : (
-                  <View style={styles.buttonContent}>
-                    <Text style={[styles.buttonText, { color: tealContent(serverBehind) }]}>Enter the demo</Text>
-                  </View>
-                )}
+                Enter the demo
               </Button>
 
               {/* Only on a demo whose server offers the role: a Doctor account, not an admin. */}
@@ -988,53 +943,32 @@ export default function LoginScreen({
               )}
 
               <Button
-                variant="teal"
+                variant="primary"
+                surface="dark"
+                leftIcon={KeyRound}
                 onPress={handleLogin}
-                disabled={isLoading || passkeyLoading || serverBehind}
-                style={{ marginBottom: 12 }}
+                disabled={passkeyLoading || serverBehind}
+                loading={isLoading}
+                style={styles.stepButton}
               >
-                {isLoading ? (
-                  <ActivityIndicator color={tealContent(true)} />
-                ) : (
-                  <View style={styles.buttonContent}>
-                    <KeyRound
-                      size={16}
-                      color={tealContent(isLoading || passkeyLoading || serverBehind)}
-                      style={{ marginRight: 8 }}
-                    />
-                    <Text
-                      style={[styles.buttonText, { color: tealContent(isLoading || passkeyLoading || serverBehind) }]}
-                    >
-                      Sign In
-                    </Text>
-                  </View>
-                )}
+                Sign In
               </Button>
 
               {passkeySupported && passkeysForServer && (
                 <Button
-                  variant="tealOutline"
+                  variant="outline"
+                  surface="dark"
+                  leftIcon={Fingerprint}
                   onPress={handlePasskeyLogin}
-                  disabled={isLoading || passkeyLoading || serverBehind}
-                  style={{ marginBottom: 12 }}
-                  textStyle={{ color: brandColors.white }}
+                  disabled={isLoading || serverBehind}
+                  loading={passkeyLoading}
+                  style={styles.stepButton}
                 >
-                  {passkeyLoading ? (
-                    <ActivityIndicator color={palette.teal[400]} />
-                  ) : (
-                    <View style={styles.buttonContent}>
-                      <Fingerprint size={16} color={brandColors.white} style={{ marginRight: 8 }} />
-                      <Text style={styles.buttonTextOutline}>Sign In with Passkey</Text>
-                    </View>
-                  )}
+                  Sign In with Passkey
                 </Button>
               )}
 
-              <Button
-                variant="ghost"
-                onPress={testNetworkConnectivity}
-                textStyle={{ color: 'rgba(255,255,255,0.6)' }}
-              >
+              <Button variant="ghost" surface="dark" onPress={testNetworkConnectivity}>
                 Test Connection
               </Button>
 
@@ -1215,15 +1149,6 @@ const styles = StyleSheet.create({
     minWidth: 44,
     minHeight: 44,
   },
-  buttonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: brandColors.white,
-    fontSize: 14,
-    fontWeight: '500',
-  },
   methodSwitch: {
     alignSelf: 'center',
     paddingVertical: 8,
@@ -1252,11 +1177,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
     textAlign: 'center',
     marginTop: 12,
-  },
-  buttonTextOutline: {
-    color: brandColors.white,
-    fontSize: 14,
-    fontWeight: '500',
   },
   forgotPassword: {
     alignSelf: 'flex-end',

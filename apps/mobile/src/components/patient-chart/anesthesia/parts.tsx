@@ -44,7 +44,10 @@ export const BetaLine: React.FC = () => {
   );
 };
 
-/** The shared Button, sized for theatre: tall, wrapping, larger label. */
+/**
+ * The shared Button at `size="lg"` (52 pt, 17 pt label), kept at least 56 pt tall for theatre;
+ * `compact` is `size="md"` held at 48 pt. Labels wrap at large text sizes.
+ */
 export const BigButton: React.FC<{
   label: string;
   onPress: () => void;
@@ -58,16 +61,17 @@ export const BigButton: React.FC<{
   labelStyle?: StyleProp<TextStyle>;
   /** Text-scale cap (fixed chrome such as the chart's anesthesia row). */
   maxFontSizeMultiplier?: number;
-}> = ({ label, onPress, variant = 'default', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier }) => (
+}> = ({ label, onPress, variant = 'primary', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier }) => (
   <Button
     variant={variant}
+    size={compact ? 'md' : 'lg'}
     maxFontSizeMultiplier={maxFontSizeMultiplier}
     onPress={onPress}
     disabled={disabled}
     style={[compact ? styles.bigButtonCompact : styles.bigButton, style]}
-    textStyle={StyleSheet.flatten([compact ? styles.bigButtonCompactText : styles.bigButtonText, labelStyle])}
-    // Button spreads the rest onto its TouchableOpacity.
-    {...({ accessibilityRole: 'button', accessibilityLabel: label, testID } as object)}
+    textStyle={labelStyle}
+    accessibilityLabel={label}
+    testID={testID}
   >
     {label}
   </Button>
@@ -473,28 +477,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   bigButton: {
-    height: undefined,
     minHeight: 56,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.base,
-  },
-  bigButtonText: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
-    textAlign: 'center',
-    flexShrink: 1,
   },
   bigButtonCompact: {
-    height: undefined,
     minHeight: 48,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  bigButtonCompactText: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.medium,
-    textAlign: 'center',
-    flexShrink: 1,
   },
   sectionLabel: {
     marginTop: spacing.base,

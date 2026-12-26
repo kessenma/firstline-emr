@@ -19,6 +19,7 @@ import {
 } from '../../../../viewModels/admin/useMedOrdersViewModel';
 import { EmptyState, ErrorState, LoadingState } from '../../shared';
 import { OrderDetailsModal } from './OrderDetailsModal';
+import { Button } from '../../../ui/Button';
 
 // Status badge colors
 const getStatusColor = (status: MedOrderStatus, isDark: boolean) => {
@@ -170,26 +171,13 @@ export const MedOrdersView: React.FC = () => {
     return (
       <View style={styles.actionBar}>
         {hasActiveFilters && (
-          <TouchableOpacity
-            style={[
-              styles.clearFiltersButton,
-              { backgroundColor: colors.surface },
-            ]}
-            onPress={clearFilters}
-          >
-            <Filter size={16} color={colors.text} />
-            <Text style={[styles.clearFiltersText, { color: colors.text }]}>
-              Clear Filters
-            </Text>
-          </TouchableOpacity>
+          <Button variant="outline" size="sm" leftIcon={Filter} onPress={clearFilters}>
+            Clear Filters
+          </Button>
         )}
-        <TouchableOpacity
-          style={[styles.exportButton, { backgroundColor: colors.primary }]}
-          onPress={exportOrders}
-        >
-          <Download size={16} color={colors.textInverse} />
-          <Text style={[styles.exportButtonText, { color: colors.textInverse }]}>Export</Text>
-        </TouchableOpacity>
+        <Button size="sm" leftIcon={Download} onPress={exportOrders}>
+          Export
+        </Button>
       </View>
     );
   };
@@ -426,30 +414,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingVertical: 8,
     gap: 8,
-  },
-  clearFiltersButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 8,
-    gap: 6,
-  },
-  clearFiltersText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  exportButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-    gap: 6,
-  },
-  exportButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   scrollView: {
     flex: 1,

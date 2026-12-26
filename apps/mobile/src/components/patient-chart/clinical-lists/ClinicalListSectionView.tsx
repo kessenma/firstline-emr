@@ -7,6 +7,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { ChevronDown, ChevronRight, Plus, ShieldCheck } from 'lucide-react-native';
 import type { KindCopy, ListItemKind, ListItemRow } from '@firstline/shared/clinical';
 import { useThemeColors } from '../../../contexts/ThemeContext';
+import { Button } from '../../ui/Button';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { useClinicalLists } from './ClinicalListsContext';
 import { canToggleActive } from './clinicalListsLogic';
@@ -53,29 +54,25 @@ export const ClinicalListSectionView: React.FC<Props> = ({ kind, copy, active, i
 
         <View style={styles.buttons}>
           {offerNka && (
-            <TouchableOpacity
-              style={[styles.button, { borderColor: colors.border }]}
+            <Button
+              variant="outline"
+              leftIcon={ShieldCheck}
               onPress={vm.recordNoKnownAllergies}
               disabled={vm.savingNka}
-              accessibilityRole="button"
-              accessibilityState={{ disabled: vm.savingNka }}
             >
-              <ShieldCheck size={16} color={colors.primary} />
-              <Text style={[styles.buttonText, { color: colors.primary }]}>No known allergies</Text>
-            </TouchableOpacity>
+              No known allergies
+            </Button>
           )}
-          <TouchableOpacity
-            style={[styles.button, { borderColor: colors.primary }, addDisabled && styles.disabled]}
+          <Button
+            variant="outline"
+            leftIcon={Plus}
             onPress={() => vm.startAdd(kind)}
             disabled={addDisabled}
-            accessibilityRole="button"
             accessibilityLabel={`Add ${copy.noun}`}
-            accessibilityState={{ disabled: addDisabled }}
             testID={`add-${kind}`}
           >
-            <Plus size={16} color={colors.primary} />
-            <Text style={[styles.buttonText, { color: colors.primary }]}>{`Add ${copy.noun}`}</Text>
-          </TouchableOpacity>
+            {`Add ${copy.noun}`}
+          </Button>
         </View>
       </View>
 
@@ -141,22 +138,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.sm,
-  },
-  button: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  buttonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  disabled: {
-    opacity: 0.4,
   },
   hint: {
     fontSize: typography.fontSize.base,

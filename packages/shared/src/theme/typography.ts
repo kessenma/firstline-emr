@@ -190,13 +190,14 @@ export const typeRoles = {
   },
   button: {
     web: { fontSize: 14, lineHeight: 20, fontWeight: 500 },
+    // Phone labels per button size (D8): 13 / 15 / 17, the same numbers as buttons.ts.
     native: {
-      fontSize: 16,
-      lineHeight: 22,
+      fontSize: 15,
+      lineHeight: 20,
       fontWeight: 600,
       sizes: {
-        sm: { fontSize: 14, lineHeight: 20 },
-        md: { fontSize: 16, lineHeight: 22 },
+        sm: { fontSize: 13, lineHeight: 18 },
+        md: { fontSize: 15, lineHeight: 20 },
         lg: { fontSize: 17, lineHeight: 22 },
       },
     },

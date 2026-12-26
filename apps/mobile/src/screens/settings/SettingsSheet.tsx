@@ -46,6 +46,7 @@ import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useServerInfo } from '../../hooks/useServerInfo';
 import { spacing, borderRadius, typography } from '../../utils/theme';
+import { Button } from '../../components/ui/Button';
 
 interface SettingsSheetProps {
   visible: boolean;
@@ -561,23 +562,23 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
               <View style={[styles.quietHoursContainer, { borderColor: colors.primary }]}>
                 <View style={styles.quietHoursRow}>
                   <Text style={[styles.quietHoursLabel, { color: colors.text }]}>Start</Text>
-                  <TouchableOpacity
-                    style={[styles.timeButton, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+                  <Button
+                    variant="outline"
                     onPress={() => setShowStartPicker(true)}
+                    accessibilityLabel={`Start ${draftStart}`}
+                    testID="quiet-hours-start"
                   >
-                    <Text style={[styles.timeButtonText, { color: colors.text }]}>
-                      {draftStart}
-                    </Text>
-                  </TouchableOpacity>
+                    {draftStart}
+                  </Button>
                   <Text style={[styles.quietHoursLabel, { color: colors.text }]}>End</Text>
-                  <TouchableOpacity
-                    style={[styles.timeButton, { backgroundColor: colors.surfaceSecondary, borderColor: colors.border }]}
+                  <Button
+                    variant="outline"
                     onPress={() => setShowEndPicker(true)}
+                    accessibilityLabel={`End ${draftEnd}`}
+                    testID="quiet-hours-end"
                   >
-                    <Text style={[styles.timeButtonText, { color: colors.text }]}>
-                      {draftEnd}
-                    </Text>
-                  </TouchableOpacity>
+                    {draftEnd}
+                  </Button>
                 </View>
                 <Text style={[styles.quietHoursTimezone, { color: colors.textSecondary }]}>
                   Timezone: {notifPrefs.quietHoursTimezone}
@@ -613,21 +614,19 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                   />
                 )}
                 <View style={styles.quietHoursActions}>
-                  <TouchableOpacity
-                    style={[styles.quietHoursCancelButton, { borderColor: colors.border }]}
+                  <Button
+                    variant="outline"
+                    leftIcon={X}
                     onPress={() => {
                       setEditingQuietHours(false);
                       setShowStartPicker(false);
                       setShowEndPicker(false);
                     }}
                   >
-                    <X size={16} color={colors.textSecondary} strokeWidth={2} />
-                    <Text style={{ color: colors.textSecondary, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.medium }}>
-                      Cancel
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.quietHoursSaveButton, { backgroundColor: colors.primary }]}
+                    Cancel
+                  </Button>
+                  <Button
+                    leftIcon={Save}
                     onPress={() => {
                       void updateNotifPref('quietHoursStart', draftStart);
                       void updateNotifPref('quietHoursEnd', draftEnd);
@@ -636,11 +635,8 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                       setShowEndPicker(false);
                     }}
                   >
-                    <Save size={16} color={colors.background} strokeWidth={2} />
-                    <Text style={{ color: colors.background, fontSize: typography.fontSize.sm, fontWeight: typography.fontWeight.semibold }}>
-                      Save
-                    </Text>
-                  </TouchableOpacity>
+                    Save
+                  </Button>
                 </View>
               </View>
             )}
@@ -822,16 +818,6 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
   },
-  timeButton: {
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  timeButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
-  },
   quietHoursTimezone: {
     fontSize: typography.fontSize.xs,
   },
@@ -844,22 +830,5 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
     gap: spacing.sm,
     marginTop: spacing.xs,
-  },
-  quietHoursCancelButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  quietHoursSaveButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
   },
 });

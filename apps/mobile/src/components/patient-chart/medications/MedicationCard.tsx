@@ -26,6 +26,7 @@ import {
   describePrescriptionCancellation,
   describePrescriptionDelivery,
 } from '@firstline/shared/medications';
+import { Button } from '../../ui/Button';
 
 interface MedicationCardProps {
   item: AnyMedication;
@@ -75,13 +76,13 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
         </View>
         <View style={styles.headerRight}>
           {isRx && onShare && (
-            <TouchableOpacity
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              icon={<Share2 size={16} color={colors.primaryText} />}
               onPress={() => onShare(item)}
-              hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-              style={styles.shareButton}
-            >
-              <Share2 size={16} color={colors.primary} />
-            </TouchableOpacity>
+              accessibilityLabel="Send or share this prescription"
+            />
           )}
           {isExpanded ? (
             <ChevronUp size={18} color={colors.textSecondary} />
@@ -235,9 +236,6 @@ const styles = StyleSheet.create({
     ...typeStyles.caption,
     ...tabularNums,
     marginTop: 2,
-  },
-  shareButton: {
-    padding: 4,
   },
   metaRow: {
     flexDirection: 'row',

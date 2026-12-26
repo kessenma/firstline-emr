@@ -8,7 +8,6 @@ import {
   Share,
   Alert,
   Image,
-  ActivityIndicator,
   useWindowDimensions,
 } from 'react-native';
 import { AlertTriangle, Ban, FileText, Share2 } from 'lucide-react-native';
@@ -281,28 +280,22 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
           style={styles.tooltipWrapper}
         >
           <Button
-            variant="default"
+            variant="primary"
+            leftIcon={TelegramIcon}
             onPress={() => void handleSendPress()}
-            disabled={!patientRxUrl || !descriptor || sendState === 'sending'}
+            disabled={!patientRxUrl || !descriptor}
+            loading={sendState === 'sending'}
             style={[styles.shareButton, blocked ? styles.blockedButton : null]}
-            size="sm"
           >
-            {sendState === 'sending' ? (
-              <ActivityIndicator size="small" color={colors.textInverse} style={{ marginRight: 6 }} />
-            ) : (
-              <TelegramIcon size={16} color={colors.textInverse} />
-            )}
-            <Text style={[styles.shareButtonText, { color: colors.textInverse, marginLeft: 6 }]}>
-              {!descriptor
-                ? 'No messaging channel'
-                : sendState === 'sending'
-                  ? descriptor.sendingLabel
-                  : sendState === 'failed'
-                    ? descriptor.failedLabel
-                    : alreadySent
-                      ? descriptor.sentLabel
-                      : descriptor.sendLabel}
-            </Text>
+            {!descriptor
+              ? 'No messaging channel'
+              : sendState === 'sending'
+                ? descriptor.sendingLabel
+                : sendState === 'failed'
+                  ? descriptor.failedLabel
+                  : alreadySent
+                    ? descriptor.sentLabel
+                    : descriptor.sendLabel}
           </Button>
         </Tooltip>
         )}
@@ -326,29 +319,18 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
           </Text>
         )}
 
-        <Button
-          variant="outline"
-          onPress={handleShareDetails}
-          style={styles.shareButton}
-          size="sm"
-        >
-          <Share2 size={16} color={colors.text} style={{ marginRight: 6 }} />
-          <Text style={[styles.shareButtonText, { color: colors.text }]}>
-            Share Full Details
-          </Text>
+        <Button variant="outline" leftIcon={Share2} onPress={handleShareDetails} style={styles.shareButton}>
+          Share Full Details
         </Button>
 
         {!cancelled && (
           <Button
-            variant="outline"
+            variant="destructive-quiet"
+            leftIcon={Ban}
             onPress={() => setCancelOpen(true)}
             style={styles.shareButton}
-            size="sm"
           >
-            <Ban size={16} color={colors.error} style={{ marginRight: 6 }} />
-            <Text style={[styles.shareButtonText, { color: colors.error }]}>
-              Cancel Prescription
-            </Text>
+            Cancel Prescription
           </Button>
         )}
 
@@ -418,10 +400,6 @@ const styles = StyleSheet.create({
   shareButton: {
     marginTop: 12,
     width: '100%',
-  },
-  shareButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   warningText: {
     ...typeStyles.caption,

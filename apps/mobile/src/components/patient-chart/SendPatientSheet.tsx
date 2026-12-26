@@ -6,8 +6,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
-  ActivityIndicator,
   TextInput,
   Alert,
 } from 'react-native';
@@ -27,6 +25,7 @@ import {
   type RecipientUser,
 } from '@firstline/shared/patient-share';
 import { serverAnswerError } from '../../utils/logSafe';
+import { Button } from '../ui/Button';
 
 interface InternalThreadRow {
   id: string;
@@ -315,21 +314,14 @@ export const SendPatientSheet: React.FC<SendPatientSheetProps> = ({
         {sendError ? <Text style={[styles.errorText, { color: colors.error }]}>{sendError}</Text> : null}
 
         <View style={[styles.sendActions, keyboardHeight > 0 && { marginBottom: keyboardHeight }]}>
-          <TouchableOpacity
-            disabled={!selectedRecipient || sendingToThread}
+          <Button
+            disabled={!selectedRecipient && !sendingToThread}
+            loading={sendingToThread}
             onPress={() => void handleSend()}
-            style={[
-              styles.sendButton,
-              { backgroundColor: colors.primary },
-              (!selectedRecipient || sendingToThread) && { backgroundColor: colors.primary + '60' },
-            ]}
+            style={styles.sendButton}
           >
-            {sendingToThread ? (
-              <ActivityIndicator size="small" color={colors.surface} />
-            ) : (
-              <Text style={[styles.sendButtonText, { color: colors.surface }]}>Send</Text>
-            )}
-          </TouchableOpacity>
+            Send
+          </Button>
         </View>
       </View>
     </BottomSheet>
@@ -426,14 +418,6 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   sendButton: {
-    borderRadius: 10,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
     minWidth: 82,
-    alignItems: 'center',
-  },
-  sendButtonText: {
-    fontSize: 14,
-    fontWeight: '700',
   },
 });

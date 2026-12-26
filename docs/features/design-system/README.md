@@ -657,12 +657,56 @@ Decided while building (say if you disagree):
       header and Export dialog onto the set (B1); spoken names (B13). Folder by folder if
       churn requires (F1).
 
-### Phase 5d: phone Button set
+### Phase 5d: phone Button set (built, not merged)
 
-- [ ] `ui/Button` gets the same intents and sizes (B4), `BUTTON_FILLS` read theme roles (B5);
-      hand-drawn buttons move onto it (folder by folder).
+- [x] `ui/Button` gets the same intents and sizes (B4), `BUTTON_FILLS` read theme roles (B5);
+      hand-drawn buttons move onto it (chart, Rx/orders, settings, sign-in here; the rest
+      folder by folder in Phase 11).
 - Done when (5a-5d): raw-button and override ratchets at their targets; a button contact sheet
   per theme and app looks the same.
+
+What was built (branch `typography/phone-buttons`):
+
+- `ui/Button` (Pressable): intents primary, secondary, outline, ghost, destructive,
+  destructive-quiet, link; sizes sm 36 (hitSlop to 44 pt / 48 dp), md 44 (48 on Android), lg 52,
+  icon-sm / icon / icon-lg squares. Labels `typeStyles.buttonSm/Md/Lg` 13/15/17, weight 600;
+  radius 6; label sizes are a min height (big text grows the button). `leftIcon`, `rightIcon`,
+  `icon`, `loading` (spinner beside the label, busy, presses ignored), `surface="dark"` for the
+  fixed dark sign-in ground. Icon sizes need `accessibilityLabel` (type). Disabled draws muted
+  roles, not opacity. Android: ripple, 48 dp md.
+- Colours: `buttonIntentSpecs[intent].phone` names the theme keys; `utils/buttonColors.ts` only
+  looks them up. New roles in both phone themes: `primaryForeground`, `primaryText`,
+  `destructive`, `destructiveForeground`, `errorText` (contrast tests, pinned). Phone secondary
+  is the quiet `surfaceTertiary` fill: the theme's `secondary` is a strong blue.
+- Old names: `default` stays an alias of primary (ratchet 9); `teal` → primary, `tealOutline` →
+  outline; the twelve unused colour variants, `submit` and `BUTTON_FILLS` are gone.
+- `typeRoles.button.native` is 13/15/17 (D8), the same as the spec (test).
+- 46 hand-drawn touchables moved, plus the Rx share icon (chart header, retry, Emergency manual, Edit, lists, visits,
+  vitals, care team, send, notes, video; Meds Add, Rx sheet send/share/cancel, Cancel Rx
+  confirm, admin order export; quiet hours, Logout; server screen back; admin confirm dialog).
+  BigButton is `size="lg"` (56 pt kept for theatre; compact md at 48).
+- Ratchets: `phoneButtonRatchets` (hand-drawn buttons 212, from 253; `variant="default"` 9);
+  design ratchets lowered (fontSize 368, fontWeight 237, hex 256).
+
+Proof (iPhone 18 Pro simulator, release build, before = `typography/all` bd86c2bf):
+
+- Contact sheet of every intent x size, light and dark, default and AX Large: every visible
+  label 4.72:1 or more on its fill (primary 4.72, destructive 4.85, secondary 16.0 / 14.5,
+  outline and ghost 17.9+); disabled labels 4.9-7.9:1.
+- sm hitSlop on the device: a tap 3 pt below or beside the 36 pt button presses it, 7 pt away
+  does not.
+- Demo sign-in Continue: cream on teal 3.13:1 before, 4.72:1 after. Cancel Rx confirm: its two
+  buttons were not buttons to VoiceOver before; now `Keep it` / `Cancel Rx`, 44 pt, 17.9 / 4.85:1.
+- Mobile types 0 errors (base 0); jest 2323 pass, the same 3 known failures in App and
+  SharedComponents (base 2290); shared 1240 pass (base 1192).
+
+Decided while building (say if you disagree):
+
+- Primary is the theme primary (navy 600 light, cream dark), so "Start a case" goes from
+  #2A3867 (10.4:1) to navy 600 (4.7:1) in light and to a cream fill in dark (B5).
+- `loading` keeps the label and puts the spinner beside it, so the width stays.
+- The Rx card's share icon is a named Button but still inside the card's toggle row, which
+  VoiceOver reads as one element; splitting the row is left for the chart sweep.
 
 ### Phase 6: phone fonts (native, next app build)
 
@@ -835,8 +879,9 @@ superseded.
 | 3 follow-ups | built, not merged | `typography/web-type-fixes` |
 | 5b | built, not merged | `typography/appearance` |
 | 8 | built, not merged (docs and site reading) | `typography/docs-reading` |
-| 5c-7, 9-11 | open | |
+| 5d | built, not merged | `typography/phone-buttons` |
+| 5c, 6, 7, 9-11 | open | |
 
 All built phases merged together for review: `typography/all` (checks in the merge commit).
 
-Next task: Kyle looks at Phases 0-5b on `typography/all` and answers the board.
+Next task: Kyle looks at the built phases on `typography/all` and answers the board.

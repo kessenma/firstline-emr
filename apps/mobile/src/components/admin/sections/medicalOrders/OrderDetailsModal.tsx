@@ -16,8 +16,9 @@ import {
   FileText,
   AlertCircle,
 } from 'lucide-react-native';
-import { useTheme, useThemeColors } from '../../../../contexts/ThemeContext';
+import { useTheme } from '../../../../contexts/ThemeContext';
 import { MedicalOrder } from '../../../../viewModels/admin/useMedOrdersViewModel';
+import { Button } from '../../../ui/Button';
 
 interface OrderDetailsModalProps {
   order: MedicalOrder;
@@ -35,7 +36,6 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
   onExport,
 }) => {
   const { theme, themeMode } = useTheme();
-  const colors = useThemeColors();
   const isDark = themeMode === 'dark';
 
   const formatDate = (dateString: string) => {
@@ -333,13 +333,9 @@ export const OrderDetailsModal: React.FC<OrderDetailsModalProps> = ({
 
           {/* Footer Actions */}
           <View style={[styles.modalFooter, { borderTopColor: theme.colors.border }]}>
-            <TouchableOpacity
-              style={[styles.exportButton, { backgroundColor: theme.colors.primary }]}
-              onPress={() => onExport(order.id)}
-            >
-              <Download size={20} color={colors.textInverse} />
-              <Text style={[styles.exportButtonText, { color: colors.textInverse }]}>Export Order</Text>
-            </TouchableOpacity>
+            <Button size="lg" leftIcon={Download} onPress={() => onExport(order.id)}>
+              Export Order
+            </Button>
           </View>
         </View>
       </View>
@@ -442,17 +438,5 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
     borderTopWidth: 1,
-  },
-  exportButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 14,
-    borderRadius: 12,
-    gap: 8,
-  },
-  exportButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
 });

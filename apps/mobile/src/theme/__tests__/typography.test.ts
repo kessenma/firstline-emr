@@ -56,9 +56,11 @@ describe('typeStyles', () => {
     for (const style of Object.values(typeStyles)) expect(style.includeFontPadding).toBe(false);
   });
 
-  test('button sizes grow with the button: 14 / 16 / 17', () => {
+  test('button sizes grow with the button: 13 / 15 / 17 (D8, the same as the shared button spec)', () => {
     expect([typeStyles.buttonSm.fontSize, typeStyles.buttonMd.fontSize, typeStyles.buttonLg.fontSize])
-      .toEqual([14, 16, 17]);
+      .toEqual([13, 15, 17]);
+    expect([typeStyles.buttonSm.lineHeight, typeStyles.buttonMd.lineHeight, typeStyles.buttonLg.lineHeight])
+      .toEqual([18, 20, 22]);
     expect(typeStyles.buttonSm.fontWeight).toBe('600');
   });
 

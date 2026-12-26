@@ -11,6 +11,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { codeSourceLine, type CodeEntry } from '../../../utils/icd10Codes';
 import type { ProblemCodeSearch } from './useProblemCodeSearch';
+import { Button } from '../../ui/Button';
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -34,14 +35,9 @@ export const CodePickerField: React.FC<{
             <Text style={styles.codeBold}>{code.code}</Text>
             {` · ${code.description}`}
           </Text>
-          <TouchableOpacity
-            style={[styles.smallButton, { borderColor: colors.border }]}
-            onPress={onRemove}
-            accessibilityRole="button"
-            accessibilityLabel={`Remove code ${code.code}`}
-          >
-            <Text style={[styles.smallButtonText, { color: colors.textSecondary }]}>Remove</Text>
-          </TouchableOpacity>
+          <Button variant="outline" onPress={onRemove} accessibilityLabel={`Remove code ${code.code}`}>
+            Remove
+          </Button>
         </View>
       )}
 
@@ -114,17 +110,6 @@ const styles = StyleSheet.create({
   },
   codeBold: {
     fontWeight: typography.fontWeight.semibold,
-  },
-  smallButton: {
-    borderWidth: 1,
-    borderRadius: borderRadius.md,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-  },
-  smallButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
   },
   input: {
     borderWidth: 1,

@@ -266,12 +266,9 @@ export default function ProfileScreenView() {
           </View>
           {/* Logout Button in Loading State */}
           <View style={styles.logoutContainer}>
-            <TouchableOpacity
-              style={styles.logoutButtonTop}
-              onPress={handleLogout}
-            >
-              <Text style={styles.logoutButtonTopText}>Logout</Text>
-            </TouchableOpacity>
+            <Button variant="destructive" size="lg" onPress={handleLogout}>
+              Logout
+            </Button>
           </View>
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -304,22 +301,16 @@ export default function ProfileScreenView() {
           </View>
           {/* Logout Button in Error State */}
           <View style={styles.logoutContainer}>
-            <TouchableOpacity
-              style={styles.logoutButtonTop}
-              onPress={handleLogout}
-            >
-              <Text style={styles.logoutButtonTopText}>Logout</Text>
-            </TouchableOpacity>
+            <Button variant="destructive" size="lg" onPress={handleLogout}>
+              Logout
+            </Button>
           </View>
           <View style={styles.errorContainer}>
             <Text style={styles.errorIcon}>⚠️</Text>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
-              style={[styles.actionButton, { marginTop: spacing.md }]}
-              onPress={refreshProfile}
-            >
-              <Text style={styles.actionButtonText}>Retry</Text>
-            </TouchableOpacity>
+            <Button variant="outline" onPress={refreshProfile} style={{ marginTop: spacing.md }}>
+              Retry
+            </Button>
           </View>
         </View>
         {signOutSheet.sheet}
@@ -691,12 +682,9 @@ export default function ProfileScreenView() {
         >
           {/* Logout Button */}
           <View style={styles.logoutContainer}>
-            <TouchableOpacity
-              style={styles.logoutButtonTop}
-              onPress={handleLogout}
-            >
-              <Text style={styles.logoutButtonTopText}>Logout</Text>
-            </TouchableOpacity>
+            <Button variant="destructive" size="lg" onPress={handleLogout}>
+              Logout
+            </Button>
             {/* On a demo whose banner was closed: the banner's "Leave the demo". */}
             <DemoLeaveButton />
           </View>
@@ -1685,23 +1673,6 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.textSecondary,
       marginTop: theme.spacing.xs,
     },
-    actionButton: {
-      backgroundColor: theme.colors.surface,
-      paddingVertical: theme.spacing.base,
-      paddingHorizontal: theme.spacing.lg,
-      borderRadius: theme.borderRadius.lg,
-      marginBottom: theme.spacing.md,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      alignItems: 'center',
-      ...theme.shadows.sm,
-    },
-    actionButtonText: {
-      fontSize: theme.typography.fontSize.md,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.primary,
-      textAlign: 'center',
-    },
     saveButton: {
       backgroundColor: theme.colors.primary,
       borderColor: theme.colors.primary,
@@ -1720,19 +1691,6 @@ const createStyles = (theme: Theme) =>
     logoutContainer: {
       paddingHorizontal: spacing.lg,
       marginBottom: spacing.base,
-    },
-    logoutButtonTop: {
-      backgroundColor: theme.colors.error,
-      paddingVertical: spacing.base,
-      paddingHorizontal: spacing.lg,
-      borderRadius: theme.borderRadius.lg,
-      alignItems: 'center',
-      ...theme.shadows.sm,
-    },
-    logoutButtonTopText: {
-      fontSize: typography.fontSize.md,
-      fontWeight: typography.fontWeight.semibold,
-      color: theme.colors.textInverse,
     },
     downloadRow: {
       flexDirection: 'row' as const,

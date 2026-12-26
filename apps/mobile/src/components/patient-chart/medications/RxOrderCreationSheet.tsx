@@ -17,6 +17,7 @@ import { useRxOrderForm } from './useRxOrderForm';
 import { usePatientChart } from '../PatientChartContext';
 import { usePatientEncounters } from '../../../hooks/usePatientEncounters';
 import { VisitPickerField } from '../visits/VisitPickerField';
+import { Button } from '../../ui/Button';
 
 interface RxOrderCreationSheetProps {
   visible: boolean;
@@ -144,15 +145,9 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
           ))}
 
           {/* Add Prescription Button */}
-          <TouchableOpacity
-            style={[styles.addPrescriptionButton, { borderColor: colors.primary }]}
-            onPress={vm.addPrescription}
-          >
-            <Plus size={18} color={colors.primary} />
-            <Text style={[styles.addPrescriptionText, { color: colors.primary }]}>
-              Add Prescription
-            </Text>
-          </TouchableOpacity>
+          <Button variant="outline" leftIcon={Plus} onPress={vm.addPrescription} style={styles.addPrescriptionButton}>
+            Add Prescription
+          </Button>
 
         </FormLayout>
       </View>
@@ -217,18 +212,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   addPrescriptionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderRadius: 10,
     marginBottom: 16,
-  },
-  addPrescriptionText: {
-    fontSize: 14,
-    fontWeight: '500',
   },
 });
