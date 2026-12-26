@@ -47,6 +47,7 @@ import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
 import { DashboardHelpSheet } from './DashboardHelpSheet';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { typeStyles, tabularNums } from '../../theme/typography';
 
 export const PatientDashboardScreenView: React.FC = () => {
   const colors = useThemeColors();
@@ -589,9 +590,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     ...shadows.sm,
   },
+  // Counters: page-title size with tabular figures, so the three cards' digits line up.
   statNumber: {
-    fontSize: typography.fontSize.xxxl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.pageTitle,
+    ...tabularNums,
     color: palette.easternBlue[600],
     marginBottom: spacing.xs,
   },

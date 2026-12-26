@@ -10,6 +10,7 @@ import { NoteContentDisplay } from './NoteContentDisplay';
 import { EditHistoryAccordion } from './EditHistoryAccordion';
 import { NOTE_TYPE_LABELS, isNotePublishable, formatDate, getNotePreview } from './noteUtils';
 import type { Note } from '../../../types/notes';
+import { typeStyles, tabularNums } from '../../../theme/typography';
 
 interface DraftedNoteCardProps {
   note: Note;
@@ -204,10 +205,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   noteDate: {
-    fontSize: 12,
+    ...typeStyles.caption,
+    ...tabularNums,
   },
   noteAuthor: {
-    fontSize: 12,
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   noteActions: {

@@ -8,7 +8,7 @@ import { ChevronDown, ChevronRight, CloudOff, Pencil, Plus, Trash2 } from 'lucid
 import type { ObservationRow, UnitSystem } from '@firstline/shared/visits';
 import { getNotePreview } from '@firstline/shared/patient-utils';
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
 import { NOTE_TYPE_LABELS, type Note } from '../../../types/notes';
 import { MeasureValue } from '../../units/MeasureValue';
 import {
@@ -23,6 +23,7 @@ import {
   type VisitView,
 } from './visitsLogic';
 import { formatDay, formatTime } from './useVisitsViewModel';
+import { typeStyles, tabularNums } from '../../../theme/typography';
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -309,8 +310,8 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   date: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
+    ...tabularNums,
   },
   chip: {
     flexDirection: 'row',
@@ -321,13 +322,13 @@ const styles = StyleSheet.create({
     paddingVertical: 2,
   },
   chipText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   secondary: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   empty: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   body: {
@@ -335,10 +336,7 @@ const styles = StyleSheet.create({
     paddingLeft: spacing.lg,
   },
   subTitle: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    ...typeStyles.overline,
     marginTop: spacing.xs,
   },
   row: {
@@ -355,11 +353,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   rowLabel: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
+  // Vitals and lab values: the value role (16 pt, tabular figures), so numbers line up.
   rowValue: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.value,
   },
   rowMeta: {
     flexDirection: 'row',
@@ -368,7 +366,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   meta: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
   },
   actions: {
     flexDirection: 'row',
@@ -396,7 +394,6 @@ const styles = StyleSheet.create({
   },
   addText: {
     flexShrink: 1,
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
 });

@@ -129,6 +129,7 @@ import { PowerSyncService } from '../../../services/powersync/PowerSyncService';
 import { useUploadRefusals } from '../../../hooks/useUploadRefusals';
 import { useSecureScreen } from '../../../hooks/useSecureScreen';
 import { gatherSyncDiagnostics, type SyncDiagnosticSnapshot } from '../../../utils/gatherSyncDiagnostics';
+import { tabularNums } from '../../../theme/typography';
 
 interface SyncStatusSheetProps {
   visible: boolean;
@@ -807,6 +808,7 @@ const styles = StyleSheet.create({
   countValue: {
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.bold,
+    ...tabularNums,
     minWidth: 40,
     textAlign: 'right',
   },

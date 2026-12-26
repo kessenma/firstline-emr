@@ -40,6 +40,7 @@ import { FeatureFlags } from '../../../config/featureFlags';
 import { NOTE_TYPE_LABELS, formatDate, getNotePreview } from './noteUtils';
 import type { Note } from '../../../types/notes';
 import type { DictationResult } from './voice-dictation/useVoiceDictation';
+import { typeStyles, tabularNums } from '../../../theme/typography';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -754,10 +755,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   noteDate: {
-    fontSize: 12,
+    ...typeStyles.caption,
+    ...tabularNums,
   },
   noteAuthor: {
-    fontSize: 12,
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   emptyContainer: {
