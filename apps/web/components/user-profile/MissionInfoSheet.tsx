@@ -276,7 +276,7 @@ export function MissionInfoSheet({
                       <Hospital className="w-4 h-4 shrink-0 text-muted-foreground" />
                       <span className="font-medium text-foreground">{hospital.name}</span>
                       {hospital.visibility === "private" && (
-                        <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200 inline-flex items-center gap-0.5">
+                        <span className="px-1.5 py-0.5 rounded text-caption font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200 inline-flex items-center gap-0.5">
                           <EyeOff className="w-2.5 h-2.5" /> Private
                         </span>
                       )}

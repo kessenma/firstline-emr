@@ -179,7 +179,7 @@ export const ParticipantMarquee = memo(({
       className="flex items-center gap-1.5 px-2 flex-shrink-0"
       title={getParticipantName(participant)}
     >
-      <div className="flex items-center justify-center w-5 h-5 rounded-full bg-muted text-[9px] font-medium text-muted-foreground">
+      <div className="flex items-center justify-center w-5 h-5 rounded-full bg-muted text-overline font-medium text-muted-foreground">
         {getParticipantInitials(participant)}
       </div>
       <span className="text-xs text-muted-foreground whitespace-nowrap">

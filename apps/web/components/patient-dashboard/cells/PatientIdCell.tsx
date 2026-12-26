@@ -7,6 +7,7 @@ import { motion } from "framer-motion"
 import { Button } from "@/components/ui/button"
 import {Loader2, ExternalLink, MessageCircle} from "lucide-react"
 import { CopyButton } from "@/components/ui/CopyButton"
+import { Code, shortId } from "@/components/ui/code"
 import type { Patient } from "@/db/schema/patients"
 import type { PatientWithMessages } from "../viewModel/types"
 
@@ -41,13 +42,18 @@ export const PatientIdCell: React.FC<PatientIdCellProps> = ({
             onHoverStart={() => handleHoverStart(displayId)}
             onHoverEnd={() => handleHoverEnd(displayId)}
         >
+            {/* W6: the list carries no record number (mrn is chart-only, lib/patient/listFields.ts),
+                so the chip shows the id's start with an ellipsis: never a middle piece that reads
+                as a whole id. Copy and the hover card keep the full id. */}
             <Button
                 variant="outline"
                 onClick={() => handlePatientClick(displayId, item.careTeam)}
-                className="mr-2 max-w-[80px] truncate relative"
+                className="mr-2 relative whitespace-nowrap"
                 disabled={isLoading}
+                title={displayId}
+                aria-label={`Open patient ${displayId}`}
             >
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : displayId}
+                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Code>{shortId(displayId)}</Code>}
             </Button>
 
             <CopyButton
@@ -97,7 +103,7 @@ export const PatientIdCell: React.FC<PatientIdCellProps> = ({
 
             {isHovered && !isLoading && (
                 <motion.div
-                    className={`absolute top-full left-0 text-xs rounded px-2 py-1 mt-1 max-w-xs whitespace-normal bg-muted text-foreground`}
+                    className={`absolute top-full left-0 z-10 text-code rounded px-2 py-1 mt-1 whitespace-nowrap bg-muted text-foreground`}
                     initial={{ opacity: 0, y: -10 }}
                     animate={{ opacity: 1, y: 0 }}
                 >

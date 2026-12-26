@@ -534,7 +534,7 @@ export function AdminPushDevicesView() {
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-2">
                           <Smartphone className="h-5 w-5" />
-                          <CardTitle className="text-base">
+                          <CardTitle>
                             {device.platform === "ios" ? "iOS" : "Android"}
                           </CardTitle>
                         </div>

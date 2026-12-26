@@ -54,7 +54,7 @@ const MediaThumbnailComponent: React.FC<MediaThumbnailProps> = ({
             <File className="w-7 h-7 text-primary" />
           )}
           {item.caption && (
-            <span className="text-[9px] text-muted-foreground font-medium truncate max-w-full px-1">
+            <span className="text-caption text-muted-foreground font-medium truncate max-w-full px-1">
               {item.caption}
             </span>
           )}
@@ -70,7 +70,7 @@ const MediaThumbnailComponent: React.FC<MediaThumbnailProps> = ({
         <div className="flex flex-col items-center justify-center w-full h-full gap-1">
           <Music className="w-7 h-7 text-primary" />
           {item.caption && (
-            <span className="text-[9px] text-muted-foreground font-medium truncate max-w-full px-1">
+            <span className="text-caption text-muted-foreground font-medium truncate max-w-full px-1">
               {item.caption}
             </span>
           )}

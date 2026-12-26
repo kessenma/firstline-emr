@@ -29,6 +29,8 @@ import {
   ShieldAlert,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Heading } from "@/components/ui/text";
+import { PageHeader } from "@/components/ui/page-header";
 import { motion, AnimatePresence } from "framer-motion";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useUnreadNotificationCount } from "@/hooks/useUnreadNotificationCount";
@@ -175,9 +177,9 @@ export function NotificationsView() {
   if (isLoading) {
     return (
       <div className="max-w-2xl mx-auto p-4 pt-12">
-        <h2 className="text-2xl font-bold mb-4 border-b border-border">
+        <Heading level={1} className="mb-4 border-b border-border">
           Your Notifications
-        </h2>
+        </Heading>
         <div className="relative">
           <div className="space-y-4">
             {[...Array(5)].map((_, i) => (
@@ -202,9 +204,10 @@ export function NotificationsView() {
     <div className="max-w-2xl mx-auto p-4 pt-24 h-[calc(100vh-8rem)]">
       {/* Header: Title + Mark all read */}
       <div className="sticky top-0 bg-background z-50 pb-0">
-        <div className="flex items-center justify-between mb-3">
-          <h2 className="text-2xl font-bold">Your Notifications</h2>
-          {unreadCount > 0 && (
+        <PageHeader
+          className="items-center mb-3"
+          title="Your Notifications"
+          actions={unreadCount > 0 && (
             <Button
               onClick={handleMarkAllAsRead}
               disabled={isMarkingAllAsRead}
@@ -225,7 +228,7 @@ export function NotificationsView() {
               )}
             </Button>
           )}
-        </div>
+        />
 
         {/* Tab bar */}
         <div className="flex items-center">
@@ -384,7 +387,7 @@ export function NotificationsView() {
                             ).toLocaleString()}
                           </small>
                           {isAdminNotif && (
-                            <span className="text-sm text-amber-500">
+                            <span className="text-sm text-warning-text">
                               {notification.actionUrl ? "View details" : "Admin notification"}
                             </span>
                           )}

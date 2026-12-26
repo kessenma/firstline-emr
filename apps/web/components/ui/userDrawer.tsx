@@ -296,7 +296,7 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
                   {isBottomMenuLocked ? "Unlock Menu" : "Lock Menu"}
                 </span>
               </Button>
-              <p className="text-[10px] text-muted-foreground text-center px-2">
+              <p className="text-caption text-muted-foreground text-center px-2">
                 {isBottomMenuLocked
                   ? "Menu is locked and will always be visible"
                   : "Menu will hide when scrolling down"}

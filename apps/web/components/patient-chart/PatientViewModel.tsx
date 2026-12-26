@@ -45,6 +45,7 @@ import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
 import { useOrg } from '@/components/org/OrgProvider';
 import AnesthesiaSectionView from './anesthesia/AnesthesiaSectionView';
 import { ChartSectionBetaBadge } from './anesthesia/BetaBadge';
+import { RecordId } from '@/components/ui/code';
 
 type InternalThreadOption = {
     id?: string;
@@ -774,12 +775,10 @@ const PatientDashboardContent: React.FC = () => {
                                     {/* The anesthesia record is marked as beta wherever it shows. */}
                                     <ChartSectionBetaBadge sectionId={section.id} />
                                     {section.id === 'patient-dashboard' && patientViewModel && !loadingPatientInfo && patientViewModel.getPrimaryDetails().recordNumber && (
-                                        <span
-                                            className="ml-3 rounded-md border border-border bg-muted px-2 py-0.5 font-mono text-sm text-muted-foreground"
-                                            aria-label={`Record number ${patientViewModel.getPrimaryDetails().recordNumber}`}
-                                        >
-                                            {`Record no. ${patientViewModel.getPrimaryDetails().recordNumber}`}
-                                        </span>
+                                        <RecordId
+                                            className="ml-3 rounded-md border border-border bg-muted px-2 py-0.5 text-muted-foreground"
+                                            value={patientViewModel.getPrimaryDetails().recordNumber}
+                                        />
                                     )}
                                 </div>
                                 <span

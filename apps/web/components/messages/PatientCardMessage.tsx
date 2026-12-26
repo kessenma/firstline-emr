@@ -55,7 +55,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
           <div className="flex-1 min-w-0">
             <div className="font-semibold text-sm truncate">{name}</div>
             {data.hospital && (
-              <div className="text-[10px] text-muted-foreground">{data.hospital}</div>
+              <div className="text-caption text-muted-foreground">{data.hospital}</div>
             )}
           </div>
         </div>
@@ -63,12 +63,12 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
         {/* Badges */}
         <div className="flex flex-wrap gap-1 mb-1.5">
           {data.status && (
-            <Badge variant={getStatusVariant(data.status)} className="text-[10px] px-1.5 py-0">
+            <Badge variant={getStatusVariant(data.status)} className="px-1.5 py-0">
               {data.status}
             </Badge>
           )}
           {data.priority && data.priority !== "Not Selected" && (
-            <Badge variant={getPriorityVariant(data.priority)} className="text-[10px] px-1.5 py-0">
+            <Badge variant={getPriorityVariant(data.priority)} className="px-1.5 py-0">
               {data.priority}
             </Badge>
           )}
@@ -80,7 +80,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
             {data.specialties.map((s) => (
               <span
                 key={s}
-                className="inline-flex items-center gap-0.5 text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded"
+                className="inline-flex items-center gap-0.5 text-caption text-muted-foreground bg-muted px-1.5 py-0.5 rounded"
               >
                 <Stethoscope className="h-2.5 w-2.5" />
                 {s}
@@ -101,7 +101,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
           <Button
             variant="ghost"
             size="sm"
-            className="h-6 text-[10px] gap-1 px-2"
+            className="h-6 text-xs gap-1 px-2"
             onClick={(e) => {
               e.stopPropagation();
               window.open(`/patient/${data.patientId}`, "_blank");

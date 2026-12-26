@@ -297,7 +297,7 @@ export function InternalChatHeader({
                     key={getParticipantId(participant, index)}
                     className="flex items-center gap-2 p-1.5 rounded hover:bg-muted transition-colors"
                   >
-                    <div className="flex items-center justify-center w-5 h-5 rounded-full bg-muted text-[9px] font-medium text-muted-foreground flex-shrink-0">
+                    <div className="flex items-center justify-center w-5 h-5 rounded-full bg-muted text-overline font-medium text-muted-foreground flex-shrink-0">
                       {getParticipantInitials(participant)}
                     </div>
                     <div className="flex-1 min-w-0">

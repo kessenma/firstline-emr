@@ -24,7 +24,7 @@ export function DemoHeaderMark() {
       aria-label={DEMO_MARK_TEXT.label}
       title={DEMO_MARK_TEXT.hint}
       data-demo-header-mark
-      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[11px] font-semibold leading-4 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="inline-flex shrink-0 items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-caption font-semibold text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <FlaskConical className="h-3 w-3" aria-hidden="true" />
       {DEMO_MARK_TEXT.word}

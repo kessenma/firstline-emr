@@ -263,7 +263,7 @@ export function MobilePatientDashboardTable({
             <Card
               className={cn(
                 "overflow-hidden shadow-xs hover:shadow-md transition-all duration-200 max-w-full",
-                !patient.telegramChatId && "bg-muted opacity-75",
+                !patient.telegramChatId && "bg-muted",
               )}
               borderColor={
                 activePatientDrawer === patient.id?.toString()
@@ -311,7 +311,7 @@ export function MobilePatientDashboardTable({
                   <div className="flex flex-col gap-1 items-end shrink-0">
                     <span
                       className={cn(
-                        "px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full whitespace-nowrap",
+                        "px-1.5 sm:px-2 py-0.5 sm:py-1 text-caption font-medium rounded-full whitespace-nowrap",
                         getStatusColor(status),
                       )}
                     >
@@ -320,7 +320,7 @@ export function MobilePatientDashboardTable({
                     {priority !== "Not Selected" && (
                       <span
                         className={cn(
-                          "px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full whitespace-nowrap",
+                          "px-1.5 sm:px-2 py-0.5 sm:py-1 text-caption font-medium rounded-full whitespace-nowrap",
                           getPriorityColor(priority),
                         )}
                       >
@@ -328,7 +328,7 @@ export function MobilePatientDashboardTable({
                       </span>
                     )}
                     {patient.hospital && (
-                      <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 text-[10px] sm:text-xs font-medium rounded-full whitespace-nowrap bg-accent text-accent-foreground border border-border">
+                      <span className="inline-flex items-center gap-1 px-1.5 sm:px-2 py-0.5 sm:py-1 text-caption font-medium rounded-full whitespace-nowrap bg-accent text-accent-foreground border border-border">
                         <Hospital className="h-2.5 w-2.5" />
                         {patient.hospital}
                       </span>

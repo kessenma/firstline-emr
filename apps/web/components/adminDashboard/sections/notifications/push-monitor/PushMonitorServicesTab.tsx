@@ -36,7 +36,7 @@ const PushMonitorServicesTab: React.FC<PushMonitorServicesTabProps> = ({
         {/* Notifications Server Card */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2">
               <Server className="h-4 w-4" />
               Notifications Server
             </CardTitle>
@@ -115,7 +115,7 @@ const PushMonitorServicesTab: React.FC<PushMonitorServicesTabProps> = ({
         {/* Gorush Card */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
+            <CardTitle className="flex items-center gap-2">
               <Smartphone className="h-4 w-4" />
               Gorush Service
             </CardTitle>

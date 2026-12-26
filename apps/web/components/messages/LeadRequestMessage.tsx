@@ -182,7 +182,7 @@ export const LeadRequestMessage: React.FC<LeadRequestMessageProps> = ({
         <Button
           variant="ghost"
           size="sm"
-          className="h-6 text-[10px] gap-1 px-2"
+          className="h-6 text-xs gap-1 px-2"
           onClick={() => window.open(`/patient/${data!.patientId}`, "_blank")}
         >
           <ExternalLink className="h-3 w-3" />

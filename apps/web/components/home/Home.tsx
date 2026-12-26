@@ -6,6 +6,7 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Heading } from '@/components/ui/text'
 import { motion } from 'framer-motion'
 import { Activity, ArrowRight, Bell, ClipboardList, MessageSquare, Settings, UserCog, UserPlus } from 'lucide-react'
 import { RoleIcon } from '@/components/ui/RoleIcon'
@@ -60,13 +61,13 @@ export default function Home() {
   })()
 
   return (
-    <div className={`${roleClass} min-h-screen bg-background py-8 px-4`}>
+    <div className={`${roleClass} min-h-screen bg-background pt-24 pb-8 px-4`}>
       <div className="max-w-7xl mx-auto">
         
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-8">
           <div className="flex items-center space-x-3 mb-2">
             <Activity className="w-8 h-8 text-primary" />
-            <h1 className="text-4xl font-bold text-foreground">Welcome back, {user.firstName}!</h1>
+            <Heading level={1} role="display">{`Welcome back, ${user.firstName}!`}</Heading>
           </div>
           <p className="text-lg text-muted-foreground ml-11">
             {isClinician(accountType) && 'Ready to care for your patients'}

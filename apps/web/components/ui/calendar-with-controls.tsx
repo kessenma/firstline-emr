@@ -142,7 +142,7 @@ export function CalendarWithControls({
                     nav: "hidden", // Hide the built-in navigation
                     table: "w-full border-collapse space-y-1",
                     head_row: "flex",
-                    head_cell: "text-muted-foreground rounded-md w-8 font-normal text-[0.8rem]",
+                    head_cell: "text-muted-foreground rounded-md w-8 font-normal text-caption",
                     row: "flex w-full mt-2",
                     cell: "h-8 w-8 text-center text-sm p-0 relative [&:has([aria-selected])]:bg-accent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md focus-within:relative focus-within:z-20",
                     day: cn("h-8 w-8 p-0 font-normal aria-selected:opacity-100", "hover:bg-accent hover:text-accent-foreground"),

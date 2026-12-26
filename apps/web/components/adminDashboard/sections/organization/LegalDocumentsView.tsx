@@ -310,7 +310,7 @@ function LegalDocumentEditor({
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Published versions</CardTitle>
+          <CardTitle>Published versions</CardTitle>
           <CardDescription>Published versions can’t be changed. Publishing again makes a new version.</CardDescription>
         </CardHeader>
         <CardContent>

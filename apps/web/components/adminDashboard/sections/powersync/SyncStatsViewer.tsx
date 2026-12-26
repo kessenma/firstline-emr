@@ -153,7 +153,7 @@ const SyncStatsViewer: React.FC = () => {
       {stats && stats.tables.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">
+            <CardTitle>
               Per-Table Breakdown
             </CardTitle>
           </CardHeader>

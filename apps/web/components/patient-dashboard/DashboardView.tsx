@@ -3,6 +3,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { Heading } from "@/components/ui/text";
 import { ToastProvider } from "@/components/ui/toast";
 import { PatientTable } from "./PatientTable";
 import * as Toast from "@radix-ui/react-toast";
@@ -212,9 +213,9 @@ const DashboardView: React.FC<Props> = ({
 
             {/* Center: Title + Info */}
             <div className="flex items-center">
-              <h1 className="text-center font-bold text-[22px]">
-                <span className="text-foreground">{getPageTitle()}</span>
-              </h1>
+              <Heading level={1} className="text-center">
+                {getPageTitle()}
+              </Heading>
               <DashboardHelpDialog
                 className="ml-2"
                 accountType={session?.user?.accountType}

@@ -28,7 +28,7 @@ export function FilterSheetTrigger({ allPatients, accountType }: Props) {
         {activeCount > 0 && (
           <Badge
             variant="default"
-            className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 text-[10px] flex items-center justify-center"
+            className="absolute -top-1.5 -right-1.5 h-4 min-w-4 px-1 text-overline flex items-center justify-center"
           >
             {activeCount}
           </Badge>

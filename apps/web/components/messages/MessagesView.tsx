@@ -3,7 +3,8 @@
 import { groupChatTitleWord } from "@firstline/shared/messaging";
 import { useMessagesViewModel } from "./MessagesViewModel";
 import React, { useMemo, useCallback, useEffect, useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import { Heading } from "@/components/ui/text";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
@@ -139,7 +140,7 @@ export function MessagesView() {
     return (
       <Card className="mx-auto w-full max-w-4xl">
         <CardHeader>
-          <CardTitle>Messages</CardTitle>
+          <Heading level={1}>Messages</Heading>
         </CardHeader>
         <CardContent>
           <div className="text-destructive p-4">{error}</div>
@@ -152,7 +153,7 @@ export function MessagesView() {
     <Card className="mx-auto w-full max-w-4xl">
       <CardHeader>
         <div className="flex items-center justify-between">
-          <CardTitle>Messages</CardTitle>
+          <Heading level={1}>Messages</Heading>
           <div className="flex items-center gap-2">
             {isRevalidating && !loading && (
               <div className="flex items-center gap-2 text-xs text-muted-foreground">

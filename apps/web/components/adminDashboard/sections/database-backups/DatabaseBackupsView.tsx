@@ -1019,25 +1019,25 @@ export default function DatabaseBackupsView({
                       {backup.fileName}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${MODE_COLORS[backup.backupMode] || ""}`}
+                      className={`px-1.5 py-0.5 text-caption font-medium rounded ${MODE_COLORS[backup.backupMode] || ""}`}
                     >
                       {backup.backupMode === "full_migration"
                         ? "Migration"
                         : "Clinical"}
                     </span>
                     <span
-                      className={`px-1.5 py-0.5 text-[10px] font-medium rounded ${SOURCE_COLORS[backup.backupSource] || SOURCE_COLORS.mobile}`}
+                      className={`px-1.5 py-0.5 text-caption font-medium rounded ${SOURCE_COLORS[backup.backupSource] || SOURCE_COLORS.mobile}`}
                     >
                       {backup.backupSource === "server" ? "Server" : "Mobile"}
                     </span>
                     {backup.encrypted && (
-                      <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 flex items-center gap-0.5">
+                      <span className="px-1.5 py-0.5 text-caption font-medium rounded bg-purple-100 text-purple-800 dark:bg-purple-900/30 dark:text-purple-400 flex items-center gap-0.5">
                         <Lock className="h-2.5 w-2.5" />
                         Encrypted
                       </span>
                     )}
                     {backup.includesAuth && (
-                      <span className="px-1.5 py-0.5 text-[10px] font-medium rounded bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400 flex items-center gap-0.5">
+                      <span className="px-1.5 py-0.5 text-caption font-medium rounded bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400 flex items-center gap-0.5">
                         <ShieldCheck className="h-2.5 w-2.5" />
                         Auth
                       </span>
@@ -1071,7 +1071,7 @@ export default function DatabaseBackupsView({
                   {backup.tables.map((t) => (
                     <span
                       key={t.tableName}
-                      className="px-2 py-0.5 text-[10px] bg-muted rounded text-foreground"
+                      className="px-2 py-0.5 text-caption bg-muted rounded text-foreground"
                     >
                       {t.tableName} ({t.recordCount})
                     </span>

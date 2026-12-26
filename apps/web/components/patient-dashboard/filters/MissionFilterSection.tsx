@@ -66,7 +66,7 @@ export function MissionFilterSection({ allPatients }: Props) {
         <div className="flex items-center gap-1.5">
           <span className="text-sm text-foreground truncate">{mission.name}</span>
           {mission.isActiveIntake && (
-            <Badge variant="success" className="text-[10px] px-1.5 py-0 shrink-0">
+            <Badge variant="success" className="px-1.5 py-0 shrink-0">
               Intake Open
             </Badge>
           )}
@@ -76,7 +76,7 @@ export function MissionFilterSection({ allPatients }: Props) {
           {mission.city ? ` \u2022 ${mission.city}` : ""}
         </span>
       </div>
-      <Badge variant="secondary" className="text-[10px] px-1.5 py-0 shrink-0">
+      <Badge variant="secondary" className="px-1.5 py-0 shrink-0">
         {countByMission[mission.id] || 0}
       </Badge>
     </label>

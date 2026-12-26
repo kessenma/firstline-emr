@@ -34,7 +34,7 @@ const PushMonitorDetailsTab: React.FC<PushMonitorDetailsTabProps> = ({
     <div className="space-y-4">
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Service Details</CardTitle>
+          <CardTitle>Service Details</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
@@ -103,7 +103,7 @@ const PushMonitorDetailsTab: React.FC<PushMonitorDetailsTabProps> = ({
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle className="text-base">
+            <CardTitle>
               Advanced Information
             </CardTitle>
             <Button
@@ -137,7 +137,7 @@ const PushMonitorDetailsTab: React.FC<PushMonitorDetailsTabProps> = ({
       {/* Troubleshooting */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2">
             <Settings className="h-4 w-4" />
             Troubleshooting
           </CardTitle>

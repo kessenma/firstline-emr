@@ -61,7 +61,7 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
               {shown.map((c) => (
                 <li key={c.sha} className="flex items-start gap-2">
                   <span
-                    className={`mt-0.5 rounded px-1.5 text-[11px] font-medium ${
+                    className={`mt-0.5 rounded px-1.5 text-caption font-medium ${
                       c.kind === "new"
                         ? "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-300"
                         : c.kind === "fix"
