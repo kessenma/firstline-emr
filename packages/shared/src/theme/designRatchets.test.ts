@@ -50,7 +50,13 @@ interface Ratchet {
   dir: string;
   pattern: RegExp;
   instead: string;
+  /** Count only the matches this returns true for (default: every match). */
+  keep?: (match: string) => boolean;
 }
+
+// A Tailwind size step, arbitrary size or weight class (with any variant prefix), not a role.
+const SIZE_OR_WEIGHT_CLASS =
+  /(?:^|[\s"'`{])(?:[\w-]+:)*(?:text-(?:xs|sm|base|lg|xl|[2-9]xl|\[[^\]]+\])|font-(?:thin|extralight|light|normal|medium|semibold|bold|extrabold|black))(?=[\s"'`}]|$)/;
 
 const ratchets: Ratchet[] = [
   {
@@ -117,13 +123,22 @@ const ratchets: Ratchet[] = [
     pattern: /style=\{\{[^}]*\bfontSize\b/g,
     instead: 'a text role class',
   },
+  {
+    id: 'web-cardtitle-size-override',
+    what: '<CardTitle className> that changes the size or weight in apps/web',
+    dir: 'apps/web',
+    pattern: /<CardTitle\b[^>]*?className=(?:"[^"]*"|\{[^}]*\})/g,
+    keep: (match) => SIZE_OR_WEIGHT_CLASS.test(match.slice(match.indexOf('className='))),
+    instead: 'the cardTitle default, or a role class (text-section-title...) when the card is a section',
+  },
 ];
 
 function count(r: Ratchet): { total: number; perFile: [string, number][] } {
   const perFile: [string, number][] = [];
   let total = 0;
   for (const file of files(join(repo, r.dir))) {
-    const n = (readFileSync(file, 'utf8').match(r.pattern) || []).length;
+    const matches = readFileSync(file, 'utf8').match(r.pattern) || [];
+    const n = r.keep ? matches.filter(r.keep).length : matches.length;
     if (n) {
       perFile.push([relative(repo, file), n]);
       total += n;
