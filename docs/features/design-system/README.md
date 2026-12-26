@@ -210,6 +210,10 @@ phone is JS-only.
 | Clinical text truncation | Never truncate allergy, drug, dose, diagnosis; names may truncate at default size only (Q11) | 4 |
 | Text inside a fixed shape (avatar initials, count badges) at big text | `maxFontSizeMultiplier={1}` plus `adjustsFontSizeToFit`; the shape doesn't grow, so its text mustn't | 4 |
 | Android weights 500/600 | Static Inter instances per weight; no reliance on Roboto weights | 6 |
+| A caller's `fontWeight` over a bundled face | `ui/Text` and `ui/Button` swap it for the file of that weight (`withBundledWeight`); iOS would otherwise pick the heaviest face, Android synthesise it | 6 |
+| Italic text in a bundled face | No italic file: upright on iOS, slanted by Android; add an Inter Italic instance if italics must stay | 6 |
+| Inter is wider than SF Pro | Line heights are fixed points, so heights stay; a title can wrap one line earlier at big text | 6 |
+| Raw `<Text>` styles next to roles | They stay SF Pro / Roboto until the sweeps move them to roles, so a screen can mix faces | 6, 11 |
 | A brand colour fails contrast | Warnings in the editor; shared code darkens/lightens and picks black/white text; buttons and links read the derived tokens | 9 |
 | A brand colour close to a status colour (an org picks red) | Status colours stay fixed; the editor warns when primary is within a set distance of the error red | 9 |
 | Dark mode with a brand colour | `brandVariables()` already computes dark shades | 9 |
@@ -708,11 +712,72 @@ Decided while building (say if you disagree):
 - The Rx card's share icon is a named Button but still inside the card's toggle row, which
   VoiceOver reads as one element; splitting the row is left for the chart sweep.
 
-### Phase 6: phone fonts (native, next app build)
+### Phase 6: phone fonts (native, next app build) (built, not merged)
 
-- [ ] `sync-fonts.ts` adds the static Inter and Geist Mono instances to iOS (Resources group,
+- [x] `sync-fonts.ts` adds the static Inter and Geist Mono instances to iOS (Resources group,
       `UIAppFonts`) and Android (`assets/fonts`); `typeStyles` switch families by weight.
+- [ ] Emulator shots (Android): not taken, see below.
 - Done when: simulator and emulator shots show Inter on both; app size growth recorded.
+
+What was built (branch `typography/phone-fonts`, off `typography/all` bf4947c9):
+
+- `packages/shared/assets/fonts/native/`: `Inter-Regular/-Medium/-SemiBold/-Bold.ttf`,
+  `GeistMono-Regular/-SemiBold.ttf` (file name = PostScript name), OFL texts. Made by
+  `scripts/make-native-fonts.py` from rsms/inter 4.1 `InterVariable.ttf` (opsz 14) and
+  google/fonts `GeistMono[wght].ttf`: instanced per weight, Inter's `cv05`/`cv08` baked into
+  the cmap (RN can't turn on character variants: iOS `fontVariant` has only numeric and
+  stylistic-set values), names rewritten, subset to the web Latin ranges with every layout
+  feature kept (`tnum` still works through `fontVariant`). Byte-for-byte reproducible.
+- `font-roles.json`: `native` files per weight on sans and mono, a `phone` block (folders,
+  Xcode project/group/target, plists). `scripts/nativeFontSync.ts` + `sync-fonts.ts`: copies
+  by hash to `ios/FajrEMR/Fonts` and `android/app/src/main/assets/fonts`, deletes strays there,
+  keeps the Xcode `Fonts` group and the target's Resources phase in step (found by name; IDs
+  derived from the file name; inserted in ID order, so `pod install` left the project as is),
+  sets `UIAppFonts` in both Info plists, writes `src/theme/fonts.generated.ts` (PostScript names
+  read from the files) which `fontFamilyTokens.native` uses. `--check` reports all of it.
+- `nativeFontsBundled` true: `fontForWeight()` returns the file of a weight and no
+  `fontWeight`, so every role, `ui/Text`, `ui/Heading` and the 5d `ui/Button` labels draw in
+  Inter; setting it to false returns everything to SF Pro / Roboto. `withBundledWeight()` turns a
+  caller's weight over a role (Text `style`, Button `textStyle`) into the file of that weight:
+  iOS, given a font name plus any weight, picks the family's heaviest face. The 22 mono sites
+  move from `SYSTEM_MONO_FAMILY` to `fontForWeight('mono', w)` (Geist Mono).
+- Tests: `nativeFontSync.test.ts` (names from the files, hash-equal copies, no strays, plists
+  and Xcode list exactly the role files, project/plist edits only add lines, idempotent, remove a
+  stray), phone typography/Button/Text/RxDetailField tests for the family per weight.
+
+Proof (iOS simulator, iPhone 18 Pro, Release build of the branch with `CODE_SIGN_IDENTITY=-`;
+before = the same native build with `typography/all`'s JS; demo as clinician with admin rights;
+sheets in the notes `shots/typo-p6/`):
+
+- iOS registers the files: `[UIFont fontNamesForFamilyName:@"Inter"]` in the running app returns
+  Inter-Regular, -Medium, -SemiBold, -Bold; "Geist Mono" returns both faces (`probe-after.txt`).
+- Specimen screen (temporary, every role + a plain RN Text): roles draw Inter, `code` Geist
+  Mono, the plain Text stays SF Pro. At 12 pt, I and l were two identical bars and are now I with
+  serifs and l with a tail (`crop-specimen-caption-il1.png`); the Rx card's "Valid Till" shows the
+  same on a real screen. No glyph clipped, display 32/36 included.
+- App bundle +510,209 bytes: fonts 490,300, JS +994, Info.plist +160 (`appsize.txt`); the
+  executable is the same size.
+- Heights of every labelled text on Home, chart, Rx and list are unchanged (role line heights
+  are fixed points); Inter is wider, so the Rx card title wraps at Accessibility Large.
+- Line heights: Inter's natural height is 1.21 em against SF Pro's 1.18 (`metrics.txt`); every
+  role keeps room except display 32/36 (-2.7 pt, SF was -1.7), which draws unclipped. No line
+  height changed.
+- Mobile types 0 errors (base 0); jest 2330 pass, the same 3 failures in App and
+  SharedComponents (base 2323 pass); shared `bun test` 1290 pass (base 1277).
+
+Decided while building (say if you disagree):
+
+- Only role-based text changes face. 8 files use `ui/Text`/`Heading`, 45 `ui/Button`, 36
+  `typeStyles` uses, against about 1,680 `fontSize` sites in 261 files that draw raw `<Text>`:
+  those keep SF Pro / Roboto until the Phase 11 sweeps, so screens mix the two (Home: title,
+  subtitle and buttons Inter; chips, tiles, sign-in SF Pro). Open for Kyle: ship the switch on
+  with the next app build (mixed faces until the sweeps), or ship the files with the switch off
+  and turn it on, JS only, once the sweeps have moved the main screens to roles.
+- No italic file. On iOS italic text in a bundled face comes out upright (Rx card's specialty);
+  Android slants it. Raw-text italics (most of the 39 sites) are untouched for now.
+- Android not built: the disk was at the 15 GB stop line after the iOS build. The Android half
+  is the same files under the names RN looks up (`assets/fonts/<fontFamily>.ttf`), checked by
+  the sync test, not on a device.
 
 ### Phase 7: colours converge (visible, needs Kyle's eye)
 
@@ -873,6 +938,7 @@ superseded.
 | 0 | built, not merged | `typography/audit` |
 | 1 | built, not merged (29 before/after pairs) | `fix/web-css-resets` |
 | 2 | built, not merged | `typography/fonts` |
+| 6 | built, not merged (iOS simulator; Android not built) | `typography/phone-fonts` |
 | 4 | built, not merged | `typography/phone-type` |
 | 5a | built, not merged | `typography/buttons` |
 | 3 | built, not merged | `typography/web-type` |
