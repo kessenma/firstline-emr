@@ -1,0 +1,59 @@
+{
+  "about": [
+    "Which font file each app gets, per role. packages/shared/scripts/sync-fonts.ts copies each",
+    "role's file and licence into the app folders listed under appFolders and deletes font files",
+    "there that no role names. src/theme/fontSync.test.ts fails when a copy differs or a stray is",
+    "left, and when an app's app/fonts/index.ts loads a file its roles don't give it.",
+    "cssVariable is the next/font/local `variable` each app sets on <html>; the generated",
+    "fonts.generated.css builds --font-sans / --font-mono / --font-display from it",
+    "(fontFamilyTokens in src/theme/typography.ts). How the files were made: README.md here."
+  ],
+  "appFolders": {
+    "web": "apps/web/app/fonts",
+    "site": "apps/site/app/fonts",
+    "docs": "apps/docs/app/fonts"
+  },
+  "roles": {
+    "sans": {
+      "family": "Inter",
+      "file": "inter.woff2",
+      "license": "inter.LICENSE.txt",
+      "cssVariable": "--font-inter",
+      "weights": "100 900",
+      "apps": ["web", "site", "docs"],
+      "preload": true,
+      "source": "rsms/inter v4.1 InterVariable.ttf, opsz pinned at 14, Latin subset, all layout features"
+    },
+    "mono": {
+      "family": "Geist Mono",
+      "file": "geist-mono.woff2",
+      "license": "geist-mono.LICENSE.txt",
+      "cssVariable": "--font-geist-mono",
+      "weights": "100 900",
+      "apps": ["web", "site", "docs"],
+      "preload": false,
+      "source": "Google Fonts Geist Mono, latin subset (the file the docs shipped before)"
+    },
+    "display": {
+      "family": "DM Serif Text",
+      "file": "dm-serif-text.woff2",
+      "license": "dm-serif-text.LICENSE.txt",
+      "cssVariable": "--font-dm-serif-text",
+      "weights": "400",
+      "apps": ["site", "docs"],
+      "preload": true,
+      "source": "Google Fonts DM Serif Text regular, latin subset (the file the docs shipped before)"
+    },
+    "arabic": {
+      "family": "Noto Sans Arabic",
+      "file": "noto-sans-arabic.woff2",
+      "license": "noto-sans-arabic.LICENSE.txt",
+      "cssVariable": "--font-noto-sans-arabic",
+      "weights": "100 900",
+      "unicodeRange": "U+0600-06FF, U+0750-077F, U+FDF0-FDFF, U+FE70-FEFF",
+      "apps": ["web", "site", "docs"],
+      "preload": false,
+      "source": "google/fonts NotoSansArabic[wdth,wght].ttf, wdth pinned at 100, subset to unicodeRange"
+    }
+  }
+}

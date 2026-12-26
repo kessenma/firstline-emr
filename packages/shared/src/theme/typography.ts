@@ -197,10 +197,17 @@ export type TypeRoleName = keyof typeof typeRoles;
 /**
  * Font families per role.
  *
- * Web: full CSS stacks. Every stack names an Arabic face (Noto Sans Arabic on web from the
- * fonts phase, system Arabic faces before that), because `feat/languages` adds Arabic.
- * The `var(--font-*)` entries are the next/font variables the fonts phase adds; until then the
- * browser skips them.
+ * Web: full CSS stacks for an app that loads every face. The `var(--font-*)` entries are the
+ * next/font/local variables each app sets on <html> (`cssVariable` in
+ * packages/shared/assets/fonts/font-roles.json); the generator drops the ones an app doesn't
+ * load, since an undefined var() would void the whole stack.
+ *
+ * The Arabic face comes first on purpose. Its @font-face carries a `unicode-range` (Arabic
+ * blocks only), so Latin text never reaches it and it downloads only when Arabic shows. After
+ * Inter it would never be used: next/font puts a size-adjusted `local("Arial")` face right
+ * behind Inter, and Arial has Arabic glyphs (235 in the Arabic block on macOS; Windows' Arial
+ * covers Arabic too). Space (U+0020) is outside the range, so line metrics still come from
+ * Inter.
  *
  * Native: PostScript names of the static instances the phone's fonts phase (Phase 6) will
  * bundle. Placeholders until then: `nativeFontsBundled` is false and nothing may set these
@@ -211,6 +218,7 @@ export const nativeFontsBundled = false;
 export const fontFamilyTokens = {
   web: {
     sans: [
+      'var(--font-noto-sans-arabic)',
       'var(--font-inter)',
       'Inter',
       'ui-sans-serif',
@@ -223,6 +231,7 @@ export const fontFamilyTokens = {
       'sans-serif',
     ],
     mono: [
+      'var(--font-noto-sans-arabic)',
       'var(--font-geist-mono)',
       '"Geist Mono"',
       'ui-monospace',
@@ -230,13 +239,15 @@ export const fontFamilyTokens = {
       'Menlo',
       'Consolas',
       '"Noto Sans Arabic"',
+      '"Geeza Pro"',
       'monospace',
     ],
     display: [
+      'var(--font-noto-sans-arabic)',
       'var(--font-dm-serif-text)',
       '"DM Serif Text"',
       'Georgia',
-      '"Noto Naskh Arabic"',
+      '"Noto Sans Arabic"',
       '"Geeza Pro"',
       'serif',
     ],
@@ -259,3 +270,12 @@ export const fontFamilyTokens = {
 export function webFontStack(role: FontRole): string {
   return fontFamilyTokens.web[role].join(', ');
 }
+
+/**
+ * OpenType features on by default per web role (plan D3, Q2): Inter's `cv05` (l with a tail)
+ * and `cv08` (I with serifs) for all UI text, so I, l and 1 differ in drug names and codes.
+ * Numbers in columns add `tabular-nums` (font-variant-numeric), which combines with these.
+ */
+export const fontFeatureTokens: Partial<Record<FontRole, string>> = {
+  sans: '"cv05", "cv08"',
+};

@@ -46,6 +46,7 @@
   },
   "scripts": {
     "generate:css": "tsx scripts/generate-theme-css.ts",
+    "sync:fonts": "~/.bun/bin/bun scripts/sync-fonts.ts",
     "test": "~/.bun/bin/bun test src && TZ=America/New_York ~/.bun/bin/bun test src/patient-utils/dob.test.ts && TZ=Asia/Amman ~/.bun/bin/bun test src/patient-utils/dob.test.ts"
   }
 }

@@ -23,12 +23,13 @@
   --color-popover-foreground: hsl(var(--popover-foreground));
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
-  --font-aleo: var(--font-aleo), serif;
-  --font-figtree: var(--font-figtree), sans-serif;
 }
 
 /* Palette + role tokens auto-generated from @firstline/shared/theme */
 @import './generated-palette.css';
+
+/* --font-sans (Inter), --font-mono (Geist Mono), --font-display (DM Serif Text), generated */
+@import './fonts.generated.css';
 
 @keyframes aurora {
   0% { background-position: 0% 50%; }

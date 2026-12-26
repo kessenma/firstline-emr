@@ -15,10 +15,13 @@ const fixture = JSON.parse(readFileSync(join(import.meta.dir, '__fixtures__/lega
 describe('generated theme CSS', () => {
   const files = buildThemeFiles();
 
-  test('writes the four expected files', () => {
+  test('writes the expected files (theme, palette, fonts)', () => {
     expect(Object.keys(files).sort()).toEqual([
+      'apps/docs/app/fonts.generated.css',
       'apps/docs/app/theme.generated.css',
+      'apps/site/styles/fonts.generated.css',
       'apps/site/styles/generated-palette.css',
+      'apps/web/styles/fonts.generated.css',
       'apps/web/styles/generated-palette.css',
       'apps/web/styles/theme.generated.css',
     ]);

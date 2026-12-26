@@ -11,14 +11,12 @@
  * Change the values there and run: pnpm --filter @firstline/shared generate:css
  *
  * Layout/typography follows the PocketDev docs: serif display headings,
- * Geist body + mono, ~48rem reading width.
+ * Inter body (the apps' UI face) + Geist Mono, ~48rem reading width.
  */
 
-@theme {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
-  --font-display: var(--font-dm-serif-text), Georgia, serif;
-}
+/* --font-sans (Inter), --font-mono (Geist Mono), --font-display (DM Serif Text), generated
+   from packages/shared/src/theme/typography.ts; the files come from the font sync (app/fonts) */
+@import './fonts.generated.css';
 
 /* --color-fd-* (light in @theme, .dark, .dark #nd-sidebar), generated */
 @import './theme.generated.css';

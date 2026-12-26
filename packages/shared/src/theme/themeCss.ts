@@ -8,12 +8,15 @@
  * - apps/web/styles/theme.generated.css     :root / .dark semantic variables (legacyWeb)
  *                                           plus the text role variables (unused for now)
  * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (legacyDocs)
+ * - apps/{web,site}/styles/fonts.generated.css, apps/docs/app/fonts.generated.css
+ *                                           --font-sans / --font-mono / --font-display (fontCss.ts)
  */
 
 import { palette, brandColors } from './palette';
 import { roleColors } from './roles';
 import { legacyWeb, legacyDocs } from './semantic';
 import { typeRoles, type TypeSpec } from './typography';
+import { buildFontFiles } from './fontCss';
 
 const HEADER = '/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */';
 const RUN = '/* Run: pnpm --filter @firstline/shared generate:css */';
@@ -187,5 +190,7 @@ export function buildThemeFiles(): Record<string, string> {
     'apps/site/styles/generated-palette.css': palette,
     'apps/web/styles/theme.generated.css': webThemeCss(),
     'apps/docs/app/theme.generated.css': docsThemeCss(),
+    // Font variables per app (fontCss.ts, Phase 2)
+    ...buildFontFiles(),
   };
 }
