@@ -990,20 +990,38 @@ superseded.
 | Phase | Status | Branch |
 | --- | --- | --- |
 | Audit + plan | done | `typography/audit` |
-| 0 | built, not merged | `typography/audit` |
-| 1 | built, not merged (29 before/after pairs) | `fix/web-css-resets` |
-| 2 | built, not merged | `typography/fonts` |
-| 6 | built, not merged (iOS simulator; Android not built) | `typography/phone-fonts` |
-| 4 | built, not merged | `typography/phone-type` |
-| 5a | built, not merged | `typography/buttons` |
-| 3 | built, not merged | `typography/web-type` |
+| 0 shared tokens, generator, guards | built, not merged | `typography/audit` |
+| 1 global CSS fixes (web, site) | built, not merged | `fix/web-css-resets` |
+| 2 fonts (web, site, docs) | built, not merged | `typography/fonts` |
+| 3 type roles on web | built, not merged | `typography/web-type` |
 | 3 follow-ups | built, not merged | `typography/web-type-fixes` |
-| 5b | built, not merged | `typography/appearance` |
-| 8 | built, not merged (docs and site reading) | `typography/docs-reading` |
-| 5d | built, not merged | `typography/phone-buttons` |
-| 10 | built, not merged (print and email) | `typography/print-email` |
-| 5c, 6, 7, 9, 11 | open | |
+| 4 type roles on the phone | built, not merged | `typography/phone-type` |
+| 5a web Button set (aliases) | built, not merged | `typography/buttons` |
+| 5b Appearance preview | built, not merged | `typography/appearance` |
+| 5d phone Button set | built, not merged | `typography/phone-buttons` |
+| 6 phone fonts | built, not merged (iOS simulator; Android not built) | `typography/phone-fonts` |
+| 8 docs and site reading | built, not merged | `typography/docs-reading` |
+| 10 print and email | built, not merged | `typography/print-email` |
+| 5c, 7, 9, 11 | open, wait for Kyle's answers | |
 
-All built phases merged together for review: `typography/all` (checks in the merge commit).
+## Reviewing and merging (for Kyle)
 
-Next task: Kyle looks at the built phases on `typography/all` and answers the board.
+- **`typography/all`** merges every built branch above, in this order: audit, css-resets, fonts,
+  buttons, phone-type, web-type (+ fixes), appearance, docs-reading, phone-buttons, phone-fonts,
+  print-email. Checks on it (2026-12-26, 3364e34a): shared 1320 pass / 0 fail, web tests 4136 / 0,
+  web types 1 error (`migrate-license-keys`, also on `main`), mobile types 0, mobile jest 2330 pass
+  with the same 3 failures as `main` (App, SharedComponents), docs code-refs 2014 resolve,
+  generated CSS current. Merge conflicts were only this table and one import line.
+- Merging `typography/all` into `main` in one go is the simple path. Branches built later (3, 5b,
+  5d, 6, 8, 10) are based on `typography/all`, so merging one of them alone brings the earlier
+  phases with it; 0, 1, 2, 4 and 5a can merge on their own in the order above.
+- Visible changes: Phases 1, 2, 3, 4, 5d, 6, 8, 10. No visible change: 0, 5a, 5b outside the new
+  section.
+- Phase 6 has Inter switched on (`nativeFontsBundled` in `packages/shared/src/theme/typography.ts`);
+  the board's default (Q33) is to turn it off on `main` until the sweeps cover the main screens.
+- Web tests in a fresh worktree need `pnpm install --frozen-lockfile --force` once (sharp binaries).
+- Before/after screenshots: `~/.hermes/notes/typography-audit/shots/<phase id>/` on the Mac mini
+  (not committed); the board shows the key ones.
+
+Next task: Kyle answers the board (questions.testing.firstline.care, board design-system) and
+looks at `typography/all`; then 5c, 7, 9 and 11 per the answers.
