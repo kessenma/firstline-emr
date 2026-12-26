@@ -1,0 +1,374 @@
+# Design system: shared type, colour and buttons for phone, web and docs
+
+Status: plan, written 2026-12-26 on branch `typography/audit` (from `main` at `a8003ae6`).
+Kyle's questions are on the survey site, board **design-system**
+(questions.testing.firstline.care). Work goes ahead on the recommended defaults until he answers.
+The audit behind it: [audit.md](audit.md).
+
+## Goal
+
+One set of rules for type, colour, spacing, corner radius and buttons, kept in one shared place
+and used by the phone app, the web app, the docs and the marketing site, so Firstline looks the
+same and reads well everywhere. Organizations running their own server can then set their own
+colours for every screen from one admin section, without breaking contrast or clinical colours.
+
+## Why this is needed
+
+- Each app picks its own fonts; the web app doesn't even apply the one it loads (W1, D12).
+- No type scale in practice on any app (W8, M5, D9), sizes down to 7-10 px (W5, W16, M13, D9).
+- Colours aren't shared: "primary" is navy, near-black or teal depending on the app (T1).
+- Buttons: 17 web variants and hand-styled overrides; phone buttons drawn by hand in 203 files (B).
+- Organization colours reach patient pages only (organization-identity plan D11: "Staff pages
+  keep Firstline colors until Phase 7").
+- An earlier web-only theme refactor (`docs/features/theming/`, Dec 2025) moved colours to CSS
+  variables but has no shared tokens, type or phone part. This plan replaces it.
+
+## Outcome we want
+
+- `@firstline/shared/theme` holds every design token (PocketDev's structure, Firstline's values):
+  palette, semantic light and dark colours, spacing, radius, type scale and roles, font roles.
+- Web, site and docs get their CSS variables from one generator; nothing is copied by hand.
+- The phone gets the same tokens as TypeScript and draws text through `typeStyles` / `ui/Text`.
+- Inter (full build, with the I/l/1 variants) for UI text everywhere, Geist Mono for codes and
+  numbers in columns, DM Serif Text for docs and site headings only.
+- One button set (same intents and sizes) on web and phone.
+- An admin **Appearance** section: the organization's colours (and logos) apply to staff web
+  pages and the phone too, with contrast guaranteed by shared code.
+- Guard tests stop the old patterns from coming back (ratchets that only count down).
+
+## Non-goals
+
+- Admins choosing fonts, type sizes, or the colours of clinical states (error, warning, allergy,
+  success). Those stay fixed for legibility and safety (D9).
+- A per-organization app icon or App Store name (organization-identity plan, unchanged).
+- Redesigning screens. This plan changes how text, colour and buttons are drawn, not layouts,
+  except where a finding needs it (M1 chart header at big text, W11 header overlap).
+- Rewriting every screen file in one branch (see F1).
+
+## Findings that shape the plan
+
+| # | Finding | Where | Consequence |
+| --- | --- | --- | --- |
+| F1 | 656 files carry type styles (web 351, phone 262, site 34, docs 9); 372 changed on `main` in 14 days and 251 are touched by 87 active unmerged branches | lead's churn script | Change values centrally first (tokens, generated CSS, shared components). Screen sweeps go in small folder-sized branches that merge within a day, guarded by ratchets |
+| F2 | Tailwind 4 everywhere; `@theme` variables (`--text-*`, `--radius-*`, `--color-*`) can be generated | `apps/*/styles`, `apps/docs/app/global.css` | Roles become Tailwind classes (`text-body`, `text-page-title`) without a config file |
+| F3 | A TS-to-CSS generator already exists for the palette (`packages/shared/scripts/generate-css-palette.ts`, turbo `generate:css`) but writes web only; the site's copy is by hand and the turbo output path is wrong (T13) | | Extend it into `generate-theme-css.ts`, writing one file per web app |
+| F4 | Docs may not depend on workspace packages ("Copy brand values in", `apps/docs/CLAUDE.md` Rules) | | The generator writes into `apps/docs` and a test checks it is current; the docs deploy then runs because `apps/docs` changed |
+| F5 | The repo's Inter is a Google subset without `ss02`/`cv05`/`cv08`/`zero` (fontTools); it has `tnum` | `apps/web/app/fonts/inter.woff2` | Ship Inter 4.x from rsms/inter (OFL), subset with layout features kept |
+| F6 | `* {margin:0;padding:0}` and `a {font-size:18px}` in `@layer utilities` | `apps/web/styles/globals.css:451,461`, site same | Remove first, on their own branch with before/after shots: every later screenshot depends on it |
+| F7 | Organization colours: admin picks two, `brandVariables()`/`brandCss()` derive the rest with dark shades and readable text; applied by `OrgBrandStyle` on patient layouts; the phone parses `primaryColor`/`secondaryColor` and ignores them | `packages/shared/src/org/colors.ts`, `apps/web/components/org/OrgBrandStyle.tsx`, `apps/mobile/src/utils/orgProfile.ts` | The hub is mostly wiring, once buttons and colours read semantic tokens |
+| F8 | PocketDev's pitfalls: hand-copied CSS drifted, sync never deletes fonts, variable fonts named so Android falls back, docs went stale, no guard | `tokens-findings.md` 3b | Generate everything; sync deletes strays; static Inter instances per weight on the phone; docs link to token files; ratchets from day one |
+| F9 | `feat/languages` (not on `main`) touches no theme files but 270 UI files, and adds no Arabic font | | Central phases can land now; folder sweeps in overlapping folders wait for it; font stacks name an Arabic face |
+| F10 | Phone fonts are native files: a new App Store / Play build | | The phone's font phase ships with the next app build (Kyle, K3); everything else on the phone is JS-only |
+
+## Architecture decisions
+
+**D1. PocketDev's structure, Firstline's values** (Kyle, K1). Copy: `semantic.ts`
+(`lightTheme` / `darkTheme`, `SemanticTheme`), the type scale as size/line-height pairs,
+semantic type roles, `font-roles.json` with PostScript names read from the files, the phone's
+`typeStyles` layer, the migration rules and their exceptions. Don't copy: the Bauhaus palette,
+hand-copied CSS, runtime `@font-face` injection, a `dist` build, regex edits of source files.
+
+**D2. Layout of `@firstline/shared/theme`** (source-only TS, as today):
+
+```
+packages/shared/
+  assets/fonts/            font files + font-roles.json (role -> web file, native files per weight)
+  src/theme/
+    palette.ts, roles.ts, role-icons.ts, status.ts   (kept)
+    semantic.ts            NEW  lightTheme / darkTheme (+ legacyWeb until colours converge, D6)
+    spacing.ts             spacing (4 px grid) + borderRadius (Tailwind names, D5)
+    typography.ts          NEW  typographyScale pairs, typeRoles, fontWeights, fontFamilyTokens
+    fonts.generated.ts     NEW  written by sync: PostScript names per role and weight
+    buttons.ts             NEW  button intents and sizes (D8), as data both apps read
+  scripts/
+    generate-theme-css.ts  replaces generate-css-palette.ts; writes apps/web/styles/theme.generated.css,
+                           apps/site/styles/theme.generated.css, apps/docs/app/theme.generated.css
+    sync-fonts.ts          copies role files only to each app, deletes strays, patches the Xcode
+                           project by group name, sets UIAppFonts, writes fonts.generated.ts
+```
+
+The phone imports TS. Web, site and docs import only their generated CSS plus `next/font/local`
+files placed by the sync (next/font keeps its size-adjusted fallback, so no layout shift).
+
+**D3. Fonts.** Inter for UI text on every app, from rsms/inter 4.x, subset to Latin + Latin
+Extended with OpenType features kept; `cv05` (l with tail) and `cv08` (I with serif) on for all
+UI text, `tnum` on for numbers in columns, `zero` in the code role (Q2). Geist Mono for codes,
+record numbers, keys and commands everywhere, the phone included (Q3). DM Serif Text only for
+docs and site headings (Q4); Aleo and Figtree are dropped. Arabic: Noto Sans Arabic subset with
+`unicode-range` on web, so it downloads only when Arabic shows; the phone uses the system Arabic
+face, which iOS and Android pick automatically for missing glyphs (Q14). Phone files are static
+instances named by PostScript name (`Inter-Regular`, `-Medium`, `-SemiBold`, `-Bold`,
+`GeistMono-Regular`, `-SemiBold`), and `typeStyles` maps weight to family, never `fontWeight`
+on a custom face (F8). Android: `includeFontPadding: false` on text roles.
+
+**D4. One role list, per-platform numbers only where the platform needs it.**
+
+| Role | Web (px) | Phone (pt) | Docs (px) | Use |
+| --- | --- | --- | --- | --- |
+| display | 32/38 700 -0.02em | 32/36 700 | 36/41 serif 400 | stats, hero |
+| pageTitle | 24/30 600 -0.015em | 28/34 700 | (h1 = display) | one per screen |
+| sectionTitle | 20/26 600 | 20/25 600 | 24/30 600 (h2) | sections, dialogs, sheets |
+| cardTitle | 16/22 600 | 16/21 600 | 18/24 600 (h3) | cards, groups |
+| body | 14/20 400 | 14/20 400 | 16/27 400 | default text and clinical values |
+| bodyStrong | 14/20 600 | 14/20 600 | | names, drug names, emphasis |
+| reading | 16/24 400 | 16/22 400 | (= body) | notes, legal, anesthesia record, long help |
+| label | 14/20 500 | 13/18 500 | | form labels, list subtitles |
+| caption | 12/16 400 | 12/16 400 | 14/21 | timestamps, hints, meta |
+| overline | 11/16 600 caps +0.06em | 11/14 600 caps +0.06em | 12/16 | group labels, badges |
+| value | 16/22 600 tnum | 16/22 600 tnum | | vitals, labs, doses |
+| code | 13/20 mono | 14/20 mono | 0.875em mono | record no., ICD, keys |
+| button | 14/20 500 | sm 14 / md 16 / lg 17, 600 | | button labels |
+
+Scale steps: 11, 12, 13, 14, 16, 18, 20, 24, 28, 32 (docs adds 36). Minimum sizes (Q5): content
+≥ 12, clinical values ≥ 14, 11 only for uppercase labels and badges. Line heights are whole
+pixels/points (RN reads points; the multiplier tokens go, T8). Headings get `text-wrap:
+balance`, paragraphs `pretty`. Exact numbers are confirmed in Phase 0 against today's most used
+combinations so the first phases change as little as possible.
+
+**D5. Token names.** Tailwind's names for radius and text steps (web keeps rendering as it does;
+the phone gets an invisible codemod), the phone's names for spacing (values already match
+Tailwind's 4 px grid). Roles become `text-<role>` classes generated with Tailwind 4's
+`--text-<role>--line-height`, `--letter-spacing` and `--font-weight` sub-properties.
+
+**D6. Colours converge in one switch.** `semantic.ts` holds the target `lightTheme`/`darkTheme`
+(today's phone values, navy primary, Q1) and `legacyWeb` (today's web values). Phase 0 generates
+web, site and docs CSS from their current values, so nothing changes on screen. The colour phase
+then points the generator at the target set: one reviewed change instead of a sweep. Status text
+gets its own roles (`errorText`, `warningText`, `successText`) that reach 4.5:1. The generator
+stops redefining `white`/`black` (T6). Role colours stay for icons and chips; dead role theming
+goes (Q12).
+
+**D7. Guards.** A ratchet test per pattern counts today's occurrences and fails if the count
+rises: phone literal `fontSize`/`fontWeight`/`lineHeight`, `fontFamily` strings, hex colours;
+web arbitrary `text-[Npx]`, raw `<button>`, `<Button className>` overrides that change colour or
+size, hard-coded Tailwind palette colours in staff components. Each sweep lowers the number in
+the same commit. Plus: generated CSS is current, synced fonts hash-equal, every text role reaches
+4.5:1 on its surfaces in both themes (replaces `apps/web/styles/darkTheme.test.ts` string
+parsing).
+
+**D8. One button set.** Intents: `primary`, `secondary`, `outline`, `ghost`, `destructive`,
+`link`. Sizes: `sm`, `md`, `lg`, `icon` with minimum heights (web 32/36/40, phone 44 pt iOS /
+48 dp Android touch area). Label = `button` role, `nowrap`. Same radius token, focus ring,
+disabled and loading looks on both apps, each reading only semantic colour tokens so a brand
+colour reaches every button. Today's 17 web variants map onto these (table in Phase 5, from the
+buttons pass); role variants go (Q12). Details follow the buttons audit (B findings).
+
+**D9. Organization theming builds on the existing colour code** (carries the
+organization-identity plan's Phase 7: "Staff web colors, then mobile colors
+(`createTheme(mode, brand)`)"). Admins pick primary and secondary (and logos); `brandVariables()`
+in shared code derives text-on-colour, dark shades, ring and contrast warnings, and both apps
+call it. Applied to staff web layouts through the same server style tag as patient pages, and on
+the phone through `createTheme(mode, brand)` fed by the cached organization profile (works
+offline, no app release: colours are JS). A switch, off by default, decides whether staff
+screens follow (Q9). Admins can't change status colours, fonts or sizes (Q8). Preview in light
+and dark, and a reset.
+
+**D10. Order.** Value first through central changes and shared components; folder sweeps last.
+Anything needing an app build (phone fonts) rides the next app build; everything else on the
+phone is JS-only.
+
+## Edge cases
+
+| Case | Handling | Phase |
+| --- | --- | --- |
+| A screen relied on the broken `space-*` / 18 px link rules | Before/after shots of ~15 screens; fix screens that get too loose in the same branch | 1 |
+| Inter swap shifts layout | next/font fallback with size-adjust (already measured CLS 0) | 2 |
+| Arabic text on web | Noto Sans Arabic in every stack via `unicode-range`; line height +2-4 for Arabic body roles, checked on `feat/languages` | 2 |
+| German long words in buttons and titles | `nowrap` on buttons, `hyphens: auto` with `lang`, check on `feat/languages` | 3, 5 |
+| Big text on phones | Roles scale with Dynamic Type; fixed chrome capped at 1.35× and the chart header collapses on scroll (Q10) | 4 |
+| Clinical text truncation | Never truncate allergy, drug, dose, diagnosis; names may truncate at default size only (Q11) | 4 |
+| Android weights 500/600 | Static Inter instances per weight; no reliance on Roboto weights | 6 |
+| A brand colour fails contrast | Warnings in the editor; shared code darkens/lightens and picks black/white text; buttons and links read the derived tokens | 9 |
+| A brand colour close to a status colour (an org picks red) | Status colours stay fixed; the editor warns when primary is within a set distance of the error red | 9 |
+| Dark mode with a brand colour | `brandVariables()` already computes dark shades | 9 |
+| Demo server | Demo keeps Firstline colours unless its seed sets an org colour; the Appearance section works there like any admin section (demo guards apply) | 9 |
+| Printed output (prescriptions, anesthesia sheet, PDFs) | Firstline type in pt (min 7 pt), Inter; brand colour only where it already shows (logo), not on clinical tables | 10 |
+| Emails | Inter-like system stack (`Inter, -apple-system, Segoe UI, Roboto, Arial`), sizes in px | 10 |
+| Old docs screenshots after the font change | One shots pass in the docs phase (`apps/docs/CLAUDE.md` screenshot rules) | 8 |
+
+## Phases
+
+Each phase is one branch off the then-current `main` (or off the previous phase while it waits),
+small enough for one worker. Nothing merges to `main` without Kyle (Q16).
+
+### Phase 0: tokens and generator, no visible change (built tonight)
+
+- [ ] `packages/shared/src/theme/semantic.ts`: `lightTheme`/`darkTheme` with the phone's current
+      values; `legacyWeb` light/dark with web's current shadcn values; `SemanticTheme` type.
+- [ ] `packages/shared/src/theme/typography.ts`: scale pairs, `typeRoles` (D4), weights,
+      `fontFamilyTokens` (stacks with Arabic fallback); `spacing.ts` radius names per D5 (values
+      unchanged); `index.ts` exports.
+- [ ] `apps/mobile/src/utils/colors.ts` re-exports the shared light/dark values (plus phone-only
+      keys); a jest test pins every key to its value before the change.
+- [ ] `packages/shared/scripts/generate-theme-css.ts` replaces `generate-css-palette.ts`: writes
+      the palette and `:root`/`.dark` semantic variables for web (from `legacyWeb`, today's
+      values), the site's palette file, and docs' `--color-fd-*` values (today's hand-copied
+      values) into `apps/docs/app/theme.generated.css`; the type role variables are written but
+      not used yet. Fix the turbo `generate:css` outputs (T13).
+- [ ] Tests: generated files are current; generated variables equal today's values (snapshot
+      taken from `main`); the dark-theme contrast checks move onto `semantic.ts`.
+- [ ] Ratchet guard tests with today's counts (D7), in `packages/shared` (repo-wide scan).
+- Done when: web, site and docs CSS variables computed in a browser are equal before and after
+  on 6 pages; phone jest and type checks equal to the baseline; `bun test` in shared passes.
+
+### Phase 1: global CSS fixes on web and site (visible)
+
+- [ ] Remove `* {margin:0;padding:0}` and `a {font-size:18px; color}` from `@layer utilities`
+      (preflight already resets margins); same in `apps/site/styles/globals.css` (W3, W4, D7).
+- [ ] Remove dead legacy CSS (Roboto/Arial blocks, unused classes) after a usage scan (W22, D20).
+- [ ] Before/after shots of ~15 web screens and 3 site pages on a local stack; fix screens that
+      become too loose.
+- Done when: `space-y-*` gaps measure as written; no link renders 18 px unless asked.
+
+### Phase 2: fonts (web, site, docs)
+
+- [ ] Fonts move into `packages/shared/assets/fonts` with `font-roles.json`; `sync-fonts.ts`
+      copies role files to each app's `app/fonts`, deletes strays; hash test.
+- [ ] Web applies Inter (W1) with `cv05 cv08`; drops DM Serif, Aleo, Figtree (W2, W20); toasts
+      and legal pages use the UI face. Mono role = Geist Mono.
+- [ ] Docs: Geist to Inter; DM Serif stays for h1. Site: drops Aleo and Figtree, h-tags on DM
+      Serif or Inter per the docs spec.
+- [ ] Noto Sans Arabic subset with `unicode-range` in every stack.
+- Done when: each page downloads only the faces it uses; I/l/1 differ at 12 px (specimen shot).
+
+### Phase 3: type roles on web
+
+- [ ] Generated `text-<role>` classes in use; `PageHeader`, `SectionHeader`, `ui/text.tsx`
+      rewritten as `Text` with a `role` prop, `CardTitle`/`DialogTitle`/`SheetTitle`, `Label`,
+      `Badge`, new `Value` (label + value + unit, tabular) and `Code`/`RecordId` (W8, W7).
+- [ ] Minimum sizes: the 52 arbitrary sizes and 10 px chips (W5, W19); Patient ID chip shows the
+      record number (W6); header overlap (W11); headings levels (W9-W10); amber/green text to
+      status text roles (W14).
+- Done when: ratchets for arbitrary sizes and `CardTitle` overrides at 0; page titles one style.
+
+### Phase 4: type roles on the phone (JS only)
+
+- [ ] `apps/mobile/src/theme/typography.ts` `typeStyles` (PocketDev shape) with the system font
+      for now; `ui/Text` and `ui/Heading`; `ui/Button` label sizes per size (M6).
+- [ ] Tertiary text: readable text moves to `textSecondary`, placeholders to a 4.5:1 grey (M2);
+      Rx card hierarchy (M3); truncation policy (M4); chrome cap and collapsing chart header (M1);
+      mono through `typeStyles.mono` (M11); tabular figures in vitals, doses, counters (M12);
+      mid-word breaks and avatar initials (M9, M10).
+- [ ] PocketDev's migration rules as ratchets (no literal fontSize/fontWeight/lineHeight in
+      `StyleSheet` outside the exceptions list).
+- Done when: simulator shots at default, Accessibility Large and the largest size show the chart
+  with room for content; ratchets lower.
+
+### Phase 5: one button set (web and phone)
+
+- [ ] `packages/shared/src/theme/buttons.ts` (intents, sizes, min heights) read by both apps.
+- [ ] Web `ui/button.tsx` reduced to D8 intents; old variant names mapped (codemod), visual
+      className overrides removed; raw `<button>`s that are buttons move to `<Button>`, others
+      to `IconButton`, `Tab`, `Chip` components.
+- [ ] Phone `ui/Button` gets the same intents and sizes; hand-drawn buttons move onto it.
+- [ ] Contrast test for every intent in both themes on both apps (phone has one today).
+- Done when: ratchets for raw buttons and visual overrides at their target; button contact sheet
+  per theme looks consistent.
+
+### Phase 6: phone fonts (native, next app build)
+
+- [ ] `sync-fonts.ts` adds the static Inter and Geist Mono instances to iOS (Resources group,
+      `UIAppFonts`) and Android (`assets/fonts`); `typeStyles` switch families by weight.
+- Done when: simulator and emulator shots show Inter on both; app size growth recorded.
+
+### Phase 7: colours converge (visible, needs Kyle's eye)
+
+- [ ] Generator points web, site and docs at `lightTheme`/`darkTheme` (navy primary, teal accent,
+      Q1); status text roles; stop overriding `white`/`black`; dead role theming removed (T1,
+      T2, T3, T6, T7, T11). Contrast test gating.
+- Done when: before/after shots of each app in both themes on the board, Kyle approves.
+
+### Phase 8: docs and site reading
+
+- [ ] Docs prose spec (measure 38rem, heading scale and spacing, code and caption styles,
+      `text-wrap`), code comment contrast (D1), shot badges (D2), one inline-code style (D6).
+- [ ] Site: install page measure (D8), mockups `aria-hidden` with scaled frames (D9), heading
+      balance (D10), sentence case headings.
+- [ ] Docs screenshots retaken where the app's look changed (Phases 1-7).
+
+### Phase 9: organization Appearance section (web, then phone)
+
+- [ ] Staff web layouts get the org style tag when "Use for staff screens and the app" is on
+      (Q9); phone `createTheme(mode, brand)` from the cached profile; Appearance section (move
+      colours out of Organization Profile, preview light/dark, reset); logos (wide, dark).
+- [ ] User docs: `apps/docs/content/docs/admin/organization.mdx` "Colors on patient pages" becomes
+      "Appearance"; history line.
+- Done when: an org colour set on a test server shows on staff web pages and the phone in both
+  themes, contrast warnings work, status colours unchanged.
+
+### Phase 10: print and email
+
+- [ ] Print styles in pt with Inter (min 7 pt) for the anesthesia sheet and other PDFs; email
+      font stack (W16).
+
+### Phase 11: folder sweeps
+
+- [ ] One branch per folder (patient-chart, adminDashboard, user-profile, ...), each lowering the
+      ratchets, merged within a day. Folders `feat/languages` touches wait for it to merge.
+
+## Docs pages this touches
+
+| Page | Change | Phase |
+| --- | --- | --- |
+| `admin/organization.mdx` | Colours section becomes Appearance | 9 |
+| Pages with app screenshots | Retake after visible phases | 8 |
+| Developer docs | A design-system page (tokens, roles, how to add a font) would help; not written unasked | after 3 |
+
+## Coordinating with
+
+- **Organization identity plan** (`docs/features/organization-identity-plan.md`): Phase 9 here
+  is its Phase 7. Its Non-goals line "Changing the colors of the staff-facing web app or the
+  iPhone app in the first pass (Phase 7)" and D11 "Staff pages keep Firstline colors until
+  Phase 7" stay true until Phase 9 lands; that phase updates them.
+- **`feat/languages`**: central phases can land any time; Phase 11 sweeps in shared folders wait
+  for it; Arabic line heights and German wrapping get checked there.
+- **`docs/features/theming/`** (old web theme refactor): superseded; Phase 7 adds a note.
+
+## Open questions
+
+On the survey site, board **design-system**. Each has a default the work uses until answered.
+
+| Q | Question | Default |
+| --- | --- | --- |
+| Q1 | Which colour is "primary" in every app? | Navy (the phone's today), teal as brand accent |
+| Q2 | I/l letter variants (l with tail, I with serif) | On for all UI text |
+| Q3 | One monospace | Geist Mono everywhere, bundled on the phone too |
+| Q4 | Display serif | DM Serif Text on docs and site headings only |
+| Q5 | Minimum sizes | Content 12, clinical values 14, 11 only for caps labels and badges |
+| Q6 | Body size | 14 in the apps, 16 for long reading, docs 16 |
+| Q7 | Global CSS fix (Phase 1) | Own branch with before/after shots, first in line |
+| Q8 | What admins can change | Brand colours and logos; not status colours, fonts or sizes |
+| Q9 | Staff screens follow the org colours | A switch, off by default |
+| Q10 | Phone chrome at big text | Cap at 1.35×, chart header collapses on scroll |
+| Q11 | Truncating clinical text | Never for allergy, drug, dose, diagnosis |
+| Q12 | Role colours | Icons and chips only; remove dead role theming and role button variants |
+| Q13 | Print type | Inter in pt, min 7 pt |
+| Q14 | Arabic font | Noto Sans Arabic on web, system Arabic on the phone |
+| Q15 | Button sizes | Phone label 14/16/17 by size; web `sm` label 13 instead of 12 |
+| Q16 | Merging | Kyle merges each phase after looking at it |
+
+Decided by the plan, say if you disagree: docs paragraphs capped at about 38rem; site headings
+in sentence case; light/dark on the phone keeps following the system; the old `theming/` docs are
+superseded.
+
+## Rules for agents working on this
+
+- Read root `CLAUDE.md`, `AGENTS.md`, `apps/docs/CLAUDE.md` and the area guide you touch. Never
+  edit `AGENTS.md` or a `CLAUDE.md`; put wording in your report.
+- One phase per branch; check `git status`, `git log` and other worktrees first (F1).
+- pnpm 8 only. Conventional Commits; commitlint before every push.
+- Tokens are changed in `packages/shared/src/theme` only, then regenerated; never edit a
+  `*.generated.*` file by hand.
+- Every phase that changes looks brings before/after shots (light and dark) for Kyle.
+- A sweep lowers the ratchet numbers in the same commit.
+- Add new edge cases to the table in the same branch.
+
+## Tracking
+
+| Phase | Status | Branch |
+| --- | --- | --- |
+| Audit + plan | done | `typography/audit` |
+| 0 | in progress | `typography/audit` |
+| 1-11 | open | |
+
+Next task: Phase 0.
