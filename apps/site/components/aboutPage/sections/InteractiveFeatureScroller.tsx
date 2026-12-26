@@ -52,7 +52,7 @@ function MobileLayout({ heading, features }: { heading: string; features: Featur
       <div className="sticky top-0 h-svh flex flex-col overflow-hidden">
         {/* Section heading */}
         <div className="shrink-0 px-6 pt-8 pb-1 text-center">
-          <h2 className="text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-aleo">
+          <h2 className="text-3xl font-normal text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-display">
             {heading}
           </h2>
         </div>
@@ -83,9 +83,9 @@ function MobileLayout({ heading, features }: { heading: string; features: Featur
                 >
                   {index + 1}
                 </div>
-                <h3 className="shrink-0 text-xl font-bold font-aleo mb-1.5 text-primary">{feature.title}</h3>
+                <h3 className="shrink-0 text-xl font-bold mb-1.5 text-primary">{feature.title}</h3>
                 <div className={`${isExpanded ? "bg-background pb-2 rounded-b-xl relative z-30" : ""}`}>
-                  <p className={`text-sm text-muted-foreground font-figtree leading-relaxed transition-all duration-300 ${isExpanded ? "" : "line-clamp-2"}`}>
+                  <p className={`text-sm text-muted-foreground leading-relaxed transition-all duration-300 ${isExpanded ? "" : "line-clamp-2"}`}>
                     {feature.description}
                   </p>
                   <button
@@ -163,7 +163,7 @@ function DesktopLayout({ heading, features, reverseDesktop }: { heading: string;
 
           {/* Text */}
           <div className={`space-y-8 ${reverseDesktop ? "order-2" : ""}`}>
-            <h2 className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-aleo drop-shadow-sm">
+            <h2 className="text-4xl font-normal text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-display drop-shadow-sm">
               {heading}
             </h2>
 
@@ -193,13 +193,13 @@ function DesktopLayout({ heading, features, reverseDesktop }: { heading: string;
                     {index + 1}
                   </div>
                   <h3
-                    className={`text-2xl font-bold font-aleo mb-3 transition-colors duration-500 ${
+                    className={`text-2xl font-bold mb-3 transition-colors duration-500 ${
                       current === index ? "text-primary drop-shadow-sm" : "text-foreground"
                     }`}
                   >
                     {feature.title}
                   </h3>
-                  <p className="text-lg text-muted-foreground font-figtree leading-relaxed">
+                  <p className="text-lg text-muted-foreground leading-relaxed">
                     {feature.description}
                   </p>
                 </div>

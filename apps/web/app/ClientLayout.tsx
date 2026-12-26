@@ -3,9 +3,8 @@
 
 import type React from "react";
 
-import { aleo, dmSerifText, figtree } from "./fonts";
+import { fontVariables } from "./fonts";
 import "@/styles/globals.css";
-import "@/styles/fonts.css";
 import LayoutWrapper from "@/components/nav/LayoutWrapper";
 import { Providers } from "@/components/hooks/Providers";
 import {
@@ -62,7 +61,7 @@ export default function ClientLayout({
       suppressHydrationWarning
       lang="en"
       data-theme={initialDataTheme || undefined}
-      className={`h-full w-full ${dmSerifText.variable} ${aleo.variable} ${figtree.variable} ${initialHtmlClass || ""}`}
+      className={`h-full w-full ${fontVariables} ${initialHtmlClass || ""}`}
     >
       <head>
         {/* The document title comes from the metadata export in app/layout.tsx.

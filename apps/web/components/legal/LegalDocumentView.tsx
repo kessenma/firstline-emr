@@ -64,14 +64,14 @@ export const LegalDocumentContent: React.FC<LegalDocumentContentProps> = ({
 }) => (
   <div className="flex flex-col gap-6" dir={dir} lang={lang}>
     {showTitle && (
-      <h2 className="font-aleo text-2xl font-bold text-primary">{doc.title}</h2>
+      <h2 className="text-2xl font-bold text-primary">{doc.title}</h2>
     )}
     {doc.intro && (
       <p className="text-foreground bg-muted p-4 rounded-lg whitespace-pre-line">{doc.intro}</p>
     )}
     {doc.sections.map((section, sectionIndex) => (
       <section key={sectionIndex} className="flex flex-col gap-2">
-        <h3 className="text-xl font-semibold text-primary font-aleo">{section.title}</h3>
+        <h3 className="text-xl font-semibold text-primary">{section.title}</h3>
         <div className="flex flex-col gap-2">
           {section.content.map((block, blockIndex) => renderContentBlock(block, blockIndex))}
         </div>
@@ -89,7 +89,7 @@ const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ document: doc }) 
     <div className="container mx-auto py-8 px-4">
       <Card className="max-w-3xl mx-auto bg-card">
         <CardHeader>
-          <CardTitle className="font-aleo text-3xl font-bold text-center text-primary pb-2 border-b-2 border-primary">
+          <CardTitle className="text-3xl font-bold text-center text-primary pb-2 border-b-2 border-primary">
             {doc.title}
           </CardTitle>
         </CardHeader>

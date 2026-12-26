@@ -52,7 +52,7 @@ export function AdminVisual({ isActive }: { isActive?: boolean }) {
     <MobileFrame>
       {/* Header */}
       <div className="bg-card p-4 border-b border-border shadow-sm z-10">
-        <div className="font-bold font-aleo text-base mb-2.5">Admin Dashboard</div>
+        <div className="font-bold text-base mb-2.5">Admin Dashboard</div>
         {/* Search bar */}
         <div className="flex items-center gap-2 bg-muted rounded-xl px-3 py-2">
           <Search className="w-4 h-4 text-muted-foreground" />

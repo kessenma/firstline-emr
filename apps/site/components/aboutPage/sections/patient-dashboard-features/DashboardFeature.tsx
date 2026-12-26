@@ -14,7 +14,7 @@ export function DashboardVisual() {
   return (
     <MobileFrame>
       <div className="bg-card p-5 border-b border-border flex justify-between items-center shadow-sm z-10">
-        <div className="font-bold text-xl font-aleo">Patients</div>
+        <div className="font-bold text-xl">Patients</div>
         <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold shadow-inner">JD</div>
       </div>
       <div className="p-4 space-y-4 overflow-hidden flex-1 bg-muted/30">
@@ -24,8 +24,8 @@ export function DashboardVisual() {
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-lg shadow-inner">S</div>
               <div>
-                <div className="font-bold font-aleo text-base">Patient Smith</div>
-                <div className="text-xs text-muted-foreground font-figtree">45 years • Amman</div>
+                <div className="font-bold text-base">Patient Smith</div>
+                <div className="text-xs text-muted-foreground">45 years • Amman</div>
               </div>
             </div>
             <div className="flex flex-col gap-1.5 items-end">
@@ -61,8 +61,8 @@ export function DashboardVisual() {
             <div className="flex items-center gap-3">
               <div className="w-11 h-11 rounded-full bg-teal-100 flex items-center justify-center text-teal-700 font-bold text-lg shadow-inner">A</div>
               <div>
-                <div className="font-bold font-aleo text-base">Patient Ali</div>
-                <div className="text-xs text-muted-foreground font-figtree">32 years • Irbid</div>
+                <div className="font-bold text-base">Patient Ali</div>
+                <div className="text-xs text-muted-foreground">32 years • Irbid</div>
               </div>
             </div>
             <span className="text-[10px] px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-800 font-medium border border-gray-200">Not Started</span>

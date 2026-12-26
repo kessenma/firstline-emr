@@ -32,6 +32,7 @@ export {
   tailwindTextScale,
   typeRoles,
   fontFamilyTokens,
+  fontFeatureTokens,
   nativeFontsBundled,
   webFontStack,
 } from './typography';

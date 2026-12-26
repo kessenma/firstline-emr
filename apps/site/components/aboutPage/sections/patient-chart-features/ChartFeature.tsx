@@ -17,8 +17,8 @@ export function ChartVisual() {
         <div className="flex items-center gap-3 mb-2">
           <div className="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold shadow-inner">S</div>
           <div>
-            <div className="font-bold font-aleo text-lg leading-tight">Patient Smith</div>
-            <div className="text-xs text-muted-foreground font-figtree">ID: PAT-12345</div>
+            <div className="font-bold text-lg leading-tight">Patient Smith</div>
+            <div className="text-xs text-muted-foreground">ID: PAT-12345</div>
           </div>
         </div>
       </div>
@@ -60,7 +60,7 @@ export function ChartVisual() {
         </div>
 
         <div className="bg-card rounded-2xl p-4 shadow-sm border border-border/50">
-          <div className="text-sm font-bold font-aleo mb-3 text-foreground">Care Team</div>
+          <div className="text-sm font-bold mb-3 text-foreground">Care Team</div>
           <div className="flex items-center gap-3 bg-muted/50 p-2.5 rounded-xl border border-border/50">
             <div className="w-9 h-9 rounded-full bg-primary/20 flex items-center justify-center text-primary text-xs font-bold shadow-inner">DR</div>
             <div>

@@ -199,6 +199,8 @@ phone is JS-only.
 | A screen relied on the broken `space-*` / 18 px link rules | Before/after shots of ~15 screens; fix screens that get too loose in the same branch | 1 |
 | Inter swap shifts layout | next/font fallback with size-adjust (already measured CLS 0) | 2 |
 | Arabic text on web | Noto Sans Arabic in every stack via `unicode-range`; line height +2-4 for Arabic body roles, checked on `feat/languages` | 2 |
+| Arabic caught by next/font's Arial fallback (Arial has Arabic glyphs) | Arabic face first in the stack, limited by `unicode-range` | 2 |
+| Italic UI text (empty states, quotes) | No italic file; the browser slants Inter, as it did before | 2 |
 | German long words in buttons and titles | `nowrap` on buttons, `hyphens: auto` with `lang`, check on `feat/languages` | 3, 5 |
 | Big text on phones | Roles scale with Dynamic Type; fixed chrome capped at 1.35× and the chart header collapses on scroll (Q10) | 4 |
 | Clinical text truncation | Never truncate allergy, drug, dose, diagnosis; names may truncate at default size only (Q11) | 4 |
@@ -287,16 +289,65 @@ Decided while building (say if you disagree):
       become too loose.
 - Done when: `space-y-*` gaps measure as written; no link renders 18 px unless asked.
 
-### Phase 2: fonts (web, site, docs)
+### Phase 2: fonts (web, site, docs) (built, waiting for Kyle)
 
-- [ ] Fonts move into `packages/shared/assets/fonts` with `font-roles.json`; `sync-fonts.ts`
+- [x] Fonts move into `packages/shared/assets/fonts` with `font-roles.json`; `sync-fonts.ts`
       copies role files to each app's `app/fonts`, deletes strays; hash test.
-- [ ] Web applies Inter (W1) with `cv05 cv08`; drops DM Serif, Aleo, Figtree (W2, W20); toasts
+- [x] Web applies Inter (W1) with `cv05 cv08`; drops DM Serif, Aleo, Figtree (W2, W20); toasts
       and legal pages use the UI face. Mono role = Geist Mono.
-- [ ] Docs: Geist to Inter; DM Serif stays for h1. Site: drops Aleo and Figtree, h-tags on DM
+- [x] Docs: Geist to Inter; DM Serif stays for h1. Site: drops Aleo and Figtree, h-tags on DM
       Serif or Inter per the docs spec.
-- [ ] Noto Sans Arabic subset with `unicode-range` in every stack.
+- [x] Noto Sans Arabic subset with `unicode-range` in every stack.
 - Done when: each page downloads only the faces it uses; I/l/1 differ at 12 px (specimen shot).
+
+What was built (branch `typography/fonts`, off `typography/audit`):
+
+- `packages/shared/assets/fonts`: `inter.woff2` (rsms/inter 4.1 `InterVariable.ttf`, wght axis,
+  opsz pinned at 14, Latin + Latin-1 + Latin Extended-A + punctuation, all layout features:
+  71 KB, was 48 KB without `cv05 cv08 ss02 zero case`), `geist-mono.woff2` (the docs' file),
+  `dm-serif-text.woff2` (regular only; the italic was never used), `noto-sans-arabic.woff2`
+  (Arabic blocks, 89 KB), each with its OFL text; `font-roles.json`; README with the
+  `pyftsubset` commands.
+- `scripts/sync-fonts.ts` (`pnpm --filter @firstline/shared sync:fonts`, `--check`): copies
+  role files and licences to `apps/{web,site,docs}/app/fonts`, deletes font files no role
+  names. Phone: TODO for Phase 6.
+- Generator: `src/theme/fontCss.ts` writes `fonts.generated.css` per app (`--font-sans`,
+  `--font-mono`, site/docs `--font-display`, `--font-sans--font-feature-settings: "cv05",
+  "cv08"`), keeping only the next/font variables the app sets.
+- Each `app/fonts/index.ts` loads its roles with `fallback: []` (the shared stack owns the
+  fallbacks); Inter keeps next/font's size-adjusted fallback. Preloaded: Inter everywhere,
+  DM Serif on site and docs. Not preloaded: Geist Mono, Noto Sans Arabic.
+- Web: Inter on `<html>` at last, mono = Geist Mono, toasts and legal pages without Aleo and
+  Figtree, unused Icomoon face removed. Site: headings `text-3xl` and up on `font-display`
+  (weight 400, no `tracking-tight`), the rest Inter. Docs: Geist → Inter.
+- Guards: `fontSync.test.ts` (copies hash-equal, no strays, each `index.ts` matches its roles,
+  global CSS imports the generated file, Inter keeps `cv05 cv08 tnum zero`); ratchet
+  `web-font-aleo-figtree` 7 → 0.
+
+Proof (local stack, before = `typography/audit`; sheets in the notes `shots/typo-p2/`):
+
+- Font files fetched per page: web sign-in, legal, home, chart, admin 5 files / 140 KB (only
+  Aleo, on legal headings, rendered anything) → 1 file / 71 KB (Inter, rendering all text);
+  site home 5 → 3 (Inter, DM Serif, Noto Sans Arabic for the Arabic intake mockup); docs page
+  4 → 3 (Inter, DM Serif, Geist Mono). Preloads 5 (web, site) and 4 (docs) → 1 (web) and 2
+  (site, docs); the production builds of site and docs preload the same 2.
+- Rendered faces (CDP platform fonts): web text SF Pro → Inter Variable; site/install h1 and
+  h2 Aleo → DM Serif Text; docs body Geist → Inter; record numbers and codes system mono →
+  Geist Mono; Arabic → Noto Sans Arabic with Inter digits. CLS 0 on every page before and after.
+- Glyph specimen: before, I and l are the same stroke in SF Pro, the old Inter and Geist; after,
+  I has serifs and l a tail at 12 and 14 px.
+
+Decided while building (say if you disagree):
+
+- The Arabic face comes first in every stack, limited by `unicode-range`. After Inter it would
+  never show: next/font's size-adjusted `local("Arial")` fallback sits right behind Inter and
+  Arial has Arabic glyphs (macOS and Windows). Latin text never reaches it, and space is
+  outside the range, so line metrics still come from Inter.
+- Inter's opsz axis is pinned at the text design (71 KB instead of 110 KB with both axes).
+- No Inter italic file: italic UI text (empty states, quotes, docs emphasis) stays
+  browser-slanted as before; a real italic would cost ~120 KB more, and next/font cannot
+  preload one file of a family without the other.
+- The site gets Geist Mono too (install commands), per Q3.
 
 ### Phase 3: type roles on web
 
@@ -480,7 +531,7 @@ superseded.
 | Audit + plan | done | `typography/audit` |
 | 0 | built, not merged | `typography/audit` |
 | 1 | built, not merged (29 before/after pairs) | `fix/web-css-resets` |
-| 2 | in progress | `typography/fonts` |
+| 2 | built, not merged | `typography/fonts` |
 | 4 | in progress | `typography/phone-type` |
 | 5a | in progress | `typography/buttons` |
 | 3, 5b-11 | open | |

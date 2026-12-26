@@ -3,12 +3,15 @@
   "globalDependencies": ["**/.env", "**/.env.*local"],
   "tasks": {
     "generate:css": {
-      "inputs": ["src/theme/**", "scripts/generate-theme-css.ts"],
+      "inputs": ["src/theme/**", "scripts/generate-theme-css.ts", "assets/fonts/font-roles.json"],
       "outputs": [
         "$TURBO_ROOT$/apps/web/styles/generated-palette.css",
         "$TURBO_ROOT$/apps/web/styles/theme.generated.css",
         "$TURBO_ROOT$/apps/site/styles/generated-palette.css",
-        "$TURBO_ROOT$/apps/docs/app/theme.generated.css"
+        "$TURBO_ROOT$/apps/docs/app/theme.generated.css",
+        "$TURBO_ROOT$/apps/web/styles/fonts.generated.css",
+        "$TURBO_ROOT$/apps/site/styles/fonts.generated.css",
+        "$TURBO_ROOT$/apps/docs/app/fonts.generated.css"
       ]
     },
     "build": {

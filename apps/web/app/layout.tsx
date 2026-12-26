@@ -1,7 +1,6 @@
 // apps/web/app/layout.tsx
 import type React from "react";
 import type { Metadata } from "next";
-import { inter } from "./fonts";
 import "@/styles/globals.css";
 import ClientLayout from "./ClientLayout";
 import { cookies } from "next/headers";

@@ -35,13 +35,13 @@ export function HeroSection({
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, ease }}
           >
-            <h1 className="pt-8 lg:pt-0 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-aleo drop-shadow-sm">
+            <h1 className="pt-8 lg:pt-0 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-normal text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-display drop-shadow-sm">
               {title}
             </h1>
-            <p className="mt-6 max-w-2xl mx-auto lg:mx-0 lg:ml-auto font-figtree text-lg text-foreground/90 sm:text-xl md:text-2xl font-medium">
+            <p className="mt-6 max-w-2xl mx-auto lg:mx-0 lg:ml-auto text-lg text-foreground/90 sm:text-xl md:text-2xl font-medium">
               {subtitle}
             </p>
-            <p className="mt-4 max-w-2xl mx-auto lg:mx-0 lg:ml-auto font-figtree text-base text-muted-foreground sm:text-lg md:text-xl leading-relaxed">
+            <p className="mt-4 max-w-2xl mx-auto lg:mx-0 lg:ml-auto text-base text-muted-foreground sm:text-lg md:text-xl leading-relaxed">
               {description}
             </p>
           </motion.div>

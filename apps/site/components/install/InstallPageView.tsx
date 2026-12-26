@@ -63,7 +63,7 @@ function SectionHeading({ children, id }: { children: React.ReactNode; id?: stri
   return (
     <h2
       id={id}
-      className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text font-aleo text-3xl font-extrabold text-transparent sm:text-4xl"
+      className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text font-display text-3xl font-normal text-transparent sm:text-4xl"
     >
       {children}
     </h2>
@@ -90,10 +90,10 @@ export function InstallPageView() {
       {/* Hero */}
       <section className="relative mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 pb-12 pt-28 text-center sm:px-6 sm:pt-36">
         <div className="flex flex-col gap-4">
-          <h1 className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text font-aleo text-4xl font-extrabold tracking-tight text-transparent sm:text-5xl md:text-6xl">
+          <h1 className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text font-display text-4xl font-normal text-transparent sm:text-5xl md:text-6xl">
             Run Firstline on your own server
           </h1>
-          <p className="font-figtree text-lg text-muted-foreground sm:text-xl">
+          <p className="text-lg text-muted-foreground sm:text-xl">
             One command on a server with Coolify, or a fresh Ubuntu server.
           </p>
         </div>
@@ -144,7 +144,7 @@ export function InstallPageView() {
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
                   {i + 1}
                 </span>
-                <h3 className="font-aleo text-xl font-bold text-foreground">{step.title}</h3>
+                <h3 className="text-xl font-bold text-foreground">{step.title}</h3>
               </div>
               <ul className="flex flex-col gap-2.5">
                 {step.points.map((p, j) => (

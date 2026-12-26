@@ -42,7 +42,7 @@ export function StaffMessagingVisual({ isActive }: { isActive?: boolean }) {
     <MobileFrame>
       {/* Header */}
       <div className="bg-card px-5 py-4 border-b border-border shadow-sm z-10">
-        <div className="font-bold text-xl font-aleo">Messages</div>
+        <div className="font-bold text-xl">Messages</div>
       </div>
 
       {/* Tab bar */}
