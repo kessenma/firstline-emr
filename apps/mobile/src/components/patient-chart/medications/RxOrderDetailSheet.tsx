@@ -1,7 +1,16 @@
 // apps/mobile/src/components/patient-chart/medications/RxOrderDetailSheet.tsx
 
 import React, { useCallback, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, Share, Alert, Image, ActivityIndicator } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  Share,
+  Alert,
+  Image,
+  ActivityIndicator,
+  useWindowDimensions,
+} from 'react-native';
 import { AlertTriangle, Ban, FileText, Share2 } from 'lucide-react-native';
 import { BottomSheet, BottomSheetScrollView } from '../../BottomSheet';
 import { Button } from '../../ui/Button';
@@ -9,6 +18,8 @@ import { Tooltip } from '../../ui/Tooltip';
 import { TelegramIcon } from '../../icons/TelegramIcon';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing } from '../../../utils/theme';
+import { typeStyles } from '../../../theme/typography';
+import { RxDetailField } from './RxDetailField';
 import {
   buildPrescriptionSummary,
   describePrescriptionCancellation,
@@ -52,6 +63,7 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
   telegramChatId,
 }) => {
   const colors = useThemeColors();
+  const { fontScale } = useWindowDimensions();
   // Called in the sheet's own body, not in its children: the Portal detaches
   // the context tree, and ToastProvider sits above BottomSheetModalProvider so
   // the toast still paints over the presented sheet.
@@ -174,19 +186,19 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
             <FileText size={16} color={colors.primary} />
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Prescriber</Text>
           </View>
-          <DetailRow label="Clinician" value={`Dr. ${rxOrder.prescribingDr || 'Unknown'}`} colors={colors} />
+          <RxDetailField label="Clinician" value={`Dr. ${rxOrder.prescribingDr || 'Unknown'}`} colors={colors} fontScale={fontScale} />
           {rxOrder.doctorSpecialty ? (
-            <DetailRow label="Specialty" value={rxOrder.doctorSpecialty} colors={colors} />
+            <RxDetailField label="Specialty" value={rxOrder.doctorSpecialty} colors={colors} fontScale={fontScale} />
           ) : null}
           {rxOrder.drEmail ? (
-            <DetailRow label="Email" value={rxOrder.drEmail} colors={colors} />
+            <RxDetailField label="Email" value={rxOrder.drEmail} colors={colors} fontScale={fontScale} />
           ) : null}
-          <DetailRow label="Date" value={formatMedicationDate(rxOrder.prescribedDate)} colors={colors} />
+          <RxDetailField label="Date" value={formatMedicationDate(rxOrder.prescribedDate)} colors={colors} fontScale={fontScale} />
           {rxOrder.validTill ? (
-            <DetailRow label="Valid Till" value={formatMedicationDateOnly(rxOrder.validTill)} colors={colors} />
+            <RxDetailField label="Valid Till" value={formatMedicationDateOnly(rxOrder.validTill)} colors={colors} fontScale={fontScale} />
           ) : null}
           {rxOrder.city ? (
-            <DetailRow label="City" value={rxOrder.city} colors={colors} />
+            <RxDetailField label="City" value={rxOrder.city} colors={colors} fontScale={fontScale} />
           ) : null}
         </View>
 
@@ -211,10 +223,10 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
         {(rxOrder.prescriptions || []).map((med: any, idx: number) => (
           <View key={idx} style={[styles.medCard, { backgroundColor: colors.surfaceSecondary }]}>
             <Text style={[styles.medNumber, { color: colors.primary }]}>#{idx + 1}</Text>
-            <DetailRow label="Diagnosis" value={med.diagnosis} colors={colors} />
-            <DetailRow label="Medication" value={med.medication} colors={colors} />
-            <DetailRow label="Dosage" value={med.dosage} colors={colors} />
-            <DetailRow label="Frequency" value={med.frequency} colors={colors} />
+            <RxDetailField label="Diagnosis" value={med.diagnosis} colors={colors} fontScale={fontScale} />
+            <RxDetailField label="Medication" value={med.medication} colors={colors} fontScale={fontScale} strong />
+            <RxDetailField label="Dosage" value={med.dosage} colors={colors} fontScale={fontScale} strong tabular />
+            <RxDetailField label="Frequency" value={med.frequency} colors={colors} fontScale={fontScale} />
           </View>
         ))}
 
@@ -361,17 +373,6 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
   );
 };
 
-const DetailRow: React.FC<{
-  label: string;
-  value?: string;
-  colors: ReturnType<typeof useThemeColors>;
-}> = ({ label, value, colors }) => (
-  <View style={styles.detailRow}>
-    <Text style={[styles.detailLabel, { color: colors.textSecondary }]}>{label}:</Text>
-    <Text style={[styles.detailValue, { color: colors.text }]}>{value || 'N/A'}</Text>
-  </View>
-);
-
 const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
@@ -393,12 +394,10 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
   },
   listTitle: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
     marginBottom: 10,
   },
   medCard: {
@@ -407,26 +406,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   medNumber: {
-    fontSize: 13,
-    fontWeight: '700',
+    ...typeStyles.label,
     marginBottom: 6,
   },
-  detailRow: {
-    flexDirection: 'row',
-    marginBottom: 4,
-    gap: 6,
-  },
-  detailLabel: {
-    fontSize: 13,
-    fontWeight: '600',
-    width: 80,
-  },
-  detailValue: {
-    fontSize: 13,
-    flex: 1,
-  },
   emptyText: {
-    fontSize: 13,
+    ...typeStyles.body,
     fontStyle: 'italic',
     textAlign: 'center',
     paddingVertical: 20,
@@ -440,10 +424,9 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   warningText: {
-    fontSize: 12,
+    ...typeStyles.caption,
     textAlign: 'center',
     marginTop: 8,
-    lineHeight: 16,
   },
   tooltipWrapper: {
     width: '100%',
@@ -458,7 +441,7 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   statusText: {
-    fontSize: 12,
+    ...typeStyles.caption,
   },
   warningRow: {
     flexDirection: 'row',
@@ -466,9 +449,8 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   statusWarning: {
-    fontSize: 12,
+    ...typeStyles.caption,
     flex: 1,
-    lineHeight: 16,
   },
   qrSection: {
     alignItems: 'center',
