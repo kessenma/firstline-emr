@@ -276,10 +276,12 @@ export function MobilePatientDashboardTable({
             >
               {/* Card Header - Patient Identity */}
               <CardHeader className="pb-2 sm:pb-3 px-3 sm:px-4">
-                <div className="flex justify-between items-center gap-2">
-                  <div className="flex gap-2 sm:gap-3 items-center min-w-0 flex-1">
+                {/* Below sm the chips get their own row, lined up under the name (pl-20 = icon 32 +
+                    gap 8 + avatar 32 + gap 8), so a short name never truncates; long names wrap. */}
+                <div className="flex flex-col gap-2 sm:flex-row sm:justify-between sm:items-center">
+                  <div className="flex gap-2 sm:gap-3 items-center min-w-0 sm:flex-1">
                     <div
-                      className="flex justify-center items-center w-8 h-8 bg-accent/20 rounded-full transition-colors cursor-pointer hover:bg-accent/30"
+                      className="flex justify-center items-center w-8 h-8 shrink-0 bg-accent/20 rounded-full transition-colors cursor-pointer hover:bg-accent/30"
                       onClick={(event) =>
                         handleExternalLinkClick(patient, event)
                       }
@@ -297,7 +299,7 @@ export function MobilePatientDashboardTable({
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <h3 className="text-base sm:text-lg font-semibold text-foreground truncate">
+                      <h3 className="text-base sm:text-lg font-semibold text-foreground break-words">
                         Patient {lastName}
                       </h3>
                       <p className="text-xs sm:text-sm text-muted-foreground truncate">
@@ -308,7 +310,7 @@ export function MobilePatientDashboardTable({
                   </div>
 
                   {/* Status and Priority Badges */}
-                  <div className="flex flex-col gap-1 items-end shrink-0">
+                  <div className="flex flex-wrap gap-1 items-center pl-20 sm:pl-0 sm:flex-col sm:flex-nowrap sm:items-end sm:shrink-0">
                     <span
                       className={cn(
                         "px-1.5 sm:px-2 py-0.5 sm:py-1 text-caption font-medium rounded-full whitespace-nowrap",
