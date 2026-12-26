@@ -308,7 +308,6 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
         {isEditing ? null : (
           <Button
             variant="outline"
-            size="sm"
             leftIcon={Edit3}
             onPress={startEditing}
             maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
