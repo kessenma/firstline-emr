@@ -13,6 +13,7 @@ import {
   type PageModel,
   type PageRow,
 } from "@firstline/shared/anesthesia";
+import { printRoles, smallestScaleFor } from "@firstline/shared/theme";
 
 /** A value's height in a graph `height` pixels tall, with `pad` kept free above and below. */
 export function graphYpx(value: number, height: number, pad: number): { y: number; offScale: boolean } {
@@ -125,8 +126,13 @@ function stretchLabel(page: PageModel): string {
 /** The room on one sheet of A4 on its side inside the print margins, in CSS pixels. */
 export const SHEET_WIDTH = 1030;
 export const SHEET_HEIGHT = 716;
-/** A longer record is drawn smaller to stay on one sheet, down to this; beyond it, it runs on. */
-export const SMALLEST_SHEET_SCALE = 0.72;
+/** The smallest text on the printed sheet (labels, the key line, the footer), in points. */
+export const SHEET_SMALLEST_PT = printRoles.label.fontSize;
+/**
+ * A longer record is drawn smaller to stay on one sheet, down to this; beyond it, it runs on
+ * to a second page. Never so small that the smallest text goes under 7 pt (Q13): 7/8.
+ */
+export const SMALLEST_SHEET_SCALE = smallestScaleFor(SHEET_SMALLEST_PT);
 
 /** How much smaller a sheet of this height must be drawn to fit one page (1 = as it is). */
 export function sheetScale(height: number): number {
