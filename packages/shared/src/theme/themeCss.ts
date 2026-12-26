@@ -8,7 +8,8 @@
  * - apps/web/styles/theme.generated.css     :root / .dark semantic variables (legacyWeb),
  *                                           the button variables (buttonsCss.ts) and the
  *                                           text role utilities in @theme (typeRolesCss.ts)
- * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (legacyDocs)
+ * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (legacyDocs) and the
+ *                                           docs reading roles (docsReadingCss.ts)
  * - apps/{web,site}/styles/fonts.generated.css, apps/docs/app/fonts.generated.css
  *                                           --font-sans / --font-mono / --font-display (fontCss.ts)
  */
@@ -20,6 +21,7 @@ import { typeRoles, type TypeSpec } from './typography';
 import { buildFontFiles } from './fontCss';
 import { webButtonCss } from './buttonsCss';
 import { webRolesWithoutUtility, webTextRolesCss } from './typeRolesCss';
+import { docsReadingCss } from './docsReadingCss';
 
 const HEADER = '/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */';
 const RUN = '/* Run: pnpm --filter @firstline/shared generate:css */';
@@ -194,7 +196,8 @@ export function buildThemeFiles(): Record<string, string> {
     'apps/web/styles/generated-palette.css': palette,
     'apps/site/styles/generated-palette.css': palette,
     'apps/web/styles/theme.generated.css': `${webThemeCss()}\n${webButtonCss()}\n${webTextRolesCss()}`,
-    'apps/docs/app/theme.generated.css': docsThemeCss(),
+    // Docs colours, then the docs reading roles (docsReadingCss.ts, Phase 8)
+    'apps/docs/app/theme.generated.css': `${docsThemeCss()}\n${docsReadingCss()}`,
     // Font variables per app (fontCss.ts, Phase 2)
     ...buildFontFiles(),
   };

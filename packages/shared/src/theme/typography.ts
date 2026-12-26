@@ -98,7 +98,13 @@ export const typeRoles = {
   display: {
     web: { fontSize: 32, lineHeight: 38, fontWeight: 700, letterSpacing: '-0.02em' },
     native: { fontSize: 32, lineHeight: 36, fontWeight: 700 },
-    docs: { fontSize: 36, lineHeight: 41, fontWeight: 400, family: 'display' },
+    docs: {
+      fontSize: 36,
+      lineHeight: 41,
+      fontWeight: 400,
+      letterSpacing: '-0.01em',
+      family: 'display',
+    },
     use: 'stats, hero',
   },
   pageTitle: {
@@ -162,7 +168,13 @@ export const typeRoles = {
       letterSpacing: '0.06em',
       textTransform: 'uppercase',
     },
-    docs: { fontSize: 12, lineHeight: 16, fontWeight: 600, textTransform: 'uppercase' },
+    docs: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: 600,
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+    },
     use: 'group labels, badges',
   },
   value: {
