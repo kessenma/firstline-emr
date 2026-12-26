@@ -1,0 +1,50 @@
+/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */
+/* Source: packages/shared/src/theme/printType.ts (printRoles, pt; nothing under 7 pt) */
+/* Run: pnpm --filter @firstline/shared generate:css */
+
+/* Print roles: text marked print-<role> takes these sizes on paper only. Not in a layer,
+   so they win over the Tailwind text sizes on the same element. */
+@media print {
+  .print-title {
+    font-size: 14pt;
+    line-height: 17pt;
+  }
+  .print-section {
+    font-size: 11pt;
+    line-height: 14pt;
+  }
+  .print-body {
+    font-size: 10pt;
+    line-height: 13pt;
+  }
+  .print-body-dense {
+    font-size: 9.5pt;
+    line-height: 12pt;
+  }
+  .print-label {
+    font-size: 8pt;
+    line-height: 10pt;
+  }
+  .print-fine {
+    font-size: 7pt;
+    line-height: 9pt;
+  }
+  /* The sheet itself: white paper and near-black text, whatever the screen theme (Q19). */
+  .print-paper {
+    background-color: #ffffff;
+    color: #111111;
+  }
+}
+
+/* The UI face in a print frame. react-to-print copies only the printed element, not <html>,
+   and --font-sans is resolved on <html>, where the frame has no font variables. An element
+   that carries the font variable classes (app/fonts) and print-fonts resolves the stack
+   itself, so the PDF is in Inter. Not print-only: the anesthesia sheet is measured on screen. */
+.print-fonts {
+  font-family: var(--font-noto-sans-arabic), var(--font-inter), Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", "Geeza Pro", sans-serif;
+  font-feature-settings: "cv05", "cv08";
+}
+/* Codes and record numbers in the same frame: Geist Mono, resolved here for the same reason. */
+.print-fonts :is(.font-mono, .text-code, code, kbd, pre) {
+  font-family: var(--font-noto-sans-arabic), var(--font-geist-mono), "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Arabic", "Geeza Pro", monospace;
+}

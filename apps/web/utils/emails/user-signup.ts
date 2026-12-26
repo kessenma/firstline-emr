@@ -3,6 +3,7 @@ import { sendEmail } from './resend-config';
 import { BRAND_NAME } from '@firstline/shared/constants';
 import { getOrgDisplayName } from '@/lib/org/profile';
 import { emailHtml } from './escape';
+import { EMAIL_COLORS as C, emailBodyStyle, emailStyle, font } from './emailStyle';
 
 import { getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
 import { appInviteLink } from '@firstline/shared/org';
@@ -43,35 +44,33 @@ export const sendWelcomeEmail = async (email: string, firstName: string, lastNam
             to: email,
             subject,
             html: emailHtml`
-        <div style="background-color: #120f0b; padding: 20px; color: #ffffff;">
-          <h3 style="color: #ff5722; background-color: #ffffff; padding: 10px 20px; border-radius: 5px;">
+        <div style="${emailBodyStyle(C.darkPage, C.textOnDark)}">
+          <h3 style="${emailStyle(font('heading'), `color: ${C.accent}`, 'background-color: #ffffff', 'padding: 10px 20px', 'border-radius: 5px', 'margin: 0 0 16px')}">
             ${greeting}
           </h3>
-          <p style="color: #ffffff; font-size: 16px; line-height: 1.6;">
+          <p style="${emailStyle(`color: ${C.textOnDark}`)}">
             Thank you for signing up for ${orgName}!<br><br>
             We're excited to have you on board. Your account has been created successfully.<br><br>
             Your account is pending administrator approval. You will receive a notification once you've been authorized.
           </p>
 
-          <div style="background-color: #1f1f1f; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #333;">
-            <h4 style="color: #ff5722; margin-top: 0;">Download the Mobile App:</h4>
-            <p style="color: #cccccc; font-size: 14px; line-height: 1.6;">
+          <div style="${emailStyle(`background-color: ${C.dark}`, 'padding: 15px', 'border-radius: 8px', 'margin: 20px 0', 'border: 1px solid #333')}">
+            <h4 style="${emailStyle(font('subheading'), `color: ${C.accentOnDark}`, 'margin: 0 0 8px')}">Download the Mobile App:</h4>
+            <p style="${emailStyle(font('small'), `color: ${C.mutedOnDark}`, 'margin: 0 0 8px')}">
               <strong>To get started:</strong>
             </p>
-            <ol style="color: #cccccc; font-size: 14px; line-height: 1.8;">
-              <li>On your phone, open <a href="${appPage}" style="color: #ff5722;">this link</a>. It opens the ${BRAND_NAME} app connected to ${orgName}, or shows how to get the app.</li>
+            <ol style="${emailStyle(font('small'), `color: ${C.mutedOnDark}`, 'margin: 0', 'padding-left: 20px')}">
+              <li>On your phone, open <a href="${appPage}" style="${emailStyle(`color: ${C.accentOnDark}`)}">this link</a>. It opens the ${BRAND_NAME} app connected to ${orgName}, or shows how to get the app.</li>
               <li>Or type <strong>${host}</strong> in the app</li>
               <li>For Android, please reach out to an admin for the latest apk file</li>
             </ol>
-            <p style="color: #cccccc; font-size: 14px; line-height: 1.6;">
-            </p>
           </div>
 
-          <p style="color: #ffffff; font-size: 16px; line-height: 1.6;">
+          <p style="${emailStyle(`color: ${C.textOnDark}`)}">
             <strong>Best regards,</strong><br>
             <strong>The ${orgName} Team</strong>
           </p>
-          ${environmentLabel ? emailHtml`<p style="color: gray; font-size: 0.9em;">This email was sent from the ${environmentLabel}.</p>` : ''}
+          ${environmentLabel ? emailHtml`<p style="${emailStyle(font('fine'), `color: ${C.mutedOnDark}`)}">This email was sent from the ${environmentLabel}.</p>` : ''}
         </div>
       `,
         });

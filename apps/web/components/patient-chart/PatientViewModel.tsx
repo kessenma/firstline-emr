@@ -2,6 +2,8 @@
 // apps/web/components/patient-chart/PatientViewModel
 import { useState, useEffect, useRef, ComponentType } from 'react';
 import { useReactToPrint } from 'react-to-print';
+import { fontVariables } from '@/app/fonts';
+import { printWithFonts } from '@/lib/print/printWithFonts';
 import { useRouter, useParams } from 'next/navigation';
 import { PatientDashboardProvider, usePatientDashboard } from './PatientViewModelContext';
 import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse, Syringe } from 'lucide-react';
@@ -355,8 +357,11 @@ const PatientDashboardContent: React.FC = () => {
     const triggerPrint = useReactToPrint({
         contentRef: printRef,
         documentTitle: `${patientId || 'patient'}_${exportDate}`,
-        pageStyle: "@page { size: auto; margin: 12mm; }\n* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }",
+        // White paper whatever the screen theme (design-system Phase 10, Q19).
+        pageStyle: "@page { size: auto; margin: 12mm; }\n* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }\nbody { background: #fff; }",
         onBeforePrint: handleBeforePrint,
+        // Prints once the frame has loaded Inter, so the PDF is never in the fallback face.
+        print: (frame) => printWithFonts(frame),
         onAfterPrint: handleAfterPrint,
         onPrintError: () => {
             // Nothing printed: leave the export view so the chart shows again.
@@ -573,7 +578,9 @@ const PatientDashboardContent: React.FC = () => {
     }
 
     return (
-        <div ref={printRef} className="container mx-auto px-4 py-8 overflow-hidden pt-24">
+        // The font classes travel with the element react-to-print copies: the print frame has
+        // none of the page's <html> classes, so without them the PDF fell back to the system face.
+        <div ref={printRef} className={`container mx-auto px-4 py-8 overflow-hidden pt-24 ${fontVariables} print-fonts`}>
             {chartLookEndsAt && !isExporting && (
                 <ChartLookBanner endsAt={chartLookEndsAt} onJoin={() => setIsCareTeamModalOpen(true)} />
             )}

@@ -23,6 +23,7 @@ describe('generated theme CSS', () => {
       'apps/site/styles/generated-palette.css',
       'apps/web/styles/fonts.generated.css',
       'apps/web/styles/generated-palette.css',
+      'apps/web/styles/print.generated.css',
       'apps/web/styles/theme.generated.css',
     ]);
   });

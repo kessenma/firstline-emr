@@ -339,6 +339,10 @@
    (packages/shared/src/theme/semantic.ts). Run: pnpm --filter @firstline/shared generate:css */
 @import './theme.generated.css';
 
+/* Print roles in pt (print-title, print-body, ...) for printed documents, generated from
+   @firstline/shared/theme (printType.ts). Not in a layer: on paper they win over text-* sizes. */
+@import './print.generated.css';
+
 @layer base {
   #theme-root {
     color: hsl(var(--foreground));

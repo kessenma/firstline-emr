@@ -24,6 +24,8 @@ import { BetaBadge, ChartSectionBetaBadge } from "./BetaBadge";
 import { CaseRecordView } from "./CaseRecordView";
 import { ClearanceMarksView } from "./ClearanceMarks";
 import { madeUpAssessment, madeUpCase } from "./testing/madeUpCase";
+import { PRINT_MIN_PT } from "@firstline/shared/theme";
+import { SHEET_SMALLEST_PT, SMALLEST_SHEET_SCALE } from "@/lib/anesthesia/pageLayout";
 
 const text = (html: string) =>
   html
@@ -222,6 +224,27 @@ describe("the printed sheet", () => {
     expect(html).not.toContain("overflow-x-auto");
     // Paper is light whatever the theme on screen.
     expect(html).toContain("background:#fff");
+  });
+
+  test("type on paper: print roles in points, nothing under the sheet's 8 pt, no Helvetica (Phase 10)", () => {
+    const sizes = [...html.matchAll(/font-size:\s*([\d.]+)(pt|px|em|rem)?/g)].map((m) => [Number(m[1]), m[2] ?? ""] as const);
+    expect(sizes.length).toBeGreaterThan(10);
+    for (const [value, unit] of sizes) {
+      expect(unit).toBe("pt");
+      expect(value).toBeGreaterThanOrEqual(SHEET_SMALLEST_PT);
+    }
+    // Even drawn at the smallest scale a long record may get, it stays at 7 pt or above.
+    expect(Math.min(...sizes.map(([v]) => v)) * SMALLEST_SHEET_SCALE).toBeGreaterThanOrEqual(PRINT_MIN_PT);
+    expect(html).not.toMatch(/Helvetica|Arial/);
+  });
+
+  test("the page on screen keeps its pixel sizes (only the printed copy uses points)", () => {
+    const screen = renderToStaticMarkup(
+      React.createElement(AnesthesiaPageGrid, { page: view().page, columnWidth: 40, scroll: false }),
+    );
+    expect(screen).toContain("font-size:12px");
+    expect(screen).toContain("font-size:11px");
+    expect(screen).not.toMatch(/font-size:[\d.]+pt/);
   });
 
   test("a long case continues on a further stretch of columns", () => {
