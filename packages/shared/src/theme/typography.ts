@@ -1,0 +1,261 @@
+// Type tokens: the size scale, the text roles each app uses, weights and font families.
+//
+// Nothing reads these yet (Phase 0 of docs/features/design-system/README.md). The web gets
+// the roles as CSS variables in apps/web/styles/theme.generated.css (unused until the web
+// type phase); the phone keeps `typographyScale` from spacing.ts until its type phase.
+//
+// Units: web and docs numbers are CSS pixels, native numbers are points. Line heights are
+// whole pixels/points on purpose: React Native reads `lineHeight` in points, so a multiplier
+// such as 1.5 would clip text there.
+
+export type FontWeight = 400 | 500 | 600 | 700;
+
+export const fontWeights = {
+  regular: 400,
+  medium: 500,
+  semibold: 600,
+  bold: 700,
+} as const satisfies Record<string, FontWeight>;
+
+/** Which face a role draws in. `display` (serif) is for docs and site headings only. */
+export type FontRole = 'sans' | 'mono' | 'display';
+
+/** A size with the line height it pairs with. */
+export interface TypeStep {
+  fontSize: number;
+  lineHeight: number;
+}
+
+/**
+ * The scale steps (D4): fine steps at the small end, few large sizes. Keyed by size so the
+ * names can't collide with Tailwind's (`text-base` is 16 px on web) or the phone's old names
+ * (`typographyScale.base` is 14 pt). The line height is the default pairing; roles below set
+ * their own per platform.
+ */
+export const typeScale = {
+  11: { fontSize: 11, lineHeight: 16 },
+  12: { fontSize: 12, lineHeight: 16 },
+  13: { fontSize: 13, lineHeight: 18 },
+  14: { fontSize: 14, lineHeight: 20 },
+  16: { fontSize: 16, lineHeight: 24 },
+  18: { fontSize: 18, lineHeight: 24 },
+  20: { fontSize: 20, lineHeight: 26 },
+  24: { fontSize: 24, lineHeight: 30 },
+  28: { fontSize: 28, lineHeight: 34 },
+  32: { fontSize: 32, lineHeight: 38 },
+  // Docs only (display headings)
+  36: { fontSize: 36, lineHeight: 41 },
+} as const satisfies Record<number, TypeStep>;
+
+export type TypeScaleStep = keyof typeof typeScale;
+
+/**
+ * Tailwind's text sizes with the values the web renders today (Tailwind 4 defaults), so a
+ * name means the same size everywhere (D5). Not generated: Tailwind already defines them.
+ */
+export const tailwindTextScale = {
+  xs: { fontSize: 12, lineHeight: 16 },
+  sm: { fontSize: 14, lineHeight: 20 },
+  base: { fontSize: 16, lineHeight: 24 },
+  lg: { fontSize: 18, lineHeight: 28 },
+  xl: { fontSize: 20, lineHeight: 28 },
+  '2xl': { fontSize: 24, lineHeight: 32 },
+  '3xl': { fontSize: 30, lineHeight: 36 },
+  '4xl': { fontSize: 36, lineHeight: 40 },
+} as const satisfies Record<string, TypeStep>;
+
+/** One role's look on one platform. */
+export interface TypeSpec {
+  /** px on web/docs, pt on the phone; a string only for sizes relative to the parent (`0.875em`). */
+  fontSize: number | `${number}em`;
+  lineHeight?: number;
+  fontWeight?: FontWeight;
+  /** Always in em, also for the phone (converted there with the size). */
+  letterSpacing?: `${number}em`;
+  family?: FontRole;
+  textTransform?: 'uppercase';
+  /** Figures that line up in columns (vitals, doses, times). */
+  tabularNums?: boolean;
+}
+
+export interface TypeRole {
+  web: TypeSpec;
+  native: TypeSpec & {
+    /** Button labels grow with the button (sm/md/lg). */
+    sizes?: Record<'sm' | 'md' | 'lg', TypeStep>;
+  };
+  /** Missing where docs have no such role (or use another one, noted per role). */
+  docs?: TypeSpec;
+  use: string;
+}
+
+/**
+ * The text roles (D4). One list for every app; numbers differ per platform only where the
+ * platform needs it. Minimum sizes (Q5): content >= 12, clinical values >= 14, 11 only for
+ * uppercase labels and badges.
+ */
+export const typeRoles = {
+  display: {
+    web: { fontSize: 32, lineHeight: 38, fontWeight: 700, letterSpacing: '-0.02em' },
+    native: { fontSize: 32, lineHeight: 36, fontWeight: 700 },
+    docs: { fontSize: 36, lineHeight: 41, fontWeight: 400, family: 'display' },
+    use: 'stats, hero',
+  },
+  pageTitle: {
+    web: { fontSize: 24, lineHeight: 30, fontWeight: 600, letterSpacing: '-0.015em' },
+    native: { fontSize: 28, lineHeight: 34, fontWeight: 700 },
+    // Docs: the page h1 uses `display`.
+    use: 'one per screen',
+  },
+  sectionTitle: {
+    web: { fontSize: 20, lineHeight: 26, fontWeight: 600 },
+    native: { fontSize: 20, lineHeight: 25, fontWeight: 600 },
+    docs: { fontSize: 24, lineHeight: 30, fontWeight: 600 },
+    use: 'sections, dialogs, sheets (docs h2)',
+  },
+  cardTitle: {
+    web: { fontSize: 16, lineHeight: 22, fontWeight: 600 },
+    native: { fontSize: 16, lineHeight: 21, fontWeight: 600 },
+    docs: { fontSize: 18, lineHeight: 24, fontWeight: 600 },
+    use: 'cards, groups (docs h3)',
+  },
+  body: {
+    web: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
+    native: { fontSize: 14, lineHeight: 20, fontWeight: 400 },
+    docs: { fontSize: 16, lineHeight: 27, fontWeight: 400 },
+    use: 'default text and clinical values',
+  },
+  bodyStrong: {
+    web: { fontSize: 14, lineHeight: 20, fontWeight: 600 },
+    native: { fontSize: 14, lineHeight: 20, fontWeight: 600 },
+    use: 'names, drug names, emphasis',
+  },
+  reading: {
+    web: { fontSize: 16, lineHeight: 24, fontWeight: 400 },
+    native: { fontSize: 16, lineHeight: 22, fontWeight: 400 },
+    // Docs: body text is already reading size.
+    use: 'notes, legal, anesthesia record, long help',
+  },
+  label: {
+    web: { fontSize: 14, lineHeight: 20, fontWeight: 500 },
+    native: { fontSize: 13, lineHeight: 18, fontWeight: 500 },
+    use: 'form labels, list subtitles',
+  },
+  caption: {
+    web: { fontSize: 12, lineHeight: 16, fontWeight: 400 },
+    native: { fontSize: 12, lineHeight: 16, fontWeight: 400 },
+    docs: { fontSize: 14, lineHeight: 21, fontWeight: 400 },
+    use: 'timestamps, hints, meta',
+  },
+  overline: {
+    web: {
+      fontSize: 11,
+      lineHeight: 16,
+      fontWeight: 600,
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+    },
+    native: {
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: 600,
+      letterSpacing: '0.06em',
+      textTransform: 'uppercase',
+    },
+    docs: { fontSize: 12, lineHeight: 16, fontWeight: 600, textTransform: 'uppercase' },
+    use: 'group labels, badges',
+  },
+  value: {
+    web: { fontSize: 16, lineHeight: 22, fontWeight: 600, tabularNums: true },
+    native: { fontSize: 16, lineHeight: 22, fontWeight: 600, tabularNums: true },
+    use: 'vitals, labs, doses',
+  },
+  code: {
+    web: { fontSize: 13, lineHeight: 20, fontWeight: 400, family: 'mono' },
+    native: { fontSize: 14, lineHeight: 20, fontWeight: 400, family: 'mono' },
+    docs: { fontSize: '0.875em', family: 'mono' },
+    use: 'record no., ICD, keys',
+  },
+  button: {
+    web: { fontSize: 14, lineHeight: 20, fontWeight: 500 },
+    native: {
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: 600,
+      sizes: {
+        sm: { fontSize: 14, lineHeight: 20 },
+        md: { fontSize: 16, lineHeight: 22 },
+        lg: { fontSize: 17, lineHeight: 22 },
+      },
+    },
+    use: 'button labels',
+  },
+} as const satisfies Record<string, TypeRole>;
+
+export type TypeRoleName = keyof typeof typeRoles;
+
+/**
+ * Font families per role.
+ *
+ * Web: full CSS stacks. Every stack names an Arabic face (Noto Sans Arabic on web from the
+ * fonts phase, system Arabic faces before that), because `feat/languages` adds Arabic.
+ * The `var(--font-*)` entries are the next/font variables the fonts phase adds; until then the
+ * browser skips them.
+ *
+ * Native: PostScript names of the static instances the phone's fonts phase (Phase 6) will
+ * bundle. Placeholders until then: `nativeFontsBundled` is false and nothing may set these
+ * families, or iOS and Android fall back to the system face in different ways.
+ */
+export const nativeFontsBundled = false;
+
+export const fontFamilyTokens = {
+  web: {
+    sans: [
+      'var(--font-inter)',
+      'Inter',
+      'ui-sans-serif',
+      'system-ui',
+      '-apple-system',
+      '"Segoe UI"',
+      'Roboto',
+      '"Noto Sans Arabic"',
+      '"Geeza Pro"',
+      'sans-serif',
+    ],
+    mono: [
+      'var(--font-geist-mono)',
+      '"Geist Mono"',
+      'ui-monospace',
+      'SFMono-Regular',
+      'Menlo',
+      'Consolas',
+      '"Noto Sans Arabic"',
+      'monospace',
+    ],
+    display: [
+      'var(--font-dm-serif-text)',
+      '"DM Serif Text"',
+      'Georgia',
+      '"Noto Naskh Arabic"',
+      '"Geeza Pro"',
+      'serif',
+    ],
+  },
+  native: {
+    sans: {
+      400: 'Inter-Regular',
+      500: 'Inter-Medium',
+      600: 'Inter-SemiBold',
+      700: 'Inter-Bold',
+    },
+    mono: {
+      400: 'GeistMono-Regular',
+      600: 'GeistMono-SemiBold',
+    },
+  },
+} as const;
+
+/** A web font stack as one CSS value. */
+export function webFontStack(role: FontRole): string {
+  return fontFamilyTokens.web[role].join(', ');
+}

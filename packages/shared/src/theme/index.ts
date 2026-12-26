@@ -21,6 +21,28 @@ export type {
   RoleColorShade,
 } from './role-icons';
 
-export { spacing, borderRadius, typographyScale } from './spacing';
+export { spacing, borderRadius, radii, typographyScale } from './spacing';
+
+export { lightTheme, darkTheme, legacyWeb, legacyDocs } from './semantic';
+export type { SemanticTheme, SemanticColorKey } from './semantic';
+
+export {
+  fontWeights,
+  typeScale,
+  tailwindTextScale,
+  typeRoles,
+  fontFamilyTokens,
+  nativeFontsBundled,
+  webFontStack,
+} from './typography';
+export type {
+  FontWeight,
+  FontRole,
+  TypeStep,
+  TypeScaleStep,
+  TypeSpec,
+  TypeRole,
+  TypeRoleName,
+} from './typography';
 
 export { documentTypeColors, medicalStatusColors } from './status';
