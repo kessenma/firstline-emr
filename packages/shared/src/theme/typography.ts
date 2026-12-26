@@ -232,7 +232,7 @@ export type TypeRoleName = keyof typeof typeRoles;
  * `fontWeight`, Menlo / monospace): set it to false and every phone role follows. It only
  * works while the app build carries the files (iOS `UIAppFonts`, Android assets/fonts).
  */
-export const nativeFontsBundled: boolean = false;
+export const nativeFontsBundled: boolean = true;
 
 export const fontFamilyTokens = {
   web: {

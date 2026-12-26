@@ -20,7 +20,7 @@ import {
 } from '../../scripts/nativeFontSync';
 import { fontRoles, nativeFontFiles } from './fontRoles';
 import { nativeFontNames } from './fonts.generated';
-import { fontFamilyTokens } from './typography';
+import { fontFamilyTokens, nativeFontsBundled } from './typography';
 
 const files = nativeFontFiles();
 const names = files.map((f) => f.file);
@@ -85,6 +85,7 @@ describe('the phone app holds exactly these files', () => {
   test('fonts.generated.ts holds the names read from the files; the tokens use it', () => {
     expect(read(fontsGeneratedPath)).toBe(fontsGeneratedTs(nativePostScriptNames()));
     expect(fontFamilyTokens.native).toBe(nativeFontNames);
+    expect(nativeFontsBundled).toBe(true);
   });
 });
 

@@ -34,7 +34,7 @@ import {
   makeBackupCodes,
 } from '../../../utils/backupCodes';
 import { SAVED_TO_DOWNLOADS, saveBackupCodesFile } from '../../../utils/backupCodesFile';
-import { SYSTEM_MONO_FAMILY } from '../../../theme/typography';
+import { fontForWeight } from '../../../theme/typography';
 
 const SIGNED_OUT = 'Your session has ended. Sign in again, then try once more.';
 
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   code: {
-    fontFamily: SYSTEM_MONO_FAMILY,
+    ...fontForWeight('mono', 400),
     fontSize: 17,
     lineHeight: 28,
     letterSpacing: 1,

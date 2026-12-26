@@ -54,6 +54,17 @@ describe('ui/Text', () => {
     expect(style.fontVariant).toEqual(['tabular-nums']);
   });
 
+  test("a weight in style picks Inter's file of that weight, never fontWeight on the face", () => {
+    const { getByText } = render(
+      <ThemeProvider>
+        <Text style={{ fontWeight: '600' }}>Amoxicillin</Text>
+      </ThemeProvider>,
+    );
+    const style = flat(getByText('Amoxicillin'));
+    expect(style.fontFamily).toBe('Inter-SemiBold');
+    expect(style.fontWeight).toBeUndefined();
+  });
+
   test('passes maxFontSizeMultiplier and numberOfLines through', () => {
     const { getByText } = render(
       <ThemeProvider>

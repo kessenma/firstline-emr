@@ -57,7 +57,7 @@ import {
   twoFactorResetMode,
   twoFactorSummaryLines,
 } from '../../../../utils/admin/twoFactorReset';
-import { SYSTEM_MONO_FAMILY } from '../../../../theme/typography';
+import { fontForWeight } from '../../../../theme/typography';
 
 export const PasswordResetView: React.FC = () => {
   const colors = useThemeColors();
@@ -1033,9 +1033,8 @@ const styles = StyleSheet.create({
   },
   codeText: {
     fontSize: 32,
-    fontWeight: typography.fontWeight.bold,
     letterSpacing: 2,
-    fontFamily: SYSTEM_MONO_FAMILY,
+    ...fontForWeight('mono', 700),
     marginVertical: spacing.sm,
   },
   codeNote: {

@@ -373,6 +373,5 @@ const styles = StyleSheet.create({
   },
   cancelText: {
     fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
   },
 });

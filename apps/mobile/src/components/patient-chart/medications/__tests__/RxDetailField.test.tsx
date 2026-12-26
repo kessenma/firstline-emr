@@ -3,9 +3,19 @@ import { StyleSheet, type TextStyle } from 'react-native';
 import { render } from '@testing-library/react-native';
 import { RxDetailField, rxLabelColumnWidth, RX_LABEL_COLUMN } from '../RxDetailField';
 import { lightColors } from '../../../../utils/colors';
+import { fontFamilyTokens } from '@firstline/shared/theme';
 
 const flat = (el: { props: { [key: string]: any } }): TextStyle =>
   StyleSheet.flatten(el.props.style) ?? {};
+
+/** The weight a style draws: the bundled file's weight, else fontWeight (system faces). */
+const weightOf = (style: TextStyle): number => {
+  for (const files of Object.values(fontFamilyTokens.native)) {
+    const hit = Object.entries(files).find(([, name]) => name === style.fontFamily);
+    if (hit) return Number(hit[0]);
+  }
+  return Number(style.fontWeight ?? 400);
+};
 
 describe('RxDetailField (audit M3)', () => {
   test('drug name: 14 pt and at least as heavy as its 12 pt label', () => {
@@ -15,7 +25,7 @@ describe('RxDetailField (audit M3)', () => {
     const label = flat(getByText('Medication:'));
     const value = flat(getByText('Paracetamol'));
     expect(value.fontSize).toBeGreaterThanOrEqual(14);
-    expect(Number(value.fontWeight)).toBeGreaterThanOrEqual(Number(label.fontWeight ?? 400));
+    expect(weightOf(value)).toBeGreaterThanOrEqual(weightOf(label));
     expect(label.fontSize).toBe(12);
     expect(label.color).toBe(lightColors.textSecondary);
   });

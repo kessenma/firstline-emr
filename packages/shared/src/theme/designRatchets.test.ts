@@ -86,7 +86,7 @@ const ratchets: Ratchet[] = [
     dir: 'apps/mobile/src',
     pattern:
       /\bfontFamily:\s*['"`]|['"`](?:Menlo|Menlo-Regular|Courier|Courier New|CourierNewPSMT|monospace|serif|sans-serif|System|SF Mono|Helvetica|Arial|Roboto|Inter[\w-]*)['"`]/g,
-    instead: 'SYSTEM_MONO_FAMILY or typeStyles.code (apps/mobile/src/theme/typography.ts)',
+    instead: "typeStyles.code or fontForWeight('mono', weight) (apps/mobile/src/theme/typography.ts)",
   },
   {
     id: 'mobile-hex-colour',

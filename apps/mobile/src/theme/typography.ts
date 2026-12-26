@@ -9,15 +9,18 @@
 //
 // - Line heights are whole points. React Native reads `lineHeight` in points, so a multiplier
 //   (1.5) clips text; and a fractional height can cut a wrapped line's last row.
-// - Weight goes through `fontForWeight()` only. Today the phone draws the system face (SF Pro,
-//   Roboto) with `fontWeight`. When Phase 6 bundles Inter / Geist Mono as static files per
-//   weight, that function returns the file's family instead (custom faces must not be given a
-//   `fontWeight`, or Android picks a fallback), and every role follows.
+// - Weight goes through `fontForWeight()` only. The phone bundles Inter (400/500/600/700) and
+//   Geist Mono (400/600) as static files, one per weight (Phase 6; files and names in
+//   packages/shared/assets/fonts, PostScript names in fonts.generated.ts). That function
+//   returns the file's family for a weight and NO `fontWeight`: on iOS a font name plus a
+//   weight picks the heaviest face of the family, and Android looks the family up by file
+//   name and synthesises the weight. `nativeFontsBundled` (shared) switches every role back
+//   to the system faces (SF Pro / Roboto with `fontWeight`, Menlo / monospace).
 // - `includeFontPadding: false` is Android only (iOS ignores it): Roboto otherwise adds
 //   ascender/descender padding, so badges and single-line boxes sit taller than on iOS.
-// - Mono today: Menlo on iOS, the system monospace on Android (fontFamilyTokens.nativeSystem).
-//   Courier and Menlo do not exist on Android, a family named monospace does not exist on
-//   iOS: each fell back to the plain UI face on one platform.
+// - Mono: Geist Mono through `fontForWeight('mono', w)`. With the system faces, Menlo on iOS
+//   and the system monospace on Android (fontFamilyTokens.nativeSystem): Courier and Menlo do
+//   not exist on Android, a family named monospace does not exist on iOS.
 
 import { Platform, type TextStyle } from 'react-native';
 import {
@@ -32,7 +35,7 @@ import {
 
 type NativeFamily = Exclude<FontRole, 'display'>;
 
-/** The monospace face the phone draws until Geist Mono is bundled (Phase 6). */
+/** The system monospace face (used when `nativeFontsBundled` is false). */
 export const SYSTEM_MONO_FAMILY: string = Platform.select({
   ios: fontFamilyTokens.nativeSystem.mono.ios,
   default: fontFamilyTokens.nativeSystem.mono.android,
@@ -47,9 +50,9 @@ function nearestBundledWeight(family: NativeFamily, weight: FontWeight): FontWei
 }
 
 /**
- * The one place a weight becomes a font. System faces: `fontWeight` (plus the mono family).
- * Bundled faces (Phase 6, `nativeFontsBundled`): the static file for that weight, no
- * `fontWeight`.
+ * The one place a weight becomes a font. Bundled faces (`nativeFontsBundled`, the default):
+ * the static file for that weight (Geist Mono: the nearest of 400 / 600), no `fontWeight`.
+ * System faces: `fontWeight` (plus the mono family).
  */
 export function fontForWeight(
   family: NativeFamily,
@@ -62,6 +65,37 @@ export function fontForWeight(
   }
   const fontWeight = String(weight) as TextStyle['fontWeight'];
   return family === 'mono' ? { fontFamily: SYSTEM_MONO_FAMILY, fontWeight } : { fontWeight };
+}
+
+const WEIGHT_WORDS: Record<string, number> = { normal: 400, bold: 700 };
+
+/** Which bundled family a font name belongs to (undefined for system or unknown faces). */
+function bundledFamilyOf(fontFamily: string | undefined): NativeFamily | undefined {
+  if (!fontFamily) return undefined;
+  return (Object.keys(fontFamilyTokens.native) as NativeFamily[]).find((family) =>
+    (Object.values(fontFamilyTokens.native[family]) as string[]).includes(fontFamily),
+  );
+}
+
+/**
+ * A flattened text style with a `fontWeight` laid over a bundled face (a caller's `style`
+ * on top of a role, e.g. a semibold weight over `role="body"`): the weight
+ * becomes the file of that weight and `fontWeight` goes. Left as it was otherwise.
+ *
+ * Why: iOS, given a font name plus any weight, picks the heaviest face of the family
+ * (RCTFontUtils turns the weight into 1.0), and Android synthesises the weight from the
+ * one file. Used by ui/Text and the ui/Button label.
+ */
+export function withBundledWeight(style: TextStyle, bundled: boolean = nativeFontsBundled): TextStyle {
+  if (!bundled || style.fontWeight === undefined) return style;
+  const family = bundledFamilyOf(style.fontFamily);
+  if (!family) return style;
+  const raw = style.fontWeight;
+  const weight = typeof raw === 'number' ? raw : (WEIGHT_WORDS[raw] ?? Number(raw));
+  if (!Number.isFinite(weight)) return style;
+  const rest: TextStyle = { ...style };
+  delete rest.fontWeight;
+  return { ...rest, ...fontForWeight(family, weight as FontWeight, true) };
 }
 
 /** Tracking: roles give it in em, React Native wants points (rounded to 0.01). */

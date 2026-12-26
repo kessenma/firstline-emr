@@ -32,7 +32,7 @@ import {
 import { buttonIconGap, radius } from '@firstline/shared/theme';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { darkColors } from '../../utils/colors';
-import { typeStyles } from '../../theme/typography';
+import { typeStyles, withBundledWeight } from '../../theme/typography';
 import {
   buttonColors,
   buttonContentColor,
@@ -170,13 +170,15 @@ export const Button = React.forwardRef<View, ButtonProps>((props, ref) => {
           {loading ? spinner : renderIcon(leftIcon, c.labelColor, iconSize)}
           {isText ? (
             <Text
-              style={[
-                typeStyles[labelStyleName(size)],
-                styles.label,
-                { color: c.labelColor },
-                c.underline ? styles.underline : null,
-                textStyle,
-              ]}
+              style={withBundledWeight(
+                StyleSheet.flatten([
+                  typeStyles[labelStyleName(size)],
+                  styles.label,
+                  { color: c.labelColor },
+                  c.underline ? styles.underline : null,
+                  textStyle,
+                ]),
+              )}
               maxFontSizeMultiplier={maxFontSizeMultiplier}
             >
               {children}

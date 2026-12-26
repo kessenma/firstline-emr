@@ -54,7 +54,7 @@ import {
   Megaphone,
   ShieldAlert,
 } from 'lucide-react-native';
-import { SYSTEM_MONO_FAMILY } from '../theme/typography';
+import { fontForWeight } from '../theme/typography';
 import { Heading } from '../components/ui/Heading';
 
 /** Room the title leaves for the screen padding, the demo mark and the read-all button. */
@@ -860,12 +860,12 @@ const styles = StyleSheet.create({
   errorListItem: {
     fontSize: 13,
     marginBottom: 8,
-    fontFamily: SYSTEM_MONO_FAMILY,
+    ...fontForWeight('mono', 400),
   },
   errorDetails: {
     fontSize: 12,
     textAlign: 'center',
-    fontFamily: SYSTEM_MONO_FAMILY,
+    ...fontForWeight('mono', 400),
     marginTop: 8,
   },
   switchButton: {

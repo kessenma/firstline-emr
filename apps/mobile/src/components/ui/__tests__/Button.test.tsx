@@ -89,10 +89,17 @@ describe('Button roles', () => {
 });
 
 describe('Button sizes and labels', () => {
-  it('md: min height 44, label 15/20 weight 600', () => {
+  it('md: min height 44, label 15/20 weight 600 (the Inter SemiBold file, no fontWeight)', () => {
     const { box, text } = rendered(<Button>Save</Button>);
     expect(box.minHeight).toBe(44);
-    expect(text).toMatchObject({ fontSize: 15, lineHeight: 20, fontWeight: '600' });
+    expect(text).toMatchObject({ fontSize: 15, lineHeight: 20, fontFamily: 'Inter-SemiBold' });
+    expect(text.fontWeight).toBeUndefined();
+  });
+
+  it("a caller's weight picks the file of that weight instead of a synthesised one", () => {
+    const { text } = rendered(<Button textStyle={{ fontWeight: '700' }}>Save</Button>);
+    expect(text.fontFamily).toBe('Inter-Bold');
+    expect(text.fontWeight).toBeUndefined();
   });
 
   it('sm: 36 high with hitSlop 4 (44 pt), label 13', () => {

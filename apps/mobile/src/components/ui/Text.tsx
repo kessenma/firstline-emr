@@ -8,10 +8,10 @@
 // come from `role`, not from `style`.
 
 import React, { forwardRef } from 'react';
-import { Text as RNText, type TextProps as RNTextProps } from 'react-native';
+import { StyleSheet, Text as RNText, type TextProps as RNTextProps } from 'react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import type { Theme } from '../../utils/theme';
-import { tabularNums, typeStyles, type TypeStyleName } from '../../theme/typography';
+import { tabularNums, typeStyles, withBundledWeight, type TypeStyleName } from '../../theme/typography';
 
 /**
  * What a text colour is for. `secondary` is the quiet grey that still reaches 4.5:1 on every
@@ -47,15 +47,18 @@ export interface TextProps extends Omit<RNTextProps, 'role'> {
 export const Text = forwardRef<RNText, TextProps>(
   ({ role = 'body', color = 'default', tabular = false, style, ...props }, ref) => {
     const colors = useThemeColors();
+    // A weight in `style` picks the bundled face of that weight (withBundledWeight).
     return (
       <RNText
         ref={ref}
-        style={[
-          typeStyles[role],
-          { color: colors[textColorKeys[color]] },
-          tabular && tabularNums,
-          style,
-        ]}
+        style={withBundledWeight(
+          StyleSheet.flatten([
+            typeStyles[role],
+            { color: colors[textColorKeys[color]] },
+            tabular && tabularNums,
+            style,
+          ]),
+        )}
         {...props}
       />
     );

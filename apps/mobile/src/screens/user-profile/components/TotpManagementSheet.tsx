@@ -31,7 +31,7 @@ import {
 } from '../../../utils/authenticatorRequests';
 import { BackupCodesSection } from './BackupCodesSection';
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_DIGITS, TOTP_PERIOD, TOTP_MANUAL_SETUP_STEPS } from '@firstline/shared/2fa';
-import { SYSTEM_MONO_FAMILY } from '../../../theme/typography';
+import { fontForWeight } from '../../../theme/typography';
 
 interface TotpManagementSheetProps {
   visible: boolean;
@@ -703,8 +703,7 @@ const styles = StyleSheet.create({
   },
   keyValue: {
     fontSize: 13,
-    fontFamily: SYSTEM_MONO_FAMILY,
-    fontWeight: '600',
+    ...fontForWeight('mono', 600),
     letterSpacing: 1,
   },
   stepsContainer: {
@@ -748,7 +747,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     textAlign: 'center',
     letterSpacing: 8,
-    fontFamily: SYSTEM_MONO_FAMILY,
+    ...fontForWeight('mono', 400),
     marginBottom: spacing.md,
   },
   dimmed: {

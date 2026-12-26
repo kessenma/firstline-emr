@@ -15,7 +15,7 @@ import {
 import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
 import { canEdit } from './clinicalListsLogic';
-import { SYSTEM_MONO_FAMILY } from '../../../theme/typography';
+import { fontForWeight } from '../../../theme/typography';
 
 interface Props {
   item: ListItemRow;
@@ -178,7 +178,7 @@ const styles = StyleSheet.create({
   },
   codeText: {
     fontSize: typography.fontSize.sm,
-    fontFamily: SYSTEM_MONO_FAMILY,
+    ...fontForWeight('mono', 400),
   },
   chipText: {
     fontSize: typography.fontSize.sm,

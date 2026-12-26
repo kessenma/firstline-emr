@@ -19,7 +19,7 @@ import { useServerCheck } from '../hooks/useServerCheck';
 import { switchToServer } from '../services/ServerSwitchService';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
 import { powersyncAddressProblem } from '../utils/encryptedTransport';
-import { SYSTEM_MONO_FAMILY } from '../theme/typography';
+import { fontForWeight } from '../theme/typography';
 
 interface ServerSwitcherProps {
   /** Called after a server change triggers sign-out (to dismiss the sheet). */
@@ -194,7 +194,7 @@ const styles = StyleSheet.create({
   },
   currentSub: {
     fontSize: typography.fontSize.xs,
-    fontFamily: SYSTEM_MONO_FAMILY,
+    ...fontForWeight('mono', 400),
   },
   customFields: {
     gap: spacing.sm,

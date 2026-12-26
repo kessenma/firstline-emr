@@ -21,7 +21,7 @@ import { telegramName, useStaffBot } from '../hooks/useStaffBot';
 import { Button } from './ui/Button';
 import { ToggleSwitch } from './ui/ToggleSwitch';
 import { borderRadius, spacing, typography } from '../utils/theme';
-import { SYSTEM_MONO_FAMILY } from '../theme/typography';
+import { fontForWeight } from '../theme/typography';
 
 interface StaffBotCardProps {
   variant?: 'settings' | 'waitingRoom';
@@ -290,8 +290,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.semibold,
   },
   code: {
-    fontFamily: SYSTEM_MONO_FAMILY,
-    fontWeight: typography.fontWeight.semibold,
+    ...fontForWeight('mono', 600),
   },
   linkText: {
     textDecorationLine: 'underline',
