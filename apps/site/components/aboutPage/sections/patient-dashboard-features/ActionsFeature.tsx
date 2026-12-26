@@ -76,7 +76,7 @@ export function ActionsVisual({ isActive }: { isActive?: boolean }) {
       )}
 
       <div className="bg-card p-5 border-b border-border flex justify-between items-center shadow-sm z-10">
-        <div className="font-bold text-xl font-aleo">Patients</div>
+        <div className="font-bold text-xl">Patients</div>
       </div>
       <div className="p-4 space-y-4 overflow-hidden flex-1 bg-muted/30 relative">
         <div className="bg-card rounded-2xl p-4 shadow-md border-2 border-primary/40 relative overflow-hidden">
@@ -84,8 +84,8 @@ export function ActionsVisual({ isActive }: { isActive?: boolean }) {
           <div className="flex items-center gap-3 mb-4 mt-1">
             <div className="w-11 h-11 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold text-lg shadow-inner">S</div>
             <div>
-              <div className="font-bold font-aleo text-base">Patient Smith</div>
-              <div className="text-xs text-muted-foreground font-figtree">45 years • Amman</div>
+              <div className="font-bold text-base">Patient Smith</div>
+              <div className="text-xs text-muted-foreground">45 years • Amman</div>
             </div>
           </div>
 
@@ -136,7 +136,7 @@ export function ActionsVisual({ isActive }: { isActive?: boolean }) {
           {activeSheet === "status" && (
             <div className="px-5 pb-5 h-full flex flex-col">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold font-aleo text-lg">Change Status</h3>
+                <h3 className="font-bold text-lg">Change Status</h3>
                 <button onClick={() => handleInteraction(null)} className="p-1 rounded-full hover:bg-muted"><X className="w-5 h-5 text-muted-foreground" /></button>
               </div>
               <div className="space-y-2 overflow-y-auto flex-1 pb-4 scrollbar-hide">
@@ -153,7 +153,7 @@ export function ActionsVisual({ isActive }: { isActive?: boolean }) {
           {activeSheet === "priority" && (
             <div className="px-5 pb-5 h-full flex flex-col">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold font-aleo text-lg">Change Priority</h3>
+                <h3 className="font-bold text-lg">Change Priority</h3>
                 <button onClick={() => handleInteraction(null)} className="p-1 rounded-full hover:bg-muted"><X className="w-5 h-5 text-muted-foreground" /></button>
               </div>
               <div className="space-y-2 overflow-y-auto flex-1 pb-4 scrollbar-hide">
@@ -170,7 +170,7 @@ export function ActionsVisual({ isActive }: { isActive?: boolean }) {
           {activeSheet === "notes" && (
             <div className="px-5 pb-5 h-full flex flex-col">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold font-aleo text-lg">Patient Notes</h3>
+                <h3 className="font-bold text-lg">Patient Notes</h3>
                 <button onClick={() => handleInteraction(null)} className="p-1 rounded-full hover:bg-muted"><X className="w-5 h-5 text-muted-foreground" /></button>
               </div>
               <div className="flex-1 flex flex-col">
@@ -186,7 +186,7 @@ export function ActionsVisual({ isActive }: { isActive?: boolean }) {
           {activeSheet === "specialty" && (
             <div className="px-5 pb-5 h-full flex flex-col">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold font-aleo text-lg">Select Specialties</h3>
+                <h3 className="font-bold text-lg">Select Specialties</h3>
                 <button onClick={() => handleInteraction(null)} className="p-1 rounded-full hover:bg-muted"><X className="w-5 h-5 text-muted-foreground" /></button>
               </div>
               <div className="space-y-2 overflow-y-auto flex-1 pb-4 scrollbar-hide">
@@ -205,7 +205,7 @@ export function ActionsVisual({ isActive }: { isActive?: boolean }) {
           {activeSheet === "team" && (
             <div className="px-5 pb-5 h-full flex flex-col">
               <div className="flex justify-between items-center mb-4">
-                <h3 className="font-bold font-aleo text-lg">Join Care Team</h3>
+                <h3 className="font-bold text-lg">Join Care Team</h3>
                 <button onClick={() => handleInteraction(null)} className="p-1 rounded-full hover:bg-muted"><X className="w-5 h-5 text-muted-foreground" /></button>
               </div>
               <div className="space-y-3 overflow-y-auto flex-1 pb-4 scrollbar-hide">

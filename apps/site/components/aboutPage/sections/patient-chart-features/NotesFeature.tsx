@@ -31,7 +31,7 @@ export function NotesVisual({ isActive }: { isActive?: boolean }) {
       <div className="bg-card p-4 border-b border-border shadow-sm z-10">
         <div className="flex items-center gap-2">
           <FileText className="w-5 h-5 text-primary" />
-          <span className="font-bold font-aleo text-base">New Note</span>
+          <span className="font-bold text-base">New Note</span>
         </div>
       </div>
 

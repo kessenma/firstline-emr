@@ -515,7 +515,7 @@ export function IntakeBotVisual({ isActive }: { isActive?: boolean }) {
               <ArrowLeft className="w-4 h-4 text-muted-foreground" />
             </div>
             <div className="flex-1">
-              <div className="font-bold text-sm font-aleo text-foreground">Patient Registration</div>
+              <div className="font-bold text-sm text-foreground">Patient Registration</div>
               <div className="text-[10px] text-muted-foreground">firstline.care</div>
             </div>
           </div>

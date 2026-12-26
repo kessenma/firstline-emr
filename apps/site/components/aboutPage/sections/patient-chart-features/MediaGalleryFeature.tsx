@@ -31,7 +31,7 @@ export function MediaGalleryVisual({ isActive }: { isActive?: boolean }) {
     <MobileFrame>
       {/* Header */}
       <div className="bg-card p-4 border-b border-border shadow-sm z-10">
-        <div className="font-bold font-aleo text-base">Media Gallery</div>
+        <div className="font-bold text-base">Media Gallery</div>
       </div>
 
       {/* WiFi toggle */}

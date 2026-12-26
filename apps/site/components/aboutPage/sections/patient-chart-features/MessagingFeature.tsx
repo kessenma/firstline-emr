@@ -64,7 +64,7 @@ export function MessagingVisual({ isActive }: { isActive?: boolean }) {
           A
         </div>
         <div className="flex-1">
-          <div className="font-bold text-sm font-aleo">Ahmad Mohammad</div>
+          <div className="font-bold text-sm">Ahmad Mohammad</div>
           <div className="flex items-center gap-1.5">
             <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
             <span className="text-[10px] text-muted-foreground">Connected via Telegram</span>

@@ -120,10 +120,10 @@ const AnimatedStep = React.memo(function AnimatedStep({
         <span className="relative z-10 drop-shadow-md">{index + 1}</span>
       </motion.div>
       <div className="flex-1 pt-1 group">
-        <h3 className="text-xl font-bold text-foreground pb-2 font-aleo group-hover:text-primary transition-colors duration-300">
+        <h3 className="text-xl font-bold text-foreground pb-2 group-hover:text-primary transition-colors duration-300">
           {step.title}
         </h3>
-        <p className="text-base text-muted-foreground font-figtree leading-relaxed">{step.description}</p>
+        <p className="text-base text-muted-foreground leading-relaxed">{step.description}</p>
       </div>
     </motion.div>
   );
@@ -199,7 +199,7 @@ export function WorkflowSection({ className = "" }: WorkflowSectionProps) {
         
         <div className="relative z-10">
         <motion.h2
-          className="mb-4 text-3xl font-extrabold text-foreground font-aleo drop-shadow-sm"
+          className="mb-4 text-3xl font-normal text-foreground font-display drop-shadow-sm"
           initial={{ opacity: 0, y: -20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -256,7 +256,7 @@ export function WorkflowSection({ className = "" }: WorkflowSectionProps) {
         
         <div className="relative z-10">
         <motion.h2
-          className="mb-4 text-3xl font-extrabold text-foreground font-aleo drop-shadow-sm"
+          className="mb-4 text-3xl font-normal text-foreground font-display drop-shadow-sm"
           initial={{ opacity: 0, y: -20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
