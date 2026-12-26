@@ -52,9 +52,7 @@ export { buttonContentColor };
 export type { ButtonVariant };
 
 /** A lucide icon component (gets size and colour) or a ready element. */
-export type ButtonIcon =
-  | React.ComponentType<{ size?: number | string; color?: string }>
-  | React.ReactElement;
+export type ButtonIcon = React.ComponentType<{ size?: number; color?: string }> | React.ReactElement;
 
 interface CommonProps {
   variant?: ButtonVariant;
@@ -101,7 +99,7 @@ export type ButtonProps = LabelButtonProps | IconOnlyButtonProps;
 function renderIcon(icon: ButtonIcon | undefined, color: string, size: number) {
   if (!icon) return null;
   if (React.isValidElement(icon)) return icon;
-  const Icon = icon as React.ComponentType<{ size?: number | string; color?: string }>;
+  const Icon = icon as React.ComponentType<{ size?: number; color?: string }>;
   return <Icon size={size} color={color} />;
 }
 

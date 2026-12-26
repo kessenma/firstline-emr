@@ -6,7 +6,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ActivityIndicator,
   Alert,
 } from 'react-native';
@@ -27,6 +26,7 @@ import {
   isLeadRole,
 } from '@firstline/shared/care-team';
 import type { CareTeamRole } from '@firstline/shared/care-team';
+import { Button } from '../ui/Button';
 
 interface CareTeamSheetProps {
   visible: boolean;
@@ -176,23 +176,16 @@ export const CareTeamSheet: React.FC<CareTeamSheetProps> = ({
               <View style={styles.roleButtons}>
                 {availableRoles.map((role) => {
                   return (
-                    <TouchableOpacity
+                    <Button
                       key={role}
-                      style={[styles.roleButton, { borderColor: colors.borderLight, backgroundColor: colors.surface }]}
+                      variant="outline"
+                      size="sm"
+                      leftIcon={UserPlus}
                       onPress={() => handleJoinAsRole(role)}
-                      disabled={actionLoading}
+                      loading={actionLoading}
                     >
-                      {actionLoading ? (
-                        <ActivityIndicator size="small" color={colors.primary} />
-                      ) : (
-                        <>
-                          <UserPlus size={16} color={colors.primary} />
-                          <Text style={[styles.roleButtonText, { color: colors.primary }]}>
-                            {ROLE_LABELS[role]}
-                          </Text>
-                        </>
-                      )}
-                    </TouchableOpacity>
+                      {ROLE_LABELS[role]}
+                    </Button>
                   );
                 })}
               </View>
@@ -203,25 +196,25 @@ export const CareTeamSheet: React.FC<CareTeamSheetProps> = ({
           {isCurrentUserOnTeam && (
             <View style={styles.onTeamActions}>
               {isCurrentUserLead && (
-                <TouchableOpacity
-                  style={[styles.actionButton, { borderColor: colors.borderLight, backgroundColor: colors.surface }]}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  leftIcon={ShieldMinus}
                   onPress={handleYieldLead}
                   disabled={actionLoading}
                 >
-                  <ShieldMinus size={16} color={colors.primary} />
-                  <Text style={[styles.actionButtonText, { color: colors.primary }]}>Yield Lead</Text>
-                </TouchableOpacity>
+                  Yield Lead
+                </Button>
               )}
-              <TouchableOpacity
-                style={[styles.actionButton, { borderColor: colors.error + '30', backgroundColor: colors.surface }]}
+              <Button
+                variant="destructive-quiet"
+                size="sm"
+                leftIcon={LogOut}
                 onPress={handleLeaveTeam}
                 disabled={actionLoading}
               >
-                <LogOut size={16} color={colors.error} />
-                <Text style={[styles.actionButtonText, { color: colors.error }]}>
-                  Leave Team
-                </Text>
-              </TouchableOpacity>
+                Leave Team
+              </Button>
             </View>
           )}
         </View>
@@ -297,34 +290,8 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 8,
   },
-  roleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderRadius: 8,
-  },
-  roleButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
   onTeamActions: {
     flexDirection: 'row',
     gap: 8,
-  },
-  actionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderWidth: 1,
-    borderRadius: 8,
-  },
-  actionButtonText: {
-    fontSize: 13,
-    fontWeight: '600',
   },
 });

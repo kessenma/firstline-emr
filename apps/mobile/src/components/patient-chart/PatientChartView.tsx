@@ -50,6 +50,7 @@ import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPr
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 import { isTriage } from '@firstline/shared/user';
+import { Button } from '../ui/Button';
 
 
 /** Skeleton mirroring the SectionSummaryCard layout (icon circle + title line + preview line). */
@@ -221,9 +222,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
       <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
         <View style={styles.errorContainer}>
           <Text style={[styles.errorText, { color: colors.error }]}>{patientError}</Text>
-          <TouchableOpacity style={[styles.retryButton, { backgroundColor: colors.primary }]} onPress={handleRefresh}>
-            <Text style={[styles.retryButtonText, { color: colors.surface }]}>Retry</Text>
-          </TouchableOpacity>
+          <Button onPress={handleRefresh}>Retry</Button>
         </View>
       </SafeAreaView>
     );
@@ -250,9 +249,13 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
       {/* Header */}
       <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
-        <TouchableOpacity onPress={onBack} style={styles.headerButton}>
-          <ChevronLeft size={24} color={colors.text} />
-        </TouchableOpacity>
+        <Button
+          variant="ghost"
+          size="icon"
+          icon={<ChevronLeft size={24} color={colors.text} />}
+          onPress={onBack}
+          accessibilityLabel="Back"
+        />
         <View style={styles.headerCenter}>
           <Text
             style={[styles.headerTitle, { color: colors.text }]}
@@ -479,15 +482,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 16,
   },
-  retryButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -496,15 +490,16 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
+  // The same 44 pt square as the Back button (Button size="icon"), so the title stays centred.
   headerButton: {
-    width: 40,
-    height: 40,
+    width: 44,
+    height: 44,
     justifyContent: 'center',
     alignItems: 'center',
   },
   headerSlotEnd: {
     width: undefined,
-    minWidth: 40,
+    minWidth: 44,
     alignItems: 'flex-end',
   },
   headerCenter: {

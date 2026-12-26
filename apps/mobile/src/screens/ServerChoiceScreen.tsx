@@ -190,9 +190,9 @@ export default function ServerChoiceScreen({
               </Button>
 
               {canCancel && (
-                <TouchableOpacity onPress={onCancel} style={styles.cancel} disabled={checking}>
-                  <Text style={styles.cancelText}>Back to sign-in</Text>
-                </TouchableOpacity>
+                <Button variant="ghost" surface="dark" onPress={onCancel} disabled={checking} style={styles.cancel}>
+                  Back to sign-in
+                </Button>
               )}
 
               {/* Small and secondary on purpose: the app is for organizations, the demo is
@@ -298,13 +298,7 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   cancel: {
-    alignItems: 'center',
-    paddingVertical: 14,
-  },
-  cancelText: {
-    color: palette.teal[400],
-    fontSize: 14,
-    fontWeight: '600',
+    marginTop: 8,
   },
   demoLink: {
     alignSelf: 'center',

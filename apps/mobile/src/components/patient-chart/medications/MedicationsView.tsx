@@ -5,7 +5,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
   Alert,
@@ -27,6 +26,7 @@ import {
 import type { RxOrderBase } from '@firstline/shared/patient';
 import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
 import { Heading } from '../../ui/Heading';
+import { Button } from '../../ui/Button';
 
 /** Room the tab title leaves for the padding and the Add button beside it. */
 const TITLE_INSET = 140;
@@ -44,18 +44,6 @@ const styles = StyleSheet.create({
   },
   title: {
     flexShrink: 1,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  addButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   listContent: {
     padding: 16,
@@ -98,15 +86,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 16,
-  },
-  retryButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
   permissionContainer: {
     flex: 1,
@@ -224,12 +203,7 @@ export const MedicationsView: React.FC = () => {
           <Text style={[styles.errorText, { color: colors.error }]}>
             {medicationsError}
           </Text>
-          <TouchableOpacity
-            style={[styles.retryButton, { backgroundColor: colors.primary }]}
-            onPress={handleRefresh}
-          >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
-          </TouchableOpacity>
+          <Button onPress={handleRefresh}>Retry</Button>
         </View>
       </View>
     );
@@ -256,13 +230,9 @@ export const MedicationsView: React.FC = () => {
           Medications
         </Heading>
         {isDoctor && (
-          <TouchableOpacity
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
-            onPress={handleCreatePress}
-          >
-            <Plus size={18} color={colors.textInverse} />
-            <Text style={[styles.addButtonText, { color: colors.textInverse }]}>Add</Text>
-          </TouchableOpacity>
+          <Button leftIcon={Plus} onPress={handleCreatePress} accessibilityLabel="Add medication order">
+            Add
+          </Button>
         )}
       </View>
 

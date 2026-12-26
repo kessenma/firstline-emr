@@ -19,18 +19,16 @@ import React, { useRef, useState } from 'react';
 import {
   Keyboard,
   StyleSheet,
-  Text,
-  TouchableOpacity,
   useWindowDimensions,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { BookOpen } from 'lucide-react-native';
-import { useThemeColors } from '../../../contexts/ThemeContext';
 import { useAnesthesiaFeature } from '../../../hooks/useAnesthesiaFeature';
 import { EMERGENCY_MANUAL_LABEL } from '../../../utils/anesthesia/emergencyManual';
 import { CHROME_MAX_FONT_SCALE } from '../../../utils/textScale';
-import { spacing, typography } from '../../../utils/theme';
+import { spacing } from '../../../utils/theme';
+import { Button } from '../../ui/Button';
 
 /** The viewer and the PDF library it uses are loaded on the first opening, not before. */
 function viewer() {
@@ -41,7 +39,6 @@ export const EmergencyManualEntry: React.FC<{
   style?: StyleProp<ViewStyle>;
   testID?: string;
 }> = ({ style, testID = 'anesthesia-emergency-manual' }) => {
-  const colors = useThemeColors();
   const { enabled } = useAnesthesiaFeature();
   const [open, setOpen] = useState(false);
   const lastPage = useRef<number | null>(null);
@@ -62,18 +59,17 @@ export const EmergencyManualEntry: React.FC<{
 
   return (
     <>
-      <TouchableOpacity
+      <Button
+        variant="outline"
+        leftIcon={BookOpen}
         onPress={openManual}
-        style={[styles.button, { backgroundColor: colors.background, borderColor: colors.borderStrong }, style]}
-        accessibilityRole="button"
+        style={[styles.button, style]}
         accessibilityLabel={EMERGENCY_MANUAL_LABEL}
+        maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
         testID={testID}
       >
-        <BookOpen size={18} color={colors.text} />
-        <Text style={[styles.label, { color: colors.text }]} maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}>
-          {EMERGENCY_MANUAL_LABEL}
-        </Text>
-      </TouchableOpacity>
+        {EMERGENCY_MANUAL_LABEL}
+      </Button>
       {Viewer ? (
         <Viewer
           key={displayScale}
@@ -89,21 +85,10 @@ export const EmergencyManualEntry: React.FC<{
 };
 
 const styles = StyleSheet.create({
-  // An outlined button like "Hand over" on the case, 48 pt high.
+  // The shared outline Button, held at 48 pt like "Hand over" (BigButton compact) on the case.
   button: {
     minHeight: 48,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
     marginVertical: 3,
     marginRight: spacing.sm,
-    borderWidth: 1,
-    borderRadius: 8,
-  },
-  label: {
-    fontSize: typography.fontSize.base,
-    lineHeight: Math.round(typography.fontSize.base * 1.25),
-    fontWeight: typography.fontWeight.semibold,
   },
 });

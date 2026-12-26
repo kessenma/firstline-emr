@@ -7,7 +7,7 @@ import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'rea
 import { ChevronDown, ChevronRight, CloudOff, Pencil, Plus, Trash2 } from 'lucide-react-native';
 import type { ObservationRow, UnitSystem } from '@firstline/shared/visits';
 import { getNotePreview } from '@firstline/shared/patient-utils';
-import { useIsDarkMode, useThemeColors } from '../../../contexts/ThemeContext';
+import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../../utils/theme';
 import { NOTE_TYPE_LABELS, type Note } from '../../../types/notes';
 import { MeasureValue } from '../../units/MeasureValue';
@@ -24,6 +24,7 @@ import {
 } from './visitsLogic';
 import { formatDay, formatTime } from './useVisitsViewModel';
 import { typeStyles, tabularNums } from '../../../theme/typography';
+import { Button } from '../../ui/Button';
 
 type Colors = ReturnType<typeof useThemeColors>;
 
@@ -72,8 +73,6 @@ export const VisitCard: React.FC<Props> = ({
   onRemoveVisit,
 }) => {
   const colors = useThemeColors();
-  const isDark = useIsDarkMode();
-  const removeColor = isDark ? colors.error : colors.errorDark;
   const { encounter: e, vitals, labs, noteIds, bmi } = visit;
   const notes = noteIds.map((id) => notesById[id]).filter((n): n is Note => !!n);
   const day = formatDay(e.startAt);
@@ -182,22 +181,20 @@ export const VisitCard: React.FC<Props> = ({
                         <ActivityIndicator size="small" color={colors.primary} />
                       ) : (
                         <>
-                          <TouchableOpacity
-                            style={[styles.iconButton, { borderColor: colors.border }]}
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            icon={Pencil}
                             onPress={() => onEditVital(o)}
-                            accessibilityRole="button"
                             accessibilityLabel={`Edit ${o.text.toLowerCase()}`}
-                          >
-                            <Pencil size={16} color={colors.primary} />
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            style={[styles.iconButton, { borderColor: colors.border }]}
+                          />
+                          <Button
+                            variant="outline"
+                            size="icon"
+                            icon={<Trash2 size={16} color={colors.errorText} />}
                             onPress={() => onRemoveVital(o)}
-                            accessibilityRole="button"
                             accessibilityLabel={`Remove ${o.text.toLowerCase()}`}
-                          >
-                            <Trash2 size={16} color={removeColor} />
-                          </TouchableOpacity>
+                          />
                         </>
                       )}
                     </View>
@@ -216,15 +213,15 @@ export const VisitCard: React.FC<Props> = ({
             </View>
           )}
           {canAdd && (
-            <TouchableOpacity
-              style={[styles.addButton, { borderColor: colors.primary }]}
+            <Button
+              variant="outline"
+              leftIcon={Plus}
               onPress={() => onAddVitals(e.id)}
-              accessibilityRole="button"
+              style={styles.addButton}
               accessibilityLabel={`Add vitals to the visit of ${day}`}
             >
-              <Plus size={16} color={colors.primary} />
-              <Text style={[styles.addText, { color: colors.primary }]}>Add vitals to this visit</Text>
-            </TouchableOpacity>
+              Add vitals to this visit
+            </Button>
           )}
 
           {labs.length > 0 && (
@@ -264,21 +261,17 @@ export const VisitCard: React.FC<Props> = ({
           )}
 
           {onRemoveVisit && (
-            <TouchableOpacity
-              style={[styles.addButton, { borderColor: removeColor }]}
+            <Button
+              variant="destructive-quiet"
+              leftIcon={Trash2}
               onPress={() => onRemoveVisit(e)}
-              disabled={busyId === e.id}
-              accessibilityRole="button"
+              loading={busyId === e.id}
+              style={styles.addButton}
               accessibilityLabel={`Remove the visit of ${day}`}
               testID={`remove-visit-${e.id}`}
             >
-              {busyId === e.id ? (
-                <ActivityIndicator size="small" color={removeColor} />
-              ) : (
-                <Trash2 size={16} color={removeColor} />
-              )}
-              <Text style={[styles.addText, { color: removeColor }]}>Remove visit</Text>
-            </TouchableOpacity>
+              Remove visit
+            </Button>
           )}
         </View>
       )}
@@ -372,28 +365,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.xs,
   },
-  iconButton: {
-    width: 44,
-    height: 44,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
   addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
     alignSelf: 'flex-start',
     // Stays inside the card at the largest text sizes: the label wraps instead.
     maxWidth: '100%',
-    gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  addText: {
-    flexShrink: 1,
-    ...typeStyles.bodyStrong,
   },
 });

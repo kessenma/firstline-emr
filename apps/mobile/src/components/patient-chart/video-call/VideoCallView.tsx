@@ -11,7 +11,6 @@ import {
   ScrollView,
   TouchableOpacity,
   StyleSheet,
-  ActivityIndicator,
   Alert,
 } from 'react-native';
 import {
@@ -28,6 +27,7 @@ import { CallHistoryList } from './components/CallHistoryList';
 import { PreviousTranscriptsList } from './components/PreviousTranscriptsList';
 import { TranscriptionJobStatus } from './components/TranscriptionJobStatus';
 import { SendInviteModal } from './components/SendInviteModal';
+import { Button } from '../../ui/Button';
 
 export const VideoCallView: React.FC = () => {
   const colors = useThemeColors();
@@ -82,20 +82,9 @@ export const VideoCallView: React.FC = () => {
       showsVerticalScrollIndicator={false}
     >
       {!inCall ? (
-        <TouchableOpacity
-          style={[styles.startButton, { backgroundColor: colors.primary }]}
-          onPress={() => void startCall()}
-          disabled={starting}
-        >
-          {starting ? (
-            <ActivityIndicator color={colors.textInverse} />
-          ) : (
-            <VideoIcon size={18} color={colors.textInverse} />
-          )}
-          <Text style={[styles.startText, { color: colors.textInverse }]}>
-            {starting ? 'Starting…' : `Start video call with ${patientName}`}
-          </Text>
-        </TouchableOpacity>
+        <Button size="lg" leftIcon={VideoIcon} onPress={() => void startCall()} loading={starting}>
+          {starting ? 'Starting…' : `Start video call with ${patientName}`}
+        </Button>
       ) : (
         // Controls live here as well as in the sheet, deliberately. The sheet
         // can be swiped away mid-call; if hanging up were only possible from
@@ -108,25 +97,13 @@ export const VideoCallView: React.FC = () => {
           </Text>
 
           <View style={styles.inCallActions}>
-            <TouchableOpacity
-              style={[styles.secondaryButton, { borderColor: colors.primary }]}
-              onPress={returnToCall}
-            >
-              <Maximize2 size={16} color={colors.primary} />
-              <Text style={[styles.secondaryText, { color: colors.primary }]}>
-                Return to call
-              </Text>
-            </TouchableOpacity>
+            <Button variant="outline" leftIcon={Maximize2} onPress={returnToCall} style={styles.callAction}>
+              Return to call
+            </Button>
 
-            <TouchableOpacity
-              style={[styles.endButton, { backgroundColor: colors.error }]}
-              onPress={confirmEnd}
-            >
-              <PhoneOff size={16} color={colors.textInverse} />
-              <Text style={[styles.endText, { color: colors.textInverse }]}>
-                End call
-              </Text>
-            </TouchableOpacity>
+            <Button variant="destructive" leftIcon={PhoneOff} onPress={confirmEnd} style={styles.callAction}>
+              End call
+            </Button>
           </View>
         </View>
       )}
@@ -199,18 +176,6 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingBottom: spacing.xxxl,
   },
-  startButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.md,
-  },
-  startText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
-  },
   inCallBlock: { gap: spacing.sm },
   inCallHint: {
     fontSize: typography.fontSize.sm,
@@ -220,33 +185,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  secondaryButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  secondaryText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  endButton: {
-    flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: spacing.xs,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-  },
-  endText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
-  },
+  callAction: { flex: 1 },
   error: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -15,6 +15,7 @@ import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing } from '../../../utils/theme';
 import { useMedOrderForm } from './useMedOrderForm';
 import { usePatientChart } from '../PatientChartContext';
+import { Button } from '../../ui/Button';
 
 interface MedOrderCreationSheetProps {
   visible: boolean;
@@ -145,15 +146,9 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
           ))}
 
           {/* Add Medication Button */}
-          <TouchableOpacity
-            style={[styles.addMedicationButton, { borderColor: colors.primary }]}
-            onPress={vm.addMedication}
-          >
-            <Plus size={18} color={colors.primary} />
-            <Text style={[styles.addMedicationText, { color: colors.primary }]}>
-              Add Medication
-            </Text>
-          </TouchableOpacity>
+          <Button variant="outline" leftIcon={Plus} onPress={vm.addMedication} style={styles.addMedicationButton}>
+            Add Medication
+          </Button>
 
         </FormLayout>
       </View>
@@ -218,18 +213,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   addMedicationButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderRadius: 10,
     marginBottom: 16,
-  },
-  addMedicationText: {
-    fontSize: 14,
-    fontWeight: '500',
   },
 });

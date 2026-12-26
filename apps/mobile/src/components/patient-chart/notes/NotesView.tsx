@@ -42,6 +42,7 @@ import type { Note } from '../../../types/notes';
 import type { DictationResult } from './voice-dictation/useVoiceDictation';
 import { typeStyles, tabularNums } from '../../../theme/typography';
 import { Heading } from '../../ui/Heading';
+import { Button } from '../../ui/Button';
 
 /** Room the tab title leaves for the padding and the buttons beside it. */
 const TITLE_INSET = 170;
@@ -473,12 +474,7 @@ export const NotesView: React.FC = () => {
           <Text style={[styles.errorText, { color: colors.error }]}>
             {notesError}
           </Text>
-          <TouchableOpacity
-            style={[styles.retryButton, { backgroundColor: colors.primary }]}
-            onPress={() => {}}
-          >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
-          </TouchableOpacity>
+          <Button onPress={() => {}}>Retry</Button>
         </View>
       </View>
     );
@@ -495,20 +491,16 @@ export const NotesView: React.FC = () => {
         </Heading>
         <View style={styles.headerActions}>
           {FeatureFlags.VOICE_DICTATION && (
-            <TouchableOpacity
-              style={[styles.micButton, { backgroundColor: colors.primary }]}
+            <Button
+              size="icon"
+              icon={Mic}
               onPress={() => setShowVoiceDictation(true)}
-            >
-              <Mic size={18} color={colors.textInverse} />
-            </TouchableOpacity>
+              accessibilityLabel="Dictate a note"
+            />
           )}
-          <TouchableOpacity
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
-            onPress={handleAddNote}
-          >
-            <Plus size={18} color={colors.textInverse} />
-            <Text style={[styles.addButtonText, { color: colors.textInverse }]}>Add Note</Text>
-          </TouchableOpacity>
+          <Button leftIcon={Plus} onPress={handleAddNote}>
+            Add Note
+          </Button>
         </View>
       </View>
 
@@ -676,22 +668,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  micButton: {
-    padding: 8,
-    borderRadius: 8,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  addButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
-  },
   tabSelector: {
     flexDirection: 'row',
     paddingHorizontal: 16,
@@ -802,15 +778,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 16,
-  },
-  retryButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
   triageCard: {
     marginHorizontal: 16,
