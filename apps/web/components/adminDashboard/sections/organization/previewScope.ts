@@ -33,6 +33,8 @@ export const THEME_COLOR_KEYS = [
   "popover-foreground",
   "card",
   "card-foreground",
+  "warning-text",
+  "success-text",
 ] as const
 
 /** Firstline's teal (palette.teal[500]): patient pages' glow when no secondary colour is set. */
