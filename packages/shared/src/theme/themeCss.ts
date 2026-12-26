@@ -21,6 +21,7 @@ import { typeRoles, type TypeSpec } from './typography';
 import { buildFontFiles } from './fontCss';
 import { webButtonCss } from './buttonsCss';
 import { webRolesWithoutUtility, webTextRolesCss } from './typeRolesCss';
+import { webPrintCss } from './printType';
 import { docsReadingCss } from './docsReadingCss';
 
 const HEADER = '/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */';
@@ -200,5 +201,7 @@ export function buildThemeFiles(): Record<string, string> {
     'apps/docs/app/theme.generated.css': `${docsThemeCss()}\n${docsReadingCss()}`,
     // Font variables per app (fontCss.ts, Phase 2)
     ...buildFontFiles(),
+    // Print roles in pt for HTML print (printType.ts, Phase 10)
+    'apps/web/styles/print.generated.css': webPrintCss(),
   };
 }

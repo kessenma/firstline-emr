@@ -51,6 +51,22 @@ export { webTextRoles, webTextRoleClass, webRolesWithoutUtility } from './typeRo
 export { documentTypeColors, medicalStatusColors } from './status';
 
 export {
+  PRINT_MIN_PT,
+  printRoles,
+  printPaper,
+  printRoleStyle,
+  printRoleClass,
+  ptToPx,
+  smallestScaleFor,
+  EMAIL_FONT_STACK,
+  EMAIL_MONO_STACK,
+  EMAIL_MIN_PX,
+  emailRoles,
+  emailTypeCss,
+} from './printType';
+export type { PrintSpec, PrintRoleName, PrintRoleStyle, EmailSpec, EmailRoleName } from './printType';
+
+export {
   buttonIntents,
   buttonIntentSpecs,
   buttonSizes,
