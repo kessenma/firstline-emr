@@ -448,20 +448,13 @@
     @apply flex justify-end items-center;
   }
 
-  * {
-    padding: 0;
-    margin: 0;
-    box-sizing: border-box;
-  }
-
   ul {
     list-style: none;
   }
 
+  /* Links take their size and colour from the text around them (Tailwind preflight:
+     color and text-decoration inherit). Only the hover colour fade stays global. */
   a {
-    text-decoration: none;
-    color: hsl(var(--foreground));
-    font-size: 18px;
     transition: color 180ms ease;
   }
 
