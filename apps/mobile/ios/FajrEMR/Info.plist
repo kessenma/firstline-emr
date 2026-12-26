@@ -56,6 +56,15 @@
 	<string>Firstline needs access to your camera for video consultations with patients, to take profile photos, and to upload medical license documents.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>Firstline needs access to your photo library to select profile photos and medical license documents.</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>Inter-Regular.ttf</string>
+		<string>Inter-Medium.ttf</string>
+		<string>Inter-SemiBold.ttf</string>
+		<string>Inter-Bold.ttf</string>
+		<string>GeistMono-Regular.ttf</string>
+		<string>GeistMono-SemiBold.ttf</string>
+	</array>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

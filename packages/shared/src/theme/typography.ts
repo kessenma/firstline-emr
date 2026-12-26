@@ -8,6 +8,8 @@
 // whole pixels/points on purpose: React Native reads `lineHeight` in points, so a multiplier
 // such as 1.5 would clip text there.
 
+import { nativeFontNames } from './fonts.generated';
+
 export type FontWeight = 400 | 500 | 600 | 700;
 
 export const fontWeights = {
@@ -222,11 +224,15 @@ export type TypeRoleName = keyof typeof typeRoles;
  * covers Arabic too). Space (U+0020) is outside the range, so line metrics still come from
  * Inter.
  *
- * Native: PostScript names of the static instances the phone's fonts phase (Phase 6) will
- * bundle. Placeholders until then: `nativeFontsBundled` is false and nothing may set these
- * families, or iOS and Android fall back to the system face in different ways.
+ * Native: PostScript names of the static Inter / Geist Mono files the phone bundles (Phase 6),
+ * from fonts.generated.ts (sync-fonts.ts reads them from the files). One file per weight:
+ * the phone asks for the file of a weight and never sets `fontWeight` on these faces.
+ *
+ * `nativeFontsBundled` is the one switch back to the system faces (SF Pro / Roboto with
+ * `fontWeight`, Menlo / monospace): set it to false and every phone role follows. It only
+ * works while the app build carries the files (iOS `UIAppFonts`, Android assets/fonts).
  */
-export const nativeFontsBundled = false;
+export const nativeFontsBundled: boolean = false;
 
 export const fontFamilyTokens = {
   web: {
@@ -265,21 +271,10 @@ export const fontFamilyTokens = {
       'serif',
     ],
   },
-  native: {
-    sans: {
-      400: 'Inter-Regular',
-      500: 'Inter-Medium',
-      600: 'Inter-SemiBold',
-      700: 'Inter-Bold',
-    },
-    mono: {
-      400: 'GeistMono-Regular',
-      600: 'GeistMono-SemiBold',
-    },
-  },
+  native: nativeFontNames,
   /**
-   * The system faces the phone draws until its fonts are bundled. One mono spelling per
-   * platform: iOS has no family called monospace, Android has no Menlo or Courier.
+   * The system faces the phone draws when `nativeFontsBundled` is false. One mono spelling
+   * per platform: iOS has no family called monospace, Android has no Menlo or Courier.
    */
   nativeSystem: {
     mono: {
