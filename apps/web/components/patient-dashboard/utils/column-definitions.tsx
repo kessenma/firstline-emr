@@ -355,7 +355,7 @@ export function getTableColumns({
       key: "createdAt",
       header: "Created At",
       render: (value: string) =>
-        value ? new Date(value).toLocaleString() : "",
+        value ? <span className="tabular-nums">{new Date(value).toLocaleString()}</span> : "",
       width: "150px",
     },
   ];
