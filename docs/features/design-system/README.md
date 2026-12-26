@@ -191,25 +191,67 @@ phone is JS-only.
 Each phase is one branch off the then-current `main` (or off the previous phase while it waits),
 small enough for one worker. Nothing merges to `main` without Kyle (Q16).
 
-### Phase 0: tokens and generator, no visible change (built tonight)
+### Phase 0: tokens and generator, no visible change (built, waiting for Kyle)
 
-- [ ] `packages/shared/src/theme/semantic.ts`: `lightTheme`/`darkTheme` with the phone's current
+- [x] `packages/shared/src/theme/semantic.ts`: `lightTheme`/`darkTheme` with the phone's current
       values; `legacyWeb` light/dark with web's current shadcn values; `SemanticTheme` type.
-- [ ] `packages/shared/src/theme/typography.ts`: scale pairs, `typeRoles` (D4), weights,
+- [x] `packages/shared/src/theme/typography.ts`: scale pairs, `typeRoles` (D4), weights,
       `fontFamilyTokens` (stacks with Arabic fallback); `spacing.ts` radius names per D5 (values
       unchanged); `index.ts` exports.
-- [ ] `apps/mobile/src/utils/colors.ts` re-exports the shared light/dark values (plus phone-only
+- [x] `apps/mobile/src/utils/colors.ts` re-exports the shared light/dark values (plus phone-only
       keys); a jest test pins every key to its value before the change.
-- [ ] `packages/shared/scripts/generate-theme-css.ts` replaces `generate-css-palette.ts`: writes
+- [x] `packages/shared/scripts/generate-theme-css.ts` replaces `generate-css-palette.ts`: writes
       the palette and `:root`/`.dark` semantic variables for web (from `legacyWeb`, today's
       values), the site's palette file, and docs' `--color-fd-*` values (today's hand-copied
       values) into `apps/docs/app/theme.generated.css`; the type role variables are written but
       not used yet. Fix the turbo `generate:css` outputs (T13).
-- [ ] Tests: generated files are current; generated variables equal today's values (snapshot
+- [x] Tests: generated files are current; generated variables equal today's values (snapshot
       taken from `main`); the dark-theme contrast checks move onto `semantic.ts`.
-- [ ] Ratchet guard tests with today's counts (D7), in `packages/shared` (repo-wide scan).
+- [x] Ratchet guard tests with today's counts (D7), in `packages/shared` (repo-wide scan).
 - Done when: web, site and docs CSS variables computed in a browser are equal before and after
   on 6 pages; phone jest and type checks equal to the baseline; `bun test` in shared passes.
+
+What was built (branch `typography/audit`):
+
+- Tokens: `semantic.ts` (`lightTheme`/`darkTheme` = the phone's 51 colours per theme,
+  `SemanticTheme`, `legacyWeb`, `legacyDocs`), `typography.ts` (`typeScale`,
+  `tailwindTextScale`, `typeRoles`, `fontWeights`, `fontFamilyTokens`, `webFontStack`),
+  `radii` in `spacing.ts`. `typographyScale` and `borderRadius` keep their names and values.
+- Generator: `packages/shared/scripts/generate-theme-css.ts` (pure builder in
+  `src/theme/themeCss.ts`) writes `apps/web/styles/generated-palette.css` (byte-equal),
+  `apps/site/styles/generated-palette.css` (was a hand copy, already identical),
+  `apps/web/styles/theme.generated.css` and `apps/docs/app/theme.generated.css`. turbo
+  `generate:css` inputs and outputs point at the real files (T13).
+- `globals.css` (web) and `global.css` (docs) import the generated files where the
+  hand-written blocks were; `color-scheme: dark` moved into the generated `.dark`.
+- Phone: `lightColors`/`darkColors` are the shared objects; `colors.pinned.test.ts` checks
+  every key and value against a table written from `main`.
+- Tests in `packages/shared/src/theme`: `semantic.test.ts` (contrast on the tokens; the web's
+  `darkTheme.test.ts` keeps only its file checks), `typography.test.ts`, `themeCss.test.ts`,
+  `designRatchets.test.ts` with `designRatchets.allow.json`.
+- `packages/shared/scripts/compare-theme-css.mjs`: compiles web, site and docs CSS for a git
+  ref and the working tree and compares every declaration per selector.
+
+Proof (against `main` a8003ae6): compiled CSS, 0 removed or changed declarations (web 3487,
+site 2328, docs 1765 compared, no cascade-order conflicts), web only adds the 42 unused
+`--text-<role>` variables; site and docs output byte-identical. Computed in a browser
+(Chromium, each app light and dark, 7 elements): 0 changed values (web 10,948, site 10,283,
+docs 8,274). Phone types 0 errors and the same 2 failing jest suites as `main`; web types and
+the web test failures equal to `main`; shared `bun test` green. Each guard was broken on
+purpose (a token not regenerated, a phone colour, a new literal, the import removed) and failed.
+
+Decided while building (say if you disagree):
+
+- `typeScale` is keyed by size (`typeScale[14]`), not by name, so it can't collide with
+  Tailwind's `text-base` (16) or the phone's `typographyScale.base` (14).
+  `tailwindTextScale` holds Tailwind's names with today's web values.
+- The text role variables sit in `:root`, not in `@theme`, until the web type phase: in
+  `@theme` they would create `text-<role>` classes at once. No such class is used today.
+- The site's own `:root`/`.dark` block (an old fork of web's, T3) is not generated yet; only
+  its palette file is. Generating it from a `legacySite` set is invisible and can ride Phase 1
+  or Phase 7.
+- Ratchet ceilings are the branch's counts: the phone hex count is 268 (287 on `main`; the
+  19 in `colors.ts` moved into `semantic.ts`).
 
 ### Phase 1: global CSS fixes on web and site (visible)
 
@@ -368,7 +410,7 @@ superseded.
 | Phase | Status | Branch |
 | --- | --- | --- |
 | Audit + plan | done | `typography/audit` |
-| 0 | in progress | `typography/audit` |
+| 0 | built, not merged | `typography/audit` |
 | 1-11 | open | |
 
-Next task: Phase 0.
+Next task: Kyle looks at Phase 0 (no visible change); Phase 1 runs on `fix/web-css-resets`.
