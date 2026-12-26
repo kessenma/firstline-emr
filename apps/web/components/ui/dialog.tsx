@@ -5,6 +5,7 @@ import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { X } from "lucide-react";
 import { cn } from "../../utils/classNames";
+import { cn as mergeCn } from "@/lib/utils";
 import { ScrollArea } from "@/components/ui/scroll-area";
 
 const Dialog = DialogPrimitive.Root;
@@ -127,8 +128,9 @@ const DialogTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Title
     ref={ref}
-    className={cn(
-      "text-lg font-semibold leading-none tracking-tight",
+    // sectionTitle role (20/26, 600). Was text-lg leading-none tracking-tight (18/18).
+    className={mergeCn(
+      "text-section-title font-semibold",
       className,
     )}
     {...props}
