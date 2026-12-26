@@ -7,6 +7,7 @@ import { Settings, Globe, Wifi, WifiOff, Users, Download, Cpu } from 'lucide-rea
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import type { TelegramThreadInfo } from '../utils/telegramTypes';
+import { CHROME_MAX_FONT_SCALE } from '../../../../utils/textScale';
 
 interface TelegramHeaderProps {
   patientName: string;
@@ -37,7 +38,11 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
     <View style={[styles.container, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
       {/* Left section - patient info */}
       <View style={styles.leftSection}>
-        <Text style={[styles.patientName, { color: colors.text }]} numberOfLines={1}>
+        <Text
+          style={[styles.patientName, { color: colors.text }]}
+          numberOfLines={1}
+          maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+        >
           {patientName || 'Patient'}
         </Text>
         <View style={styles.statusRow}>
@@ -53,6 +58,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
                 styles.statusText,
                 { color: isConnected ? colors.success : colors.textSecondary },
               ]}
+              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             >
               {isConnected ? 'Connected' : 'Offline'}
             </Text>
@@ -62,7 +68,10 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
           {participantsCount > 0 && (
             <View style={styles.participantsIndicator}>
               <Users size={12} color={colors.textSecondary} />
-              <Text style={[styles.statusText, { color: colors.textSecondary }]}>
+              <Text
+                style={[styles.statusText, { color: colors.textSecondary }]}
+                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+              >
                 {participantsCount}
               </Text>
             </View>

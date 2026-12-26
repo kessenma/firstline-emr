@@ -97,8 +97,8 @@ import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog } from '../../utils/logSafe';
 import { Heading } from '../../components/ui/Heading';
 
-/** Room the title leaves for the screen padding and the settings button. */
-const TITLE_INSET = 120;
+/** Room the title leaves for the screen padding, Edit and the three header buttons. */
+const TITLE_INSET = 230;
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();

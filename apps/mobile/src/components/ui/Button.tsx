@@ -26,6 +26,8 @@ interface ButtonProps {
   size?: ButtonSize;
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
+  /** Text-scale cap for a string label (fixed chrome passes CHROME_MAX_FONT_SCALE). */
+  maxFontSizeMultiplier?: number;
   disabled?: boolean;
   asChild?: boolean;
   onPress?: () => void;
@@ -217,6 +219,7 @@ export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
     size = 'default',
     style,
     textStyle,
+    maxFontSizeMultiplier,
     disabled = false,
     asChild: _asChild = false,
     onPress,
@@ -257,7 +260,9 @@ export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>
           />
         )}
         {typeof children === 'string' ? (
-          <Text style={textStyleCombined}>{children}</Text>
+          <Text style={textStyleCombined} maxFontSizeMultiplier={maxFontSizeMultiplier}>
+            {children}
+          </Text>
         ) : (
           children
         )}

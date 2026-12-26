@@ -41,6 +41,10 @@ import { NOTE_TYPE_LABELS, formatDate, getNotePreview } from './noteUtils';
 import type { Note } from '../../../types/notes';
 import type { DictationResult } from './voice-dictation/useVoiceDictation';
 import { typeStyles, tabularNums } from '../../../theme/typography';
+import { Heading } from '../../ui/Heading';
+
+/** Room the tab title leaves for the padding and the buttons beside it. */
+const TITLE_INSET = 170;
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -486,9 +490,9 @@ export const NotesView: React.FC = () => {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Heading level={2} horizontalInset={TITLE_INSET} style={styles.title}>
           Clinical Notes
-        </Text>
+        </Heading>
         <View style={styles.headerActions}>
           {FeatureFlags.VOICE_DICTATION && (
             <TouchableOpacity
@@ -665,8 +669,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '600',
+    flexShrink: 1,
   },
   headerActions: {
     flexDirection: 'row',

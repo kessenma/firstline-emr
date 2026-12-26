@@ -26,6 +26,10 @@ import {
 } from './medicationUtils';
 import type { RxOrderBase } from '@firstline/shared/patient';
 import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
+import { Heading } from '../../ui/Heading';
+
+/** Room the tab title leaves for the padding and the Add button beside it. */
+const TITLE_INSET = 140;
 
 const styles = StyleSheet.create({
   container: {
@@ -39,8 +43,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '600',
+    flexShrink: 1,
   },
   addButton: {
     flexDirection: 'row',
@@ -249,7 +252,9 @@ export const MedicationsView: React.FC = () => {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Medications</Text>
+        <Heading level={2} horizontalInset={TITLE_INSET} style={styles.title}>
+          Medications
+        </Heading>
         {isDoctor && (
           <TouchableOpacity
             style={[styles.addButton, { backgroundColor: colors.primary }]}
