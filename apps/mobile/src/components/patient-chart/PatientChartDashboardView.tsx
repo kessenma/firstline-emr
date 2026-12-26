@@ -195,7 +195,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
             ) : null}
           </View>
           {summaries.info.chiefComplaint ? (
-            <Text style={[styles.previewText, { color: colors.textSecondary }]} numberOfLines={1}>
+            <Text style={[styles.previewText, { color: colors.textSecondary }]}>
               CC: {summaries.info.chiefComplaint}
             </Text>
           ) : null}
@@ -216,9 +216,9 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
             <Text style={[styles.previewText, { color: colors.textSecondary }]}>Loading...</Text>
           ) : (
             <>
+              {/* Never cut off: an allergy list cut after two lines reads as complete. */}
               <Text
                 style={[styles.previewText, { color: colors.text }]}
-                numberOfLines={2}
                 testID="dashboard-allergies"
               >
                 <Text style={styles.previewLabel}>Allergies: </Text>

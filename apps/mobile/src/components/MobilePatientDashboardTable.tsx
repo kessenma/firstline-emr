@@ -33,7 +33,7 @@ import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { palette } from '../utils/colors';
-import { stacksAtFontScale } from '../utils/textScale';
+import { nameLines, stacksAtFontScale } from '../utils/textScale';
 
 interface MobilePatientDashboardTableProps {
   data: PatientWithMessages[];
@@ -241,7 +241,7 @@ export const MobilePatientDashboardTable: React.FC<
               <View style={styles.detailsColumn}>
                 <View style={styles.detailItem}>
                   <Hospital size={16} color={ICON_COLOR} />
-                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={nameLines(fontScale)}>
                     {patient.hospital || 'Not Assigned'}
                   </Text>
                 </View>
@@ -255,7 +255,7 @@ export const MobilePatientDashboardTable: React.FC<
               <View style={styles.detailsColumn}>
                 <View style={styles.detailItem}>
                   <Stethoscope size={16} color={ICON_COLOR} />
-                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={nameLines(fontScale)}>
                     {specialty}
                   </Text>
                 </View>
@@ -275,7 +275,7 @@ export const MobilePatientDashboardTable: React.FC<
               <View style={styles.detailsColumn}>
                 <View style={styles.detailItem}>
                   <User size={16} color={ICON_COLOR} />
-                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={nameLines(fontScale)}>
                     {triagedBy}
                   </Text>
                 </View>
@@ -283,7 +283,7 @@ export const MobilePatientDashboardTable: React.FC<
               <View style={styles.detailsColumn}>
                 <View style={styles.detailItem}>
                   <UserPlus size={16} color={ICON_COLOR} />
-                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={1}>
+                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={nameLines(fontScale)}>
                     {doctor}
                   </Text>
                 </View>

@@ -268,8 +268,6 @@ export const MedOrdersView: React.FC = () => {
           </Text>
           <Text
             style={[styles.orderCardValue, { color: colors.text }]}
-            numberOfLines={2}
-            ellipsizeMode="tail"
           >
             {order.orderDetails}
           </Text>

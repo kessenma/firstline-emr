@@ -230,10 +230,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
           {displayName}
         </Text>
         {item.chiefComplaint ? (
-          <Text
-            style={[styles.chiefComplaint, { color: colors.textSecondary }]}
-            numberOfLines={1}
-          >
+          <Text style={[styles.chiefComplaint, { color: colors.textSecondary }]}>
             {item.chiefComplaint}
           </Text>
         ) : null}

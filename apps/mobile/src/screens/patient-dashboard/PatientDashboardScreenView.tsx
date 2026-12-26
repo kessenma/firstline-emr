@@ -37,8 +37,8 @@ import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
 
 /** The filter, help and refresh buttons beside the title (3 x 40 pt, gaps, title margin). */
 const HEADER_BUTTONS_WIDTH = 3 * 40 + 3 * spacing.sm;
-/** The stat cards' big numbers: digits only, so a smaller cap keeps the header short. */
-const STAT_NUMBER_MAX_FONT_SCALE = 1.5;
+/** The stat cards' big numbers: fixed chrome like the rest of the header. */
+const STAT_NUMBER_MAX_FONT_SCALE = CHROME_MAX_FONT_SCALE;
 import type { PatientWithMessages } from '../../types/patient';
 import { useAuth } from '../../contexts/AuthContext';
 import { canChangePatientSpecialties } from '@firstline/shared/care-team';
