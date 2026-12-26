@@ -2,6 +2,7 @@ import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { ErrorCard } from './ErrorCard';
 import { useThemeColors } from '../contexts/ThemeContext';
+import { SYSTEM_MONO_FAMILY } from '../theme/typography';
 
 interface Props {
   children: ReactNode;
@@ -155,7 +156,7 @@ const styles = StyleSheet.create({
   },
   stackText: {
     fontSize: 11,
-    fontFamily: 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
     lineHeight: 16,
   },
   footer: {

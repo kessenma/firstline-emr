@@ -58,6 +58,7 @@ import { startDemoFresh } from '../services/DemoService';
 import type { DemoStart } from './ServerChoiceScreen';
 import { dataShapeStanding, SERVER_NOT_UPDATED_MESSAGE } from '../utils/dataShape';
 import { errorForLog, lastFour } from '../utils/logSafe';
+import { SYSTEM_MONO_FAMILY } from '../theme/typography';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -1177,7 +1178,7 @@ const styles = StyleSheet.create({
   diagnosticsText: {
     fontSize: 12,
     color: 'rgba(255,255,255,0.7)',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   form: {
     width: '100%',
@@ -1243,7 +1244,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 22,
     letterSpacing: 3,
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   lostPhoneText: {
     fontSize: 13,

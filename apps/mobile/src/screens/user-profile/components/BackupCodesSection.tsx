@@ -34,9 +34,9 @@ import {
   makeBackupCodes,
 } from '../../../utils/backupCodes';
 import { SAVED_TO_DOWNLOADS, saveBackupCodesFile } from '../../../utils/backupCodesFile';
+import { SYSTEM_MONO_FAMILY } from '../../../theme/typography';
 
 const SIGNED_OUT = 'Your session has ended. Sign in again, then try once more.';
-const MONO = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
 interface BackupCodesSectionProps {
   /** The sheet is open: load the count. Closing forgets codes and password. */
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   code: {
-    fontFamily: MONO,
+    fontFamily: SYSTEM_MONO_FAMILY,
     fontSize: 17,
     lineHeight: 28,
     letterSpacing: 1,

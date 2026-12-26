@@ -14,6 +14,7 @@ import { useOrgProfile } from '../../../../hooks/useOrgProfile';
 import { getActiveBaseUrl } from '../../../../config';
 import { Button } from '../../../ui';
 import { borderRadius, spacing, typography } from '../../../../utils/theme';
+import { SYSTEM_MONO_FAMILY } from '../../../../theme/typography';
 
 export function InviteToAppCard() {
   const colors = useThemeColors();
@@ -79,7 +80,7 @@ const styles = StyleSheet.create({
   title: { fontSize: typography.fontSize.base, fontWeight: typography.fontWeight.semibold },
   help: { fontSize: typography.fontSize.sm },
   link: {
-    fontFamily: 'Menlo',
+    fontFamily: SYSTEM_MONO_FAMILY,
     fontSize: typography.fontSize.xs,
     borderRadius: borderRadius.md,
     padding: spacing.sm,

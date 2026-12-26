@@ -7,7 +7,7 @@
 // The manual PowerSync address stays for servers that don't state their own.
 
 import React, { useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Platform } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native';
 import { useThemeColors } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
 import { TextInputField } from './form/TextInputField';
@@ -19,6 +19,7 @@ import { useServerCheck } from '../hooks/useServerCheck';
 import { switchToServer } from '../services/ServerSwitchService';
 import { hostLabel, isSameServer } from '../utils/serverAddress';
 import { powersyncAddressProblem } from '../utils/encryptedTransport';
+import { SYSTEM_MONO_FAMILY } from '../theme/typography';
 
 interface ServerSwitcherProps {
   /** Called after a server change triggers sign-out (to dismiss the sheet). */
@@ -193,7 +194,7 @@ const styles = StyleSheet.create({
   },
   currentSub: {
     fontSize: typography.fontSize.xs,
-    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   customFields: {
     gap: spacing.sm,

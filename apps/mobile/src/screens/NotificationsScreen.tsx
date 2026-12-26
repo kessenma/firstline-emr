@@ -54,6 +54,7 @@ import {
   Megaphone,
   ShieldAlert,
 } from 'lucide-react-native';
+import { SYSTEM_MONO_FAMILY } from '../theme/typography';
 
 type TabValue = 'all' | 'unread' | 'read' | 'admin';
 
@@ -861,12 +862,12 @@ const styles = StyleSheet.create({
   errorListItem: {
     fontSize: 13,
     marginBottom: 8,
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   errorDetails: {
     fontSize: 12,
     textAlign: 'center',
-    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
     marginTop: 8,
   },
   switchButton: {

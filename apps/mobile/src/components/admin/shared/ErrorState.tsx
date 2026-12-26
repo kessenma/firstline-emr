@@ -6,6 +6,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { AlertCircle, RefreshCw } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius } from '../../../utils/theme';
+import { SYSTEM_MONO_FAMILY } from '../../../theme/typography';
 
 interface ErrorStateProps {
   title?: string;
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: typography.fontSize.sm,
-    fontFamily: 'monospace',
+    fontFamily: SYSTEM_MONO_FAMILY,
   },
   retryButton: {
     flexDirection: 'row',
