@@ -218,6 +218,9 @@ phone is JS-only.
 | A teal brand colour (the demo's) is near Firstline's success colour, whose palette "green" is teal | Warning + confirm as for red; moving success to a real green is Phase 7's call | 5b, 7 |
 | Pale brand colour: preview darkens it, patient pages show it as picked | Both previews on the Appearance page; patient pages move to `orgTheme()` in Phase 9 | 5b, 9 |
 | A Button inside a form relies on the default submit type | New intents keep the native type, so the 5c rename changes nothing; dialog and row buttons get `type="button"` case by case | 5c |
+| A site phone mockup people can click (tabs, toggles) | `MobileFrame` hides mockups from screen readers and focus (`inert`) by default; clickable ones pass `decorative={false}` | 8 |
+| Fumadocs changes its default Shiki themes | The docs comment rule matches github-light/dark's comment colour only; re-measure comment contrast after a Fumadocs upgrade | 8 |
+| A docs component that should keep the full column (wide diagram, form) | Prose caps only `p`, lists, quotes and callouts; anything else, or `.not-prose`, keeps the column | 8 |
 
 ## Phases
 
@@ -649,13 +652,61 @@ Decided while building (say if you disagree):
       T2, T3, T6, T7, T11). Contrast test gating.
 - Done when: before/after shots of each app in both themes on the board, Kyle approves.
 
-### Phase 8: docs and site reading
+### Phase 8: docs and site reading (built, not merged)
 
-- [ ] Docs prose spec (measure 38rem, heading scale and spacing, code and caption styles,
+- [x] Docs prose spec (measure 38rem, heading scale and spacing, code and caption styles,
       `text-wrap`), code comment contrast (D1), shot badges (D2), one inline-code style (D6).
-- [ ] Site: install page measure (D8), mockups `aria-hidden` with scaled frames (D9), heading
-      balance (D10), sentence case headings.
+- [x] Site: install page measure (D8), mockups `aria-hidden` with scaled frames (D9), heading
+      balance (D10), sentence case headings. (Frames not scaled: see "Decided" below.)
 - [ ] Docs screenshots retaken where the app's look changed (Phases 1-7).
+
+What was built (branch `typography/docs-reading`, off `typography/all`):
+
+- Generator: `src/theme/docsReadingCss.ts` appends the docs roles (`typeRoles[role].docs`) to
+  `apps/docs/app/theme.generated.css` as `--docs-<role>-size/-line-height/-weight/-tracking`,
+  plus `--docs-measure` (38rem), `--docs-caption-measure` (36rem), `--docs-code-min` (12px) and
+  the narrow page title (28/34). Docs display keeps -0.01em; docs overline gets +0.06em.
+- Docs `global.css`: paragraphs, lists, quotes and callouts capped at the measure (tables, code,
+  figures full width); h1 36/41 (28/34 under 640 px), h2 24/30 with 48 above / 12 below, h3
+  18/24 with 32 / 8; body 16/27; balanced headings, pretty paragraphs; inline `code` and
+  `<Source>` paths one style (Geist Mono, 0.875em, min 12 px); code blocks 1.6 line height;
+  tabular figures in tables; Shiki comments (`#6a737d`, used only by comment scopes in
+  github-light/dark) recoloured to the muted text colour; `.fl-caption` for illustration, shot,
+  upload and timeline captions; `.fl-overline` for code map labels. Shot note numbers use
+  `primary-foreground`.
+- Site: install notes, intro list and setting descriptions `max-w-xl` and 16 px; `MobileFrame`
+  is `aria-hidden` + `inert` by default (`decorative={false}` on the four mockups with real
+  tabs and toggles); base `text-wrap-style` balance/pretty; headings in sentence case; scroller
+  step titles 600; hero text start-aligned on desktop.
+- Guard: `docsReadingCss.test.ts` (variables follow `typeRoles`, docs CSS reads them, comment and
+  badge colours reach 4.5:1 in both modes, no `text-white` on primary badges).
+
+Proof (before = `typography/all` bd86c2bf, both built and served statically; sheets in the
+notes `shots/typo-p8/sheets/`, numbers from computed styles):
+
+- Docs characters per line at 1440: 102-110 → 77-81 (390 px unchanged, 41-48).
+- Code comment contrast: light 4.61 → 5.8, dark 3.61 → 7.29. Shot badge dark 2.49 → 6.39
+  (light 5.07 unchanged). Smallest file path 11.9 → 12.25 px; inline code 13 → 14 px.
+- Install page running text 125-145 → 67-81 characters per line, 14 → 16 px.
+- Site home: text nodes exposed to screen readers 422 → 154 (mockup text under 11 px exposed
+  119 → 20, the 20 in the clickable mockups). Lone last words on multi-line headings: home 1440
+  2 → 0, install 1 → 0, home 390 10 → 6 (two- and three-word card titles that must break).
+- Docs and site build, docs code-refs, docs and site types (0 errors) and shared `bun test`
+  (1192 → 1213 pass) green before and after.
+
+Decided while building (say if you disagree):
+
+- Callout boxes stop at the measure too, so their right edge lines up with the text column.
+- The site measure is 36rem (`max-w-xl`, ~78 characters of Inter at 16 px) rather than 65ch:
+  Inter's `0` is wide, so 65ch came out at 82-93 characters.
+- Mockup text stays at its sizes: scaling the frames would mean redrawing every mockup (all
+  sizes inside are fixed pixels). Hidden from screen readers instead; a real fix is screenshots.
+- Comment colour by CSS on Shiki's colour value instead of new Shiki themes: one rule, no MDX
+  config, and every other token keeps its colour. If Fumadocs changes its default themes the
+  rule stops matching and comments fall back to the theme colour (the test still passes, so
+  check the comment contrast after a Fumadocs upgrade).
+- Docs screenshots not retaken here (as planned); the list of 165 images to retake (120 web, 7
+  web at phone width, 38 iPhone) is in the notes `shots/typo-p8/retake-list.md`.
 
 ### Phase 9: organization colours on staff screens (web, then phone)
 
@@ -757,7 +808,8 @@ superseded.
 | 5a | built, not merged | `typography/buttons` |
 | 3 | built, not merged | `typography/web-type` |
 | 5b | built, not merged | `typography/appearance` |
-| 5c-11 | open | |
+| 8 | built, not merged (docs and site reading) | `typography/docs-reading` |
+| 5c-7, 9-11 | open | |
 
 All built phases merged together for review: `typography/all` (checks in the merge commit).
 
