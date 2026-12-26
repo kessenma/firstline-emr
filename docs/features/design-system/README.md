@@ -215,7 +215,10 @@ phone is JS-only.
 | Dark mode with a brand colour | `brandVariables()` already computes dark shades | 9 |
 | Demo server | Demo keeps Firstline colours unless its seed sets an org colour; the Appearance section works there like any admin section (demo guards apply) | 9 |
 | Printed output (prescriptions, anesthesia sheet, PDFs) | Firstline type in pt (min 7 pt), Inter; brand colour only where it already shows (logo), not on clinical tables | 10 |
-| Emails | Inter-like system stack (`Inter, -apple-system, Segoe UI, Roboto, Arial`), sizes in px | 10 |
+| Emails | Inter-like system stack (`Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial`), sizes in px | 10 |
+| A print frame (react-to-print) has none of the page's `<html>` classes, so `--font-sans` is undefined there and the PDF falls back to the system face | The printed element carries the font variable classes and `print-fonts`; printing waits for the frame to load Inter | 10 |
+| A long anesthesia record drawn smaller to fit one sheet | Shrinks only as far as its smallest text (8 pt) stays at 7 pt; beyond that it runs on to a second page | 10 |
+| Inter's tabular figures also widen the hyphen ("Surgeon - led") | `tabular-nums` only on columns of numbers (the grid), not on running text | 10 |
 | Old docs screenshots after the font change | One shots pass in the docs phase (`apps/docs/CLAUDE.md` screenshot rules) | 8 |
 | A teal brand colour (the demo's) is near Firstline's success colour, whose palette "green" is teal | Warning + confirm as for red; moving success to a real green is Phase 7's call | 5b, 7 |
 | Pale brand colour: preview darkens it, patient pages show it as picked | Both previews on the Appearance page; patient pages move to `orgTheme()` in Phase 9 | 5b, 9 |
@@ -791,10 +794,62 @@ Before: 5c done, headings off `text-primary` (~88), status palette classes on st
 - Done when: an org colour set on a test server shows on staff web pages and the phone in both
   themes, contrast warnings work, status colours unchanged.
 
-### Phase 10: print and email
+### Phase 10: print and email (built, not merged)
 
-- [ ] Print styles in pt with Inter (min 7 pt) for the anesthesia sheet and other PDFs; email
+- [x] Print styles in pt with Inter (min 7 pt) for the anesthesia sheet and other PDFs; email
       font stack (W16).
+
+What was built (branch `typography/print-email`, off `typography/all` bf4947c9):
+
+- Print paths found: the anesthesia record and the chart PDF (Full/Anonymous), both HTML
+  printed through react-to-print; no PDF library on the server, no prescription PDF of its
+  own (prescriptions print inside the chart PDF), no `@media print` rules in `globals.css`.
+  So Inter is embedded by the browser; no static instances needed for a PDF library.
+- `packages/shared/src/theme/printType.ts` (own file, so Phase 6's `typography.ts` edits
+  merge): `printRoles` in pt (title 14/17, section 11/14, body 10/13, bodyDense 9.5/12,
+  label 8/10, fine 7/9), `PRINT_MIN_PT` 7, `printRoleStyle`, `ptToPx`, `smallestScaleFor`,
+  `printPaper` colours (Q19); email `EMAIL_FONT_STACK`, a mono stack for codes, `emailRoles`
+  (px, from the web roles: body 16/24, headings 20/26 and 16/22, minimum 13).
+- Generator: `apps/web/styles/print.generated.css`: `print-<role>` classes under
+  `@media print` (unlayered, so they beat Tailwind sizes on paper; screen unchanged),
+  `print-paper` (white, #111) and `print-fonts` (the sans and mono stacks resolved on the
+  printed element).
+- Anesthesia sheet: print roles in pt, boxes avoid page breaks, tabular figures in the grid
+  only; a long record shrinks to 7/8 at most (was 0.72), so nothing goes under 7 pt.
+- Chart PDF: a print role beside every text size class, white paper, blocks avoid page
+  breaks, headings stay with what follows.
+- Both print roots carry the next/font variable classes plus `print-fonts`, and
+  `lib/print/printWithFonts.ts` waits (max 4 s) until the print frame has loaded Inter.
+- Emails (`utils/emails/emailStyle.ts`): shared stack, 16/24 body, role sizes, codes in mono,
+  colours checked for 4.5:1; the new-account email's white-on-white text fixed.
+- Guards: `printType.test.ts`, sheet sizes in pt and >= 8 pt, screen grid keeps px, shrink
+  floor, `printWithFonts.test.ts`, `emailType.test.ts`; ratchet `web-inline-fontSize` 12 -> 2.
+
+Proof (local stack, demo data, `Page.printToPDF` of the captured print frame; PDFs, page
+PNGs and sheets in the notes `shots/typo-p10/`; sizes from the PDF text, faces from Chrome's
+`CSS.getPlatformFontsForNode`):
+
+| Document | Before | After |
+| --- | --- | --- |
+| Anesthesia record | Helvetica; 6.75 pt body, 6 pt labels; smallest 6 pt | Inter; 9.5 pt body, 8 pt labels, drawn at 0.95: smallest 7.6 pt; still one A4 page |
+| Chart PDF (Full) | system face (.SF), not Inter; 10.5 / 9 pt; cream fill; 4 pages | Inter; 14 / 11 / 10 / 8 pt; white; 3 pages |
+| Emails (4) | Times (2) or Arial (2); 12-18.7 px, line height normal or 1.6-1.8; #ff5722 on white 3.2:1 | shared stack; 13-20 px text and 24 px codes, whole-px line heights (body 16/24); accent #c2410c 5.2:1 |
+
+Checks: web types 1 error before and after (`migrate-license-keys`), web tests 4098 -> 4136
+pass, 0 fail; shared `bun test` 1277 -> 1307 pass, 0 fail; docs code-refs resolve.
+
+Decided while building (say if you disagree):
+
+- Section headings on paper are 11 pt next to 10 pt body, as the plan's scale says; the rule
+  under each heading and the weight carry the step. 12-13 pt is the alternative.
+- The chart PDF's body went from 10.5 to 10 pt and its meta lines from 9 to 8 pt (one page
+  shorter). The screen view of the export keeps its sizes.
+- The anesthesia footer uses the label size (8 pt), not `fine` (7 pt), so the sheet may still
+  shrink a little to stay on one page.
+- Emails keep their layout and orange; only type, the invisible text and colours that failed
+  4.5:1 changed. `BlinkMacSystemFont` was added to the stack (Chrome ignores `-apple-system`).
+- Chrome embeds variable web fonts as Type 3 in PDFs (no font name in the file); it prints
+  and copies fine. Static Inter instances (after Phase 6) would give named fonts if needed.
 
 ### Phase 11: folder sweeps
 
@@ -880,7 +935,8 @@ superseded.
 | 5b | built, not merged | `typography/appearance` |
 | 8 | built, not merged (docs and site reading) | `typography/docs-reading` |
 | 5d | built, not merged | `typography/phone-buttons` |
-| 5c, 6, 7, 9-11 | open | |
+| 10 | built, not merged (print and email) | `typography/print-email` |
+| 5c, 6, 7, 9, 11 | open | |
 
 All built phases merged together for review: `typography/all` (checks in the merge commit).
 
