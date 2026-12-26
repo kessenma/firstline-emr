@@ -218,6 +218,8 @@ phone is JS-only.
 | A teal brand colour (the demo's) is near Firstline's success colour, whose palette "green" is teal | Warning + confirm as for red; moving success to a real green is Phase 7's call | 5b, 7 |
 | Pale brand colour: preview darkens it, patient pages show it as picked | Both previews on the Appearance page; patient pages move to `orgTheme()` in Phase 9 | 5b, 9 |
 | A Button inside a form relies on the default submit type | New intents keep the native type, so the 5c rename changes nothing; dialog and row buttons get `type="button"` case by case | 5c |
+| Status words on a 10% tint of their own colour (success boxes) | Status text tokens are checked on that tint too (4.5:1); no alpha on status text | 3 |
+| A row of controls wider than a phone (320-430 px) | The row wraps; the page must never be wider than the screen (it widens the layout viewport and cuts the top bar) | 3 |
 
 ## Phases
 
@@ -422,6 +424,29 @@ Not done: CardTitle overrides to 0 (53 left, Phase 11); the 390 px overflow on t
 dashboard header row (W11 second half, a layout fix); dashboard timestamps tabular; the other
 light palette text colours (W14) outside the named screens; the stray ";" under the Messages card
 (was there before).
+
+Follow-ups (built, not merged, branch `typography/web-type-fixes`, off `typography/all`):
+
+- [x] Phone patient cards: below `sm` the status, priority and hospital chips get their own row
+      under the name (lined up with it); the name wraps instead of truncating at every width
+      (Phase 3's 12 px chips had cut "Patient Yasin" to "Patient Y…" at 390).
+- [x] The 41 `text-success` / `text-warning` uses in 11 files (and 19 `bg-`/`border-` tints)
+      had no token; `globals.css` maps `--color-success` / `--color-warning` onto `success-text` /
+      `warning-text`, and the Appearance preview re-declares them. Light `success-text` /
+      `warning-text` lowered 3 and 4 points in lightness so they also reach 4.5:1 on their own 10%
+      tint (4.0:1 before); the seven `text-success/80` lines lose the alpha.
+- [x] Patient dashboard header at phone width: the filter row wraps (scope toggle, then tools and
+      "+"), so the page is no longer 415 px wide at 320-390 and the avatar and "+" show; "+"
+      buttons named "Create patient".
+- [x] Dashboard timestamps (Created At, follow-up date) in tabular figures.
+
+Proof (local stack, before = `origin/typography/all` bd86c2bf; sheets in the notes
+`shots/typo-p3fix/sheets/`): names truncated at 320/360/390 before (short and long), none after
+at 320, 360, 390, 430, 640 (long name 2-3 lines); document width 415 -> equal to the screen at
+320-390; status colours measured on the exact classes: light 4.94:1 or more for text (was plain
+foreground), dark 9.7:1 or more, icons and borders 4.7:1 or more. Web types: the one known
+error. Web tests 4098 pass, 0 fail (base 4097); shared `bun test` 1208 pass (base 1192);
+ratchet counts unchanged.
 
 ### Phase 4: type roles on the phone (JS only) (built, waiting for Kyle)
 
@@ -756,6 +781,7 @@ superseded.
 | 4 | built, not merged | `typography/phone-type` |
 | 5a | built, not merged | `typography/buttons` |
 | 3 | built, not merged | `typography/web-type` |
+| 3 follow-ups | built, not merged | `typography/web-type-fixes` |
 | 5b | built, not merged | `typography/appearance` |
 | 5c-11 | open | |
 
