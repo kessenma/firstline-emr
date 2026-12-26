@@ -1,8 +1,8 @@
 // Type tokens: the size scale, the text roles each app uses, weights and font families.
 //
-// Nothing reads these yet (Phase 0 of docs/features/design-system/README.md). The web gets
-// the roles as CSS variables in apps/web/styles/theme.generated.css (unused until the web
-// type phase); the phone keeps `typographyScale` from spacing.ts until its type phase.
+// The web reads the roles as `text-<role>` utilities generated into
+// apps/web/styles/theme.generated.css (typeRolesCss.ts, Phase 3) and draws them through
+// components/ui/text.tsx; the phone through apps/mobile/src/theme/typography.ts (Phase 4).
 //
 // Units: web and docs numbers are CSS pixels, native numbers are points. Line heights are
 // whole pixels/points on purpose: React Native reads `lineHeight` in points, so a multiplier

@@ -5,8 +5,9 @@
  *
  * - apps/web/styles/generated-palette.css   palette, brand and role colours (@theme)
  * - apps/site/styles/generated-palette.css  the same file for the marketing site
- * - apps/web/styles/theme.generated.css     :root / .dark semantic variables (legacyWeb)
- *                                           plus the text role variables (unused for now)
+ * - apps/web/styles/theme.generated.css     :root / .dark semantic variables (legacyWeb),
+ *                                           the button variables (buttonsCss.ts) and the
+ *                                           text role utilities in @theme (typeRolesCss.ts)
  * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (legacyDocs)
  * - apps/{web,site}/styles/fonts.generated.css, apps/docs/app/fonts.generated.css
  *                                           --font-sans / --font-mono / --font-display (fontCss.ts)
@@ -18,6 +19,7 @@ import { legacyWeb, legacyDocs } from './semantic';
 import { typeRoles, type TypeSpec } from './typography';
 import { buildFontFiles } from './fontCss';
 import { webButtonCss } from './buttonsCss';
+import { webRolesWithoutUtility, webTextRolesCss } from './typeRolesCss';
 
 const HEADER = '/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */';
 const RUN = '/* Run: pnpm --filter @firstline/shared generate:css */';
@@ -127,9 +129,11 @@ export function webThemeCss(): string {
   const vars = (set: Record<string, string>) =>
     Object.entries(set).map(([key, value]) => indent(`--${key}: ${value};`));
 
+  // The text roles live in @theme (typeRolesCss.ts) since Phase 3; only the roles without a
+  // utility stay here as plain variables.
   const roleLines: string[] = [];
-  for (const [role, spec] of Object.entries(typeRoles)) {
-    roleLines.push(...textRoleVars(role, spec.web).map(indent));
+  for (const role of webRolesWithoutUtility) {
+    roleLines.push(...textRoleVars(role, typeRoles[role].web).map(indent));
   }
 
   return [
@@ -141,7 +145,7 @@ export function webThemeCss(): string {
     '  :root {',
     ...vars(legacyWeb.light),
     '',
-    '    /* Text roles (typeRoles, web numbers). Not used by any class yet. */',
+    '    /* Text roles without a text-<role> utility (button labels follow --button-label-*). */',
     ...roleLines,
     '  }',
     '',
@@ -189,7 +193,7 @@ export function buildThemeFiles(): Record<string, string> {
   return {
     'apps/web/styles/generated-palette.css': palette,
     'apps/site/styles/generated-palette.css': palette,
-    'apps/web/styles/theme.generated.css': `${webThemeCss()}\n${webButtonCss()}`,
+    'apps/web/styles/theme.generated.css': `${webThemeCss()}\n${webButtonCss()}\n${webTextRolesCss()}`,
     'apps/docs/app/theme.generated.css': docsThemeCss(),
     // Font variables per app (fontCss.ts, Phase 2)
     ...buildFontFiles(),

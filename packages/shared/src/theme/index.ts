@@ -46,6 +46,8 @@ export type {
   TypeRoleName,
 } from './typography';
 
+export { webTextRoles, webTextRoleClass, webRolesWithoutUtility } from './typeRolesCss';
+
 export { documentTypeColors, medicalStatusColors } from './status';
 
 export {

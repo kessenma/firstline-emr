@@ -28,6 +28,9 @@
   --color-popover-foreground: hsl(var(--popover-foreground));
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
+  /* Status words (W14), 4.5:1 or more in both themes: text-warning-text, text-success-text */
+  --color-warning-text: hsl(var(--warning-text));
+  --color-success-text: hsl(var(--success-text));
 }
 
 /* Palette + role tokens auto-generated from @firstline/shared/theme */

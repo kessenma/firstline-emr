@@ -51,7 +51,7 @@ describe('generated theme CSS', () => {
 
 describe('generated values equal what main wrote by hand', () => {
   // Variables added after main, each by a later phase (none of them is read by an old class).
-  const addedSinceMain = ['border-strong'];
+  const addedSinceMain = ['warning-text', 'success-text', 'border-strong'];
   const withoutAdded = (set: Record<string, string>) =>
     Object.fromEntries(Object.entries(set).filter(([key]) => !addedSinceMain.includes(key)));
 

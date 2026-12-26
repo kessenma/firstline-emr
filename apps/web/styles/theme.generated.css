@@ -21,52 +21,15 @@
     --destructive: 0 72.2% 50.6%;
     --destructive-foreground: 0 0% 98%;
     --destructive-hover: 0 73.7% 41.8%;
+    --warning-text: 26 90.5% 37.1%;
+    --success-text: 142.1 72.2% 29.2%;
     --border: 0 0% 89.8%;
     --input: 0 0% 89.8%;
     --border-strong: 0 0% 45.1%;
     --ring: 0 0% 3.9%;
     --radius: 0.5rem;
 
-    /* Text roles (typeRoles, web numbers). Not used by any class yet. */
-    --text-display: 2rem;
-    --text-display--line-height: calc(38 / 32);
-    --text-display--font-weight: 700;
-    --text-display--letter-spacing: -0.02em;
-    --text-page-title: 1.5rem;
-    --text-page-title--line-height: calc(30 / 24);
-    --text-page-title--font-weight: 600;
-    --text-page-title--letter-spacing: -0.015em;
-    --text-section-title: 1.25rem;
-    --text-section-title--line-height: calc(26 / 20);
-    --text-section-title--font-weight: 600;
-    --text-card-title: 1rem;
-    --text-card-title--line-height: calc(22 / 16);
-    --text-card-title--font-weight: 600;
-    --text-body: 0.875rem;
-    --text-body--line-height: calc(20 / 14);
-    --text-body--font-weight: 400;
-    --text-body-strong: 0.875rem;
-    --text-body-strong--line-height: calc(20 / 14);
-    --text-body-strong--font-weight: 600;
-    --text-reading: 1rem;
-    --text-reading--line-height: calc(24 / 16);
-    --text-reading--font-weight: 400;
-    --text-label: 0.875rem;
-    --text-label--line-height: calc(20 / 14);
-    --text-label--font-weight: 500;
-    --text-caption: 0.75rem;
-    --text-caption--line-height: calc(16 / 12);
-    --text-caption--font-weight: 400;
-    --text-overline: 0.6875rem;
-    --text-overline--line-height: calc(16 / 11);
-    --text-overline--font-weight: 600;
-    --text-overline--letter-spacing: 0.06em;
-    --text-value: 1rem;
-    --text-value--line-height: calc(22 / 16);
-    --text-value--font-weight: 600;
-    --text-code: 0.8125rem;
-    --text-code--line-height: calc(20 / 13);
-    --text-code--font-weight: 400;
+    /* Text roles without a text-<role> utility (button labels follow --button-label-*). */
     --text-button: 0.875rem;
     --text-button--line-height: calc(20 / 14);
     --text-button--font-weight: 500;
@@ -95,6 +58,8 @@
     --destructive-foreground: 0 0% 98%;
     --destructive-hover: 0 62.8% 25%;
     --destructive-text: 0 84.2% 70%;
+    --warning-text: 43.3 96.4% 56.3%;
+    --success-text: 141.9 69.2% 58%;
     --border: 0 0% 14.9%;
     --input: 0 0% 14.9%;
     --border-strong: 0 0% 45.1%;
@@ -147,5 +112,69 @@
     --button-icon-size-icon: 1rem;
     --button-height-icon-lg: 2.75rem;
     --button-icon-size-icon-lg: 1.25rem;
+  }
+}
+
+/* Text roles (typeRoles web numbers, plan D4/D5): each becomes a text-<role> utility that
+   sets size, line height, weight and tracking (text-page-title, text-body, text-caption...). */
+@theme {
+  --text-display: 2rem;
+  --text-display--line-height: calc(38 / 32);
+  --text-display--font-weight: 700;
+  --text-display--letter-spacing: -0.02em;
+  --text-page-title: 1.5rem;
+  --text-page-title--line-height: calc(30 / 24);
+  --text-page-title--font-weight: 600;
+  --text-page-title--letter-spacing: -0.015em;
+  --text-section-title: 1.25rem;
+  --text-section-title--line-height: calc(26 / 20);
+  --text-section-title--font-weight: 600;
+  --text-card-title: 1rem;
+  --text-card-title--line-height: calc(22 / 16);
+  --text-card-title--font-weight: 600;
+  --text-body: 0.875rem;
+  --text-body--line-height: calc(20 / 14);
+  --text-body--font-weight: 400;
+  --text-body-strong: 0.875rem;
+  --text-body-strong--line-height: calc(20 / 14);
+  --text-body-strong--font-weight: 600;
+  --text-reading: 1rem;
+  --text-reading--line-height: calc(24 / 16);
+  --text-reading--font-weight: 400;
+  --text-label: 0.875rem;
+  --text-label--line-height: calc(20 / 14);
+  --text-label--font-weight: 500;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: calc(16 / 12);
+  --text-caption--font-weight: 400;
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: calc(16 / 11);
+  --text-overline--font-weight: 600;
+  --text-overline--letter-spacing: 0.06em;
+  --text-value: 1rem;
+  --text-value--line-height: calc(22 / 16);
+  --text-value--font-weight: 600;
+  --text-code: 0.8125rem;
+  --text-code--line-height: calc(20 / 13);
+  --text-code--font-weight: 400;
+}
+
+/* What the --text-* variables cannot carry. Zero specificity: any utility on the element wins. */
+@layer base {
+  :where(h1, h2, h3, h4, .text-display, .text-page-title, .text-section-title, .text-card-title) {
+    text-wrap-style: balance;
+  }
+  :where(p, .text-reading) {
+    text-wrap-style: pretty;
+  }
+  :where(.text-overline) {
+    text-transform: uppercase;
+  }
+  :where(.text-value, .text-code) {
+    font-variant-numeric: tabular-nums;
+  }
+  .text-code {
+    font-family: var(--font-mono);
+    font-feature-settings: "zero";
   }
 }

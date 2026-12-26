@@ -44,6 +44,13 @@ describe('web theme (legacyWeb, what the web shows today)', () => {
     // Red buttons and badges: the label on the red, and on the hover red
     ['destructive-foreground', 'destructive'],
     ['destructive-foreground', 'destructive-hover'],
+    // Status words (W14): warning and success text on every surface they sit on
+    ['warning-text', 'background'],
+    ['warning-text', 'card'],
+    ['warning-text', 'muted'],
+    ['success-text', 'background'],
+    ['success-text', 'card'],
+    ['success-text', 'muted'],
   ];
 
   for (const [mode, set] of themes) {
