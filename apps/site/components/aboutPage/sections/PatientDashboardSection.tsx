@@ -6,7 +6,7 @@ import { features } from "./patient-dashboard-features";
 export function PatientDashboardSection({ className = "" }: { className?: string }) {
   return (
     <InteractiveFeatureScroller
-      heading="Intuitive Patient Management"
+      heading="Intuitive patient management"
       features={features}
       className={className}
     />

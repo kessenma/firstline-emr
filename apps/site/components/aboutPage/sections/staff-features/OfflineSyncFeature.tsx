@@ -6,7 +6,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const offlineSyncMeta = {
   id: "offline-sync",
-  title: "Works Offline, Syncs Automatically",
+  title: "Works offline, syncs automatically",
   description:
     "Every record, note, prescription, and photo syncs to your device. Review charts and write notes without internet — changes upload when connectivity returns. Verify your data matches your team with the built-in sync dashboard.",
 };

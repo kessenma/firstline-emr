@@ -28,9 +28,10 @@ export function HeroSection({
       {/* Desktop: text left, tree right in a grid */}
       <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-20 lg:py-24">
         <div className="flex flex-col lg:grid lg:grid-cols-2 lg:gap-12 lg:items-center">
-          {/* Text content — centered on mobile/tablet, right-aligned on desktop */}
+          {/* Text content — centered on mobile/tablet, start-aligned on desktop (running text
+              reads slower with a ragged left edge) */}
           <motion.div
-            className="text-center lg:text-right"
+            className="text-center lg:text-left"
             initial={{ opacity: 0, x: -30 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.7, ease }}
@@ -38,10 +39,10 @@ export function HeroSection({
             <h1 className="pt-8 lg:pt-0 text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-normal text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-display drop-shadow-sm">
               {title}
             </h1>
-            <p className="mt-6 max-w-2xl mx-auto lg:mx-0 lg:ml-auto text-lg text-foreground/90 sm:text-xl md:text-2xl font-medium">
+            <p className="mt-6 max-w-2xl mx-auto lg:mx-0 text-lg text-foreground/90 sm:text-xl md:text-2xl font-medium">
               {subtitle}
             </p>
-            <p className="mt-4 max-w-2xl mx-auto lg:mx-0 lg:ml-auto text-base text-muted-foreground sm:text-lg md:text-xl leading-relaxed">
+            <p className="mt-4 max-w-2xl mx-auto lg:mx-0 text-base text-muted-foreground sm:text-lg md:text-xl leading-relaxed">
               {description}
             </p>
           </motion.div>

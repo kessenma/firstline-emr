@@ -6,7 +6,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const actionsMeta = {
   id: "actions",
-  title: "Quick Actions",
+  title: "Quick actions",
   description:
     "Update patient status, priority, and specialties with a single tap. Add notes and join care teams instantly without leaving the dashboard.",
 };

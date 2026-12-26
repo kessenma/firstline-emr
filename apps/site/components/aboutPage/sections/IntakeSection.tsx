@@ -11,7 +11,7 @@ const features: Feature[] = [
 export function IntakeSection({ className = "" }: { className?: string }) {
   return (
     <InteractiveFeatureScroller
-      heading="How Patients Get Started"
+      heading="How patients get started"
       features={features}
       className={className}
       reverseDesktop

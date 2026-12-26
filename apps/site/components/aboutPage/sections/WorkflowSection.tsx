@@ -17,22 +17,22 @@ interface WorkflowSectionProps {
 // Secure Patient Intake workflow steps
 const intakeSteps = [
   {
-    title: "Secure Token Generation",
+    title: "Secure token generation",
     description:
       "Mission coordinator creates a patient record with Telegram Chat ID. System generates a unique cryptographic token linked 1:1 to that specific chat.",
   },
   {
-    title: "Multilingual Intake Form",
+    title: "Multilingual intake form",
     description:
       "Patient receives personalized link via Telegram. Form supports 8 languages (English, Arabic, Farsi, Pashto, Turkish, Urdu, Spanish, French) with seamless switching.",
   },
   {
-    title: "Verified Submission",
+    title: "Verified submission",
     description:
       "Patient completes intake with name, DOB, contact info, and chief complaint. System validates token + chat ID match before accepting data.",
   },
   {
-    title: "Triage Notification",
+    title: "Triage notification",
     description:
       "Mission coordinator is notified of new submission. Patient information is ready for surgical case review.",
   },
@@ -41,27 +41,27 @@ const intakeSteps = [
 // Mission Surgical Workflow steps
 const missionWorkflowSteps = [
   {
-    title: "Case Review & Prioritization",
+    title: "Case review & prioritization",
     description:
       "Surgeons review patient records remotely, prioritizing based on surgical complexity, urgency, and mission capacity.",
   },
   {
-    title: "On-Site Pre-Operative Assessment",
+    title: "On-site pre-operative assessment",
     description:
       "During the mission, surgeons complete comprehensive evaluations with full documentation in the offline-capable EMR.",
   },
   {
-    title: "Surgical Documentation",
+    title: "Surgical documentation",
     description:
       "Complete operative notes, intra-operative images, and post-operative plans documented in real-time or synced when connectivity allows.",
   },
   {
-    title: "Post-Operative Care",
+    title: "Post-operative care",
     description:
       "Clinical team documents post-operative course, medications, and discharge instructions with patient-specific follow-up protocols.",
   },
   {
-    title: "Inter-Mission Follow-Up",
+    title: "Inter-mission follow-up",
     description:
       "Local partners report patient outcomes between missions. Returning teams access complete longitudinal records for follow-up care.",
   },
@@ -205,7 +205,7 @@ export function WorkflowSection({ className = "" }: WorkflowSectionProps) {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          Secure Patient Intake
+          Secure patient intake
         </motion.h2>
         <motion.p
           className="mb-8 text-muted-foreground"
@@ -262,7 +262,7 @@ export function WorkflowSection({ className = "" }: WorkflowSectionProps) {
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          Mission Surgical Workflow
+          Mission surgical workflow
         </motion.h2>
         <motion.p
           className="mb-8 text-muted-foreground"

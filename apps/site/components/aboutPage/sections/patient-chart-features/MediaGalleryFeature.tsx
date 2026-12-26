@@ -6,7 +6,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const mediaGalleryMeta = {
   id: "media-gallery",
-  title: "Offline Media Gallery",
+  title: "Offline media gallery",
   description:
     "Capture patient photos, review Telegram media, and upload documents — all cached on-device for offline access. Toggle WiFi-only downloads to save mobile data.",
 };
@@ -28,7 +28,7 @@ export function MediaGalleryVisual({ isActive }: { isActive?: boolean }) {
   const [section, setSection] = React.useState<"patient" | "telegram">("patient");
 
   return (
-    <MobileFrame>
+    <MobileFrame decorative={false}>
       {/* Header */}
       <div className="bg-card p-4 border-b border-border shadow-sm z-10">
         <div className="font-bold text-base">Media Gallery</div>

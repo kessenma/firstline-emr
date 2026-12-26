@@ -5,7 +5,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const chartMeta = {
   id: "chart",
-  title: "Comprehensive Patient Chart",
+  title: "Comprehensive patient chart",
   description:
     "Dive deep into patient history with a unified chart view. Access notes, medications, media, and secure messaging all in one place.",
 };
