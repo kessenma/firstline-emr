@@ -1,8 +1,8 @@
 # Shared font files
 
-One copy of every font the web app, the marketing site and the docs load. Roles, families and
-which app gets which file: `font-roles.json`. All four families are under the SIL Open Font
-License 1.1; each licence text sits next to its file and is copied with it.
+One copy of every font the web app, the marketing site, the docs and the phone app load. Roles,
+families and which app gets which file: `font-roles.json`. All four families are under the SIL
+Open Font License 1.1; each licence text sits next to its file and is copied with it.
 
 | Role | File | Apps | Made from |
 | --- | --- | --- | --- |
@@ -20,7 +20,47 @@ pnpm --filter @firstline/shared generate:css    # rewrite fonts.generated.css in
 
 Then update the app's `app/fonts/index.ts` (next/font/local needs literal paths there).
 `src/theme/fontSync.test.ts` fails until the copies, the strays and the `index.ts` files agree.
-The phone gets its own static files in Phase 6 of `docs/features/design-system/README.md`.
+
+## Phone (static files in `native/`)
+
+React Native can't pick a weight out of a variable font (Android looks a family up by file
+name and synthesises weights), so the phone gets one static TTF per weight. File name =
+PostScript name; the phone asks for that name per weight (`fontForWeight()` in
+`apps/mobile/src/theme/typography.ts`) and never sets `fontWeight` on these faces.
+
+| Role | Files (bytes) | Made from |
+| --- | --- | --- |
+| sans | `Inter-Regular.ttf` 99,936 · `Inter-Medium.ttf` 99,972 · `Inter-SemiBold.ttf` 100,116 · `Inter-Bold.ttf` 100,160 | rsms/inter v4.1 `InterVariable.ttf` (sha256 `4989b125…`) |
+| mono | `GeistMono-Regular.ttf` 45,036 · `GeistMono-SemiBold.ttf` 45,080 | google/fonts `ofl/geistmono/GeistMono[wght].ttf` (sha256 `d00e590b…`) |
+
+Together 490,300 bytes (479 KB) in each of the iOS and Android apps. Licences:
+`native/Inter.LICENSE.txt`, `native/GeistMono.LICENSE.txt` (OFL 1.1; the copyright and licence
+lines are in each file's name table too).
+
+- Inter: `wght` instanced at 400/500/600/700, `opsz` pinned at 14 (the web file's text design).
+  `cv05` (l with a tail) and `cv08` (I with serifs) are baked in: their substitutions are
+  written into the cmap, because React Native can't turn on character variants per text (iOS
+  `fontVariant` knows only the numeric and stylistic-set values). `tnum` stays a feature
+  (`fontVariant: ['tabular-nums']` works on both platforms), so do `zero`, `ss02` and `case`.
+- Geist Mono: `wght` at 400 and 600; its I, l and 1 already differ, nothing baked.
+- Both: subset to the same Latin ranges as `inter.woff2`, every layout feature kept, names
+  rewritten (family `Inter` / `Geist Mono`, style, PostScript `Inter-SemiBold` ...), no STAT.
+  Arabic is not in these files: iOS and Android fall back to their system Arabic face (Q14).
+
+```sh
+# fontTools 4 (+ brotli); writes the six files, byte-for-byte the same on every run
+python scripts/make-native-fonts.py InterVariable.ttf 'GeistMono[wght].ttf' out/
+cp out/*.ttf assets/fonts/native/
+pnpm --filter @firstline/shared sync:fonts
+```
+
+`sync:fonts` copies them to `apps/mobile/ios/FajrEMR/Fonts/` and
+`apps/mobile/android/app/src/main/assets/fonts/` (deleting font files no role names there),
+keeps the Xcode `Fonts` group and the app target's Resources phase in step, lists them in
+`UIAppFonts` of both Info plists, and writes `src/theme/fonts.generated.ts` with the PostScript
+names read from the files. A new weight: add it to the role's `native` in `font-roles.json`,
+make the file, sync. `src/theme/nativeFontSync.test.ts` fails until everything agrees. The
+fonts reach phones only with a new app build.
 
 ## How the files were made
 

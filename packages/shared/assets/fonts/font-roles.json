@@ -13,6 +13,25 @@
     "site": "apps/site/app/fonts",
     "docs": "apps/docs/app/fonts"
   },
+  "phone": {
+    "about": [
+      "The phone app's fonts (design-system Phase 6). Static TTF instances, one file per weight,",
+      "in native/ (file name = PostScript name: Android finds a family by file name, iOS by",
+      "PostScript name). sync-fonts.ts copies each role's `native` files into both folders below,",
+      "deletes font files there that no role names, lists them in the Xcode group and the app",
+      "target's Resources phase, sets UIAppFonts in each plist and writes",
+      "src/theme/fonts.generated.ts with the PostScript names read from the files."
+    ],
+    "folders": {
+      "ios": "apps/mobile/ios/FajrEMR/Fonts",
+      "android": "apps/mobile/android/app/src/main/assets/fonts"
+    },
+    "xcodeProject": "apps/mobile/ios/FajrEMR.xcodeproj/project.pbxproj",
+    "xcodeTarget": "FajrEMR",
+    "xcodeParentGroup": "FajrEMR",
+    "xcodeGroup": "Fonts",
+    "plists": ["apps/mobile/ios/FajrEMR/Info.plist", "apps/mobile/ios/FajrEMR/Info.Debug.plist"]
+  },
   "roles": {
     "sans": {
       "family": "Inter",
@@ -22,7 +41,15 @@
       "weights": "100 900",
       "apps": ["web", "site", "docs"],
       "preload": true,
-      "source": "rsms/inter v4.1 InterVariable.ttf, opsz pinned at 14, Latin subset, all layout features"
+      "source": "rsms/inter v4.1 InterVariable.ttf, opsz pinned at 14, Latin subset, all layout features",
+      "native": {
+        "400": "native/Inter-Regular.ttf",
+        "500": "native/Inter-Medium.ttf",
+        "600": "native/Inter-SemiBold.ttf",
+        "700": "native/Inter-Bold.ttf"
+      },
+      "nativeLicense": "native/Inter.LICENSE.txt",
+      "nativeSource": "the same InterVariable.ttf instanced per weight (opsz 14), cv05 and cv08 made the default glyphs"
     },
     "mono": {
       "family": "Geist Mono",
@@ -32,7 +59,13 @@
       "weights": "100 900",
       "apps": ["web", "site", "docs"],
       "preload": false,
-      "source": "Google Fonts Geist Mono, latin subset (the file the docs shipped before)"
+      "source": "Google Fonts Geist Mono, latin subset (the file the docs shipped before)",
+      "native": {
+        "400": "native/GeistMono-Regular.ttf",
+        "600": "native/GeistMono-SemiBold.ttf"
+      },
+      "nativeLicense": "native/GeistMono.LICENSE.txt",
+      "nativeSource": "google/fonts GeistMono[wght].ttf instanced at 400 and 600, the same Latin subset as Inter"
     },
     "display": {
       "family": "DM Serif Text",
