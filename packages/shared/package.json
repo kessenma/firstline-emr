@@ -45,7 +45,7 @@
     "tsx": "^4.19.0"
   },
   "scripts": {
-    "generate:css": "tsx scripts/generate-css-palette.ts",
+    "generate:css": "tsx scripts/generate-theme-css.ts",
     "test": "~/.bun/bin/bun test src && TZ=America/New_York ~/.bun/bin/bun test src/patient-utils/dob.test.ts && TZ=Asia/Amman ~/.bun/bin/bun test src/patient-utils/dob.test.ts"
   }
 }

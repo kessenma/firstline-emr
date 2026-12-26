@@ -3,8 +3,13 @@
   "globalDependencies": ["**/.env", "**/.env.*local"],
   "tasks": {
     "generate:css": {
-      "inputs": ["packages/shared/src/theme/**"],
-      "outputs": ["apps/web/styles/generated-palette.css"]
+      "inputs": ["src/theme/**", "scripts/generate-theme-css.ts"],
+      "outputs": [
+        "$TURBO_ROOT$/apps/web/styles/generated-palette.css",
+        "$TURBO_ROOT$/apps/web/styles/theme.generated.css",
+        "$TURBO_ROOT$/apps/site/styles/generated-palette.css",
+        "$TURBO_ROOT$/apps/docs/app/theme.generated.css"
+      ]
     },
     "build": {
       "dependsOn": ["^build", "generate:css"],

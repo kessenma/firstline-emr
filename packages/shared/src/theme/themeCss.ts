@@ -1,0 +1,191 @@
+/**
+ * Builds the CSS files generated from @firstline/shared/theme. Pure: returns the files as
+ * strings keyed by their path from the repo root. scripts/generate-theme-css.ts writes them;
+ * src/theme/themeCss.test.ts checks the committed copies are current.
+ *
+ * - apps/web/styles/generated-palette.css   palette, brand and role colours (@theme)
+ * - apps/site/styles/generated-palette.css  the same file for the marketing site
+ * - apps/web/styles/theme.generated.css     :root / .dark semantic variables (legacyWeb)
+ *                                           plus the text role variables (unused for now)
+ * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (legacyDocs)
+ */
+
+import { palette, brandColors } from './palette';
+import { roleColors } from './roles';
+import { legacyWeb, legacyDocs } from './semantic';
+import { typeRoles, type TypeSpec } from './typography';
+
+const HEADER = '/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */';
+const RUN = '/* Run: pnpm --filter @firstline/shared generate:css */';
+
+// Map palette keys to CSS names (camelCase → kebab-case)
+const paletteNameMap: Record<string, string> = {
+  teal: 'teal',
+  blue: 'blue',
+  red: 'red',
+  navy: 'navy',
+  easternBlue: 'eastern-blue',
+  cello: 'cello',
+  orange: 'orange',
+  yellow: 'yellow',
+  green: 'green',
+  grey: 'grey',
+};
+
+// Map role keys to CSS role token names
+const roleShadeMap: Record<string, string> = {
+  primary: 'primary',
+  light: 'light',
+  dark: 'dark',
+  lightest: 'lightest',
+  darkest: 'darkest',
+};
+
+function findPaletteVar(hex: string): string | null {
+  for (const [key, shades] of Object.entries(palette)) {
+    const cssName = paletteNameMap[key] || key;
+    for (const [shade, value] of Object.entries(shades)) {
+      if (value.toLowerCase() === hex.toLowerCase()) {
+        return `--color-${cssName}-${shade}`;
+      }
+    }
+  }
+  return null;
+}
+
+/** The palette file, byte for byte what generate-css-palette.ts wrote before it. */
+export function paletteCss(): string {
+  const lines: string[] = [
+    HEADER,
+    '/* Source: packages/shared/src/theme/palette.ts */',
+    RUN,
+    '',
+    '@theme {',
+  ];
+
+  // Palette colors
+  for (const [key, shades] of Object.entries(palette)) {
+    const cssName = paletteNameMap[key] || key;
+    lines.push('');
+    for (const [shade, hex] of Object.entries(shades)) {
+      lines.push(`  --color-${cssName}-${shade}: ${hex};`);
+    }
+  }
+
+  // Brand colors
+  lines.push('');
+  lines.push(`  --color-black: ${brandColors.black};`);
+  lines.push(`  --color-white: ${brandColors.white};`);
+
+  // Role tokens (reference palette variables)
+  lines.push('');
+  for (const [role, colors] of Object.entries(roleColors)) {
+    for (const [shade, hex] of Object.entries(colors)) {
+      const cssShade = roleShadeMap[shade] || shade;
+      const varRef = findPaletteVar(hex);
+      if (varRef) {
+        lines.push(`  --color-${role}-${cssShade}: var(${varRef});`);
+      } else {
+        lines.push(`  --color-${role}-${cssShade}: ${hex};`);
+      }
+    }
+  }
+
+  lines.push('}');
+  lines.push('');
+
+  return lines.join('\n');
+}
+
+const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`);
+const trimNumber = (n: number) => String(Number(n.toFixed(4)));
+
+/** Tailwind 4 shaped text variables for one role: size, line height, weight, tracking. */
+function textRoleVars(role: string, spec: TypeSpec): string[] {
+  const name = `--text-${kebab(role)}`;
+  const size = spec.fontSize;
+  const lines = [
+    typeof size === 'number' ? `${name}: ${trimNumber(size / 16)}rem;` : `${name}: ${size};`,
+  ];
+  if (spec.lineHeight !== undefined && typeof size === 'number') {
+    lines.push(`${name}--line-height: calc(${spec.lineHeight} / ${size});`);
+  }
+  if (spec.fontWeight !== undefined) lines.push(`${name}--font-weight: ${spec.fontWeight};`);
+  if (spec.letterSpacing !== undefined) {
+    lines.push(`${name}--letter-spacing: ${spec.letterSpacing};`);
+  }
+  return lines;
+}
+
+/** The web app's :root / .dark theme variables. */
+export function webThemeCss(): string {
+  const indent = (s: string) => `    ${s}`;
+  const vars = (set: Record<string, string>) =>
+    Object.entries(set).map(([key, value]) => indent(`--${key}: ${value};`));
+
+  const roleLines: string[] = [];
+  for (const [role, spec] of Object.entries(typeRoles)) {
+    roleLines.push(...textRoleVars(role, spec.web).map(indent));
+  }
+
+  return [
+    HEADER,
+    '/* Source: packages/shared/src/theme/semantic.ts (legacyWeb) and typography.ts (typeRoles) */',
+    RUN,
+    '',
+    '@layer base {',
+    '  :root {',
+    ...vars(legacyWeb.light),
+    '',
+    '    /* Text roles (typeRoles, web numbers). Not used by any class yet. */',
+    ...roleLines,
+    '  }',
+    '',
+    '  .dark {',
+    '    /* Native controls (date/time picker icons, scrollbars, autofill) draw for a dark page;',
+    '       without this the calendar and clock icons were dark grey on the dark inputs. */',
+    '    color-scheme: dark;',
+    '',
+    ...vars(legacyWeb.dark),
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+}
+
+/** The docs site's fumadocs colours. */
+export function docsThemeCss(): string {
+  const vars = (set: Record<string, string>) =>
+    Object.entries(set).map(([key, value]) => `  --color-fd-${key}: ${value};`);
+
+  return [
+    HEADER,
+    '/* Source: packages/shared/src/theme/semantic.ts (legacyDocs) */',
+    RUN,
+    '/* A copy on purpose: the docs app has no workspace dependencies (apps/docs/CLAUDE.md). */',
+    '',
+    '@theme {',
+    ...vars(legacyDocs.light),
+    '}',
+    '',
+    '.dark {',
+    ...vars(legacyDocs.dark),
+    '}',
+    '',
+    '.dark #nd-sidebar {',
+    ...vars(legacyDocs.darkSidebar),
+    '}',
+    '',
+  ].join('\n');
+}
+
+/** Every generated file, keyed by its path from the repo root. */
+export function buildThemeFiles(): Record<string, string> {
+  const palette = paletteCss();
+  return {
+    'apps/web/styles/generated-palette.css': palette,
+    'apps/site/styles/generated-palette.css': palette,
+    'apps/web/styles/theme.generated.css': webThemeCss(),
+    'apps/docs/app/theme.generated.css': docsThemeCss(),
+  };
+}
