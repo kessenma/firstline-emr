@@ -13,9 +13,9 @@ import {
   touchTarget,
 } from './buttons';
 import { buttonCssVariables } from './buttonsCss';
-import { legacyWeb } from './semantic';
+import { darkTheme, legacyWeb, lightTheme } from './semantic';
 import { radii } from './spacing';
-import { typeScale } from './typography';
+import { typeRoles, typeScale } from './typography';
 
 const TEXT = 4.5;
 const EDGE = 3;
@@ -46,6 +46,13 @@ describe('button sizes', () => {
   test('labels grow with the button (D8: web 13/14/16, phone 13/15/17)', () => {
     expect(labelled.map((s) => buttonSizeSpecs[s].web.label!.fontSize)).toEqual([13, 14, 16]);
     expect(labelled.map((s) => buttonSizeSpecs[s].phone.label!.fontSize)).toEqual([13, 15, 17]);
+  });
+
+  test('phone labels are the button type role (typeRoles.button.native.sizes, Phase 5d)', () => {
+    for (const s of labelled) {
+      expect(typeRoles.button.native.sizes[s as 'sm' | 'md' | 'lg']).toEqual(buttonSizeSpecs[s].phone.label!);
+    }
+    expect(typeRoles.button.native.fontSize).toBe(buttonSizeSpecs.md.phone.label!.fontSize);
   });
 
   test.each([...buttonSizes])('%s: phone reaches 44 pt on iOS and 48 dp on Android (with hitSlop)', (size) => {
@@ -150,4 +157,46 @@ describe('button intents: contrast in both web themes', () => {
       expect(ratio(set, buttonFocusRing.color, buttonFocusRing.offsetColor)).toBeGreaterThanOrEqual(EDGE);
     });
   }
+});
+
+describe('button intents: contrast in both phone themes (lightTheme / darkTheme, Phase 5d)', () => {
+  const themes = [
+    ['light', lightTheme],
+    ['dark', darkTheme],
+  ] as const;
+  // Surfaces a transparent phone button sits on (page, cards, sheets, grey rows).
+  const surfaces = ['background', 'backgroundSecondary', 'surface', 'surfaceSecondary', 'surfaceTertiary'] as const;
+
+  for (const [mode, theme] of themes) {
+    test.each([...buttonIntents])(`${mode}: %s label reads at 4.5:1 on its fill or every surface`, (intent) => {
+      const p = buttonIntentSpecs[intent].phone;
+      const behind = p.fill ? [p.fill] : surfaces;
+      for (const bg of behind) {
+        const r = contrastRatio(theme[p.label].toLowerCase(), theme[bg].toLowerCase());
+        // eslint-disable-next-line no-console
+        if (r < TEXT) console.error(`${mode} ${intent}: ${p.label} on ${bg} ${r.toFixed(2)}`);
+        expect(r).toBeGreaterThanOrEqual(TEXT);
+      }
+    });
+
+    test(`${mode}: borders and filled edges show at 3:1 on the page and cards`, () => {
+      for (const intent of buttonIntents) {
+        const p = buttonIntentSpecs[intent].phone;
+        if (p.border) {
+          for (const bg of surfaces) {
+            expect(contrastRatio(theme[p.border].toLowerCase(), theme[bg].toLowerCase())).toBeGreaterThanOrEqual(EDGE);
+          }
+        }
+      }
+    });
+
+    test(`${mode}: disabled labels (textSecondary on surfaceTertiary) stay readable`, () => {
+      expect(contrastRatio(theme.textSecondary.toLowerCase(), theme.surfaceTertiary.toLowerCase())).toBeGreaterThanOrEqual(TEXT);
+    });
+  }
+
+  test('primary is the theme primary (one primary, B5), not a fixed navy', () => {
+    expect(buttonIntentSpecs.primary.phone.fill).toBe('primary');
+    expect(lightTheme.primary).not.toBe(darkTheme.primary);
+  });
 });

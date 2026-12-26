@@ -26,6 +26,10 @@ export const lightTheme = {
   primary: palette.navy[600],
   primaryLight: palette.navy[400],
   primaryDark: palette.navy[800],
+  // Button roles (plan D8, Phase 5d): the label on a primary fill (4.72:1) and primary-coloured
+  // words such as link buttons (navy 700: 5.4:1 or more on every light surface).
+  primaryForeground: brandColors.white,
+  primaryText: palette.navy[700],
 
   // Secondary colors
   secondary: palette.cello[600],
@@ -69,6 +73,11 @@ export const lightTheme = {
   error: palette.red[500],
   errorLight: palette.red[400],
   errorDark: palette.red[700],
+  // Button roles (D8, Phase 5d): red 600 fill under a cream label (4.85:1), the fill the
+  // phone's destructive button already had; red words ("Remove") in red 700, 5.8:1 or more.
+  destructive: palette.red[600],
+  destructiveForeground: brandColors.white,
+  errorText: palette.red[700],
 
   warning: palette.orange[500],
   warningLight: palette.orange[400],
@@ -121,6 +130,9 @@ export const darkTheme = {
   primary: brandColors.white,
   primaryLight: palette.grey[300],
   primaryDark: palette.grey[100],
+  // Dark label on the cream primary fill (17.9:1); link words in navy 300 (8.4:1 or more).
+  primaryForeground: brandColors.black,
+  primaryText: palette.navy[300],
 
   // Secondary colors
   secondary: palette.grey[400],
@@ -163,6 +175,11 @@ export const darkTheme = {
   error: '#EF4444', // Like web --destructive: 0 62.8% 30.6%
   errorLight: palette.red[300],
   errorDark: palette.red[500],
+  // Same red 600 fill and cream label as light (the fill's edge is 3.9:1 on the page); red
+  // words in red 400, 5.7:1 or more on every dark surface (#EF4444 was 4.0:1 on cards).
+  destructive: palette.red[600],
+  destructiveForeground: brandColors.white,
+  errorText: palette.red[400],
 
   warning: palette.orange[400],
   warningLight: palette.orange[300],

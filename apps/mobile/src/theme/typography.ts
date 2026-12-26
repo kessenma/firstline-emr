@@ -120,7 +120,7 @@ function buttonStyle(size: keyof typeof buttonSizes): TextStyle {
  * | overline | 11/14 | 600 caps +0.06em | group labels, badges |
  * | value | 16/22 | 600 tabular | vitals, doses |
  * | code | 14/20 | 400 mono | record no., ICD, keys |
- * | button / buttonSm / buttonMd / buttonLg | 16/22, 14, 16, 17 | 600 | button labels |
+ * | button / buttonSm / buttonMd / buttonLg | 15/20, 13/18, 15/20, 17/22 | 600 | button labels (D8) |
  */
 export const typeStyles = {
   display: createTypeStyle('display'),

@@ -3,9 +3,12 @@
 // Data only: intents (what a button is for and which colour roles draw it), sizes (heights,
 // label sizes, icon sizes per platform), the control radius and the focus ring. The web reads
 // it through generated CSS variables (themeCss.ts → apps/web/styles/theme.generated.css) and
-// `cva` in apps/web/components/ui/button.tsx; the phone will read it through StyleSheet (5d).
+// `cva` in apps/web/components/ui/button.tsx; the phone reads it in
+// apps/mobile/src/components/ui/Button.tsx (colours: `phone` theme keys, sizes: `phone`).
 //
 // Change numbers here, then run `pnpm --filter @firstline/shared generate:css`.
+
+import type { SemanticColorKey } from './semantic';
 
 /** What a button is for. Never a colour name or a role name (B2). */
 export const buttonIntents = [
@@ -40,6 +43,16 @@ export interface ButtonIntentSpec {
     /** Used when the theme doesn't set `label` (CSS `var(--label, var(--fallback))`). */
     labelFallback?: string;
   };
+  /**
+   * The phone's theme keys (`lightTheme` / `darkTheme` in semantic.ts, read through
+   * `useThemeColors()`) that draw it. `null` = transparent. Phase 5d.
+   */
+  phone: {
+    fill: SemanticColorKey | null;
+    border: SemanticColorKey | null;
+    label: SemanticColorKey;
+    underline?: boolean;
+  };
 }
 
 export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
@@ -50,6 +63,7 @@ export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
     label: 'primaryForeground',
     hover: 'primary at 90 %',
     web: { fill: 'primary', border: null, label: 'primary-foreground' },
+    phone: { fill: 'primary', border: null, label: 'primaryForeground' },
   },
   secondary: {
     use: 'second action, quiet fill',
@@ -58,6 +72,7 @@ export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
     label: 'secondaryForeground',
     hover: 'secondary at 80 %',
     web: { fill: 'secondary', border: null, label: 'secondary-foreground' },
+    phone: { fill: 'secondary', border: null, label: 'secondaryForeground' },
   },
   outline: {
     use: 'neutral and toolbar actions',
@@ -66,6 +81,8 @@ export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
     label: 'foreground',
     hover: 'neutral accent fill',
     web: { fill: 'background', border: 'border-strong', label: 'foreground' },
+    // Phone: no fill, so the button takes the card or sheet colour it sits on (as before 5d).
+    phone: { fill: null, border: 'borderStrong', label: 'text' },
   },
   ghost: {
     use: 'row and inline actions, icon buttons',
@@ -74,6 +91,7 @@ export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
     label: 'foreground',
     hover: 'neutral accent fill',
     web: { fill: null, border: null, label: 'foreground' },
+    phone: { fill: null, border: null, label: 'text' },
   },
   destructive: {
     use: 'delete after a confirm',
@@ -82,6 +100,7 @@ export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
     label: 'destructiveForeground',
     hover: 'destructiveHover (darker red)',
     web: { fill: 'destructive', border: null, label: 'destructive-foreground' },
+    phone: { fill: 'destructive', border: null, label: 'destructiveForeground' },
   },
   'destructive-quiet': {
     use: 'row "Remove" actions',
@@ -92,6 +111,7 @@ export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
     // `text-destructive` paints --destructive-text where the theme sets it (dark), else
     // --destructive (apps/web/styles/globals.css).
     web: { fill: null, border: null, label: 'destructive-text', labelFallback: 'destructive' },
+    phone: { fill: null, border: null, label: 'errorText' },
   },
   link: {
     use: 'inline text action',
@@ -100,6 +120,7 @@ export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
     label: 'primaryText',
     hover: 'underline',
     web: { fill: null, border: null, label: 'primary' },
+    phone: { fill: null, border: null, label: 'primaryText', underline: true },
   },
 };
 
