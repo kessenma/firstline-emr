@@ -114,7 +114,7 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
         className={`fixed z-40 px-4 py-4 w-full md:px-4 ${className}`}
         style={{}}
       >
-        <div className="flex justify-between items-center mx-auto max-w-7xl">
+        <div className="flex justify-between items-center gap-2 mx-auto max-w-7xl">
           <div className="flex flex-col gap-0 items-center">
             <div className="flex gap-2 items-center">
               <Link href="/" className="flex gap-2 items-center">

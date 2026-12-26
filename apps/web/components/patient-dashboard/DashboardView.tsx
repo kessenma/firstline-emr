@@ -229,6 +229,7 @@ const DashboardView: React.FC<Props> = ({
               <Button
                 onClick={() => router.replace("/create-patient")}
                 variant="default"
+                aria-label="Create patient"
               >
                 <Plus size={16} />
               </Button>
@@ -243,11 +244,13 @@ const DashboardView: React.FC<Props> = ({
               <ViewModeTabs />
             </div>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CareTeamScopeToggle
-                  accountType={session?.user?.accountType}
-                />
+            {/* Wraps below ~400 px: the scope toggle on one line, tools and "+" on the next
+                (the row used to run 25 px past a 390 px screen and widen the whole page). */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CareTeamScopeToggle
+                accountType={session?.user?.accountType}
+              />
+              <div className="flex items-center gap-2 ml-auto">
                 <FilterSheetTrigger
                   allPatients={patients as PatientWithMessages[]}
                   accountType={session?.user?.accountType}
@@ -271,17 +274,17 @@ const DashboardView: React.FC<Props> = ({
                   />
                   <span className="sr-only">Refresh</span>
                 </Button>
+                {!showAlternativeView &&
+                  isKnownAccountType(session?.user?.accountType) && (
+                    <Button
+                      onClick={() => router.push("/create-patient")}
+                      variant="default"
+                      aria-label="Create patient"
+                    >
+                      <Plus />
+                    </Button>
+                  )}
               </div>
-
-              {!showAlternativeView &&
-                isKnownAccountType(session?.user?.accountType) && (
-                  <Button
-                    onClick={() => router.push("/create-patient")}
-                    variant="default"
-                  >
-                    <Plus />
-                  </Button>
-                )}
             </div>
           </div>
         </div>
