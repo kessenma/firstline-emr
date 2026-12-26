@@ -210,6 +210,7 @@ phone is JS-only.
 | Printed output (prescriptions, anesthesia sheet, PDFs) | Firstline type in pt (min 7 pt), Inter; brand colour only where it already shows (logo), not on clinical tables | 10 |
 | Emails | Inter-like system stack (`Inter, -apple-system, Segoe UI, Roboto, Arial`), sizes in px | 10 |
 | Old docs screenshots after the font change | One shots pass in the docs phase (`apps/docs/CLAUDE.md` screenshot rules) | 8 |
+| A Button inside a form relies on the default submit type | New intents keep the native type, so the 5c rename changes nothing; dialog and row buttons get `type="button"` case by case | 5c |
 
 ## Phases
 
@@ -321,12 +322,13 @@ Decided while building (say if you disagree):
 - Done when: simulator shots at default, Accessibility Large and the largest size show the chart
   with room for content; ratchets lower.
 
-### Phase 5a: web Button set, old names kept as aliases (no visible change)
+### Phase 5a: web Button set, old names kept as aliases (built, not merged)
 
-- [ ] `packages/shared/src/theme/buttons.ts` (D8) and generated button variables.
-- [ ] `apps/web/components/ui/button.tsx`: D8 intents and sizes; old names stay as aliases that
+- [x] `packages/shared/src/theme/buttons.ts` (D8) and generated button variables.
+- [x] `apps/web/components/ui/button.tsx`: D8 intents and sizes; old names stay as aliases that
       draw exactly what they draw today; `IconButton` (label required), `loading` and icon slots.
-- [ ] Contrast test for every intent in both themes.
+- [x] Contrast test for every intent in both themes.
+- [x] Ratchet for the old variant and size names (counts only go down).
 
 | Old | Uses | New | Visible change when the alias goes |
 | --- | --- | --- | --- |
@@ -342,6 +344,62 @@ Decided while building (say if you disagree):
 | role Background/Outline | 3 | `RoleChip` | small |
 | `selected ? default : outline` | 18 | `ToggleGroup` | small |
 | size default / icon / sm / lg | 335 / 72 / 344 / 1 | md / icon / sm / lg | sm label 12 → 13; lg 40 → 44 |
+
+What was built (branch `typography/buttons`):
+
+- `packages/shared/src/theme/buttons.ts`: `buttonIntents` + `buttonIntentSpecs` (colour roles
+  and the web variables that paint them), `buttonSizes` + `buttonSizeSpecs` (web and phone
+  heights, label sizes, icons, hitSlop, Android heights), `radius.control` 6,
+  `buttonFocusRing`, `buttonLabelWeight`, `touchTarget`; exported from the theme index.
+- Generator: `src/theme/buttonsCss.ts` appends a `--button-*` section (components layer) to
+  `apps/web/styles/theme.generated.css`; `legacyWeb` gains `--border-strong` (neutral 500).
+- `button.tsx`: `intent` prop with the new sizes, `shape` (round icon buttons), `loading`,
+  `leftIcon`/`rightIcon`, `asChild` that works with an icon; `IconButton` with a required
+  `label`. Without `intent`, `variant`/`size` run the old code path unchanged (JSDoc
+  `@deprecated` per name with its new name). The old `ui/iconButton` is marked deprecated.
+- Tests: `apps/web/components/ui/button.test.ts` (old names against a fixture rendered from
+  the base branch; new intents, loading, icons, asChild, IconButton),
+  `packages/shared/src/theme/buttons.test.ts` (sizes, touch targets, contrast),
+  `buttonRatchets.test.ts` + `buttonRatchets.allow.json` (old names per name).
+
+Proof (against `origin/typography/audit` 557114d7):
+
+- Old names: 180 `buttonVariants` class strings and 184 rendered markups (every old variant x
+  size, with a className, disabled + `type="submit"`, `asChild`) equal the base branch's,
+  byte for byte. Changing one old class string turns 20 of them red.
+- Compiled CSS (`compare-theme-css.mjs`): web 3529 declarations compared, 0 removed, 0
+  changed, 0 order conflicts; added: 35 utility rules used only by the new intents, the
+  `--button-*` block and `--border-strong` (light, dark). Site and docs identical.
+- Screenshots (local stack, 1440, light and dark): patient dashboard, chart, admin
+  Organization Profile, Export dialog. Before vs after: 0 changed pixels on all 8; two base
+  runs also 0 (noise). New intents drawn with the branch CSS: heights 32/36/44, labels
+  13/18, 14/20, 16/22 px, radius 6, nowrap, ring visible on the primary fill.
+- Contrast (from the tokens): outline edge 4.54/4.74/4.35 on page/card/muted light,
+  4.18/4.18/3.19 dark; destructive-quiet 4.63 light, 7.03 dark; disabled labels 5.27 on muted
+  light, 6.00 dark; every filled intent's label 4.6 or more.
+- Web types: the 1 known error (`migrate-license-keys`), as before. Web tests 4077 pass,
+  0 fail (base 3657 pass, 0 fail; +420 new). Shared `bun test` 1130 pass (base 1052; +78).
+- Old-name counts today: outline 355, ghost 143, no variant 142, default 49, destructive 35,
+  submit 15, orangeOutline 14, orange 10, secondary 10, link 7, darkBlueOutline 3, role names 8,
+  expressions 6; sizes sm 354, no size 339, icon 72, lg 1. No old Button passes `loading`,
+  `leftIcon`, `rightIcon` or `shape`.
+
+Decided while building (say if you disagree):
+
+- New names go in a new `intent` prop, not `variant`: five names (`outline`, `ghost`,
+  `secondary`, `destructive`, `link`) and three sizes (`sm`, `lg`, `icon`) exist in both sets
+  with different looks, so one prop can't hold both. 5c renames `variant=` to `intent=` and
+  removes `variant`.
+- Outline and ghost inherit the label colour (as the old ones do), so moving a call site
+  changes only what the mapping table says.
+- `destructive-quiet` underlines on hover instead of a grey fill: red 600 on the accent grey is
+  4.4:1, and `styles/darkTheme.test.ts` forbids see-through reds in `button.tsx`.
+- The new intents keep the button's native type (submit inside a form), like the old one, so
+  5c's rename changes no behaviour. `asChild` on the old path still throws as it did.
+- `loading`, icons and `shape` work only with `intent`; on an old Button a dev warning, and a
+  ratchet at 0.
+- `typeRoles.button.native.sizes` (14/16/17, D4) differs from D8's phone labels (13/15/17);
+  `buttons.ts` follows D8. Settle it in 5d.
 
 ### Phase 5b: Appearance preview (first visible piece of the hub)
 
@@ -482,7 +540,7 @@ superseded.
 | 1 | built, not merged (29 before/after pairs) | `fix/web-css-resets` |
 | 2 | in progress | `typography/fonts` |
 | 4 | in progress | `typography/phone-type` |
-| 5a | in progress | `typography/buttons` |
+| 5a | built, not merged | `typography/buttons` |
 | 3, 5b-11 | open | |
 
 Next task: Kyle looks at Phases 0 and 1; Phases 2, 4 and 5a build on branches off
