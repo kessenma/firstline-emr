@@ -476,7 +476,7 @@ function PersonRow({
         </View>
         {email ? (
           <Text
-            style={[styles.rowEmail, { color: colors.textTertiary }]}
+            style={[styles.rowEmail, { color: colors.textSecondary }]}
             numberOfLines={1}
           >
             {email}

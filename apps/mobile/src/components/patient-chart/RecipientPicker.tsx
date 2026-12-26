@@ -148,7 +148,7 @@ export const RecipientPicker: React.FC<Props> = ({
           value={query}
           onChangeText={setQuery}
           placeholder="Search staff"
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           style={[styles.searchInput, { color: colors.text }]}
         />
       </View>
@@ -204,7 +204,7 @@ export const RecipientPicker: React.FC<Props> = ({
       )}
 
       {isOffline && (
-        <Text style={[styles.offlineHint, { color: colors.textTertiary }]}>
+        <Text style={[styles.offlineHint, { color: colors.textSecondary }]}>
           Offline — you can only send to people you already have a chat with.
         </Text>
       )}

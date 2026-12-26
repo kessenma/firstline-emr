@@ -58,7 +58,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
               Dr. {vm.form.prescribingDr} ({vm.form.doctorSpecialty})
             </Text>
           </View>
-          <Text style={[styles.infoText, { color: colors.textTertiary }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Patient: {patientInfo?.patientName || 'Unknown'} | City: {vm.form.patientCity || 'N/A'}
           </Text>
         </View>
@@ -102,7 +102,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.diagnosis}
                 onChangeText={v => vm.updateMedication(index, 'diagnosis', v)}
                 placeholder="Diagnosis"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 multiline
               />
 
@@ -112,7 +112,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.medication}
                 onChangeText={v => vm.updateMedication(index, 'medication', v)}
                 placeholder="Medication name"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Dosage</Text>
@@ -121,7 +121,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.dosage}
                 onChangeText={v => vm.updateMedication(index, 'dosage', v)}
                 placeholder="Dosage"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Frequency</Text>
@@ -130,7 +130,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.frequency}
                 onChangeText={v => vm.updateMedication(index, 'frequency', v)}
                 placeholder="Frequency"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Quantity</Text>
@@ -139,7 +139,7 @@ export const MedOrderCreationSheet: React.FC<MedOrderCreationSheetProps> = ({
                 value={medication.quantity}
                 onChangeText={v => vm.updateMedication(index, 'quantity', v)}
                 placeholder="Quantity"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
             </View>
           ))}

@@ -219,7 +219,7 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
         ))}
 
         {(rxOrder.prescriptions?.length || 0) === 0 && (
-          <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
+          <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             No prescriptions listed.
           </Text>
         )}
@@ -303,7 +303,7 @@ export const RxOrderDetailSheet: React.FC<RxOrderDetailSheetProps> = ({
         )}
 
         {!descriptor && patientRxUrl && !cancelled && (
-          <Text style={[styles.warningText, { color: colors.textTertiary }]}>
+          <Text style={[styles.warningText, { color: colors.textSecondary }]}>
             {MESSAGING_CHANNELS.telegram.unreachableLabel}.
           </Text>
         )}

@@ -426,7 +426,7 @@ export const NotesView: React.FC = () => {
 
         {/* Footer */}
         <View style={[styles.noteFooter, { borderTopColor: colors.border }]}>
-          <Text style={[styles.noteDate, { color: colors.textTertiary }]}>
+          <Text style={[styles.noteDate, { color: colors.textSecondary }]}>
             {formatDate(item.date || item.createdAt)}
           </Text>
           {item.authorName && (
@@ -451,7 +451,7 @@ export const NotesView: React.FC = () => {
       <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
         {selectedTab === 'published' ? 'No published notes' : 'No draft notes'}
       </Text>
-      <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
+      <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
         {selectedTab === 'published'
           ? 'Tap "Add Note" to create a clinical note'
           : 'Save notes as drafts to review them later'}

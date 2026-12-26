@@ -552,7 +552,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                     {notifPrefs.quietHoursEnd}
                   </Text>
                 </View>
-                <Text style={[styles.quietHoursTimezone, { color: colors.textTertiary }]}>
+                <Text style={[styles.quietHoursTimezone, { color: colors.textSecondary }]}>
                   {notifPrefs.quietHoursTimezone} · Tap to edit
                 </Text>
               </TouchableOpacity>
@@ -579,7 +579,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                     </Text>
                   </TouchableOpacity>
                 </View>
-                <Text style={[styles.quietHoursTimezone, { color: colors.textTertiary }]}>
+                <Text style={[styles.quietHoursTimezone, { color: colors.textSecondary }]}>
                   Timezone: {notifPrefs.quietHoursTimezone}
                 </Text>
                 {showStartPicker && (
@@ -721,7 +721,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
 
         {/* Footer */}
         <View style={styles.footer}>
-          <Text style={[styles.footerText, { color: colors.textTertiary }]}>
+          <Text style={[styles.footerText, { color: colors.textSecondary }]}>
             Firstline {displayVersion}
           </Text>
         </View>

@@ -44,7 +44,7 @@ const Field: React.FC<{
         )}
       </View>
       {isEmpty ? (
-        <Text style={[styles.emptyField, { color: colors.textTertiary, backgroundColor: colors.surfaceSecondary }]}>
+        <Text style={[styles.emptyField, { color: colors.textSecondary, backgroundColor: colors.surfaceSecondary }]}>
           {required ? 'Required' : 'Not filled'}
         </Text>
       ) : (
@@ -75,7 +75,7 @@ export const NoteContentDisplay: React.FC<NoteContentDisplayProps> = ({
 
   if (!note.content) {
     return (
-      <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
+      <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
         No content available
       </Text>
     );

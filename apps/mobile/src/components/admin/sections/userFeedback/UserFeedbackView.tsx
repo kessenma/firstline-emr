@@ -578,7 +578,7 @@ export default function UserFeedbackView() {
             ))}
             {item.appSections.length > 3 && (
               <Text
-                style={[styles.dateText, { color: colors.textTertiary }]}
+                style={[styles.dateText, { color: colors.textSecondary }]}
               >
                 +{item.appSections.length - 3}
               </Text>
@@ -594,16 +594,16 @@ export default function UserFeedbackView() {
         </Text>
 
         <View style={styles.itemFooter}>
-          <Text style={[styles.userText, { color: colors.textTertiary }]}>
+          <Text style={[styles.userText, { color: colors.textSecondary }]}>
             {item.userName || item.userEmail}
           </Text>
           <View style={styles.footerRight}>
             {item.appVersion && (
-              <Text style={[styles.dateText, { color: colors.textTertiary }]}>
+              <Text style={[styles.dateText, { color: colors.textSecondary }]}>
                 v{item.appVersion}
               </Text>
             )}
-            <Text style={[styles.dateText, { color: colors.textTertiary }]}>
+            <Text style={[styles.dateText, { color: colors.textSecondary }]}>
               {formatDate(item.createdAt)}
             </Text>
           </View>
@@ -942,7 +942,7 @@ export default function UserFeedbackView() {
                           <Text
                             style={[
                               styles.attachmentSize,
-                              { color: colors.textTertiary },
+                              { color: colors.textSecondary },
                             ]}
                           >
                             {(att.fileSize / 1024).toFixed(0)} KB
@@ -1076,7 +1076,7 @@ export default function UserFeedbackView() {
                 value={adminNotes}
                 onChangeText={setAdminNotes}
                 placeholder="Add notes for the user..."
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 multiline
                 numberOfLines={4}
                 textAlignVertical="top"
@@ -1148,7 +1148,7 @@ export default function UserFeedbackView() {
             value={searchTerm}
             onChangeText={setSearchTerm}
             placeholder="Search feedback..."
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={colors.placeholder}
           />
         </View>
       </View>

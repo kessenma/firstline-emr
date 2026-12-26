@@ -58,7 +58,7 @@ export const Input = forwardRef<TextInput, InputProps>(
       <TextInput
         ref={ref}
         style={inputStyles}
-        placeholderTextColor={colors.textTertiary}
+        placeholderTextColor={colors.placeholder}
         editable={editable ?? !disabled}
         {...props}
       />

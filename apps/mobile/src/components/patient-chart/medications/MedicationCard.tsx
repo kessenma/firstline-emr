@@ -64,7 +64,7 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
             <Text style={[styles.typeLabel, { color: colors.text }]}>
               {isRx ? 'RX Prescription' : 'Med Request'}
             </Text>
-            <Text style={[styles.countLabel, { color: colors.textTertiary }]}>
+            <Text style={[styles.countLabel, { color: colors.textSecondary }]}>
               {itemCount} {isRx ? 'prescription' : 'medication'}
               {itemCount !== 1 ? 's' : ''}
             </Text>
@@ -96,14 +96,14 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
           </Text>
         ) : null}
         {isRx && item.doctorSpecialty ? (
-          <Text style={[styles.specialty, { color: colors.textTertiary }]}>
+          <Text style={[styles.specialty, { color: colors.textSecondary }]}>
             {item.doctorSpecialty}
           </Text>
         ) : null}
       </View>
 
       {/* Date */}
-      <Text style={[styles.date, { color: colors.textTertiary }]}>
+      <Text style={[styles.date, { color: colors.textSecondary }]}>
         {formatMedicationDate(date)}
       </Text>
 
@@ -123,7 +123,7 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
               </Text>
             </View>
           )}
-          <Text style={[styles.deliveryText, { color: colors.textTertiary }]}>
+          <Text style={[styles.deliveryText, { color: colors.textSecondary }]}>
             {delivery.summary}
           </Text>
           {delivery.warning && (
@@ -185,7 +185,7 @@ export const MedicationCard: React.FC<MedicationCardProps> = ({
               ))}
 
           {itemCount === 0 && (
-            <Text style={[styles.emptyMeds, { color: colors.textTertiary }]}>
+            <Text style={[styles.emptyMeds, { color: colors.textSecondary }]}>
               No {isRx ? 'prescriptions' : 'medications'} listed.
             </Text>
           )}

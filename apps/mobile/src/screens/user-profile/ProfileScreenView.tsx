@@ -363,7 +363,7 @@ export default function ProfileScreenView() {
         value={formData[field] as string}
         onChangeText={value => updateFormData(field, value)}
         placeholder={placeholder}
-        placeholderTextColor={theme.colors.textTertiary}
+        placeholderTextColor={theme.colors.placeholder}
       />
     </View>
   );
@@ -1634,7 +1634,7 @@ const createStyles = (theme: Theme) =>
     },
     emptyChipText: {
       fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textTertiary,
+      color: theme.colors.textSecondary,
       fontStyle: 'italic',
     },
     lastSpecialtyHint: {

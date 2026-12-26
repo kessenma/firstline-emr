@@ -206,7 +206,7 @@ export const MedicationsView: React.FC = () => {
       <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
         No medications
       </Text>
-      <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
+      <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
         {isDoctor
           ? 'Tap "Add" to create a medication order'
           : 'No medication orders have been created for this patient'}

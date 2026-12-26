@@ -49,6 +49,9 @@ export const lightTheme = {
   textSecondary: '#666666',
   textTertiary: palette.grey[500],
   textInverse: brandColors.white,
+  // Placeholder text in inputs: 4.55:1 or more on every light ground (cream, grey 50/100,
+  // backgroundSecondary). textTertiary (2.7:1) is for disabled controls and icons only.
+  placeholder: '#6b6b6b',
 
   // Border colors
   border: '#E5E5E5',
@@ -141,6 +144,8 @@ export const darkTheme = {
   textSecondary: '#A3A3A3', // Like web --muted-foreground: 0 0% 63.9%
   textTertiary: '#737373',
   textInverse: brandColors.black,
+  // Placeholder text in inputs: 4.68:1 or more on every dark ground (#0A0A0A to #262626).
+  placeholder: '#8f8f8f',
 
   // Border colors
   border: '#262626', // Like web --border: 0 0% 14.9%

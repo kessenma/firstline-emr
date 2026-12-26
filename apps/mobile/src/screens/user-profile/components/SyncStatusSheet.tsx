@@ -578,7 +578,7 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
               LOCAL DATA
             </Text>
           </View>
-          <Text style={[styles.sectionSubtitle, { color: colors.textTertiary }]}>
+          <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
             Synced in the last 24 hours
           </Text>
         </View>

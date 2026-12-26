@@ -300,7 +300,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
               </TouchableOpacity>
 
               {allNotes.length === 0 ? (
-                <Text style={[styles.notesEmptyText, { color: colors.textTertiary }]}>
+                <Text style={[styles.notesEmptyText, { color: colors.textSecondary }]}>
                   No notes yet. Tap "Add Note" to create one.
                 </Text>
               ) : (
@@ -353,7 +353,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
 
                       {/* Date + actions footer */}
                       <View style={[styles.noteItemFooter, { borderTopColor: colors.border }]}>
-                        <Text style={[styles.noteDateText, { color: colors.textTertiary }]}>
+                        <Text style={[styles.noteDateText, { color: colors.textSecondary }]}>
                           {formatDate(note.date || note.createdAt)}
                           {note.authorName ? ` · ${note.authorName}` : ''}
                         </Text>

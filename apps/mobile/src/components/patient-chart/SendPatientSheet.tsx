@@ -307,7 +307,7 @@ export const SendPatientSheet: React.FC<SendPatientSheetProps> = ({
           value={attachMessage}
           onChangeText={setAttachMessage}
           placeholder="Add context after the patient card..."
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           multiline
           style={[styles.attachMessageInput, { borderColor: colors.border, color: colors.text, backgroundColor: colors.surface }]}
         />

@@ -50,7 +50,7 @@ export const CodePickerField: React.FC<{
         value={search.query}
         onChangeText={search.setQuery}
         placeholder={code ? 'Search to change the code' : 'Search words or a code, e.g. asthma or J45'}
-        placeholderTextColor={colors.textTertiary}
+        placeholderTextColor={colors.placeholder}
         autoCapitalize="none"
         autoCorrect={false}
         returnKeyType="search"

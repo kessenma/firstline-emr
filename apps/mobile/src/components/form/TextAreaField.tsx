@@ -130,7 +130,7 @@ export const TextAreaField = React.memo(forwardRef<TextInput, TextAreaFieldProps
           multiline
           textAlignVertical="top"
           style={inputStyles}
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           editable={!readOnly}
           onFocus={(e) => {
             setIsFocused(true);

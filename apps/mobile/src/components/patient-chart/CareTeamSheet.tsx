@@ -129,7 +129,7 @@ export const CareTeamSheet: React.FC<CareTeamSheetProps> = ({
 
       {/* Empty State */}
       {!loading && careTeam.length === 0 && (
-        <Text style={[styles.emptyText, { color: colors.textTertiary }]}>
+        <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
           No team members yet. Be the first to join!
         </Text>
       )}

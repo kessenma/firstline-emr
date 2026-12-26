@@ -303,7 +303,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               style={[styles.searchInput, { color: colors.text }]}
               placeholder="Search patients..."
               maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={filters.search}
               onChangeText={handleSearchChange}
             />

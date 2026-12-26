@@ -2,6 +2,10 @@
 // @firstline/shared/theme (semantic.ts). colors.pinned.json was written from the old
 // colors.ts. A failure here means a colour on the phone changed: if that is on purpose (the
 // design-system colour phase), update the JSON in the same commit and say so.
+//
+// Intended changes since main (one line each):
+// - `placeholder` added (design-system Phase 4, audit M2): #6b6b6b light, #8f8f8f dark, so input
+//   placeholders reach 4.5:1; they were textTertiary (2.7:1 light, 3.2-4.2:1 dark).
 import pinned from './colors.pinned.json';
 import { lightColors, darkColors } from '../colors';
 import { lightTheme, darkTheme } from '../theme';
@@ -15,9 +19,9 @@ describe('phone colours stay as they were on main', () => {
     expect(Object.keys(actual)).toEqual(Object.keys(expected));
   });
 
-  test('the pinned table is complete (51 colours per theme)', () => {
-    expect(Object.keys(pinned.light)).toHaveLength(51);
-    expect(Object.keys(pinned.dark)).toHaveLength(51);
+  test('the pinned table is complete (52 colours per theme: 51 from main + placeholder)', () => {
+    expect(Object.keys(pinned.light)).toHaveLength(52);
+    expect(Object.keys(pinned.dark)).toHaveLength(52);
   });
 
   test('createTheme hands the same colours to screens', () => {

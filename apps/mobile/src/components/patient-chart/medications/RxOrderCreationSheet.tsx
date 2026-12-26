@@ -62,10 +62,10 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
               Dr. {vm.form.prescribingDr} ({vm.form.doctorSpecialty})
             </Text>
           </View>
-          <Text style={[styles.infoText, { color: colors.textTertiary }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Patient: {patientInfo?.patientName || 'Unknown'} | City: {vm.form.city || 'N/A'}
           </Text>
-          <Text style={[styles.infoText, { color: colors.textTertiary }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Valid Till: {vm.form.validTill.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
           </Text>
         </View>
@@ -110,7 +110,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                 value={prescription.diagnosis}
                 onChangeText={v => vm.updatePrescription(index, 'diagnosis', v)}
                 placeholder="Diagnosis"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 multiline
               />
 
@@ -120,7 +120,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                 value={prescription.medication}
                 onChangeText={v => vm.updatePrescription(index, 'medication', v)}
                 placeholder="Medication name"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Dosage</Text>
@@ -129,7 +129,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                 value={prescription.dosage}
                 onChangeText={v => vm.updatePrescription(index, 'dosage', v)}
                 placeholder="Dosage"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Frequency</Text>
@@ -138,7 +138,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                 value={prescription.frequency}
                 onChangeText={v => vm.updatePrescription(index, 'frequency', v)}
                 placeholder="Frequency"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
             </View>
           ))}

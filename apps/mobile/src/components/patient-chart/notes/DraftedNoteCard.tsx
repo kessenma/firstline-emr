@@ -91,7 +91,7 @@ export const DraftedNoteCard: React.FC<DraftedNoteCardProps> = React.memo(({
 
       {/* Footer */}
       <View style={[styles.noteFooter, { borderTopColor: colors.border }]}>
-        <Text style={[styles.noteDate, { color: colors.textTertiary }]}>
+        <Text style={[styles.noteDate, { color: colors.textSecondary }]}>
           {formatDate(note.date || note.createdAt)}
         </Text>
         {note.authorName && (

@@ -112,7 +112,7 @@ export const TextInputField: React.FC<TextInputFieldProps> = React.memo(({
 
         <InputComponent
           style={inputStyles}
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           secureTextEntry={isSecure}
           editable={!readOnly}
           onFocus={() => setIsFocused(true)}

@@ -206,7 +206,7 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
             <TextInput
               style={[styles.searchInput, { color: colors.text }]}
               placeholder="Search..."
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={searchQuery}
               onChangeText={setSearchQuery}
             />

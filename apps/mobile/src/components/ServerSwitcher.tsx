@@ -101,7 +101,7 @@ export const ServerSwitcher: React.FC<ServerSwitcherProps> = ({ onClose }) => {
         <Text style={[styles.currentHost, { color: colors.text }]}>
           {hostLabel(active.urls.BASE_URL)}
         </Text>
-        <Text style={[styles.currentSub, { color: colors.textTertiary }]}>
+        <Text style={[styles.currentSub, { color: colors.textSecondary }]}>
           sync {active.urls.POWERSYNC_URL}
         </Text>
       </View>

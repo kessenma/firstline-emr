@@ -216,7 +216,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
             <TextInput
               style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
               placeholder="name@example.com"
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={email}
               onChangeText={(t) => { setEmail(t); setError(''); }}
               autoCapitalize="none"
@@ -266,7 +266,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
                 { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
               ]}
               placeholder="ABC123"
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={code}
               onChangeText={(t) => { setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)); setError(''); }}
               autoCapitalize="characters"
@@ -327,7 +327,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               <TextInput
                 style={[styles.input, styles.passwordInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
                 placeholder="Minimum 8 characters"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 value={newPassword}
                 onChangeText={(t) => { setNewPassword(t); setError(''); }}
                 secureTextEntry={!showPassword}
@@ -352,7 +352,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               <TextInput
                 style={[styles.input, styles.passwordInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
                 placeholder="Re-enter your password"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 value={confirmPassword}
                 onChangeText={(t) => { setConfirmPassword(t); setError(''); }}
                 secureTextEntry={!showConfirm}

@@ -191,7 +191,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
             {exists ? 'Make a new set' : 'Make backup codes'}
           </Button>
           {exists && (
-            <Text style={[styles.note, { color: colors.textTertiary }]}>{BACKUP_CODES_REPLACE_NOTE}</Text>
+            <Text style={[styles.note, { color: colors.textSecondary }]}>{BACKUP_CODES_REPLACE_NOTE}</Text>
           )}
           {offer && (
             <Button variant="ghost" onPress={onDismissOffer} style={styles.button}>
@@ -214,7 +214,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
               { borderColor: colors.border, backgroundColor: colors.background, color: colors.text },
             ]}
             placeholder="Password"
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={colors.placeholder}
             value={password}
             onChangeText={(text) => {
               setPassword(text);
