@@ -150,9 +150,9 @@ export function PublishTimeline({ steps, total }: { steps: Step[]; total?: strin
       </ol>
 
       {total && (
-        <figcaption className="mt-4 flex items-center justify-end gap-2 text-xs text-fd-muted-foreground">
+        <figcaption className="fl-caption mt-4 flex items-center justify-center gap-2">
           {steps.length} steps, one after another
-          <span className="text-fd-border">·</span>
+          <span className="text-fd-border" aria-hidden="true">·</span>
           <span className="font-medium text-fd-foreground">{total}</span>
         </figcaption>
       )}

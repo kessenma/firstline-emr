@@ -34,13 +34,134 @@ html > body[data-scroll-locked] {
 #nd-page h1,
 .fd-display {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
+  font-weight: var(--docs-display-weight);
+  letter-spacing: var(--docs-display-tracking);
 }
 
-/* Keep prose at a comfortable reading width, like PocketDev's .prose */
+/*
+ * Reading (design-system plan Phase 8). Sizes, line heights and the measure are the
+ * --docs-* variables in theme.generated.css (typeRoles docs numbers, plan D4).
+ * - Measure: paragraphs, lists, quotes and callouts stop at --docs-measure (~80 characters);
+ *   tables, code blocks, screenshots and illustrations keep the full column.
+ * - Headings: more space above than below, so a heading belongs to the text under it.
+ * - Line breaks: balanced headings, no lone word at the end of a paragraph.
+ * `:not(:where(.not-prose ...))` keeps components that opt out of prose (code map, figures)
+ * on their own styles.
+ */
+#nd-page h1 {
+  font-size: var(--docs-display-size);
+  line-height: var(--docs-display-line-height);
+  text-wrap-style: balance;
+}
+
+@media (width < 40rem) {
+  #nd-page h1 {
+    font-size: var(--docs-display-narrow-size);
+    line-height: var(--docs-display-narrow-line-height);
+  }
+}
+
+/* The page description under the title */
+#nd-page h1 + p {
+  max-width: var(--docs-measure);
+  text-wrap-style: pretty;
+}
+
 #nd-page .prose {
-  line-height: 1.75;
+  font-size: var(--docs-body-size);
+  line-height: var(--docs-body-line-height);
+}
+
+#nd-page .prose :where(p, ul, ol, blockquote, dl):not(:where(table *, .not-prose, .not-prose *)) {
+  max-width: var(--docs-measure);
+}
+
+#nd-page .prose [style*='--callout-color'] {
+  max-width: var(--docs-measure);
+}
+
+#nd-page .prose :where(p, li, dd, blockquote):not(:where(.not-prose *)) {
+  text-wrap-style: pretty;
+}
+
+#nd-page .prose :where(h2, h3, h4):not(:where(.not-prose, .not-prose *)) {
+  text-wrap-style: balance;
+}
+
+#nd-page .prose h2:not(:where(.not-prose, .not-prose *)) {
+  font-size: var(--docs-section-title-size);
+  line-height: var(--docs-section-title-line-height);
+  font-weight: var(--docs-section-title-weight);
+  margin-top: 3rem;
+  margin-bottom: 0.75rem;
+}
+
+#nd-page .prose h3:not(:where(.not-prose, .not-prose *)) {
+  font-size: var(--docs-card-title-size);
+  line-height: var(--docs-card-title-line-height);
+  font-weight: var(--docs-card-title-weight);
+  margin-top: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+#nd-page .prose h4:not(:where(.not-prose, .not-prose *)) {
+  margin-top: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Figures in tables of numbers line up */
+#nd-page .prose table {
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * One inline-code style (D6): `code` in text and <Source> file paths (.fl-code) share the mono
+ * face and size, never under --docs-code-min (file paths in 14 px tables were 11.9 px).
+ */
+#nd-page .prose code:not(:where(pre code, h1 code, h2 code, h3 code, h4 code)),
+.fl-code {
+  font-family: var(--font-mono);
+  font-size: max(var(--docs-code-min), var(--docs-code-size));
+}
+
+/* Multi-line shell blocks read easier with a little more line height */
+#nd-page figure.shiki pre,
+#nd-page figure.shiki pre code {
+  line-height: 1.6;
+}
+
+/*
+ * Code comments (D1): Shiki's github-light / github-dark comment colour #6a737d reaches only
+ * 4.6:1 on the light code background and 3.6:1 on the dark one. Comments carry instructions on
+ * IT pages, so they use the muted text colour (5.6:1 light, 7.5:1 dark). #6a737d is used only
+ * by comment scopes in both themes; every other token keeps its colour.
+ */
+.shiki:not(.not-fumadocs-codeblock *) code span[style*='--shiki-light:#6a737d' i] {
+  color: var(--color-fd-muted-foreground);
+}
+
+.dark .shiki:not(.not-fumadocs-codeblock *) code span[style*='--shiki-dark:#6a737d' i] {
+  color: var(--color-fd-muted-foreground);
+}
+
+/* Captions under illustrations, screenshots and diagrams (D18): one style */
+.fl-caption {
+  margin-inline: auto;
+  max-width: var(--docs-caption-measure);
+  font-size: var(--docs-caption-size);
+  line-height: var(--docs-caption-line-height);
+  color: var(--color-fd-muted-foreground);
+  text-align: center;
+  text-wrap-style: pretty;
+}
+
+/* Small uppercase group labels (code map) */
+.fl-overline {
+  font-size: var(--docs-overline-size);
+  line-height: var(--docs-overline-line-height);
+  font-weight: var(--docs-overline-weight);
+  letter-spacing: var(--docs-overline-tracking);
+  text-transform: uppercase;
 }
 
 /*

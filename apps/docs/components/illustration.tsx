@@ -77,7 +77,7 @@ export function Illustration({ name, alt, caption }: { name: IllustrationName; a
         )}
       </div>
       {caption ? (
-        <figcaption className="mx-auto mt-3 max-w-xl text-center text-sm text-fd-muted-foreground">{caption}</figcaption>
+        <figcaption className="fl-caption mt-3">{caption}</figcaption>
       ) : null}
     </figure>
   );
