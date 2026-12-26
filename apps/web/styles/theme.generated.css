@@ -1,0 +1,114 @@
+/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */
+/* Source: packages/shared/src/theme/semantic.ts (legacyWeb) and typography.ts (typeRoles) */
+/* Run: pnpm --filter @firstline/shared generate:css */
+
+@layer base {
+  :root {
+    --background: 27 100% 98%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 40%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 72.2% 50.6%;
+    --destructive-foreground: 0 0% 98%;
+    --destructive-hover: 0 73.7% 41.8%;
+    --border: 0 0% 89.8%;
+    --input: 0 0% 89.8%;
+    --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
+
+    /* Text roles (typeRoles, web numbers). Not used by any class yet. */
+    --text-display: 2rem;
+    --text-display--line-height: calc(38 / 32);
+    --text-display--font-weight: 700;
+    --text-display--letter-spacing: -0.02em;
+    --text-page-title: 1.5rem;
+    --text-page-title--line-height: calc(30 / 24);
+    --text-page-title--font-weight: 600;
+    --text-page-title--letter-spacing: -0.015em;
+    --text-section-title: 1.25rem;
+    --text-section-title--line-height: calc(26 / 20);
+    --text-section-title--font-weight: 600;
+    --text-card-title: 1rem;
+    --text-card-title--line-height: calc(22 / 16);
+    --text-card-title--font-weight: 600;
+    --text-body: 0.875rem;
+    --text-body--line-height: calc(20 / 14);
+    --text-body--font-weight: 400;
+    --text-body-strong: 0.875rem;
+    --text-body-strong--line-height: calc(20 / 14);
+    --text-body-strong--font-weight: 600;
+    --text-reading: 1rem;
+    --text-reading--line-height: calc(24 / 16);
+    --text-reading--font-weight: 400;
+    --text-label: 0.875rem;
+    --text-label--line-height: calc(20 / 14);
+    --text-label--font-weight: 500;
+    --text-caption: 0.75rem;
+    --text-caption--line-height: calc(16 / 12);
+    --text-caption--font-weight: 400;
+    --text-overline: 0.6875rem;
+    --text-overline--line-height: calc(16 / 11);
+    --text-overline--font-weight: 600;
+    --text-overline--letter-spacing: 0.06em;
+    --text-value: 1rem;
+    --text-value--line-height: calc(22 / 16);
+    --text-value--font-weight: 600;
+    --text-code: 0.8125rem;
+    --text-code--line-height: calc(20 / 13);
+    --text-code--font-weight: 400;
+    --text-button: 0.875rem;
+    --text-button--line-height: calc(20 / 14);
+    --text-button--font-weight: 500;
+  }
+
+  .dark {
+    /* Native controls (date/time picker icons, scrollbars, autofill) draw for a dark page;
+       without this the calendar and clock icons were dark grey on the dark inputs. */
+    color-scheme: dark;
+
+    --background: 0 0% 3.9%;
+    --foreground: 0 0% 98%;
+    --card: 0 0% 3.9%;
+    --card-foreground: 0 0% 98%;
+    --popover: 0 0% 3.9%;
+    --popover-foreground: 0 0% 98%;
+    --primary: 0 0% 98%;
+    --primary-foreground: 0 0% 9%;
+    --secondary: 0 0% 14.9%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 0 0% 14.9%;
+    --muted-foreground: 0 0% 63.9%;
+    --accent: 0 0% 14.9%;
+    --accent-foreground: 0 0% 98%;
+    --destructive: 0 62.8% 30.6%;
+    --destructive-foreground: 0 0% 98%;
+    --destructive-hover: 0 62.8% 25%;
+    --destructive-text: 0 84.2% 70%;
+    --border: 0 0% 14.9%;
+    --input: 0 0% 14.9%;
+    --ring: 0 0% 83.1%;
+    --chart-1: 220 70% 50%;
+    --chart-2: 160 60% 45%;
+    --chart-3: 30 80% 55%;
+    --chart-4: 280 65% 60%;
+    --chart-5: 340 75% 55%;
+    --sidebar-background: 240 5.9% 10%;
+    --sidebar-foreground: 240 4.8% 95.9%;
+    --sidebar-primary: 224.3 76.3% 48%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 240 3.7% 15.9%;
+    --sidebar-accent-foreground: 240 4.8% 95.9%;
+    --sidebar-border: 240 3.7% 15.9%;
+    --sidebar-ring: 217.2 91.2% 59.8%;
+  }
+}

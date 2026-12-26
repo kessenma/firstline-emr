@@ -1,0 +1,48 @@
+/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */
+/* Source: packages/shared/src/theme/semantic.ts (legacyDocs) */
+/* Run: pnpm --filter @firstline/shared generate:css */
+/* A copy on purpose: the docs app has no workspace dependencies (apps/docs/CLAUDE.md). */
+
+@theme {
+  --color-fd-background: #fbfdfd;
+  --color-fd-foreground: #0c2627;
+  --color-fd-muted: #f2fbfa;
+  --color-fd-muted-foreground: #4f6766;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #0c2627;
+  --color-fd-card: #f6fbfb;
+  --color-fd-card-foreground: #0c2627;
+  --color-fd-border: #d9e6e5;
+  --color-fd-primary: #277a78;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-secondary: #eef6f5;
+  --color-fd-secondary-foreground: #1e4342;
+  --color-fd-accent: #d5f2ee;
+  --color-fd-accent-foreground: #1e4342;
+  --color-fd-ring: #359d98;
+}
+
+.dark {
+  --color-fd-background: #071415;
+  --color-fd-foreground: #e8f4f3;
+  --color-fd-muted: #0c2627;
+  --color-fd-muted-foreground: #93adab;
+  --color-fd-popover: #0b1d1e;
+  --color-fd-popover-foreground: #e8f4f3;
+  --color-fd-card: #0b1d1e;
+  --color-fd-card-foreground: #e8f4f3;
+  --color-fd-border: rgba(121, 207, 199, 0.16);
+  --color-fd-primary: #4db4ad;
+  --color-fd-primary-foreground: #0c2627;
+  --color-fd-secondary: #102d2e;
+  --color-fd-secondary-foreground: #d5f2ee;
+  --color-fd-accent: rgba(77, 180, 173, 0.16);
+  --color-fd-accent-foreground: #d5f2ee;
+  --color-fd-ring: #4db4ad;
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: #0c2627;
+  --color-fd-secondary: #102d2e;
+  --color-fd-muted-foreground: #93adab;
+}
