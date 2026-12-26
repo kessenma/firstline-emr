@@ -117,7 +117,7 @@ on a custom face (F8). Android: `includeFontPadding: false` on text roles.
 | overline | 11/16 600 caps +0.06em | 11/14 600 caps +0.06em | 12/16 | group labels, badges |
 | value | 16/22 600 tnum | 16/22 600 tnum | | vitals, labs, doses |
 | code | 13/20 mono | 14/20 mono | 0.875em mono | record no., ICD, keys |
-| button | 14/20 500 | sm 14 / md 16 / lg 17, 600 | | button labels |
+| button | sm 13 / md 14 / lg 16, 500 | sm 13 / md 15 / lg 17, 600 | | button labels (D8; `typeRoles.button` follows in 5d) |
 
 Scale steps: 11, 12, 13, 14, 16, 18, 20, 24, 28, 32 (docs adds 36). Minimum sizes (Q5): content
 ≥ 12, clinical values ≥ 14, 11 only for uppercase labels and badges. Line heights are whole
