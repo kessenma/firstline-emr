@@ -35,8 +35,9 @@ inconsistent; low = polish.
    `a { font-size: 18px }` makes links 18 px inside 14 px text (W3, W4, D7).
 5. **Colours aren't shared.** "Primary" is navy on the phone, near-black on web and site, teal
    on docs (T1). Phone tertiary text is 2.73:1 (T2, M2).
-6. **Buttons:** 17 variants on web, a third of 753 uses restyle them by hand, 208 raw `<button>`
-   elements; phone button labels are 12 pt at every size (B, M6).
+6. **Buttons:** 17 variants on web, 361 of 753 uses restyle them by hand, 208 raw `<button>`
+   elements, 23 looks on 9 pages; the phone's Button draws 1 in 6 buttons, with 12 pt labels
+   (B1-B4, M6).
 7. **Organization colours stop at patient pages.** The admin picks two colours and shared code
    derives the rest (`packages/shared/src/org/colors.ts`), but staff web pages and the phone
    ignore them; the phone already downloads them (B, organization-identity plan Phase 7).
@@ -113,7 +114,26 @@ without a guard): `tokens-findings.md`, section 3b.
 
 ## Buttons and organization colours (B)
 
-See `buttons-branding-findings.md` (added when that pass finished).
+| Id | Finding | Sev | Where |
+| --- | --- | --- | --- |
+| B1 | Three web button systems on one screen (chart header 42/16 px hand-made, section buttons 32/12, others 36/14); 23 looks on 9 pages | medium | chart header, Export dialog |
+| B2 | Variant names don't match what they draw (`orange`, `darkBlueOutline` draw black); 1 unused, 6 tied to roles; `submit` adds a second icon | medium | `apps/web/components/ui/button.tsx` |
+| B3 | 180 of 361 `<Button className>` overrides are extra variants (size 135, colour 59, round 37, palette colours 20) | medium | web, 104 files |
+| B4 | Phone `ui/Button` draws ~17 % of buttons (79 vs ~377 hand-made); 32/40 pt tall, 12 pt labels | high | `apps/mobile/src/components/ui` |
+| B5 | Phone has two primaries: Button `#2A3867` in both modes, hand-made buttons navy-600 / cream; neither is web's | high | `apps/mobile/src/utils/buttonColors.ts` |
+| B6 | The same variant names mean different things on web and phone | medium | |
+| B7 | Staff branding today would misfire: `brandVariables()` writes secondary into `--accent` (hover/selected, 239 uses); ~88 headings use `text-primary`; ~300 palette classes and ~100 hex values stay Firstline's | high | `packages/shared/src/org/colors.ts` |
+| B8 | Brand contrast is a warning only, light mode only, at 3:1, while the colour is also used as link/heading text (4.5:1); demo teal links 3.6:1 in dark | high | `contrastWarnings` |
+| B9 | Phone parses org colours and ignores them; `createTheme` takes no brand | medium | `apps/mobile/src/utils/orgProfile.ts` |
+| B10 | At phone width 41 of 54 dashboard buttons are under 36 px, "+" cut off; chart header buttons wrap to 3 lines (90 px) | medium | web, 390 px |
+| B11 | Focus ring 1 px with no offset, invisible on filled buttons; 6 raw buttons remove focus | medium | |
+| B12 | No loading or icon slot: 166 spinners and 417 icons placed by hand | low | |
+| B13 | ~37 icon-only buttons with no spoken name (7 in the media viewer) | medium | |
+| B14 | Three widths of Save on one admin page; status-coloured approve buttons | low | |
+| B15 | Disabled = 50 % opacity: labels ~3.3:1 | low | |
+
+Measurements, the proposed set and the old → new mapping: `buttons-branding-findings.md`
+(section 3b), the Appearance proposal: section 3c.
 
 ## What is already good
 

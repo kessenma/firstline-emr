@@ -146,22 +146,47 @@ the same commit. Plus: generated CSS is current, synced fonts hash-equal, every 
 4.5:1 on its surfaces in both themes (replaces `apps/web/styles/darkTheme.test.ts` string
 parsing).
 
-**D8. One button set.** Intents: `primary`, `secondary`, `outline`, `ghost`, `destructive`,
-`link`. Sizes: `sm`, `md`, `lg`, `icon` with minimum heights (web 32/36/40, phone 44 pt iOS /
-48 dp Android touch area). Label = `button` role, `nowrap`. Same radius token, focus ring,
-disabled and loading looks on both apps, each reading only semantic colour tokens so a brand
-colour reaches every button. Today's 17 web variants map onto these (table in Phase 5, from the
-buttons pass); role variants go (Q12). Details follow the buttons audit (B findings).
+**D8. One button set** (B1-B6, Q15, Q21, Q22). `packages/shared/src/theme/buttons.ts` holds
+the spec; web reads it through generated CSS variables and `cva`, the phone through `StyleSheet`.
+
+| Intent | Use | Fill / border / label |
+| --- | --- | --- |
+| `primary` | the one main action in a region | `primary` / - / `primaryForeground` |
+| `secondary` | second action, quiet fill | `secondary` / - / `secondaryForeground` |
+| `outline` | neutral and toolbar actions | `background` / `borderStrong` (3:1) / `foreground` |
+| `ghost` | row and inline actions | - / - / `foreground`, hover neutral `accent` |
+| `destructive` | delete after confirm | `destructive` / - / `destructiveForeground` |
+| `destructive-quiet` | row "Remove" | - / - / `errorText` (4.5:1) |
+| `link` | inline action | - / - / `primaryText`, underline |
+
+| Size | Web | Phone | Label web / phone |
+| --- | --- | --- | --- |
+| `sm` | 32 (40 under `pointer: coarse`) | 36 + `hitSlop` to 44 | 13 / 13 |
+| `md` | 36 | 44 (48 Android) | 14 / 15 |
+| `lg` | 44 | 52 | 16 / 17 |
+| `icon-sm`, `icon`, `icon-lg` | 32 / 36 / 44 | 36 / 44 / 52 | |
+
+Radius `radius.control` 6 px (round only for `Chip` and round icon buttons). Weight 500 on web,
+600 on the phone until Inter ships there. 2 px focus ring with 2 px offset (B11); disabled through
+muted tokens, not opacity (B15); `loading` and icon slots (B12); `nowrap` (B10); `IconButton`
+requires a label (B13). Not variants but components: `IconButton`, `ToggleGroup`, `Chip`, `Tabs`,
+`ListRow`, `BackLink`, `RoleChip`. Every button reads only semantic tokens, so a brand colour
+reaches all of them. Old → new mapping: Phase 5a.
 
 **D9. Organization theming builds on the existing colour code** (carries the
 organization-identity plan's Phase 7: "Staff web colors, then mobile colors
-(`createTheme(mode, brand)`)"). Admins pick primary and secondary (and logos); `brandVariables()`
-in shared code derives text-on-colour, dark shades, ring and contrast warnings, and both apps
-call it. Applied to staff web layouts through the same server style tag as patient pages, and on
-the phone through `createTheme(mode, brand)` fed by the cached organization profile (works
-offline, no app release: colours are JS). A switch, off by default, decides whether staff
-screens follow (Q9). Admins can't change status colours, fonts or sizes (Q8). Preview in light
-and dark, and a reset.
+(`createTheme(mode, brand)`)"). Admins pick primary and secondary and three logos (Q8). A new
+`orgTheme(primary, secondary)` in `packages/shared/src/org/colors.ts` returns, per mode, only
+the brandable keys (`primary`, `primaryHover`, `primaryForeground`, `primaryText`, `ring`,
+`brandAccent`, `brandAccentForeground`) plus the list of values it adjusted. It stops writing
+`--accent`, so hover and selected states stay neutral (B7), and keeps `primaryText` at 4.5:1 in
+both modes (B8, Q17). Colours close to a status colour get a warning to confirm (Q18). Web turns
+it into a server style tag on patient layouts (as today) and staff layouts; the phone feeds it to
+`createTheme(mode, brand)` from the cached organization profile (offline-safe, no app release).
+New columns `brand_staff_pages` (off by default, Q9) and `theme_version`. Colours and logos move
+into an admin **Appearance** section with a live preview of real components in light and dark and
+a reset (Q23). Status colours, fonts, sizes, contrast floors and tap sizes stay fixed. Printouts
+get the logo and name only (Q19).
 
 **D10. Order.** Value first through central changes and shared components; folder sweeps last.
 Anything needing an app build (phone fonts) rides the next app build; everything else on the
@@ -296,16 +321,48 @@ Decided while building (say if you disagree):
 - Done when: simulator shots at default, Accessibility Large and the largest size show the chart
   with room for content; ratchets lower.
 
-### Phase 5: one button set (web and phone)
+### Phase 5a: web Button set, old names kept as aliases (no visible change)
 
-- [ ] `packages/shared/src/theme/buttons.ts` (intents, sizes, min heights) read by both apps.
-- [ ] Web `ui/button.tsx` reduced to D8 intents; old variant names mapped (codemod), visual
-      className overrides removed; raw `<button>`s that are buttons move to `<Button>`, others
-      to `IconButton`, `Tab`, `Chip` components.
-- [ ] Phone `ui/Button` gets the same intents and sizes; hand-drawn buttons move onto it.
-- [ ] Contrast test for every intent in both themes on both apps (phone has one today).
-- Done when: ratchets for raw buttons and visual overrides at their target; button contact sheet
-  per theme looks consistent.
+- [ ] `packages/shared/src/theme/buttons.ts` (D8) and generated button variables.
+- [ ] `apps/web/components/ui/button.tsx`: D8 intents and sizes; old names stay as aliases that
+      draw exactly what they draw today; `IconButton` (label required), `loading` and icon slots.
+- [ ] Contrast test for every intent in both themes.
+
+| Old | Uses | New | Visible change when the alias goes |
+| --- | --- | --- | --- |
+| default | 165 | `primary` | no |
+| orange | 10 | `primary` | no |
+| outline | 327 | `outline` | yes: darker edge (`borderStrong`) |
+| ghost / destructive / secondary | 140 / 30 / 10 | same | no |
+| link | 7 | `link` | no until `primaryText` differs |
+| ghost/outline + `text-destructive` | ~20 | `destructive-quiet` | no |
+| submit | 15 | `primary` or `outline` + icon | yes: one icon, border |
+| orangeOutline, darkBlueOutline | 17 | `outline` | yes: 1 px neutral edge |
+| lightOrangeOutline | 0 | removed | no |
+| role Background/Outline | 3 | `RoleChip` | small |
+| `selected ? default : outline` | 18 | `ToggleGroup` | small |
+| size default / icon / sm / lg | 335 / 72 / 344 / 1 | md / icon / sm / lg | sm label 12 → 13; lg 40 → 44 |
+
+### Phase 5b: Appearance preview (first visible piece of the hub)
+
+- [ ] Admin › Organization › **Appearance** with the colour and logo fields moved from
+      Organization Profile, and a preview of the real Button set, a filter row, a chart header,
+      a link and a focused input with `orgTheme()` applied, light and dark side by side. Nothing
+      outside the preview changes yet.
+
+### Phase 5c: web button sweep (visible)
+
+- [ ] Codemod old names to new, remove the aliases; visual `className` overrides removed
+      (B3); raw `<button>`s to `Button`, `IconButton`, `ToggleGroup`, `Chip`, `Tabs`; chart
+      header and Export dialog onto the set (B1); spoken names (B13). Folder by folder if
+      churn requires (F1).
+
+### Phase 5d: phone Button set
+
+- [ ] `ui/Button` gets the same intents and sizes (B4), `BUTTON_FILLS` read theme roles (B5);
+      hand-drawn buttons move onto it (folder by folder).
+- Done when (5a-5d): raw-button and override ratchets at their targets; a button contact sheet
+  per theme and app looks the same.
 
 ### Phase 6: phone fonts (native, next app build)
 
@@ -328,11 +385,15 @@ Decided while building (say if you disagree):
       balance (D10), sentence case headings.
 - [ ] Docs screenshots retaken where the app's look changed (Phases 1-7).
 
-### Phase 9: organization Appearance section (web, then phone)
+### Phase 9: organization colours on staff screens (web, then phone)
 
-- [ ] Staff web layouts get the org style tag when "Use for staff screens and the app" is on
-      (Q9); phone `createTheme(mode, brand)` from the cached profile; Appearance section (move
-      colours out of Organization Profile, preview light/dark, reset); logos (wide, dark).
+Before: 5c done, headings off `text-primary` (~88), status palette classes on status roles.
+
+- [ ] `orgTheme()` (D9) replaces `brandVariables()` for both scopes; stop writing `--accent`.
+- [ ] Staff web: the style tag in the staff root layout when `brand_staff_pages` is on (Q9);
+      Appearance gets the "Staff pages" switch, logos wide and dark, reset.
+- [ ] Phone (after 5d): `createTheme(mode, orgTheme(...)[mode])` from the cached profile when
+      the switch is on; `/api/org/profile` adds `brandStaffPages` and `themeVersion` (Q20).
 - [ ] User docs: `apps/docs/content/docs/admin/organization.mdx` "Colors on patient pages" becomes
       "Appearance"; history line.
 - Done when: an org colour set on a test server shows on staff web pages and the phone in both
@@ -379,14 +440,21 @@ On the survey site, board **design-system**. Each has a default the work uses un
 | Q5 | Minimum sizes | Content 12, clinical values 14, 11 only for caps labels and badges |
 | Q6 | Body size | 14 in the apps, 16 for long reading, docs 16 |
 | Q7 | Global CSS fix (Phase 1) | Own branch with before/after shots, first in line |
-| Q8 | What admins can change | Brand colours and logos; not status colours, fonts or sizes |
+| Q8 | What admins can change | Two colours and three logos; not status colours, fonts or sizes |
 | Q9 | Staff screens follow the org colours | A switch, off by default |
 | Q10 | Phone chrome at big text | Cap at 1.35×, chart header collapses on scroll |
 | Q11 | Truncating clinical text | Never for allergy, drug, dose, diagnosis |
 | Q12 | Role colours | Icons and chips only; remove dead role theming and role button variants |
 | Q13 | Print type | Inter in pt, min 7 pt |
 | Q14 | Arabic font | Noto Sans Arabic on web, system Arabic on the phone |
-| Q15 | Button sizes | Phone label 14/16/17 by size; web `sm` label 13 instead of 12 |
+| Q15 | One button set | D8 intents and sizes on both apps |
+| Q17 | Hard-to-read brand colour | Adjust derived colours in both modes, show what changed |
+| Q18 | Brand colour near a status colour | Warn and confirm, don't block |
+| Q19 | Branded printouts | Logo and name only |
+| Q20 | Phone branding timing | With the phone Button set, else the build after |
+| Q21 | Small web buttons | 32 px on desktop, 40 px on touch, medium in forms |
+| Q22 | Button radius | 6 px on both apps; round only for chips and round icon buttons |
+| Q23 | Appearance section | New section, preview first |
 | Q16 | Merging | Kyle merges each phase after looking at it |
 
 Decided by the plan, say if you disagree: docs paragraphs capped at about 38rem; site headings
@@ -411,6 +479,11 @@ superseded.
 | --- | --- | --- |
 | Audit + plan | done | `typography/audit` |
 | 0 | built, not merged | `typography/audit` |
-| 1-11 | open | |
+| 1 | built, not merged (29 before/after pairs) | `fix/web-css-resets` |
+| 2 | in progress | `typography/fonts` |
+| 4 | in progress | `typography/phone-type` |
+| 5a | in progress | `typography/buttons` |
+| 3, 5b-11 | open | |
 
-Next task: Kyle looks at Phase 0 (no visible change); Phase 1 runs on `fix/web-css-resets`.
+Next task: Kyle looks at Phases 0 and 1; Phases 2, 4 and 5a build on branches off
+`typography/audit`.
