@@ -72,7 +72,9 @@ export const buttonIntentSpecs: Record<ButtonIntent, ButtonIntentSpec> = {
     label: 'secondaryForeground',
     hover: 'secondary at 80 %',
     web: { fill: 'secondary', border: null, label: 'secondary-foreground' },
-    phone: { fill: 'secondary', border: null, label: 'secondaryForeground' },
+    // The phone's `secondary` role is a strong blue (cello 600), not a quiet fill; the quiet
+    // grey surface matches the web's secondary (grey 96 % light, 14.9 % dark).
+    phone: { fill: 'surfaceTertiary', border: null, label: 'text' },
   },
   outline: {
     use: 'neutral and toolbar actions',
