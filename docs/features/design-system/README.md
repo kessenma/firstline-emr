@@ -204,6 +204,8 @@ phone is JS-only.
 | German long words in buttons and titles | `nowrap` on buttons, `hyphens: auto` with `lang`, check on `feat/languages` | 3, 5 |
 | A role class beside a Tailwind size in one className | Tailwind sorts a role (four properties) before `text-sm` (two), so the size wins whatever the order; components merge with `cn()` so the caller's class replaces the role, and a `Button` (plain join, base `text-sm`) takes `text-xs`, not a role | 3 |
 | Truncating parent and a balanced heading | Base rules use `text-wrap-style`, not the `text-wrap` shorthand, so an inherited `nowrap` stays | 3 |
+| Status words on a 10% tint of their own colour (success boxes) | Status text tokens are checked on that tint too (4.5:1); no alpha on status text | 3 |
+| A row of controls wider than a phone (320-430 px) | The row wraps; the page must never be wider than the screen (it widens the layout viewport and cuts the top bar) | 3 |
 | Big text on phones | Roles scale with Dynamic Type; fixed chrome capped at 1.35× and the chart header collapses on scroll (Q10) | 4 |
 | Clinical text truncation | Never truncate allergy, drug, dose, diagnosis; names may truncate at default size only (Q11) | 4 |
 | Text inside a fixed shape (avatar initials, count badges) at big text | `maxFontSizeMultiplier={1}` plus `adjustsFontSizeToFit`; the shape doesn't grow, so its text mustn't | 4 |
@@ -218,8 +220,6 @@ phone is JS-only.
 | A teal brand colour (the demo's) is near Firstline's success colour, whose palette "green" is teal | Warning + confirm as for red; moving success to a real green is Phase 7's call | 5b, 7 |
 | Pale brand colour: preview darkens it, patient pages show it as picked | Both previews on the Appearance page; patient pages move to `orgTheme()` in Phase 9 | 5b, 9 |
 | A Button inside a form relies on the default submit type | New intents keep the native type, so the 5c rename changes nothing; dialog and row buttons get `type="button"` case by case | 5c |
-| Status words on a 10% tint of their own colour (success boxes) | Status text tokens are checked on that tint too (4.5:1); no alpha on status text | 3 |
-| A row of controls wider than a phone (320-430 px) | The row wraps; the page must never be wider than the screen (it widens the layout viewport and cuts the top bar) | 3 |
 
 ## Phases
 
