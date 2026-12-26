@@ -6,6 +6,7 @@ import { getServerBaseUrl, serverHostLabel } from '@/lib/org/serverUrl';
 import { appInviteLink } from '@firstline/shared/org';
 import { getOrgDisplayName } from '@/lib/org/profile';
 import { emailHtml } from './escape';
+import { EMAIL_COLORS as C, emailBodyStyle, emailStyle, font } from './emailStyle';
 import { isClinician } from "@firstline/shared/user";
 
 // This server's own address (not the product site): links must come back here.
@@ -72,62 +73,62 @@ export const sendNewUserEmail = async ({
             to: email,
             subject,
             html: emailHtml`
-        <div style="background-color: #ffffff; padding: 20px; color: #ffffff;">
-          <h3 style="color: #ff5722; background-color: #ffffff; padding: 10px 20px; border-radius: 5px;">
+        <div style="${emailBodyStyle()}">
+          <h3 style="${emailStyle(font('heading'), `color: ${C.accent}`, 'margin: 0 0 16px')}">
             ${greeting}
           </h3>
-          <p style="font-size: 16px; line-height: 1.6; color: #120f0b;">
+          <p style="${emailStyle('margin: 0 0 12px')}">
             Welcome to ${orgName}! Your ${accountTypeWord(accountType)} account has been created.
           </p>
-          <p style="font-size: 14px; line-height: 1.6; color: #120f0b;">
+          <p style="${emailStyle(font('small'), 'margin: 0 0 12px')}">
             ${senderInfo}
           </p>
-          <div style="background-color: #1f1f1f; padding: 15px; border-radius: 5px; margin: 20px 0;">
-            <h4 style="color: #ff5722; margin-top: 0;">Your Account Details:</h4>
-            <p style="font-size: 16px; color: #ff5722;"><strong>Email:</strong> ${email}</p>
-            <p style="font-size: 16px; color: #ff5722;"><strong>Account Type:</strong> ${accountTypeWord(accountType)}</p>
+          <div style="${emailStyle(`background-color: ${C.dark}`, 'padding: 15px', 'border-radius: 5px', 'margin: 20px 0')}">
+            <h4 style="${emailStyle(font('subheading'), `color: ${C.accentOnDark}`, 'margin: 0 0 8px')}">Your Account Details:</h4>
+            <p style="${emailStyle(`color: ${C.textOnDark}`, 'margin: 0 0 4px')}"><strong style="${emailStyle(`color: ${C.accentOnDark}`)}">Email:</strong> ${email}</p>
+            <p style="${emailStyle(`color: ${C.textOnDark}`, 'margin: 0')}"><strong style="${emailStyle(`color: ${C.accentOnDark}`)}">Account Type:</strong> ${accountTypeWord(accountType)}</p>
           </div>
-          <div style="background-color: #fff4ed; padding: 15px; border-radius: 5px; margin: 20px 0; border: 2px solid #ff5722;">
-            <h4 style="color: #ff5722; margin-top: 0;">Security Verification Code:</h4>
-            <p style="font-size: 24px; font-weight: bold; color: #ff5722; text-align: center; letter-spacing: 3px; margin: 10px 0; border: 2px dashed #ff5722; padding: 10px; border-radius: 5px;">${verificationCode}</p>
-            <p style="font-size: 14px; line-height: 1.6;">
-                <strong style="color: #ff5722;">This verification code expires in 24 hours.</strong>
+          <div style="${emailStyle(`background-color: ${C.accentTint}`, 'padding: 15px', 'border-radius: 5px', 'margin: 20px 0', `border: 2px solid ${C.accent}`)}">
+            <h4 style="${emailStyle(font('subheading'), `color: ${C.accent}`, 'margin: 0 0 8px')}">Security Verification Code:</h4>
+            <p style="${emailStyle(font('code'), `color: ${C.accent}`, 'text-align: center', 'margin: 10px 0', `border: 2px dashed ${C.accent}`, 'padding: 10px', 'border-radius: 5px')}">${verificationCode}</p>
+            <p style="${emailStyle(font('small'), 'margin: 0')}">
+                <strong style="${emailStyle(`color: ${C.accent}`)}">This verification code expires in 24 hours.</strong>
             </p>
           </div>
-          <p style="font-size: 16px; line-height: 1.6;">
+          <p style="${emailStyle('margin: 0 0 12px')}">
             <strong>Next Steps:</strong> Click the button below and enter your verification code to complete your account setup.
           </p>
-          <div style="text-align: center; margin: 30px 0;">
-            <a href="${verifyUrl}" style="background-color: #ff5722; color: #ffffff; padding: 12px 30px; text-decoration: none; border-radius: 5px; font-weight: bold; display: inline-block; border: none; cursor: pointer;" target="_blank" rel="noopener noreferrer">
+          <div style="${emailStyle('text-align: center', 'margin: 30px 0')}">
+            <a href="${verifyUrl}" style="${emailStyle(font('body'), `background-color: ${C.accent}`, `color: ${C.onAccent}`, 'padding: 12px 30px', 'text-decoration: none', 'border-radius: 5px', 'font-weight: 600', 'display: inline-block', 'border: none', 'cursor: pointer')}" target="_blank" rel="noopener noreferrer">
               Verify & Complete Setup
             </a>
           </div>
-          <p style="font-size: 14px; line-height: 1.6; color: #666666; text-align: center;">
+          <p style="${emailStyle(font('small'), `color: ${C.muted}`, 'text-align: center', 'margin: 0 0 12px')}">
             If the button above doesn't work, copy and paste this link into your browser:<br>
-            <a href="${verifyUrl}" style="color: #ff5722; word-break: break-all;">${verifyUrl}</a>
+            <a href="${verifyUrl}" style="${emailStyle(`color: ${C.accent}`, 'word-break: break-all')}">${verifyUrl}</a>
           </p>
 
-          <div style="background-color: #1f1f1f; padding: 15px; border-radius: 8px; margin: 20px 0; border: 1px solid #333;">
-            <h4 style="color: #ff5722; margin-top: 0;">Download the Mobile App (Beta)</h4>
-            <p style="color: #cccccc; font-size: 14px; line-height: 1.6;">
+          <div style="${emailStyle(`background-color: ${C.dark}`, 'padding: 15px', 'border-radius: 8px', 'margin: 20px 0', 'border: 1px solid #333')}">
+            <h4 style="${emailStyle(font('subheading'), `color: ${C.accentOnDark}`, 'margin: 0 0 8px')}">Download the Mobile App (Beta)</h4>
+            <p style="${emailStyle(font('small'), `color: ${C.mutedOnDark}`, 'margin: 0 0 8px')}">
               The ${BRAND_NAME} mobile app is currently in beta testing via Apple TestFlight.
             </p>
-            <ol style="color: #cccccc; font-size: 14px; line-height: 1.8;">
-              <li>Install <a href="https://apps.apple.com/us/app/testflight/id899247664" style="color: #ff5722;">TestFlight</a> from the App Store</li>
-              <li>Open <a href="https://testflight.apple.com/join/Arz6Fn8F" style="color: #ff5722;">this TestFlight invite link</a> to join the beta</li>
+            <ol style="${emailStyle(font('small'), `color: ${C.mutedOnDark}`, 'margin: 0 0 8px', 'padding-left: 20px')}">
+              <li>Install <a href="https://apps.apple.com/us/app/testflight/id899247664" style="${emailStyle(`color: ${C.accentOnDark}`)}">TestFlight</a> from the App Store</li>
+              <li>Open <a href="https://testflight.apple.com/join/Arz6Fn8F" style="${emailStyle(`color: ${C.accentOnDark}`)}">this TestFlight invite link</a> to join the beta</li>
               <li>Install the ${BRAND_NAME} app from TestFlight</li>
-              <li>On your phone, open <a href="${appInviteLink(SITE_URL)}" style="color: #ff5722;">this link</a> to connect the app, or type <strong>${serverHostLabel(SITE_URL)}</strong> in the app</li>
+              <li>On your phone, open <a href="${appInviteLink(SITE_URL)}" style="${emailStyle(`color: ${C.accentOnDark}`)}">this link</a> to connect the app, or type <strong>${serverHostLabel(SITE_URL)}</strong> in the app</li>
             </ol>
-            <p style="color: #999999; font-size: 12px;">
+            <p style="${emailStyle(font('fine'), `color: ${C.mutedOnDark}`, 'margin: 0')}">
               Android version coming soon. iOS only for now.
             </p>
           </div>
 
-          <p style="font-size: 14px; color: #B9343B; line-height: 1.6;">
+          <p style="${emailStyle(font('small'), `color: ${C.warning}`, 'margin: 0 0 12px')}">
             If you have any questions or need assistance, please contact your administrator or our support team.
           </p>
-          <hr style="border: none; border-top: 1px solid #333; margin: 20px 0;">
-          <p style="font-size: 12px; color: #999999;">
+          <hr style="${emailStyle('border: none', 'border-top: 1px solid #333', 'margin: 20px 0')}">
+          <p style="${emailStyle(font('fine'), `color: ${C.muted}`, 'margin: 0')}">
             This email was sent from ${BRAND_NAME}. Please do not reply to this email.
           </p>
         </div>
