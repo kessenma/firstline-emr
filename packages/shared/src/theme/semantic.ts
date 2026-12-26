@@ -231,6 +231,10 @@ export const legacyWeb = {
 
     border: '0 0% 89.8%',
     input: '0 0% 89.8%',
+    // Control edges that must show (outline buttons, D8): neutral 500, 4.5:1 on the page,
+    // 4.7:1 on cards, 4.3:1 on muted (WCAG non-text contrast asks 3:1). Added in Phase 5a;
+    // only the new Button intents read it.
+    'border-strong': '0 0% 45.1%',
     ring: '0 0% 3.9%',
 
     radius: '0.5rem',
@@ -265,6 +269,8 @@ export const legacyWeb = {
 
     border: '0 0% 14.9%',
     input: '0 0% 14.9%',
+    // Neutral 500: 4.2:1 on the dark page and cards, 3.2:1 on muted. Added in Phase 5a.
+    'border-strong': '0 0% 45.1%',
     ring: '0 0% 83.1%',
 
     'chart-1': '220 70% 50%',

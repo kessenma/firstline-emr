@@ -50,9 +50,21 @@ describe('generated theme CSS', () => {
 });
 
 describe('generated values equal what main wrote by hand', () => {
+  // Variables added after main, each by a later phase (none of them is read by an old class).
+  const addedSinceMain = ['border-strong'];
+  const withoutAdded = (set: Record<string, string>) =>
+    Object.fromEntries(Object.entries(set).filter(([key]) => !addedSinceMain.includes(key)));
+
   test('web :root and .dark variables', () => {
-    expect({ ...legacyWeb.light }).toEqual(fixture.web.light);
-    expect({ ...legacyWeb.dark }).toEqual(fixture.web.dark);
+    expect(withoutAdded({ ...legacyWeb.light })).toEqual(fixture.web.light);
+    expect(withoutAdded({ ...legacyWeb.dark })).toEqual(fixture.web.dark);
+  });
+
+  test('the only web variables added since main are the listed ones', () => {
+    for (const mode of ['light', 'dark'] as const) {
+      const added = Object.keys(legacyWeb[mode]).filter((key) => !(key in fixture.web[mode]));
+      expect(added).toEqual(addedSinceMain);
+    }
   });
 
   test('web .dark keeps color-scheme: dark', () => {

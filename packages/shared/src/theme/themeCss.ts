@@ -17,6 +17,7 @@ import { roleColors } from './roles';
 import { legacyWeb, legacyDocs } from './semantic';
 import { typeRoles, type TypeSpec } from './typography';
 import { buildFontFiles } from './fontCss';
+import { webButtonCss } from './buttonsCss';
 
 const HEADER = '/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */';
 const RUN = '/* Run: pnpm --filter @firstline/shared generate:css */';
@@ -188,7 +189,7 @@ export function buildThemeFiles(): Record<string, string> {
   return {
     'apps/web/styles/generated-palette.css': palette,
     'apps/site/styles/generated-palette.css': palette,
-    'apps/web/styles/theme.generated.css': webThemeCss(),
+    'apps/web/styles/theme.generated.css': `${webThemeCss()}\n${webButtonCss()}`,
     'apps/docs/app/theme.generated.css': docsThemeCss(),
     // Font variables per app (fontCss.ts, Phase 2)
     ...buildFontFiles(),
