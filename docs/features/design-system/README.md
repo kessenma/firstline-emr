@@ -202,6 +202,8 @@ phone is JS-only.
 | Arabic caught by next/font's Arial fallback (Arial has Arabic glyphs) | Arabic face first in the stack, limited by `unicode-range` | 2 |
 | Italic UI text (empty states, quotes) | No italic file; the browser slants Inter, as it did before | 2 |
 | German long words in buttons and titles | `nowrap` on buttons, `hyphens: auto` with `lang`, check on `feat/languages` | 3, 5 |
+| A role class beside a Tailwind size in one className | Tailwind sorts a role (four properties) before `text-sm` (two), so the size wins whatever the order; components merge with `cn()` so the caller's class replaces the role, and a `Button` (plain join, base `text-sm`) takes `text-xs`, not a role | 3 |
+| Truncating parent and a balanced heading | Base rules use `text-wrap-style`, not the `text-wrap` shorthand, so an inherited `nowrap` stays | 3 |
 | Big text on phones | Roles scale with Dynamic Type; fixed chrome capped at 1.35× and the chart header collapses on scroll (Q10) | 4 |
 | Clinical text truncation | Never truncate allergy, drug, dose, diagnosis; names may truncate at default size only (Q11) | 4 |
 | Text inside a fixed shape (avatar initials, count badges) at big text | `maxFontSizeMultiplier={1}` plus `adjustsFontSizeToFit`; the shape doesn't grow, so its text mustn't | 4 |
@@ -351,15 +353,73 @@ Decided while building (say if you disagree):
   preload one file of a family without the other.
 - The site gets Geist Mono too (install commands), per Q3.
 
-### Phase 3: type roles on web
+### Phase 3: type roles on web (built, not merged)
 
-- [ ] Generated `text-<role>` classes in use; `PageHeader`, `SectionHeader`, `ui/text.tsx`
+- [x] Generated `text-<role>` classes in use; `PageHeader`, `SectionHeader`, `ui/text.tsx`
       rewritten as `Text` with a `role` prop, `CardTitle`/`DialogTitle`/`SheetTitle`, `Label`,
       `Badge`, new `Value` (label + value + unit, tabular) and `Code`/`RecordId` (W8, W7).
-- [ ] Minimum sizes: the 52 arbitrary sizes and 10 px chips (W5, W19); Patient ID chip shows the
+- [x] Minimum sizes: the 52 arbitrary sizes and 10 px chips (W5, W19); Patient ID chip shows the
       record number (W6); header overlap (W11); headings levels (W9-W10); amber/green text to
-      status text roles (W14).
+      status text roles (W14). Partly: see "Not done" below.
 - Done when: ratchets for arbitrary sizes and `CardTitle` overrides at 0; page titles one style.
+  Arbitrary sizes are at 0; `CardTitle` overrides at 53 (the rest is Phase 11's sweep).
+
+What was built (branch `typography/web-type`, off `typography/all`):
+
+- Generator: `src/theme/typeRolesCss.ts` (own section of `theme.generated.css`) writes the web
+  roles into `@theme` as `--text-<role>` with `--line-height`, `--letter-spacing` and
+  `--font-weight`, so `text-display`, `text-page-title`, `text-section-title`,
+  `text-card-title`, `text-body`, `text-body-strong`, `text-reading`, `text-label`,
+  `text-caption`, `text-overline`, `text-value`, `text-code` exist. Base-layer rules carry the
+  rest: uppercase (overline), tabular figures (value, code), Geist Mono + `zero` (code),
+  `text-wrap-style: balance` on h1-h4 and heading roles, `pretty` on paragraphs. The `button`
+  role stays a plain variable (5d). No role name is a Tailwind size or a colour token (test).
+- `legacyWeb` gains `warning-text` / `success-text` (amber/green 700 light, 400 dark, 4.6:1 or
+  more on page, card, muted) with `text-warning-text` / `text-success-text`.
+- `cn()` (`lib/utils`) knows the roles are font sizes (tailwind-merge would read them as
+  colours and drop them next to a colour class).
+- Components: `ui/text.tsx` (`Text` with `role`/`as`/`tone`/`tabular`, `ariaRole` for the ARIA
+  role; `Heading` with level and role apart), `ui/page-header.tsx` (`PageHeader` = the only
+  h1, `SectionHeader`), `ui/value.tsx`, `ui/code.tsx` (`Code`, `RecordId`, `shortId`).
+- Defaults: `CardTitle` 24/24 600 tight -> 16/22 600; `DialogTitle` 18/18 600 tight, `SheetTitle`
+  and `DrawerTitle` 18/28 -> 20/26 600; `Label` 14/14 -> 14/20 500; `Badge`, `CardDescription`
+  unchanged in size (now on caption/body); `FormDescription`/`FormMessage` 12.8 -> 12.
+- Screens (named, small): page titles on dashboard, admin, the open admin section, messages,
+  notifications, my profile; Missions' duplicate title removed; Home greeting on `display` and
+  clear of the fixed header, my profile clear of it below `sm` (W11); admin group spacing
+  (`first:mt-0` on the group wrapper); the 52 arbitrary sizes in 26 files to roles; phone patient
+  cards 10 -> 12 px without `opacity-75`; dashboard ID chip `2744b5b2…` in the code role (the
+  list has no record number: `mrn` is chart-only); tabular figures in latest vitals, visit
+  rows, ranges, visit dates, doses; chart header record number via `RecordId`; amber 500/600
+  status words to `text-warning-text`.
+- Ratchets: `web-arbitrary-text-size` 52 -> 0; new `web-cardtitle-size-override` 65 -> 53.
+
+Proof (local stack, before = `origin/typography/all`; sheets in the notes `shots/typo-p3/sheets/`):
+page titles measured on 8 views go from 7 styles (22/33 700 span, 30/36 700, 20/28 600 h2,
+24/24 600 h3, 24/32 700, 24/32 500 div) to one: h1 24/30 600 -0.015em; Home 36/40 -> 32/38.
+Compiled CSS against the base: 0 changed declarations, 0 order conflicts; removed only the 9
+arbitrary-size utilities, `.leading-4`, `.max-w-[80px]`, `sm:text-xs` and the 39 `:root`
+role variables (now theme variables); added the role utilities, their base rules, the two
+status colours, `.max-w-prose`, `.tracking-normal`, `.overline` (a Tailwind utility picked up
+from the word in source; no element uses it). Site and docs CSS identical. Web types: the one
+known error. Web tests 4092 pass, 0 fail (base 4076); shared `bun test` 1177 pass (base 1154).
+
+Decided while building (say if you disagree):
+
+- `CardTitle` follows the plan to 16 px, so the 53 admin and settings cards that used the 24 px
+  default get smaller; their section title above (now the page h1, 24 px) is again the larger.
+- The open admin section's title is the page h1 (the dashboard h1 isn't shown then).
+- Patient ID: start of the id plus "…", not the record number, because list queries carry no
+  `mrn` on purpose (`lib/patient/listFields.test.ts`). Adding `mrn` to the list is Kyle's call.
+- Count badges, initials in 20-24 px circles, caps tags use `overline` (11 px, allowed for
+  badges); every other chip `caption` (12 px).
+- Status words get new colours; the 41 existing `text-success`/`text-warning` uses render no
+  colour today (no such token) and were left alone: lighting them up changes 11 files.
+
+Not done: CardTitle overrides to 0 (53 left, Phase 11); the 390 px overflow on the patient
+dashboard header row (W11 second half, a layout fix); dashboard timestamps tabular; the other
+light palette text colours (W14) outside the named screens; the stray ";" under the Messages card
+(was there before).
 
 ### Phase 4: type roles on the phone (JS only) (built, waiting for Kyle)
 
@@ -646,7 +706,8 @@ superseded.
 | 2 | built, not merged | `typography/fonts` |
 | 4 | built, not merged | `typography/phone-type` |
 | 5a | built, not merged | `typography/buttons` |
-| 3, 5b-11 | open | |
+| 3 | built, not merged | `typography/web-type` |
+| 5b-11 | open | |
 
 All built phases merged together for review: `typography/all` (checks in the merge commit).
 
