@@ -1,15 +1,9 @@
 // apps/web/components/adminDashboard/sections/organization/OrganizationProfileView.tsx
 "use client"
 
-import { useRef } from "react"
-import { AlertTriangle, Loader2, Trash2, Upload } from "lucide-react"
-import {
-  brandVariables,
-  contrastRatio,
-  isPhoneCodeList,
-  LIGHT_BACKGROUND,
-  PHONE_CODE_LIST_SIZES,
-} from "@firstline/shared/org"
+import type { MouseEvent } from "react"
+import { Loader2 } from "lucide-react"
+import { isPhoneCodeList, PHONE_CODE_LIST_SIZES } from "@firstline/shared/org"
 import {
   DEFAULT_MISSION_FILE_ACCESS,
   MISSION_FILE_ACCESS_LABELS,
@@ -29,7 +23,8 @@ import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Switch } from "@/components/ui/switch"
 import { Textarea } from "@/components/ui/textarea"
-import { OrgLogo } from "@/components/org/OrgLogo"
+import { sections } from "../../sectionRegistry"
+import { useAdminSectionNav } from "../../context/AdminSectionNavContext"
 import { useOrganizationProfileViewModel, type DetailsForm } from "./OrganizationProfileViewModel"
 
 /** 5969 → "5,969". */
@@ -47,7 +42,16 @@ const FIELDS: { key: keyof DetailsForm; label: string; hint?: string; type?: str
 
 export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
   const vm = useOrganizationProfileViewModel()
-  const fileInput = useRef<HTMLInputElement>(null)
+  const nav = useAdminSectionNav()
+
+  // Inside the dashboard, switch sections in place; otherwise the link loads /admin?section=.
+  const openAppearance = (e: MouseEvent<HTMLAnchorElement>) => {
+    const appearance = sections.find((s) => s.id === "appearance")
+    if (appearance && nav) {
+      e.preventDefault()
+      nav.selectSection(appearance)
+    }
+  }
 
   if (vm.loading) {
     return (
@@ -57,11 +61,6 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
     )
   }
   if (vm.loadError) return <p className="p-6 text-destructive">{vm.loadError}</p>
-
-  const previewProfile = {
-    logoUrls: vm.profile?.logoUrls ?? null,
-    displayName: vm.details.name.trim() || vm.profile?.displayName || "Firstline",
-  }
 
   return (
     <div className={`flex flex-col gap-6 ${isDialog ? "" : "max-w-4xl"}`}>
@@ -135,140 +134,40 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Logo</CardTitle>
-          <CardDescription>
-            Best: a 1024 × 1024 PNG with a transparent background. PNG, JPEG or WebP, up to 5 MB, at least 256 × 256.
-            Shown on the login page, patient pages, the iPhone app and chart exports.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="flex flex-col items-center gap-1">
-              <div className="flex h-28 w-28 items-center justify-center rounded-lg border bg-white">
-                <OrgLogo size={96} profile={previewProfile} markClassName="text-black" />
-              </div>
-              <span className="text-xs text-muted-foreground">Light</span>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <div className="flex h-28 w-28 items-center justify-center rounded-lg border bg-neutral-900">
-                <OrgLogo size={96} profile={previewProfile} markClassName="text-white" />
-              </div>
-              <span className="text-xs text-muted-foreground">Dark</span>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <div className="flex h-10 w-10 items-center justify-center rounded border bg-white">
-                <OrgLogo size={16} profile={previewProfile} markClassName="text-black" />
-              </div>
-              <span className="text-xs text-muted-foreground">Browser tab</span>
-            </div>
-          </div>
-          {vm.paddedNotice && (
-            <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
-              <AlertTriangle className="h-4 w-4" />
-              Your image wasn’t square, so it was padded with transparent space. Upload a square image for a closer fit.
-            </p>
-          )}
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) vm.uploadLogo(file)
-              e.target.value = ""
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={() => fileInput.current?.click()} disabled={vm.uploadingLogo}>
-              {vm.uploadingLogo ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Upload className="mr-2 h-4 w-4" />}
-              {vm.profile?.logoUrls ? "Upload a new logo" : "Upload logo"}
-            </Button>
-            {vm.profile?.logoUrls && (
-              <Button variant="outline" onClick={vm.removeLogo} disabled={vm.removingLogo}>
-                <Trash2 className="mr-2 h-4 w-4" /> Remove
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <div className="flex flex-col gap-3 rounded-lg border border-border p-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-sm text-foreground">The logo and your organization&apos;s colors are in Appearance.</p>
+        <Button type="button" intent="outline" size="sm" asChild>
+          <a href="/admin?section=appearance" onClick={openAppearance}>
+            Open Appearance
+          </a>
+        </Button>
+      </div>
 
       <Card>
         <CardHeader>
           <CardTitle>Patient pages</CardTitle>
-          <CardDescription>
-            Colors for the intake form, prescription page and video call page. Staff pages keep Firstline’s colors.
-            Text on your colors is set to black or white automatically.
-          </CardDescription>
+          <CardDescription>The intake form, prescription page and video call page.</CardDescription>
         </CardHeader>
-        <CardContent className="flex flex-col gap-6">
-          <div className="grid gap-6 sm:grid-cols-2">
-            <ColorField
-              label="Primary"
-              hint="Buttons, links and headings."
-              value={vm.colors.primaryColor}
-              onChange={(v) => vm.setColors({ primaryColor: v })}
-              suggestions={vm.suggested}
-              error={vm.errors.primaryColor}
+        <CardContent className="flex flex-col gap-4">
+          <label className="flex items-center justify-between gap-4">
+            <span>
+              <span className="block text-sm font-medium">Show “Powered by Firstline”</span>
+              <span className="block text-xs text-muted-foreground">A small link in the footer of patient pages.</span>
+            </span>
+            <Switch
+              checked={vm.patientPages.showPoweredBy}
+              onCheckedChange={(v) => vm.setPatientPages({ showPoweredBy: v })}
             />
-            <ColorField
-              label="Secondary"
-              hint="Highlights, the background glow and progress."
-              value={vm.colors.secondaryColor}
-              onChange={(v) => vm.setColors({ secondaryColor: v })}
-              suggestions={vm.suggested}
-              error={vm.errors.secondaryColor}
-            />
-          </div>
-
-          {vm.warnings.map((w) => (
-            <div key={w.color} className="flex flex-col gap-2 rounded-lg border border-amber-500/50 bg-amber-500/10 p-3 text-sm sm:flex-row sm:items-center sm:justify-between">
-              <span>
-                The {w.color} color is hard to see on a light background (contrast {w.ratio}:1, 3:1 is recommended).
-              </span>
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => vm.setColors(w.color === "primary" ? { primaryColor: w.suggestion } : { secondaryColor: w.suggestion })}
-              >
-                <span className="mr-2 inline-block h-4 w-4 rounded border" style={{ background: w.suggestion }} />
-                Use {w.suggestion}
-              </Button>
-            </div>
-          ))}
-
-          <BrandPreview
-            primary={vm.normalizedColors.primary}
-            secondary={vm.normalizedColors.secondary}
-            name={previewProfile.displayName}
-            profile={previewProfile}
-          />
-
-          <div className="flex flex-col gap-3">
-            <label className="flex items-center justify-between gap-4">
-              <span>
-                <span className="block text-sm font-medium">Use these colors on patient pages</span>
-                <span className="block text-xs text-muted-foreground">Off: patient pages keep Firstline’s colors.</span>
-              </span>
-              <Switch
-                checked={vm.colors.brandPatientPages}
-                onCheckedChange={(v) => vm.setColors({ brandPatientPages: v })}
-              />
-            </label>
-            <label className="flex items-center justify-between gap-4">
-              <span>
-                <span className="block text-sm font-medium">Show “Powered by Firstline”</span>
-                <span className="block text-xs text-muted-foreground">A small link in the footer of patient pages.</span>
-              </span>
-              <Switch checked={vm.colors.showPoweredBy} onCheckedChange={(v) => vm.setColors({ showPoweredBy: v })} />
-            </label>
-          </div>
-
-          <Button onClick={vm.saveColors} disabled={vm.savingColors}>
-            {vm.savingColors && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Save patient page settings
+          </label>
+          <Button
+            type="button"
+            intent="primary"
+            onClick={vm.savePatientPages}
+            loading={vm.savingPatientPages}
+            disabled={!vm.patientPagesChanged}
+            className="self-start"
+          >
+            Save patient page setting
           </Button>
         </CardContent>
       </Card>
@@ -401,155 +300,6 @@ export function OrganizationProfileView({ isDialog }: { isDialog?: boolean }) {
           </Button>
         </CardContent>
       </Card>
-    </div>
-  )
-}
-
-function ColorField({
-  label,
-  hint,
-  value,
-  onChange,
-  suggestions,
-  error,
-}: {
-  label: string
-  hint: string
-  value: string
-  onChange: (v: string) => void
-  suggestions: string[]
-  error?: string
-}) {
-  const id = `org-color-${label.toLowerCase()}`
-  const valid = /^#[0-9a-f]{6}$/i.test(value)
-  return (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="flex items-center gap-2">
-        <input
-          type="color"
-          aria-label={`${label} color picker`}
-          value={valid ? value : "#000000"}
-          onChange={(e) => onChange(e.target.value)}
-          className="h-9 w-12 cursor-pointer rounded border bg-transparent p-0.5"
-        />
-        <Input
-          id={id}
-          value={value}
-          placeholder="Firstline default"
-          onChange={(e) => onChange(e.target.value)}
-          className="w-36 font-mono"
-        />
-        {value && (
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange("")}>
-            Clear
-          </Button>
-        )}
-      </div>
-      {error ? <p className="text-xs text-destructive">{error}</p> : <p className="text-xs text-muted-foreground">{hint}</p>}
-      {suggestions.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">From your logo:</span>
-          {suggestions.map((c) => (
-            <button
-              key={c}
-              type="button"
-              title={c}
-              aria-label={`Use ${c}`}
-              onClick={() => onChange(c)}
-              className="h-6 w-6 rounded-full border shadow-sm"
-              style={{ background: c }}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  )
-}
-
-/** Firstline's own page colors (styles/globals.css), used when no color is picked. */
-const PREVIEW_BASE = {
-  light: {
-    "--background": "27 100% 98%",
-    "--foreground": "0 0% 3.9%",
-    "--muted": "0 0% 96.1%",
-    "--primary": "0 0% 9%",
-    "--primary-foreground": "0 0% 98%",
-    "--accent": "172 45% 41%",
-    "--accent-foreground": "0 0% 98%",
-  },
-  dark: {
-    "--background": "0 0% 3.9%",
-    "--foreground": "0 0% 98%",
-    "--muted": "0 0% 14.9%",
-    "--primary": "0 0% 98%",
-    "--primary-foreground": "0 0% 9%",
-    "--accent": "172 45% 41%",
-    "--accent-foreground": "0 0% 98%",
-  },
-} as const
-
-/** A small mock of the intake form header, light and dark, with the picked colors. */
-function BrandPreview({
-  primary,
-  secondary,
-  name,
-  profile,
-}: {
-  primary: string | null
-  secondary: string | null
-  name: string
-  profile: { logoUrls: any; displayName: string }
-}) {
-  const vars = brandVariables(primary, secondary)
-  // Tailwind resolves --color-* at :root, so a box can't restyle itself through
-  // --primary alone: set the resolved colors here, with each mode's own page
-  // colors so the light preview is light inside the dark dashboard.
-  const panelStyle = (mode: "light" | "dark"): React.CSSProperties => {
-    const base = PREVIEW_BASE[mode]
-    const v = { ...base, ...vars[mode] } as Record<string, string>
-    return {
-      ...v,
-      "--color-primary": `hsl(${v["--primary"]})`,
-      "--color-primary-foreground": `hsl(${v["--primary-foreground"]})`,
-      "--color-accent": `hsl(${v["--accent"]})`,
-      "--color-accent-foreground": `hsl(${v["--accent-foreground"]})`,
-      "--color-background": `hsl(${base["--background"]})`,
-      "--color-foreground": `hsl(${base["--foreground"]})`,
-      "--color-muted": `hsl(${base["--muted"]})`,
-    } as React.CSSProperties
-  }
-  const panel = (mode: "light" | "dark") => (
-    <div className="overflow-hidden rounded-lg border" style={panelStyle(mode)}>
-      <div className="relative overflow-hidden rounded-lg bg-background p-4 text-foreground">
-        <div
-          className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full opacity-40 blur-2xl"
-          style={{ background: "hsl(var(--accent))" }}
-        />
-        <div className="relative flex flex-col items-center gap-2">
-          <OrgLogo size={40} profile={profile} />
-          <p className="text-sm font-semibold text-primary">{name}</p>
-          <div className="h-1.5 w-full rounded-full bg-muted">
-            <div className="h-1.5 w-2/3 rounded-full bg-accent" />
-          </div>
-          <span className="mt-1 rounded-full bg-primary px-4 py-1.5 text-xs text-primary-foreground">Submit</span>
-          <span className="text-xs text-primary underline">Privacy notice</span>
-        </div>
-      </div>
-    </div>
-  )
-  return (
-    <div className="flex flex-col gap-2">
-      <p className="text-sm font-medium">Preview</p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {panel("light")}
-        {panel("dark")}
-      </div>
-      {primary && (
-        <p className="text-xs text-muted-foreground">
-          Primary on the page background: {contrastRatio(primary, LIGHT_BACKGROUND).toFixed(1)}:1
-        </p>
-      )}
     </div>
   )
 }
