@@ -1,3 +1,4 @@
+- 2026-12-26: The logo and colors move to a new Appearance section, with a light and dark preview of Firstline's buttons and links. (b0ed591d)
 - 2026-12-14: Admins choose who opens a mission's files in Organization Profile. (187485e7)
 - 2026-12-14: Admins get a one-time reminder to add the code list notices to their own staff terms. (7c49ab25)
 - 2026-12-14: A Phones setting picks the offline code list phones use for problems. (dd2f652e)
