@@ -8,7 +8,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -19,8 +18,7 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
-import { Button, buttonContentColor } from '../components/ui/Button';
-import { useThemeColors } from '../contexts/ThemeContext';
+import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { ServerConfirmCard } from '../components/org/ServerConfirmCard';
 import { useServerCheck } from '../hooks/useServerCheck';
@@ -72,7 +70,6 @@ export default function ServerChoiceScreen({
   }, [initialServer, check]);
 
   const checking = state.status === 'checking';
-  const themeColors = useThemeColors();
 
   // A demo is a server whose profile says so (never its address). Typing a demo server's
   // address by hand leads to the same card as the link.
@@ -181,24 +178,15 @@ export default function ServerChoiceScreen({
               ) : null}
 
               <Button
-                variant="teal"
+                variant="primary"
+                surface="dark"
                 size="lg"
                 onPress={() => submit()}
-                disabled={checking || !address.trim()}
+                disabled={(checking && viaDemoLink) || (!checking && !address.trim())}
+                loading={checking && !viaDemoLink}
                 style={styles.continueButton}
               >
-                {checking && !viaDemoLink ? (
-                  <ActivityIndicator color={buttonContentColor('teal', themeColors, true)} />
-                ) : (
-                  <Text
-                    style={[
-                      styles.buttonText,
-                      { color: buttonContentColor('teal', themeColors, !address.trim()) },
-                    ]}
-                  >
-                    Continue
-                  </Text>
-                )}
+                Continue
               </Button>
 
               {canCancel && (
@@ -308,11 +296,6 @@ const styles = StyleSheet.create({
   },
   continueButton: {
     marginTop: 20,
-  },
-  buttonText: {
-    color: brandColors.white,
-    fontSize: 16,
-    fontWeight: '600',
   },
   cancel: {
     alignItems: 'center',

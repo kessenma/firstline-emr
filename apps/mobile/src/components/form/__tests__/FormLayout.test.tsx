@@ -236,7 +236,7 @@ describe('FormFooter', () => {
     expect(onSave).toHaveBeenCalledTimes(1);
   });
 
-  it('labels Save with what it does and keeps both buttons 48 pt tall', () => {
+  it('labels Save with what it does and keeps both buttons at least 48 pt tall (lg: 52)', () => {
     const view = render(
       <FormFooter
         onCancel={jest.fn()}
@@ -248,13 +248,8 @@ describe('FormFooter', () => {
     );
     expect(view.getByLabelText('Create Patient')).toBeTruthy();
     for (const id of ['s', 'c']) {
-      expect(
-        (
-          StyleSheet.flatten(view.getByTestId(id).props.style) as {
-            height: number;
-          }
-        ).height,
-      ).toBeGreaterThanOrEqual(48);
+      const box = StyleSheet.flatten(view.getByTestId(id).props.style) as { height?: number; minHeight?: number };
+      expect(box.height ?? box.minHeight).toBeGreaterThanOrEqual(48);
     }
   });
 });

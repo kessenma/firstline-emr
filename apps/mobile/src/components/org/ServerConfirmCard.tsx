@@ -5,10 +5,10 @@
 // the address is what tells them apart.
 
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { TriangleAlert } from 'lucide-react-native';
 import { OrgLogo } from './OrgLogo';
-import { Button, buttonContentColor } from '../ui/Button';
+import { Button } from '../ui/Button';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { APP_LOGO_SIZE, resolveServerUrl } from '../../utils/orgProfile';
@@ -113,21 +113,14 @@ export const ServerConfirmCard: React.FC<ServerConfirmCardProps> = ({
       ) : null}
 
       <Button
-        variant="teal"
+        variant="primary"
         size="lg"
         onPress={onContinue}
-        disabled={busy || !!shapeSentence}
+        disabled={!busy && !!shapeSentence}
+        loading={busy}
         style={styles.button}
       >
-        {busy ? (
-          <ActivityIndicator color={buttonContentColor('teal', colors, true)} />
-        ) : (
-          <Text
-            style={[styles.continueText, { color: buttonContentColor('teal', colors, !!shapeSentence) }]}
-          >
-            {continueLabel}
-          </Text>
-        )}
+        {continueLabel}
       </Button>
       <Button variant="ghost" onPress={onChange} disabled={busy} style={styles.button}>
         <Text style={[styles.changeText, { color: colors.textSecondary }]}>{changeLabel}</Text>
@@ -190,11 +183,6 @@ const styles = StyleSheet.create({
   button: {
     alignSelf: 'stretch',
     marginTop: spacing.xs,
-  },
-  continueText: {
-    color: '#fff',
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
   },
   changeText: {
     fontSize: typography.fontSize.base,

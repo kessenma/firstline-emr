@@ -1,274 +1,218 @@
 // apps/mobile/src/components/ui/Button.tsx
-// Reusable Button component for React Native
+// The phone's one Button (design-system plan D8, Phase 5d).
+//
+// - Intents: primary, secondary, outline, ghost, destructive, destructive-quiet, link. Colours
+//   come from theme roles only (utils/buttonColors.ts reads the shared spec), so the theme and,
+//   later, an organization's colours reach every button. `default` still works as the old name
+//   of `primary`.
+// - Sizes: sm 36 (hitSlop to 44 / 48), md 44 (48 on Android), lg 52, and icon-sm / icon /
+//   icon-lg squares (utils/buttonSizes.ts). Labels use the button type roles 13 / 15 / 17 pt,
+//   weight 600 (`typeStyles.buttonSm/Md/Lg`). Label sizes are a min height: big text grows the
+//   button instead of clipping the label.
+// - Icon-only buttons (`size="icon*"`) need an `accessibilityLabel` (TypeScript asks for it).
+// - `loading` shows a spinner in place of the leading icon and ignores presses.
+// - Disabled uses muted roles (grey fill, secondary text), never opacity.
+// - `surface="dark"` for buttons on a fixed dark ground (the sign-in gradient): they read the
+//   dark theme's roles whatever the system mode.
+// - Android: ripple in the label colour instead of the iOS press fade.
 
 import React from 'react';
-import { TouchableOpacity, Text, ViewStyle, TextStyle, StyleProp } from 'react-native';
-import { SendHorizonal } from 'lucide-react-native';
-import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography, sizes } from '../../utils/theme';
 import {
+  ActivityIndicator,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+  type Insets,
+  type StyleProp,
+  type TextStyle,
+  type ViewStyle,
+} from 'react-native';
+import { buttonIconGap, radius } from '@firstline/shared/theme';
+import { useThemeColors } from '../../contexts/ThemeContext';
+import { darkColors } from '../../utils/colors';
+import { typeStyles } from '../../theme/typography';
+import {
+  buttonColors,
   buttonContentColor,
-  disabledButtonColors,
-  isBareVariant,
-  outlineButtonBorderColor,
-  BUTTON_FILLS,
-  OUTLINE_BORDERS,
+  type ButtonColorTokens,
   type ButtonVariant,
 } from '../../utils/buttonColors';
+import {
+  buttonBoxStyle,
+  buttonHitSlop,
+  buttonIconSize,
+  labelStyleName,
+  type IconButtonSize,
+  type LabelButtonSize,
+} from '../../utils/buttonSizes';
 
 export { buttonContentColor };
+export type { ButtonVariant };
 
-type ButtonSize = 'default' | 'sm' | 'lg' | 'icon';
+/** A lucide icon component (gets size and colour) or a ready element. */
+export type ButtonIcon =
+  | React.ComponentType<{ size?: number | string; color?: string }>
+  | React.ReactElement;
 
-interface ButtonProps {
-  children: React.ReactNode;
+interface CommonProps {
   variant?: ButtonVariant;
-  size?: ButtonSize;
+  /** `dark`: the button sits on a fixed dark ground (sign-in), so it reads the dark roles. */
+  surface?: 'theme' | 'dark';
   style?: StyleProp<ViewStyle>;
   textStyle?: StyleProp<TextStyle>;
   /** Text-scale cap for a string label (fixed chrome passes CHROME_MAX_FONT_SCALE). */
   maxFontSizeMultiplier?: number;
   disabled?: boolean;
-  asChild?: boolean;
+  /** Spinner in place of the leading icon; presses are ignored while it shows. */
+  loading?: boolean;
   onPress?: () => void;
+  onLongPress?: () => void;
   testID?: string;
-  accessibilityLabel?: string;
+  accessibilityHint?: string;
+  /** Overrides the size's own hitSlop. */
+  hitSlop?: Insets;
 }
 
-const getButtonStyles = (variant: ButtonVariant, colors: any, disabled: boolean) => {
-  const baseStyle = {
-    borderRadius: borderRadius.md,
-    alignItems: 'center' as const,
-    justifyContent: 'center' as const,
-    flexDirection: 'row' as const,
-  };
+export interface LabelButtonProps extends CommonProps {
+  /** `default` is the old name of `md`. */
+  size?: LabelButtonSize | 'default';
+  children: React.ReactNode;
+  leftIcon?: ButtonIcon;
+  rightIcon?: ButtonIcon;
+  /** Defaults to the label when the label is a string. */
+  accessibilityLabel?: string;
+  icon?: never;
+}
 
-  // Disabled: theme tokens (grey fill, border, muted text), readable in light and dark.
-  // Fading the normal colors instead left navy and cream nearly invisible in dark mode.
-  const disabledColors = disabledButtonColors(colors);
-  const disabledStyle = !disabled
-    ? {}
-    : isBareVariant(variant)
-      ? { backgroundColor: 'transparent' }
-      : {
-          backgroundColor: disabledColors.backgroundColor,
-          borderWidth: 1,
-          borderColor: disabledColors.borderColor,
-        };
+export interface IconOnlyButtonProps extends CommonProps {
+  size: IconButtonSize;
+  icon: ButtonIcon;
+  /** Required: an icon alone has no spoken name (audit B13). */
+  accessibilityLabel: string;
+  children?: never;
+  leftIcon?: never;
+  rightIcon?: never;
+}
 
-  switch (variant) {
-    case 'default':
-      return {
-        ...baseStyle,
-        backgroundColor: BUTTON_FILLS.default,
-        ...disabledStyle,
-      };
-    case 'destructive':
-      return {
-        ...baseStyle,
-        backgroundColor: BUTTON_FILLS.destructive,
-        ...disabledStyle,
-      };
-    case 'outline':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        borderWidth: 1,
-        borderColor: outlineButtonBorderColor(colors),
-        ...disabledStyle,
-      };
-    case 'secondary':
-      return {
-        ...baseStyle,
-        backgroundColor: colors.secondary,
-        ...disabledStyle,
-      };
-    case 'ghost':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        ...disabledStyle,
-      };
-    case 'link':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        ...disabledStyle,
-      };
-    case 'teal':
-      return {
-        ...baseStyle,
-        backgroundColor: BUTTON_FILLS.teal,
-        ...disabledStyle,
-      };
-    case 'tealOutline':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        borderWidth: 2,
-        borderColor: OUTLINE_BORDERS.tealOutline,
-        ...disabledStyle,
-      };
-    case 'blue':
-      return {
-        ...baseStyle,
-        backgroundColor: BUTTON_FILLS.blue,
-        ...disabledStyle,
-      };
-    case 'blueOutline':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        borderWidth: 2,
-        borderColor: OUTLINE_BORDERS.blueOutline,
-        ...disabledStyle,
-      };
-    case 'red':
-      return {
-        ...baseStyle,
-        backgroundColor: BUTTON_FILLS.red,
-        ...disabledStyle,
-      };
-    case 'redOutline':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        borderWidth: 2,
-        borderColor: OUTLINE_BORDERS.redOutline,
-        ...disabledStyle,
-      };
-    case 'green':
-      return {
-        ...baseStyle,
-        backgroundColor: BUTTON_FILLS.green,
-        ...disabledStyle,
-      };
-    case 'greenOutline':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        borderWidth: 2,
-        borderColor: OUTLINE_BORDERS.greenOutline,
-        ...disabledStyle,
-      };
-    case 'purple':
-      return {
-        ...baseStyle,
-        backgroundColor: BUTTON_FILLS.purple,
-        ...disabledStyle,
-      };
-    case 'purpleOutline':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        borderWidth: 2,
-        borderColor: OUTLINE_BORDERS.purpleOutline,
-        ...disabledStyle,
-      };
-    case 'pink':
-      return {
-        ...baseStyle,
-        backgroundColor: BUTTON_FILLS.pink,
-        ...disabledStyle,
-      };
-    case 'pinkOutline':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        borderWidth: 2,
-        borderColor: OUTLINE_BORDERS.pinkOutline,
-        ...disabledStyle,
-      };
-    case 'submit':
-      return {
-        ...baseStyle,
-        backgroundColor: 'transparent',
-        borderWidth: 1,
-        borderColor: colors.primary,
-        ...disabledStyle,
-      };
-    default:
-      return baseStyle;
-  }
-};
+export type ButtonProps = LabelButtonProps | IconOnlyButtonProps;
 
-const getTextStyles = (variant: ButtonVariant, colors: any, disabled: boolean) => ({
-  fontSize: typography.fontSize.sm,
-  fontWeight: typography.fontWeight.medium as any,
-  color: buttonContentColor(variant, colors, disabled),
-  ...(variant === 'link' ? { textDecorationLine: 'underline' as const } : {}),
-});
+function renderIcon(icon: ButtonIcon | undefined, color: string, size: number) {
+  if (!icon) return null;
+  if (React.isValidElement(icon)) return icon;
+  const Icon = icon as React.ComponentType<{ size?: number | string; color?: string }>;
+  return <Icon size={size} color={color} />;
+}
 
-const getSizeStyles = (size: ButtonSize) => {
-  switch (size) {
-    case 'sm':
-      return sizes.button.sm;
-    case 'lg':
-      return sizes.button.lg;
-    case 'icon':
-      return { width: sizes.button.md.height, height: sizes.button.md.height };
-    default:
-      return sizes.button.md;
-  }
-};
+/** Ripple tint for Android: the label colour at 20 % (hex colours only). */
+function rippleColor(label: string): string | undefined {
+  return /^#[0-9a-f]{6}$/i.test(label) ? `${label}33` : undefined;
+}
 
-export const Button = React.forwardRef<React.ElementRef<typeof TouchableOpacity>, ButtonProps>(
-  ({
-    children,
-    variant = 'default',
-    size = 'default',
+export const Button = React.forwardRef<View, ButtonProps>((props, ref) => {
+  const {
+    variant = 'primary',
+    surface = 'theme',
+    size = 'md',
     style,
     textStyle,
     maxFontSizeMultiplier,
     disabled = false,
-    asChild: _asChild = false,
+    loading = false,
     onPress,
-    ...props
-  }, ref) => {
-    const colors = useThemeColors();
+    onLongPress,
+    testID,
+    accessibilityHint,
+    accessibilityLabel,
+    hitSlop,
+  } = props;
+  const themeColors = useThemeColors();
+  const colors: ButtonColorTokens = surface === 'dark' ? darkColors : themeColors;
+  const c = buttonColors(variant, colors, disabled);
+  const iconSize = buttonIconSize(size);
+  const iconOnly = 'icon' in props && props.icon !== undefined;
+  const children = iconOnly ? undefined : (props as LabelButtonProps).children;
+  const leftIcon = iconOnly ? undefined : (props as LabelButtonProps).leftIcon;
+  const rightIcon = iconOnly ? undefined : (props as LabelButtonProps).rightIcon;
+  const isText = typeof children === 'string' || typeof children === 'number';
+  const spinner = <ActivityIndicator size="small" color={c.labelColor} />;
 
-    const buttonStyle = [
-      getButtonStyles(variant, colors, disabled),
-      getSizeStyles(size),
-      style,
-    ];
+  const box: ViewStyle = {
+    backgroundColor: c.backgroundColor,
+    borderWidth: c.borderWidth,
+    ...(c.borderColor ? { borderColor: c.borderColor } : {}),
+  };
 
-    const textStyleCombined = [
-      getTextStyles(variant, colors, disabled),
-      textStyle,
-    ];
+  return (
+    <Pressable
+      ref={ref}
+      onPress={disabled || loading ? undefined : onPress}
+      onLongPress={disabled || loading ? undefined : onLongPress}
+      disabled={disabled || loading}
+      hitSlop={hitSlop ?? buttonHitSlop(size, Platform.OS)}
+      android_ripple={rippleColor(c.labelColor) ? { color: rippleColor(c.labelColor) } : undefined}
+      accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
+      accessibilityLabel={accessibilityLabel ?? (isText ? String(children) : undefined)}
+      accessibilityHint={accessibilityHint}
+      testID={testID}
+      style={({ pressed }) => [
+        styles.base,
+        buttonBoxStyle(size, Platform.OS),
+        box,
+        style,
+        pressed && Platform.OS !== 'android' ? styles.pressed : null,
+      ]}
+    >
+      {iconOnly ? (
+        loading ? spinner : renderIcon((props as IconOnlyButtonProps).icon, c.labelColor, iconSize)
+      ) : (
+        <>
+          {loading ? spinner : renderIcon(leftIcon, c.labelColor, iconSize)}
+          {isText ? (
+            <Text
+              style={[
+                typeStyles[labelStyleName(size)],
+                styles.label,
+                { color: c.labelColor },
+                c.underline ? styles.underline : null,
+                textStyle,
+              ]}
+              maxFontSizeMultiplier={maxFontSizeMultiplier}
+            >
+              {children}
+            </Text>
+          ) : (
+            children
+          )}
+          {renderIcon(rightIcon, c.labelColor, iconSize)}
+        </>
+      )}
+    </Pressable>
+  );
+});
 
-    // For simplicity, asChild is not implemented in mobile version
-    // In RN, composition is less common than web
+Button.displayName = 'Button';
 
-    return (
-      <TouchableOpacity
-        ref={ref}
-        style={buttonStyle}
-        onPress={disabled ? undefined : onPress}
-        disabled={disabled}
-        activeOpacity={0.7}
-        accessibilityRole="button"
-        accessibilityState={{ disabled }}
-        {...props}
-      >
-        {variant === 'submit' && (
-          <SendHorizonal
-            size={16}
-            color={disabled ? buttonContentColor(variant, colors, true) : colors.primary}
-            style={{ marginRight: spacing.sm }}
-          />
-        )}
-        {typeof children === 'string' ? (
-          <Text style={textStyleCombined} maxFontSizeMultiplier={maxFontSizeMultiplier}>
-            {children}
-          </Text>
-        ) : (
-          children
-        )}
-      </TouchableOpacity>
-    );
-  }
-);
-
-Button.displayName = "Button"
+const styles = StyleSheet.create({
+  base: {
+    borderRadius: radius.control,
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexDirection: 'row',
+    gap: buttonIconGap,
+    // Keeps the Android ripple inside the rounded corners.
+    overflow: Platform.OS === 'android' ? 'hidden' : 'visible',
+  },
+  label: {
+    textAlign: 'center',
+    flexShrink: 1,
+  },
+  underline: {
+    textDecorationLine: 'underline',
+  },
+  pressed: {
+    opacity: 0.7,
+  },
+});

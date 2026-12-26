@@ -32,7 +32,7 @@ import { ChevronRight, Info, X } from 'lucide-react-native';
 import type { DemoEntryInfo, DemoInfo } from '@firstline/shared/demo';
 import { Button, buttonContentColor } from '../ui/Button';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { brandColors, palette } from '../../utils/colors';
+import { brandColors, darkColors, palette } from '../../utils/colors';
 import type { ButtonVariant } from '../../utils/buttonColors';
 import {
   BIG_TEXT_SCALE,
@@ -320,13 +320,15 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
     onPress: () => void,
     options: { variant?: ButtonVariant; disabled?: boolean; busy?: boolean; busyText?: string; testID?: string } = {},
   ) => {
-    const variant = options.variant ?? 'teal';
+    const variant = options.variant ?? 'primary';
     const disabled = off || !!options.disabled;
     const label = options.busy ? (options.busyText ?? text) : text;
-    const color = disabled || variant === 'teal' ? buttonContentColor(variant, colors, disabled) : WHITE;
+    // The wizard sits on the sign-in screen's fixed dark ground: dark roles in both modes.
+    const color = buttonContentColor(variant, darkColors, disabled);
     return (
       <Button
         variant={variant}
+        surface="dark"
         onPress={onPress}
         disabled={disabled}
         style={bigText ? styles.wideButtonBigText : styles.wideButton}
@@ -355,7 +357,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
   );
 
   const backAnd = (second: React.ReactNode) => {
-    const back = wide(T.back, () => void goBack(), { variant: 'tealOutline', testID: 'demo-back' });
+    const back = wide(T.back, () => void goBack(), { variant: 'outline', testID: 'demo-back' });
     return bigText ? (
       <View style={styles.buttonColumn} testID="demo-buttons">
         {second}
@@ -372,7 +374,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
   const sameAsLastTime =
     rememberedWords && remembered
       ? wide(T.sameAsLastTime(rememberedWords), () => void run(choiceBody(entry, remembered), 'same', remembered), {
-          variant: 'tealOutline',
+          variant: 'outline',
           busy: busy === 'same',
           busyText: T.entering,
           testID: 'demo-same',
@@ -426,7 +428,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
           {ago ? `, ${T.lastUsed(ago)}.` : '.'}
         </Text>
         {wide(T.resume, () => void run(RESUME_BODY, 'resume'), { busy: busy === 'resume', busyText: T.entering, testID: 'demo-resume' })}
-        {wide(T.startFresh, () => void fresh(), { variant: 'tealOutline', busy: busy === 'fresh', testID: 'demo-fresh' })}
+        {wide(T.startFresh, () => void fresh(), { variant: 'outline', busy: busy === 'fresh', testID: 'demo-fresh' })}
         <Text style={styles.small}>{T.startFreshNote}</Text>
         {problemLine}
       </>

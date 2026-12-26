@@ -211,7 +211,7 @@ export const NowView: React.FC<{
             <>
               <BigButton
                 label={`NEXT: ${stepLabel(next)}${atEarlier}`}
-                variant="teal"
+                variant="primary"
                 onPress={() => chart(next)}
                 style={styles.next}
                 testID="anesthesia-next-step"

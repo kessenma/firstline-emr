@@ -2,6 +2,7 @@
 // "Enter as a clinician" shows only when the server's profile lists the role, and says what that
 // entry lets a visitor try on the phone.
 import React from 'react';
+import { ActivityIndicator } from 'react-native';
 import { fireEvent, render } from '@testing-library/react-native';
 import { parseDemoInfo, parseOrgProfile } from '../../../utils/orgProfile';
 import {
@@ -77,13 +78,16 @@ describe('the button on the demo panel', () => {
     expect(entry({ demo: null }).toJSON()).toBeNull();
   });
 
-  it('while an entry runs it cannot be tapped, and its own entry shows a spinner in place of the label', () => {
+  it('while an entry runs it cannot be tapped, and its own entry shows a spinner beside the label', () => {
     const other = entry({ disabled: true });
     fireEvent.press(other.getByText('Enter as a clinician'));
     expect(other.onEnter).not.toHaveBeenCalled();
 
     const own = entry({ disabled: true, entering: true });
-    expect(own.queryByText('Enter as a clinician')).toBeNull();
+    // The shared Button's `loading`: spinner in front, label kept (the button keeps its width).
+    expect(own.UNSAFE_getAllByType(ActivityIndicator)).toHaveLength(1);
+    fireEvent.press(own.getByText('Enter as a clinician'));
+    expect(own.onEnter).not.toHaveBeenCalled();
     // The line stays, so the panel does not jump.
     expect(own.getByText(DEMO_DOCTOR_ENTRY_NOTE)).toBeTruthy();
   });

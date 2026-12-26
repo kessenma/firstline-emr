@@ -1,10 +1,10 @@
 import React from 'react';
-import { StyleSheet, TouchableOpacity } from 'react-native';
-import { render } from '@testing-library/react-native';
+import { ActivityIndicator, StyleSheet, Text } from 'react-native';
+import { fireEvent, render } from '@testing-library/react-native';
 import { contrastRatio } from '@firstline/shared/org';
+import { radius } from '@firstline/shared/theme';
 import { lightColors, darkColors } from '../../../utils/colors';
-import { palette, brandColors } from '@firstline/shared/theme';
-import { BUTTON_FILLS, type ButtonVariant } from '../../../utils/buttonColors';
+import { buttonIntents, type ButtonVariant } from '../../../utils/buttonColors';
 import { Button } from '../Button';
 
 // The Button reads its colors from the theme; swap the theme per test.
@@ -13,109 +13,147 @@ jest.mock('../../../contexts/ThemeContext', () => ({
   useThemeColors: () => mockColors,
 }));
 
-function labelColor(variant: ButtonVariant, disabled = false) {
-  const { getByText } = render(
-    <Button variant={variant} disabled={disabled}>
-      Save
-    </Button>,
-  );
-  return StyleSheet.flatten(getByText('Save').props.style).color;
+const VARIANTS: ButtonVariant[] = [...buttonIntents, 'default'];
+
+/** The label colour and the button's own box as the Button renders them. */
+function rendered(el: React.ReactElement, label = 'Save') {
+  const r = render(React.cloneElement(el as React.ReactElement<{ testID?: string }>, { testID: 'btn' }));
+  const text = StyleSheet.flatten(r.getByText(label).props.style);
+  // The host view Pressable draws: style already resolved for the unpressed state.
+  const host = r.getByTestId('btn');
+  const box = StyleSheet.flatten(host.props.style);
+  return { text, box, pressable: host.props, r };
 }
 
-describe('Button label color', () => {
-  afterEach(() => {
-    mockColors = lightColors;
-  });
-
-  for (const [name, colors] of Object.entries({ light: lightColors, dark: darkColors })) {
-    it(`${name}: outline and ghost labels use the theme text color`, () => {
-      mockColors = colors;
-      expect(labelColor('outline')).toBe(colors.text);
-      expect(labelColor('ghost')).toBe(colors.text);
-    });
-
-    it(`${name}: disabled outline and ghost labels stay muted`, () => {
-      mockColors = colors;
-      expect(labelColor('outline', true)).toBe(colors.textSecondary);
-      expect(labelColor('ghost', true)).toBe(colors.textSecondary);
-    });
-
-    it(`${name}: the default button keeps its light label`, () => {
-      mockColors = colors;
-      expect(labelColor('default')).toBe('#FFF9F4');
-    });
-  }
+afterEach(() => {
+  mockColors = lightColors;
 });
 
-const VARIANTS: ButtonVariant[] = [
-  'default', 'destructive', 'outline', 'secondary', 'ghost', 'link', 'teal', 'tealOutline',
-  'blue', 'blueOutline', 'red', 'redOutline', 'green', 'greenOutline', 'purple',
-  'purpleOutline', 'pink', 'pinkOutline', 'submit',
-];
-
-const BRIGHT_FILLS: ButtonVariant[] = ['teal', 'blue', 'green', 'purple', 'pink'];
-
-/** The label color and the button's own fill as the Button renders them. */
-function rendered(variant: ButtonVariant) {
-  const r = render(<Button variant={variant}>Save</Button>);
-  const label = StyleSheet.flatten(r.getByText('Save').props.style).color as string;
-  const box = StyleSheet.flatten(r.UNSAFE_getByType(TouchableOpacity).props.style);
-  r.unmount();
-  return { label, fill: box.backgroundColor as string, border: box.borderColor as string };
-}
-
-describe('Button contrast, every variant', () => {
-  afterEach(() => {
-    mockColors = lightColors;
-  });
-
+describe('Button contrast, every intent, both themes (rendered)', () => {
   for (const [name, colors] of Object.entries({ light: lightColors, dark: darkColors })) {
-    // A transparent button's label sits on the page or a card.
     const surfaces = [
       colors.background, colors.backgroundSecondary, colors.surface,
       colors.surfaceSecondary, colors.surfaceTertiary,
     ];
-    const worst = (variant: ButtonVariant) => {
-      const { label, fill } = rendered(variant);
-      const behind = fill === 'transparent' ? surfaces : [fill];
-      return Math.min(...behind.map((bg) => contrastRatio(label, bg)));
-    };
-
-    it(`${name}: every button label reaches 4.5:1 on what is behind it`, () => {
-      mockColors = colors;
-      const low = VARIANTS.filter((v) => worst(v) < 4.5).map((v) => `${v} ${worst(v).toFixed(2)}`);
-      expect(low).toEqual([]);
-    });
-
-    it(`${name}: teal, blue, green, purple and pink buttons carry a dark label`, () => {
-      mockColors = colors;
-      for (const v of BRIGHT_FILLS) {
-        expect(rendered(v).label).toBe(brandColors.black);
-      }
-    });
-
-    it(`${name}: red and destructive buttons use the darker red under a cream label`, () => {
-      mockColors = colors;
-      for (const v of ['red', 'destructive'] as const) {
-        const { label, fill } = rendered(v);
-        expect(fill).toBe(palette.red[600]);
-        expect(fill).toBe(BUTTON_FILLS[v]);
-        expect(label).toBe('#FFF9F4');
-      }
-    });
-
-    it(`${name}: the outline border reaches 3:1 on the page and cards`, () => {
-      mockColors = colors;
-      const { border } = rendered('outline');
-      expect(border).toBe(colors.borderStrong);
-      for (const bg of surfaces) {
-        expect(contrastRatio(border, bg)).toBeGreaterThanOrEqual(3);
-      }
-    });
+    for (const disabled of [false, true]) {
+      it(`${name}${disabled ? ' disabled' : ''}: every label reaches 4.5:1 on what is behind it`, () => {
+        mockColors = colors;
+        const low: string[] = [];
+        for (const v of VARIANTS) {
+          const { text, box, r } = rendered(<Button variant={v} disabled={disabled}>Save</Button>);
+          const behind = box.backgroundColor === 'transparent' ? surfaces : [box.backgroundColor as string];
+          const worst = Math.min(...behind.map((bg) => contrastRatio(text.color as string, bg)));
+          if (worst < 4.5) low.push(`${v} ${worst.toFixed(2)}`);
+          r.unmount();
+        }
+        expect(low).toEqual([]);
+      });
+    }
   }
+});
 
-  it('light: the secondary label is the dark text color', () => {
+describe('Button roles', () => {
+  it('primary fills with the theme primary in both modes (no fixed navy)', () => {
+    for (const colors of [lightColors, darkColors]) {
+      mockColors = colors;
+      const { box, text } = rendered(<Button>Save</Button>);
+      expect(box.backgroundColor).toBe(colors.primary);
+      expect(text.color).toBe(colors.primaryForeground);
+    }
+  });
+
+  it('`default` (old name) draws exactly what primary draws', () => {
+    const a = rendered(<Button variant="default">Save</Button>);
+    const b = rendered(<Button variant="primary">Save</Button>, 'Save');
+    expect(a.box.backgroundColor).toBe(b.box.backgroundColor);
+    expect(a.text.color).toBe(b.text.color);
+  });
+
+  it('disabled uses muted roles, never opacity', () => {
+    const { box, text } = rendered(<Button disabled>Save</Button>);
+    expect(box.backgroundColor).toBe(lightColors.surfaceTertiary);
+    expect(text.color).toBe(lightColors.textSecondary);
+    expect(box.opacity).toBeUndefined();
+  });
+
+  it('surface="dark" reads the dark roles in light mode (sign-in gradient)', () => {
     mockColors = lightColors;
-    expect(labelColor('secondary')).toBe(lightColors.text);
+    const { box, text } = rendered(<Button surface="dark">Save</Button>);
+    expect(box.backgroundColor).toBe(darkColors.primary);
+    expect(text.color).toBe(darkColors.primaryForeground);
+  });
+
+  it('radius 6 (Q22)', () => {
+    expect(rendered(<Button>Save</Button>).box.borderRadius).toBe(radius.control);
+  });
+});
+
+describe('Button sizes and labels', () => {
+  it('md: min height 44, label 15/20 weight 600', () => {
+    const { box, text } = rendered(<Button>Save</Button>);
+    expect(box.minHeight).toBe(44);
+    expect(text).toMatchObject({ fontSize: 15, lineHeight: 20, fontWeight: '600' });
+  });
+
+  it('sm: 36 high with hitSlop 4 (44 pt), label 13', () => {
+    const { box, text, pressable } = rendered(<Button size="sm">Save</Button>);
+    expect(box.minHeight).toBe(36);
+    expect(pressable.hitSlop).toEqual({ top: 4, bottom: 4, left: 4, right: 4 });
+    expect(text.fontSize).toBe(13);
+  });
+
+  it('lg: 52 high, label 17', () => {
+    const { box, text } = rendered(<Button size="lg">Save</Button>);
+    expect(box.minHeight).toBe(52);
+    expect(text.fontSize).toBe(17);
+  });
+
+  it('icon: a 44 pt square with the label read out', () => {
+    const r = render(<Button size="icon" icon={<Text>x</Text>} accessibilityLabel="Close" testID="b" />);
+    const p = r.getByTestId('b');
+    expect(StyleSheet.flatten(p.props.style)).toMatchObject({ width: 44, height: 44 });
+    expect(p.props.accessibilityLabel).toBe('Close');
+  });
+
+  it('a string label names the button; role and state are set', () => {
+    const { pressable } = rendered(<Button disabled>Save</Button>);
+    expect(pressable.accessibilityLabel).toBe('Save');
+    expect(pressable.accessibilityRole).toBe('button');
+    expect(pressable.accessibilityState).toMatchObject({ disabled: true });
+  });
+
+  it('link is underlined', () => {
+    expect(rendered(<Button variant="link">Save</Button>).text.textDecorationLine).toBe('underline');
+  });
+});
+
+describe('Button behaviour', () => {
+  it('loading shows a spinner, sets busy and ignores presses', () => {
+    const onPress = jest.fn();
+    const r = render(<Button loading onPress={onPress} testID="b">Save</Button>);
+    expect(r.UNSAFE_getAllByType(ActivityIndicator)).toHaveLength(1);
+    const p = r.getByTestId('b');
+    expect(p.props.accessibilityState).toMatchObject({ busy: true, disabled: true });
+    fireEvent.press(r.getByText('Save'));
+    expect(onPress).not.toHaveBeenCalled();
+  });
+
+  it('an icon component gets the label colour and the size', () => {
+    const Icon = jest.fn(() => null);
+    render(<Button leftIcon={Icon}>Save</Button>);
+    expect(Icon).toHaveBeenCalled();
+    const props = (Icon.mock.calls[0] as unknown as [{ color: string; size: number }])[0];
+    expect(props).toMatchObject({ color: lightColors.primaryForeground, size: 16 });
+  });
+
+  it('presses reach onPress; disabled presses do not', () => {
+    const onPress = jest.fn();
+    const r = render(<Button onPress={onPress}>Go</Button>);
+    fireEvent.press(r.getByText('Go'));
+    expect(onPress).toHaveBeenCalledTimes(1);
+    const off = jest.fn();
+    const r2 = render(<Button disabled onPress={off}>Stop</Button>);
+    fireEvent.press(r2.getByText('Stop'));
+    expect(off).not.toHaveBeenCalled();
   });
 });
