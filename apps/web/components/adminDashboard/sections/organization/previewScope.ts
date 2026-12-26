@@ -37,6 +37,9 @@ export const THEME_COLOR_KEYS = [
   "success-text",
 ] as const
 
+/** Older names globals.css points at another variable (`--color-success: hsl(var(--success-text))`). */
+export const THEME_COLOR_ALIASES = { success: "success-text", warning: "warning-text" } as const
+
 /** Firstline's teal (palette.teal[500]): patient pages' glow when no secondary colour is set. */
 export const FIRSTLINE_BRAND_ACCENT = "#359d98"
 
@@ -57,6 +60,7 @@ export function previewScopeVariables(mode: OrgThemeMode, theme: OrgTheme): Reco
   const brand = theme[mode]
   Object.assign(vars, orgThemeCssVariables(brand))
   for (const key of THEME_COLOR_KEYS) vars[`--color-${key}`] = `hsl(var(--${key}))`
+  for (const [name, key] of Object.entries(THEME_COLOR_ALIASES)) vars[`--color-${name}`] = `hsl(var(--${key}))`
   vars["--color-primary-text"] = brand.primaryText ? "hsl(var(--primary-text))" : "hsl(var(--primary))"
   vars["--color-brand-accent"] = brand.brandAccent ? "hsl(var(--brand-accent))" : FIRSTLINE_BRAND_ACCENT
   vars["--color-brand-accent-foreground"] = brand.brandAccentForeground

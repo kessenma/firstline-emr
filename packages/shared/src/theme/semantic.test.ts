@@ -2,7 +2,7 @@
 // Replaces the string parsing of apps/web/styles/globals.css that apps/web/styles/darkTheme.test.ts
 // did: the web values now live in `legacyWeb` and are generated into theme.generated.css.
 import { describe, expect, test } from 'bun:test';
-import { contrastRatio, hslToRgb, rgbToHex } from '../org/colors';
+import { contrastRatio, hexToRgb, hslToRgb, rgbToHex } from '../org/colors';
 import { darkTheme, legacyDocs, legacyWeb, lightTheme, type SemanticColorKey } from './semantic';
 
 const TEXT = 4.5;
@@ -77,6 +77,25 @@ describe('web theme (legacyWeb, what the web shows today)', () => {
     const dark = Object.keys(legacyWeb.dark);
     expect(light.filter((k) => !dark.includes(k))).toEqual([]);
   });
+
+  // apps/web maps text-success / text-warning (and bg-success/10 ...) onto these two, and
+  // their words often sit on a 10% tint of the same colour (upload and sign-up success boxes).
+  const tintOver = (fgHex: string, alpha: number, bgHex: string) => {
+    const f = hexToRgb(fgHex), b = hexToRgb(bgHex);
+    const mix = (x: number, y: number) => x * alpha + y * (1 - alpha);
+    return rgbToHex({ r: mix(f.r, b.r), g: mix(f.g, b.g), b: mix(f.b, b.b) });
+  };
+  for (const [mode, set] of themes) {
+    for (const status of ['warning-text', 'success-text']) {
+      test.each(['background', 'card', 'muted', 'popover'])(
+        `${mode}: ${status} on its own 10 percent tint over %s reads at 4.5:1 or more`,
+        (surface: string) => {
+          const fg = hslHex(set[status]);
+          expect(ratio(fg, tintOver(fg, 0.1, hslHex(set[surface])))).toBeGreaterThanOrEqual(TEXT);
+        },
+      );
+    }
+  }
 });
 
 describe('docs theme (legacyDocs)', () => {

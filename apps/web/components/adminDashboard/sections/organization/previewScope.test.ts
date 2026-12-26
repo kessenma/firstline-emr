@@ -4,7 +4,7 @@ import { readFileSync } from "fs"
 import { join } from "path"
 import { legacyWeb } from "@firstline/shared/theme"
 import { orgTheme, orgThemeCssVariables } from "@firstline/shared/org"
-import { FIRSTLINE_BRAND_ACCENT, THEME_COLOR_KEYS, previewScopeStyle, previewScopeVariables } from "./previewScope"
+import { FIRSTLINE_BRAND_ACCENT, THEME_COLOR_ALIASES, THEME_COLOR_KEYS, previewScopeStyle, previewScopeVariables } from "./previewScope"
 
 const webRoot = join(import.meta.dir, "../../../..")
 
@@ -12,8 +12,12 @@ describe("Appearance preview scope", () => {
   test("re-declares every colour globals.css maps into Tailwind", () => {
     const css = readFileSync(join(webRoot, "styles/globals.css"), "utf8")
     const theme = css.slice(css.indexOf("@theme {"), css.indexOf("}", css.indexOf("@theme {")))
-    const mapped = [...theme.matchAll(/--color-([\w-]+):\s*hsl\(var\(--([\w-]+)\)\)/g)].map((m) => m[1])
-    expect([...THEME_COLOR_KEYS].sort()).toEqual(mapped.sort())
+    const mapped = [...theme.matchAll(/--color-([\w-]+):\s*hsl\(var\(--([\w-]+)\)\)/g)].map((m) => `${m[1]} -> ${m[2]}`)
+    const declared = [
+      ...THEME_COLOR_KEYS.map((key) => `${key} -> ${key}`),
+      ...Object.entries(THEME_COLOR_ALIASES).map(([name, key]) => `${name} -> ${key}`),
+    ]
+    expect(declared.sort()).toEqual(mapped.sort())
   })
 
   test("Firstline's colours for the mode, the brand keys on top, resolved inside the panel", () => {
@@ -29,6 +33,8 @@ describe("Appearance preview scope", () => {
       // Hover and selected stay Firstline's neutral grey (B7).
       expect(vars["--accent"]).toBe(legacyWeb[mode].accent)
       for (const key of THEME_COLOR_KEYS) expect(vars[`--color-${key}`]).toBe(`hsl(var(--${key}))`)
+      expect(vars["--color-success"]).toBe("hsl(var(--success-text))")
+      expect(vars["--color-warning"]).toBe("hsl(var(--warning-text))")
       expect(vars["--color-primary-text"]).toBe("hsl(var(--primary-text))")
       expect(vars["--color-brand-accent"]).toBe("hsl(var(--brand-accent))")
     }

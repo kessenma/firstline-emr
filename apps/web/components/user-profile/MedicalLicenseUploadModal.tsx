@@ -180,7 +180,7 @@ export const MedicalLicenseUploadModal: React.FC<
               <p className="text-lg font-medium text-success">
                 License Uploaded Successfully!
               </p>
-              <p className="text-sm text-success/80 mt-2">Redirecting...</p>
+              <p className="text-sm text-success mt-2">Redirecting...</p>
             </div>
           )}
 
@@ -264,7 +264,7 @@ export const MedicalLicenseUploadModal: React.FC<
                       <p className="text-sm font-medium text-success">
                         File Selected
                       </p>
-                      <p className="text-xs text-success/80 mt-1">
+                      <p className="text-xs text-success mt-1">
                         {selectedFile.type === "application/pdf"
                           ? "PDF Document"
                           : "Image File"}

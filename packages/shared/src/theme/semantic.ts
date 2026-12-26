@@ -233,10 +233,12 @@ export const legacyWeb = {
     'destructive-foreground': '0 0% 98%',
     // Red 700 under the pointer: darker, so the label reads better, never worse.
     'destructive-hover': '0 73.7% 41.8%',
-    // Status text (plan D6, W14), for words, not icons: amber 700 and green 700 read at
-    // 4.6:1 or more on the page, cards and muted; the 400/500 steps used before read 2-3:1.
-    'warning-text': '26 90.5% 37.1%',
-    'success-text': '142.1 72.2% 29.2%',
+    // Status text (plan D6, W14), for words, not icons: amber 700 and green 700 with the
+    // lightness lowered 4 and 3 points, so they read at 5.4:1 or more on the page, cards and
+    // muted and 4.7:1 or more on their own 10% tint (the bg-success/10 boxes); 700 itself
+    // read 4.0:1 there, and the 400/500 steps used before read 2-3:1.
+    'warning-text': '26 90.5% 33.1%',
+    'success-text': '142.1 72.2% 26.2%',
 
     border: '0 0% 89.8%',
     input: '0 0% 89.8%',

@@ -31,6 +31,10 @@
   /* Status words (W14), 4.5:1 or more in both themes: text-warning-text, text-success-text */
   --color-warning-text: hsl(var(--warning-text));
   --color-success-text: hsl(var(--success-text));
+  /* The older success / warning names (text-success, bg-success/10, border-warning/20 ...)
+     had no token and rendered no colour; they resolve to the same status text colours. */
+  --color-success: hsl(var(--success-text));
+  --color-warning: hsl(var(--warning-text));
 }
 
 /* Palette + role tokens auto-generated from @firstline/shared/theme */

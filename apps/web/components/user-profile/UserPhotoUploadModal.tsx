@@ -383,7 +383,7 @@ export const UserPhotoUploadModal: React.FC<UserPhotoUploadModalProps> = ({
               <p className="text-lg font-medium text-success">
                 Photo Uploaded Successfully!
               </p>
-              <p className="text-sm text-success/80 mt-2">Updating profile...</p>
+              <p className="text-sm text-success mt-2">Updating profile...</p>
             </div>
           ) : (
             <>

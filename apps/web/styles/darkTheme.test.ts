@@ -35,4 +35,15 @@ describe("dark theme", () => {
     expect(darkBlock).toMatch(/--destructive-text:\s*[\d.]+ [\d.]+% [\d.]+%;/);
     expect(css).toMatch(/\.text-destructive\s*{\s*color:\s*hsl\(var\(--destructive-text, var\(--destructive\)\)\)/);
   });
+
+  test("success and warning classes have a colour: the 4.5:1 status text colours", () => {
+    // text-success / text-warning (and their bg-, border- tints) are used across apps/web;
+    // without these tokens Tailwind drops the classes and the words render in plain text colour.
+    expect(css).toMatch(/--color-success:\s*hsl\(var\(--success-text\)\);/);
+    expect(css).toMatch(/--color-warning:\s*hsl\(var\(--warning-text\)\);/);
+    for (const name of ["success-text", "warning-text"]) {
+      expect(theme).toMatch(new RegExp(`:root[^}]*--${name}:`));
+      expect(darkBlock).toContain(`--${name}:`);
+    }
+  });
 });

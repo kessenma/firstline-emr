@@ -278,7 +278,7 @@ export function FeedbackSubmissionModal({
               <p className="text-lg font-medium text-success">
                 Feedback Submitted!
               </p>
-              <p className="text-sm text-success/80 mt-2">
+              <p className="text-sm text-success mt-2">
                 Thank you for your feedback.
               </p>
             </div>

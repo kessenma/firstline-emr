@@ -809,7 +809,7 @@ const MedicalLicenseUploadField: React.FC<MedicalLicenseUploadFieldProps> = ({
               <p className="text-sm font-medium text-success">
                 License Selected
               </p>
-              <p className="text-xs text-success/80 mt-1">
+              <p className="text-xs text-success mt-1">
                 {existingLicense.type === 'application/pdf' ? 'PDF Document' : 'Image File'}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
