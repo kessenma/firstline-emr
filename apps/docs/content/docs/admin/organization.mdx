@@ -3,6 +3,7 @@ title: Organization and legal documents
 description: Set your organization's name, logo and colors, and manage the terms, privacy policy and patient agreement people see.
 keyFiles:
   - apps/web/components/adminDashboard/sections/organization/OrganizationProfileViewModel.ts
+  - apps/web/components/adminDashboard/sections/organization/AppearanceViewModel.ts
   - apps/web/components/adminDashboard/sections/organization/LegalDocumentsViewModel.ts
   - apps/web/app/api/admin/POST/legal-documents/route.ts
 code:
@@ -33,8 +34,8 @@ code:
   - docs/features/organization-identity-plan.md
 ---
 
-Each Firstline server belongs to one organization. Two sections in the **Organization** category
-set what patients and staff see: **Organization Profile** and **Legal Documents**.
+Each Firstline server belongs to one organization. Three sections in the **Organization** category
+set what patients and staff see: **Organization Profile**, **Appearance** and **Legal Documents**.
 
 Who should use them: an admin who can speak for the organization. Have someone who knows your local
 rules read the legal documents before you publish them.
@@ -47,15 +48,14 @@ rules read the legal documents before you publish them.
 
 ## Organization Profile
 
-<Shot id="org-01-profile" where="web" alt="Organization Profile with the details form, the logo previews and the patient page colors"
+<Shot id="org-01-profile" where="web" alt="Organization Profile with the details form, the link to Appearance and the patient page switch"
   marks={[
     { title: 'Details', text: 'Name, contact details and address.' },
-    { title: 'Logo', text: 'Previews on light and dark backgrounds and in a browser tab.' },
-    { title: 'Patient pages', text: 'Colors, a preview, and the switches.' },
+    { title: 'Appearance', text: 'The logo and colors moved there.' },
+    { title: 'Patient pages', text: 'The "Powered by Firstline" switch.' },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Organization Profile, with
-  a made-up organization name, a sample logo and two colors set. Scroll so the logo and the color
-  preview are both visible.
+  a made-up organization name.
 </Shot>
 
 ### Details
@@ -70,6 +70,61 @@ rules read the legal documents before you publish them.
 
 Changes show everywhere within a minute.
 
+The logo and the colors are in [Appearance](#appearance).
+
+### Footer link on patient pages
+
+- **Show "Powered by Firstline"** adds a small link at the bottom of patient pages. It's on by
+  default.
+
+### Phones
+
+- The **Phones** card picks which ICD-10 codes the iPhone and Android app search
+  without a connection: **Common codes** (3,922, the default) or the **Larger list** (5,969, adds
+  less frequent diagnoses). Online, phones search the full list on the server either way.
+- Both lists are already in the app, so nothing is downloaded. Phones switch the next time they
+  reach the server. It's saved as soon as you pick it.
+
+## Appearance
+
+<Shot id="org-03-appearance" where="web" alt="Appearance with two colors picked, the light and dark preview, the list of adjusted shades and the patient page switch"
+  marks={[
+    { title: 'Colors', text: 'Primary and secondary, with suggestions from your logo.' },
+    { title: 'Preview', text: 'Buttons, a field and a link, light and dark side by side.' },
+    { title: 'Adjusted shades', text: 'What the preview changed so text stays readable.' },
+    { title: 'Patient pages', text: 'A small preview and the switch.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Appearance, with #0f766e
+  as primary and #b45309 as secondary. Scroll so the preview and the adjusted shades are visible.
+</Shot>
+
+### Colors
+
+- Pick a **Primary** color (buttons, links, the focus ring) and a **Secondary** color
+  (highlights, progress bars, the background glow on patient pages). The chips under each field
+  suggest colors from your logo.
+- **Use Firstline's colors** clears both. **Save colors** keeps the change.
+- Status colors (errors, warnings, allergies, success), fonts and text sizes don't change.
+
+### Preview
+
+- The preview shows Firstline's buttons, a search field, a filter row, a chart header and a link
+  with your colors, light and dark side by side. Nothing outside the preview changes.
+- Text on your colors is set to black or white automatically. Where a color would be hard to read,
+  the preview uses a darker shade (light mode) or a lighter one (dark mode) and lists each change
+  with its contrast. Links and text need 4.5:1; buttons, the focus ring and highlights need 3:1.
+- A color close to the red Firstline uses for errors, or to a green people read as success, shows
+  a warning, and saving asks you to confirm. Firstline's success color is a teal, so teal colors
+  get this warning too.
+
+### Patient pages
+
+- Colors apply only after you turn on **Use these colors on patient pages**: the intake form, the
+  new patient page, the prescription page, the video call page and the privacy notice. Staff pages
+  keep Firstline's colors.
+- Patient pages use your colors as picked, lightened a little on dark backgrounds. The small
+  preview above the switch shows the intake form header in light and dark.
+
 ### Logo
 
 - Upload one square image: a **1024 × 1024 PNG with a transparent background** works best. PNG,
@@ -82,28 +137,6 @@ Changes show everywhere within a minute.
 
 The logo is stored in your server's file storage, so it isn't part of a database backup. Upload
 it again after moving to a new server.
-
-### Colors on patient pages
-
-- Pick a **Primary** color (buttons, links, headings) and a **Secondary** color (highlights,
-  the background glow, the progress bar). The chips under each field suggest colors from your
-  logo.
-- The **Preview** shows both the light and dark versions. Text on your colors is set to black or
-  white automatically, and colors are lightened a little on dark backgrounds so they stay
-  readable. A warning appears when a color is hard to read on a light page.
-- Colors apply only after you turn on **Use these colors on patient pages**: the intake form, the
-  new patient page, the prescription page, the video call page and the privacy notice. Staff pages
-  keep Firstline's colors.
-- **Show "Powered by Firstline"** adds a small link at the bottom of patient pages. It's on by
-  default.
-
-### Phones
-
-- The **Phones** card picks which ICD-10 codes the iPhone and Android app search
-  without a connection: **Common codes** (3,922, the default) or the **Larger list** (5,969, adds
-  less frequent diagnoses). Online, phones search the full list on the server either way.
-- Both lists are already in the app, so nothing is downloaded. Phones switch the next time they
-  reach the server. It's saved as soon as you pick it.
 
 ## Legal Documents
 

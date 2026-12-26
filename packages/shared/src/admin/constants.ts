@@ -58,6 +58,7 @@ export type AdminSectionId =
   | 'chart-access-record'
   | 'telegram-bot-settings'
   | 'organization-profile'
+  | 'appearance'
   | 'privacy-settings'
   | 'legal-documents'
   | 'beta-features'
@@ -106,7 +107,8 @@ export const ADMIN_SECTIONS: AdminSectionMeta[] = [
   { id: 'telegram-bot-settings', title: 'Telegram Bot Settings', subtitle: 'Patient intake configuration', category: 'patientIntake' },
 
   // Organization
-  { id: 'organization-profile', title: 'Organization Profile', subtitle: 'Name, contact details, logo and colors', category: 'organization' },
+  { id: 'organization-profile', title: 'Organization Profile', subtitle: 'Name, contact details and settings', category: 'organization' },
+  { id: 'appearance', title: 'Appearance', subtitle: 'Logo and colors, with a preview', category: 'organization' },
   { id: 'privacy-settings', title: 'Privacy Settings', subtitle: 'Push detail, screenshots, deleting patients', category: 'organization' },
   { id: 'legal-documents', title: 'Legal Documents', subtitle: 'Terms, privacy and patient agreement', category: 'organization' },
   { id: 'beta-features', title: 'Beta Features', subtitle: 'Switch on features that are still being tried', category: 'organization' },

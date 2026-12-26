@@ -2,15 +2,9 @@
 // apps/web/components/adminDashboard/sections/organization/OrganizationProfileViewModel.ts
 "use client"
 
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import {
-  contrastWarnings,
-  normalizeHex,
-  phoneCodeListOr,
-  type PhoneCodeList,
-  type PublicOrgProfile,
-} from "@firstline/shared/org"
+import { phoneCodeListOr, type PhoneCodeList, type PublicOrgProfile } from "@firstline/shared/org"
 import { DEFAULT_MISSION_FILE_ACCESS, type MissionFileAccess } from "@firstline/shared/media"
 import { DEFAULT_TWO_FACTOR_RESET_POLICY, type TwoFactorResetPolicy } from "@firstline/shared/2fa"
 import { useToast } from "@/components/hooks/useToast"
@@ -65,10 +59,8 @@ const EMPTY_DETAILS: DetailsForm = {
   website: "",
 }
 
-export type ColorsForm = {
-  primaryColor: string
-  secondaryColor: string
-  brandPatientPages: boolean
+// Logo and colours moved to Appearance (AppearanceViewModel.ts); the cache is shared.
+export type PatientPagesForm = {
   showPoweredBy: boolean
 }
 
@@ -88,18 +80,11 @@ export function useOrganizationProfileViewModel() {
 
   const [details, setDetails] = useState<DetailsForm>(EMPTY_DETAILS)
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [colors, setColors] = useState<ColorsForm>({
-    primaryColor: "",
-    secondaryColor: "",
-    brandPatientPages: false,
-    showPoweredBy: true,
-  })
+  const [patientPages, setPatientPages] = useState<PatientPagesForm>({ showPoweredBy: true })
   const [missionFileAccess, setMissionFileAccess] = useState<MissionFileAccess>(DEFAULT_MISSION_FILE_ACCESS)
   const [twoFactorResetPolicy, setTwoFactorResetPolicy] = useState<TwoFactorResetPolicy>(
     DEFAULT_TWO_FACTOR_RESET_POLICY,
   )
-  const [suggested, setSuggested] = useState<string[]>([])
-  const [paddedNotice, setPaddedNotice] = useState(false)
 
   useEffect(() => {
     if (!data) return
@@ -113,15 +98,9 @@ export function useOrganizationProfileViewModel() {
       contactPhone: p.contactPhone ?? "",
       website: p.website ?? "",
     })
-    setColors({
-      primaryColor: p.primaryColor ?? "",
-      secondaryColor: p.secondaryColor ?? "",
-      brandPatientPages: p.brandPatientPages,
-      showPoweredBy: p.showPoweredBy,
-    })
+    setPatientPages({ showPoweredBy: p.showPoweredBy })
     setMissionFileAccess(p.missionFileAccess ?? DEFAULT_MISSION_FILE_ACCESS)
     setTwoFactorResetPolicy(p.twoFactorResetPolicy ?? DEFAULT_TWO_FACTOR_RESET_POLICY)
-    setSuggested(data.suggestedColors)
   }, [data])
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: QUERY_KEY })
@@ -153,38 +132,17 @@ export function useOrganizationProfileViewModel() {
     },
   })
 
-  const normalizedColors = useMemo(
-    () => ({
-      primary: colors.primaryColor ? normalizeHex(colors.primaryColor) : null,
-      secondary: colors.secondaryColor ? normalizeHex(colors.secondaryColor) : null,
-    }),
-    [colors.primaryColor, colors.secondaryColor],
-  )
-  const warnings = useMemo(
-    () => contrastWarnings(normalizedColors.primary, normalizedColors.secondary),
-    [normalizedColors],
-  )
-
-  const saveColors = useMutation({
+  const savePatientPages = useMutation({
     mutationFn: () =>
       call("/api/admin/POST/org-profile", {
         method: "POST",
-        body: JSON.stringify({
-          primaryColor: colors.primaryColor.trim() || null,
-          secondaryColor: colors.secondaryColor.trim() || null,
-          brandPatientPages: colors.brandPatientPages,
-          showPoweredBy: colors.showPoweredBy,
-        }),
+        body: JSON.stringify({ showPoweredBy: patientPages.showPoweredBy }),
       }),
     onSuccess: () => {
-      setErrors({})
-      setToast({ title: "Saved", description: "Colors and patient page settings saved.", variant: "success" })
+      setToast({ title: "Saved", description: "Patient page setting saved.", variant: "success" })
       refresh()
     },
-    onError: (error) => {
-      if (error instanceof AdminApiError && error.body?.errors) setErrors(error.body.errors)
-      toastError(error)
-    },
+    onError: toastError,
   })
 
   const saveMissionFiles = useMutation({
@@ -208,35 +166,6 @@ export function useOrganizationProfileViewModel() {
       }),
     onSuccess: () => {
       setToast({ title: "Saved", description: "Two-factor reset setting saved.", variant: "success" })
-      refresh()
-    },
-    onError: toastError,
-  })
-
-  const uploadLogo = useMutation({
-    mutationFn: (file: File) => {
-      const form = new FormData()
-      form.append("file", file)
-      return call<{ padded: boolean; suggestedColors: string[] }>("/api/admin/POST/org-logo", {
-        method: "POST",
-        body: form,
-      })
-    },
-    onSuccess: (res) => {
-      setPaddedNotice(res.padded)
-      setSuggested(res.suggestedColors)
-      setToast({ title: "Logo uploaded", description: "Patient pages show it within a minute.", variant: "success" })
-      refresh()
-    },
-    onError: toastError,
-  })
-
-  const removeLogo = useMutation({
-    mutationFn: () => call("/api/admin/POST/org-logo", { method: "DELETE" }),
-    onSuccess: () => {
-      setPaddedNotice(false)
-      setSuggested([])
-      setToast({ title: "Logo removed", description: "Pages show the Firstline mark again.", variant: "success" })
       refresh()
     },
     onError: toastError,
@@ -288,12 +217,11 @@ export function useOrganizationProfileViewModel() {
     errors,
     saveDetails: () => saveDetails.mutate(),
     savingDetails: saveDetails.isPending,
-    colors,
-    setColors: (patch: Partial<ColorsForm>) => setColors((c) => ({ ...c, ...patch })),
-    normalizedColors,
-    warnings,
-    saveColors: () => saveColors.mutate(),
-    savingColors: saveColors.isPending,
+    patientPages,
+    setPatientPages: (patch: Partial<PatientPagesForm>) => setPatientPages((c) => ({ ...c, ...patch })),
+    patientPagesChanged: !!data && patientPages.showPoweredBy !== data.profile.showPoweredBy,
+    savePatientPages: () => savePatientPages.mutate(),
+    savingPatientPages: savePatientPages.isPending,
     missionFileAccess,
     setMissionFileAccess,
     missionFileAccessChanged: !!data && missionFileAccess !== data.profile.missionFileAccess,
@@ -305,12 +233,6 @@ export function useOrganizationProfileViewModel() {
       !!data && twoFactorResetPolicy !== (data.profile.twoFactorResetPolicy ?? DEFAULT_TWO_FACTOR_RESET_POLICY),
     saveTwoFactorResets: () => saveTwoFactorResets.mutate(),
     savingTwoFactorResets: saveTwoFactorResets.isPending,
-    suggested,
-    paddedNotice,
-    uploadLogo: (file: File) => uploadLogo.mutate(file),
-    uploadingLogo: uploadLogo.isPending,
-    removeLogo: () => removeLogo.mutate(),
-    removingLogo: removeLogo.isPending,
     republish: () => republish.mutate(),
     republishing: republish.isPending,
     phoneCodeList: savePhoneCodeList.isPending

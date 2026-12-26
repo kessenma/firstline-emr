@@ -111,7 +111,10 @@ const intentButtonVariants = cva(
                 // Hover underlines instead of filling: red-600 on the grey accent is 4.4:1, and
                 // styles/darkTheme.test.ts forbids see-through reds in this file.
                 "destructive-quiet": "text-destructive underline-offset-4 hover:underline disabled:text-muted-foreground",
-                link: "text-primary underline-offset-4 hover:underline disabled:text-muted-foreground",
+                // Label = primaryText (D8). No page defines --color-primary-text yet, so it falls
+                // back to --color-primary as before; the admin Appearance preview sets it, and
+                // Phase 9's organization theme will (orgTheme().primaryText, 4.5:1).
+                link: "text-[color:var(--color-primary-text,var(--color-primary))] underline-offset-4 hover:underline disabled:text-muted-foreground",
             },
             size: {
                 sm: "h-(--button-height-sm) pointer-coarse:h-(--button-height-sm-coarse) px-(--button-padding-x-sm) text-(length:--button-label-sm) leading-(--button-label-sm-leading) [&_svg:not([class*='size-'])]:size-(--button-icon-size-sm)",

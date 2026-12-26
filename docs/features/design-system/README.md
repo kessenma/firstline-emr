@@ -215,6 +215,8 @@ phone is JS-only.
 | Printed output (prescriptions, anesthesia sheet, PDFs) | Firstline type in pt (min 7 pt), Inter; brand colour only where it already shows (logo), not on clinical tables | 10 |
 | Emails | Inter-like system stack (`Inter, -apple-system, Segoe UI, Roboto, Arial`), sizes in px | 10 |
 | Old docs screenshots after the font change | One shots pass in the docs phase (`apps/docs/CLAUDE.md` screenshot rules) | 8 |
+| A teal brand colour (the demo's) is near Firstline's success colour, whose palette "green" is teal | Warning + confirm as for red; moving success to a real green is Phase 7's call | 5b, 7 |
+| Pale brand colour: preview darkens it, patient pages show it as picked | Both previews on the Appearance page; patient pages move to `orgTheme()` in Phase 9 | 5b, 9 |
 | A Button inside a form relies on the default submit type | New intents keep the native type, so the 5c rename changes nothing; dialog and row buttons get `type="button"` case by case | 5c |
 
 ## Phases
@@ -566,12 +568,59 @@ Decided while building (say if you disagree):
 - `typeRoles.button.native.sizes` (14/16/17, D4) differs from D8's phone labels (13/15/17);
   `buttons.ts` follows D8. Settle it in 5d.
 
-### Phase 5b: Appearance preview (first visible piece of the hub)
+### Phase 5b: Appearance preview (first visible piece of the hub) (built, not merged)
 
-- [ ] Admin › Organization › **Appearance** with the colour and logo fields moved from
+- [x] Admin › Organization › **Appearance** with the colour and logo fields moved from
       Organization Profile, and a preview of the real Button set, a filter row, a chart header,
       a link and a focused input with `orgTheme()` applied, light and dark side by side. Nothing
       outside the preview changes yet.
+
+What was built (branch `typography/appearance`):
+
+- `packages/shared/src/org/colors.ts`: `orgTheme(primary, secondary)` → per mode `primary`,
+  `primaryHover`, `primaryForeground`, `primaryText`, `ring`, `brandAccent`,
+  `brandAccentForeground` (keys of an unpicked colour are left out), `adjusted` (`key`, `mode`,
+  `from`, `to`, `ratio`, `fromRatio`, `floor`) and `warnings`. Floors on every surface of the
+  mode (web page and card, phone dark card): fills, ring, brandAccent 3:1; primaryText 4.5:1;
+  labels black or white; hover moves away from its label. Nothing written to `accent` (B7).
+  Status check: CIEDE2000 under 10 to the error reds and success greens of the shared tokens plus
+  a common green (#16a34a / #4ade80), for the pick and for what each mode draws from it.
+  `orgThemeCssVariables()` gives the web triplets. `brandVariables()`/`brandCss()` unchanged.
+- Web: `sections/organization/Appearance{View,ViewModel,Preview}.tsx`, `previewScope.ts`
+  (registered after Organization Profile; same `org-profile` / `org-logo` routes and demo rules).
+  Each preview panel sets its mode's full Firstline colours, the brand keys and the
+  `--color-*` Tailwind variables on itself, so nothing outside it changes. The intake-form mock
+  stays beside the "patient pages" switch, drawn with `brandVariables()` as patient pages are.
+  Organization Profile keeps details, "Powered by Firstline", Phones, Mission files and
+  Two-factor resets, plus an "Open Appearance" link.
+- `button.tsx`: `intent="link"` reads `--color-primary-text`, falling back to `--color-primary`
+  (no page sets it yet), per D8's `primaryText`.
+- Docs: `admin/organization.mdx` gets an Appearance section (shot placeholder `org-03-appearance`),
+  admin index row, history line.
+
+Proof (local stack, against `origin/typography/all` 16127405):
+
+- Preview panels are self-contained: each panel captured in the light app and in the dark app,
+  three colour sets: 0 changed pixels in 5 of 6 pairs, 3 pixels (max 1/255) in one, corners
+  excluded.
+- Org colours #0f766e/#b45309 saved with patient pages on: patient dashboard, chart and
+  `/new-patient`, light and dark, base vs branch: 0 changed pixels on all 6 (one earlier base run
+  of the chart showed 45 px on one icon; a second base run matched the branch exactly).
+- Save → reload keeps both colours and the switch; a near-red and a teal ask to confirm.
+- Web types: the 1 known error. Web tests 4081 pass, 0 fail (base 4076). Shared 1169 pass
+  (base 1154). Compiled CSS: 0 changed or removed declarations, 7 added utilities used only by the
+  new section. code-refs 2014 OK; docs build OK.
+
+Decided while building (say if you disagree):
+
+- Firstline's "green" palette is teal (#00696C), so teal brands (the demo's #0f766e, Firstline's
+  own #359d98) get the success warning. Kept, since that is what staff would see; Phase 7 can move
+  success to a real green.
+- Patient pages keep `brandVariables()`, so for a pale colour the preview (darkened by
+  `orgTheme`) and the patient pages (as picked) differ. The page shows both previews and says so.
+- The confirm appears only when the warnings differ from the saved colours' warnings.
+- "Powered by Firstline" stays in Organization Profile (the brief moved only colours, logo and
+  the patient-page colour switch).
 
 ### Phase 5c: web button sweep (visible)
 
@@ -707,9 +756,9 @@ superseded.
 | 4 | built, not merged | `typography/phone-type` |
 | 5a | built, not merged | `typography/buttons` |
 | 3 | built, not merged | `typography/web-type` |
-| 5b-11 | open | |
+| 5b | built, not merged | `typography/appearance` |
+| 5c-11 | open | |
 
 All built phases merged together for review: `typography/all` (checks in the merge commit).
 
-Next task: Kyle looks at Phases 0, 1, 2, 4 and 5a; then 3 (web type roles) and 5b
-(Appearance preview).
+Next task: Kyle looks at Phases 0-5b on `typography/all` and answers the board.

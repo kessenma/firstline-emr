@@ -29,6 +29,7 @@ import {
   FlaskConical,
   LockKeyhole,
   ScrollText,
+  Palette,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
@@ -59,6 +60,7 @@ import DatabaseBackupsView from "./sections/database-backups/DatabaseBackupsView
 import DataExchangeView from "./sections/data-exchange/DataExchangeView";
 import VerifyAuthMigrationView from "./sections/verify-auth-migration/VerifyAuthMigrationView";
 import OrganizationProfileView from "./sections/organization/OrganizationProfileView";
+import AppearanceView from "./sections/organization/AppearanceView";
 import ServerSetupView from "./sections/server-setup/ServerSetupView";
 import LegalDocumentsView from "./sections/organization/LegalDocumentsView";
 import BetaFeaturesView from "./sections/beta-features/BetaFeaturesView";
@@ -185,6 +187,13 @@ export const sections: SectionDefinition[] = [
     icon: Building2,
     category: "organization",
     component: OrganizationProfileView,
+  },
+  {
+    id: "appearance",
+    title: "Appearance",
+    icon: Palette,
+    category: "organization",
+    component: AppearanceView,
   },
   {
     id: "privacy-settings",
