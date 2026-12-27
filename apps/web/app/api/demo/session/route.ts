@@ -32,7 +32,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse, type NextRequest } from "next/server";
 import { notFound } from "next/navigation";
 import { isDemo } from "@/lib/demo/config";
-import { startPhoneSession } from "@/lib/mobileSession";
+import { phoneSessionNotStarted, startPhoneSession } from "@/lib/mobileSession";
 
 export async function POST(request: NextRequest) {
   if (!(await isDemo())) notFound();
@@ -54,5 +54,7 @@ export async function POST(request: NextRequest) {
       { status: entry.status },
     );
   }
-  return NextResponse.json({ ...(await startPhoneSession(entry.user, request)), visitor: entry.visitor });
+  const signedIn = await startPhoneSession(entry.user, request);
+  if (!signedIn) return phoneSessionNotStarted();
+  return NextResponse.json({ ...signedIn, visitor: entry.visitor });
 }

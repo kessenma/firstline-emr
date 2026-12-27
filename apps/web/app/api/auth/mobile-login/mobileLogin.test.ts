@@ -100,9 +100,15 @@ let totpSecret = "";
 let limits: ReturnType<typeof import("@/lib/signInLimits").memorySignInLimitStore>;
 const resetAttempts = () => limits.rows.clear();
 let freeTries = 0;
+// Every sign-in writes a staff session row and fails without one (lib/sessions/): rows are
+// kept in memory here.
+let sessions: ReturnType<typeof import("@/lib/sessions").memoryStaffSessionStore>;
 
 beforeAll(async () => {
   const { NextRequest } = await import("next/server");
+  const staffSessions = await import("@/lib/sessions");
+  sessions = staffSessions.memoryStaffSessionStore();
+  staffSessions._useStaffSessionStore(sessions);
   const loginRoute = await import("./route");
   const verifyRoute = await import("./verify-2fa/route");
   login = (req) => loginRoute.POST(new NextRequest(req));
@@ -153,7 +159,10 @@ beforeAll(async () => {
 });
 
 beforeEach(() => resetAttempts());
-afterAll(async () => (await import("@/lib/signInLimits"))._useSignInLimitStore(null));
+afterAll(async () => {
+  (await import("@/lib/signInLimits"))._useSignInLimitStore(null);
+  (await import("@/lib/sessions"))._useStaffSessionStore(null);
+});
 
 const post = (path: string, body: unknown) =>
   new Request(`http://localhost${path}`, {
@@ -632,19 +641,25 @@ describe("sign-in answers before the password is known to be right", () => {
   });
 });
 
-// Every phone sign-in starts one staff session, and its API token names it (lib/sessions/).
-describe("phone sign-ins start a staff session", () => {
+// Every sign-in starts one staff session, and its tokens name it (lib/sessions/). A sign-in
+// whose row can't be written fails with the generic answer and signs nothing.
+describe("sign-ins start a staff session", () => {
   const BASIM_ID = "11111111-1111-4111-8111-111111111111";
   const AMAL_ID = "22222222-2222-4222-8222-222222222222";
-  let sessions: ReturnType<typeof import("@/lib/sessions").memoryStaffSessionStore>;
+  const GENERIC = "Something went wrong. Try again.";
+  let authorize: (credentials: Record<string, string>, headers?: Record<string, string>) => Promise<unknown>;
 
   beforeAll(async () => {
-    const s = await import("@/lib/sessions");
-    sessions = s.memoryStaffSessionStore();
-    s._useStaffSessionStore(sessions);
+    // The real lib/auth.ts, under its own specifier (see "sign-in answers" above).
+    const real = (await import(
+      `${new URL("../../../../lib/auth.ts", import.meta.url).pathname}?sessions`
+    )) as typeof import("@/lib/auth");
+    const provider = real.authOptions.providers[0] as unknown as {
+      options: { authorize: (c: Record<string, string>, req: unknown) => Promise<unknown> };
+    };
+    authorize = (credentials, headers = {}) => provider.options.authorize(credentials, { headers });
   });
   beforeEach(() => sessions.rows.clear());
-  afterAll(async () => (await import("@/lib/sessions"))._useStaffSessionStore(null));
 
   const fromPhone = (path: string, body: unknown) =>
     new Request(`http://localhost${path}`, {
@@ -653,6 +668,25 @@ describe("phone sign-ins start a staff session", () => {
       body: JSON.stringify(body),
     });
   const sidOf = (token: string) => (jwt.decode(token) as Record<string, unknown>).sid;
+
+  /** Runs `run` while no session row can be written; answers what was logged. */
+  async function withoutRows(run: () => Promise<void>): Promise<string> {
+    const s = await import("@/lib/sessions");
+    s._useStaffSessionStore({
+      ...sessions,
+      insert: async () => {
+        throw Object.assign(new Error("insert failed for basim@example.test"), { code: "42P01" });
+      },
+    });
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await run();
+      return errors.mock.calls.map((c) => c.join(" ")).join("\n");
+    } finally {
+      errors.mockRestore();
+      s._useStaffSessionStore(sessions);
+    }
+  }
 
   test("a password sign-in: one phone row, named by the token", async () => {
     const res = await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", password: "made-up-password", dataShape: 1 }));
@@ -685,33 +719,66 @@ describe("phone sign-ins start a staff session", () => {
     expect(sidOf(done.authToken)).toBe(row.id);
   });
 
+  test("a web sign-in: one web row from the request's headers, named by the session user", async () => {
+    const user = (await authorize(
+      { email: "basim@example.test", password: "made-up-password" },
+      { "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Version/18.2 Safari/605.1.15", "x-forwarded-for": "203.0.113.9" },
+    )) as { id: string; sessionId?: string };
+    expect(sessions.rows.size).toBe(1);
+    const [row] = [...sessions.rows.values()];
+    expect(row).toMatchObject({ userId: BASIM_ID, kind: "web", deviceLabel: "Safari on Mac", lastIp: "203.0.113.9" });
+    expect(user.sessionId).toBe(row.id);
+  });
+
   test("refused tries start none", async () => {
     expect((await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", password: "not-it" }))).status).toBe(401);
     expect((await login(fromPhone("/api/auth/mobile-login", { email: "nobody@example.test", password: "not-it" }))).status).toBe(401);
     expect((await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", passkeyToken: "not-a-proof" }))).status).toBe(401);
+    await expect(authorize({ email: "basim@example.test", password: "not-it" })).rejects.toThrow("Invalid email or password");
     expect(sessions.rows.size).toBe(0);
   });
 
-  test("a row that can't be written: the same answer, with a token that names no session", async () => {
-    const s = await import("@/lib/sessions");
-    const asBefore = await (await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", password: "made-up-password" }))).json();
-    s._useStaffSessionStore({
-      ...sessions,
-      insert: async () => {
-        throw new Error("relation does not exist");
-      },
-    });
-    const errors = spyOn(console, "error").mockImplementation(() => {});
-    try {
+  test("phone, a row that can't be written: the generic server error, no token, only the error kind logged", async () => {
+    let status = 0;
+    let body: Record<string, unknown> = {};
+    const logged = await withoutRows(async () => {
       const res = await login(fromPhone("/api/auth/mobile-login", { email: "basim@example.test", password: "made-up-password" }));
-      expect(res.status).toBe(200);
-      const body = await res.json();
-      expect(Object.keys(body)).toEqual(Object.keys(asBefore));
-      expect(body.user).toEqual(asBefore.user);
-      expect(sidOf(body.authToken)).toBeUndefined();
-    } finally {
-      errors.mockRestore();
-      s._useStaffSessionStore(sessions);
-    }
+      status = res.status;
+      body = await res.json();
+    });
+    expect(status).toBe(500);
+    expect(body).toEqual({ success: false, error: GENERIC });
+    expect(sessions.rows.size).toBe(0);
+    expect(logged).toContain("42P01");
+    expect(logged).not.toContain("basim@example.test");
+  });
+
+  test("phone second step, a row that can't be written: the generic server error, no token", async () => {
+    const first = await (await login(fromPhone("/api/auth/mobile-login", { email: "amal@example.test", password: "made-up-password" }))).json();
+    expect(first.requires2FA).toBe(true);
+    let status = 0;
+    let body: Record<string, unknown> = {};
+    await withoutRows(async () => {
+      const res = await verify2fa(fromPhone("/api/auth/mobile-login/verify-2fa", { loginToken: first.loginToken, totpCode: currentCode() }));
+      status = res.status;
+      body = await res.json();
+    });
+    expect(status).toBe(500);
+    expect(body).toEqual({ success: false, error: GENERIC });
+    expect(sessions.rows.size).toBe(0);
+  });
+
+  test("web, a row that can't be written: the sign-in fails with the generic answer", async () => {
+    let answer = "signed in";
+    const logged = await withoutRows(async () => {
+      try {
+        await authorize({ email: "basim@example.test", password: "made-up-password" });
+      } catch (error) {
+        answer = (error as Error).message;
+      }
+    });
+    expect(answer).toBe(GENERIC);
+    expect(sessions.rows.size).toBe(0);
+    expect(logged).not.toContain("basim@example.test");
   });
 });

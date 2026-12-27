@@ -35,7 +35,7 @@ import {
 } from "@/lib/signInAnswers";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
-import { signInHeaders, startStaffSession } from "@/lib/sessions";
+import { SESSION_NOT_STARTED, signInHeaders, startStaffSession } from "@/lib/sessions";
 import { currentWebSessionRights } from "@/lib/webSessions";
 import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
@@ -96,8 +96,8 @@ interface SessionUser extends NextAuthUser {
   userSettingsId?: string;
   tokenVersion?: number;
   webSessionVersion?: number;
-  /** Device and address headers of the sign-in request, for its session row. */
-  signInHeaders?: Record<string, string>;
+  /** The staff session the sign-in started (createSessionUser, lib/sessions/). */
+  sessionId?: string;
 }
 
 interface Credentials {
@@ -106,6 +106,13 @@ interface Credentials {
   passkeyToken?: string; // JWT token from passkey verification
 }
 
+/**
+ * The session user of a sign-in that passed every check, with the staff
+ * session it starts (lib/sessions/): the cookie and its API token name it.
+ * Both providers end here, with the sign-in request's headers (device label
+ * and address). A row that can't be written fails the sign-in with the
+ * generic answer, before any cookie is made (plan, Q25).
+ */
 async function createSessionUser(
   user: any,
   isAdmin: boolean,
@@ -113,6 +120,12 @@ async function createSessionUser(
   settings: any,
   requestHeaders?: unknown,
 ): Promise<SessionUser> {
+  const sessionId = await startStaffSession({
+    userId: user.id,
+    kind: "web",
+    headers: signInHeaders(requestHeaders as Record<string, unknown> | undefined),
+  });
+  if (!sessionId) throw new Error(SESSION_NOT_STARTED);
   return {
     id: user.id,
     _id: user.id,
@@ -144,14 +157,8 @@ async function createSessionUser(
     userSettingsId: settings?.id,
     tokenVersion: user.tokenVersion ?? 0,
     webSessionVersion: user.webSessionVersion ?? 0,
-    ...withSignInHeaders(requestHeaders),
+    sessionId,
   };
-}
-
-/** The sign-in request's device and address headers, when it sent any. */
-function withSignInHeaders(requestHeaders: unknown): Pick<SessionUser, "signInHeaders"> {
-  const kept = signInHeaders(requestHeaders as Record<string, unknown> | undefined);
-  return Object.keys(kept).length > 0 ? { signInHeaders: kept } : {};
 }
 
 export const authOptions: NextAuthOptions = {
@@ -356,14 +363,9 @@ export const authOptions: NextAuthOptions = {
         extendedToken.gender = sessionUser.gender;
         extendedToken.userSettingsId = sessionUser.userSettingsId;
         extendedToken.wv = sessionUser.webSessionVersion ?? 0;
-        // Every web sign-in (password, passkey, demo) starts a staff session;
-        // the cookie and its API token both name it (lib/sessions/).
-        const sessionId = await startStaffSession({
-          userId: sessionUser.id,
-          kind: "web",
-          headers: sessionUser.signInHeaders,
-        });
-        if (sessionId) extendedToken.sid = sessionId;
+        // The staff session the sign-in started (createSessionUser): the
+        // cookie and its API token both name it (lib/sessions/).
+        if (sessionUser.sessionId) extendedToken.sid = sessionUser.sessionId;
         // Same kind of session token as the phone's (purpose and token
         // version included), still signed with NEXTAUTH_SECRET as before.
         extendedToken.accessToken = signSessionToken(
@@ -371,7 +373,7 @@ export const authOptions: NextAuthOptions = {
             id: sessionUser.id,
             email: sessionUser.email,
             isAdmin: sessionUser.isAdmin,
-            sessionId: sessionId ?? undefined,
+            sessionId: sessionUser.sessionId,
           },
           sessionUser.tokenVersion ?? 0,
           process.env.NEXTAUTH_SECRET!,

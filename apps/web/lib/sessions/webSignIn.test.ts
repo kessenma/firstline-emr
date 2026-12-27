@@ -1,9 +1,10 @@
 // apps/web/lib/sessions/webSignIn.test.ts
 //
-// A web sign-in (password, passkey or demo entry: every provider ends in the NextAuth jwt
-// callback) starts one staff session of kind "web", and both the cookie and its API token name
-// it. When the row can't be written the cookie is the one a sign-in made before sessions.
-import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from "bun:test";
+// A web sign-in (password, passkey or demo entry) starts one staff session of kind "web" in
+// createSessionUser, where both providers end (lib/auth.ts; the start and its failure are
+// tested through the password provider in app/api/auth/mobile-login/mobileLogin.test.ts). The
+// NextAuth jwt callback then makes the cookie: it and its API token both name that session.
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import type { NextAuthOptions } from "next-auth";
 import { readSessionToken } from "@/lib/sessionToken";
@@ -11,6 +12,7 @@ import { _useStaffSessionStore, memoryStaffSessionStore } from "./index";
 
 const SECRET = "made-up-nextauth-secret-for-the-sessions-test";
 const RANA = "44444444-4444-4444-8444-444444444444";
+const SESSION = "55555555-5555-4555-8555-555555555555";
 
 // Other test files replace "@/lib/auth" for the whole run (bun's mock.module); the real module
 // is loaded under another specifier (as lib/authDataShape.test.ts does).
@@ -26,8 +28,8 @@ beforeEach(() => {
 });
 afterAll(() => _useStaffSessionStore(null));
 
-/** The cookie's contents right after a sign-in: what the jwt callback makes of the account. */
-async function signedIn(signInHeaders?: Record<string, string>): Promise<Record<string, unknown>> {
+/** The cookie's contents right after a sign-in: what the jwt callback makes of the session user. */
+async function signedIn(sessionId?: string): Promise<Record<string, unknown>> {
   const before = process.env.NEXTAUTH_SECRET;
   process.env.NEXTAUTH_SECRET = SECRET;
   try {
@@ -39,7 +41,7 @@ async function signedIn(signInHeaders?: Record<string, string>): Promise<Record<
       isAdmin: false,
       tokenVersion: 4,
       webSessionVersion: 2,
-      ...(signInHeaders ? { signInHeaders } : {}),
+      ...(sessionId ? { sessionId } : {}),
     };
     return (await authOptions.callbacks!.jwt!({ token: {}, user } as never)) as Record<string, unknown>;
   } finally {
@@ -48,57 +50,18 @@ async function signedIn(signInHeaders?: Record<string, string>): Promise<Record<
   }
 }
 
-describe("a web sign-in starts a staff session", () => {
-  test("one web row; the cookie and its API token name it", async () => {
-    const cookie = await signedIn({
-      "user-agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/18.2 Safari/605.1.15",
-      "x-forwarded-for": "203.0.113.7",
-    });
-    expect(store.rows.size).toBe(1);
-    const [row] = [...store.rows.values()];
-    expect(row).toMatchObject({
-      userId: RANA,
-      kind: "web",
-      deviceLabel: "Safari on Mac",
-      lastIp: "203.0.113.7",
-      idleMinutes: null,
-      dataShape: null,
-      endedAt: null,
-    });
-    expect(cookie.sid).toBe(row.id);
-    expect(readSessionToken(cookie.accessToken as string, { secret: SECRET })?.sessionId).toBe(row.id);
+describe("the cookie of a web sign-in names its staff session", () => {
+  test("the cookie and its API token name the session the sign-in started", async () => {
+    const cookie = await signedIn(SESSION);
+    expect(cookie.sid).toBe(SESSION);
+    expect(readSessionToken(cookie.accessToken as string, { secret: SECRET })?.sessionId).toBe(SESSION);
     // The rest of the cookie is what it was.
     expect(cookie.wv).toBe(2);
     expect((jwt.decode(cookie.accessToken as string) as Record<string, unknown>).tv).toBe(4);
   });
 
-  test("two sign-ins, two rows", async () => {
-    const a = await signedIn();
-    const b = await signedIn();
-    expect(store.rows.size).toBe(2);
-    expect(a.sid).not.toBe(b.sid);
-    expect([...store.rows.values()].every((r) => r.deviceLabel === null && r.lastIp === null)).toBe(true);
-  });
-
-  test("a row that can't be written: the same cookie as before sessions, without a session id", async () => {
-    const withRow = await signedIn();
-    _useStaffSessionStore({
-      ...store,
-      insert: async () => {
-        throw new Error("relation does not exist");
-      },
-    });
-    const errors = spyOn(console, "error").mockImplementation(() => {});
-    let without: Record<string, unknown>;
-    try {
-      without = await signedIn();
-    } finally {
-      errors.mockRestore();
-    }
-    expect(without.sid).toBeUndefined();
-    expect(Object.keys(without).sort()).toEqual(Object.keys(withRow).filter((k) => k !== "sid").sort());
-    const claims = jwt.decode(without.accessToken as string) as Record<string, unknown>;
-    expect(Object.keys(claims)).toEqual(["id", "email", "isAdmin", "doctorSpecialty", "purpose", "tv", "ds", "iat", "exp"]);
-    expect(readSessionToken(without.accessToken as string, { secret: SECRET })?.id).toBe(RANA);
+  test("the cookie is made without writing a row of its own", async () => {
+    await signedIn(SESSION);
+    expect(store.rows.size).toBe(0);
   });
 });

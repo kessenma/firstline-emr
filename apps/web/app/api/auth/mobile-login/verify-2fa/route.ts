@@ -7,7 +7,7 @@ import { users, totpCredentials } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import { APP_TOO_OLD_BODY, APP_TOO_OLD_STATUS, appIsTooOld } from "@/lib/dataShape";
-import { startPhoneSession } from "@/lib/mobileSession";
+import { phoneSessionNotStarted, startPhoneSession } from "@/lib/mobileSession";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import { redeemRecoveryCode } from "@/lib/recoveryCodes";
 import type { RecoveryCodeSignIn } from "@firstline/shared/2fa";
@@ -183,6 +183,7 @@ export async function POST(request: NextRequest) {
     const signedIn = await startPhoneSession(user, request, {
       dataShape: (body as { dataShape?: unknown }).dataShape,
     });
+    if (!signedIn) return phoneSessionNotStarted();
     return NextResponse.json(recovery ? { ...signedIn, recovery } : signedIn);
   } catch (error) {
     console.error("❌ [Mobile Auth] 2FA verify error:", error);

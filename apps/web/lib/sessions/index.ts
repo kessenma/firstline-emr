@@ -7,7 +7,7 @@
 //
 // Phase 0 (now): rows are written and phones note their last activity;
 // nothing is refused because of a row. A sign-in whose row cannot be written
-// still signs in, with a token that carries no `sid`, so no answer changes.
+// fails with SESSION_NOT_STARTED and signs no token (plan, Q25).
 //
 // Every place that signs a session token starts or carries a session
 // (signers.guard.test.ts lists them).
@@ -195,9 +195,16 @@ export interface StartStaffSession {
 }
 
 /**
+ * What a sign-in answers when its session row can't be written (plan, Q25).
+ * Only a database in trouble gets there, so the words are the generic ones.
+ */
+export const SESSION_NOT_STARTED = "Something went wrong. Try again.";
+
+/**
  * Write the row for a sign-in and answer its id, to be signed into every token
  * the sign-in issues (`sessionId` in signSessionToken). Answers null when the
- * row could not be written: in Phase 0 the sign-in goes on without a session.
+ * row could not be written, after logging the kind of error: the caller then
+ * fails the sign-in with SESSION_NOT_STARTED and signs nothing.
  */
 export async function startStaffSession(input: StartStaffSession): Promise<string | null> {
   const now = input.now ?? new Date();

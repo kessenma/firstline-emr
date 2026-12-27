@@ -16,7 +16,7 @@ const WEB = join(import.meta.dir, "..", "..");
 const SIGNERS: Record<string, { calls: number; how: string }> = {
   "lib/auth.ts": {
     calls: 1,
-    how: "starts: the NextAuth jwt callback at every web sign-in (password, passkey, demo entry)",
+    how: "starts: createSessionUser, where every web sign-in ends (password, passkey, demo entry)",
   },
   "lib/mobileSession.ts": {
     calls: 1,
@@ -108,12 +108,39 @@ describe("every session token names a staff session", () => {
     expect(callers("startPhoneSession")).toEqual(START_PHONE_SESSION_CALLERS);
   });
 
-  test("the web's sign-in session is started where the cookie is first made, with both providers' headers", () => {
+  test("the web's sign-in session is started where both providers end, with the request's headers", () => {
     const auth = files.find((f) => f.file === "lib/auth.ts")!.text;
-    const jwtCallback = auth.slice(auth.indexOf("async jwt("), auth.indexOf("async session("));
-    expect(callsOf(jwtCallback, "startStaffSession")).toHaveLength(1);
-    expect(jwtCallback).toContain('kind: "web"');
-    // Both providers hand the sign-in request's headers to the session user.
+    const start = auth.indexOf("async function createSessionUser(");
+    const createSessionUser = auth.slice(start, auth.indexOf("\n}\n", start));
+    expect(callsOf(createSessionUser, "startStaffSession")).toHaveLength(1);
+    expect(createSessionUser).toContain('kind: "web"');
+    expect(callsOf(auth, "startStaffSession")).toHaveLength(1);
+    // Both providers hand the sign-in request's headers to it.
     expect(callsOf(auth, "createSessionUser").filter((c) => c.includes("req?.headers"))).toHaveLength(2);
+    // The cookie names the session the sign-in started.
+    const jwtCallback = auth.slice(auth.indexOf("async jwt("), auth.indexOf("async session("));
+    expect(jwtCallback).toContain("sessionId: sessionUser.sessionId,");
+  });
+
+  // Plan, Q25: a sign-in whose session row can't be written fails, and signs nothing.
+  test("a sign-in without a session row fails: web, every phone route and a password change", () => {
+    const text = (file: string) => files.find((f) => f.file === file)!.text;
+    const auth = text("lib/auth.ts");
+    const start = auth.indexOf("async function createSessionUser(");
+    expect(auth.slice(start, auth.indexOf("return {", start))).toContain(
+      "if (!sessionId) throw new Error(SESSION_NOT_STARTED);",
+    );
+    expect(text("lib/mobileSession.ts")).toContain("return sessionId ? mobileSessionBody(user, sessionId) : null;");
+    for (const file of START_PHONE_SESSION_CALLERS) {
+      const route = text(file);
+      expect(callsOf(route, "startPhoneSession")).toHaveLength(1);
+      expect(route).toMatch(/const signedIn = await startPhoneSession\(/);
+      expect(route).toContain("if (!signedIn) return phoneSessionNotStarted();");
+    }
+    const change = text("app/api/user/change-password/route.ts");
+    const failed = change.indexOf("if (!staffSessionId) return reply(");
+    expect(failed).toBeGreaterThan(0);
+    // Before the password, the versions or the record are written.
+    expect(failed).toBeLessThan(change.indexOf("bcrypt.hash(newPassword"));
   });
 });

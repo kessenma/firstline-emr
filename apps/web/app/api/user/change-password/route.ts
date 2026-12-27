@@ -9,7 +9,8 @@
 // the phone token version go up. The session that made the change keeps
 // working: a browser gets its session cookie re-issued with the new version,
 // a phone gets a new session token in the reply. Both keep their staff session
-// (lib/sessions/); a session from before sessions were written starts one.
+// (lib/sessions/); a session from before sessions were written starts one, and
+// when that row can't be written nothing is changed.
 
 export const dynamic = "force-dynamic";
 
@@ -37,6 +38,9 @@ import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 const reply = (body: ChangePasswordResponse, status: number) =>
   NextResponse.json(body, { status });
+
+/** The answer when the server fails (the database, or a session row it can't write). */
+const COULD_NOT_CHANGE = "Could not change the password. Try again.";
 
 export async function POST(request: NextRequest) {
   const session = await verifySessionFromRequest(request);
@@ -101,6 +105,25 @@ export async function POST(request: NextRequest) {
     await noteSignIn(attempt, "success", { path: "account", factor: "password" });
     const webVersionBefore = user.webSessionVersion ?? 0;
 
+    // Which session is renewed, and the staff session it names, are settled
+    // before anything changes. Only a browser session that was still current
+    // is renewed: a cookie that had already ended stays ended. A session from
+    // before sessions were written starts one here; a row that can't be
+    // written fails the change, with nothing changed (plan, Q25).
+    const web = await readWebSessionCookie(request);
+    const isThisBrowser =
+      !!web &&
+      (web.token.id === userId || web.token.sub === userId) &&
+      webSessionVersionOf(web.token as { wv?: unknown }) === webVersionBefore;
+    const staffSessionId =
+      web && isThisBrowser
+        ? isStaffSessionId(web.token.sid)
+          ? web.token.sid
+          : await startStaffSession({ userId, kind: "web", headers: request.headers })
+        : (bearerSessionId(request, userId) ??
+          (await startStaffSession({ userId, kind: "phone", headers: request.headers })));
+    if (!staffSessionId) return reply({ ok: false, message: COULD_NOT_CHANGE }, 500);
+
     const hash = await bcrypt.hash(newPassword, 10);
     const [updated] = await db
       .update(users)
@@ -127,24 +150,14 @@ export async function POST(request: NextRequest) {
     });
 
     const message = "Password changed. Your other browsers and phones are signed out.";
-    // Only a browser session that was still current is renewed: a cookie that
-    // had already ended stays ended.
-    const web = await readWebSessionCookie(request);
-    const isThisBrowser =
-      !!web &&
-      (web.token.id === userId || web.token.sub === userId) &&
-      webSessionVersionOf(web.token as { wv?: unknown }) === webVersionBefore;
     if (web && isThisBrowser) {
       // This browser: same session, new versions.
-      const sessionId = isStaffSessionId(web.token.sid)
-        ? web.token.sid
-        : await startStaffSession({ userId, kind: "web", headers: request.headers });
       const renewed = {
         ...web.token,
-        ...(sessionId ? { sid: sessionId } : {}),
+        sid: staffSessionId,
         wv: updated.webSessionVersion ?? 0,
         accessToken: signSessionToken(
-          { id: userId, email: user.email, isAdmin: !!user.admin, sessionId: sessionId ?? undefined },
+          { id: userId, email: user.email, isAdmin: !!user.admin, sessionId: staffSessionId },
           updated.tokenVersion ?? 0,
           process.env.NEXTAUTH_SECRET!,
         ),
@@ -161,9 +174,6 @@ export async function POST(request: NextRequest) {
 
     // A phone (Bearer token): a new session token for this phone, in the same
     // staff session.
-    const sessionId =
-      bearerSessionId(request, userId) ??
-      (await startStaffSession({ userId, kind: "phone", headers: request.headers }));
     const authToken = signSessionToken(
       {
         id: userId,
@@ -173,7 +183,7 @@ export async function POST(request: NextRequest) {
         firstName: user.firstName ?? undefined,
         lastName: user.lastName ?? undefined,
         doctorSpecialty: user.doctorSpecialty ?? [],
-        sessionId: sessionId ?? undefined,
+        sessionId: staffSessionId,
       },
       updated.tokenVersion ?? 0,
     );
@@ -184,6 +194,6 @@ export async function POST(request: NextRequest) {
       "[account] password change failed:",
       error instanceof Error ? error.message : "unknown error",
     );
-    return reply({ ok: false, message: "Could not change the password. Try again." }, 500);
+    return reply({ ok: false, message: COULD_NOT_CHANGE }, 500);
   }
 }
