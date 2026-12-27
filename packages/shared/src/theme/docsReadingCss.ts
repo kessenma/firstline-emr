@@ -29,7 +29,7 @@ export const docsReadingRoles = [
  * - `measure`: paragraphs, lists and callout text (~80 characters of Inter at 16 px). Tables,
  *   code blocks and figures keep the full column.
  * - `captionMeasure`: figure and screenshot captions.
- * - `displayNarrow`: the page title under 640 px, where 36 px would wrap most titles.
+ * - `displayNarrow`: the page title under 640 px, where 32 px would wrap most titles.
  * - `codeMin`: the smallest inline code or file path (0.875em of 13-14 px table text).
  */
 export const docsReading = {

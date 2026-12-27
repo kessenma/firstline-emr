@@ -5,8 +5,8 @@
  *   apps/web/styles/fonts.generated.css, apps/site/styles/fonts.generated.css,
  *   apps/docs/app/fonts.generated.css
  *
- * Each holds an `@theme` block with `--font-sans`, `--font-mono` and (site, docs)
- * `--font-display`, built from fontFamilyTokens (typography.ts) and the roles the app loads
+ * Each holds an `@theme` block with `--font-sans` and `--font-mono`, built from
+ * fontFamilyTokens (typography.ts) and the roles the app loads
  * (assets/fonts/font-roles.json). Tailwind 4 then applies `--font-sans` and its
  * `--font-sans--font-feature-settings` to <html>, and `--font-mono` to code/pre/kbd.
  * A stack keeps only the next/font variables the app sets, because an undefined var()
@@ -30,7 +30,6 @@ export const fontCssPaths: Record<FontApp, string> = {
 const familyRoleFile: Record<FontRole, FontRoleName> = {
   sans: 'sans',
   mono: 'mono',
-  display: 'display',
 };
 
 /** The font stack for one role in one app, with only the variables that app sets. */
@@ -47,7 +46,7 @@ export function appFontStack(app: FontApp, role: FontRole): string {
     .join(', ');
 }
 
-/** The roles (sans / mono / display) whose file this app loads. */
+/** The roles (sans / mono) whose file this app loads. */
 export function appFamilyRoles(app: FontApp): FontRole[] {
   const names = new Set(rolesForApp(app).map(([name]) => name));
   return (Object.keys(familyRoleFile) as FontRole[]).filter((role) => names.has(familyRoleFile[role]));

@@ -11,7 +11,7 @@
  * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (legacyDocs) and the
  *                                           docs reading roles (docsReadingCss.ts)
  * - apps/{web,site}/styles/fonts.generated.css, apps/docs/app/fonts.generated.css
- *                                           --font-sans / --font-mono / --font-display (fontCss.ts)
+ *                                           --font-sans / --font-mono (fontCss.ts)
  */
 
 import { palette, brandColors } from './palette';

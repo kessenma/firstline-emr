@@ -1,14 +1,16 @@
 # Shared font files
 
 One copy of every font the web app, the marketing site, the docs and the phone app load. Roles,
-families and which app gets which file: `font-roles.json`. All four families are under the SIL
+families and which app gets which file: `font-roles.json`. One family plus mono everywhere
+(Kyle, Q4): Inter for all text, headings included, Geist Mono for codes; Noto Sans Arabic only
+fills in Arabic letters. No display or serif face (DM Serif Text, Aleo and Figtree were removed;
+`src/theme/fontSync.test.ts` fails if one comes back). All three families are under the SIL
 Open Font License 1.1; each licence text sits next to its file and is copied with it.
 
 | Role | File | Apps | Made from |
 | --- | --- | --- | --- |
-| sans (UI text) | `inter.woff2` (71 KB) | web, site, docs | rsms/inter v4.1 `InterVariable.ttf` |
+| sans (UI text and headings) | `inter.woff2` (71 KB) | web, site, docs | rsms/inter v4.1 `InterVariable.ttf` |
 | mono (codes, keys, commands) | `geist-mono.woff2` (23 KB) | web, site, docs | Google Fonts Geist Mono, latin |
-| display (docs and site headings) | `dm-serif-text.woff2` (17 KB) | site, docs | Google Fonts DM Serif Text, latin |
 | arabic | `noto-sans-arabic.woff2` (89 KB) | web, site, docs | google/fonts `NotoSansArabic[wdth,wght].ttf` |
 
 ## After changing a file or a role

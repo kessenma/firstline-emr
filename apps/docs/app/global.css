@@ -10,11 +10,11 @@
  * this app still has no workspace dependencies (keeps the Docker build trivial).
  * Change the values there and run: pnpm --filter @firstline/shared generate:css
  *
- * Layout/typography follows the PocketDev docs: serif display headings,
- * Inter body (the apps' UI face) + Geist Mono, ~48rem reading width.
+ * Layout follows the PocketDev docs (~48rem reading width). Type is one family plus mono
+ * (Kyle, Q4): Inter (the apps' UI face) for body and headings, Geist Mono for code.
  */
 
-/* --font-sans (Inter), --font-mono (Geist Mono), --font-display (DM Serif Text), generated
+/* --font-sans (Inter), --font-mono (Geist Mono), generated
    from packages/shared/src/theme/typography.ts; the files come from the font sync (app/fonts) */
 @import './fonts.generated.css';
 
@@ -30,10 +30,9 @@ html > body[data-scroll-locked] {
   --removed-body-scroll-bar-size: 0px !important;
 }
 
-/* PocketDev-style display headings */
+/* Page title and the nav wordmark: Inter, display role weight and tracking */
 #nd-page h1,
 .fd-display {
-  font-family: var(--font-display);
   font-weight: var(--docs-display-weight);
   letter-spacing: var(--docs-display-tracking);
 }

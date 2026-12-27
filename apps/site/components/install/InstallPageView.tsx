@@ -63,7 +63,7 @@ function SectionHeading({ children, id }: { children: React.ReactNode; id?: stri
   return (
     <h2
       id={id}
-      className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text font-display text-3xl font-normal text-transparent sm:text-4xl"
+      className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-3xl font-semibold tracking-[-0.02em] text-transparent sm:text-4xl"
     >
       {children}
     </h2>
@@ -90,7 +90,7 @@ export function InstallPageView() {
       {/* Hero */}
       <section className="relative mx-auto flex max-w-3xl flex-col items-center gap-6 px-4 pb-12 pt-28 text-center sm:px-6 sm:pt-36">
         <div className="flex flex-col gap-4">
-          <h1 className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text font-display text-4xl font-normal text-transparent sm:text-5xl md:text-6xl">
+          <h1 className="bg-gradient-to-r from-foreground to-foreground/70 bg-clip-text text-4xl font-semibold tracking-[-0.02em] text-transparent sm:text-5xl sm:tracking-tight md:text-6xl">
             Run Firstline on your own server
           </h1>
           <p className="text-lg text-muted-foreground sm:text-xl">

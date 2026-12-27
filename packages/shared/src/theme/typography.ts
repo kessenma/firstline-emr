@@ -19,8 +19,11 @@ export const fontWeights = {
   bold: 700,
 } as const satisfies Record<string, FontWeight>;
 
-/** Which face a role draws in. `display` (serif) is for docs and site headings only. */
-export type FontRole = 'sans' | 'mono' | 'display';
+/**
+ * Which face a role draws in: Inter (`sans`) or Geist Mono (`mono`). One family plus mono on
+ * every app (Kyle, Q4): there is no display or serif face, docs and site headings are Inter too.
+ */
+export type FontRole = 'sans' | 'mono';
 
 /** A size with the line height it pairs with. */
 export interface TypeStep {
@@ -45,8 +48,6 @@ export const typeScale = {
   24: { fontSize: 24, lineHeight: 30 },
   28: { fontSize: 28, lineHeight: 34 },
   32: { fontSize: 32, lineHeight: 38 },
-  // Docs only (display headings)
-  36: { fontSize: 36, lineHeight: 41 },
 } as const satisfies Record<number, TypeStep>;
 
 export type TypeScaleStep = keyof typeof typeScale;
@@ -100,14 +101,10 @@ export const typeRoles = {
   display: {
     web: { fontSize: 32, lineHeight: 38, fontWeight: 700, letterSpacing: '-0.02em' },
     native: { fontSize: 32, lineHeight: 36, fontWeight: 700 },
-    docs: {
-      fontSize: 36,
-      lineHeight: 41,
-      fontWeight: 400,
-      letterSpacing: '-0.01em',
-      family: 'display',
-    },
-    use: 'stats, hero',
+    // Docs page title (h1): Inter like the rest of the page (Q4); 28/34 under 640 px
+    // (docsReading.displayNarrow).
+    docs: { fontSize: 32, lineHeight: 38, fontWeight: 600, letterSpacing: '-0.02em' },
+    use: 'stats, hero, docs page title',
   },
   pageTitle: {
     web: { fontSize: 24, lineHeight: 30, fontWeight: 600, letterSpacing: '-0.015em' },
@@ -260,15 +257,6 @@ export const fontFamilyTokens = {
       '"Noto Sans Arabic"',
       '"Geeza Pro"',
       'monospace',
-    ],
-    display: [
-      'var(--font-noto-sans-arabic)',
-      'var(--font-dm-serif-text)',
-      '"DM Serif Text"',
-      'Georgia',
-      '"Noto Sans Arabic"',
-      '"Geeza Pro"',
-      'serif',
     ],
   },
   native: nativeFontNames,
