@@ -6,7 +6,8 @@ import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Download, Upload, X, AlertCircle, AlertTriangle, CheckCircle2, Pencil, Check, LayoutGrid, Table2, Hospital } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import { Card, CardContent } from "@/components/ui/card";
 import { Table } from "@/components/ui/Table/Table";
 import type { TableColumn } from "@/components/ui/Table/types";
@@ -1380,18 +1381,16 @@ export function BulkPatientUploadCSV() {
         <div className="flex gap-2">
           <Button
             type="button"
-            variant="outline"
+            intent="outline"
             onClick={downloadTemplate}
-            className="flex items-center gap-2"
           >
             <Download className="w-4 h-4" />
             Download Template
           </Button>
           <Button
             type="button"
-            variant="ghost"
+            intent="ghost"
             onClick={() => setShowAllowedValues(!showAllowedValues)}
-            className="text-sm"
           >
             {showAllowedValues ? "Hide" : "Show"} Allowed Values
           </Button>
@@ -1450,15 +1449,11 @@ export function BulkPatientUploadCSV() {
         ) : (
           <div className="flex items-center justify-between p-4 border border-border rounded-lg bg-muted/30">
             <span className="text-sm font-medium truncate">{file.name}</span>
-            <Button
+            <IconButton label="Remove file" icon={<X className="w-4 h-4" />}
               type="button"
-              variant="ghost"
-              size="sm"
+              size="icon-sm"
               onClick={clearFile}
-              className="ml-2"
-            >
-              <X className="w-4 h-4" />
-            </Button>
+              className="ml-2" />
           </div>
         )}
       </div>
@@ -1511,10 +1506,9 @@ export function BulkPatientUploadCSV() {
                 {validationIssues.filter((i) => i.type === "error" && i.suggestedValue).length > 0 && (
                   <Button
                     type="button"
-                    variant="outline"
+                    intent="outline"
                     size="sm"
                     onClick={applyAllSuggestions}
-                    className="text-xs border-red-300 text-red-700 hover:bg-red-100 dark:border-red-700 dark:text-red-300 dark:hover:bg-red-900/50"
                   >
                     Apply All Fixes ({validationIssues.filter((i) => i.type === "error" && i.suggestedValue).length})
                   </Button>
@@ -1538,13 +1532,14 @@ export function BulkPatientUploadCSV() {
                         )}
                       </span>
                       {i.suggestedValue ? (
-                        <button
+                        <Button
                           type="button"
+                          intent="outline"
+                          size="sm"
                           onClick={() => applySuggestion(i)}
-                          className="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded bg-green-100 text-green-800 hover:bg-green-200 dark:bg-green-900/50 dark:text-green-300 dark:hover:bg-green-900"
                         >
                           Fix: &quot;{i.suggestedValue}&quot;
-                        </button>
+                        </Button>
                       ) : (
                         <span className="text-xs text-red-500 dark:text-red-400 italic">
                           (no suggestion - edit in table)
@@ -1553,13 +1548,14 @@ export function BulkPatientUploadCSV() {
                     </li>
                   ))}
               </ul>
-              <button
+              <Button
                 type="button"
+                intent="link"
+                size="sm"
                 onClick={() => setShowAllowedValues(true)}
-                className="text-sm text-red-800 dark:text-red-200 underline"
               >
                 View allowed values
-              </button>
+              </Button>
             </div>
           )}
         </div>
@@ -1622,7 +1618,7 @@ export function BulkPatientUploadCSV() {
 
             <Button
               type="button"
-              variant="outline"
+              intent="outline"
               onClick={handleApplyMissionToAll}
               disabled={!globalMissionId}
               className="shrink-0"
@@ -1651,32 +1647,15 @@ export function BulkPatientUploadCSV() {
             </h3>
 
             {/* View Mode Toggle */}
-            <div className="inline-flex rounded-lg border border-border p-0.5 bg-muted/30">
-              <button
-                type="button"
-                onClick={() => setViewMode("cards")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                  viewMode === "cards"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <LayoutGrid className="w-3.5 h-3.5" />
-                Cards
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode("table")}
-                className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
-                  viewMode === "table"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                <Table2 className="w-3.5 h-3.5" />
-                Table
-              </button>
-            </div>
+            <ToggleGroup
+              label="View"
+              value={viewMode}
+              onValueChange={setViewMode}
+              options={[
+                { value: "cards", label: "Cards", icon: <LayoutGrid /> },
+                { value: "table", label: "Table", icon: <Table2 /> },
+              ]}
+            />
           </div>
 
           {/* Card View - shown when viewMode is "cards" */}
@@ -1753,7 +1732,7 @@ export function BulkPatientUploadCSV() {
           {failCount > 0 && (
             <Button
               type="button"
-              variant="outline"
+              intent="outline"
               onClick={() => {
                 setShowResults(false);
                 setResults([]);
@@ -1773,11 +1752,11 @@ export function BulkPatientUploadCSV() {
               Fix all validation errors before uploading
             </p>
           )}
-          <Button
+          <Button shape="square" intent="primary"
             type="button"
             onClick={handleUpload}
             disabled={uploading || hasValidationErrors}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 py-2 flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="disabled:cursor-not-allowed"
           >
             <Upload className="w-4 h-4" />
             {uploading ? "Uploading..." : `Upload ${patients.length} Patient${patients.length !== 1 ? "s" : ""}`}
