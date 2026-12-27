@@ -1,7 +1,7 @@
 # Sessions and real sign-out: plan
 
-Status: Phase 0 built on branch `feat/sessions-p0`, approved for `main` (Q24) and being merged;
-Phases 1 to 5 not started. Kyle answered the plan's questions on 24 Dec 2026 and Q24, Q25 on
+Status: Phase 0 merged into `main` (PR 73). Phase 1 built on branch `feat/sessions-p1`, waiting
+for Kyle's approval before `main` (a sign-in change). Phases 2 to 5 not started. Kyle answered the plan's questions on 24 Dec 2026 and Q24, Q25 on
 27 Dec 2026 (Decisions, below).
 Code facts were read on `main` at `55398347` (23 Dec 2026); the limits on sign-in tries (F14) at
 `a053e121` (24 Dec 2026). Standards and vendor facts were checked on 23 Dec 2026; sources are at
@@ -304,16 +304,23 @@ Order: server and web first (0, 1, 2, 4), then the phone release (3), then recor
 
 ### Phase 1: real sign-out and revocation
 
-- [ ] The checks in the request flow above, in the NextAuth `jwt` callback, `accountFromSessionToken`,
+- [x] The checks in the request flow above, in the NextAuth `jwt` callback, `accountFromSessionToken`,
       the Bearer branch of `dal.ts` and the sync-token refresh route.
-- [ ] Web sign-out ends the row (`events.signOut`; confirm the event's arguments for the JWT
+- [x] Web sign-out ends the row (`events.signOut`; confirm the event's arguments for the JWT
       strategy in this phase). `POST /api/auth/sign-out` for phones (built now, used in Phase 3).
-- [ ] Admin: end web, phone or both for one person (widen `sign-out-phones`, keep its path
+      (NextAuth v4 with JWT sessions passes the decoded cookie as `token`; an error in the event
+      is logged and the cookie is still cleared.)
+- [x] Admin: end web, phone or both for one person (widen `sign-out-phones`, keep its path
       working). Password change or reset, denial and two-step reset end rows (D10).
-- [ ] New end codes in `packages/shared/src/user/sessionEnd.ts`; the web sign-in page shows the
-      reason.
-- [ ] Docs: `developers/auth-and-sessions` (the "Two version numbers" table gains a sessions
+      (Without `kind` the route still ends the phones. It ends rows only: the version numbers no
+      longer move, so the person's other kind of session stays.)
+- [x] New end codes in `packages/shared/src/user/sessionEnd.ts`; the web sign-in page shows the
+      reason. (A table of their own, `STAFF_SESSION_END_CODES`: released phones read an unknown
+      code as an ended session and show their plain message.)
+- [x] Docs: `developers/auth-and-sessions` (the "Two version numbers" table gains a sessions
       column), `admin/users`.
+- Built on `feat/sessions-p1` (27 Dec 2026); the daily sweep of rows ended 30 days ago runs
+  from sign-ins, at most once a day per server process.
 - **Done when:** on a local stack, after sign-out the session's cookie and token are refused
   (401 with the code) at the next request; an admin's end works for each kind; a token without
   `sid` is refused.
@@ -413,14 +420,14 @@ Kyle answered Q24 and Q25 on the same board on 27 Dec 2026:
 
 | Phase | Status |
 | --- | --- |
-| 0 Sessions written | Approved (Q24), merging into `main` from `feat/sessions-p0` |
-| 1 Real sign-out | Not started |
+| 0 Sessions written | Merged into `main` (PR 73) |
+| 1 Real sign-out | Built on `feat/sessions-p1`; Kyle approves before `main` |
 | 2 Browser lifetimes | Not started |
 | 3 Phone | Not started |
 | 4 Where you're signed in | Not started |
 | 5 Sign-in records | Not started (decided, Q5) |
 
-Next task: Phase 1, once Phase 0 is on `main`.
+Next task: Phase 2, once Phase 1 is on `main`.
 
 ## Appendix: sign-in records (Kyle's question on Q32)
 
