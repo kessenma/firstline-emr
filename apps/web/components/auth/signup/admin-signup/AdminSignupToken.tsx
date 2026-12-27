@@ -4,7 +4,7 @@ import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { HTMLAttributes, InputHTMLAttributes } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -541,13 +541,13 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
-                    variant={"outline"}
+                    intent="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal",
+                      "w-full justify-start text-left",
                       !dateOfBirth && "text-muted-foreground"
                     )}
                   >
-                    <CalendarIcon className="mr-2 w-4 h-4" />
+                    <CalendarIcon className="w-4 h-4" />
                     {dateOfBirth ? format(dateOfBirth, "PPP") : <span>Pick a date</span>}
                   </Button>
                 </PopoverTrigger>
@@ -639,17 +639,14 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
                   required
                   minLength={8}
                 />
-                <button
+                <IconButton
                   type="button"
+                  size="icon-sm"
+                  label={showPassword ? "Hide password" : "Show password"}
+                  icon={showPassword ? <EyeOff /> : <Eye />}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2 top-1/2 text-muted-foreground transform -translate-y-1/2 hover:text-foreground"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
+                />
               </div>
             </motion.div>
 
@@ -682,17 +679,14 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
                     minLength={8}
                   />
                 </Tooltip>
-                <button
+                <IconButton
                   type="button"
+                  size="icon-sm"
+                  label={showConfirmPassword ? "Hide password" : "Show password"}
+                  icon={showConfirmPassword ? <EyeOff /> : <Eye />}
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-2 top-1/2 text-muted-foreground transform -translate-y-1/2 hover:text-foreground"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
+                />
               </div>
             </motion.div>
 
@@ -701,20 +695,20 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.0 }}
             >
-              <Button type="submit" className="w-full" disabled={submitting || uploadingLicenses}>
+              <Button intent="primary" type="submit" className="w-full" disabled={submitting || uploadingLicenses}>
                 {uploadingLicenses ? (
                   <>
-                    <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Uploading Licenses...
                   </>
                 ) : submitting ? (
                   <>
-                    <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Confirming Account...
                   </>
                 ) : (
                   <>
-                    <CheckCircle className="mr-2 w-4 h-4" />
+                    <CheckCircle className="w-4 h-4" />
                     Confirm Account
                   </>
                 )}
@@ -816,16 +810,11 @@ const MedicalLicenseUploadField: React.FC<MedicalLicenseUploadFieldProps> = ({
                 {existingLicense.name}
               </p>
             </div>
-            <Button
+            <IconButton label="Remove license file" icon={<AlertTriangle className="h-4 w-4" />}
               type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onRemove}
-              className="text-destructive hover:text-destructive/80"
-              title="Remove license file"
-            >
-              <AlertTriangle className="h-4 w-4" />
-            </Button>
+              intent="destructive-quiet"
+              size="icon-sm"
+              onClick={onRemove} />
           </div>
         </div>
       ) : (

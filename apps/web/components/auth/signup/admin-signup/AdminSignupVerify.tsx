@@ -247,7 +247,7 @@ export default function AdminSignupVerify() {
                   </div>
                 </div>
               </div>
-              <Button onClick={() => router.push("/login")} className="w-full">
+              <Button intent="primary" onClick={() => router.push("/login")} className="w-full">
                 Go to Login
               </Button>
             </div>
@@ -343,14 +343,14 @@ export default function AdminSignupVerify() {
                 </div>
               </div>
 
-              <Button
+              <Button intent="primary"
                 type="submit"
                 className="w-full"
                 disabled={loading || isExpired}
               >
                 {loading ? (
                   <>
-                    <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Verifying...
                   </>
                 ) : isExpired ? (

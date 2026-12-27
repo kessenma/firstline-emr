@@ -34,14 +34,14 @@ export function ForgotPasswordForm() {
     return (
         <>
             <Button
-                variant="link"
+                intent="link"
                 onClick={() => {
                     setIsOpening(true);
                     setIsDialogOpen(true);
                 }}
                 disabled={isOpening}
             >
-                {isOpening && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                {isOpening && <Loader2 className="h-4 w-4 animate-spin" />}
                 Forgot Password?
             </Button>
 
