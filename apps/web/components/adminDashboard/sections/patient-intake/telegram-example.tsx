@@ -36,7 +36,7 @@ export function TelegramExample({
                     <div className="bg-card h-[600px] relative overflow-hidden">
                         {/* Header */}
                         <div className="flex items-center p-3 border-b border-border">
-                            <button className="text-primary mr-3">
+                            <span aria-hidden="true" className="text-primary mr-3">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                     <path
                                         d="M15 18L9 12L15 6"
@@ -46,7 +46,7 @@ export function TelegramExample({
                                         strokeLinejoin="round"
                                     />
                                 </svg>
-                            </button>
+                            </span>
                             <div className="flex items-center">
                                 <div className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center overflow-hidden">
                                     <Image
@@ -63,7 +63,7 @@ export function TelegramExample({
                                 </div>
                             </div>
                             <div className="ml-auto flex">
-                                <button className="text-primary mx-2">
+                                <span aria-hidden="true" className="text-primary mx-2">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path
                                             d="M21 21L15 15M17 10C17 13.866 13.866 17 10 17C6.13401 17 3 13.866 3 10C3 6.13401 6.13401 3 10 3C13.866 3 17 6.13401 17 10Z"
@@ -73,8 +73,8 @@ export function TelegramExample({
                                             strokeLinejoin="round"
                                         />
                                     </svg>
-                                </button>
-                                <button className="text-primary">
+                                </span>
+                                <span aria-hidden="true" className="text-primary">
                                     <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                         <path
                                             d="M5 12H5.01M12 12H12.01M19 12H19.01M6 12C6 12.5523 5.55228 13 5 13C4.44772 13 4 12.5523 4 12C4 11.4477 4.44772 11 5 11C5.55228 11 6 11.4477 6 12ZM13 12C13 12.5523 12.5523 13 12 13C11.4477 13 11 12.5523 11 12C11 11.4477 11.4477 11 12 11C12.5523 11 13 11.4477 13 12ZM20 12C20 12.5523 19.5523 13 19 13C18.4477 13 18 12.5523 18 12C18 11.4477 18.4477 11 19 11C19.5523 11 20 11.4477 20 12Z"
@@ -84,7 +84,7 @@ export function TelegramExample({
                                             strokeLinejoin="round"
                                         />
                                     </svg>
-                                </button>
+                                </span>
                             </div>
                         </div>
 
@@ -144,13 +144,13 @@ export function TelegramExample({
                                     disabled
                                 />
                                 <div className="flex space-x-2 ml-2">
-                                    <button className="text-muted-foreground">
-                                    </button>
-                                    <button className="text-muted-foreground">
+                                    <span aria-hidden="true" className="text-muted-foreground">
+                                    </span>
+                                    <span aria-hidden="true" className="text-muted-foreground">
                                         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
                                             <path d="M12 18.5C15.5899 18.5 18.5 15.5899 18.5 12C18.5 8.41015 15.5899 5.5 12 5.5C8.41015 5.5 5.5 8.41015 5.5 12C5.5 15.5899 8.41015 18.5 12 18.5Z" stroke="currentColor" strokeWidth="2"/>
                                         </svg>
-                                    </button>
+                                    </span>
                                 </div>
                             </div>
                         </div>
