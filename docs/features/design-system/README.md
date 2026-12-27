@@ -788,15 +788,62 @@ Decided while building (say if you disagree):
   is the same files under the names RN looks up (`assets/fonts/<fontFamily>.ttf`), checked by
   the sync test, not on a device.
 
-### Phase 7: greyscale base, colours converge (visible, needs Kyle's eye)
+### Phase 7: greyscale base, colours converge (built, not merged; needs Kyle's eye)
 
-- [ ] One greyscale theme in `semantic.ts` for web, docs and the phone (Q1, Kyle's direction):
+- [x] One greyscale theme in `semantic.ts` for web, docs and the phone (Q1, Kyle's direction):
       near-black primary (near-white in dark), neutral greys for surfaces, secondary, hover and
       selected; no navy, teal or cream in the default UI. Status: green success, amber warning,
       red error (Q29, Q30). Generator points web, site and docs at it; the phone themes too.
-- [ ] Status text roles; stop overriding `white`/`black`; dead role theming removed (T1, T2, T3,
+- [x] Status text roles; stop overriding `white`/`black`; dead role theming removed (T1, T2, T3,
       T6, T7, T11). Contrast test gating.
 - Done when: before/after shots of each app in both themes on the board, Kyle approves.
+
+What was built (branch `typography/greyscale`, off `typography/all` 2a3a2284):
+
+- `semantic.ts`: Tailwind's neutral greys (R = G = B). Light: page `#fafafa`, cards white,
+  text `#0a0a0a`, secondary text `#666666`, primary `#171717`, quiet grey secondary/hover
+  `#f5f5f5`. Dark: page `#0a0a0a`, cards `#0f0f0f`, primary `#fafafa`, secondary `#262626`.
+  Each status colour has a fill, a label on it and a colour for words (`successText`...):
+  light green `#15803d`, amber `#b45309`, red `#dc2626`, blue `#2563eb` under white labels;
+  dark fills one step brighter under near-black labels. `white`/`black` no longer flip.
+- `webTheme.ts` derives the web/site HSL variables and the docs hex variables from that one
+  set; `legacyWeb` and `legacyDocs` are gone. The site's hand-made `:root`/`.dark` is now a
+  generated `apps/site/styles/theme.generated.css`; `--chart-*`/`--sidebar-*` (unused) and the
+  `--color-white`/`--color-black` overrides are no longer written.
+- `palette.green` is a real green (was teal), one to two steps darker than Tailwind's names so
+  each `text-green-*`/`bg-green-*` step reads at least as well as the teal it replaces
+  (tested). Navy, teal, cello and cream stay in `palette.ts` for presets, role chips and the logo.
+- Org colours: the "close to success" warning compares against the new green (a teal brand no
+  longer warns, a green one does); patient pages fall back to a grey glow instead of teal.
+- Web: `role-*`/`brand-*` classes gone (ThemeProvider, user drawer, Home, globals.css); the
+  sign-up progress bar and the last teal classes use theme roles.
+- Phone: `createTheme(mode)` only (role tinting removed); Home tiles, tab bar, chart dashboard
+  icons and pills, Badge, patients screen, list rows, sheets and the sign-in/sign-up screens on
+  roles (`theme/signInGround.ts` for the fixed dark ground). Role button variants untouched (5c).
+- Guards: `semantic.test.ts` checks every text, label and edge pair in both modes, on every
+  surface and on each status colour's own 10% tint; ratchets `mobile-hex-colour` 256 → 206,
+  new `mobile-brand-palette` and `web-brand-colour-class` at 0.
+
+Proof (notes `shots/typo-p7/`: `before/`, `after/`, `sheets/`, `contrast-table.md`,
+`measured-pixels.txt`, `grep-proof.txt`):
+
+- Measured: web and phone light page `#fff9f5`/`#fff9f4` → `#fafafa`; phone primary
+  `#476cc9` → `#171717`; phone success `#00696c` → `#15803d`; Home tiles blue/orange → near-black
+  and `#f5f5f5`. Dark web page unchanged (`#0a0a0a`).
+- CSS compare against `typography/all`: web 3220, site 1850, docs 1825 declarations; every
+  change, removal and addition is a colour (classified by script), none in layout or type.
+- Checks: shared 1320 → 1508 pass; web 4136 pass; mobile types 0 errors; jest 2330 pass with
+  the same 2 old failing suites; docs and site build.
+
+Decided while building (say if you disagree):
+
+- Light secondary text is `#666666` (5.5:1), not `#737373` (4.54:1, failed on grey surfaces).
+- The red fill is `#dc2626` in both modes (white label 4.83:1); dark red words are `#f87171`.
+- Role icon colours (the teal triage icon, the avatar's role button variant) stay: the brief
+  keeps role colours for icons and chips, and 5c removes the role button variants.
+- The site is light only (it never sets `.dark`); its dark shots were not compared.
+- The deployed demo's org colour is teal (`#0f766e`), so phone shots there show it on the
+  header wash and tabs: that is the org colour on top of the grey base, as intended.
 
 ### Phase 8: docs and site reading (built, not merged)
 
@@ -999,7 +1046,7 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps.
 | 8 docs and site reading | built, not merged | `typography/docs-reading` |
 | 10 print and email | built, not merged | `typography/print-email` |
 | 4b phone chart header collapse | building | `typography/chart-collapse` |
-| 7 greyscale base | building | `typography/greyscale` |
+| 7 greyscale base | built, not merged | `typography/greyscale` |
 | Inter only (Q4), phone Inter off (Q33) | building | `typography/inter-only` |
 | 5c, 9 | next, after 7 | |
 | 11 folder sweeps | after `feat/languages` merges | |
