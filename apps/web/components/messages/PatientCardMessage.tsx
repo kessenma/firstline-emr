@@ -99,9 +99,8 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
         {/* Actions */}
         <div className="flex justify-end">
           <Button
-            variant="ghost"
+            intent="ghost"
             size="sm"
-            className="h-6 text-xs gap-1 px-2"
             onClick={(e) => {
               e.stopPropagation();
               window.open(`/patient/${data.patientId}`, "_blank");
