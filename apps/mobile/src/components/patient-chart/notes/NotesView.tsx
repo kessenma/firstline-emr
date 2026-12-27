@@ -43,6 +43,7 @@ import type { DictationResult } from './voice-dictation/useVoiceDictation';
 import { typeStyles, tabularNums } from '../../../theme/typography';
 import { Heading } from '../../ui/Heading';
 import { Button } from '../../ui/Button';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 /** Room the tab title leaves for the padding and the buttons beside it. */
 const TITLE_INSET = 170;
@@ -78,6 +79,7 @@ const HighlightPulseWrapper: React.FC<{ style?: any; children: React.ReactNode }
 
 export const NotesView: React.FC = () => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const {
     notes,
     draftNotes,
@@ -585,6 +587,7 @@ export const NotesView: React.FC = () => {
         </View>
       ) : (
         <FlashList
+          {...chartScroll}
           ref={flashListRef}
           data={displayNotes}
           extraData={highlightNoteId}

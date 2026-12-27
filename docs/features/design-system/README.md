@@ -212,6 +212,9 @@ phone is JS-only.
 | Big text on phones | Roles scale with Dynamic Type; fixed chrome capped at 1.35× and the chart header collapses on scroll (Q10) | 4 |
 | Clinical text truncation | Never truncate allergy, drug, dose, diagnosis; names may truncate at default size only (Q11) | 4 |
 | Text inside a fixed shape (avatar initials, count badges) at big text | `maxFontSizeMultiplier={1}` plus `adjustsFontSizeToFit`; the shape doesn't grow, so its text mustn't | 4 |
+| A chart list too short to stay scrolled once the header closes | The header never closes then (it would bounce open again): the content must still be past 48 pt with the header closed | 4b |
+| The header's own change moves the list (height change, offset clamped at the end) | Those scroll events only re-anchor, as does the first 350 ms after a change; overscroll counts as the end | 4b |
+| The patient's allergy list cannot be read on the phone | The open header says so and the compact row shows "Allergies?": a missing marker never stands for a failed read | 4b |
 | Android weights 500/600 | Static Inter instances per weight; no reliance on Roboto weights | 6 |
 | A caller's `fontWeight` over a bundled face | `ui/Text` and `ui/Button` swap it for the file of that weight (`withBundledWeight`); iOS would otherwise pick the heaviest face, Android synthesise it | 6 |
 | Italic text in a bundled face | No italic file: upright on iOS, slanted by Android; add an Inter Italic instance if italics must stay | 6 |
@@ -541,7 +544,8 @@ Decided while building (say if you disagree):
 - Chief complaint counts as a diagnosis for Q11: never cut off.
 - The chart header does not collapse on scroll: tab content scrolls in five separate views
   (Info, Notes, Meds, Media, Messages), so it needs a shared scroll container first. With the
-  1.35 cap the chart keeps about half the screen for content at every size.
+  1.35 cap the chart keeps about half the screen for content at every size. (Phase 4b builds it
+  without a shared scroll container: each tab list reports its scrolling to the chart.)
 - The message composer stays uncapped (the person typing needs the size); the thread header is
   capped.
 - Tab titles in the chart are section titles (20 pt), not page titles: the patient's name in
@@ -550,11 +554,74 @@ Decided while building (say if you disagree):
 - Done when: simulator shots at default, Accessibility Large and the largest size show the chart
   with room for content; ratchets lower.
 
-### Phase 4b: phone chart header collapses on scroll (Q25)
+### Phase 4b: phone chart header collapses on scroll (Q25) (built, not merged)
 
-- [ ] Scrolling the chart down shrinks the header to one compact row (name, age/sex, allergy
+- [x] Scrolling the chart down shrinks the header to one compact row (name, age/sex, allergy
       marker); scrolling up or reaching the top restores it. Allergies stay visible when
       collapsed. Reduce Motion switches the animation off; VoiceOver reads the same content.
+
+What was built (branch `typography/chart-collapse`):
+
+- The open header gains age/sex beside the record number and an allergy line under the name:
+  every active allergy with its severity, never cut off (Q11); "No known allergies" /
+  "Allergies not recorded" in the quiet grey; "couldn't read the list on this phone" when the
+  list failed. Allergy words use the existing `errorText` role (4.5:1 in both themes).
+- Scrolled down, everything above the tabs (header, anesthesia row, banners, care team) becomes
+  one row: back, name (one line), age/sex ("34 y · M"), an allergy marker ("1 allergy", or
+  "Allergies?" when the list could not be read) and the demo mark. Tapping the name or the
+  marker opens the header again. The chart tabs stay.
+- Rules (`utils/chartHeaderCollapse.ts`): closes once the content is 48 pt down with a 24 pt
+  downward run, opens after a 48 pt upward run, at the top, on a tab or view change; never
+  closes when the content would then fit (it would bounce open again). While a finger is on
+  the content the change waits for the lift, so the content never moves under the finger.
+- `chart-header/`: `CollapsingChartHeader` (both forms drawn, frame height moved between their
+  measured heights on the UI thread with Reanimated, 220 ms, cross-fade; Reduce Motion
+  switches at once), `chartScroll.tsx` (`useChartScrollHandlers()` spread into each tab's main
+  list: Info, Notes, Meds, both Media grids, Messages, link code, Video, dashboard; nothing
+  outside a chart or inside sheets). The state sits in a small store, so a change re-renders
+  only the header, not the chart.
+- VoiceOver: the hidden form is hidden from screen readers; the compact row reads "M.Q., 34
+  years, Male" (header) and "Allergies: Penicillin" (button), or the allergy answer in the
+  header label when there is no marker.
+
+Proof (iOS simulators, demo as clinician with admin rights, patient M.Q. with one allergy;
+sheets in the notes, `shots/typo-p4b/sheets/`). Content height = chart tab row to the chart's
+bottom bar, demo banner shown:
+
+| Phone, text size | Before (fixed header) | After, open | After, collapsed |
+| --- | --- | --- | --- |
+| iPhone 18 Pro (874 pt), default | 449 pt (51 %) | 421 pt (48 %) | 594 pt (68 %) |
+| iPhone 18 Pro, AX Large | 397 pt (45 %) | 360 pt (41 %) | 551 pt (63 %) |
+| iPhone 18 Pro, largest | 397 pt (45 %) | 360 pt (41 %) | 551 pt (63 %) |
+| iPhone SE (667 pt), default | 306 pt (46 %) | 278 pt (42 %) | 450 pt (67 %) |
+| iPhone SE, AX Large / largest | 254 pt (38 %) | 215 pt (32 %) | 407 pt (61 %) |
+| iPhone 17 Pro Max (956 pt), default | 531 pt (56 %) | 503 pt (53 %) | 676 pt (71 %) |
+| iPhone 17 Pro Max, AX Large / largest | 501 pt (52 %) | 463 pt (48 %) | 654 pt (68 %) |
+
+AX Large and the largest size measure the same because chrome is capped at 1.35x. The open
+header is 28-39 pt taller than before (the allergy line); collapsed gives 173-191 pt back.
+Allergy words: the plain error red measured 3.1:1 (marker) and 4.2:1 (line) on the light shots,
+so they moved to `errorText` (tokens 6.5:1 light, 7.2:1 dark; shots 5.7-6.7:1, the light
+marker 4.0:1 under the app's teal sync-status tint over the top of the screen).
+Frame strips (`strip-motion.png`, `strip-rm.png`, recordings in `rec/`): the switch starts
+within one frame (50 ms) of the finger lifting and takes 3 frames; with Reduce Motion it is one
+frame. Mobile types 0 errors (every commit equal to the base); jest 2379 pass, the same 3
+failures in the same 2 suites as the base (App, SharedComponents), 49 new tests; shared
+`bun test` 1320 pass; ratchet counts unchanged; lint in the changed files equal to the base.
+
+Decided while building (say if you disagree):
+
+- The header stays in the layout and the list below grows when it closes (instead of an
+  overlay over each list): no tab had to move its own title, sub-tabs or empty states into
+  its list. The price: once the finger lifts, the content glides up by the freed height with
+  the header (in the direction it was already moving).
+- The banners (24-hour look, transcription, lead conflict, anesthesia row, care team) collapse
+  with the header and come back when it opens.
+- Messages (newest at the bottom): reading back collapses the header; returning to the newest
+  message opens it.
+
+Not done: Android not run; a long name was not seen on a device (one line, unit test only);
+the SE "before" shot at the largest size (the patient card does not fit the list there).
 
 ### Phase 5a: web Button set, old names kept as aliases (built, not merged)
 
@@ -1085,7 +1152,7 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps (off on
 | 6 phone fonts | built, not merged (iOS simulator; Android not built) | `typography/phone-fonts` |
 | 8 docs and site reading | built, not merged | `typography/docs-reading` |
 | 10 print and email | built, not merged | `typography/print-email` |
-| 4b phone chart header collapse | building | `typography/chart-collapse` |
+| 4b phone chart header collapse | built, not merged | `typography/chart-collapse` |
 | 7 greyscale base | built, not merged | `typography/greyscale` |
 | Inter only (Q4), phone Inter off (Q33) | built, not merged | `typography/inter-only` |
 | 5c, 9 | next, after 7 | |

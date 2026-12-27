@@ -12,6 +12,7 @@ import { FullScreenMediaViewer } from '../../ui/FullScreenMediaViewer';
 import { Tabs, TabsList, TabsTrigger } from '../../ui/Tabs';
 import { DemoMediaTile } from '../../demo/DemoMediaLabel';
 import { useTelegramMediaViewModel, type TelegramMediaFilter } from './hooks/useTelegramMediaViewModel';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 const EMPTY_TEXT: Record<TelegramMediaFilter, string> = {
   all: 'No media from Telegram',
@@ -31,6 +32,7 @@ export const TelegramMediaGalleryView: React.FC<TelegramMediaGalleryViewProps> =
   insideBottomSheet,
 }) => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const [refreshing, setRefreshing] = useState(false);
 
   const {
@@ -87,6 +89,7 @@ export const TelegramMediaGalleryView: React.FC<TelegramMediaGalleryViewProps> =
         refreshing={refreshing}
         ListHeaderComponent={renderListHeader()}
         FlatListComponent={insideBottomSheet ? BottomSheetFlatList : undefined}
+        scrollHandlers={chartScroll}
         // Demo server only: the demo label on what the visitor tried in the chat.
         renderThumbnail={
           hasDemoItems

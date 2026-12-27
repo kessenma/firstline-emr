@@ -27,6 +27,7 @@ import type { RxOrderBase } from '@firstline/shared/patient';
 import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
 import { Heading } from '../../ui/Heading';
 import { Button } from '../../ui/Button';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 /** Room the tab title leaves for the padding and the Add button beside it. */
 const TITLE_INSET = 140;
@@ -103,6 +104,7 @@ const styles = StyleSheet.create({
 
 export const MedicationsView: React.FC = () => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const { user } = useAuth();
   const {
     rxOrders,
@@ -246,6 +248,7 @@ export const MedicationsView: React.FC = () => {
         </View>
       ) : (
         <FlashList
+          {...chartScroll}
           data={allMedications}
           keyExtractor={item => item.id}
           renderItem={renderItem}
