@@ -4,9 +4,11 @@
 import { describe, expect, test } from "bun:test";
 import { GRAPH_LINES, buildPage, graphY } from "@firstline/shared/anesthesia";
 import { at, dose, event, reading, record } from "@firstline/shared/anesthesia/testing";
+import { PRINT_MIN_PT } from "@firstline/shared/theme";
 import {
   SHEET_HEIGHT,
   SMALLEST_SHEET_SCALE,
+  SHEET_SMALLEST_PT,
   columnWidthFor,
   graphLines,
   graphMarks,
@@ -149,7 +151,7 @@ describe("one sheet of paper", () => {
   });
 
   test("a longer one is drawn just small enough to fit, never larger than the room", () => {
-    for (const height of [SHEET_HEIGHT + 1, 800, 900, 990]) {
+    for (const height of [SHEET_HEIGHT + 1, 750, 790, 815]) {
       const scale = sheetScale(height);
       expect(scale).toBeLessThan(1);
       expect(height * scale).toBeLessThanOrEqual(SHEET_HEIGHT);
@@ -161,5 +163,11 @@ describe("one sheet of paper", () => {
   test("it stops shrinking where the text would become too small to read", () => {
     expect(sheetScale(5000)).toBe(SMALLEST_SHEET_SCALE);
     expect(sheetScale(SHEET_HEIGHT / SMALLEST_SHEET_SCALE + 50)).toBe(SMALLEST_SHEET_SCALE);
+  });
+
+  test("at the smallest scale nothing on paper is under 7 pt (print roles, Q13)", () => {
+    expect(SHEET_SMALLEST_PT).toBe(8);
+    expect(SMALLEST_SHEET_SCALE).toBe(0.875);
+    expect(SHEET_SMALLEST_PT * SMALLEST_SHEET_SCALE).toBeGreaterThanOrEqual(PRINT_MIN_PT);
   });
 });

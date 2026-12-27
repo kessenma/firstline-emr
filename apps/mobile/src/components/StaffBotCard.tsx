@@ -9,7 +9,6 @@
 import React from 'react';
 import {
   ActivityIndicator,
-  Platform,
   StyleProp,
   StyleSheet,
   Text,
@@ -22,6 +21,7 @@ import { telegramName, useStaffBot } from '../hooks/useStaffBot';
 import { Button } from './ui/Button';
 import { ToggleSwitch } from './ui/ToggleSwitch';
 import { borderRadius, spacing, typography } from '../utils/theme';
+import { fontForWeight } from '../theme/typography';
 
 interface StaffBotCardProps {
   variant?: 'settings' | 'waitingRoom';
@@ -290,8 +290,7 @@ const styles = StyleSheet.create({
     fontWeight: typography.fontWeight.semibold,
   },
   code: {
-    fontFamily: Platform.select({ ios: 'Menlo', default: 'monospace' }),
-    fontWeight: typography.fontWeight.semibold,
+    ...fontForWeight('mono', 600),
   },
   linkText: {
     textDecorationLine: 'underline',

@@ -30,8 +30,8 @@ S3-compatible service.
 
 <Illustration
   name="file-access"
-  alt="Staff laptops and phones fetch files from storage with short-lived links, through the server's public HTTPS address, which the web app uses too; the notifications server reaches storage directly inside the server."
-  caption="Browsers and phones load files straight from storage through links that expire."
+  alt="Staff laptops and phones open files through the web app's file links, which expire; the web app reads them from storage at its public HTTPS address; the notifications server reaches storage directly inside the server."
+  caption="Browsers and phones read files through the web app, with links that expire."
 />
 
 ## How it runs (RustFS on your server)
@@ -46,9 +46,17 @@ S3-compatible service.
 
 How files are reached:
 
-- The **web app** uses the public hostname in `OBJECT_STORAGE_ENDPOINT`, always over HTTPS.
-- **Browsers and phones** load files directly from storage through signed links that expire after
-  an hour.
+- The **web app** uses the public hostname in `OBJECT_STORAGE_ENDPOINT`, always over HTTPS. Every
+  storage call in the web app goes through one service,
+  <Source path="apps/web/lib/storage/storage-service.ts" />; a test fails if any other file reaches
+  storage.
+- **Browsers and phones** read files through the web app, never from storage. The web app hands out
+  file links at its own address (`/api/media/file/...`) that expire after an hour. Each link is
+  signed by the web app for one file, with a key derived from `NEXTAUTH_SECRET`, so there is no new
+  setting; changing that secret ends every open link. The web app checks the file's owner rule
+  before it makes a link, and sends the file in pieces, so audio and video can be skipped through.
+- **Telegram** fetches a photo or voice note the same way, through a fresh file link, when one is
+  sent to a patient.
 - The **notifications server** uses `http://rustfs-server:9100` on the internal network (written into
   <Source path="docker-compose.notifications.yml" />).
 - Files sit under a prefix per environment: `prod/` on a production install.

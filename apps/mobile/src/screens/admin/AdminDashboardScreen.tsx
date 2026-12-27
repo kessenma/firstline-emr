@@ -49,8 +49,8 @@ export default function AdminDashboardScreen() {
           style={[styles.devButton, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate('PowerSyncTest' as never)}
         >
-          <Database size={16} color={colors.textInverse} />
-          <Text style={[styles.devButtonText, { color: colors.textInverse }]}>PowerSync Test</Text>
+          <Database size={16} color={colors.primaryForeground} />
+          <Text style={[styles.devButtonText, { color: colors.primaryForeground }]}>PowerSync Test</Text>
         </TouchableOpacity>
       )}
 

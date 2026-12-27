@@ -362,15 +362,29 @@ switch.
 
 ### Phase 0: one door to storage (no behaviour change)
 
-- [ ] Move `apps/web/lib/fhir/import/store.ts` onto `storageService`. A guard test fails when a file
+- [x] Move `apps/web/lib/fhir/import/store.ts` onto `storageService`. A guard test fails when a file
       outside `lib/storage/` sends `PutObjectCommand` or `GetObjectCommand`.
+      Built: the import store, the Server setup bucket check (`lib/server-config/checks.ts`) and
+      the licence key script (`scripts/migrate-license-keys.ts`) go through `storageService`;
+      three unused copies of old upload routes are gone. The guard is
+      `apps/web/lib/storage/storageDoor.guard.test.ts`: it fails on an import of the S3 client
+      packages or a command name outside `lib/storage/` (tests may name commands, not import the
+      packages); its allow-list is empty.
 - **Done when:** the guard passes with an allow-list of zero; existing storage tests pass.
 
 ### Phase 1: files are read through the app
 
-- [ ] Streaming route with app-signed tickets and `Range`; `get-signed-url` returns those links;
+- [x] Streaming route with app-signed tickets and `Range`; `get-signed-url` returns those links;
       profile pictures signed in the session use them too.
-- [ ] Docs: `services/object-storage`, `developers/security-model`.
+      Built: `GET`/`HEAD /api/media/file/<ticket>/<name>` (`lib/storage/fileLinkRoute.ts`). A
+      ticket is one key and an expiry, HMAC-SHA256 under a key derived from `NEXTAUTH_SECRET`
+      (`lib/storage/fileLinks.ts`), so no new setting. `storageService.getSignedUrl` and upload
+      answers return these links; the media route also accepts them (the key they name, checked
+      against the owner rule). Ranges are read from storage as ranges; type and disposition
+      follow `lib/storage/fileResponse.ts`. Telegram gets a fresh link when a file is sent; the
+      stored message row keeps its address shape. Backup downloads read storage directly. The
+      page content policy lists the server's own address instead of storage's.
+- [x] Docs: `services/object-storage`, `developers/security-model`.
 - **Done when:** on a local stack, every kind of stored file opens in the web, in a released phone
   build and in Telegram; seeking works in audio and video; the storage service's own address is no
   longer handed to clients.
@@ -532,7 +546,7 @@ order the versions plan's window allows.
 
 | Phase | Status |
 | --- | --- |
-| 0 One door to storage | Not started |
+| 0 One door to storage | Built on `feat/storage-p0` (guard passes, allow-list empty) |
 | 1 Reads through the app | Not started |
 | 2 New files encrypted | Not started (spike first) |
 | 3 Existing files, rotation | Not started |
@@ -545,7 +559,7 @@ order the versions plan's window allows.
 | 10 Switch, existing rows | Not started (a release after Phase 9) |
 | 11 Rotation, leavers, backups | Not started |
 
-Next task: Phase 0.
+Next task: Phase 1.
 
 ## Sources
 

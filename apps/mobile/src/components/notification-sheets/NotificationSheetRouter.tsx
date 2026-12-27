@@ -149,17 +149,17 @@ export function NotificationSheetRouter({
           showCloseButton
         >
           <View style={sysStyles.container}>
-            <ShieldCheck size={32} color={palette.teal[400]} />
+            <ShieldCheck size={32} color={colors.text} />
             <Text style={sysStyles.message}>{notification.message}</Text>
             {notification.redirectTo && (
               <TouchableOpacity
-                style={sysStyles.button}
+                style={[sysStyles.button, { backgroundColor: colors.primary }]}
                 onPress={() => {
                   onNavigate({ screen: 'Profile', params: { section: 'security' } } as any);
                   onClose();
                 }}
               >
-                <Text style={[sysStyles.buttonText, { color: colors.textInverse }]}>Set Up Now</Text>
+                <Text style={[sysStyles.buttonText, { color: colors.primaryForeground }]}>Set Up Now</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -185,7 +185,6 @@ const sysStyles = StyleSheet.create({
     lineHeight: 20,
   },
   button: {
-    backgroundColor: palette.teal[500],
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 10,

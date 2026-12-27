@@ -19,7 +19,7 @@ const result = await storageService.upload({
 
 // Use the result
 console.log(result.filePath);   // "dev/telegram/photos/123456789/2024-01-15T10-30-00-photo.jpg"
-console.log(result.signedUrl);  // Pre-signed URL (valid for 1 hour)
+console.log(result.signedUrl);  // File link this server answers (valid for 1 hour)
 console.log(result.fileSize);   // File size in bytes
 ```
 
@@ -88,7 +88,7 @@ interface UploadResult {
   /** Full path to the file in object storage (with environment prefix) */
   filePath: string;
 
-  /** Pre-signed URL for accessing the file (expires after signedUrlExpiry) */
+  /** File link this server answers (fileLinks.ts), expiring after signedUrlExpiry */
   signedUrl: string;
 
   /** Original filename */
@@ -117,7 +117,7 @@ const result = await storageService.upload({
 console.log(result);
 // {
 //   filePath: "dev/telegram/photos/123456789/2024-01-15T10-30-00-photo.jpg",
-//   signedUrl: "https://storage.example.com/...",
+//   signedUrl: "https://emr.example.org/api/media/file/<ticket>/2024-01-15T10-30-00-photo.jpg",
 //   fileName: "photo.jpg",
 //   fileSize: 12345,
 //   contentType: "image/jpeg"
@@ -145,7 +145,11 @@ await db.delete(patientMedia).where(eq(patientMedia.id, mediaId));
 
 ### `storageService.getSignedUrl(filePath, expiresIn?)`
 
-Generate a signed URL for accessing a file in object storage.
+Make a file link for a stored file: an address at this server,
+`/api/media/file/<ticket>/<name>`, that `fileLinkRoute.ts` answers by streaming the file (with
+`Range`). The ticket is one key and an expiry, signed with a key derived from `NEXTAUTH_SECRET`
+(`fileLinks.ts`). It opens the file for whoever holds it until it expires, so check the file's
+owner rule before handing one out. Clients never get the storage service's own address.
 
 #### Parameters
 
@@ -154,7 +158,7 @@ Generate a signed URL for accessing a file in object storage.
 
 #### Returns
 
-- `Promise<string>`: Pre-signed URL for accessing the file
+- `Promise<string>`: the file link (lives 1 second to 7 days)
 
 #### Example
 
@@ -171,7 +175,7 @@ const url = await storageService.getSignedUrl(
 - ✅ **Timestamp Generation**: Adds ISO timestamp to prevent filename collisions
 - ✅ **File Name Sanitization**: Removes problematic characters from filenames
 - ✅ **Upload to RustFS**: Handles S3-compatible upload with proper configuration
-- ✅ **Signed URL Generation**: Creates pre-signed URLs for secure file access
+- ✅ **File links**: Links at this server for reading a file (`fileLinks.ts`)
 - ✅ **Error Handling**: Comprehensive error logging and handling
 - ✅ **Type Safety**: Full TypeScript support with strict types
 

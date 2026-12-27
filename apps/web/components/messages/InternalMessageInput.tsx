@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Send, Image, Plus, Mic, Square, Loader, FileText, UserSearch } from "lucide-react";
 import { AutoExpandingInput } from "@/components/ui/auto-expanding-input";
 import { PatientSearchDialog, type PatientSearchResult } from "./PatientSearchDialog";
@@ -195,34 +195,31 @@ export const InternalMessageInput: React.FC<InternalMessageInputProps> = ({
           className="grow"
         />
         <div className="flex gap-2">
-          <Button
+          <IconButton
             type="button"
-            size="icon"
-            variant="outline"
+            intent="outline"
+            size="icon-lg"
+            shape="round"
+            label={expanded ? "Hide options" : "More options"}
+            aria-expanded={expanded}
             onClick={() => setExpanded((prev) => !prev)}
-            className="rounded-full h-10 w-10"
-          >
-            <Plus
-              className={`h-4 w-4 transform transition-transform ${expanded ? "rotate-45" : ""}`}
-            />
-            <span className="sr-only">Toggle Options</span>
-          </Button>
+            icon={<Plus className={`transform transition-transform ${expanded ? "rotate-45" : ""}`} />}
+          />
 
           {expanded && (
             <div className="flex gap-2 transition-all duration-300">
-              <Button
+              <IconButton
                 type="button"
-                size="icon"
-                variant="outline"
+                intent="outline"
+                size="icon-lg"
+                shape="round"
+                label="Upload image"
+                icon={<Image aria-hidden="true" />}
                 onClick={() =>
                   document.getElementById("internal-image-upload")?.click()
                 }
                 disabled={isLoading}
-                className="rounded-full h-10 w-10"
-              >
-                <Image className="h-4 w-4" aria-label="Upload Image" />
-                <span className="sr-only">Upload Image</span>
-              </Button>
+              />
 
               <input
                 id="internal-image-upload"
@@ -232,19 +229,18 @@ export const InternalMessageInput: React.FC<InternalMessageInputProps> = ({
                 className="hidden"
               />
 
-              <Button
+              <IconButton
                 type="button"
-                size="icon"
-                variant="outline"
+                intent="outline"
+                size="icon-lg"
+                shape="round"
+                label="Upload document"
+                icon={<FileText aria-hidden="true" />}
                 onClick={() =>
                   document.getElementById("internal-document-upload")?.click()
                 }
                 disabled={isLoading}
-                className="rounded-full h-10 w-10"
-              >
-                <FileText className="h-4 w-4" aria-label="Upload Document" />
-                <span className="sr-only">Upload Document</span>
-              </Button>
+              />
 
               <input
                 id="internal-document-upload"
@@ -254,36 +250,36 @@ export const InternalMessageInput: React.FC<InternalMessageInputProps> = ({
                 className="hidden"
               />
 
-              <Button
+              <IconButton
                 type="button"
-                variant="outline"
-                size="icon"
+                intent="outline"
+                size="icon-lg"
+                shape="round"
+                label={isRecording ? "Stop recording" : "Start recording"}
                 onClick={isRecording ? stopRecording : startRecording}
                 disabled={isLoading || isProcessing}
-                aria-label={isRecording ? "Stop recording" : "Start recording"}
-                className="rounded-full h-10 w-10"
-              >
-                {isLoading || isProcessing ? (
-                  <Loader className="animate-spin h-4 w-4" />
-                ) : isRecording ? (
-                  <Square className="h-4 w-4" />
-                ) : (
-                  <Mic className="h-4 w-4" />
-                )}
-              </Button>
+                icon={
+                  isLoading || isProcessing ? (
+                    <Loader className="animate-spin" />
+                  ) : isRecording ? (
+                    <Square />
+                  ) : (
+                    <Mic />
+                  )
+                }
+              />
 
               {onSendPatientCard && (
-                <Button
+                <IconButton
                   type="button"
-                  size="icon"
-                  variant="outline"
+                  intent="outline"
+                  size="icon-lg"
+                  shape="round"
+                  label="Send a patient card"
+                  icon={<UserSearch aria-hidden="true" />}
                   onClick={() => setPatientSearchOpen(true)}
                   disabled={isLoading}
-                  className="rounded-full h-10 w-10"
-                >
-                  <UserSearch className="h-4 w-4" aria-label="Search Patient" />
-                  <span className="sr-only">Search Patient</span>
-                </Button>
+                />
               )}
             </div>
           )}
@@ -296,16 +292,15 @@ export const InternalMessageInput: React.FC<InternalMessageInputProps> = ({
             />
           )}
 
-          <Button
-            variant="orange"
+          <IconButton
+            intent="primary"
             type="submit"
-            size="icon"
+            size="icon-lg"
+            shape="round"
+            label="Send"
+            icon={<Send />}
             disabled={isLoading || newMessage.trim().length === 0}
-            className="rounded-full h-10 w-10 transition-colors hover:bg-primary"
-          >
-            <Send className="h-4 w-4" />
-            <span className="sr-only">Send</span>
-          </Button>
+          />
         </div>
       </div>
     </form>

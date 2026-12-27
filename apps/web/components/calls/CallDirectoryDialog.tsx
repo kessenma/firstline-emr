@@ -460,13 +460,13 @@ function ContactsTab({
             {nextOffset !== null && (
               <div className="p-3">
                 <Button
-                  variant="outline"
+                  intent="outline"
                   className="w-full"
                   onClick={() => void load(debounced, nextOffset)}
                   disabled={isLoadingMore}
                 >
                   {isLoadingMore && (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   )}
                   Load more
                 </Button>

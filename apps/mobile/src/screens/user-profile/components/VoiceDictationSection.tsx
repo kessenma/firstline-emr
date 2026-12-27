@@ -400,8 +400,8 @@ export const VoiceDictationSection: React.FC = () => {
             ]}
             onPress={() => setIsTestOpen(true)}
           >
-            <Mic size={16} color={colors.textInverse} />
-            <Text style={[styles.tryItButtonText, { color: colors.textInverse }]}>Test</Text>
+            <Mic size={16} color={colors.primaryForeground} />
+            <Text style={[styles.tryItButtonText, { color: colors.primaryForeground }]}>Test</Text>
           </TouchableOpacity>
         </View>
     </View>

@@ -4,7 +4,7 @@
 // phones and browsers; this phone gets a new session token and stays signed in.
 
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react-native';
 import { BottomSheet } from '../../../components/BottomSheet';
 import { Button } from '../../../components/ui/Button';
@@ -157,12 +157,8 @@ export const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({ visibl
               </Text>
             ) : null}
 
-            <Button variant="default" size="lg" onPress={submit} disabled={busy}>
-              {busy ? (
-                <ActivityIndicator color="#FFF9F4" />
-              ) : (
-                'Change password'
-              )}
+            <Button variant="default" size="lg" onPress={submit} disabled={busy} loading={busy}>
+              Change password
             </Button>
           </>
         )}

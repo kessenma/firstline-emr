@@ -38,7 +38,7 @@ import {
   type ShownStaffDocument,
   type StaffDocumentKind,
 } from '../../utils/staffAgreements';
-import { palette } from '../../utils/colors';
+import { signInGround as ground } from '../../theme/signInGround';
 
 interface StaffAgreementPromptProps {
   /** The signed-in user; a new id starts a new session of checks. */
@@ -195,7 +195,7 @@ export const StaffAgreementPrompt: React.FC<StaffAgreementPromptProps> = ({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#1a1a2e',
+    backgroundColor: ground.sheet,
   },
   header: {
     paddingHorizontal: 20,
@@ -240,7 +240,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   agreeButton: {
-    backgroundColor: palette.teal[500],
+    backgroundColor: ground.fill,
     borderRadius: 12,
     paddingVertical: 14,
     alignItems: 'center',
@@ -249,7 +249,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   agreeText: {
-    color: '#fff',
+    color: ground.fillForeground,
     fontSize: 16,
     fontWeight: '600',
   },

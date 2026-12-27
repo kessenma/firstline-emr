@@ -101,8 +101,8 @@ export function StaffAgreementPrompt() {
         </div>
         {error && <p className="text-sm text-destructive">{error}</p>}
         <div className="flex justify-end">
-          <Button onClick={agree} disabled={saving}>
-            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}I agree
+          <Button intent="primary" onClick={agree} disabled={saving}>
+            {saving && <Loader2 className="h-4 w-4 animate-spin" />}I agree
           </Button>
         </div>
       </DialogContent>

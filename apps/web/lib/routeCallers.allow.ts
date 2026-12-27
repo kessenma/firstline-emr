@@ -105,6 +105,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/rx-order-qr-code/pharmacy/[uuid]/cancel/route.ts", kind: "own-gate", holds: "loadGatedOrder(", why: RX_GATE },
   { file: "app/api/rx-order-qr-code/pharmacy/[uuid]/unlock/route.ts", kind: "own-gate", holds: "@/lib/rx-access-gate", why: "The prescription's access gate itself: the pharmacist's check opens it." },
   { file: "app/api/telegram-intake-form/[token]/route.ts", kind: "own-gate", holds: "validateIntakeToken(", why: "A patient filling in the intake form, with the link the bot sent them." },
+  { file: "app/api/media/file/[ticket]/[name]/route.ts", kind: "own-gate", holds: "createFileLinkRoute(", why: "A stored file through a link this server signed for that one file and an hour (lib/storage/fileLinks.ts), made after the file's owner rule was checked; players, image tags and Telegram send no session." },
 
   // ── A staff session read another way ──────────────────────────────────────────────────
   { file: "app/api/auth/powersync-token/route.ts", kind: "other-session", holds: "getServerSession(", why: "Reads the web session itself to hand out a sync token." },

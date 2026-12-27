@@ -115,7 +115,7 @@ export const SendInviteModal: React.FC<SendInviteModalProps> = ({
               disabled={sending}
             >
               {sending ? (
-                <ActivityIndicator size="small" color={colors.textInverse} />
+                <ActivityIndicator size="small" color={colors.primaryForeground} />
               ) : (
                 <Send size={15} color={colors.textInverse} />
               )}

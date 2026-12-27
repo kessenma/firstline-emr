@@ -285,11 +285,21 @@ describe("push (pushNotificationService, sendVoipCallPush)", () => {
 });
 
 describe("file storage (storageService.upload)", () => {
+  const before = { secret: process.env.NEXTAUTH_SECRET, address: process.env.NEXTAUTH_URL };
+  afterEach(() => {
+    for (const [name, value] of [["NEXTAUTH_SECRET", before.secret], ["NEXTAUTH_URL", before.address]] as const) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  });
   async function service() {
     process.env.OBJECT_STORAGE_ENDPOINT = "http://127.0.0.1:9";
     process.env.OBJECT_STORAGE_BUCKET = "test-bucket";
     process.env.OBJECT_STORAGE_KEY = "test-key";
     process.env.OBJECT_STORAGE_SECRET = "test-secret";
+    // The upload's link is signed with the server's sign-in secret (lib/storage/fileLinks.ts).
+    process.env.NEXTAUTH_SECRET = "made-up-test-secret";
+    process.env.NEXTAUTH_URL = "https://emr.example.org";
     const { StorageService } = await import("@/lib/storage/storage-service");
     const storage = new StorageService();
     const sent: Array<{ command: string; input: Record<string, unknown> }> = [];
@@ -319,7 +329,9 @@ describe("file storage (storageService.upload)", () => {
     expect(String(sent[0].input.Key)).toContain("patients/test/");
     expect(String(sent[0].input.Key).endsWith("note.txt")).toBe(true);
     expect(result.filePath).toBe(String(sent[0].input.Key));
-    expect(result.signedUrl).toContain("test-bucket");
+    // A link this server answers, never the storage service's address.
+    expect(result.signedUrl).toStartWith("https://emr.example.org/api/media/file/");
+    expect(result.signedUrl).not.toContain("127.0.0.1:9");
     expect(markerLookups).toBe(0);
   });
 

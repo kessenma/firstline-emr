@@ -131,13 +131,13 @@ export function ICD10Search({
         <DialogTrigger asChild>
           <Button
             type="button"
-            variant="outline"
+            intent="outline"
             role="combobox"
             aria-expanded={open}
             className="w-full justify-between"
           >
             <span className="truncate">{displayValue}</span>
-            <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </DialogTrigger>
         <DialogContent className="max-w-2xl w-[95vw] max-h-[80vh]">

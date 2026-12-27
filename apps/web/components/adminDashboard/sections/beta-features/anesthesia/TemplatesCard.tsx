@@ -89,12 +89,12 @@ function TemplateForm({
             <li key={step} className="flex items-center gap-2 rounded-md border border-border px-2 py-1" data-template-step={step}>
               <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">{`${index + 1}.`}</span>
               <span className="min-w-0 flex-1 text-sm text-foreground">{STEP_LABELS[step] ?? step}</span>
-              <Button type="button" variant="outline" size="sm" aria-label="Move up" disabled={index === 0} onClick={() => set("steps", moved(draft.steps, index, -1))}>
+              <Button type="button" intent="outline" size="sm" aria-label="Move up" disabled={index === 0} onClick={() => set("steps", moved(draft.steps, index, -1))}>
                 <ArrowUp className="h-4 w-4" />
               </Button>
               <Button
                 type="button"
-                variant="outline"
+                intent="outline"
                 size="sm"
                 aria-label="Move down"
                 disabled={index === draft.steps.length - 1}
@@ -102,7 +102,7 @@ function TemplateForm({
               >
                 <ArrowDown className="h-4 w-4" />
               </Button>
-              <Button type="button" variant="outline" size="sm" aria-label="Take out of the order" onClick={() => set("steps", draft.steps.filter((s) => s !== step))}>
+              <Button type="button" intent="outline" size="sm" aria-label="Take out of the order" onClick={() => set("steps", draft.steps.filter((s) => s !== step))}>
                 <X className="h-4 w-4" />
               </Button>
             </li>
@@ -161,11 +161,11 @@ function TemplateForm({
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={onSave} disabled={saving}>
+        <Button intent="primary" type="button" size="sm" onClick={onSave} disabled={saving}>
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Save the template
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving}>
+        <Button type="button" size="sm" intent="outline" onClick={onCancel} disabled={saving}>
           Cancel
         </Button>
       </div>
@@ -231,7 +231,7 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
                     />
                     <Button
                       type="button"
-                      variant="outline"
+                      intent="outline"
                       size="sm"
                       aria-label={`Edit ${t.name}`}
                       disabled={!!off}
@@ -261,7 +261,7 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
           <TemplateForm draft={draft} drugs={drugs} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} saving={vm.savingTemplates} errors={errors} />
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button
+            <Button intent="primary"
               type="button"
               size="sm"
               onClick={() => {
@@ -277,7 +277,7 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
               <Button
                 type="button"
                 size="sm"
-                variant="outline"
+                intent="outline"
                 disabled={vm.savingTemplates}
                 onClick={() => void vm.saveTemplates(builtInTemplateInputs())}
                 data-template-copy-built-in

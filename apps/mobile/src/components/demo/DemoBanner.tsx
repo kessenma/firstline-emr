@@ -17,10 +17,11 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, typography } from '../../utils/theme';
 import { askToLeaveDemo, LEAVE_DEMO_TEXT } from './leaveDemoPrompt';
+import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 
-// The banner is fixed chrome above scrolling content: large text wraps, but is capped so
-// the banner can't take over a small screen.
-const MAX_FONT_SCALE = 1.6;
+// The banner is fixed chrome above scrolling content: large text wraps, but is capped like
+// all chrome so the banner can't take over a small screen.
+const MAX_FONT_SCALE = CHROME_MAX_FONT_SCALE;
 
 interface DemoBannerProps {
   /** The server's wording (`demo.notice`), shown as is. */

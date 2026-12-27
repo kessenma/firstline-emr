@@ -76,7 +76,7 @@ export function AdminApprovalWarningModal({
               <p className="text-sm font-medium text-muted-foreground mb-1">
                 Requested Value:
               </p>
-              <p className="text-sm font-semibold text-primary">
+              <p className="text-sm font-semibold text-foreground">
                 {formatValue(requestedValue)}
               </p>
             </div>
@@ -93,13 +93,13 @@ export function AdminApprovalWarningModal({
 
         <DialogFooter className="gap-2 sm:gap-0">
           <Button
-            variant="outline"
+            intent="outline"
             onClick={onClose}
             disabled={isLoading}
           >
             Cancel
           </Button>
-          <Button
+          <Button intent="primary"
             onClick={onConfirm}
             disabled={isLoading}
           >

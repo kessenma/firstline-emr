@@ -117,7 +117,7 @@ export function OwnCaSetting({
             ))}
           </ul>
           <div>
-            <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <Button type="button" intent="outline" size="sm" onClick={() => setEditing(true)}>
               Replace
             </Button>
           </div>
@@ -136,13 +136,13 @@ export function OwnCaSetting({
         >
           <CaPemInput id="dx-oe-ca-setting" value={pem} onChange={setPem} />
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" variant="outline" disabled={!pem.trim() || saving}>
+            <Button type="submit" intent="outline" disabled={!pem.trim() || saving}>
               {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
               Save
             </Button>
             <Button
               type="button"
-              variant="ghost"
+              intent="ghost"
               onClick={() => {
                 setEditing(false);
                 setPem("");

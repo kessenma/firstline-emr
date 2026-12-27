@@ -585,8 +585,9 @@ describe.skipIf(!url)("writing specialties, on a scratch database", () => {
       const clinician = await person([HAND]);
       const pid = await patient([SPINE]);
       // The list is written first, then the row's other fields: a value the database refuses
-      // for one of them fails the request, and the list with it.
-      const failed = await call(PATCH, "PATCH", `/api/patient/${pid}`, triage, { specialties: [HAND], status: "Not a status" }, { id: pid });
+      // for one of them fails the request, and the list with it. (Not a status outside the
+      // list: the route refuses that itself, with a 400, before it writes anything.)
+      const failed = await call(PATCH, "PATCH", `/api/patient/${pid}`, triage, { specialties: [HAND], hospital: "x".repeat(5000) }, { id: pid });
       expect(failed.status).toBe(500);
       const failedTriage = await call(triageForm, "PATCH", `/api/patient/${pid}/triage`, triage, { specialty: HAND, hospital: "x".repeat(5000) });
       expect(failedTriage.status).toBe(500);

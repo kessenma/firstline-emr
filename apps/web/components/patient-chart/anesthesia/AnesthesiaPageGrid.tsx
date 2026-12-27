@@ -10,6 +10,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import type { PageModel, PageRow } from "@firstline/shared/anesthesia";
+import { printRoleStyle, printRoles, ptToPx } from "@firstline/shared/theme";
 import { columnWidthFor, graphLines, graphMarks, pressurePath } from "@/lib/anesthesia/pageLayout";
 
 export const PAGE_KEY_LINE = "∨ systolic · ∧ diastolic · ● pulse · scale 20 to 200 · one column is 5 minutes";
@@ -27,7 +28,7 @@ export interface PageGridProps {
   columnWidth: number;
   /** Widen the columns to fill the room when the case is short (on screen only). */
   fit?: boolean;
-  /** Smaller rows and text, for the printed sheet. */
+  /** Smaller rows, and the print roles in points (cells 9.5 pt, labels 8 pt), for the printed sheet. */
   compact?: boolean;
   /** On screen the time columns scroll sideways between the labels and the totals. */
   scroll?: boolean;
@@ -41,13 +42,27 @@ const onQuarterHour = (label: string) => Number(label.slice(-2)) % 15 === 0;
 /** Columns are never drawn wider than this, however short the case. */
 const WIDEST_COLUMN = 160;
 
+/** Screen sizes in px; the printed sheet uses the print roles (pt) instead. */
+const SCREEN_TEXT_PX = 12;
+const SCREEN_TEXT: React.CSSProperties = { fontSize: SCREEN_TEXT_PX, lineHeight: 1.15 };
+const SCREEN_SMALL: React.CSSProperties = { fontSize: 11 };
+const SCREEN_MARK: React.CSSProperties = { fontSize: 10 };
+// Doses and readings line up in their columns (tabular figures, on paper only: Inter's tnum also
+// widens the hyphen, so it stays off running text).
+const PRINT_TEXT: React.CSSProperties = {
+  fontSize: printRoleStyle("bodyDense").fontSize,
+  lineHeight: printRoleStyle("bodyDense").lineHeight,
+  fontVariantNumeric: "tabular-nums",
+};
+const PRINT_SMALL: React.CSSProperties = { fontSize: printRoleStyle("label").fontSize, lineHeight: printRoleStyle("label").lineHeight };
+
 export function AnesthesiaPageGrid({
   page,
   columnWidth: leastColumnWidth,
   fit = false,
   compact = false,
   scroll = true,
-  labelWidth = compact ? 112 : 150,
+  labelWidth = compact ? 136 : 150,
   totalWidth = compact ? 74 : 96,
 }: PageGridProps) {
   const count = page.columns.length;
@@ -67,8 +82,15 @@ export function AnesthesiaPageGrid({
   const graphHeight = compact ? 132 : 230;
   const pad = compact ? 6 : 10;
   const markSize = compact ? 4 : 6;
-  const font = compact ? 9 : 12;
-  const heights = { header: compact ? 15 : 28, section: compact ? 12 : 22, row: compact ? 16 : 30, events: compact ? 28 : 52 };
+  const text = compact ? PRINT_TEXT : SCREEN_TEXT;
+  /** Time labels, section titles, the scale's numbers and the event marks. */
+  const small = compact ? PRINT_SMALL : SCREEN_SMALL;
+  /** The number written beside a mark off the scale (SVG text). */
+  const markText = compact ? PRINT_SMALL : SCREEN_MARK;
+  /** Height of one printed label line in px, to centre the scale's numbers on their lines. */
+  const smallPx = ptToPx(printRoles.label.fontSize);
+  // Printed rows hold 9.5 pt text on a 12 pt line (16 px); the events row up to three 8 pt marks.
+  const heights = { header: compact ? 18 : 28, section: compact ? 14 : 22, row: compact ? 18 : 30, events: compact ? 40 : 52 };
 
   const rows: Row[] = [{ kind: "header" }, { kind: "section", title: "Drugs" }];
   page.drugRows.forEach((row) => rows.push({ kind: "row", row }));
@@ -86,7 +108,6 @@ export function AnesthesiaPageGrid({
   const lines = graphLines(graphHeight, pad);
   const marks = graphMarks(page.points, { columnWidth, height: graphHeight, pad });
   const rowLine = "border-b border-border";
-  const text: React.CSSProperties = { fontSize: font, lineHeight: 1.15 };
 
   return (
     <div
@@ -104,7 +125,7 @@ export function AnesthesiaPageGrid({
           >
             {r.kind === "header" && <span className="font-medium text-muted-foreground">Time</span>}
             {r.kind === "section" && (
-              <span className="whitespace-nowrap font-bold uppercase tracking-wide text-muted-foreground" style={{ fontSize: font - 1 }}>
+              <span className="whitespace-nowrap font-bold uppercase tracking-wide text-muted-foreground" style={small}>
                 {r.title}
               </span>
             )}
@@ -116,7 +137,7 @@ export function AnesthesiaPageGrid({
                   <span
                     key={l.value}
                     className="absolute right-1.5 text-muted-foreground"
-                    style={{ top: l.y - font * 0.6, fontSize: font - 1 }}
+                    style={compact ? { ...small, lineHeight: 1, top: l.y - smallPx / 2 } : { ...small, top: l.y - SCREEN_TEXT_PX * 0.6 }}
                   >
                     {l.value}
                   </span>
@@ -168,7 +189,7 @@ export function AnesthesiaPageGrid({
                           <path d={pressurePath(m, markSize)} stroke="currentColor" strokeWidth={compact ? 1.5 : 2} fill="none" />
                         )}
                         {m.offScale && (
-                          <text x={m.x + markSize + 2} y={m.y + 4} fontSize={font - 2} fill="currentColor">
+                          <text x={m.x + markSize + 2} y={m.y + 4} style={markText} fill="currentColor">
                             {String(m.value)}
                           </text>
                         )}
@@ -188,14 +209,14 @@ export function AnesthesiaPageGrid({
                   >
                     {r.kind === "header" && (
                       // Only the quarter hours carry their time when the columns are narrow.
-                      <span className="whitespace-nowrap text-muted-foreground" style={{ fontSize: font - 1 }}>
+                      <span className="whitespace-nowrap text-muted-foreground" style={small}>
                         {columnWidth >= 40 || onQuarterHour(c.label) ? c.label : ""}
                       </span>
                     )}
                     {r.kind === "row" && <span>{r.row.cells[c.index]}</span>}
                     {r.kind === "events" &&
                       page.eventCells[c.index].slice(0, 3).map((e, n) => (
-                        <span key={n} className="whitespace-nowrap font-semibold" style={{ fontSize: font - 1 }} title={`${e.time} ${e.label}`}>
+                        <span key={n} className="whitespace-nowrap font-semibold" style={small} title={`${e.time} ${e.label}`}>
                           {e.mark}
                         </span>
                       ))}

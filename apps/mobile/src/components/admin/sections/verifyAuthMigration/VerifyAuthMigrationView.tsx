@@ -121,8 +121,8 @@ export function VerifyAuthMigrationView() {
         onPress={openVerifier}
         activeOpacity={0.8}
       >
-        <ExternalLink size={18} color={colors.textInverse} />
-        <Text style={[styles.buttonText, { color: colors.textInverse }]}>
+        <ExternalLink size={18} color={colors.primaryForeground} />
+        <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>
           Open verification tool in browser
         </Text>
       </TouchableOpacity>

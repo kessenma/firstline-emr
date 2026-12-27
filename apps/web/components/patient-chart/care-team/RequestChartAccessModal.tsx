@@ -191,14 +191,14 @@ export function RequestChartAccessModal({
             {lookError && <p className="text-sm text-destructive">{lookError}</p>}
             <Button
               type="button"
-              variant="outline"
+              intent="outline"
               onClick={handleLook}
               disabled={looking || !checkLookReason(lookReason).ok}
             >
               {looking ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Eye className="h-4 w-4 mr-2" />
+                <Eye className="h-4 w-4" />
               )}
               Start 24-hour look
             </Button>
@@ -206,18 +206,18 @@ export function RequestChartAccessModal({
         )}
 
         <DialogFooter>
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button type="button" intent="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button
+          <Button intent="primary"
             type="button"
             onClick={handleJoin}
             disabled={!selectedRole || joining || availableRoles.length === 0}
           >
             {joining ? (
-              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <UserPlus className="h-4 w-4 mr-2" />
+              <UserPlus className="h-4 w-4" />
             )}
             Join &amp; open chart
           </Button>

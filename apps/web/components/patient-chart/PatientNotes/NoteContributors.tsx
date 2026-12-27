@@ -84,7 +84,7 @@ export function NoteContributors({ noteId, patientId }: NoteContributorsProps) {
                 </span>
               )}
             </span>
-            <span className="ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold text-primary">
+            <span className="ml-2 rounded-full bg-primary/10 px-1.5 py-0.5 text-caption font-semibold text-primary">
               {c.editCount}
             </span>
           </div>

@@ -273,7 +273,7 @@ export function StatisticsView() {
           style={[styles.retryButton, { backgroundColor: colors.primary }]}
           onPress={refreshStatistics}
         >
-          <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Load Statistics</Text>
+          <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Load Statistics</Text>
         </TouchableOpacity>
       </View>
     );

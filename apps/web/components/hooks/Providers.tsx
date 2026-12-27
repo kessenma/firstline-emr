@@ -87,12 +87,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
               </DialogHeader>
               <div className="flex justify-end gap-2 pt-2">
                 <Button
-                  variant="ghost"
+                  intent="ghost"
                   onClick={() => setAuthExpiredOpen(false)}
                 >
                   Dismiss
                 </Button>
-                <Button
+                <Button intent="primary"
                   onClick={() => {
                     setAuthExpiredOpen(false);
                     router.push("/auth/login");

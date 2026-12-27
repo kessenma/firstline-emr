@@ -64,7 +64,7 @@ export const ToastComponent: React.FC = () => {
 
             toast.variant === "error" && "border-destructive text-destructive-foreground bg-destructive",
 
-            toast.variant === "success" && "border-teal-500 text-teal-600 dark:text-teal-400",
+            toast.variant === "success" && "border-success text-success",
 
             toast.variant === "default" && "border-primary",
           )}
