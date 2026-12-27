@@ -27,7 +27,7 @@ import {
   EyeOff,
 } from "lucide-react";
 import { getMediaUrl } from "@/lib/media";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { MediaViewer, type ViewerMedia } from "@/components/ui/MediaViewer";
 import {
   ASK_TO_JOIN_MISSION,
@@ -386,14 +386,14 @@ export function MissionInfoSheet({
                       </p>
                     ) : (
                       <div>
-                        <Button
+                        <Button intent="primary"
                           type="button"
                           size="sm"
                           onClick={handleAskToJoin}
                           disabled={joinState.status === "sending"}
                         >
                           {joinState.status === "sending" && (
-                            <Loader2 className="mr-2 h-3 w-3 animate-spin" />
+                            <Loader2 className="h-3 w-3 animate-spin" />
                           )}
                           {ASK_TO_JOIN_MISSION}
                         </Button>
@@ -501,19 +501,16 @@ export function MissionInfoSheet({
                         </div>
                       </div>
                       {!isCurrentUser && (
-                        <button
+                        <IconButton
                           type="button"
+                          label={`Message ${member.firstName}`}
+                          icon={<MessageSquare />}
+                          size="icon-sm"
+                          shape="round"
+                          loading={creatingDmFor === member.id}
                           onClick={() => handleStartDm(member.id)}
                           disabled={creatingDmFor !== null}
-                          className="p-2 rounded-full hover:bg-muted transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
-                          title={`Message ${member.firstName}`}
-                        >
-                          {creatingDmFor === member.id ? (
-                            <Loader2 className="w-4 h-4 animate-spin" />
-                          ) : (
-                            <MessageSquare className="w-4 h-4" />
-                          )}
-                        </button>
+                        />
                       )}
                     </div>
                   );

@@ -27,10 +27,10 @@ export function AlertDialog({ isOpen, onClose, title, description, actionLabel, 
                     <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
                 <DialogFooter className="gap-2">
-                    <Button variant="secondary" onClick={onClose}>
+                    <Button intent="secondary" onClick={onClose}>
                         Cancel
                     </Button>
-                    <Button variant="default" onClick={onAction}>
+                    <Button intent="primary" onClick={onAction}>
                         {actionLabel}
                     </Button>
                 </DialogFooter>

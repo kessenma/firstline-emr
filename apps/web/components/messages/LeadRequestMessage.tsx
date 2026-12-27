@@ -147,30 +147,28 @@ export const LeadRequestMessage: React.FC<LeadRequestMessageProps> = ({
       {/* Actions -- only for the current lead, only when pending */}
       {isCurrentLead && isPending && (
         <div className="flex gap-2 mt-2">
-          <Button
+          <Button intent="primary"
             size="sm"
             onClick={handleAccept}
             disabled={actionLoading}
-            className="bg-green-600 hover:bg-green-700"
           >
             {actionLoading ? (
-              <Loader2 className="h-3 w-3 animate-spin mr-1" />
+              <Loader2 className="h-3 w-3 animate-spin" />
             ) : (
-              <Check className="h-3 w-3 mr-1" />
+              <Check className="h-3 w-3" />
             )}
             Accept
           </Button>
           <Button
             size="sm"
-            variant="outline"
+            intent="destructive-quiet"
             onClick={handleDecline}
             disabled={actionLoading}
-            className="text-destructive hover:text-destructive"
           >
             {actionLoading ? (
-              <Loader2 className="h-3 w-3 animate-spin mr-1" />
+              <Loader2 className="h-3 w-3 animate-spin" />
             ) : (
-              <X className="h-3 w-3 mr-1" />
+              <X className="h-3 w-3" />
             )}
             Decline
           </Button>
@@ -180,9 +178,8 @@ export const LeadRequestMessage: React.FC<LeadRequestMessageProps> = ({
       {/* View chart link */}
       <div className="flex justify-end mt-1">
         <Button
-          variant="ghost"
+          intent="ghost"
           size="sm"
-          className="h-6 text-xs gap-1 px-2"
           onClick={() => window.open(`/patient/${data!.patientId}`, "_blank")}
         >
           <ExternalLink className="h-3 w-3" />

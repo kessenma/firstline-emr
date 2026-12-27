@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Info } from "lucide-react";
 import {
   getDashboardHelpSections,
@@ -37,14 +37,9 @@ export function DashboardHelpDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button
-          variant="ghost"
+        <IconButton label="How this dashboard works" icon={<Info className="h-4 w-4" />}
           size="icon"
-          className={className}
-          aria-label="How this dashboard works"
-        >
-          <Info className="h-4 w-4" />
-        </Button>
+          className={className} />
       </DialogTrigger>
       <DialogContent className="max-h-[80vh] overflow-y-auto">
         <DialogHeader>

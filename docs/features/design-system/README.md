@@ -236,6 +236,8 @@ phone is JS-only.
 | A phone opens offline | The theme comes from the cached profile; a new `themeVersion` rebuilds it on the next profile read | 9 |
 | The deployed demo has teal set | Its staff pages and phones turn teal once Phase 9 is deployed; clearing the demo's colours is a settings change for Kyle | 9 |
 | A Button inside a form relies on the default submit type | New intents keep the native type, so the 5c rename changes nothing; dialog and row buttons get `type="button"` case by case | 5c |
+| A role shown as a disabled role-coloured Button (user drawer) | `RoleChip`: not focusable, role colour kept for the chip only (Q12) | 5c |
+| A test matches an icon button's exact markup (demo wizard info button: attribute order) | Keep a plain `Button` with `aria-label` there; `IconButton` renders its attributes in another order | 5c |
 | A site phone mockup people can click (tabs, toggles) | `MobileFrame` hides mockups from screen readers and focus (`inert`) by default; clickable ones pass `decorative={false}` | 8 |
 | Fumadocs changes its default Shiki themes | The docs comment rule matches github-light/dark's comment colour only; re-measure comment contrast after a Fumadocs upgrade | 8 |
 | A docs component that should keep the full column (wide diagram, form) | Prose caps only `p`, lists, quotes and callouts; anything else, or `.not-prose`, keeps the column | 8 |
@@ -765,6 +767,28 @@ Decided while building (say if you disagree):
       (B3); raw `<button>`s to `Button`, `IconButton`, `ToggleGroup`, `Chip`, `Tabs`; chart
       header and Export dialog onto the set (B1); spoken names (B13). Folder by folder if
       churn requires (F1).
+- [x] Other folders (106 files outside admin, not touched by `feat/languages`): built on
+      `typography/buttons-rest`, one commit per folder, ratchets lowered in each.
+- [ ] Chart header and Export dialog (B1), aliases removed: their files are on the
+      `feat/languages` list, so they wait for it.
+
+What was built on `typography/buttons-rest` (off `typography/all` 49e889fe):
+
+- New `ui/RoleChip` (a role on its role colour, Q12) and `ui/ToggleGroup` (pick one, radio
+  group with arrow keys, drawn with the Button set). The admin branch can use both after merge.
+- Call sites in auth, OIDC sign-in, calls, create patient, demo, forms, messages, nav,
+  patient chart (media, Telegram, video call), patient dashboard, user profile and `ui/`:
+  `variant` → `intent`, icon-only buttons → `IconButton` with a name, visual overrides gone,
+  hand-coloured buttons (green, red, blue, slate) on intents, bold `text-primary` labels →
+  `text-foreground`. `ConfirmModal` takes `confirmIntent`, `CopyButton` takes `intent` (old
+  names still accepted). The unnamed `ui/iconButton` is deleted.
+- Counts in those files (before → after): old names 294 → 3 (2 inside `button.tsx`'s legacy
+  block, 1 `getRoleButtonVariant`), visual overrides 105 → 5, raw buttons 58 → 15 (list
+  rows, chip ×, disclosure rows, avatar: not buttons in the set's sense), icon buttons
+  without a name 60 → 0, `text-primary` headings 10 → 0 (one tinted chip kept), colour
+  classes on buttons 16 → 0. Ratchets: `web-raw-button` 208 → 165, old-name ceilings down.
+- Raised by the shots: `md` stays 36 px under a coarse pointer (D8 lifts only `sm`), so
+  phone-width web still has 36 px buttons; see Kyle's question in the branch report.
 
 ### Phase 5d: phone Button set (built, not merged)
 
@@ -1210,7 +1234,7 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps (off on
 | 7 greyscale base | built, not merged | `typography/greyscale` |
 | Inter only (Q4), phone Inter off (Q33) | built, not merged | `typography/inter-only` |
 | 5c web buttons, admin folders | building | `typography/buttons-admin` |
-| 5c web buttons, other folders | building | `typography/buttons-rest` |
+| 5c web buttons, other folders | built, not merged | `typography/buttons-rest` |
 | 5c files `feat/languages` changes (77), alias removal | after `feat/languages` merges | |
 | 9 org colours on staff web and phone | built, not merged | `typography/org-staff` |
 | 11 folder sweeps | after `feat/languages` merges | |

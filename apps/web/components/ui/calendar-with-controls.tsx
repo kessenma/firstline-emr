@@ -7,7 +7,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { DayPicker } from "react-day-picker"
 
 import { cn } from "@/utils/classNames"
-import { Button } from "./button"
+import { IconButton } from "./button"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "./select"
 
 export interface CalendarWithControlsProps {
@@ -121,12 +121,8 @@ export function CalendarWithControls({
                 </Select>
             </div>
             <div className="flex justify-between items-center mb-2">
-                <Button variant="outline" size="icon" onClick={goToPreviousMonth}>
-                    <ChevronLeft className="w-4 h-4" />
-                </Button>
-                <Button variant="outline" size="icon" onClick={goToNextMonth}>
-                    <ChevronRight className="w-4 h-4" />
-                </Button>
+                <IconButton label="Previous month" icon={<ChevronLeft className="w-4 h-4" />} intent="outline" size="icon" onClick={goToPreviousMonth} />
+                <IconButton label="Next month" icon={<ChevronRight className="w-4 h-4" />} intent="outline" size="icon" onClick={goToNextMonth} />
             </div>
             <DayPicker
                 mode={mode as "single"}
