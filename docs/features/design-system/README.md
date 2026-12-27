@@ -222,7 +222,7 @@ phone is JS-only.
 | Raw `<Text>` styles next to roles | They stay SF Pro / Roboto until the sweeps move them to roles, so a screen can mix faces | 6, 11 |
 | A brand colour fails contrast | Warnings in the editor; shared code darkens/lightens and picks black/white text; buttons and links read the derived tokens | 9 |
 | A brand colour close to a status colour (an org picks red) | Status colours stay fixed; the editor warns when primary is within a set distance of the error red | 9 |
-| Dark mode with a brand colour | `brandVariables()` already computes dark shades | 9 |
+| Dark mode with a brand colour | `orgTheme()` computes dark shades with the same floors; the web tag sets them on `.dark`, the phone picks its mode's set | 9 |
 | Demo server | Demo keeps Firstline colours unless its seed sets an org colour; the Appearance section works there like any admin section (demo guards apply) | 9 |
 | Printed output (prescriptions, anesthesia sheet, PDFs) | Firstline type in pt (min 7 pt), Inter; brand colour only where it already shows (logo), not on clinical tables | 10 |
 | Emails | Inter-like system stack (`Inter, -apple-system, BlinkMacSystemFont, Segoe UI, Roboto, Arial`), sizes in px | 10 |
@@ -231,7 +231,10 @@ phone is JS-only.
 | Inter's tabular figures also widen the hyphen ("Surgeon - led") | `tabular-nums` only on columns of numbers (the grid), not on running text | 10 |
 | Old docs screenshots after the font change | One shots pass in the docs phase (`apps/docs/CLAUDE.md` screenshot rules) | 8 |
 | A teal brand colour (the demo's) is near Firstline's success colour, whose palette "green" is teal | Warning + confirm as for red; moving success to a real green is Phase 7's call | 5b, 7 |
-| Pale brand colour: preview darkens it, patient pages show it as picked | Both previews on the Appearance page; patient pages move to `orgTheme()` in Phase 9 | 5b, 9 |
+| Pale brand colour: preview darkens it, patient pages show it as picked | Since Phase 9 patient pages use `orgTheme()` too, so both show the darkened shade | 5b, 9 |
+| Org colours set but patient pages switched off | Staff pages use them (no switch, Q9); patient layouts write `orgThemeResetCss()` after the staff tag, putting Firstline's values back | 9 |
+| A phone opens offline | The theme comes from the cached profile; a new `themeVersion` rebuilds it on the next profile read | 9 |
+| The deployed demo has teal set | Its staff pages and phones turn teal once Phase 9 is deployed; clearing the demo's colours is a settings change for Kyle | 9 |
 | A Button inside a form relies on the default submit type | New intents keep the native type, so the 5c rename changes nothing; dialog and row buttons get `type="button"` case by case | 5c |
 | A site phone mockup people can click (tabs, toggles) | `MobileFrame` hides mockups from screen readers and focus (`inert`) by default; clickable ones pass `decorative={false}` | 8 |
 | Fumadocs changes its default Shiki themes | The docs comment rule matches github-light/dark's comment colour only; re-measure comment contrast after a Fumadocs upgrade | 8 |
@@ -1007,19 +1010,70 @@ Decided while building (say if you disagree):
 - Docs screenshots not retaken here (as planned); the list of 165 images to retake (120 web, 7
   web at phone width, 38 iPhone) is in the notes `shots/typo-p8/retake-list.md`.
 
-### Phase 9: organization colours on staff screens (web, then phone)
+### Phase 9: organization colours on staff screens (web, then phone) (built, not merged)
 
 Before: 5c done, headings off `text-primary` (~88), status palette classes on status roles.
 
-- [ ] `orgTheme()` (D9) replaces `brandVariables()` for both scopes; stop writing `--accent`.
-- [ ] Staff web: the style tag in the staff root layout whenever the org has colours set (Q9:
+- [x] `orgTheme()` (D9) replaces `brandVariables()` for both scopes; stop writing `--accent`.
+- [x] Staff web: the style tag in the staff root layout whenever the org has colours set (Q9:
       automatic, no switch); Appearance gets logos wide and dark, and reset.
-- [ ] Phone (after 5d): `createTheme(mode, orgTheme(...)[mode])` from the cached profile;
+- [x] Phone (after 5d): `createTheme(mode, orgTheme(...)[mode])` from the cached profile;
       `/api/org/profile` adds `themeVersion` (Q20).
-- [ ] User docs: `apps/docs/content/docs/admin/organization.mdx` "Colors on patient pages" becomes
+- [x] User docs: `apps/docs/content/docs/admin/organization.mdx` "Colors on patient pages" becomes
       "Appearance"; history line.
 - Done when: an org colour set on a test server shows on staff web pages and the phone in both
   themes, contrast warnings work, status colours unchanged.
+
+What was built (branch `typography/org-staff`, off `typography/all` 49e889fe):
+
+- Shared (`org/colors.ts`): `orgThemeCss()` (light on `:root`, dark on `.dark`; `--primary`,
+  `--primary-foreground`, `--primary-hover`, `--primary-text`, `--ring`, `--brand-accent(-foreground)`,
+  `--org-primary/-secondary`; never `--accent`), `orgThemeResetCss()`, `orgThemeVersion()`
+  (FNV-1a of the colours, logo hashes and an algorithm number). `brandVariables()`/`brandCss()`
+  removed. `PublicOrgProfile` gains optional `themeVersion` and `logoVariants`.
+- Web: the root layout passes the CSS to `ClientLayout`, which writes `<style data-org-theme>`
+  into `<head>` (server-rendered, no flash; none without colours). Built once per theme version
+  (`lib/org/theme.ts`). Patient layouts (`OrgBrandStyle`) write the colours again with their
+  switch on and the reset with it off, so patient pages behave as before. `globals.css` maps
+  `--color-primary-text`, `-primary-hover`, `-brand-accent(-foreground)` with Firstline
+  fallbacks; the underline tab's active label reads `primary-text`.
+- Appearance: logo slots square, wide, dark (`/api/admin/POST/org-logo?variant=`, same demo
+  gate and admin check; stored under `wide`/`dark` in `logo_keys`, no migration; served as
+  `/api/org/logo/wide` and `dark-<size>`), "Reset to Firstline defaults" (Save applies), wording
+  that saved colours reach staff pages and phones, patient-page preview on `orgTheme()`. The
+  signed-out header shows the wide logo; `OrgLogo` shows the dark logo in the dark theme.
+- Phone: `useOrgTheme()` (App.tsx) reads `orgProfileStore` (MMKV cache per server) and
+  `ThemeProvider` builds `createTheme(mode, brand)`; memoised on `themeVersion` (colours for older
+  servers). `PHONE_BRAND_KEYS`: primary, primaryLight, primaryDark, primaryForeground, primaryText,
+  ring. 66 white/textInverse labels on primary fills -> `primaryForeground` (script
+  `white_on_primary.py`: 70 candidates, 4 left in the dev-only PowerSync test screen whose label
+  also sits on red). The chart's active tab used the role colour (blue/teal): now `primaryText`.
+  The coloured wash at the top of screens is the sync status (green/red/orange): kept fixed.
+- Docs: `admin/organization.mdx` Appearance (what can change, where, what can't and why);
+  organization identity plan Non-goals/D11/Phase 7 lines and testing list; history line.
+
+Proof (notes `shots/typo-p9/`: `before/`, `after/`, `sheets/`, `logos/`, `appearance/`,
+`phone/`, `contrast-table.md`, `pixel-diff.md`):
+
+- No colours: staff pages (dashboard, chart, admin, sign-in; 1440 and 390; light and dark)
+  0 changed pixels in 16 of 16 shots; patient page 0-645 px (its animated glow).
+- Teal, dark red, pale yellow on every staff page in both themes; labels on the primary fill
+  5.47 / 8.31 / 6.56:1 light and 5.47 / 6.22 / 15.93:1 dark; links 4.5:1 or more everywhere.
+  The pale yellow is darkened to #a98e02 on light pages (patient-page labels were #fde047 at
+  about 1.3:1 before; now the darkened gold).
+- Phone (demo server, teal, light): Home tiles, dashboard actions, chart tab, Rx "Add", profile
+  avatar follow the colour; allergy red, Logout red and the sync wash unchanged. Dark on the
+  simulator was not captured (simctl stopped answering); dark is covered by jest.
+- Checks: see the branch's final report (shared, web tests, web types 1 known, mobile types and
+  jest, docs build, code-refs).
+
+Decided while building (say if you disagree):
+
+- Headings that use `text-primary` (chart section titles) turn brand-coloured until 5c moves
+  them to `foreground`; they read at 4.5:1 (primaryText floors) but look loud with strong colours.
+- The wide logo shows only in the signed-out header for now (the signed-in bar keeps square logo
+  + short name: that file is on the 5c list).
+- A logo change also changes `themeVersion` (phones re-read the logo with the colours).
 
 ### Phase 10: print and email (built, not merged)
 
@@ -1158,7 +1212,7 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps (off on
 | 5c web buttons, admin folders | building | `typography/buttons-admin` |
 | 5c web buttons, other folders | building | `typography/buttons-rest` |
 | 5c files `feat/languages` changes (77), alias removal | after `feat/languages` merges | |
-| 9 org colours on staff web and phone | building | `typography/org-staff` |
+| 9 org colours on staff web and phone | built, not merged | `typography/org-staff` |
 | 11 folder sweeps | after `feat/languages` merges | |
 
 ## Reviewing and merging (for Kyle)
