@@ -225,11 +225,17 @@ export type TypeRoleName = keyof typeof typeRoles;
  * from fonts.generated.ts (sync-fonts.ts reads them from the files). One file per weight:
  * the phone asks for the file of a weight and never sets `fontWeight` on these faces.
  *
- * `nativeFontsBundled` is the one switch back to the system faces (SF Pro / Roboto with
- * `fontWeight`, Menlo / monospace): set it to false and every phone role follows. It only
- * works while the app build carries the files (iOS `UIAppFonts`, Android assets/fonts).
+ * `nativeFontsBundled` is the one switch between the bundled faces and the system faces (SF Pro
+ * / Roboto with `fontWeight`, Menlo / monospace); every phone role follows it.
+ *
+ * Off for now (Kyle, Q33): the app build ships the Inter and Geist Mono files (iOS
+ * `UIAppFonts`, Android assets/fonts) but draws the system faces until the Phase 11 sweeps have
+ * moved the main screens to roles; with it on, role text is Inter and raw `<Text>` stays SF Pro,
+ * so screens mix the two. To switch it on: set it to true here (JS only, no app build, as long
+ * as the installed build carries the files) and run the mobile jest suite; tests that need a
+ * given face pass the flag explicitly (`createTypeStyles(true)`, `fontForWeight(f, w, true)`).
  */
-export const nativeFontsBundled: boolean = true;
+export const nativeFontsBundled: boolean = false;
 
 export const fontFamilyTokens = {
   web: {

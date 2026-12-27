@@ -9,13 +9,14 @@
 //
 // - Line heights are whole points. React Native reads `lineHeight` in points, so a multiplier
 //   (1.5) clips text; and a fractional height can cut a wrapped line's last row.
-// - Weight goes through `fontForWeight()` only. The phone bundles Inter (400/500/600/700) and
-//   Geist Mono (400/600) as static files, one per weight (Phase 6; files and names in
-//   packages/shared/assets/fonts, PostScript names in fonts.generated.ts). That function
-//   returns the file's family for a weight and NO `fontWeight`: on iOS a font name plus a
-//   weight picks the heaviest face of the family, and Android looks the family up by file
-//   name and synthesises the weight. `nativeFontsBundled` (shared) switches every role back
-//   to the system faces (SF Pro / Roboto with `fontWeight`, Menlo / monospace).
+// - Weight goes through `fontForWeight()` only. The phone app bundles Inter (400/500/600/700)
+//   and Geist Mono (400/600) as static files, one per weight (Phase 6; files and names in
+//   packages/shared/assets/fonts, PostScript names in fonts.generated.ts). With
+//   `nativeFontsBundled` (shared) on, that function returns the file's family for a weight and
+//   NO `fontWeight`: on iOS a font name plus a weight picks the heaviest face of the family,
+//   and Android looks the family up by file name and synthesises the weight. The flag is off
+//   for now (Q33): every role draws the system faces (SF Pro / Roboto with `fontWeight`,
+//   Menlo / monospace) until the sweeps; how to turn it on is next to the flag.
 // - `includeFontPadding: false` is Android only (iOS ignores it): Roboto otherwise adds
 //   ascender/descender padding, so badges and single-line boxes sit taller than on iOS.
 // - Mono: Geist Mono through `fontForWeight('mono', w)`. With the system faces, Menlo on iOS
@@ -33,7 +34,7 @@ import {
   type TypeSpec,
 } from '@firstline/shared/theme';
 
-type NativeFamily = Exclude<FontRole, 'display'>;
+type NativeFamily = FontRole;
 
 /** The system monospace face (used when `nativeFontsBundled` is false). */
 export const SYSTEM_MONO_FAMILY: string = Platform.select({
@@ -50,9 +51,9 @@ function nearestBundledWeight(family: NativeFamily, weight: FontWeight): FontWei
 }
 
 /**
- * The one place a weight becomes a font. Bundled faces (`nativeFontsBundled`, the default):
- * the static file for that weight (Geist Mono: the nearest of 400 / 600), no `fontWeight`.
- * System faces: `fontWeight` (plus the mono family).
+ * The one place a weight becomes a font. Bundled faces (`nativeFontsBundled` on): the static
+ * file for that weight (Geist Mono: the nearest of 400 / 600), no `fontWeight`. System faces
+ * (the default while the flag is off, Q33): `fontWeight` (plus the mono family).
  */
 export function fontForWeight(
   family: NativeFamily,
@@ -134,12 +135,10 @@ export function createTypeStyle(role: TypeRoleName, bundled: boolean = nativeFon
 
 const buttonSizes = typeRoles.button.native.sizes;
 
-function buttonStyle(size: keyof typeof buttonSizes): TextStyle {
-  return { ...createTypeStyle('button'), ...buttonSizes[size] };
-}
-
 /**
- * Every phone text role (D4, native column):
+ * Every phone text role (D4, native column), for the bundled faces (`true`) or the system
+ * faces (`false`). `typeStyles` below is this with the app's `nativeFontsBundled`; tests that
+ * need a given face call it with the flag.
  *
  * | role | pt (size/line) | weight | use |
  * | display | 32/36 | 700 | stat numbers |
@@ -156,24 +155,31 @@ function buttonStyle(size: keyof typeof buttonSizes): TextStyle {
  * | code | 14/20 | 400 mono | record no., ICD, keys |
  * | button / buttonSm / buttonMd / buttonLg | 15/20, 13/18, 15/20, 17/22 | 600 | button labels (D8) |
  */
-export const typeStyles = {
-  display: createTypeStyle('display'),
-  pageTitle: createTypeStyle('pageTitle'),
-  sectionTitle: createTypeStyle('sectionTitle'),
-  cardTitle: createTypeStyle('cardTitle'),
-  body: createTypeStyle('body'),
-  bodyStrong: createTypeStyle('bodyStrong'),
-  reading: createTypeStyle('reading'),
-  label: createTypeStyle('label'),
-  caption: createTypeStyle('caption'),
-  overline: createTypeStyle('overline'),
-  value: createTypeStyle('value'),
-  code: createTypeStyle('code'),
-  button: createTypeStyle('button'),
-  buttonSm: buttonStyle('sm'),
-  buttonMd: buttonStyle('md'),
-  buttonLg: buttonStyle('lg'),
-} as const satisfies Record<string, TextStyle>;
+export function createTypeStyles(bundled: boolean = nativeFontsBundled) {
+  const role = (name: TypeRoleName) => createTypeStyle(name, bundled);
+  const button = (size: keyof typeof buttonSizes): TextStyle => ({ ...role('button'), ...buttonSizes[size] });
+  return {
+    display: role('display'),
+    pageTitle: role('pageTitle'),
+    sectionTitle: role('sectionTitle'),
+    cardTitle: role('cardTitle'),
+    body: role('body'),
+    bodyStrong: role('bodyStrong'),
+    reading: role('reading'),
+    label: role('label'),
+    caption: role('caption'),
+    overline: role('overline'),
+    value: role('value'),
+    code: role('code'),
+    button: role('button'),
+    buttonSm: button('sm'),
+    buttonMd: button('md'),
+    buttonLg: button('lg'),
+  } as const satisfies Record<string, TextStyle>;
+}
+
+/** The phone's text roles with the app's `nativeFontsBundled` (table above). */
+export const typeStyles = createTypeStyles();
 
 export type TypeStyleName = keyof typeof typeStyles;
 

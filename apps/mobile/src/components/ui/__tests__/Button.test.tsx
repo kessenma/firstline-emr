@@ -7,6 +7,13 @@ import { lightColors, darkColors } from '../../../utils/colors';
 import { buttonIntents, type ButtonVariant } from '../../../utils/buttonColors';
 import { Button } from '../Button';
 
+// These suites check the bundled Inter faces (Phase 6), so they take the flag explicitly; the
+// app default is off (Q33), covered by TextSystemFaces.test.tsx.
+jest.mock('@firstline/shared/theme', () => ({
+  ...jest.requireActual('@firstline/shared/theme'),
+  nativeFontsBundled: true,
+}));
+
 // The Button reads its colors from the theme; swap the theme per test.
 let mockColors: Record<string, string> = lightColors;
 jest.mock('../../../contexts/ThemeContext', () => ({
