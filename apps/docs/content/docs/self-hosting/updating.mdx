@@ -141,8 +141,13 @@ Use a different bot from the patient-facing one.
 ### Notes for the stored-file encryption update (December 2026)
 
 - **New files are encrypted at rest** with a new key, `FIRSTLINE_STORAGE_KEY`, in the web app and
-  the notifications server. Files stored before stay as they were and keep opening; a later update
-  encrypts them.
+  the notifications server. Files stored before keep opening, and a background job in the web app
+  encrypts them once the key is set ([Files stored before
+  encryption](/self-hosting/running-your-server/#files-stored-before-encryption)); **Server Setup →
+  Stored file encryption** shows its progress.
+- **New optional settings** on the web app: `FIRSTLINE_STORAGE_KEY_PREVIOUS` (only while
+  [rotating the key](/self-hosting/running-your-server/#rotating-the-file-encryption-key)) and
+  `FIRSTLINE_STORAGE_JOB_MB_PER_SECOND` (how fast the job reads; 8 when empty).
 - **Quick installs (Coolify, `docker-compose.yaml`)**: Coolify makes the key on the redeploy that
   brings this update (`SERVICE_PASSWORD_64_STORAGEKEY`), and both services get it. Uploads keep
   working. Your one step: open **Server Setup → File encryption key**, note the fingerprint, then

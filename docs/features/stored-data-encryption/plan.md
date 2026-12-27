@@ -1,7 +1,7 @@
 # Built-in encryption of stored data: plan
 
-Status: Phases 0 and 1 are on `main`; Phase 2 (new files are encrypted) is built on
-`feat/storage-p2`, waiting for Kyle's approval before `main`. Kyle answered its questions on
+Status: Phases 0 to 2 are on `main`; Phase 3 (existing files, and rotation) is built on
+`feat/storage-p3`, waiting for Kyle's approval before `main`. Kyle answered its questions on
 24 Dec 2026 (Decisions, below).
 His answer to Q21 (it replaced Q13) added Phases 7 to 11: notes, messages and transcripts encrypted
 with an organization key the server and signed-in phones hold. Those phases were read on `main` at
@@ -470,10 +470,41 @@ switch.
 
 ### Phase 3: existing files, and rotation
 
-- [ ] Background job for existing files (D8) and for rotation (D6), with progress.
-- [ ] Docs: `self-hosting/updating` (what the job does after the update), rotation steps.
+- [x] Background job for existing files (D8) and for rotation (D6), with progress.
+      Built on `feat/storage-p3` (`apps/web/lib/storage/encryption/`). `instrumentation.ts`
+      starts it in every web container; a PostgreSQL advisory lock lets one work at a time and
+      goes with the connection of a container that stops. It walks `dev/`, `prod/` and `staging/`
+      one file at a time. Per file: read the version it saw, write the encrypted copy (a plain
+      file sealed with a new data key; a file on the previous key with only its header wrapped by
+      the current key) to a pending object under `firstline-system/storage-encryption/pending/`,
+      read it back and compare the SHA-256 of the plain bytes, replace the file only if it is
+      still that version (`If-Match`), read it back and compare again, then remove the copy.
+      Nothing is held whole in memory (64 KiB chunks, streamed). Readers name the object their
+      header came from on the range read (`If-Match`) and start again when the job replaced it
+      in between. Progress and the admin's pause and "check every file again" are small records
+      in the bucket, sealed with the storage key (`firstline-system/storage-encryption/`), so
+      every container sees them and no migration is needed; a pass carries on from its last
+      file after a restart, and pending copies a stopped run left are removed (or put back when
+      the replaced file doesn't open). Reads are paced (`FIRSTLINE_STORAGE_JOB_MB_PER_SECOND`,
+      8 MB/s when empty, 0 = no limit). A short pass every six hours takes files written since
+      the last one; "check every file again" also opens files on the current key whole, to find
+      damaged ones. Damaged files and files on another key are listed and left as they are.
+      `FIRSTLINE_STORAGE_KEY_PREVIOUS` (web app only: the notifications server never opens a
+      stored file) is accepted by every reader. Server Setup: a "Stored file encryption" card
+      (state, progress, files left and why, pause, carry on, check again, when the previous key
+      can go) over `GET`/`POST /api/admin/.../storage-encryption` (admin only, blocked on a demo).
+- [x] Docs: `self-hosting/updating` (what the job does after the update), rotation steps
+      (`self-hosting/running-your-server`), `self-hosting/security-checklist`,
+      `services/object-storage`, `leadership/data-and-privacy`.
 - **Done when:** on a copy of the test server's storage, the job encrypts every file, survives a
   restart midway, and a rotation leaves zero files on the old key.
+  Rehearsed twice on a local stack instead (the brief kept the test server out of reach): 196
+  plain files of every kind (0.49 GB, four of 100 to 150 MB) written straight to storage; the
+  job encrypted all of them, carried on after the server was killed midway (SIGKILL in run 1,
+  SIGTERM in run 2, both during a large file), every file opened whole and by range during and
+  after (hash equal to the plain file), a rotation left zero files on the old key, and two files
+  damaged in storage were listed while the rest went on. Timings: about 9 minutes per GB at
+  8 MB/s, 75 s per GB unpaced; a rotation about 65 s per GB; a check about 47 s per GB.
 
 ### Phase 4: backups and the database volume
 
