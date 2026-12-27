@@ -22,11 +22,9 @@ import {
   AlertTriangle,
   Users,
 } from 'lucide-react-native';
-import { roleColors } from '@firstline/shared/theme';
 import { formatMrn } from '@firstline/shared/clinical';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { DemoHeaderMark } from '../demo/DemoHeaderMark';
-import { useAuth } from '../../contexts/AuthContext';
 import { usePatientChart } from './PatientChartContext';
 import { NotesView } from './notes/NotesView';
 import { TelegramMessagingContainer } from './messaging';
@@ -49,7 +47,6 @@ import { Skeleton } from '../ui/Skeleton';
 import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPreference';
 // Fixed chrome above the scrolling content (header, banners, care-team strip, tab bar).
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
-import { isTriage } from '@firstline/shared/user';
 import { Button } from '../ui/Button';
 import { ConnectedChartHeader } from './chart-header/CollapsingChartHeader';
 import {
@@ -155,10 +152,8 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
   onOpenAnesthesiaCases,
 }) => {
   const colors = useThemeColors();
-  const { user } = useAuth();
-  const activeColor = isTriage(user?.accountType)
-    ? roleColors.triage.primary
-    : roleColors.doctor.primary;
+  // The active tab follows the theme (the organization's colour, design-system Phase 9).
+  const activeColor = colors.primaryText;
   const { chartView, setChartView } = usePatientChartViewPreference();
   const {
     patientInfo,
@@ -396,7 +391,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           {careTeam.filter(m => m.isLead).map(m => (
             <View key={m.id} style={[styles.careTeamLeadBadge, { backgroundColor: colors.primary }]}>
               <Text
-                style={[styles.careTeamLeadText, { color: colors.surface }]}
+                style={[styles.careTeamLeadText, { color: colors.primaryForeground }]}
                 maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
               >
                 Lead: {m.userName || m.userEmail || 'Unknown'}
