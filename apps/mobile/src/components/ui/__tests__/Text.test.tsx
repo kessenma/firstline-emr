@@ -8,6 +8,13 @@ import { lightColors, darkColors } from '../../../utils/colors';
 import { typeStyles } from '../../../theme/typography';
 import { contrastRatio } from '@firstline/shared/org';
 
+// These suites check the bundled Inter faces (Phase 6), so they take the flag explicitly; the
+// app default is off (Q33), covered by TextSystemFaces.test.tsx.
+jest.mock('@firstline/shared/theme', () => ({
+  ...jest.requireActual('@firstline/shared/theme'),
+  nativeFontsBundled: true,
+}));
+
 let mockScheme: 'light' | 'dark' = 'light';
 jest.mock('react-native/Libraries/Utilities/useColorScheme', () => ({
   __esModule: true,

@@ -1,8 +1,9 @@
 // Phone type roles (theme/typography.ts) against the shared role table.
 import { Platform } from 'react-native';
-import { typeRoles, fontFamilyTokens, type TypeSpec } from '@firstline/shared/theme';
+import { typeRoles, fontFamilyTokens, nativeFontsBundled, type TypeSpec } from '@firstline/shared/theme';
 import {
   createTypeStyle,
+  createTypeStyles,
   emToPoints,
   fontForWeight,
   textStyleFromSpec,
@@ -11,16 +12,27 @@ import {
   SYSTEM_MONO_FAMILY,
 } from '../typography';
 
+// Bundled faces, asked for explicitly: the app's default is the system faces (Q33).
+const bundledStyles = createTypeStyles(true);
+
 describe('typeStyles', () => {
+  test('the app draws the system faces while nativeFontsBundled is off (Q33)', () => {
+    expect(nativeFontsBundled).toBe(false);
+    expect(typeStyles).toEqual(createTypeStyles(false));
+    expect(typeStyles.body.fontFamily).toBeUndefined();
+    expect(typeStyles.bodyStrong.fontWeight).toBe('600');
+    expect(typeStyles.code.fontFamily).toBe(SYSTEM_MONO_FAMILY);
+  });
+
   test('every role carries the native numbers of the shared table', () => {
     for (const [name, role] of Object.entries(typeRoles)) {
-      const style = typeStyles[name as keyof typeof typeStyles];
+      const style = bundledStyles[name as keyof typeof bundledStyles];
       expect(style.fontSize).toBe(role.native.fontSize);
       expect(style.lineHeight).toBe(role.native.lineHeight);
       expect(style.fontWeight).toBeUndefined();
       const spec: TypeSpec = role.native;
       const family = spec.family === 'mono' ? 'mono' : 'sans';
-      expect(style.fontFamily).toBe(fontForWeight(family, spec.fontWeight ?? 400).fontFamily);
+      expect(style.fontFamily).toBe(fontForWeight(family, spec.fontWeight ?? 400, true).fontFamily);
     }
   });
 
@@ -55,15 +67,15 @@ describe('typeStyles', () => {
 
   test('value has tabular figures; code is Geist Mono', () => {
     expect(typeStyles.value.fontVariant).toEqual(['tabular-nums']);
-    expect(typeStyles.code.fontFamily).toBe('GeistMono-Regular');
+    expect(bundledStyles.code.fontFamily).toBe('GeistMono-Regular');
     expect(createTypeStyle('code', false).fontFamily).toBe(SYSTEM_MONO_FAMILY);
   });
 
   test('sans roles draw the bundled Inter file of their weight (Phase 6)', () => {
-    expect(typeStyles.body.fontFamily).toBe('Inter-Regular');
-    expect(typeStyles.label.fontFamily).toBe('Inter-Medium');
-    expect(typeStyles.bodyStrong.fontFamily).toBe('Inter-SemiBold');
-    expect(typeStyles.pageTitle.fontFamily).toBe('Inter-Bold');
+    expect(bundledStyles.body.fontFamily).toBe('Inter-Regular');
+    expect(bundledStyles.label.fontFamily).toBe('Inter-Medium');
+    expect(bundledStyles.bodyStrong.fontFamily).toBe('Inter-SemiBold');
+    expect(bundledStyles.pageTitle.fontFamily).toBe('Inter-Bold');
     expect(createTypeStyle('body', false).fontFamily).toBeUndefined();
   });
 
@@ -76,7 +88,8 @@ describe('typeStyles', () => {
       .toEqual([13, 15, 17]);
     expect([typeStyles.buttonSm.lineHeight, typeStyles.buttonMd.lineHeight, typeStyles.buttonLg.lineHeight])
       .toEqual([18, 20, 22]);
-    expect(typeStyles.buttonSm.fontFamily).toBe('Inter-SemiBold');
+    expect(bundledStyles.buttonSm.fontFamily).toBe('Inter-SemiBold');
+    expect(typeStyles.buttonSm.fontWeight).toBe('600');
   });
 
   test('mono on iOS is Menlo (the jest preset runs as iOS)', () => {
@@ -107,36 +120,39 @@ describe('fontForWeight (the one place Phase 6 swaps families)', () => {
     expect(style.fontFamily).toBe('Inter-SemiBold');
   });
 
-  test('bundled is the default; fontForWeight without the flag gives the file', () => {
-    expect(fontForWeight('sans', 600)).toEqual({ fontFamily: 'Inter-SemiBold' });
-    expect(fontForWeight('mono', 400)).toEqual({ fontFamily: 'GeistMono-Regular' });
+  test('system faces are the default (Q33); fontForWeight without the flag gives a weight', () => {
+    expect(fontForWeight('sans', 600)).toEqual({ fontWeight: '600' });
+    expect(fontForWeight('mono', 400)).toEqual({ fontFamily: SYSTEM_MONO_FAMILY, fontWeight: '400' });
   });
 });
 
 describe('withBundledWeight (a caller weight over a role)', () => {
   test("a weight over an Inter face becomes that weight's file, without fontWeight", () => {
-    expect(withBundledWeight({ fontFamily: 'Inter-Regular', fontWeight: '600', fontSize: 14 })).toEqual({
+    expect(withBundledWeight({ fontFamily: 'Inter-Regular', fontWeight: '600', fontSize: 14 }, true)).toEqual({
       fontFamily: 'Inter-SemiBold',
       fontSize: 14,
     });
-    expect(withBundledWeight({ fontFamily: 'Inter-SemiBold', fontWeight: 'bold' })).toEqual({ fontFamily: 'Inter-Bold' });
-    expect(withBundledWeight({ fontFamily: 'Inter-Bold', fontWeight: 'normal' })).toEqual({ fontFamily: 'Inter-Regular' });
-    expect(withBundledWeight({ fontFamily: 'Inter-Regular', fontWeight: '800' })).toEqual({ fontFamily: 'Inter-Bold' });
+    expect(withBundledWeight({ fontFamily: 'Inter-SemiBold', fontWeight: 'bold' }, true)).toEqual({ fontFamily: 'Inter-Bold' });
+    expect(withBundledWeight({ fontFamily: 'Inter-Bold', fontWeight: 'normal' }, true)).toEqual({ fontFamily: 'Inter-Regular' });
+    expect(withBundledWeight({ fontFamily: 'Inter-Regular', fontWeight: '800' }, true)).toEqual({ fontFamily: 'Inter-Bold' });
   });
 
   test('mono stays mono (nearest of 400 / 600)', () => {
-    expect(withBundledWeight({ fontFamily: 'GeistMono-Regular', fontWeight: '700' })).toEqual({
+    expect(withBundledWeight({ fontFamily: 'GeistMono-Regular', fontWeight: '700' }, true)).toEqual({
       fontFamily: 'GeistMono-SemiBold',
     });
   });
 
   test('left alone: no weight, a face we do not bundle, or the system faces', () => {
     const plain = { fontFamily: 'Inter-Medium', fontSize: 13 };
-    expect(withBundledWeight(plain)).toBe(plain);
+    expect(withBundledWeight(plain, true)).toBe(plain);
     const other = { fontFamily: 'Menlo', fontWeight: '600' as const };
-    expect(withBundledWeight(other)).toBe(other);
+    expect(withBundledWeight(other, true)).toBe(other);
     const system = { fontFamily: 'Inter-Regular', fontWeight: '600' as const };
     expect(withBundledWeight(system, false)).toBe(system);
+    // The default follows nativeFontsBundled (off, Q33): a system-face weight stays a weight.
+    const roleWeight = { fontWeight: '600' as const, fontSize: 14 };
+    expect(withBundledWeight(roleWeight)).toBe(roleWeight);
   });
 });
 

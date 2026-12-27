@@ -28,7 +28,7 @@
 /* Palette + role tokens auto-generated from @firstline/shared/theme */
 @import './generated-palette.css';
 
-/* --font-sans (Inter), --font-mono (Geist Mono), --font-display (DM Serif Text), generated */
+/* --font-sans (Inter), --font-mono (Geist Mono), generated; headings are Inter too (Q4) */
 @import './fonts.generated.css';
 
 @keyframes aurora {

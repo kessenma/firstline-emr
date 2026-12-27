@@ -3,26 +3,15 @@ import localFont from 'next/font/local';
 // The font files here are copies from packages/shared/assets/fonts (font-roles.json), placed
 // by `pnpm --filter @firstline/shared sync:fonts`; don't edit or add files by hand. Kept in
 // the repo so the build never fetches from Google (see README.md). The stacks that use these
-// variables (--font-sans, --font-mono, --font-display) are generated:
-// styles/fonts.generated.css.
+// variables (--font-sans, --font-mono) are generated: styles/fonts.generated.css. Headings
+// are Inter too (one family plus mono, Q4).
 
-// UI and body text. Preloaded: the first paint needs it.
+// UI text and headings. Preloaded: the first paint needs it.
 export const inter = localFont({
   src: './inter.woff2',
   weight: '100 900',
   variable: '--font-inter',
   display: 'swap',
-  fallback: [],
-});
-
-// Display headings (font-display). Preloaded: the hero heading uses it. One weight (400).
-export const dmSerifText = localFont({
-  src: './dm-serif-text.woff2',
-  weight: '400',
-  style: 'normal',
-  variable: '--font-dm-serif-text',
-  display: 'swap',
-  adjustFontFallback: 'Times New Roman',
   fallback: [],
 });
 
@@ -50,4 +39,4 @@ export const notoSansArabic = localFont({
 });
 
 /** Classes for <html>: each sets one font variable. */
-export const fontVariables = `${inter.variable} ${dmSerifText.variable} ${geistMono.variable} ${notoSansArabic.variable}`;
+export const fontVariables = `${inter.variable} ${geistMono.variable} ${notoSansArabic.variable}`;

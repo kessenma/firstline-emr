@@ -50,10 +50,10 @@
 /* Reading roles (typeRoles docs numbers, plan D4 docs column, Phase 8), applied to the prose
    in global.css: h1 = display, h2 = section-title, h3 = card-title. */
 :root {
-  --docs-display-size: 2.25rem;
-  --docs-display-line-height: calc(41 / 36);
-  --docs-display-weight: 400;
-  --docs-display-tracking: -0.01em;
+  --docs-display-size: 2rem;
+  --docs-display-line-height: calc(38 / 32);
+  --docs-display-weight: 600;
+  --docs-display-tracking: -0.02em;
   --docs-section-title-size: 1.5rem;
   --docs-section-title-line-height: calc(30 / 24);
   --docs-section-title-weight: 600;

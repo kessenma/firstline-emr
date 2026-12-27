@@ -199,7 +199,7 @@ export function WorkflowSection({ className = "" }: WorkflowSectionProps) {
         
         <div className="relative z-10">
         <motion.h2
-          className="mb-4 text-3xl font-normal text-foreground font-display drop-shadow-sm"
+          className="mb-4 text-3xl font-semibold tracking-[-0.02em] text-foreground drop-shadow-sm"
           initial={{ opacity: 0, y: -20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
@@ -256,7 +256,7 @@ export function WorkflowSection({ className = "" }: WorkflowSectionProps) {
         
         <div className="relative z-10">
         <motion.h2
-          className="mb-4 text-3xl font-normal text-foreground font-display drop-shadow-sm"
+          className="mb-4 text-3xl font-semibold tracking-[-0.02em] text-foreground drop-shadow-sm"
           initial={{ opacity: 0, y: -20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}

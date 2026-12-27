@@ -19,8 +19,11 @@ export const fontWeights = {
   bold: 700,
 } as const satisfies Record<string, FontWeight>;
 
-/** Which face a role draws in. `display` (serif) is for docs and site headings only. */
-export type FontRole = 'sans' | 'mono' | 'display';
+/**
+ * Which face a role draws in: Inter (`sans`) or Geist Mono (`mono`). One family plus mono on
+ * every app (Kyle, Q4): there is no display or serif face, docs and site headings are Inter too.
+ */
+export type FontRole = 'sans' | 'mono';
 
 /** A size with the line height it pairs with. */
 export interface TypeStep {
@@ -45,8 +48,6 @@ export const typeScale = {
   24: { fontSize: 24, lineHeight: 30 },
   28: { fontSize: 28, lineHeight: 34 },
   32: { fontSize: 32, lineHeight: 38 },
-  // Docs only (display headings)
-  36: { fontSize: 36, lineHeight: 41 },
 } as const satisfies Record<number, TypeStep>;
 
 export type TypeScaleStep = keyof typeof typeScale;
@@ -100,14 +101,10 @@ export const typeRoles = {
   display: {
     web: { fontSize: 32, lineHeight: 38, fontWeight: 700, letterSpacing: '-0.02em' },
     native: { fontSize: 32, lineHeight: 36, fontWeight: 700 },
-    docs: {
-      fontSize: 36,
-      lineHeight: 41,
-      fontWeight: 400,
-      letterSpacing: '-0.01em',
-      family: 'display',
-    },
-    use: 'stats, hero',
+    // Docs page title (h1): Inter like the rest of the page (Q4); 28/34 under 640 px
+    // (docsReading.displayNarrow).
+    docs: { fontSize: 32, lineHeight: 38, fontWeight: 600, letterSpacing: '-0.02em' },
+    use: 'stats, hero, docs page title',
   },
   pageTitle: {
     web: { fontSize: 24, lineHeight: 30, fontWeight: 600, letterSpacing: '-0.015em' },
@@ -228,11 +225,17 @@ export type TypeRoleName = keyof typeof typeRoles;
  * from fonts.generated.ts (sync-fonts.ts reads them from the files). One file per weight:
  * the phone asks for the file of a weight and never sets `fontWeight` on these faces.
  *
- * `nativeFontsBundled` is the one switch back to the system faces (SF Pro / Roboto with
- * `fontWeight`, Menlo / monospace): set it to false and every phone role follows. It only
- * works while the app build carries the files (iOS `UIAppFonts`, Android assets/fonts).
+ * `nativeFontsBundled` is the one switch between the bundled faces and the system faces (SF Pro
+ * / Roboto with `fontWeight`, Menlo / monospace); every phone role follows it.
+ *
+ * Off for now (Kyle, Q33): the app build ships the Inter and Geist Mono files (iOS
+ * `UIAppFonts`, Android assets/fonts) but draws the system faces until the Phase 11 sweeps have
+ * moved the main screens to roles; with it on, role text is Inter and raw `<Text>` stays SF Pro,
+ * so screens mix the two. To switch it on: set it to true here (JS only, no app build, as long
+ * as the installed build carries the files) and run the mobile jest suite; tests that need a
+ * given face pass the flag explicitly (`createTypeStyles(true)`, `fontForWeight(f, w, true)`).
  */
-export const nativeFontsBundled: boolean = true;
+export const nativeFontsBundled: boolean = false;
 
 export const fontFamilyTokens = {
   web: {
@@ -260,15 +263,6 @@ export const fontFamilyTokens = {
       '"Noto Sans Arabic"',
       '"Geeza Pro"',
       'monospace',
-    ],
-    display: [
-      'var(--font-noto-sans-arabic)',
-      'var(--font-dm-serif-text)',
-      '"DM Serif Text"',
-      'Georgia',
-      '"Noto Sans Arabic"',
-      '"Geeza Pro"',
-      'serif',
     ],
   },
   native: nativeFontNames,

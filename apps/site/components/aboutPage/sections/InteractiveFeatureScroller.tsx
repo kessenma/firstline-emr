@@ -52,7 +52,7 @@ function MobileLayout({ heading, features }: { heading: string; features: Featur
       <div className="sticky top-0 h-svh flex flex-col overflow-hidden">
         {/* Section heading */}
         <div className="shrink-0 px-6 pt-8 pb-1 text-center">
-          <h2 className="text-3xl font-normal text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-display">
+          <h2 className="text-3xl font-semibold tracking-[-0.02em] text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70">
             {heading}
           </h2>
         </div>
@@ -163,7 +163,7 @@ function DesktopLayout({ heading, features, reverseDesktop }: { heading: string;
 
           {/* Text */}
           <div className={`space-y-8 ${reverseDesktop ? "order-2" : ""}`}>
-            <h2 className="text-4xl font-normal text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 font-display drop-shadow-sm">
+            <h2 className="text-4xl font-semibold tracking-[-0.02em] text-transparent bg-clip-text bg-gradient-to-r from-foreground to-foreground/70 drop-shadow-sm">
               {heading}
             </h2>
 

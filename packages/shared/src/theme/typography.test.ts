@@ -45,19 +45,27 @@ describe('type roles', () => {
     }
   });
 
-  test('the scale is the plan list (11 12 13 14 16 18 20 24 28 32, docs adds 36)', () => {
-    expect(Object.keys(typeScale).map(Number)).toEqual([11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36]);
+  test('the scale is the plan list (11 12 13 14 16 18 20 24 28 32)', () => {
+    expect(Object.keys(typeScale).map(Number)).toEqual([11, 12, 13, 14, 16, 18, 20, 24, 28, 32]);
     for (const [key, step] of Object.entries(typeScale)) expect(step.fontSize).toBe(Number(key));
   });
 });
 
 describe('font families', () => {
   test('every web stack names an Arabic face and ends in a generic family', () => {
-    for (const role of ['sans', 'mono', 'display'] as const) {
+    for (const role of ['sans', 'mono'] as const) {
       const stack = webFontStack(role);
       expect(stack).toMatch(/Arabic|Geeza/);
-      expect(stack).toMatch(/(sans-serif|monospace|serif)$/);
+      expect(stack).toMatch(/(sans-serif|monospace)$/);
     }
+  });
+
+  test('no role names a family other than sans or mono (Q4: Inter, Geist Mono)', () => {
+    for (const s of specs) expect(['sans', 'mono', undefined], s.name).toContain(s.spec.family);
+  });
+
+  test('docs page title: Inter 600, 32/38, -0.02em; 28/34 on phones (docsReading)', () => {
+    expect(typeRoles.display.docs).toEqual({ fontSize: 32, lineHeight: 38, fontWeight: 600, letterSpacing: '-0.02em' });
   });
 
   test('native names are static instances named by PostScript name (no variable fonts)', () => {

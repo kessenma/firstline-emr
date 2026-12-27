@@ -9,7 +9,7 @@
 import fontRolesJson from '../../assets/fonts/font-roles.json';
 
 export type FontApp = 'web' | 'site' | 'docs';
-export type FontRoleName = 'sans' | 'mono' | 'display' | 'arabic';
+export type FontRoleName = 'sans' | 'mono' | 'arabic';
 
 export interface FontRoleSpec {
   family: string;

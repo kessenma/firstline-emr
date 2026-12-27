@@ -1,12 +1,13 @@
 // Shared fonts (plan Phase 2): the app copies, the next/font calls and the generated stacks
 // agree with packages/shared/assets/fonts/font-roles.json.
 import { describe, expect, test } from 'bun:test';
-import { existsSync, readFileSync } from 'fs';
-import { join } from 'path';
+import { existsSync, readdirSync, readFileSync } from 'fs';
+import { join, relative } from 'path';
 import { brotliDecompressSync } from 'zlib';
 import { fontAssetsDir, planFontSync, repoRoot } from '../../scripts/fontSync';
 import { appFontStack, fontCssPaths, fontThemeCss } from './fontCss';
 import { filesForApp, fontApps, fontRoles, rolesForApp } from './fontRoles';
+import { fontFamilyTokens } from './typography';
 
 describe('font files', () => {
   test('every role names a font file and a licence that exist', () => {
@@ -79,17 +80,62 @@ describe.each(fontApps)('%s app', (app) => {
 });
 
 describe('generated font CSS', () => {
-  test('web has no display face; site and docs do', () => {
-    expect(fontThemeCss('web')).not.toContain('--font-display');
-    expect(fontThemeCss('web')).not.toContain('dm-serif');
-    expect(fontThemeCss('site')).toContain('--font-display: var(--font-noto-sans-arabic), var(--font-dm-serif-text)');
-    expect(fontThemeCss('docs')).toContain('--font-display:');
+  test('no app gets a display or serif face (one family plus mono, Q4)', () => {
+    for (const app of fontApps) {
+      const css = fontThemeCss(app);
+      expect(css).not.toContain('--font-display');
+      expect(css).not.toMatch(/(?<!sans-)\bserif\b/);
+      expect(css).toContain('--font-sans: var(--font-noto-sans-arabic), var(--font-inter)');
+    }
   });
 
   test('UI text gets the l and I variants', () => {
     for (const app of fontApps) expect(fontThemeCss(app)).toContain('--font-sans--font-feature-settings: "cv05", "cv08";');
   });
 });
+
+// Kyle (Q4): "one font family everywhere ... inter for now and then geist mono for mono".
+// A serif or display face must not come back silently: these fail on a new role, a new stack
+// or a class/variable that names one in the web, site or docs source.
+describe('one family plus mono (Q4)', () => {
+  test('the font roles are Inter, Geist Mono and the Arabic fill-in, nothing else', () => {
+    const families = Object.values(fontRoles.roles).map((spec) => spec.family).sort();
+    expect(families).toEqual(['Geist Mono', 'Inter', 'Noto Sans Arabic']);
+  });
+
+  test('the shared stacks are sans and mono only', () => {
+    expect(Object.keys(fontFamilyTokens.web).sort()).toEqual(['mono', 'sans']);
+    for (const stack of Object.values(fontFamilyTokens.web)) {
+      expect(stack.join(', ')).not.toMatch(/(?<!sans-)\bserif\b|Georgia|Times/);
+    }
+  });
+
+  test('no web, site or docs source names a serif or display face', () => {
+    const hits = ['apps/web', 'apps/site', 'apps/docs'].flatMap((dir) =>
+      sourceFiles(join(repoRoot, dir)).flatMap((file) =>
+        readFileSync(file, 'utf8')
+          .split('\n')
+          .map((line, i) => [line, i + 1] as const)
+          .filter(([line]) => SERIF_FACE.test(line))
+          .map(([line, n]) => `${relative(repoRoot, file)}:${n}: ${line.trim()}`),
+      ),
+    );
+    if (hits.length) console.error(`Use Inter (font-sans) or Geist Mono (font-mono):\n${hits.join('\n')}`);
+    expect(hits).toEqual([]);
+  });
+});
+
+const SERIF_FACE = /\bfont-(?:display|serif)\b|--font-dm-|DM Serif|dm-serif|Georgia|Times New Roman|(?<!sans-)\bserif\b/i;
+const SCAN_SKIP = new Set(['node_modules', '.next', '.source', 'out', 'public', 'db', '__fixtures__', 'content']);
+
+/** Code and CSS files under a folder (not build output, public assets, data or docs prose). */
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) return SCAN_SKIP.has(entry.name) || entry.name.startsWith('.') ? [] : sourceFiles(path);
+    return /\.(?:tsx?|jsx?|mjs|css)$/.test(entry.name) ? [path] : [];
+  });
+}
 
 // ---- WOFF2: decompress the table data (enough to look for OpenType feature tags) ----------
 

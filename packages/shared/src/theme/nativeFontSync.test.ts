@@ -85,7 +85,12 @@ describe('the phone app holds exactly these files', () => {
   test('fonts.generated.ts holds the names read from the files; the tokens use it', () => {
     expect(read(fontsGeneratedPath)).toBe(fontsGeneratedTs(nativePostScriptNames()));
     expect(fontFamilyTokens.native).toBe(nativeFontNames);
-    expect(nativeFontsBundled).toBe(true);
+  });
+
+  test('the files ship while the app still draws the system faces (Q33)', () => {
+    // The tests above hold the files in the iOS and Android builds; the switch stays off until
+    // the sweeps (how to turn it on: next to nativeFontsBundled in typography.ts).
+    expect(nativeFontsBundled).toBe(false);
   });
 });
 

@@ -5,8 +5,9 @@
     "there that no role names. src/theme/fontSync.test.ts fails when a copy differs or a stray is",
     "left, and when an app's app/fonts/index.ts loads a file its roles don't give it.",
     "cssVariable is the next/font/local `variable` each app sets on <html>; the generated",
-    "fonts.generated.css builds --font-sans / --font-mono / --font-display from it",
-    "(fontFamilyTokens in src/theme/typography.ts). How the files were made: README.md here."
+    "fonts.generated.css builds --font-sans / --font-mono from it (fontFamilyTokens in",
+    "src/theme/typography.ts). One family plus mono (Q4): no display or serif face.",
+    "How the files were made: README.md here."
   ],
   "appFolders": {
     "web": "apps/web/app/fonts",
@@ -66,16 +67,6 @@
       },
       "nativeLicense": "native/GeistMono.LICENSE.txt",
       "nativeSource": "google/fonts GeistMono[wght].ttf instanced at 400 and 600, the same Latin subset as Inter"
-    },
-    "display": {
-      "family": "DM Serif Text",
-      "file": "dm-serif-text.woff2",
-      "license": "dm-serif-text.LICENSE.txt",
-      "cssVariable": "--font-dm-serif-text",
-      "weights": "400",
-      "apps": ["site", "docs"],
-      "preload": true,
-      "source": "Google Fonts DM Serif Text regular, latin subset (the file the docs shipped before)"
     },
     "arabic": {
       "family": "Noto Sans Arabic",

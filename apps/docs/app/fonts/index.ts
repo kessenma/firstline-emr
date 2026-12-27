@@ -4,9 +4,10 @@ import localFont from 'next/font/local';
 // by `pnpm --filter @firstline/shared sync:fonts`; don't edit or add files by hand (this app
 // has no workspace dependency, so the copy is how it gets them). Kept in the repo so the build
 // never fetches from Google (see README.md). The stacks that use these variables
-// (--font-sans, --font-mono, --font-display) are generated: app/fonts.generated.css.
+// (--font-sans, --font-mono) are generated: app/fonts.generated.css. Headings are Inter too
+// (one family plus mono, Q4).
 
-// Body text. Preloaded: the first paint needs it.
+// Body text and headings. Preloaded: the first paint needs it.
 export const inter = localFont({
   src: './inter.woff2',
   weight: '100 900',
@@ -26,17 +27,6 @@ export const geistMono = localFont({
   fallback: [],
 });
 
-// Page titles (h1, .fd-display). Preloaded: every page opens with one. One weight (400).
-export const dmSerifText = localFont({
-  src: './dm-serif-text.woff2',
-  weight: '400',
-  style: 'normal',
-  variable: '--font-dm-serif-text',
-  display: 'swap',
-  adjustFontFallback: 'Times New Roman',
-  fallback: [],
-});
-
 // Arabic letters only: the unicode-range keeps Latin pages from downloading it.
 export const notoSansArabic = localFont({
   src: './noto-sans-arabic.woff2',
@@ -50,4 +40,4 @@ export const notoSansArabic = localFont({
 });
 
 /** Classes for <html>: each sets one font variable. */
-export const fontVariables = `${inter.variable} ${geistMono.variable} ${dmSerifText.variable} ${notoSansArabic.variable}`;
+export const fontVariables = `${inter.variable} ${geistMono.variable} ${notoSansArabic.variable}`;
