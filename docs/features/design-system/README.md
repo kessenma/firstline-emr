@@ -93,19 +93,20 @@ files placed by the sync (next/font keeps its size-adjusted fallback, so no layo
 **D3. Fonts.** Inter for UI text on every app, from rsms/inter 4.x, subset to Latin + Latin
 Extended with OpenType features kept; `cv05` (l with tail) and `cv08` (I with serif) on for all
 UI text, `tnum` on for numbers in columns, `zero` in the code role (Q2). Geist Mono for codes,
-record numbers, keys and commands everywhere, the phone included (Q3). DM Serif Text only for
-docs and site headings (Q4); Aleo and Figtree are dropped. Arabic: Noto Sans Arabic subset with
-`unicode-range` on web, so it downloads only when Arabic shows; the phone uses the system Arabic
-face, which iOS and Android pick automatically for missing glyphs (Q14). Phone files are static
-instances named by PostScript name (`Inter-Regular`, `-Medium`, `-SemiBold`, `-Bold`,
-`GeistMono-Regular`, `-SemiBold`), and `typeStyles` maps weight to family, never `fontWeight`
-on a custom face (F8). Android: `includeFontPadding: false` on text roles.
+record numbers, keys and commands everywhere, the phone included (Q3). One family plus mono
+(Kyle, Q4): docs and site headings are Inter too; DM Serif Text, Aleo and Figtree are dropped,
+and `fontSync.test.ts` fails if a serif or display face comes back. Arabic: Noto Sans Arabic
+subset with `unicode-range` on web, so it downloads only when Arabic shows; the phone uses the
+system Arabic face, which iOS and Android pick automatically for missing glyphs (Q14). Phone
+files are static instances named by PostScript name (`Inter-Regular`, `-Medium`, `-SemiBold`,
+`-Bold`, `GeistMono-Regular`, `-SemiBold`), and `typeStyles` maps weight to family, never
+`fontWeight` on a custom face (F8). Android: `includeFontPadding: false` on text roles.
 
 **D4. One role list, per-platform numbers only where the platform needs it.**
 
 | Role | Web (px) | Phone (pt) | Docs (px) | Use |
 | --- | --- | --- | --- | --- |
-| display | 32/38 700 -0.02em | 32/36 700 | 36/41 serif 400 | stats, hero |
+| display | 32/38 700 -0.02em | 32/36 700 | 32/38 600 -0.02em (28/34 < 640 px) | stats, hero, docs h1 |
 | pageTitle | 24/30 600 -0.015em | 28/34 700 | (h1 = display) | one per screen |
 | sectionTitle | 20/26 600 | 20/25 600 | 24/30 600 (h2) | sections, dialogs, sheets |
 | cardTitle | 16/22 600 | 16/21 600 | 18/24 600 (h3) | cards, groups |
@@ -119,7 +120,9 @@ on a custom face (F8). Android: `includeFontPadding: false` on text roles.
 | code | 13/20 mono | 14/20 mono | 0.875em mono | record no., ICD, keys |
 | button | sm 13 / md 14 / lg 16, 500 | sm 13 / md 15 / lg 17, 600 | | button labels (D8; `typeRoles.button` follows in 5d) |
 
-Scale steps: 11, 12, 13, 14, 16, 18, 20, 24, 28, 32 (docs adds 36). Minimum sizes (Q5): content
+Scale steps: 11, 12, 13, 14, 16, 18, 20, 24, 28, 32 (the docs-only 36 went with the serif h1).
+Site marketing headings (`text-3xl` and up) keep Tailwind's steps: Inter 600, -0.02em, and
+-0.025em (`tracking-tight`) from `text-5xl`. Minimum sizes (Q5): content
 ≥ 12, clinical values ≥ 14, 11 only for uppercase labels and badges. Line heights are whole
 pixels/points (RN reads points; the multiplier tokens go, T8). Headings get `text-wrap:
 balance`, paragraphs `pretty`. Exact numbers are confirmed in Phase 0 against today's most used
@@ -230,6 +233,8 @@ phone is JS-only.
 | A site phone mockup people can click (tabs, toggles) | `MobileFrame` hides mockups from screen readers and focus (`inert`) by default; clickable ones pass `decorative={false}` | 8 |
 | Fumadocs changes its default Shiki themes | The docs comment rule matches github-light/dark's comment colour only; re-measure comment contrast after a Fumadocs upgrade | 8 |
 | A docs component that should keep the full column (wide diagram, form) | Prose caps only `p`, lists, quotes and callouts; anything else, or `.not-prose`, keeps the column | 8 |
+| Inter headings are wider than DM Serif was | Some site headings wrap one line more at 390 px (home "How patients get started"); headings are balanced, checked in the before/after shots | Q4 |
+| Phone text while `nativeFontsBundled` is off | Roles and raw `<Text>` both draw SF Pro / Roboto (no mixed faces); the Inter files still ship in the build, so switching on is JS only | 6, Q33 |
 
 ## Phases
 
@@ -314,9 +319,30 @@ Decided while building (say if you disagree):
 - [x] Web applies Inter (W1) with `cv05 cv08`; drops DM Serif, Aleo, Figtree (W2, W20); toasts
       and legal pages use the UI face. Mono role = Geist Mono.
 - [x] Docs: Geist to Inter; DM Serif stays for h1. Site: drops Aleo and Figtree, h-tags on DM
-      Serif or Inter per the docs spec.
+      Serif or Inter per the docs spec. (Superseded by Q4: DM Serif removed, see below.)
 - [x] Noto Sans Arabic subset with `unicode-range` in every stack.
+- [x] Inter only (Q4): docs h1 and site headings on Inter, DM Serif Text removed
+      (branch `typography/inter-only`).
 - Done when: each page downloads only the faces it uses; I/l/1 differ at 12 px (specimen shot).
+
+Inter only (Q4, branch `typography/inter-only`, off `typography/all` 2a3a2284):
+
+- DM Serif Text is gone: its file and OFL text (shared and the site and docs copies), the
+  `display` role in `font-roles.json`, the `--font-display` stack (`fontFamilyTokens.web` is
+  `sans` and `mono` only, `FontRole` too), the next/font calls and their preloads.
+- Docs h1 and the nav wordmark: Inter 600, 32/38 (28/34 under 640 px), -0.02em
+  (`typeRoles.display.docs`). Site headings `text-3xl` and up: Inter 600, -0.02em, -0.025em
+  from `text-5xl`; the 404 title is no longer bold. `typeScale` drops the docs-only 36 step.
+- Guard in `fontSync.test.ts`: the roles are exactly Inter, Geist Mono and Noto Sans Arabic,
+  the stacks are sans and mono, and no web, site or docs code or CSS names `font-display`,
+  `font-serif`, DM Serif, Georgia or `serif` (it was broken on purpose with a `font-display`
+  class and failed, naming the line).
+- Proof (static builds served locally; sheets in the notes `shots/typo-inter/sheets/`,
+  numbers in `shots/typo-inter/computed.md`): rendered face (CDP platform fonts) of every docs
+  h1, the docs wordmark and every site h1/h2 of 28 px and up: DM Serif Text → Inter Variable.
+  Font files per page: docs 3 → 2 (111,792 → 94,368 B), site home 3 → 2 (177,696 → 160,272 B),
+  install 3 → 2 (111,792 → 94,368 B); preloads 2 → 1 (Inter) on docs and site, in the built
+  HTML too.
 
 What was built (branch `typography/fonts`, off `typography/audit`):
 
@@ -788,6 +814,18 @@ Decided while building (say if you disagree):
   is the same files under the names RN looks up (`assets/fonts/<fontFamily>.ttf`), checked by
   the sync test, not on a device.
 
+Switch off for now (Q33, branch `typography/inter-only`): `nativeFontsBundled` is false, so the
+next app build ships the Inter and Geist Mono files (the sync, `UIAppFonts` and Android assets
+are unchanged; `nativeFontSync.test.ts` still holds them) but every role draws SF Pro / Roboto
+with `fontWeight` and Menlo / monospace, like raw `<Text>`. `createTypeStyles(bundled)` builds
+the roles for either face; tests that check Inter pass the flag (`createTypeStyles(true)`,
+`fontForWeight(f, w, true)`, the Text and Button suites mock it on) and
+`TextSystemFaces.test.tsx` checks the default. To switch Inter on once the sweeps cover the main
+screens: set `nativeFontsBundled` to `true` in `packages/shared/src/theme/typography.ts`, flip
+the two `toBe(false)` checks (`nativeFontSync.test.ts`, `TextSystemFaces.test.tsx`, plus the
+default test in the phone `typography.test.ts`), run the mobile jest and look at Home, chart and
+Rx on a simulator. JS only: no app build, as long as the installed build has the files.
+
 ### Phase 7: greyscale base, colours converge (visible, needs Kyle's eye)
 
 - [ ] One greyscale theme in `semantic.ts` for web, docs and the phone (Q1, Kyle's direction):
@@ -812,6 +850,7 @@ What was built (branch `typography/docs-reading`, off `typography/all`):
   `apps/docs/app/theme.generated.css` as `--docs-<role>-size/-line-height/-weight/-tracking`,
   plus `--docs-measure` (38rem), `--docs-caption-measure` (36rem), `--docs-code-min` (12px) and
   the narrow page title (28/34). Docs display keeps -0.01em; docs overline gets +0.06em.
+  (Q4, `typography/inter-only`: the h1 is now Inter 600, 32/38, -0.02em, 28/34 under 640 px.)
 - Docs `global.css`: paragraphs, lists, quotes and callouts capped at the measure (tables, code,
   figures full width); h1 36/41 (28/34 under 640 px), h2 24/30 with 48 above / 12 below, h3
   18/24 with 32 / 8; body 16/27; balanced headings, pretty paragraphs; inline `code` and
@@ -967,7 +1006,8 @@ Answers that change the plan:
 | Q31 | Quiet grey secondary | As built in 5d; web the same. |
 
 Kept as the plan's defaults: Q2, Q3, Q5-Q8, Q10-Q15, Q17-Q24, Q26-Q28, Q32-Q34. Q33 means the
-phone's `nativeFontsBundled` stays off on `main` until the sweeps.
+phone's `nativeFontsBundled` stays off on `main` until the sweeps (off on
+`typography/inter-only`; how to switch it on: Phase 6).
 
 ## Rules for agents working on this
 
@@ -1000,7 +1040,7 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps.
 | 10 print and email | built, not merged | `typography/print-email` |
 | 4b phone chart header collapse | building | `typography/chart-collapse` |
 | 7 greyscale base | building | `typography/greyscale` |
-| Inter only (Q4), phone Inter off (Q33) | building | `typography/inter-only` |
+| Inter only (Q4), phone Inter off (Q33) | built, not merged | `typography/inter-only` |
 | 5c, 9 | next, after 7 | |
 | 11 folder sweeps | after `feat/languages` merges | |
 
@@ -1018,7 +1058,8 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps.
 - Visible changes: Phases 1, 2, 3, 4, 5d, 6, 8, 10. No visible change: 0, 5a, 5b outside the new
   section.
 - Phase 6 has Inter switched on (`nativeFontsBundled` in `packages/shared/src/theme/typography.ts`);
-  the board's default (Q33) is to turn it off on `main` until the sweeps cover the main screens.
+  the board's default (Q33) is to turn it off on `main` until the sweeps cover the main screens
+  (`typography/inter-only` turns it off; the files still ship).
 - Web tests in a fresh worktree need `pnpm install --frozen-lockfile --force` once (sharp binaries).
 - Before/after screenshots: `~/.hermes/notes/typography-audit/shots/<phase id>/` on the Mac mini
   (not committed); the board shows the key ones.
