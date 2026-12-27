@@ -3,15 +3,19 @@
 // How FIRSTLINE_STORAGE_KEY and FIRSTLINE_STORAGE_KEY_FILE are read, and the refusal
 // a server without a usable key gives. Values are made when the test runs.
 
-import { describe, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import crypto from "node:crypto";
 import {
   STORAGE_KEY_MIN_LENGTH,
   StorageKeyRefusedError,
   isStorageKeyRefusedError,
   keyFromSetting,
+  previousStorageKeyState,
+  readPreviousStorageKey,
   readStorageKey,
+  requireStorageKey,
   storageKeyFingerprint,
+  storageKeyFor,
 } from "./storageKey";
 import { wrappingKeyId } from "./fileCrypto";
 
@@ -70,5 +74,43 @@ describe("the storage key setting", () => {
     lookalike.name = "StorageKeyRefusedError";
     expect(isStorageKeyRefusedError(lookalike)).toBe(true);
     expect(isStorageKeyRefusedError(new Error("other"))).toBe(false);
+  });
+});
+
+describe("the previous key during a rotation", () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    for (const k of Object.keys(process.env)) if (!(k in saved)) delete process.env[k];
+    Object.assign(process.env, saved);
+  });
+
+  test("missing, set, the same key as the current one, too short", () => {
+    const current = readStorageKey({ FIRSTLINE_STORAGE_KEY: hex64() });
+    expect(readPreviousStorageKey("", current)).toEqual({ state: "missing" });
+    const value = generated();
+    const previous = readPreviousStorageKey(value, current);
+    expect(previous.state).toBe("set");
+    if (previous.state !== "set") throw new Error("unreachable");
+    expect(previous.key.key.equals(keyFromSetting(value) as Buffer)).toBe(true);
+    const sameValue = hex64();
+    const same = readPreviousStorageKey(sameValue, readStorageKey({ FIRSTLINE_STORAGE_KEY: sameValue }));
+    expect(same.state).toBe("same");
+    expect(readPreviousStorageKey("short", current).state).toBe("invalid");
+  });
+
+  test("readers open files on either key; new files only ever use the current one", () => {
+    const oldValue = hex64();
+    const newValue = hex64();
+    process.env.FIRSTLINE_STORAGE_KEY = newValue;
+    delete process.env.FIRSTLINE_STORAGE_KEY_FILE;
+    process.env.FIRSTLINE_STORAGE_KEY_PREVIOUS = oldValue;
+    const oldId = wrappingKeyId(Buffer.from(oldValue, "hex"));
+    const newId = wrappingKeyId(Buffer.from(newValue, "hex"));
+    expect(storageKeyFor(oldId)?.equals(Buffer.from(oldValue, "hex"))).toBe(true);
+    expect(storageKeyFor(newId)?.equals(Buffer.from(newValue, "hex"))).toBe(true);
+    expect(requireStorageKey().id.equals(newId)).toBe(true);
+    expect(previousStorageKeyState().state).toBe("set");
+    delete process.env.FIRSTLINE_STORAGE_KEY_PREVIOUS;
+    expect(storageKeyFor(oldId)).toBeNull();
   });
 });
