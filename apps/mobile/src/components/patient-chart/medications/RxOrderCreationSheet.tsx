@@ -17,6 +17,7 @@ import { useRxOrderForm } from './useRxOrderForm';
 import { usePatientChart } from '../PatientChartContext';
 import { usePatientEncounters } from '../../../hooks/usePatientEncounters';
 import { VisitPickerField } from '../visits/VisitPickerField';
+import { Button } from '../../ui/Button';
 
 interface RxOrderCreationSheetProps {
   visible: boolean;
@@ -62,10 +63,10 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
               Dr. {vm.form.prescribingDr} ({vm.form.doctorSpecialty})
             </Text>
           </View>
-          <Text style={[styles.infoText, { color: colors.textTertiary }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Patient: {patientInfo?.patientName || 'Unknown'} | City: {vm.form.city || 'N/A'}
           </Text>
-          <Text style={[styles.infoText, { color: colors.textTertiary }]}>
+          <Text style={[styles.infoText, { color: colors.textSecondary }]}>
             Valid Till: {vm.form.validTill.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
           </Text>
         </View>
@@ -110,7 +111,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                 value={prescription.diagnosis}
                 onChangeText={v => vm.updatePrescription(index, 'diagnosis', v)}
                 placeholder="Diagnosis"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 multiline
               />
 
@@ -120,7 +121,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                 value={prescription.medication}
                 onChangeText={v => vm.updatePrescription(index, 'medication', v)}
                 placeholder="Medication name"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Dosage</Text>
@@ -129,7 +130,7 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                 value={prescription.dosage}
                 onChangeText={v => vm.updatePrescription(index, 'dosage', v)}
                 placeholder="Dosage"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
 
               <Text style={[styles.fieldLabel, { color: colors.textSecondary }]}>Frequency</Text>
@@ -138,21 +139,15 @@ export const RxOrderCreationSheet: React.FC<RxOrderCreationSheetProps> = ({
                 value={prescription.frequency}
                 onChangeText={v => vm.updatePrescription(index, 'frequency', v)}
                 placeholder="Frequency"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
               />
             </View>
           ))}
 
           {/* Add Prescription Button */}
-          <TouchableOpacity
-            style={[styles.addPrescriptionButton, { borderColor: colors.primary }]}
-            onPress={vm.addPrescription}
-          >
-            <Plus size={18} color={colors.primary} />
-            <Text style={[styles.addPrescriptionText, { color: colors.primary }]}>
-              Add Prescription
-            </Text>
-          </TouchableOpacity>
+          <Button variant="outline" leftIcon={Plus} onPress={vm.addPrescription} style={styles.addPrescriptionButton}>
+            Add Prescription
+          </Button>
 
         </FormLayout>
       </View>
@@ -217,18 +212,6 @@ const styles = StyleSheet.create({
     textAlignVertical: 'top',
   },
   addPrescriptionButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    paddingVertical: 12,
-    borderWidth: 1,
-    borderStyle: 'dashed',
-    borderRadius: 10,
     marginBottom: 16,
-  },
-  addPrescriptionText: {
-    fontSize: 14,
-    fontWeight: '500',
   },
 });

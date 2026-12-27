@@ -125,7 +125,7 @@ export function StaffBotCard() {
             Connect Telegram account <strong>{who(pending.claimedBy)}</strong>?
           </p>
           <div className="flex gap-2">
-            <Button
+            <Button intent="primary"
               size="sm"
               disabled={confirm.isPending}
               onClick={() => confirm.mutate({ tokenId: pending.tokenId, accept: true })}
@@ -134,7 +134,7 @@ export function StaffBotCard() {
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              intent="outline"
               disabled={confirm.isPending}
               onClick={() => confirm.mutate({ tokenId: pending.tokenId, accept: false })}
             >
@@ -151,7 +151,7 @@ export function StaffBotCard() {
             {qr && <img src={qr} alt="QR code that opens the bot in Telegram" className="h-36 w-36 rounded" />}
             <div className="space-y-2 text-sm">
               <p>Scan the code with your phone, or open the link, then press Start.</p>
-              <Button size="sm" asChild>
+              <Button intent="primary" size="sm" asChild>
                 <a href={started.deepLink} target="_blank" rel="noreferrer">
                   Open Telegram
                 </a>
@@ -173,9 +173,9 @@ export function StaffBotCard() {
       {!pending?.claimedBy && !started && pending && !link && (
         <p className="text-xs text-muted-foreground">
           A connection was started but not finished.{" "}
-          <button className="underline" onClick={() => start.mutate()}>
+          <Button type="button" intent="link" size="sm" onClick={() => start.mutate()}>
             Start again
-          </button>
+          </Button>
         </p>
       )}
 
@@ -199,12 +199,12 @@ export function StaffBotCard() {
             />
           </div>
           <div className="flex gap-2">
-            <Button size="sm" variant="outline" disabled={test.isPending} onClick={() => test.mutate()}>
+            <Button size="sm" intent="outline" disabled={test.isPending} onClick={() => test.mutate()}>
               Send test
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              intent="outline"
               disabled={disconnect.isPending}
               onClick={() => disconnect.mutate()}
             >
@@ -224,7 +224,7 @@ export function StaffBotCard() {
               : "Telegram notices stopped: this connection no longer works. Connect again."}
           </p>
           {me.available && (
-            <Button size="sm" disabled={start.isPending} onClick={() => start.mutate()}>
+            <Button intent="primary" size="sm" disabled={start.isPending} onClick={() => start.mutate()}>
               Connect again
             </Button>
           )}
@@ -233,7 +233,7 @@ export function StaffBotCard() {
 
       {/* Not connected */}
       {!link && !started && !pending && me.available && (
-        <Button size="sm" disabled={start.isPending} onClick={() => start.mutate()}>
+        <Button intent="primary" size="sm" disabled={start.isPending} onClick={() => start.mutate()}>
           Connect Telegram
         </Button>
       )}

@@ -16,7 +16,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const adminMeta = {
   id: "admin",
-  title: "Mission Control for Admins",
+  title: "Mission control for admins",
   description:
     "Manage users, missions, notifications, and system health from your phone. Approve signups, assign roles, and monitor analytics — even in the field.",
 };
@@ -49,10 +49,10 @@ export function AdminVisual({ isActive }: { isActive?: boolean }) {
   }, [isActive]);
 
   return (
-    <MobileFrame>
+    <MobileFrame decorative={false}>
       {/* Header */}
       <div className="bg-card p-4 border-b border-border shadow-sm z-10">
-        <div className="font-bold font-aleo text-base mb-2.5">Admin Dashboard</div>
+        <div className="font-bold text-base mb-2.5">Admin Dashboard</div>
         {/* Search bar */}
         <div className="flex items-center gap-2 bg-muted rounded-xl px-3 py-2">
           <Search className="w-4 h-4 text-muted-foreground" />

@@ -120,7 +120,7 @@ export const MediaGalleryView: React.FC<MediaGalleryViewProps> = ({ insideBottom
             <View style={[styles.sectionButton, { opacity: 0.4 }]}>
               <Lock size={14} color={colors.textTertiary} style={{ marginRight: 2 }} />
               <MessageSquare size={16} color={colors.textTertiary} />
-              <Text style={[styles.sectionText, { color: colors.textTertiary }]}>
+              <Text style={[styles.sectionText, { color: colors.textSecondary }]}>
                 Telegram Media
               </Text>
             </View>

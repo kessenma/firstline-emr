@@ -43,12 +43,12 @@ function Buttons({ avm }: { avm: AutoSendViewModel }) {
   const which = avm.choose.variables;
   return (
     <>
-      <Button type="button" variant="outline" disabled={busy} onClick={() => avm.choose.mutate("changes_only")}>
+      <Button type="button" intent="outline" disabled={busy} onClick={() => avm.choose.mutate("changes_only")}>
         {busy && which === "changes_only" && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
         Only changes from now on
       </Button>
       {!t.none && (
-        <Button type="button" disabled={busy} onClick={() => avm.choose.mutate("send_existing")}>
+        <Button intent="primary" type="button" disabled={busy} onClick={() => avm.choose.mutate("send_existing")}>
           {busy && which === "send_existing" && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
           {t.sendLabel}
         </Button>

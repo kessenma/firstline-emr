@@ -10,7 +10,7 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { getVideoCallTranslation } from "./video-call-patient-translations";
 import type { CapturedPhoto } from "@firstline/shared/video-call";
 
@@ -85,15 +85,16 @@ const PatientPhotoStrip: React.FC<PatientPhotoStripProps> = ({
                 alt=""
                 className="h-20 w-20 rounded object-cover"
               />
-              <button
+              <IconButton
                 type="button"
+                label={t("deletePhoto")}
+                icon={<Trash2 />}
+                intent="destructive"
+                size="icon-sm"
+                shape="round"
                 onClick={() => setPendingDelete(photo.mediaId)}
-                aria-label={t("deletePhoto")}
-                title={t("deletePhoto")}
-                className="absolute -right-1 -top-1 rounded-full bg-destructive p-1.5 text-destructive-foreground shadow"
-              >
-                <Trash2 size={14} />
-              </button>
+                className="absolute -right-1 -top-1"
+              />
             </li>
           ))}
         </ul>
@@ -120,7 +121,7 @@ const PatientPhotoStrip: React.FC<PatientPhotoStripProps> = ({
             <div className="mt-6 flex gap-3">
               <Button
                 className="flex-1"
-                variant="destructive"
+                intent="destructive"
                 disabled={deleting}
                 onClick={() => void confirmDelete()}
               >
@@ -128,7 +129,7 @@ const PatientPhotoStrip: React.FC<PatientPhotoStripProps> = ({
               </Button>
               <Button
                 className="flex-1"
-                variant="outline"
+                intent="outline"
                 disabled={deleting}
                 onClick={() => {
                   setPendingDelete(null);

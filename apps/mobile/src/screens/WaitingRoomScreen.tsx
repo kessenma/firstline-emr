@@ -284,7 +284,7 @@ export default function WaitingRoomScreen({
             <Text style={[styles.logoutText, { color: colors.textSecondary }]}>Sign Out</Text>
           </View>
         </Button>
-        <Text style={[styles.footerText, { color: colors.textTertiary }]}>
+        <Text style={[styles.footerText, { color: colors.textSecondary }]}>
           Signed in as {user.email}
         </Text>
       </View>

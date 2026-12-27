@@ -239,7 +239,7 @@ export const AudioRecorderTestSheet: React.FC<AudioRecorderTestSheetProps> = ({
               disabled={isSaving}
             >
               {isSaving ? (
-                <ActivityIndicator size="small" color={colors.textInverse} />
+                <ActivityIndicator size="small" color={colors.primaryForeground} />
               ) : (
                 <Mic size={22} color={colors.textInverse} />
               )}
@@ -248,7 +248,7 @@ export const AudioRecorderTestSheet: React.FC<AudioRecorderTestSheetProps> = ({
         </View>
 
         {!isRecording && !recording && !isSaving && (
-          <Text style={[styles.hint, { color: colors.textTertiary }]}>
+          <Text style={[styles.hint, { color: colors.textSecondary }]}>
             Tap to start recording (60s max)
           </Text>
         )}

@@ -2,7 +2,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -148,14 +148,11 @@ export function InternalChatHeader({
     <div className="p-2 border-b">
       <div className="flex items-center gap-2">
         {/* Left: Back button and title */}
-        <Button
-          variant="orangeOutline"
-          size="icon"
+        <IconButton label="Back" icon={<ArrowLeft className="w-4 h-4" />}
+          intent="outline"
+          size="icon-sm"
           onClick={onBack}
-          className="w-8 h-8 flex-shrink-0"
-        >
-          <ArrowLeft className="w-4 h-4" />
-        </Button>
+          className="flex-shrink-0" />
         <div className="text-sm font-medium flex-shrink-0">{threadTitle}</div>
         {isRevalidating && !isLoading && (
           <RefreshCw className="w-3 h-3 text-muted-foreground animate-spin flex-shrink-0" />
@@ -181,14 +178,8 @@ export function InternalChatHeader({
           {onAddParticipants && (
             <Popover open={isAddSheetOpen} onOpenChange={setIsAddSheetOpen}>
               <PopoverTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="w-8 h-8"
-                  title="Add participants"
-                >
-                  <UserPlus className="w-4 h-4" />
-                </Button>
+                <IconButton label="Add participants" icon={<UserPlus className="w-4 h-4" />}
+                  size="icon-sm" />
               </PopoverTrigger>
               <PopoverContent align="end" className="w-80 p-4">
                 <div className="space-y-4">
@@ -252,20 +243,20 @@ export function InternalChatHeader({
                   {/* Action Buttons */}
                   <div className="flex justify-end gap-2 pt-2 border-t">
                     <Button
-                      variant="outline"
+                      intent="outline"
                       size="sm"
                       onClick={() => setIsAddSheetOpen(false)}
                       disabled={isAddingParticipants}
                     >
                       Cancel
                     </Button>
-                    <Button
+                    <Button intent="primary"
                       size="sm"
                       onClick={handleAddParticipants}
                       disabled={selectedUsers.length === 0 || isAddingParticipants}
                     >
                       {isAddingParticipants && (
-                        <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                        <Loader2 className="w-3 h-3 animate-spin" />
                       )}
                       Add
                     </Button>
@@ -278,10 +269,9 @@ export function InternalChatHeader({
           {/* View Participants Popover */}
           <Popover>
             <PopoverTrigger asChild>
-              <Button
-                variant="ghost"
+              <Button aria-label={`${participantCount} participants`}
+                intent="ghost"
                 size="sm"
-                className="gap-1 h-8 px-2"
               >
                 <Users className="w-4 h-4" />
                 <span className="text-xs">{participantCount}</span>
@@ -297,7 +287,7 @@ export function InternalChatHeader({
                     key={getParticipantId(participant, index)}
                     className="flex items-center gap-2 p-1.5 rounded hover:bg-muted transition-colors"
                   >
-                    <div className="flex items-center justify-center w-5 h-5 rounded-full bg-muted text-[9px] font-medium text-muted-foreground flex-shrink-0">
+                    <div className="flex items-center justify-center w-5 h-5 rounded-full bg-muted text-overline font-medium text-muted-foreground flex-shrink-0">
                       {getParticipantInitials(participant)}
                     </div>
                     <div className="flex-1 min-w-0">
@@ -311,12 +301,12 @@ export function InternalChatHeader({
               {onLeaveThread && !isSystemGroup && (
                 <div className="mt-2 pt-2 border-t">
                   <Button
-                    variant="ghost"
+                    intent="destructive-quiet"
                     size="sm"
-                    className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+                    className="w-full"
                     onClick={onLeaveThread}
                   >
-                    <LogOut className="w-3 h-3 mr-1" />
+                    <LogOut className="w-3 h-3" />
                     Leave Thread
                   </Button>
                 </div>

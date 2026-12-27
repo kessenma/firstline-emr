@@ -40,7 +40,7 @@ export function NoSpecialtyDoctorsModal({
       footer={
         <div className="flex flex-col sm:flex-row justify-between items-center gap-2 w-full">
           <Button
-            variant="outline"
+            intent="outline"
             onClick={onClose}
             className="w-full sm:w-auto"
           >
@@ -48,7 +48,7 @@ export function NoSpecialtyDoctorsModal({
           </Button>
           <div className="flex gap-2 w-full sm:w-auto">
             <Button
-              variant="default"
+              intent="primary"
               onClick={onProceedAnyway}
               className="flex-1 sm:flex-initial"
             >

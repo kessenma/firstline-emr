@@ -5,7 +5,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
   Alert,
@@ -26,6 +25,12 @@ import {
 } from './medicationUtils';
 import type { RxOrderBase } from '@firstline/shared/patient';
 import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user';
+import { Heading } from '../../ui/Heading';
+import { Button } from '../../ui/Button';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
+
+/** Room the tab title leaves for the padding and the Add button beside it. */
+const TITLE_INSET = 140;
 
 const styles = StyleSheet.create({
   container: {
@@ -39,20 +44,7 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '600',
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  addButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    flexShrink: 1,
   },
   listContent: {
     padding: 16,
@@ -96,15 +88,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 16,
   },
-  retryButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
   permissionContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -121,6 +104,7 @@ const styles = StyleSheet.create({
 
 export const MedicationsView: React.FC = () => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const { user } = useAuth();
   const {
     rxOrders,
@@ -206,7 +190,7 @@ export const MedicationsView: React.FC = () => {
       <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
         No medications
       </Text>
-      <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
+      <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
         {isDoctor
           ? 'Tap "Add" to create a medication order'
           : 'No medication orders have been created for this patient'}
@@ -221,12 +205,7 @@ export const MedicationsView: React.FC = () => {
           <Text style={[styles.errorText, { color: colors.error }]}>
             {medicationsError}
           </Text>
-          <TouchableOpacity
-            style={[styles.retryButton, { backgroundColor: colors.primary }]}
-            onPress={handleRefresh}
-          >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
-          </TouchableOpacity>
+          <Button onPress={handleRefresh}>Retry</Button>
         </View>
       </View>
     );
@@ -249,15 +228,13 @@ export const MedicationsView: React.FC = () => {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>Medications</Text>
+        <Heading level={2} horizontalInset={TITLE_INSET} style={styles.title}>
+          Medications
+        </Heading>
         {isDoctor && (
-          <TouchableOpacity
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
-            onPress={handleCreatePress}
-          >
-            <Plus size={18} color={colors.textInverse} />
-            <Text style={[styles.addButtonText, { color: colors.textInverse }]}>Add</Text>
-          </TouchableOpacity>
+          <Button leftIcon={Plus} onPress={handleCreatePress} accessibilityLabel="Add medication order">
+            Add
+          </Button>
         )}
       </View>
 
@@ -271,6 +248,7 @@ export const MedicationsView: React.FC = () => {
         </View>
       ) : (
         <FlashList
+          {...chartScroll}
           data={allMedications}
           keyExtractor={item => item.id}
           renderItem={renderItem}

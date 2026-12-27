@@ -145,8 +145,8 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
             onPress={hf.start}
             activeOpacity={0.7}
           >
-            <Mic size={24} color={colors.textInverse} />
-            <Text style={[styles.startButtonText, { color: colors.textInverse }]}>Start Dictation</Text>
+            <Mic size={24} color={colors.primaryForeground} />
+            <Text style={[styles.startButtonText, { color: colors.primaryForeground }]}>Start Dictation</Text>
           </TouchableOpacity>
         </View>
       </View>

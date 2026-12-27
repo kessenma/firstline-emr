@@ -41,7 +41,7 @@ import {
   type MediaType,
 } from "@firstline/shared/media";
 import PdfViewer from "./pdfViewer";
-import { Button } from "./button";
+import { Button, IconButton, buttonVariants } from "./button";
 import { sameOriginMediaUrl } from "@/lib/media/pdfSource";
 import { downloadFileName } from "@/lib/media/downloadName";
 
@@ -125,7 +125,7 @@ class ViewerErrorBoundary extends React.Component<
           <div className="text-sm font-medium">
             Something went wrong displaying this file.
           </div>
-          <Button variant="outline" onClick={this.props.onClose}>
+          <Button intent="outline" onClick={this.props.onClose}>
             Close
           </Button>
         </div>
@@ -181,17 +181,17 @@ function UnsupportedPanel({
 
       <div className="flex flex-wrap items-center justify-center gap-2">
         {reason === "failed" && onRetry && (
-          <Button variant="secondary" onClick={onRetry}>
+          <Button intent="secondary" onClick={onRetry}>
             Try again
           </Button>
         )}
-        <Button asChild variant="outline" className="gap-2">
+        <Button asChild intent="outline" className="gap-2">
           <a href={media.url} download={saveAs}>
             <Download className="h-4 w-4" />
             Download
           </a>
         </Button>
-        <Button asChild variant="ghost" className="gap-2">
+        <Button asChild intent="ghost" className="gap-2">
           <a href={media.url} target="_blank" rel="noopener noreferrer">
             <ExternalLink className="h-4 w-4" />
             Open in new tab
@@ -218,27 +218,9 @@ function ImageBody({
       {({ zoomIn, zoomOut, resetTransform }) => (
         <>
           <div className="absolute top-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-background/80 px-2 py-1 backdrop-blur">
-            <button
-              className="rounded-full p-1.5 transition-colors hover:bg-accent"
-              onClick={() => zoomOut()}
-              aria-label="Zoom out"
-            >
-              <ZoomOut size={16} />
-            </button>
-            <button
-              className="rounded-full p-1.5 transition-colors hover:bg-accent"
-              onClick={() => resetTransform()}
-              aria-label="Reset zoom"
-            >
-              <RotateCcw size={16} />
-            </button>
-            <button
-              className="rounded-full p-1.5 transition-colors hover:bg-accent"
-              onClick={() => zoomIn()}
-              aria-label="Zoom in"
-            >
-              <ZoomIn size={16} />
-            </button>
+            <IconButton label="Zoom out" icon={<ZoomOut />} size="icon-sm" shape="round" onClick={() => zoomOut()} />
+            <IconButton label="Reset zoom" icon={<RotateCcw />} size="icon-sm" shape="round" onClick={() => resetTransform()} />
+            <IconButton label="Zoom in" icon={<ZoomIn />} size="icon-sm" shape="round" onClick={() => zoomIn()} />
           </div>
 
           {!loaded && (
@@ -472,46 +454,44 @@ export function MediaViewer({
             <a
               href={downloadUrl}
               download={downloadName}
-              className="rounded-full p-2 transition-colors hover:bg-accent"
+              className={buttonVariants({ intent: "ghost", size: "icon", shape: "round" })}
               aria-label="Download"
+              title="Download"
               onClick={(e) => e.stopPropagation()}
             >
               <Download size={18} />
             </a>
-            <button
-              className="rounded-full p-2 transition-colors hover:bg-accent"
-              onClick={onClose}
-              aria-label="Close viewer"
-              autoFocus
-            >
-              <X size={20} />
-            </button>
+            <IconButton label="Close viewer" icon={<X />} shape="round" onClick={onClose} autoFocus />
           </div>
         </div>
 
         {/* Prev / next */}
         {hasMultiple && (
           <>
-            <button
-              className="absolute left-4 top-1/2 z-20 -translate-y-1/2 rounded-full bg-background/70 p-2 transition-colors hover:bg-accent"
+            <IconButton
+              label="Previous"
+              icon={<ChevronLeft />}
+              intent="secondary"
+              size="icon-lg"
+              shape="round"
+              className="absolute left-4 top-1/2 z-20 -translate-y-1/2"
               onClick={(e) => {
                 e.stopPropagation();
                 onPrev?.();
               }}
-              aria-label="Previous"
-            >
-              <ChevronLeft size={24} />
-            </button>
-            <button
-              className="absolute right-4 top-1/2 z-20 -translate-y-1/2 rounded-full bg-background/70 p-2 transition-colors hover:bg-accent"
+            />
+            <IconButton
+              label="Next"
+              icon={<ChevronRight />}
+              intent="secondary"
+              size="icon-lg"
+              shape="round"
+              className="absolute right-4 top-1/2 z-20 -translate-y-1/2"
               onClick={(e) => {
                 e.stopPropagation();
                 onNext?.();
               }}
-              aria-label="Next"
-            >
-              <ChevronRight size={24} />
-            </button>
+            />
           </>
         )}
 
@@ -532,27 +512,31 @@ export function MediaViewer({
                 <div className="max-h-[30vh] overflow-y-auto border-t border-border bg-background/95 backdrop-blur">
                   <div className="flex items-start gap-2 p-4">
                     <div className="min-w-0 flex-1">{footer}</div>
-                    <button
-                      className="shrink-0 rounded-full p-1.5 transition-colors hover:bg-accent"
+                    <IconButton
+                      label="Hide file details"
+                      icon={<ChevronDown />}
+                      size="icon-sm"
+                      shape="round"
+                      className="shrink-0"
                       onClick={() => setFooterOpen(false)}
-                      aria-label="Hide file details"
                       aria-expanded={true}
-                    >
-                      <ChevronDown size={18} />
-                    </button>
+                    />
                   </div>
                 </div>
               ) : (
                 <div className="flex justify-end p-3">
-                  <button
-                    className="flex items-center gap-1 rounded-full border border-border bg-background/90 px-3 py-1.5 text-xs backdrop-blur transition-colors hover:bg-accent"
+                  <Button
+                    intent="outline"
+                    size="sm"
+                    shape="round"
                     onClick={() => setFooterOpen(true)}
                     aria-label="Show file details"
+                    title="Show file details"
                     aria-expanded={false}
                   >
-                    <Info size={14} />
-                    <ChevronUp size={14} />
-                  </button>
+                    <Info />
+                    <ChevronUp />
+                  </Button>
                 </div>
               )}
             </div>

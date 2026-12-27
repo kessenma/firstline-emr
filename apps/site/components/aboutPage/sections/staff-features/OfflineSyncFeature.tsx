@@ -6,7 +6,7 @@ import { MobileFrame } from "../MobileFrame";
 
 export const offlineSyncMeta = {
   id: "offline-sync",
-  title: "Works Offline, Syncs Automatically",
+  title: "Works offline, syncs automatically",
   description:
     "Every record, note, prescription, and photo syncs to your device. Review charts and write notes without internet — changes upload when connectivity returns. Verify your data matches your team with the built-in sync dashboard.",
 };
@@ -50,7 +50,7 @@ export function OfflineSyncVisual({ isActive }: { isActive?: boolean }) {
     <MobileFrame>
       {/* Header */}
       <div className="bg-card p-4 border-b border-border shadow-sm z-10">
-        <div className="font-bold font-aleo text-base">Data Sync</div>
+        <div className="font-bold text-base">Data Sync</div>
       </div>
 
       <div className="flex-1 overflow-hidden p-4 space-y-3 bg-muted/30">

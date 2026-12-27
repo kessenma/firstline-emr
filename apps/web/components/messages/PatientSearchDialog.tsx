@@ -338,17 +338,17 @@ export function PatientSearchDialog({
                       )}
                       <div className="flex flex-wrap gap-1 mt-1.5">
                         {patient.status && (
-                          <Badge variant={getStatusColor(patient.status)} className="text-[10px] px-1.5 py-0">
+                          <Badge variant={getStatusColor(patient.status)} className="px-1.5 py-0">
                             {patient.status}
                           </Badge>
                         )}
                         {patient.priority && patient.priority !== "Not Selected" && (
-                          <Badge variant={getPriorityColor(patient.priority)} className="text-[10px] px-1.5 py-0">
+                          <Badge variant={getPriorityColor(patient.priority)} className="px-1.5 py-0">
                             {patient.priority}
                           </Badge>
                         )}
                         {patient.hasTelegram && (
-                          <Badge variant="outline" className="text-[10px] px-1.5 py-0">
+                          <Badge variant="outline" className="px-1.5 py-0">
                             <MessageSquare className="h-2.5 w-2.5 mr-0.5" />
                             TG
                           </Badge>
@@ -357,14 +357,14 @@ export function PatientSearchDialog({
                       {patient.specialties && patient.specialties.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-1">
                           {patient.specialties.map((s) => (
-                            <span key={s} className="text-[10px] text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
+                            <span key={s} className="text-caption text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                               {s}
                             </span>
                           ))}
                         </div>
                       )}
                     </div>
-                    <div className="text-[10px] text-muted-foreground whitespace-nowrap">
+                    <div className="text-caption text-muted-foreground whitespace-nowrap">
                       {new Date(patient.createdAt).toLocaleDateString()}
                     </div>
                   </div>

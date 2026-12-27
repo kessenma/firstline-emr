@@ -42,7 +42,7 @@ export const FollowUpsTable: React.FC = () => {
         <div className="p-4">
             <div className="flex justify-between items-center mb-4">
                 <h2 className="text-xl font-semibold">Patient Follow-Ups</h2>
-                <Button onClick={refetch} variant="outline" className="flex items-center gap-2">
+                <Button onClick={refetch} intent="outline">
                     <RefreshCw className="h-4 w-4" />
                     Refresh
                 </Button>

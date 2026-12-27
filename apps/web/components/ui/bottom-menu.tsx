@@ -285,7 +285,7 @@ export function BottomMenu({
                 transition={{ duration: 0.3, ease: "easeInOut" }}
                 style={{ width: "auto" }}
               >
-                <p className="text-primary-foreground text-[13px] font-medium leading-tight whitespace-nowrap">
+                <p className="text-primary-foreground text-caption font-medium whitespace-nowrap">
                   {hoverIndex !== null && menuItems[hoverIndex]?.label}
                 </p>
               </motion.div>
@@ -343,7 +343,7 @@ export function BottomMenu({
                       </div>
                     </div>
                     {item.badge && (
-                      <div className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold">
+                      <div className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full bg-accent text-accent-foreground text-overline font-bold">
                         {item.badge > 9 ? "9+" : item.badge}
                       </div>
                     )}
@@ -455,7 +455,7 @@ export function BottomMenu({
                       </div>
                     </div>
                     {item.badge && (
-                      <div className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold">
+                      <div className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full bg-accent text-accent-foreground text-overline font-bold">
                         {item.badge > 9 ? "9+" : item.badge}
                       </div>
                     )}
@@ -540,7 +540,7 @@ export function BottomMenu({
                 </div>
               </div>
               {item.badge && (
-                <div className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full bg-accent text-accent-foreground text-[10px] font-bold">
+                <div className="absolute -top-1 -right-1 h-4 w-4 flex items-center justify-center rounded-full bg-accent text-accent-foreground text-overline font-bold">
                   {item.badge > 9 ? "9+" : item.badge}
                 </div>
               )}

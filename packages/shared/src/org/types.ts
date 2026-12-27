@@ -108,6 +108,14 @@ export interface PublicOrgProfile {
   /** Organization colors on patient pages (intake form, prescription, call). */
   brandPatientPages: boolean;
   showPoweredBy: boolean;
+  /**
+   * Changes whenever the colours or a logo change (`orgThemeVersion()`, Q20). Staff pages and
+   * phones follow the colours automatically (Q9); a client rebuilds its theme only when this
+   * differs from its cached copy. Absent on older servers.
+   */
+  themeVersion?: string;
+  /** Extra logos (Q8), each only when uploaded: wide (bars, headers) and for dark backgrounds. */
+  logoVariants?: { wide?: string; dark?: Record<`${LogoSize}`, string> };
   /** Version ids of the current staff documents; null when only the built-in text exists. */
   staffDocumentVersions: {
     staff_terms: string | null;

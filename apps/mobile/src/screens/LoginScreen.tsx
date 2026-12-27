@@ -7,7 +7,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  ActivityIndicator,
 } from 'react-native';
 import Animated, {
   useSharedValue,
@@ -21,15 +20,14 @@ import { authService } from '../services/AuthService';
 import { API_CONFIG } from '../config';
 import { useAuth } from '../contexts/AuthContext';
 import { TokenStorage } from '../services/TokenStorage';
-import { Button, buttonContentColor } from '../components/ui/Button';
-import { useThemeColors } from '../contexts/ThemeContext';
+import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { useOptionalToast } from '../hooks/useToast';
 import { pushNotificationService } from '../services/PushNotificationService';
 import { usePasskey } from '../hooks/usePasskey';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
+import { signInGround as ground } from '../theme/signInGround';
 import { useAppVersion } from '../hooks/useAppVersion';
-import { palette, brandColors } from '../utils/colors';
 import { ForgotPasswordSheet } from './forgot-password/ForgotPasswordSheet';
 import { TermsDrawer } from './signup/components/TermsDrawer';
 import { OrgLogo } from '../components/org/OrgLogo';
@@ -58,6 +56,7 @@ import { startDemoFresh } from '../services/DemoService';
 import type { DemoStart } from './ServerChoiceScreen';
 import { dataShapeStanding, SERVER_NOT_UPDATED_MESSAGE } from '../utils/dataShape';
 import { errorForLog, lastFour } from '../utils/logSafe';
+import { fontForWeight } from '../theme/typography';
 
 interface LoginScreenProps {
   onLoginSuccess: (user: any) => void;
@@ -87,9 +86,6 @@ export default function LoginScreen({
   const isDemo = org.isDemo;
   // Passkeys only work for firstline.care: the app's webcredentials entitlement names it.
   const passkeysForServer = isFirstlineCloud(BASE_URL) && !isDemo;
-  // Label and icon color inside a teal button (dark on the teal fill, muted when disabled).
-  const themeColors = useThemeColors();
-  const tealContent = (disabled: boolean) => buttonContentColor('teal', themeColors, disabled);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -667,22 +663,14 @@ export default function LoginScreen({
                   </View>
 
                   <Button
-                    variant="teal"
+                    variant="primary"
+                    surface="dark"
                     onPress={handleRecoveryVerify}
-                    disabled={!recoveryReady || twoFALoading}
+                    disabled={!recoveryReady && !twoFALoading}
+                    loading={twoFALoading}
                     style={styles.stepButton}
                   >
-                    {twoFALoading ? (
-                      <ActivityIndicator color={tealContent(true)} />
-                    ) : (
-                      <View style={styles.buttonContent}>
-                        <Text
-                          style={[styles.buttonText, { color: tealContent(!recoveryReady || twoFALoading) }]}
-                        >
-                          Verify Code
-                        </Text>
-                      </View>
-                    )}
+                    Verify Code
                   </Button>
 
                   {recovery && !recovery.openAtOnce && (
@@ -744,32 +732,24 @@ export default function LoginScreen({
                   </View>
 
                   <Button
-                    variant="teal"
+                    variant="primary"
+                    surface="dark"
                     onPress={handleTotpVerify}
-                    disabled={totpCode.length !== 6 || twoFALoading}
-                    style={{ marginBottom: 12 }}
+                    disabled={totpCode.length !== 6 && !twoFALoading}
+                    loading={twoFALoading}
+                    style={styles.stepButton}
                   >
-                    {twoFALoading ? (
-                      <ActivityIndicator color={tealContent(true)} />
-                    ) : (
-                      <View style={styles.buttonContent}>
-                        <Text
-                          style={[
-                            styles.buttonText,
-                            { color: tealContent(totpCode.length !== 6 || twoFALoading) },
-                          ]}
-                        >
-                          Verify Code
-                        </Text>
-                      </View>
-                    )}
+                    Verify Code
                   </Button>
                 </>
               )}
 
               {!showRecovery && twoFAState.methods.includes('passkey') && passkeySupported && passkeysForServer && (
                 <Button
-                  variant={twoFAState.methods.includes('totp') ? 'tealOutline' : 'teal'}
+                  variant={twoFAState.methods.includes('totp') ? 'outline' : 'primary'}
+                  surface="dark"
+                  leftIcon={Fingerprint}
+                  loading={twoFALoading && !twoFAState.methods.includes('totp')}
                   onPress={async () => {
                     setTwoFALoading(true);
                     try {
@@ -807,30 +787,10 @@ export default function LoginScreen({
                       setTwoFALoading(false);
                     }
                   }}
-                  disabled={twoFALoading}
-                  style={{ marginBottom: 12 }}
-                  textStyle={{ color: brandColors.white }}
+                  disabled={twoFALoading && twoFAState.methods.includes('totp')}
+                  style={styles.stepButton}
                 >
-                  {twoFALoading && !twoFAState.methods.includes('totp') ? (
-                    <ActivityIndicator color={tealContent(true)} />
-                  ) : (
-                    <View style={styles.buttonContent}>
-                      <Fingerprint
-                        size={16}
-                        color={twoFAState.methods.includes('totp') ? brandColors.white : tealContent(twoFALoading)}
-                        style={{ marginRight: 8 }}
-                      />
-                      <Text
-                        style={
-                          twoFAState.methods.includes('totp')
-                            ? styles.buttonTextOutline
-                            : [styles.buttonText, { color: tealContent(twoFALoading) }]
-                        }
-                      >
-                        {twoFAState.methods.includes('totp') ? 'Use Passkey Instead' : 'Verify with Passkey'}
-                      </Text>
-                    </View>
-                  )}
+                  {twoFAState.methods.includes('totp') ? 'Use Passkey Instead' : 'Verify with Passkey'}
                 </Button>
               )}
 
@@ -891,18 +851,14 @@ export default function LoginScreen({
               ) : null}
 
               <Button
-                variant="teal"
+                variant="primary"
+                surface="dark"
                 onPress={() => void handleEnterDemo()}
-                disabled={demoEntering || serverBehind}
+                disabled={(demoEntering && demoEnteringAsDoctor) || serverBehind}
+                loading={demoEntering && !demoEnteringAsDoctor}
                 style={styles.demoButton}
               >
-                {demoEntering && !demoEnteringAsDoctor ? (
-                  <ActivityIndicator color={tealContent(true)} />
-                ) : (
-                  <View style={styles.buttonContent}>
-                    <Text style={[styles.buttonText, { color: tealContent(serverBehind) }]}>Enter the demo</Text>
-                  </View>
-                )}
+                Enter the demo
               </Button>
 
               {/* Only on a demo whose server offers the role: a Doctor account, not an admin. */}
@@ -966,9 +922,9 @@ export default function LoginScreen({
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
                     {showPassword ? (
-                      <EyeOff size={20} color={palette.teal[400]} />
+                      <EyeOff size={20} color={ground.accent} />
                     ) : (
-                      <Eye size={20} color={palette.teal[400]} />
+                      <Eye size={20} color={ground.accent} />
                     )}
                   </TouchableOpacity>
                 </View>
@@ -987,53 +943,32 @@ export default function LoginScreen({
               )}
 
               <Button
-                variant="teal"
+                variant="primary"
+                surface="dark"
+                leftIcon={KeyRound}
                 onPress={handleLogin}
-                disabled={isLoading || passkeyLoading || serverBehind}
-                style={{ marginBottom: 12 }}
+                disabled={passkeyLoading || serverBehind}
+                loading={isLoading}
+                style={styles.stepButton}
               >
-                {isLoading ? (
-                  <ActivityIndicator color={tealContent(true)} />
-                ) : (
-                  <View style={styles.buttonContent}>
-                    <KeyRound
-                      size={16}
-                      color={tealContent(isLoading || passkeyLoading || serverBehind)}
-                      style={{ marginRight: 8 }}
-                    />
-                    <Text
-                      style={[styles.buttonText, { color: tealContent(isLoading || passkeyLoading || serverBehind) }]}
-                    >
-                      Sign In
-                    </Text>
-                  </View>
-                )}
+                Sign In
               </Button>
 
               {passkeySupported && passkeysForServer && (
                 <Button
-                  variant="tealOutline"
+                  variant="outline"
+                  surface="dark"
+                  leftIcon={Fingerprint}
                   onPress={handlePasskeyLogin}
-                  disabled={isLoading || passkeyLoading || serverBehind}
-                  style={{ marginBottom: 12 }}
-                  textStyle={{ color: brandColors.white }}
+                  disabled={isLoading || serverBehind}
+                  loading={passkeyLoading}
+                  style={styles.stepButton}
                 >
-                  {passkeyLoading ? (
-                    <ActivityIndicator color={palette.teal[400]} />
-                  ) : (
-                    <View style={styles.buttonContent}>
-                      <Fingerprint size={16} color={brandColors.white} style={{ marginRight: 8 }} />
-                      <Text style={styles.buttonTextOutline}>Sign In with Passkey</Text>
-                    </View>
-                  )}
+                  Sign In with Passkey
                 </Button>
               )}
 
-              <Button
-                variant="ghost"
-                onPress={testNetworkConnectivity}
-                textStyle={{ color: 'rgba(255,255,255,0.6)' }}
-              >
+              <Button variant="ghost" surface="dark" onPress={testNetworkConnectivity}>
                 Test Connection
               </Button>
 
@@ -1119,7 +1054,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: '700',
-    color: brandColors.white,
+    color: ground.text,
     marginBottom: 8,
   },
   subtitle: {
@@ -1143,27 +1078,27 @@ const styles = StyleSheet.create({
   serverHost: {
     fontSize: 15,
     fontWeight: '700',
-    color: brandColors.white,
+    color: ground.text,
   },
   serverChange: {
     fontSize: 14,
     fontWeight: '600',
-    color: palette.teal[400],
+    color: ground.accent,
   },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,152,0,0.15)',
+    backgroundColor: 'rgba(251,191,36,0.15)',
     borderWidth: 1,
-    borderColor: 'rgba(255,152,0,0.3)',
+    borderColor: 'rgba(251,191,36,0.3)',
     borderRadius: 12,
     padding: 12,
     marginBottom: 20,
   },
   offlineText: {
     fontSize: 14,
-    color: palette.orange[300],
+    color: ground.warningText,
     fontWeight: '600',
   },
   diagnosticsBanner: {
@@ -1177,7 +1112,7 @@ const styles = StyleSheet.create({
   diagnosticsText: {
     fontSize: 12,
     color: 'rgba(255,255,255,0.7)',
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    ...fontForWeight('mono', 400),
   },
   form: {
     width: '100%',
@@ -1196,7 +1131,7 @@ const styles = StyleSheet.create({
   darkInput: {
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderColor: 'rgba(255,255,255,0.2)',
-    color: brandColors.white,
+    color: ground.text,
   },
   passwordInputContainer: {
     position: 'relative',
@@ -1213,15 +1148,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minWidth: 44,
     minHeight: 44,
-  },
-  buttonContent: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: brandColors.white,
-    fontSize: 14,
-    fontWeight: '500',
   },
   methodSwitch: {
     alignSelf: 'center',
@@ -1243,7 +1169,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontSize: 22,
     letterSpacing: 3,
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    ...fontForWeight('mono', 400),
   },
   lostPhoneText: {
     fontSize: 13,
@@ -1251,11 +1177,6 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
     textAlign: 'center',
     marginTop: 12,
-  },
-  buttonTextOutline: {
-    color: brandColors.white,
-    fontSize: 14,
-    fontWeight: '500',
   },
   forgotPassword: {
     alignSelf: 'flex-end',
@@ -1276,7 +1197,7 @@ const styles = StyleSheet.create({
   },
   demoError: {
     fontSize: 14,
-    color: palette.orange[300],
+    color: ground.warningText,
     textAlign: 'center',
     marginBottom: 12,
   },
@@ -1285,11 +1206,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 19,
     fontWeight: '600',
-    color: palette.orange[300],
+    color: ground.warningText,
     textAlign: 'center',
   },
   forgotPasswordText: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -1303,7 +1224,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
   },
   signupLinkHighlight: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontWeight: '600',
   },
   legalLink: {

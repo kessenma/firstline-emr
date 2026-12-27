@@ -31,7 +31,7 @@ export function AutoSendList({ avm }: { avm: AutoSendViewModel }) {
           <p className="text-xs text-muted-foreground">{LIST_HELP[state]}</p>
         </div>
         {canRetryAll && (
-          <Button type="button" size="sm" variant="outline" onClick={() => avm.retry.mutate(null)} disabled={avm.retry.isPending}>
+          <Button type="button" size="sm" intent="outline" onClick={() => avm.retry.mutate(null)} disabled={avm.retry.isPending}>
             Retry all
           </Button>
         )}
@@ -51,7 +51,7 @@ export function AutoSendList({ avm }: { avm: AutoSendViewModel }) {
       )}
       {avm.hasMore && (
         <div>
-          <Button type="button" size="sm" variant="ghost" onClick={avm.loadMore} disabled={avm.loadingMore}>
+          <Button type="button" size="sm" intent="ghost" onClick={avm.loadMore} disabled={avm.loadingMore}>
             {avm.loadingMore && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
             Show more
           </Button>
@@ -96,12 +96,12 @@ function Row({ row, avm }: { row: QueueRow; avm: AutoSendViewModel }) {
       {(BY_HAND_STATES.has(row.state) || canRetry) && (
         <div className="flex shrink-0 flex-wrap gap-2">
           {BY_HAND_STATES.has(row.state) && (
-            <Button type="button" size="sm" variant="outline" onClick={() => avm.sendByHand(row)}>
+            <Button type="button" size="sm" intent="outline" onClick={() => avm.sendByHand(row)}>
               Send by hand
             </Button>
           )}
           {canRetry && (
-            <Button type="button" size="sm" variant="ghost" onClick={() => avm.retry.mutate(row.patientId)} disabled={retrying}>
+            <Button type="button" size="sm" intent="ghost" onClick={() => avm.retry.mutate(row.patientId)} disabled={retrying}>
               {retrying && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
               Retry
             </Button>

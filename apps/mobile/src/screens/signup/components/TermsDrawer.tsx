@@ -17,7 +17,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { X } from 'lucide-react-native';
-import { palette } from '../../../utils/colors';
+import { signInGround as ground } from '../../../theme/signInGround';
 import { LegalDocumentView } from '../../../components/legal/LegalDocumentView';
 import { useStaffDocuments } from '../../../hooks/useStaffDocuments';
 import type { ShownStaffDocument } from '../../../utils/staffAgreements';
@@ -82,7 +82,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   container: {
-    backgroundColor: '#1a1a2e',
+    backgroundColor: ground.sheet,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '85%',
@@ -115,7 +115,7 @@ const styles = StyleSheet.create({
   },
   contactText: {
     fontSize: 13,
-    color: palette.teal[400],
+    color: ground.accent,
     textAlign: 'center',
     marginTop: 16,
   },

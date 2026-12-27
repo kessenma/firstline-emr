@@ -17,7 +17,6 @@ import {
   Shield,
 } from 'lucide-react-native';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
-import { getRoleColor } from '@firstline/shared/theme';
 
 import { NavigationBar } from '../components/NavigationBar';
 import { ConnectionStatusOverlay } from '../components/ConnectionStatusOverlay';
@@ -173,8 +172,8 @@ export const MainNavigator: React.FC = () => {
             initialRouteName="Home"
             tabBar={props => <NavigationBar {...props} />}
             screenOptions={{
-              tabBarActiveTintColor: getRoleColor(user.accountType),
-              tabBarInactiveTintColor: '#8E8E93',
+              // Active tab in the theme's primary (one greyscale theme, Phase 7), not the role colour.
+              // NavigationBar draws inactive tabs in textSecondary.
               headerShown: false,
               ...(isTablet && { tabBarPosition: 'left' }),
             }}
