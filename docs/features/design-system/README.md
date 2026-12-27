@@ -524,6 +524,12 @@ Decided while building (say if you disagree):
 - Done when: simulator shots at default, Accessibility Large and the largest size show the chart
   with room for content; ratchets lower.
 
+### Phase 4b: phone chart header collapses on scroll (Q25)
+
+- [ ] Scrolling the chart down shrinks the header to one compact row (name, age/sex, allergy
+      marker); scrolling up or reaching the top restores it. Allergies stay visible when
+      collapsed. Reduce Motion switches the animation off; VoiceOver reads the same content.
+
 ### Phase 5a: web Button set, old names kept as aliases (built, not merged)
 
 - [x] `packages/shared/src/theme/buttons.ts` (D8) and generated button variables.
@@ -782,11 +788,14 @@ Decided while building (say if you disagree):
   is the same files under the names RN looks up (`assets/fonts/<fontFamily>.ttf`), checked by
   the sync test, not on a device.
 
-### Phase 7: colours converge (visible, needs Kyle's eye)
+### Phase 7: greyscale base, colours converge (visible, needs Kyle's eye)
 
-- [ ] Generator points web, site and docs at `lightTheme`/`darkTheme` (navy primary, teal accent,
-      Q1); status text roles; stop overriding `white`/`black`; dead role theming removed (T1,
-      T2, T3, T6, T7, T11). Contrast test gating.
+- [ ] One greyscale theme in `semantic.ts` for web, docs and the phone (Q1, Kyle's direction):
+      near-black primary (near-white in dark), neutral greys for surfaces, secondary, hover and
+      selected; no navy, teal or cream in the default UI. Status: green success, amber warning,
+      red error (Q29, Q30). Generator points web, site and docs at it; the phone themes too.
+- [ ] Status text roles; stop overriding `white`/`black`; dead role theming removed (T1, T2, T3,
+      T6, T7, T11). Contrast test gating.
 - Done when: before/after shots of each app in both themes on the board, Kyle approves.
 
 ### Phase 8: docs and site reading (built, not merged)
@@ -850,10 +859,10 @@ Decided while building (say if you disagree):
 Before: 5c done, headings off `text-primary` (~88), status palette classes on status roles.
 
 - [ ] `orgTheme()` (D9) replaces `brandVariables()` for both scopes; stop writing `--accent`.
-- [ ] Staff web: the style tag in the staff root layout when `brand_staff_pages` is on (Q9);
-      Appearance gets the "Staff pages" switch, logos wide and dark, reset.
-- [ ] Phone (after 5d): `createTheme(mode, orgTheme(...)[mode])` from the cached profile when
-      the switch is on; `/api/org/profile` adds `brandStaffPages` and `themeVersion` (Q20).
+- [ ] Staff web: the style tag in the staff root layout whenever the org has colours set (Q9:
+      automatic, no switch); Appearance gets logos wide and dark, and reset.
+- [ ] Phone (after 5d): `createTheme(mode, orgTheme(...)[mode])` from the cached profile;
+      `/api/org/profile` adds `themeVersion` (Q20).
 - [ ] User docs: `apps/docs/content/docs/admin/organization.mdx` "Colors on patient pages" becomes
       "Appearance"; history line.
 - Done when: an org colour set on a test server shows on staff web pages and the phone in both
@@ -939,39 +948,26 @@ Decided while building (say if you disagree):
   for it; Arabic line heights and German wrapping get checked there.
 - **`docs/features/theming/`** (old web theme refactor): superseded; Phase 7 adds a note.
 
-## Open questions
+## Kyle's answers
 
-On the survey site, board **design-system**. Each has a default the work uses until answered.
+Answered on the survey board **design-system** (34 questions). Direction, in Kyle's words: the app
+should be "more mono greyscale + black and white so orgs can set their own colors and the defaults
+won't overstyle the orgs they represent".
 
-| Q | Question | Default |
+Answers that change the plan:
+
+| Q | Answer | What changes |
 | --- | --- | --- |
-| Q1 | Which colour is "primary" in every app? | Navy (the phone's today), teal as brand accent |
-| Q2 | I/l letter variants (l with tail, I with serif) | On for all UI text |
-| Q3 | One monospace | Geist Mono everywhere, bundled on the phone too |
-| Q4 | Display serif | DM Serif Text on docs and site headings only |
-| Q5 | Minimum sizes | Content 12, clinical values 14, 11 only for caps labels and badges |
-| Q6 | Body size | 14 in the apps, 16 for long reading, docs 16 |
-| Q7 | Global CSS fix (Phase 1) | Own branch with before/after shots, first in line |
-| Q8 | What admins can change | Two colours and three logos; not status colours, fonts or sizes |
-| Q9 | Staff screens follow the org colours | A switch, off by default |
-| Q10 | Phone chrome at big text | Cap at 1.35×, chart header collapses on scroll |
-| Q11 | Truncating clinical text | Never for allergy, drug, dose, diagnosis |
-| Q12 | Role colours | Icons and chips only; remove dead role theming and role button variants |
-| Q13 | Print type | Inter in pt, min 7 pt |
-| Q14 | Arabic font | Noto Sans Arabic on web, system Arabic on the phone |
-| Q15 | One button set | D8 intents and sizes on both apps |
-| Q17 | Hard-to-read brand colour | Adjust derived colours in both modes, show what changed |
-| Q18 | Brand colour near a status colour | Warn and confirm, don't block |
-| Q19 | Branded printouts | Logo and name only |
-| Q20 | Phone branding timing | With the phone Button set, else the build after |
-| Q21 | Small web buttons | 32 px on desktop, 40 px on touch, medium in forms |
-| Q22 | Button radius | 6 px on both apps; round only for chips and round icon buttons |
-| Q23 | Appearance section | New section, preview first |
-| Q16 | Merging | Kyle merges each phase after looking at it |
+| Q1 | Near-black primary everywhere; the phone changes to match the web | Phase 7 is a greyscale base: near-black primary, quiet grey secondary and hover, no navy or teal in the default UI. Orgs add colour (Phase 9). |
+| Q4 | No serif: Inter everywhere, Geist Mono for mono | DM Serif Text leaves docs h1 and site headings; its files go. |
+| Q9 | Staff screens and the phone follow the org colours automatically | No "Staff pages" switch in Appearance. |
+| Q16 | Merge everything once the whole run is checked | One merge of `typography/all` when Kyle says go (the board says nothing merges until then). |
+| Q25 | Collapse the phone chart header on scroll: build it next | New Phase 4b. |
+| Q29, Q30 | Drop the teal (it came from a former client); conventional colours | Status colours: green success, amber warning, red error. |
+| Q31 | Quiet grey secondary | As built in 5d; web the same. |
 
-Decided by the plan, say if you disagree: docs paragraphs capped at about 38rem; site headings
-in sentence case; light/dark on the phone keeps following the system; the old `theming/` docs are
-superseded.
+Kept as the plan's defaults: Q2, Q3, Q5-Q8, Q10-Q15, Q17-Q24, Q26-Q28, Q32-Q34. Q33 means the
+phone's `nativeFontsBundled` stays off on `main` until the sweeps.
 
 ## Rules for agents working on this
 
@@ -1002,7 +998,11 @@ superseded.
 | 6 phone fonts | built, not merged (iOS simulator; Android not built) | `typography/phone-fonts` |
 | 8 docs and site reading | built, not merged | `typography/docs-reading` |
 | 10 print and email | built, not merged | `typography/print-email` |
-| 5c, 7, 9, 11 | open, wait for Kyle's answers | |
+| 4b phone chart header collapse | building | `typography/chart-collapse` |
+| 7 greyscale base | building | `typography/greyscale` |
+| Inter only (Q4), phone Inter off (Q33) | building | `typography/inter-only` |
+| 5c, 9 | next, after 7 | |
+| 11 folder sweeps | after `feat/languages` merges | |
 
 ## Reviewing and merging (for Kyle)
 
