@@ -6,10 +6,11 @@
 // the same rule as a forgot-password reset (@firstline/shared/user).
 //
 // A change ends the account's other sessions: both the web session version and
-// the phone token version go up. The session that made the change keeps
-// working: a browser gets its session cookie re-issued with the new version,
-// a phone gets a new session token in the reply. Both keep their staff session
-// (lib/sessions/); a session from before sessions were written starts one, and
+// the phone token version go up, and every other staff session of the account
+// ends (lib/sessions/, end reason ended_by_you). The session that made the
+// change keeps working: a browser gets its session cookie re-issued with the
+// new version, a phone gets a new session token in the reply. Both keep their
+// staff session; a session from before sessions were written starts one, and
 // when that row can't be written nothing is changed.
 
 export const dynamic = "force-dynamic";
@@ -22,7 +23,7 @@ import { userProfileLogs, users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { signSessionToken } from "@/lib/sessionToken";
 import { bearerSessionId, nextTokenVersion } from "@/lib/sessionTokenAccount";
-import { isStaffSessionId, startStaffSession } from "@/lib/sessions";
+import { endStaffSessionsAfter, isStaffSessionId, startStaffSession } from "@/lib/sessions";
 import { nextWebSessionVersion, webSessionVersionOf } from "@/lib/webSessions";
 import { noteSignIn, startSignInTry, tooManyTriesMessage } from "@/lib/signInLimits";
 import {
@@ -148,6 +149,9 @@ export async function POST(request: NextRequest) {
       changes: [{ field: "password", oldValue: null, newValue: "changed" }],
       isAdminAction: false,
     });
+    // Every other session of the account ends; this one stays. The versions
+    // above already refuse the others' tokens, so a failure here is logged.
+    await endStaffSessionsAfter(userId, { reason: "ended_by_you", keep: staffSessionId });
 
     const message = "Password changed. Your other browsers and phones are signed out.";
     if (web && isThisBrowser) {

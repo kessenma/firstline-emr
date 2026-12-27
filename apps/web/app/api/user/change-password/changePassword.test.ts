@@ -422,6 +422,37 @@ describe("change password and the staff session", () => {
     unchanged(NOOR);
   });
 
+  test("every other session of the account ends (ended_by_you); this one and other accounts' stay", async () => {
+    const mine = (await startStaffSession({ userId: SAMI, kind: "phone" }))!;
+    const otherPhone = (await startStaffSession({ userId: SAMI, kind: "phone" }))!;
+    const browser = (await startStaffSession({ userId: SAMI, kind: "web" }))!;
+    const someoneElse = (await startStaffSession({ userId: NOOR, kind: "web" }))!;
+    const token = sign({ id: SAMI, email: "sami@example.test", sessionId: mine }, 0);
+    const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { bearer: token }));
+    expect(res.status).toBe(200);
+    expect(sessions.rows.get(mine)!.endedAt).toBeNull();
+    expect(sessions.rows.get(otherPhone)!.endReason).toBe("ended_by_you");
+    expect(sessions.rows.get(browser)!.endReason).toBe("ended_by_you");
+    expect(sessions.rows.get(someoneElse)!.endedAt).toBeNull();
+    // The new token works; a token of an ended session does not.
+    expect(await accountFromSessionToken((await res.json()).authToken)).not.toBeNull();
+    expect(await accountFromSessionToken(sign({ id: SAMI, email: "s@example.test", sessionId: otherPhone }, 1))).toBeNull();
+  });
+
+  test("a browser's change keeps its own session and ends the account's phones", async () => {
+    webSessionUser = NOOR;
+    const sid = (await startStaffSession({ userId: NOOR, kind: "web" }))!;
+    const phone = (await startStaffSession({ userId: NOOR, kind: "phone" }))!;
+    const cookie = `next-auth.session-token=${await encode({
+      token: { sub: NOOR, id: NOOR, email: "noor@example.test", wv: 0, sid },
+      secret: process.env.NEXTAUTH_SECRET!,
+    })}`;
+    const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { cookie }));
+    expect(res.status).toBe(200);
+    expect(sessions.rows.get(sid)!.endedAt).toBeNull();
+    expect(sessions.rows.get(phone)!.endReason).toBe("ended_by_you");
+  });
+
   test("a session that has its row needs no new one: the change goes through while rows can't be written", async () => {
     const sid = (await startStaffSession({ userId: SAMI, kind: "phone" }))!;
     const token = sign({ id: SAMI, email: "sami@example.test", sessionId: sid }, 0);

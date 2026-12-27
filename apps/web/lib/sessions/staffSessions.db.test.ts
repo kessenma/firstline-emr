@@ -165,6 +165,29 @@ describe.skipIf(!url)("staff sessions on a scratch database", () => {
     expect(await S.readStaffSession(open)).not.toBeNull();
   });
 
+  test("denial and an admin's two-step reset end every session of the account (D10)", async () => {
+    const { denyAccounts } = await import("@/lib/account/denyAccounts");
+    const { adminResetTwoFactor } = await import("@/lib/recoveryCodes");
+    const openRows = async () =>
+      (
+        await pool.query("select count(*)::int as n from staff_sessions where user_id = $1 and ended_at is null", [
+          userId,
+        ])
+      ).rows[0].n as number;
+
+    const web = (await S.startStaffSession({ userId, kind: "web" }))!;
+    const phone = (await S.startStaffSession({ userId, kind: "phone" }))!;
+    await adminResetTwoFactor({ adminId: userId, userId });
+    expect(await openRows()).toBe(0);
+    expect(await S.readStaffSession(web)).toMatchObject({ endReason: "ended_by_admin" });
+    expect(await S.readStaffSession(phone)).toMatchObject({ endReason: "ended_by_admin" });
+
+    const again = (await S.startStaffSession({ userId, kind: "phone" }))!;
+    await denyAccounts([userId], userId);
+    expect(await openRows()).toBe(0);
+    expect(await S.readStaffSession(again)).toMatchObject({ endReason: "ended_by_admin" });
+  });
+
   test("the open rows of an account are found by the index, and go with the account", async () => {
     const { rows: plan } = await pool.query(
       "select indexdef from pg_indexes where tablename = 'staff_sessions' and indexname = 'staff_sessions_open_user_id_idx'",
