@@ -35,7 +35,7 @@ import {
 } from "@/lib/signInAnswers";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
-import { SESSION_NOT_STARTED, signInHeaders, startStaffSession } from "@/lib/sessions";
+import { SESSION_NOT_STARTED, endStaffSession, signInHeaders, startStaffSession } from "@/lib/sessions";
 import { checkWebStaffSession, currentWebSessionRights } from "@/lib/webSessions";
 import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
@@ -513,6 +513,21 @@ export const authOptions: NextAuthOptions = {
 
   pages: {
     signIn: "/auth/login",
+  },
+
+  events: {
+    /**
+     * Web sign-out ends the browser's staff session (lib/sessions/): its
+     * cookie and the cookie's API token are refused from the next request on,
+     * also if a copy of either is kept somewhere. With the JWT strategy
+     * NextAuth v4 passes the decoded session cookie as `token` (core/routes/
+     * signout.js); an error here is logged by NextAuth and the browser's cookie
+     * is cleared all the same.
+     */
+    async signOut(message) {
+      const token = (message as { token?: { sid?: unknown } | null }).token;
+      await endStaffSession(token?.sid, "signed_out");
+    },
   },
 };
 
