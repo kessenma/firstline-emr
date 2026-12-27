@@ -181,8 +181,11 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
 
   test("server at 1: a token as the release before signed it (no number in it) is accepted everywhere", async () => {
     const [{ token_version }] = (await pool.query("select token_version from users where id = $1", [huda])).rows;
+    // Every session token names an open staff session (lib/sessions/): this one names a real row.
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
+    const sid = await startedSessionId(huda);
     const fromBefore = jwt.sign(
-      { id: huda, email: EMAIL, accountType: "Triage", isAdmin: false, doctorSpecialty: [], purpose: "api_session", tv: token_version },
+      { id: huda, email: EMAIL, accountType: "Triage", isAdmin: false, doctorSpecialty: [], purpose: "api_session", tv: token_version, sid },
       process.env.JWT_SECRET!,
       { algorithm: "HS256", expiresIn: "30d" },
     );

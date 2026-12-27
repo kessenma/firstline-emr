@@ -453,9 +453,11 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
       // The real sign-in callbacks (other test files replace "@/lib/auth" for the whole run).
       const real = await import(`${new URL("../auth.ts", import.meta.url).pathname}?real`);
       const { authOptions } = real as typeof import("@/lib/auth");
+      // Every cookie names an open staff session (lib/sessions/).
+      const { startedSessionId } = await import("@/lib/testing/sessionTokens");
       // A later read of the cookie: the rights are read again from the database.
       const later = (await authOptions.callbacks!.jwt!({
-        token: { id, email: "x@example.test", wv: 0, doctorSpecialty: [] },
+        token: { id, email: "x@example.test", wv: 0, doctorSpecialty: [], sid: await startedSessionId(id, "web") },
       } as never)) as { doctorSpecialty?: string[] };
       expect(later.doctorSpecialty).toEqual(["Anesthesia", eight[0], name]);
       // What a browser's useSession() then gets.
@@ -467,7 +469,7 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
       // A person holding only the eight: as before.
       const ofTheEight = await person([eight[1], eight[0]]);
       const same = (await authOptions.callbacks!.jwt!({
-        token: { id: ofTheEight, email: "y@example.test", wv: 0 },
+        token: { id: ofTheEight, email: "y@example.test", wv: 0, sid: await startedSessionId(ofTheEight, "web") },
       } as never)) as { doctorSpecialty?: string[] };
       expect(same.doctorSpecialty).toEqual([eight[1], eight[0]]);
     });
