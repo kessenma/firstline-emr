@@ -35,6 +35,13 @@
      had no token and rendered no colour; they resolve to the same status text colours. */
   --color-success: hsl(var(--success-text));
   --color-warning: hsl(var(--warning-text));
+  /* Organization colours (design-system Phase 9, orgThemeCss): links and words in the brand
+     colour (4.5:1), the hover of a brand fill, and highlights (progress, glow). Without an
+     organization colour they fall back to Firstline's own values. */
+  --color-primary-text: hsl(var(--primary-text, var(--primary)));
+  --color-primary-hover: hsl(var(--primary-hover, var(--primary)));
+  --color-brand-accent: hsl(var(--brand-accent, var(--border-strong)));
+  --color-brand-accent-foreground: hsl(var(--brand-accent-foreground, var(--foreground)));
 }
 
 /* Palette + role tokens auto-generated from @firstline/shared/theme */

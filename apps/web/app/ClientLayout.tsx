@@ -34,6 +34,7 @@ export default function ClientLayout({
   initialDataTheme,
   bootThemeMode = "system",
   org,
+  orgThemeCss,
 }: {
   children: React.ReactNode;
   initialHtmlClass?: string;
@@ -41,6 +42,11 @@ export default function ClientLayout({
   /** Decided by the root layout: the saved choice when signed in, else "system". */
   bootThemeMode?: ThemeMode;
   org: PublicOrgProfile;
+  /**
+   * The organization's colours for every page (components/org/OrgBrandStyle.tsx), or "" when
+   * none is set. Server-rendered into <head>, so there is no flash of Firstline's colours.
+   */
+  orgThemeCss?: string;
 }) {
   const toastState = useToastState();
   const api = createApiWrapper(toastState.setToast);
@@ -66,6 +72,7 @@ export default function ClientLayout({
       <head>
         {/* The document title comes from the metadata export in app/layout.tsx.
             A hardcoded <title> here would silently override it. */}
+        {orgThemeCss ? <style data-org-theme="staff" dangerouslySetInnerHTML={{ __html: orgThemeCss }} /> : null}
         <Script id="theme-boot" strategy="beforeInteractive">
           {`(function(){
   try {

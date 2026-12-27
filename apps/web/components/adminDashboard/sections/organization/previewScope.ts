@@ -50,8 +50,9 @@ export const FIRSTLINE_BRAND_ACCENT = "hsl(var(--border-strong))"
 /**
  * Variables for one panel: Firstline's colours for `mode`, the organization's brandable keys
  * from orgTheme() on top, and Tailwind's colour variables resolved against them.
- * `--color-primary-text` (links, `intent="link"`) and `--color-brand-accent` (highlights) are
- * not theme variables yet (Phase 9); here they exist only inside the panel.
+ * `--color-primary-text` (links, `intent="link"`), `--color-primary-hover` and
+ * `--color-brand-accent` (highlights) are resolved here without reading an unset brand variable,
+ * so a page that already carries saved organization colours (Phase 9) can't leak them in.
  */
 export function previewScopeVariables(mode: OrgThemeMode, theme: OrgTheme): Record<string, string> {
   const vars: Record<string, string> = {}
@@ -65,6 +66,7 @@ export function previewScopeVariables(mode: OrgThemeMode, theme: OrgTheme): Reco
   for (const key of THEME_COLOR_KEYS) vars[`--color-${key}`] = `hsl(var(--${key}))`
   for (const [name, key] of Object.entries(THEME_COLOR_ALIASES)) vars[`--color-${name}`] = `hsl(var(--${key}))`
   vars["--color-primary-text"] = brand.primaryText ? "hsl(var(--primary-text))" : "hsl(var(--primary))"
+  vars["--color-primary-hover"] = brand.primaryHover ? "hsl(var(--primary-hover))" : "hsl(var(--primary))"
   vars["--color-brand-accent"] = brand.brandAccent ? "hsl(var(--brand-accent))" : FIRSTLINE_BRAND_ACCENT
   vars["--color-brand-accent-foreground"] = brand.brandAccentForeground
     ? "hsl(var(--brand-accent-foreground))"

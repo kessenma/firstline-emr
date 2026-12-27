@@ -2,8 +2,8 @@
 //
 // The organization's colours on Firstline's real components, light and dark side by side
 // (design-system plan D9, Phase 5b). Each panel scopes its colours to itself
-// (previewScope.ts), so nothing outside the preview changes. Staff pages don't use these
-// colours yet (Phase 9).
+// (previewScope.ts), so nothing outside the preview changes until the colours are saved; then
+// staff pages and the phone use the same orgTheme() values (Phase 9).
 "use client"
 
 import { Plus, Search } from "lucide-react"

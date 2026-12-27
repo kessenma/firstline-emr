@@ -63,4 +63,21 @@ describe("Appearance preview scope", () => {
     for (const key of Object.keys(style)) expect(key === "colorScheme" || key.startsWith("--")).toBe(true)
     expect(style.colorScheme).toBe("dark")
   })
+
+  test("the organization colour variables globals.css adds (Phase 9) are resolved inside the panel", () => {
+    const css = readFileSync(join(webRoot, "styles/globals.css"), "utf8")
+    const theme = css.slice(css.indexOf("@theme {"), css.indexOf("}", css.indexOf("@theme {")))
+    // `--color-x: hsl(var(--x, <Firstline fallback>))`: the brand variables with a fallback.
+    const brandLines = [...theme.matchAll(/--color-([\w-]+):\s*hsl\(var\(--([\w-]+),/g)].map((m) => m[1])
+    expect(brandLines.sort()).toEqual(["brand-accent", "brand-accent-foreground", "primary-hover", "primary-text"])
+    for (const picked of [orgTheme("#0f766e", "#b45309"), orgTheme(null, null)]) {
+      const vars = previewScopeVariables("light", picked)
+      for (const name of brandLines) {
+        // Resolved without reading a brand variable the panel didn't set (no leak from the page).
+        const value = vars[`--color-${name}`]
+        expect(value).toBeDefined()
+        for (const ref of value.matchAll(/var\(--([\w-]+)\)/g)) expect(vars[`--${ref[1]}`]).toBeDefined()
+      }
+    }
+  })
 })

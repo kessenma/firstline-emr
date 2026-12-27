@@ -1,22 +1,31 @@
 // Docs: https://docs.firstline.care/admin/organization/
 // apps/web/components/adminDashboard/sections/organization/AppearanceViewModel.ts
 //
-// Admin › Organization › Appearance (design-system plan D9, Phase 5b): the logo, the two
-// organization colours and "Use these colors on patient pages", with a preview of the colours
-// on Firstline's own components. Same API and columns as Organization Profile
-// (GET/POST /api/admin/{GET,POST}/org-profile, /api/admin/POST/org-logo).
+// Admin › Organization › Appearance (design-system plan D9, Phases 5b and 9): three logos
+// (square, wide, for dark backgrounds), the two organization colours and "Use these colors on
+// patient pages", with a preview of the colours on Firstline's own components. Staff pages and
+// the phone follow saved colours automatically (Q9). Same API and columns as Organization
+// Profile (GET/POST /api/admin/{GET,POST}/org-profile, /api/admin/POST/org-logo?variant=).
 "use client"
 
 import { useEffect, useMemo, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { normalizeHex, orgTheme, type OrgThemeWarning } from "@firstline/shared/org"
+import { normalizeHex, orgTheme, type OrgThemeWarning, type PublicOrgProfile } from "@firstline/shared/org"
 import { useToast } from "@/components/hooks/useToast"
 import { AdminApiError, useAdminApi } from "./useAdminApi"
 import { QUERY_KEY, type AdminOrgProfile } from "./OrganizationProfileViewModel"
 
 interface ProfileResponse {
-  profile: AdminOrgProfile
+  profile: AdminOrgProfile & { logoVariants?: PublicOrgProfile["logoVariants"] | null }
   suggestedColors: string[]
+}
+
+/** The three logo slots (Q8). `square` is the logo every server already had. */
+export type LogoSlot = "square" | "wide" | "dark"
+
+/** The upload/remove address for one slot. */
+export function logoRoute(slot: LogoSlot): string {
+  return slot === "square" ? "/api/admin/POST/org-logo" : `/api/admin/POST/org-logo?variant=${slot}`
 }
 
 export type AppearanceForm = {
@@ -48,6 +57,7 @@ export function useAppearanceViewModel() {
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [suggested, setSuggested] = useState<string[]>([])
   const [paddedNotice, setPaddedNotice] = useState(false)
+  const [wideNotice, setWideNotice] = useState(false)
   const [confirming, setConfirming] = useState(false)
 
   useEffect(() => {
@@ -111,29 +121,39 @@ export function useAppearanceViewModel() {
   })
 
   const uploadLogo = useMutation({
-    mutationFn: (file: File) => {
+    mutationFn: ({ file, slot }: { file: File; slot: LogoSlot }) => {
       const body = new FormData()
       body.append("file", file)
-      return call<{ padded: boolean; suggestedColors: string[] }>("/api/admin/POST/org-logo", {
+      return call<{ padded?: boolean; notWide?: boolean; suggestedColors?: string[] }>(logoRoute(slot), {
         method: "POST",
         body,
       })
     },
-    onSuccess: (res) => {
-      setPaddedNotice(res.padded)
-      setSuggested(res.suggestedColors)
-      setToast({ title: "Logo uploaded", description: "Patient pages show it within a minute.", variant: "success" })
+    onSuccess: (res, { slot }) => {
+      if (slot === "square") {
+        setPaddedNotice(!!res.padded)
+        setSuggested(res.suggestedColors ?? [])
+      }
+      if (slot === "wide") setWideNotice(!!res.notWide)
+      setToast({ title: "Logo uploaded", description: "Pages and phones show it within a minute.", variant: "success" })
       refresh()
     },
     onError: toastError,
   })
 
   const removeLogo = useMutation({
-    mutationFn: () => call("/api/admin/POST/org-logo", { method: "DELETE" }),
-    onSuccess: () => {
-      setPaddedNotice(false)
-      setSuggested([])
-      setToast({ title: "Logo removed", description: "Pages show the Firstline mark again.", variant: "success" })
+    mutationFn: (slot: LogoSlot) => call(logoRoute(slot), { method: "DELETE" }),
+    onSuccess: (_res, slot) => {
+      if (slot === "square") {
+        setPaddedNotice(false)
+        setSuggested([])
+      }
+      if (slot === "wide") setWideNotice(false)
+      setToast({
+        title: "Logo removed",
+        description: slot === "square" ? "Pages show the Firstline mark again." : "Pages use the square logo there again.",
+        variant: "success",
+      })
       refresh()
     },
     onError: toastError,
@@ -151,8 +171,13 @@ export function useAppearanceViewModel() {
     profile: data?.profile ?? null,
     form,
     setForm: (patch: Partial<AppearanceForm>) => setForm((f) => ({ ...f, ...patch })),
-    /** "Use Firstline's colors": clears both picks (saved with Save). */
+    /**
+     * "Reset to Firstline defaults": clears both picks; Save applies it everywhere (staff pages,
+     * phones, and patient pages if switched on). Logos stay until removed one by one.
+     */
     reset: () => setForm((f) => ({ ...f, primaryColor: "", secondaryColor: "" })),
+    /** True when the form has no colours but the saved profile has (a reset waiting for Save). */
+    resetPending: !!data && !form.primaryColor && !form.secondaryColor && !!(savedPrimary || savedSecondary),
     normalized,
     theme,
     errors,
@@ -168,9 +193,13 @@ export function useAppearanceViewModel() {
     saving: save.isPending,
     suggested,
     paddedNotice,
-    uploadLogo: (file: File) => uploadLogo.mutate(file),
-    uploadingLogo: uploadLogo.isPending,
-    removeLogo: () => removeLogo.mutate(),
-    removingLogo: removeLogo.isPending,
+    wideNotice,
+    logoVariants: data?.profile.logoVariants ?? null,
+    uploadLogo: (file: File, slot: LogoSlot = "square") => uploadLogo.mutate({ file, slot }),
+    /** The slot being uploaded, or null. */
+    uploadingLogo: uploadLogo.isPending ? uploadLogo.variables?.slot ?? null : null,
+    removeLogo: (slot: LogoSlot = "square") => removeLogo.mutate(slot),
+    /** The slot being removed, or null. */
+    removingLogo: removeLogo.isPending ? removeLogo.variables ?? null : null,
   }
 }

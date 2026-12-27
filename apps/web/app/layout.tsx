@@ -9,6 +9,7 @@ import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
 import { enabledBetaFeatures } from "@/lib/betaFeatures";
+import { staffOrgThemeCss } from "@/components/org/OrgBrandStyle";
 
 // metadataBase is required for the Open Graph image to resolve to an absolute
 // URL. Next picks up app/icon.png, app/apple-icon.png and app/opengraph-image.png
@@ -56,6 +57,7 @@ export default async function RootLayout({
       initialDataTheme={initialDataTheme}
       bootThemeMode={bootMode}
       org={org}
+      orgThemeCss={await staffOrgThemeCss()}
     >
       {children}
     </ClientLayout>

@@ -1,16 +1,16 @@
 // apps/web/components/adminDashboard/sections/organization/AppearanceView.tsx
 //
-// Admin › Organization › Appearance: logo, organization colours with a preview of Firstline's
-// buttons, fields and links in light and dark, and "Use these colors on patient pages"
-// (design-system plan D9, Phase 5b). Staff pages keep Firstline's colours in this phase.
+// Admin › Organization › Appearance: organization colours with a preview of Firstline's
+// buttons, fields and links in light and dark, "Use these colors on patient pages", a reset and
+// three logos (design-system plan D9, Phases 5b and 9). Saved colours apply to staff pages and
+// the iPhone app automatically (Q9); status colours never change.
 "use client"
 
-import { useRef } from "react"
-import { AlertTriangle, Loader2, RotateCcw, Trash2, Upload } from "lucide-react"
+import { AlertTriangle, Loader2, RotateCcw } from "lucide-react"
 import {
-  brandVariables,
   type OrgTheme,
   type OrgThemeAdjustment,
+  type OrgThemeMode,
   type OrgThemeWarning,
 } from "@firstline/shared/org"
 import { Button } from "@/components/ui/button"
@@ -27,8 +27,10 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Switch } from "@/components/ui/switch"
 import { OrgLogo } from "@/components/org/OrgLogo"
+import { AppearanceLogos } from "./AppearanceLogos"
 import { AppearancePreview } from "./AppearancePreview"
 import { useAppearanceViewModel } from "./AppearanceViewModel"
+import { previewScopeStyle } from "./previewScope"
 
 const KEY_LABELS: Record<OrgThemeAdjustment["key"], string> = {
   primary: "Buttons",
@@ -48,7 +50,6 @@ function Swatch({ color }: { color: string }) {
 
 export function AppearanceView({ isDialog }: { isDialog?: boolean }) {
   const vm = useAppearanceViewModel()
-  const fileInput = useRef<HTMLInputElement>(null)
 
   if (vm.loading) {
     return (
@@ -62,6 +63,7 @@ export function AppearanceView({ isDialog }: { isDialog?: boolean }) {
   const previewProfile = {
     logoUrls: vm.profile?.logoUrls ?? null,
     displayName: vm.profile?.displayName || "Firstline",
+    logoVariants: vm.logoVariants ?? undefined,
   }
   const picked = !!(vm.normalized.primary || vm.normalized.secondary)
 
@@ -72,8 +74,8 @@ export function AppearanceView({ isDialog }: { isDialog?: boolean }) {
           <CardTitle>Colors</CardTitle>
           <CardDescription>
             Pick a primary and a secondary color. Firstline works out the shades for light and dark mode and keeps
-            text readable. Status colors (errors, warnings, allergies) never change. Today only patient pages use your
-            colors; staff pages keep Firstline&apos;s.
+            text readable. Once saved, staff pages and the iPhone app use them for everyone (no switch), and patient
+            pages too when you turn that on below. Status colors (errors, warnings, allergies) never change.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-6">
@@ -95,7 +97,7 @@ export function AppearanceView({ isDialog }: { isDialog?: boolean }) {
               error={vm.errors.secondaryColor}
             />
           </div>
-          <div>
+          <div className="flex flex-wrap items-center gap-3">
             <Button
               type="button"
               intent="outline"
@@ -104,14 +106,19 @@ export function AppearanceView({ isDialog }: { isDialog?: boolean }) {
               disabled={!vm.form.primaryColor && !vm.form.secondaryColor}
               leftIcon={<RotateCcw />}
             >
-              Use Firstline&apos;s colors
+              Reset to Firstline defaults
             </Button>
+            {vm.resetPending && (
+              <span className="text-xs text-muted-foreground" data-testid="reset-pending">
+                Save to go back to Firstline&apos;s greyscale on every page and phone.
+              </span>
+            )}
           </div>
 
           <div className="flex flex-col gap-2">
             <p className="text-sm font-medium">Preview</p>
             <p className="text-xs text-muted-foreground">
-              Firstline&apos;s buttons, fields and links with your colors. Only this preview changes.
+              Staff pages and the iPhone app look like this after you save. Nothing changes until then.
             </p>
             <AppearancePreview theme={vm.theme} />
           </div>
@@ -121,12 +128,7 @@ export function AppearanceView({ isDialog }: { isDialog?: boolean }) {
 
           <div className="flex flex-col gap-3 border-t border-border pt-6">
             <p className="text-sm font-medium">Patient pages</p>
-            <PatientPagePreview
-              primary={vm.normalized.primary}
-              secondary={vm.normalized.secondary}
-              name={previewProfile.displayName}
-              profile={previewProfile}
-            />
+            <PatientPagePreview theme={vm.theme} name={previewProfile.displayName} profile={previewProfile} />
             <label className="flex items-center justify-between gap-4">
               <span>
                 <span className="block text-sm font-medium">Use these colors on patient pages</span>
@@ -151,70 +153,7 @@ export function AppearanceView({ isDialog }: { isDialog?: boolean }) {
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Logo</CardTitle>
-          <CardDescription>
-            Best: a 1024 × 1024 PNG with a transparent background. PNG, JPEG or WebP, up to 5 MB, at least 256 × 256.
-            Shown on the login page, patient pages, the iPhone app and chart exports.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="flex flex-col items-center gap-1">
-              <div className="flex h-28 w-28 items-center justify-center rounded-lg border bg-white">
-                <OrgLogo size={96} profile={previewProfile} markClassName="text-black" />
-              </div>
-              <span className="text-xs text-muted-foreground">Light</span>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <div className="flex h-28 w-28 items-center justify-center rounded-lg border bg-neutral-900">
-                <OrgLogo size={96} profile={previewProfile} markClassName="text-white" />
-              </div>
-              <span className="text-xs text-muted-foreground">Dark</span>
-            </div>
-            <div className="flex flex-col items-center gap-1">
-              <div className="flex h-10 w-10 items-center justify-center rounded border bg-white">
-                <OrgLogo size={16} profile={previewProfile} markClassName="text-black" />
-              </div>
-              <span className="text-xs text-muted-foreground">Browser tab</span>
-            </div>
-          </div>
-          {vm.paddedNotice && (
-            <p className="flex items-center gap-2 text-sm text-amber-700 dark:text-amber-400">
-              <AlertTriangle className="h-4 w-4" />
-              Your image wasn’t square, so it was padded with transparent space. Upload a square image for a closer fit.
-            </p>
-          )}
-          <input
-            ref={fileInput}
-            type="file"
-            accept="image/png,image/jpeg,image/webp"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) vm.uploadLogo(file)
-              e.target.value = ""
-            }}
-          />
-          <div className="flex flex-wrap gap-2">
-            <Button
-              type="button"
-              intent="primary"
-              onClick={() => fileInput.current?.click()}
-              loading={vm.uploadingLogo}
-              leftIcon={<Upload />}
-            >
-              {vm.profile?.logoUrls ? "Upload a new logo" : "Upload logo"}
-            </Button>
-            {vm.profile?.logoUrls && (
-              <Button type="button" intent="outline" onClick={vm.removeLogo} loading={vm.removingLogo} leftIcon={<Trash2 />}>
-                Remove
-              </Button>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      <AppearanceLogos vm={vm} />
 
       <Dialog open={vm.confirming} onOpenChange={(open) => !open && vm.cancelConfirm()}>
         <DialogContent className="sm:max-w-md">
@@ -366,76 +305,38 @@ function ColorField({
   )
 }
 
-/** Firstline's own page colors (styles/globals.css), used when no color is picked. */
-const PATIENT_PREVIEW_BASE = {
-  light: {
-    "--background": "27 100% 98%",
-    "--foreground": "0 0% 3.9%",
-    "--muted": "0 0% 96.1%",
-    "--primary": "0 0% 9%",
-    "--primary-foreground": "0 0% 98%",
-    "--accent": "172 45% 41%",
-    "--accent-foreground": "0 0% 98%",
-  },
-  dark: {
-    "--background": "0 0% 3.9%",
-    "--foreground": "0 0% 98%",
-    "--muted": "0 0% 14.9%",
-    "--primary": "0 0% 98%",
-    "--primary-foreground": "0 0% 9%",
-    "--accent": "172 45% 41%",
-    "--accent-foreground": "0 0% 98%",
-  },
-} as const
-
 /**
- * A small mock of the intake form header with the colours patient pages get today
- * (brandVariables(), unchanged in this phase), light and dark.
+ * A small mock of the intake form header with the colours patient pages get when their switch
+ * is on: the same orgTheme() values as staff pages (Phase 9), light and dark.
  */
 function PatientPagePreview({
-  primary,
-  secondary,
+  theme,
   name,
   profile,
 }: {
-  primary: string | null
-  secondary: string | null
+  theme: OrgTheme
   name: string
-  profile: { logoUrls: any; displayName: string }
+  profile: { logoUrls: any; displayName: string; logoVariants?: any }
 }) {
-  const vars = brandVariables(primary, secondary)
-  // Tailwind resolves --color-* at :root, so a box can't restyle itself through
-  // --primary alone: set the resolved colors here, with each mode's own page
-  // colors so the light preview is light inside the dark dashboard.
-  const panelStyle = (mode: "light" | "dark"): React.CSSProperties => {
-    const base = PATIENT_PREVIEW_BASE[mode]
-    const v = { ...base, ...vars[mode] } as Record<string, string>
-    return {
-      ...v,
-      "--color-primary": `hsl(${v["--primary"]})`,
-      "--color-primary-foreground": `hsl(${v["--primary-foreground"]})`,
-      "--color-accent": `hsl(${v["--accent"]})`,
-      "--color-accent-foreground": `hsl(${v["--accent-foreground"]})`,
-      "--color-background": `hsl(${base["--background"]})`,
-      "--color-foreground": `hsl(${base["--foreground"]})`,
-      "--color-muted": `hsl(${base["--muted"]})`,
-    } as React.CSSProperties
-  }
-  const panel = (mode: "light" | "dark") => (
-    <div className="overflow-hidden rounded-lg border" style={panelStyle(mode)}>
+  const panel = (mode: OrgThemeMode) => (
+    <div
+      className={`${mode === "dark" ? "dark " : ""}overflow-hidden rounded-lg border`}
+      style={previewScopeStyle(mode, theme)}
+      data-patient-preview-mode={mode}
+    >
       <div className="relative overflow-hidden rounded-lg bg-background p-4 text-foreground">
         <div
           className="pointer-events-none absolute -left-10 -top-10 h-32 w-32 rounded-full opacity-40 blur-2xl"
-          style={{ background: "hsl(var(--accent))" }}
+          style={{ background: "var(--color-brand-accent)" }}
         />
         <div className="relative flex flex-col items-center gap-2">
           <OrgLogo size={40} profile={profile} />
-          <p className="text-sm font-semibold text-primary">{name}</p>
+          <p className="text-sm font-semibold">{name}</p>
           <div className="h-1.5 w-full rounded-full bg-muted">
-            <div className="h-1.5 w-2/3 rounded-full bg-accent" />
+            <div className="h-1.5 w-2/3 rounded-full bg-[color:var(--color-brand-accent)]" />
           </div>
           <span className="mt-1 rounded-full bg-primary px-4 py-1.5 text-xs text-primary-foreground">Submit</span>
-          <span className="text-xs text-primary underline">Privacy notice</span>
+          <span className="text-xs text-[color:var(--color-primary-text)] underline">Privacy notice</span>
         </div>
       </div>
     </div>
