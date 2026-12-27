@@ -19,7 +19,7 @@ export function FilterSheetTrigger({ allPatients, accountType }: Props) {
   return (
     <>
       <Button
-        variant="outline"
+        intent="outline"
         size="icon"
         onClick={() => setOpen(true)}
         className="relative"

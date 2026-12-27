@@ -3,7 +3,7 @@
 
 import { useState } from "react"
 import { useForm } from "react-hook-form"
-import { Button } from "@/components/ui/button"
+import { Button, IconButton } from "@/components/ui/button"
 import { getInitials } from "@/utils/patientUtils"
 import Box from "@/components/ui/box"
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select"
@@ -101,13 +101,13 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
                 {availableRoles.length > 0 && (
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
-                            <Button variant="ghost" size="sm" className="h-6 w-6 p-0 ml-1" disabled={loading}>
-                                {loading ? (
-                                    <Loader2 className="h-3 w-3 animate-spin" />
-                                ) : (
-                                    <UserPlus className="h-3 w-3" />
-                                )}
-                            </Button>
+                            <IconButton
+                                label="Join care team"
+                                icon={<UserPlus />}
+                                size="icon-sm"
+                                className="ml-1"
+                                loading={loading}
+                            />
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
                             {availableRoles.map((role) => (
@@ -131,15 +131,15 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
             return (
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <Button variant="default" disabled={loading} size="sm">
+                        <Button intent="primary" disabled={loading} size="sm">
                             {loading ? (
                                 <>
-                                    <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+                                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
                                     Joining...
                                 </>
                             ) : (
                                 <>
-                                    <UserPlus className="mr-1 h-3.5 w-3.5" />
+                                    <UserPlus className="h-3.5 w-3.5" />
                                     Join Team
                                 </>
                             )}
@@ -167,7 +167,7 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
         <>
             <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                    <Button variant="outline">Actions</Button>
+                    <Button intent="outline">Actions</Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent>
                     <DropdownMenuItem onSelect={() => setModalOpen(true)}>Refer</DropdownMenuItem>
@@ -205,10 +205,10 @@ export const TakeCaseCell: React.FC<TakeCaseCellProps> = ({
                                     )}
                                 />
                                 <Box className="mt-4 flex justify-end gap-2">
-                                    <Button onClick={() => setModalOpen(false)} variant="secondary" type="button">
+                                    <Button onClick={() => setModalOpen(false)} intent="secondary" type="button">
                                         Cancel
                                     </Button>
-                                    <Button type="submit" variant="default">
+                                    <Button type="submit" intent="primary">
                                         Status <Status/>
                                         Priority <Priority/>
                                         Specialty <MapPinPlusInside/>

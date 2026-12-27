@@ -4,7 +4,7 @@
 import type React from "react"
 
 import { motion } from "framer-motion"
-import { Button } from "@/components/ui/button"
+import { Button, IconButton } from "@/components/ui/button"
 import {Loader2, ExternalLink, MessageCircle} from "lucide-react"
 import { CopyButton } from "@/components/ui/CopyButton"
 import { Code, shortId } from "@/components/ui/code"
@@ -46,52 +46,40 @@ export const PatientIdCell: React.FC<PatientIdCellProps> = ({
                 so the chip shows the id's start with an ellipsis: never a middle piece that reads
                 as a whole id. Copy and the hover card keep the full id. */}
             <Button
-                variant="outline"
+                intent="outline"
                 onClick={() => handlePatientClick(displayId, item.careTeam)}
                 className="mr-2 relative whitespace-nowrap"
                 disabled={isLoading}
                 title={displayId}
                 aria-label={`Open patient ${displayId}`}
             >
-                {isLoading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Code>{shortId(displayId)}</Code>}
+                {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Code>{shortId(displayId)}</Code>}
             </Button>
 
             <CopyButton
                 textToCopy={displayId}
                 label="ID"
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-muted-foreground hover:text-foreground hover:bg-muted"
+                intent="ghost"
+                size="icon-sm"
             />
 
-            <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7 text-primary hover:text-primary hover:bg-primary/10"
+            <IconButton label="Open patient" icon={<ExternalLink className="h-4 w-4" />}
+                size="icon-sm"
                 onClick={(e) => {
                     e.stopPropagation()
                     handlePatientClick(displayId, item.careTeam)
                 }}
-                title="Open Patient"
-                disabled={isLoading}
-            >
-                <ExternalLink className="h-4 w-4" />
-            </Button>
+                disabled={isLoading} />
 
             {item.hasTelegram && (
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-7 w-7 text-primary hover:text-primary hover:bg-primary/10 ml-1"
+                <IconButton label="Open chat" icon={<MessageCircle className="h-4 w-4" />}
+                    size="icon-sm"
+                    className="ml-1"
                     onClick={(e) => {
                         e.stopPropagation()
                         handleChatClick(item)
                     }}
-                    title="Open Chat"
-                    disabled={isLoading}
-                >
-                    <MessageCircle className="h-4 w-4" />
-                </Button>
+                    disabled={isLoading} />
             )}
 
             {/* Unread messages indicator (dot) */}
