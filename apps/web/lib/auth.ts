@@ -36,8 +36,9 @@ import {
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
 import { SESSION_NOT_STARTED, endStaffSession, signInHeaders, startStaffSession } from "@/lib/sessions";
-import { checkWebStaffSession, currentWebSessionRights } from "@/lib/webSessions";
-import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
+import { WebSessionEndedError, currentWebSession, type WebSessionRights } from "@/lib/webSessions";
+import { leaveSessionEndNotice } from "@/lib/sessions/endNotice";
+import { sessionAccountType, sessionEndCode, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 // What a session shows for a stored account type: sessionAccountType() in
@@ -330,19 +331,25 @@ export const authOptions: NextAuthOptions = {
       delete extendedToken.unread;
 
       // An existing session ends once the account's web session version has
-      // moved on (password change); NextAuth then clears the cookie. The same
-      // read gives the account's current rights (below).
-      const currentRights = user
-        ? undefined
-        : await currentWebSessionRights(extendedToken);
-
-      // An existing session also needs its staff session open (lib/sessions/):
-      // ended by sign-out, an admin or a password change, or never named
-      // (cookies from before sessions were written), it ends here too. A row
-      // that could not be read accepts nothing for this read and keeps the
-      // cookie (the session callback answers no session).
-      if (!user && (await checkWebStaffSession(extendedToken)) === "unread") {
-        extendedToken.unread = true;
+      // moved on (password change), or once its staff session (lib/sessions/)
+      // has ended (sign-out, an admin, a password change) or when it names
+      // none (cookies from before sessions were written). NextAuth then clears
+      // the cookie, and the sign-in page is left the reason's code. The same
+      // read gives the account's current rights (below). A row that could not
+      // be read accepts nothing for this read and keeps the cookie (the
+      // session callback answers no session).
+      let currentRights: WebSessionRights | undefined;
+      if (!user) {
+        try {
+          const current = await currentWebSession(extendedToken);
+          currentRights = current.rights;
+          if (current.unread) extendedToken.unread = true;
+        } catch (error) {
+          if (error instanceof WebSessionEndedError) {
+            await leaveSessionEndNotice(sessionEndCode(error.reason));
+          }
+          throw error;
+        }
       }
 
       if (trigger === "update" && session?.user?.languages) {
@@ -526,6 +533,8 @@ export const authOptions: NextAuthOptions = {
      */
     async signOut(message) {
       const token = (message as { token?: { sid?: unknown } | null }).token;
+      // The sign-in page says "You signed out." (lib/sessions/endNotice.ts).
+      await leaveSessionEndNotice("SIGNED_OUT");
       await endStaffSession(token?.sid, "signed_out");
     },
   },

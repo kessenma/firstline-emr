@@ -19,7 +19,7 @@ import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { noteDemoActivity } from "@/lib/demo/activity";
 import { checkStaffSession, noteStaffSessionActivity } from "@/lib/sessions";
 import type { WebSessionEndReason } from "@/lib/webSessions";
-import type { SessionEndReason, StaffSessionEndReason } from "@firstline/shared/user";
+import { sessionEndCode, type SessionEndReason, type StaffSessionEndReason } from "@firstline/shared/user";
 
 /**
  * User session information
@@ -83,6 +83,11 @@ export const verifySession = cache(
       }
       if (options?.noRedirect) return null;
       redirect(options?.redirectTo || "/auth/login");
+    }
+    if (!options?.noRedirect && !options?.redirectTo) {
+      // A cookie NextAuth no longer accepts: the sign-in page says why.
+      const ended = await endedWebSessionReason();
+      if (ended) redirect(`/auth/login?reason=${sessionEndCode(ended)}`);
     }
 
     // Try JWT token (mobile clients)

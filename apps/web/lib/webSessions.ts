@@ -174,6 +174,33 @@ export async function checkWebStaffSession(token: {
 }
 
 /**
+ * Both checks of an existing web session, for the NextAuth `jwt` callback: the
+ * version (currentWebSessionRights) and the staff session
+ * (checkWebStaffSession). Throws WebSessionEndedError with the most telling
+ * reason: when the version moved on because the account's sessions were ended
+ * (a password change or reset, denial, a two-step reset), the session row's
+ * own reason says who ended it. `unread`: the row could not be read.
+ */
+export async function currentWebSession(token: {
+  id?: unknown;
+  sub?: unknown;
+  wv?: unknown;
+  sid?: unknown;
+}): Promise<{ rights?: WebSessionRights; unread: boolean }> {
+  let rights: WebSessionRights | undefined;
+  try {
+    rights = await currentWebSessionRights(token);
+  } catch (error) {
+    if (error instanceof WebSessionEndedError && error.reason === "signed_out_elsewhere") {
+      const ended = await checkWebStaffSession(token).catch((e: unknown) => e);
+      if (ended instanceof WebSessionEndedError && ended.reason !== "expired") throw ended;
+    }
+    throw error;
+  }
+  return { rights, unread: (await checkWebStaffSession(token)) === "unread" };
+}
+
+/**
  * Why a decoded session cookie is no longer accepted, or null when it would
  * be (or the database could not tell). Reads only the cookie's own account and
  * session: for the 401 code and the sign-in page's words.
@@ -185,9 +212,8 @@ export async function webSessionEndReason(token: {
   sid?: unknown;
 }): Promise<WebSessionEndReason | null> {
   try {
-    await currentWebSessionRights(token);
     if (!tokenUserId(token)) return "expired";
-    await checkWebStaffSession(token);
+    await currentWebSession(token);
     return null;
   } catch (error) {
     if (error instanceof WebSessionEndedError) return error.reason;
