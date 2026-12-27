@@ -150,7 +150,7 @@ export interface BrandVariables {
  * Theme variables for the organization's colors, light and dark: the theme's
  * HSL triplets (--primary, --accent...) plus --org-primary / --org-secondary
  * as plain colors, for places that keep a Firstline default when unset
- * (`var(--org-secondary, #359d98)`). In dark mode
+ * (`var(--org-secondary, hsl(var(--border-strong)))`). In dark mode
  * the colors are lightened just enough to stand out on the dark background.
  */
 export function brandVariables(primary: string | null, secondary: string | null): BrandVariables {
