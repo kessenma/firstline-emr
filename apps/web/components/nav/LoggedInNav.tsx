@@ -26,7 +26,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { getRoleRingClass } from "@/components/ui/RoleIcon";
 import { AlertTriangle } from "lucide-react";
 import { AdminSectionNav } from "@/components/adminDashboard/shared/AdminSectionNav";
@@ -153,13 +153,15 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
             <SaveButton />
             {session?.user.isAdmin && (
               <div className="relative">
-                <button
+                <IconButton
+                  type="button"
+                  intent="outline"
+                  shape="round"
+                  label="Change account type"
+                  aria-expanded={isDialogOpen}
                   onClick={() => setIsDialogOpen(!isDialogOpen)}
-                  className="flex justify-center items-center p-2 bg-card rounded-full border-2 transition-colors border-border text-foreground hover:bg-primary hover:text-primary-foreground"
-                  aria-label="Change Account Type"
-                >
-                  <RotatingArrows isRotating={isDialogOpen} />
-                </button>
+                  icon={<RotatingArrows isRotating={isDialogOpen} />}
+                />
                 {isDialogOpen && (
                   <div className="absolute right-0 z-50 p-2 mt-2 bg-card text-foreground rounded border border-border shadow-sm">
                     <ChangeAccountTypeView
@@ -242,10 +244,10 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
               this later from your profile page.
             </p>
             <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={handleUploadLater}>
+              <Button intent="outline" onClick={handleUploadLater}>
                 Upload Later
               </Button>
-              <Button variant="submit" onClick={handleUploadNow}>
+              <Button intent="primary" onClick={handleUploadNow}>
                 Upload Now
               </Button>
             </div>
