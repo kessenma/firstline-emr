@@ -35,9 +35,9 @@ describe('useChartHeaderCollapse', () => {
     const { result } = renderHook(() => useChartHeaderCollapse(now));
     act(() => result.current.setGain(120));
     act(() => scrollTo(result.current.handlers, [0, 20, 40, 60, 80, 100]));
-    expect(result.current.shown).toBe('collapsed');
+    expect(result.current.store.get()).toBe('collapsed');
     act(() => result.current.reset());
-    expect(result.current.shown).toBe('expanded');
+    expect(result.current.store.get()).toBe('expanded');
   });
 
   it('waits for the finger to lift', () => {
@@ -45,18 +45,18 @@ describe('useChartHeaderCollapse', () => {
     act(() => result.current.setGain(120));
     act(() => result.current.handlers.onScrollBeginDrag?.(event(0)));
     act(() => scrollTo(result.current.handlers, [0, 40, 80, 120]));
-    expect(result.current.shown).toBe('expanded');
+    expect(result.current.store.get()).toBe('expanded');
     act(() => result.current.handlers.onScrollEndDrag?.(event(120)));
-    expect(result.current.shown).toBe('collapsed');
+    expect(result.current.store.get()).toBe('collapsed');
   });
 
   it('expand() opens it (allergy marker)', () => {
     const { result } = renderHook(() => useChartHeaderCollapse(now));
     act(() => result.current.setGain(120));
     act(() => scrollTo(result.current.handlers, [0, 40, 80, 120]));
-    expect(result.current.shown).toBe('collapsed');
+    expect(result.current.store.get()).toBe('collapsed');
     act(() => result.current.expand());
-    expect(result.current.shown).toBe('expanded');
+    expect(result.current.store.get()).toBe('expanded');
   });
 
   it('keeps the same handlers object across state changes (lists do not re-render)', () => {
@@ -65,6 +65,29 @@ describe('useChartHeaderCollapse', () => {
     act(() => result.current.setGain(120));
     act(() => scrollTo(result.current.handlers, [0, 40, 80, 120]));
     expect(result.current.handlers).toBe(first);
+  });
+
+  it('tells subscribers only when the state changes, not on every scroll event', () => {
+    const { result } = renderHook(() => useChartHeaderCollapse(now));
+    const listener = jest.fn();
+    result.current.store.subscribe(listener);
+    act(() => result.current.setGain(120));
+    act(() => scrollTo(result.current.handlers, [0, 20, 40, 60, 80, 100, 120, 140, 160, 180]));
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(result.current.store.get()).toBe('collapsed');
+  });
+
+  it('the chart itself does not re-render on scroll or on a state change', () => {
+    let renders = 0;
+    const { result } = renderHook(() => {
+      renders += 1;
+      return useChartHeaderCollapse(now);
+    });
+    const before = renders;
+    act(() => result.current.setGain(120));
+    act(() => scrollTo(result.current.handlers, [0, 40, 80, 120, 160]));
+    act(() => result.current.expand());
+    expect(renders).toBe(before);
   });
 });
 

@@ -16,6 +16,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import type { ChartHeaderState } from '../../../utils/chartHeaderCollapse';
+import { useChartHeaderShown, type ChartHeaderStore } from './chartScroll';
 
 /** Long enough to follow, short enough not to hold up reading (iOS bar animations ~0.25 s). */
 export const CHART_HEADER_ANIMATION_MS = 220;
@@ -93,6 +94,11 @@ export const CollapsingChartHeader: React.FC<CollapsingChartHeaderProps> = ({
     </Animated.View>
   );
 };
+
+/** The frame following the chart's header store (re-renders only itself on a change). */
+export const ConnectedChartHeader: React.FC<
+  Omit<CollapsingChartHeaderProps, 'state'> & { store: ChartHeaderStore }
+> = ({ store, ...props }) => <CollapsingChartHeader state={useChartHeaderShown(store)} {...props} />;
 
 const styles = StyleSheet.create({
   frame: {

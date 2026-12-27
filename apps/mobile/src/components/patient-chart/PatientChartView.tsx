@@ -51,7 +51,7 @@ import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPr
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 import { isTriage } from '@firstline/shared/user';
 import { Button } from '../ui/Button';
-import { CollapsingChartHeader } from './chart-header/CollapsingChartHeader';
+import { ConnectedChartHeader } from './chart-header/CollapsingChartHeader';
 import {
   ChartAgeSexText,
   ChartAllergyBand,
@@ -279,8 +279,8 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
      <ChartScrollProvider value={headerCollapse.handlers}>
       {/* Header: open at the top of the content, one compact row while it is scrolled down
           (Phase 4b). Everything down to the care-team strip collapses; the tabs stay. */}
-      <CollapsingChartHeader
-        state={headerCollapse.shown}
+      <ConnectedChartHeader
+        store={headerCollapse.store}
         reduceMotion={reduceMotion}
         onGainChange={headerCollapse.setGain}
         compact={
