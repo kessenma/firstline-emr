@@ -60,12 +60,12 @@ export function TableSelect({ form, fieldName, fieldLabel, fieldCompact, PopOver
                                 </FormControl>
                                 <FormMessage />
                             </FormItem>
-                            <Button type="button" onClick={
+                            <Button intent="primary" type="button" onClick={
                                 () => form.setValue(fieldName, field.value.filter((med: any, i: number) => i !== index))
                                 }>Remove</Button>
                         </div>
                     ))}
-                    <Button type="button" onClick={
+                    <Button intent="primary" type="button" onClick={
                         () => form.setValue(fieldName, [...field.value, {medName: "", medDose: "", medFrequency: ""}])
                         }>Add Medicine</Button>
                 </div>
