@@ -66,6 +66,8 @@ export function previewScopeVariables(mode: OrgThemeMode, theme: OrgTheme): Reco
   for (const key of THEME_COLOR_KEYS) vars[`--color-${key}`] = `hsl(var(--${key}))`
   for (const [name, key] of Object.entries(THEME_COLOR_ALIASES)) vars[`--color-${name}`] = `hsl(var(--${key}))`
   vars["--color-primary-text"] = brand.primaryText ? "hsl(var(--primary-text))" : "hsl(var(--primary))"
+  // text-primary reads --text-color-primary (globals.css), resolved at :root like the rest
+  vars["--text-color-primary"] = vars["--color-primary-text"]
   vars["--color-primary-hover"] = brand.primaryHover ? "hsl(var(--primary-hover))" : "hsl(var(--primary))"
   vars["--color-brand-accent"] = brand.brandAccent ? "hsl(var(--brand-accent))" : FIRSTLINE_BRAND_ACCENT
   vars["--color-brand-accent-foreground"] = brand.brandAccentForeground

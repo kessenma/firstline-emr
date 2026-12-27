@@ -20,6 +20,14 @@ describe("Appearance preview scope", () => {
     expect(declared.sort()).toEqual(mapped.sort())
   })
 
+  test("text-primary reads the brand's 4.5:1 text shade, in pages and in the panel", () => {
+    const css = readFileSync(join(webRoot, "styles/globals.css"), "utf8")
+    expect(css).toContain("--text-color-primary: hsl(var(--primary-text, var(--primary)));")
+    const vars = previewScopeVariables("light", orgTheme("#fde047", null))
+    expect(vars["--text-color-primary"]).toBe(vars["--color-primary-text"])
+    expect(vars["--text-color-primary"]).toBe("hsl(var(--primary-text))")
+  })
+
   test("Firstline's colours for the mode, the brand keys on top, resolved inside the panel", () => {
     const theme = orgTheme("#0f766e", "#b45309")
     for (const mode of ["light", "dark"] as const) {

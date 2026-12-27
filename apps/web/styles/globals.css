@@ -42,6 +42,11 @@
   --color-primary-hover: hsl(var(--primary-hover, var(--primary)));
   --color-brand-accent: hsl(var(--brand-accent, var(--border-strong)));
   --color-brand-accent-foreground: hsl(var(--brand-accent-foreground, var(--foreground)));
+  /* Words drawn with text-primary (headings, links, icons) take the 4.5:1 text shade of an
+     organization's colour, not the 3:1 fill shade bg-primary uses. Tailwind looks up
+     --text-color-* before --color-* for text utilities. Without an organization colour both
+     are Firstline's near-black / near-white. */
+  --text-color-primary: hsl(var(--primary-text, var(--primary)));
 }
 
 /* Palette + role tokens auto-generated from @firstline/shared/theme */
