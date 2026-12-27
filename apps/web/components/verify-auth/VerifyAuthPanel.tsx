@@ -163,7 +163,7 @@ export default function VerifyAuthPanel() {
   return (
     <div className="space-y-4 max-w-2xl">
       <div className="flex items-start gap-2">
-        <ShieldCheck className="h-6 w-6 text-teal-600 dark:text-teal-400 flex-shrink-0" />
+        <ShieldCheck className="h-6 w-6 text-success flex-shrink-0" />
         <div>
           <h2 className="text-lg font-semibold text-foreground">
             Verify Auth Migration

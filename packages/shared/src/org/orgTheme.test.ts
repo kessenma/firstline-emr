@@ -22,7 +22,8 @@ import {
   rgbToHex,
   type OrgTheme,
 } from "./colors";
-import { legacyWeb } from "../theme/semantic";
+import { darkTheme, lightTheme } from "../theme/semantic";
+import { webTheme } from "../theme/webTheme";
 
 const SAMPLES = {
   demoTeal: "#0f766e",
@@ -171,9 +172,11 @@ describe("near a status colour (Q18)", () => {
 
   test("status colours come from the shared tokens", () => {
     const hexes = ORG_STATUS_COLORS.map((s) => s.hex);
-    expect(hexes).toContain("#dc2626"); // legacyWeb light destructive, 0 72.2% 50.6%
-    expect(hexes).toContain("#00696c"); // palette.green[600]: Firstline's success "green" is teal
-    expect(legacyWeb.light.card).toBe("0 0% 100%"); // the white light surface
+    expect(hexes).toContain(lightTheme.destructive); // #dc2626, the web's red 600
+    expect(hexes).toContain(lightTheme.success); // green 700 since Phase 7 (was a teal)
+    expect(hexes).toContain(darkTheme.successText);
+    expect(hexes).not.toContain("#00696c"); // the old teal "green"
+    expect(webTheme.light.card).toBe("0 0% 100%"); // the white light surface
   });
 
   test("a near-red warns about the error colour; the distance is below the limit", () => {
@@ -186,10 +189,12 @@ describe("near a status colour (Q18)", () => {
     expect(orgTheme(null, SAMPLES.nearRed).warnings.map((w) => w.color)).toEqual(["secondary"]);
   });
 
-  test("a green warns about success", () => {
+  test("a green warns about success; teal no longer does (Q29)", () => {
     expect(orgTheme("#22c55e", null).warnings.map((w) => w.status)).toEqual(["success"]);
-    // Teal is close to Firstline's success colour (palette green is teal).
-    expect(orgTheme(SAMPLES.demoTeal, null).warnings.map((w) => w.status)).toEqual(["success"]);
+    expect(orgTheme("#16a34a", null).warnings.map((w) => w.status)).toEqual(["success"]);
+    // Success is a real green now, so the demo's teal and Firstline's old teal are not near it.
+    expect(orgTheme(SAMPLES.demoTeal, null).warnings).toEqual([]);
+    expect(orgTheme("#359d98", null).warnings).toEqual([]);
   });
 
   test("no warning for navy, pale yellow, white, black, orange, purple", () => {

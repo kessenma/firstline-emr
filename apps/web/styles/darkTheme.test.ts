@@ -1,5 +1,5 @@
 // Web theme checks. The colour values and their contrast checks moved to the shared tokens:
-// packages/shared/src/theme/semantic.test.ts (legacyWeb: red button labels at 4.5:1 in both
+// packages/shared/src/theme/semantic.test.ts (webTheme: red button labels at 4.5:1 in both
 // themes, also on the hover red; hover red darker; light red = red 600; dark red text
 // readable). The values reach the page through theme.generated.css, which
 // packages/shared/src/theme/themeCss.test.ts keeps current. What stays here is what only the

@@ -36,13 +36,6 @@ export default function Home() {
   const isAdmin = user.isAdmin
   const accountType = user.accountType
 
-  const roleClass =
-    isClinician(accountType)
-      ? 'role-doctor'
-      : isTriage(accountType)
-      ? 'role-triage'
-      : ''
-
   const quickActions = (() => {
     const common = [
       { icon: UserPlus, title: 'Create Patient', description: 'Add a new patient or bulk upload from CSV', href: '/create-patient', color: 'bg-primary text-primary-foreground' },
@@ -61,7 +54,7 @@ export default function Home() {
   })()
 
   return (
-    <div className={`${roleClass} min-h-screen bg-background pt-24 pb-8 px-4`}>
+    <div className={`min-h-screen bg-background pt-24 pb-8 px-4`}>
       <div className="max-w-7xl mx-auto">
         
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-8">

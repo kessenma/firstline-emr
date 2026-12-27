@@ -3,20 +3,22 @@
  * strings keyed by their path from the repo root. scripts/generate-theme-css.ts writes them;
  * src/theme/themeCss.test.ts checks the committed copies are current.
  *
- * - apps/web/styles/generated-palette.css   palette, brand and role colours (@theme)
+ * - apps/web/styles/generated-palette.css   palette and role colours (@theme)
  * - apps/site/styles/generated-palette.css  the same file for the marketing site
- * - apps/web/styles/theme.generated.css     :root / .dark semantic variables (legacyWeb),
- *                                           the button variables (buttonsCss.ts) and the
- *                                           text role utilities in @theme (typeRolesCss.ts)
- * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (legacyDocs) and the
+ * - apps/web/styles/theme.generated.css     :root / .dark semantic variables (webTheme, from
+ *                                           lightTheme/darkTheme), the button variables
+ *                                           (buttonsCss.ts) and the text role utilities in
+ *                                           @theme (typeRolesCss.ts)
+ * - apps/site/styles/theme.generated.css    the same :root / .dark colour variables for the site
+ * - apps/docs/app/theme.generated.css       fumadocs --color-fd-* colours (docsTheme) and the
  *                                           docs reading roles (docsReadingCss.ts)
  * - apps/{web,site}/styles/fonts.generated.css, apps/docs/app/fonts.generated.css
  *                                           --font-sans / --font-mono / --font-display (fontCss.ts)
  */
 
-import { palette, brandColors } from './palette';
+import { palette } from './palette';
 import { roleColors } from './roles';
-import { legacyWeb, legacyDocs } from './semantic';
+import { docsTheme, webTheme } from './webTheme';
 import { typeRoles, type TypeSpec } from './typography';
 import { buildFontFiles } from './fontCss';
 import { webButtonCss } from './buttonsCss';
@@ -62,7 +64,10 @@ function findPaletteVar(hex: string): string | null {
   return null;
 }
 
-/** The palette file, byte for byte what generate-css-palette.ts wrote before it. */
+/**
+ * The palette file. Since Phase 7 it no longer redefines Tailwind's `white` and `black` (they
+ * were cream and navy-black, so every `bg-white` was cream): `bg-white` is white again.
+ */
 export function paletteCss(): string {
   const lines: string[] = [
     HEADER,
@@ -80,11 +85,6 @@ export function paletteCss(): string {
       lines.push(`  --color-${cssName}-${shade}: ${hex};`);
     }
   }
-
-  // Brand colors
-  lines.push('');
-  lines.push(`  --color-black: ${brandColors.black};`);
-  lines.push(`  --color-white: ${brandColors.white};`);
 
   // Role tokens (reference palette variables)
   lines.push('');
@@ -141,12 +141,12 @@ export function webThemeCss(): string {
 
   return [
     HEADER,
-    '/* Source: packages/shared/src/theme/semantic.ts (legacyWeb) and typography.ts (typeRoles) */',
+    '/* Source: packages/shared/src/theme/semantic.ts (lightTheme / darkTheme through webTheme.ts) and typography.ts (typeRoles) */',
     RUN,
     '',
     '@layer base {',
     '  :root {',
-    ...vars(legacyWeb.light),
+    ...vars(webTheme.light),
     '',
     '    /* Text roles without a text-<role> utility (button labels follow --button-label-*). */',
     ...roleLines,
@@ -157,7 +157,35 @@ export function webThemeCss(): string {
     '       without this the calendar and clock icons were dark grey on the dark inputs. */',
     '    color-scheme: dark;',
     '',
-    ...vars(legacyWeb.dark),
+    ...vars(webTheme.dark),
+    '  }',
+    '}',
+    '',
+  ].join('\n');
+}
+
+/**
+ * The marketing site's :root / .dark colour variables: the same values as the web app (Phase 7;
+ * before, the site kept a hand-made fork of the web's old values, T3).
+ */
+export function siteThemeCss(): string {
+  const indent = (s: string) => `    ${s}`;
+  const vars = (set: Record<string, string>) =>
+    Object.entries(set).map(([key, value]) => indent(`--${key}: ${value};`));
+  return [
+    HEADER,
+    '/* Source: packages/shared/src/theme/semantic.ts (lightTheme / darkTheme through webTheme.ts) */',
+    RUN,
+    '',
+    '@layer base {',
+    '  :root {',
+    ...vars(webTheme.light),
+    '  }',
+    '',
+    '  .dark {',
+    '    color-scheme: dark;',
+    '',
+    ...vars(webTheme.dark),
     '  }',
     '}',
     '',
@@ -168,23 +196,29 @@ export function webThemeCss(): string {
 export function docsThemeCss(): string {
   const vars = (set: Record<string, string>) =>
     Object.entries(set).map(([key, value]) => `  --color-fd-${key}: ${value};`);
+  // fumadocs' neutral preset gives the dark sidebar its own greys; keep it on the page's.
+  const sidebar = {
+    muted: docsTheme.dark.muted,
+    secondary: docsTheme.dark.secondary,
+    'muted-foreground': docsTheme.dark['muted-foreground'],
+  };
 
   return [
     HEADER,
-    '/* Source: packages/shared/src/theme/semantic.ts (legacyDocs) */',
+    '/* Source: packages/shared/src/theme/semantic.ts (lightTheme / darkTheme through webTheme.ts) */',
     RUN,
     '/* A copy on purpose: the docs app has no workspace dependencies (apps/docs/CLAUDE.md). */',
     '',
     '@theme {',
-    ...vars(legacyDocs.light),
+    ...vars(docsTheme.light),
     '}',
     '',
     '.dark {',
-    ...vars(legacyDocs.dark),
+    ...vars(docsTheme.dark),
     '}',
     '',
     '.dark #nd-sidebar {',
-    ...vars(legacyDocs.darkSidebar),
+    ...vars(sidebar),
     '}',
     '',
   ].join('\n');
@@ -197,6 +231,8 @@ export function buildThemeFiles(): Record<string, string> {
     'apps/web/styles/generated-palette.css': palette,
     'apps/site/styles/generated-palette.css': palette,
     'apps/web/styles/theme.generated.css': `${webThemeCss()}\n${webButtonCss()}\n${webTextRolesCss()}`,
+    // The site's colour variables, the web's values (Phase 7)
+    'apps/site/styles/theme.generated.css': siteThemeCss(),
     // Docs colours, then the docs reading roles (docsReadingCss.ts, Phase 8)
     'apps/docs/app/theme.generated.css': `${docsThemeCss()}\n${docsReadingCss()}`,
     // Font variables per app (fontCss.ts, Phase 2)

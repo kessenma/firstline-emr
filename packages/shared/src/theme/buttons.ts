@@ -25,7 +25,7 @@ export type ButtonIntent = (typeof buttonIntents)[number];
 
 /**
  * Colour roles per intent, by meaning (D8 table). `null` = nothing drawn (transparent fill, no
- * border). `web` names the web theme variables (`legacyWeb` keys today, `--<key>`) that draw it,
+ * border). `web` names the web theme variables (`webTheme` keys, `--<key>`) that draw it,
  * so the contrast test checks exactly what the browser paints.
  */
 export interface ButtonIntentSpec {

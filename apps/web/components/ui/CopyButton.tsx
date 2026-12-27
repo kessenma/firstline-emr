@@ -62,7 +62,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
             exit={{ scale: 0, opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <Check className="w-4 h-4 text-teal-500" />
+            <Check className="w-4 h-4 text-success" />
           </motion.div>
         ) : (
           <motion.div

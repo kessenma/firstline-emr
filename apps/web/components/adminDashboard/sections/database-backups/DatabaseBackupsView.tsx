@@ -112,7 +112,7 @@ const STATUS_COLORS: Record<string, string> = {
 
 const SOURCE_COLORS: Record<string, string> = {
   mobile: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/30 dark:text-indigo-400",
-  server: "bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400",
+  server: "bg-muted text-foreground",
 };
 
 const MODE_COLORS: Record<string, string> = {
@@ -364,14 +364,14 @@ export default function DatabaseBackupsView({
 
           {/* Also restore authentication (passkeys, 2FA, Zitadel) */}
           {vm.selectedBackup.includesAuth && (
-            <div className="border border-teal-200 dark:border-teal-800 rounded-lg p-4 bg-teal-50 dark:bg-teal-950/30 space-y-3">
+            <div className="border border-border rounded-lg p-4 bg-muted/50 space-y-3">
               <div className="flex items-start gap-2">
-                <ShieldCheck className="h-5 w-5 text-teal-600 dark:text-teal-400 flex-shrink-0 mt-0.5" />
+                <ShieldCheck className="h-5 w-5 text-foreground flex-shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-sm font-medium text-teal-800 dark:text-teal-200">
+                  <p className="text-sm font-medium text-foreground">
                     Authentication bundle available
                   </p>
-                  <p className="text-xs text-teal-700 dark:text-teal-300 mt-1">
+                  <p className="text-xs text-muted-foreground mt-1">
                     Includes app passkeys, 2FA (TOTP), and the Zitadel identity
                     database. Restore only on the target server — with the same
                     masterkey and domain — and with Zitadel stopped.
@@ -673,7 +673,7 @@ export default function DatabaseBackupsView({
           </div>
 
           {/* Include authentication bundle (Full Migration only) */}
-          <div className="border border-teal-200 dark:border-teal-800 rounded-lg p-3 bg-teal-50 dark:bg-teal-950/30 space-y-2">
+          <div className="border border-border rounded-lg p-3 bg-muted/50 space-y-2">
             <label className="flex items-start gap-2 cursor-pointer">
               <input
                 type="checkbox"
@@ -686,10 +686,10 @@ export default function DatabaseBackupsView({
               />
               <span>
                 <span className="text-sm font-medium text-foreground flex items-center gap-1">
-                  <ShieldCheck className="h-4 w-4 text-teal-600 dark:text-teal-400" />
+                  <ShieldCheck className="h-4 w-4 text-foreground" />
                   Include authentication (passkeys, 2FA, Zitadel SSO)
                 </span>
-                <span className="block text-xs text-teal-700 dark:text-teal-300 mt-0.5">
+                <span className="block text-xs text-muted-foreground mt-0.5">
                   Bundles app passkeys/TOTP and the Zitadel identity database,
                   encrypted with your passphrase. Applies to Full Migration only
                   and requires a passphrase.
@@ -763,7 +763,7 @@ export default function DatabaseBackupsView({
               )}
               Full Migration
               {vm.includeAuth ? (
-                <ShieldCheck className="h-3 w-3 ml-1 text-teal-600 dark:text-teal-400" />
+                <ShieldCheck className="h-3 w-3 ml-1 text-foreground" />
               ) : (
                 vm.createPassphrase.length >= 12 && (
                   <Lock className="h-3 w-3 ml-1" />
@@ -1037,7 +1037,7 @@ export default function DatabaseBackupsView({
                       </span>
                     )}
                     {backup.includesAuth && (
-                      <span className="px-1.5 py-0.5 text-caption font-medium rounded bg-teal-100 text-teal-800 dark:bg-teal-900/30 dark:text-teal-400 flex items-center gap-0.5">
+                      <span className="px-1.5 py-0.5 text-caption font-medium rounded bg-muted text-foreground flex items-center gap-0.5">
                         <ShieldCheck className="h-2.5 w-2.5" />
                         Auth
                       </span>

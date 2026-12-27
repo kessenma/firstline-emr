@@ -23,8 +23,11 @@ export type {
 
 export { spacing, borderRadius, radii, typographyScale } from './spacing';
 
-export { lightTheme, darkTheme, legacyWeb, legacyDocs } from './semantic';
+export { lightTheme, darkTheme, neutral, statusHues } from './semantic';
 export type { SemanticTheme, SemanticColorKey } from './semantic';
+
+export { webTheme, docsTheme, WEB_THEME_VARS, DOCS_THEME_VARS, hexToHslTriplet } from './webTheme';
+export type { WebThemeVar, DocsThemeVar } from './webTheme';
 
 export {
   fontWeights,

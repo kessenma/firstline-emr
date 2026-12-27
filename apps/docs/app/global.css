@@ -6,7 +6,8 @@
  * Firstline docs theme.
  *
  * Colors come from theme.generated.css, which @firstline/shared writes from
- * packages/shared/src/theme/semantic.ts (legacyDocs). It is a committed copy, so
+ * packages/shared/src/theme/semantic.ts (lightTheme / darkTheme, the same greyscale theme as
+ * the apps). It is a committed copy, so
  * this app still has no workspace dependencies (keeps the Docker build trivial).
  * Change the values there and run: pnpm --filter @firstline/shared generate:css
  *
@@ -166,23 +167,24 @@ html > body[data-scroll-locked] {
 
 /*
  * Illustrations (components/illustration.tsx, drawn by illustrations/build.mjs).
- * The SVGs only use these variables, so the docs theme toggle recolours them. Values from the
- * teal palette; paper is the page background so outlines can sit over each other.
+ * The SVGs only use these variables, so the docs theme toggle recolours them. Neutral greys
+ * since the design-system Phase 7 (they were teal), with the warm orange kept as the one
+ * highlight; paper is the page background so outlines can sit over each other.
  */
 .fl-figure .fl-ill {
-  --fl-ink: #236261; /* teal-700 */
-  --fl-accent: #359d98; /* teal-500 */
-  --fl-faint: #bcd5d2;
-  --fl-tint: #d5ebe8;
+  --fl-ink: #262626; /* neutral 800 */
+  --fl-accent: #737373; /* neutral 500 */
+  --fl-faint: #d4d4d4;
+  --fl-tint: #ececec;
   --fl-warm: #e07a45;
   --fl-paper: var(--color-fd-background);
 }
 
 .dark .fl-figure .fl-ill {
-  --fl-ink: #abe4dd; /* teal-200 */
-  --fl-accent: #4db4ad; /* teal-400 */
-  --fl-faint: #2b4a49;
-  --fl-tint: #1d4645;
+  --fl-ink: #e5e5e5; /* neutral 200 */
+  --fl-accent: #a3a3a3; /* neutral 400 */
+  --fl-faint: #404040;
+  --fl-tint: #262626;
   --fl-warm: #ffa270;
 }
 

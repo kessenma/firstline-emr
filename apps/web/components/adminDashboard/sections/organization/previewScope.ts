@@ -6,9 +6,10 @@
 // Tailwind 4 resolves `--color-primary: hsl(var(--primary))` once, at :root (globals.css
 // @theme), so a box can't restyle its children by setting `--primary` alone: the panel also
 // re-declares every `--color-*` against its own values. Each panel carries its mode's full set of
-// Firstline colours (legacyWeb), so the light panel stays light inside the dark dashboard.
+// Firstline colours (webTheme, from the shared theme), so the light panel stays light inside the
+// dark dashboard.
 import type { CSSProperties } from "react"
-import { legacyWeb } from "@firstline/shared/theme"
+import { webTheme } from "@firstline/shared/theme"
 import { orgThemeCssVariables, type OrgTheme, type OrgThemeMode } from "@firstline/shared/org"
 
 /** The theme colours globals.css maps into Tailwind (`@theme { --color-<key>: hsl(var(--<key>)) }`). */
@@ -40,8 +41,11 @@ export const THEME_COLOR_KEYS = [
 /** Older names globals.css points at another variable (`--color-success: hsl(var(--success-text))`). */
 export const THEME_COLOR_ALIASES = { success: "success-text", warning: "warning-text" } as const
 
-/** Firstline's teal (palette.teal[500]): patient pages' glow when no secondary colour is set. */
-export const FIRSTLINE_BRAND_ACCENT = "#359d98"
+/**
+ * Firstline's own highlight when no secondary colour is set: a neutral grey since Phase 7 (it was
+ * teal, palette.teal[500]). Patient pages use the same grey for their glow and spinners.
+ */
+export const FIRSTLINE_BRAND_ACCENT = "hsl(var(--border-strong))"
 
 /**
  * Variables for one panel: Firstline's colours for `mode`, the organization's brandable keys
@@ -51,12 +55,11 @@ export const FIRSTLINE_BRAND_ACCENT = "#359d98"
  */
 export function previewScopeVariables(mode: OrgThemeMode, theme: OrgTheme): Record<string, string> {
   const vars: Record<string, string> = {}
-  for (const [key, value] of Object.entries(legacyWeb[mode] as Record<string, string>)) {
+  for (const [key, value] of Object.entries(webTheme[mode] as Record<string, string>)) {
     vars[`--${key}`] = value
   }
-  // `.text-destructive` reads --destructive-text first (set in dark only): without this the light
-  // panel inside a dark dashboard would inherit the dark page's lighter red.
-  vars["--destructive-text"] ??= vars["--destructive"]
+  // Every mode sets its own --destructive-text, so the light panel inside a dark dashboard keeps
+  // the light red for words.
   const brand = theme[mode]
   Object.assign(vars, orgThemeCssVariables(brand))
   for (const key of THEME_COLOR_KEYS) vars[`--color-${key}`] = `hsl(var(--${key}))`

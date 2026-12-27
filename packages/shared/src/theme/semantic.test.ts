@@ -1,9 +1,11 @@
-// Contrast checks on the semantic tokens (WCAG 2: 4.5:1 for text, 3:1 for control edges).
-// Replaces the string parsing of apps/web/styles/globals.css that apps/web/styles/darkTheme.test.ts
-// did: the web values now live in `legacyWeb` and are generated into theme.generated.css.
+// Contrast checks on the one shared theme (WCAG 2: 4.5:1 for text, 3:1 for control edges), for
+// both modes, plus the web and docs variables generated from it (webTheme.ts). Replaces the
+// string parsing of apps/web/styles/globals.css that apps/web/styles/darkTheme.test.ts did.
 import { describe, expect, test } from 'bun:test';
-import { contrastRatio, hexToRgb, hslToRgb, rgbToHex } from '../org/colors';
-import { darkTheme, legacyDocs, legacyWeb, lightTheme, type SemanticColorKey } from './semantic';
+import { contrastRatio, hexToRgb, hslToRgb, rgbToHex, rgbToHsl } from '../org/colors';
+import { palette } from './palette';
+import { darkTheme, lightTheme, neutral, type SemanticColorKey } from './semantic';
+import { docsTheme, hexToHslTriplet, webTheme } from './webTheme';
 
 const TEXT = 4.5;
 const EDGE = 3;
@@ -22,11 +24,200 @@ const hslHex = (value: string) => {
 
 const ratio = (a: string, b: string) => contrastRatio(a.toLowerCase(), b.toLowerCase());
 
-describe('web theme (legacyWeb, what the web shows today)', () => {
+/** `fg` at `alpha` over `bg`: the 10% tint boxes (bg-success/10) status words sit on. */
+const tintOver = (fgHex: string, alpha: number, bgHex: string) => {
+  const f = hexToRgb(fgHex.toLowerCase()), b = hexToRgb(bgHex.toLowerCase());
+  const mix = (x: number, y: number) => x * alpha + y * (1 - alpha);
+  return rgbToHex({ r: mix(f.r, b.r), g: mix(f.g, b.g), b: mix(f.b, b.b) });
+};
+
+const themes = { light: lightTheme, dark: darkTheme } as const;
+const modes = ['light', 'dark'] as const;
+
+describe('the shared theme (lightTheme / darkTheme)', () => {
+  test('both themes have exactly the same keys', () => {
+    expect(Object.keys(darkTheme)).toEqual(Object.keys(lightTheme));
+  });
+
+  type Pair = [SemanticColorKey, SemanticColorKey, number];
+  const surfaces: SemanticColorKey[] = [
+    'background',
+    'surface',
+    'backgroundSecondary',
+    'surfaceSecondary',
+    'surfaceTertiary',
+    'muted',
+  ];
+  const onEverySurface = (fg: SemanticColorKey, min = TEXT): Pair[] => surfaces.map((bg) => [fg, bg, min]);
+
+  const pairs: Pair[] = [
+    ...onEverySurface('text'),
+    ...onEverySurface('textSecondary'),
+    ...onEverySurface('textTertiary'),
+    ...onEverySurface('placeholder'),
+    // Links and primary words: the same near-black / near-white as text, underlined
+    ...onEverySurface('primaryText'),
+    // Red, amber and green words, and blue info words
+    ...onEverySurface('errorText'),
+    ...onEverySurface('warningText'),
+    ...onEverySurface('successText'),
+    ...onEverySurface('infoText'),
+    // Status colours drawn as words or icons straight on the page (phone `colors.error` etc.)
+    ['error', 'background', TEXT],
+    ['warning', 'background', TEXT],
+    ['success', 'background', TEXT],
+    ['info', 'background', TEXT],
+    // Labels on fills
+    ['primaryForeground', 'primary', TEXT],
+    ['textInverse', 'primary', TEXT],
+    ['secondaryForeground', 'secondary', TEXT],
+    ['accentForeground', 'accent', TEXT],
+    ['destructiveForeground', 'destructive', TEXT],
+    ['destructiveForeground', 'destructiveHover', TEXT],
+    ['successForeground', 'success', TEXT],
+    ['warningForeground', 'warning', TEXT],
+    ['infoForeground', 'info', TEXT],
+    ['textInverse', 'success', TEXT],
+    ['textInverse', 'warning', TEXT],
+    ['textInverse', 'error', TEXT],
+    ['textInverse', 'info', TEXT],
+    ['tabBarIconActive', 'tabBarActive', TEXT],
+    ['tabBarInactive', 'tabBarBackground', TEXT],
+    // Edges that must show (non-text, 3:1)
+    ['borderStrong', 'background', EDGE],
+    ['borderStrong', 'surface', EDGE],
+    ['borderStrong', 'surfaceTertiary', EDGE],
+    ['ring', 'background', EDGE],
+    ['ring', 'surface', EDGE],
+    ['primary', 'background', EDGE],
+    ['destructive', 'background', EDGE],
+  ];
+
+  for (const mode of modes) {
+    test.each(pairs.map(([fg, bg, min]) => [`${fg} on ${bg}`, fg, bg, min] as const))(
+      `${mode}: %s meets its minimum`,
+      (_name, fg, bg, min) => {
+        expect(ratio(themes[mode][fg], themes[mode][bg])).toBeGreaterThanOrEqual(min);
+      },
+    );
+  }
+
+  // Status words often sit on a 10% tint of their own colour (upload and sign-up success boxes)
+  const tintText: SemanticColorKey[] = ['errorText', 'warningText', 'successText', 'infoText'];
+  for (const mode of modes) {
+    for (const fg of tintText) {
+      test.each(['background', 'surface', 'muted'] as SemanticColorKey[])(
+        `${mode}: ${fg} on its own 10 percent tint over %s reads at 4.5:1 or more`,
+        (bg) => {
+          const t = themes[mode];
+          expect(ratio(t[fg], tintOver(t[fg], 0.1, t[bg]))).toBeGreaterThanOrEqual(TEXT);
+        },
+      );
+    }
+  }
+
+  test('the hover red is darker than the red itself', () => {
+    for (const mode of modes) {
+      const t = themes[mode];
+      expect(rgbToHsl(hexToRgb(t.destructiveHover)).l).toBeLessThan(rgbToHsl(hexToRgb(t.destructive)).l);
+    }
+  });
+
+  // Kyle's direction (Q1): a greyscale base, so an organization's colour stands out.
+  const greyKeys: SemanticColorKey[] = [
+    'black', 'white', 'primary', 'primaryLight', 'primaryDark', 'primaryForeground', 'primaryText',
+    'secondary', 'secondaryLight', 'secondaryDark', 'secondaryForeground',
+    'background', 'backgroundSecondary', 'backgroundTertiary', 'surface', 'surfaceSecondary',
+    'surfaceTertiary', 'muted', 'text', 'textSecondary', 'textTertiary', 'textInverse',
+    'placeholder', 'border', 'borderLight', 'borderDark', 'borderStrong', 'input', 'ring',
+    'accent', 'accentLight', 'accentDark', 'accentForeground', 'tabBarBackground', 'tabBarActive',
+    'tabBarInactive', 'tabBarIconActive', 'tabBarIconInactive', 'divider',
+  ];
+  test.each(greyKeys)('%s is a neutral grey in both modes (R = G = B)', (key) => {
+    for (const mode of modes) {
+      const { r, g, b } = hexToRgb(themes[mode][key].toLowerCase());
+      expect([r, g].every((c) => c === b)).toBe(true);
+    }
+  });
+
+  test('every key is grey, a status colour, a shadow/overlay or transparent', () => {
+    const status = /^(success|warning|error|destructive|info)/;
+    const other = /^(shadow|overlay|transparent)/;
+    const rest = (Object.keys(lightTheme) as SemanticColorKey[]).filter(
+      (k) => !greyKeys.includes(k) && !status.test(k) && !other.test(k),
+    );
+    expect(rest).toEqual([]);
+  });
+
+  test('no navy, teal or cream in the default theme', () => {
+    const brand = new Set(
+      [...Object.values(palette.navy), ...Object.values(palette.teal), ...Object.values(palette.cello),
+        ...Object.values(palette.easternBlue), '#fff9f4', '#040f32'].map((h) => h.toLowerCase()),
+    );
+    for (const mode of modes) {
+      const used = Object.entries(themes[mode]).filter(([, v]) => brand.has(v.toLowerCase()));
+      expect(used).toEqual([]);
+    }
+  });
+
+  test('success is green, warning amber, error red, info blue (hue ranges, both modes)', () => {
+    const hue = (hex: string) => rgbToHsl(hexToRgb(hex.toLowerCase())).h;
+    const ranges: [SemanticColorKey[], (h: number) => boolean][] = [
+      [['success', 'successText'], (h) => h > 110 && h < 160],
+      [['warning', 'warningText'], (h) => h > 20 && h < 50],
+      [['error', 'errorText', 'destructive'], (h) => h < 10 || h > 350],
+      [['info', 'infoText'], (h) => h > 200 && h < 230],
+    ];
+    for (const mode of modes) {
+      for (const [keys, inRange] of ranges) {
+        for (const key of keys) expect([mode, key, inRange(hue(themes[mode][key]))]).toEqual([mode, key, true]);
+      }
+    }
+  });
+
+  test('light primary is the web near-black, dark primary near-white', () => {
+    expect(lightTheme.primary).toBe(neutral[900]);
+    expect(darkTheme.primary).toBe(neutral[50]);
+  });
+});
+
+// palette.green feeds the web's text-green-* / bg-green-* classes (about 300 uses). It was a
+// teal; the green that replaced it must read at least as well at every step people use for
+// words or under a white label, or those screens would lose contrast.
+describe('palette.green (the web green-* classes)', () => {
+  test('500 to 700 read on white and carry a white label (4.5:1 or more)', () => {
+    for (const step of [500, 600, 700] as const) {
+      expect([step, ratio(palette.green[step], '#ffffff') >= TEXT]).toEqual([step, true]);
+    }
+  });
+
+  test('300 and 400 read on the dark page (dark:text-green-300/400)', () => {
+    for (const step of [300, 400] as const) {
+      expect([step, ratio(palette.green[step], darkTheme.background) >= TEXT]).toEqual([step, true]);
+    }
+  });
+
+  test('800 and 900 read on the light tints (bg-green-50/100)', () => {
+    for (const step of [800, 900] as const) {
+      for (const tint of [50, 100] as const) {
+        expect(ratio(palette.green[step], palette.green[tint])).toBeGreaterThanOrEqual(TEXT);
+      }
+    }
+  });
+
+  test('every step is green (hue 120 to 160)', () => {
+    for (const hex of Object.values(palette.green)) {
+      const { h } = rgbToHsl(hexToRgb(hex.toLowerCase()));
+      expect([hex, h > 120 && h < 160]).toEqual([hex, true]);
+    }
+  });
+});
+
+describe('web variables (webTheme, generated from the shared theme)', () => {
   type WebSet = Record<string, string>;
-  const themes: [string, WebSet][] = [
-    ['light', legacyWeb.light],
-    ['dark', legacyWeb.dark],
+  const sets: [string, WebSet][] = [
+    ['light', webTheme.light],
+    ['dark', webTheme.dark],
   ];
   const webRatio = (set: WebSet, fg: string, bg: string) => ratio(hslHex(set[fg]), hslHex(set[bg]));
 
@@ -41,10 +232,11 @@ describe('web theme (legacyWeb, what the web shows today)', () => {
     ['muted-foreground', 'muted'],
     ['muted-foreground', 'secondary'],
     ['muted-foreground', 'card'],
-    // Red buttons and badges: the label on the red, and on the hover red
     ['destructive-foreground', 'destructive'],
     ['destructive-foreground', 'destructive-hover'],
-    // Status words (W14): warning and success text on every surface they sit on
+    ['destructive-text', 'background'],
+    ['destructive-text', 'card'],
+    ['destructive-text', 'muted'],
     ['warning-text', 'background'],
     ['warning-text', 'card'],
     ['warning-text', 'muted'],
@@ -53,40 +245,16 @@ describe('web theme (legacyWeb, what the web shows today)', () => {
     ['success-text', 'muted'],
   ];
 
-  for (const [mode, set] of themes) {
+  for (const [mode, set] of sets) {
     test.each(textPairs)(`${mode}: %s on %s reads at 4.5:1 or more`, (fg, bg) => {
       expect(webRatio(set, fg, bg)).toBeGreaterThanOrEqual(TEXT);
     });
 
-    test(`${mode}: the hover red is darker than the red itself`, () => {
-      expect(triplet(set['destructive-hover'])[2]).toBeLessThan(triplet(set.destructive)[2]);
+    test.each(['ring', 'border-strong'])(`${mode}: %s shows on the page (3:1)`, (edge) => {
+      expect(webRatio(set, edge, 'background')).toBeGreaterThanOrEqual(EDGE);
     });
-  }
 
-  test("light red is red 600, the same red as the phone's confirm button", () => {
-    expect(triplet(legacyWeb.light.destructive)).toEqual([0, 72.2, 50.6]);
-  });
-
-  test('dark: the red is a background, red text uses destructive-text', () => {
-    expect(webRatio(legacyWeb.dark, 'destructive', 'background')).toBeLessThan(TEXT);
-    expect(webRatio(legacyWeb.dark, 'destructive-text', 'background')).toBeGreaterThanOrEqual(TEXT);
-  });
-
-  test('both themes set the same colour variables (dark adds only its own extras)', () => {
-    const light = Object.keys(legacyWeb.light).filter((k) => k !== 'radius');
-    const dark = Object.keys(legacyWeb.dark);
-    expect(light.filter((k) => !dark.includes(k))).toEqual([]);
-  });
-
-  // apps/web maps text-success / text-warning (and bg-success/10 ...) onto these two, and
-  // their words often sit on a 10% tint of the same colour (upload and sign-up success boxes).
-  const tintOver = (fgHex: string, alpha: number, bgHex: string) => {
-    const f = hexToRgb(fgHex), b = hexToRgb(bgHex);
-    const mix = (x: number, y: number) => x * alpha + y * (1 - alpha);
-    return rgbToHex({ r: mix(f.r, b.r), g: mix(f.g, b.g), b: mix(f.b, b.b) });
-  };
-  for (const [mode, set] of themes) {
-    for (const status of ['warning-text', 'success-text']) {
+    for (const status of ['warning-text', 'success-text', 'destructive-text']) {
       test.each(['background', 'card', 'muted', 'popover'])(
         `${mode}: ${status} on its own 10 percent tint over %s reads at 4.5:1 or more`,
         (surface: string) => {
@@ -96,13 +264,27 @@ describe('web theme (legacyWeb, what the web shows today)', () => {
       );
     }
   }
+
+  test('both modes set the same colour variables', () => {
+    const light = Object.keys(webTheme.light).filter((k) => k !== 'radius');
+    expect(Object.keys(webTheme.dark)).toEqual(light);
+  });
+
+  test('light primary stays the near-black the web always had (0 0% 9%)', () => {
+    expect(webTheme.light.primary).toBe('0 0% 9%');
+    expect(webTheme.dark.primary).toBe('0 0% 98%');
+  });
+
+  test('every value is the shared hex, converted to a triplet that converts back', () => {
+    for (const hex of Object.values(neutral)) {
+      expect(hslHex(hexToHslTriplet(hex))).toBe(hex);
+    }
+    expect(hexToHslTriplet('#0a0a0a')).toBe('0 0% 3.9%');
+    expect(hexToHslTriplet('#dc2626')).toBe('0 72.2% 50.6%');
+  });
 });
 
-describe('docs theme (legacyDocs)', () => {
-  const themes: [string, Record<string, string>][] = [
-    ['light', legacyDocs.light],
-    ['dark', legacyDocs.dark],
-  ];
+describe('docs variables (docsTheme)', () => {
   const pairs: [string, string][] = [
     ['foreground', 'background'],
     ['foreground', 'card'],
@@ -111,91 +293,18 @@ describe('docs theme (legacyDocs)', () => {
     ['muted-foreground', 'muted'],
     ['primary-foreground', 'primary'],
     ['secondary-foreground', 'secondary'],
+    ['accent-foreground', 'accent'],
     ['primary', 'background'],
   ];
-  for (const [mode, set] of themes) {
+  for (const mode of modes) {
+    const set = docsTheme[mode] as Record<string, string>;
     test.each(pairs)(`${mode}: %s on %s reads at 4.5:1 or more`, (fg, bg) => {
       expect(ratio(set[fg], set[bg])).toBeGreaterThanOrEqual(TEXT);
     });
   }
-});
 
-describe('target themes (lightTheme / darkTheme, the phone today)', () => {
-  test('both themes have exactly the same keys', () => {
-    expect(Object.keys(darkTheme)).toEqual(Object.keys(lightTheme));
-  });
-
-  type Pair = [SemanticColorKey, SemanticColorKey, number];
-  const pairs: Pair[] = [
-    ['text', 'background', TEXT],
-    ['text', 'surface', TEXT],
-    ['text', 'backgroundSecondary', TEXT],
-    ['text', 'surfaceSecondary', TEXT],
-    ['text', 'surfaceTertiary', TEXT],
-    ['textSecondary', 'background', TEXT],
-    ['textSecondary', 'surface', TEXT],
-    ['textSecondary', 'surfaceSecondary', TEXT],
-    ['textSecondary', 'surfaceTertiary', TEXT],
-    ['textTertiary', 'background', TEXT],
-    ['textTertiary', 'surfaceTertiary', TEXT],
-    ['placeholder', 'background', TEXT],
-    ['placeholder', 'surface', TEXT],
-    ['placeholder', 'backgroundSecondary', TEXT],
-    ['placeholder', 'surfaceSecondary', TEXT],
-    ['placeholder', 'surfaceTertiary', TEXT],
-    ['textInverse', 'primary', TEXT],
-    ['secondaryForeground', 'secondary', TEXT],
-    // Button roles (D8, Phase 5d)
-    ['primaryForeground', 'primary', TEXT],
-    ['destructiveForeground', 'destructive', TEXT],
-    ['destructive', 'background', EDGE],
-    ['primaryText', 'background', TEXT],
-    ['primaryText', 'surface', TEXT],
-    ['primaryText', 'surfaceSecondary', TEXT],
-    ['primaryText', 'surfaceTertiary', TEXT],
-    ['errorText', 'background', TEXT],
-    ['errorText', 'surface', TEXT],
-    ['errorText', 'surfaceSecondary', TEXT],
-    ['errorText', 'surfaceTertiary', TEXT],
-    ['error', 'background', TEXT],
-    ['warning', 'background', TEXT],
-    ['borderStrong', 'background', EDGE],
-    ['borderStrong', 'surfaceTertiary', EDGE],
-  ];
-
-  // Below the bar today (audit T2 / M2). The design-system colour phase fixes them and takes
-  // them out of this list; the test below fails as soon as one of them passes, so the list
-  // can only shrink.
-  const knownLow = new Set([
-    'light textTertiary on background',
-    'light textTertiary on surfaceTertiary',
-    'light error on background',
-    'light warning on background',
-    'dark textTertiary on background',
-    'dark textTertiary on surfaceTertiary',
-  ]);
-
-  const cases = (['light', 'dark'] as const).flatMap((mode) =>
-    pairs.map(([fg, bg, min]) => ({ mode, fg, bg, min, name: `${mode} ${fg} on ${bg}` })),
-  );
-  const theme = { light: lightTheme, dark: darkTheme } as const;
-
-  test.each(cases.filter((c) => !knownLow.has(c.name)).map((c) => [c.name, c] as const))(
-    '%s meets its minimum',
-    (_name, c) => {
-      expect(ratio(theme[c.mode][c.fg], theme[c.mode][c.bg])).toBeGreaterThanOrEqual(c.min);
-    },
-  );
-
-  test.each(cases.filter((c) => knownLow.has(c.name)).map((c) => [c.name, c] as const))(
-    '%s is still low (remove it from knownLow once fixed)',
-    (_name, c) => {
-      expect(ratio(theme[c.mode][c.fg], theme[c.mode][c.bg])).toBeLessThan(c.min);
-    },
-  );
-
-  test('every known-low pair is a pair this file checks', () => {
-    const names = new Set(cases.map((c) => c.name));
-    expect([...knownLow].filter((n) => !names.has(n))).toEqual([]);
+  test('docs primary is the shared near-black / near-white, not teal', () => {
+    expect(docsTheme.light.primary).toBe(lightTheme.primary);
+    expect(docsTheme.dark.primary).toBe(darkTheme.primary);
   });
 });

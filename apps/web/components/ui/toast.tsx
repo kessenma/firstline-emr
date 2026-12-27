@@ -69,7 +69,7 @@ const toastVariants = cva(
         destructive:
           "destructive group border-destructive bg-destructive text-destructive-foreground",
         success:
-          "border-teal-500 bg-teal-600 text-white dark:border-teal-400 dark:bg-teal-700",
+          "border-green-600 bg-green-700 text-white dark:border-green-600 dark:bg-green-800",
         error:
           "destructive group border-destructive bg-destructive text-destructive-foreground",
       },

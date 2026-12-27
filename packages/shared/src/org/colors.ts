@@ -5,8 +5,7 @@
 // The web app's theme variables are "H S% L%" triplets (shadcn style, used as
 // hsl(var(--primary))), so that is what brandCssVariables() produces.
 
-import { palette } from "../theme/palette";
-import { darkTheme, legacyWeb } from "../theme/semantic";
+import { darkTheme, lightTheme } from "../theme/semantic";
 
 export const HEX_COLOR = /^#[0-9a-f]{6}$/i;
 
@@ -104,9 +103,9 @@ export function adjustForContrast(hex: string, against: string, target = UI_CONT
   return best;
 }
 
-/** Page backgrounds the theme uses (globals.css --background, light and dark). */
-export const LIGHT_BACKGROUND = "#fffaf5";
-export const DARK_BACKGROUND = "#0a0a0a";
+/** Page backgrounds the theme uses (lightTheme / darkTheme `background`, light and dark). */
+export const LIGHT_BACKGROUND = lightTheme.background.toLowerCase();
+export const DARK_BACKGROUND = darkTheme.background.toLowerCase();
 
 export interface ContrastWarning {
   color: "primary" | "secondary";
@@ -279,30 +278,21 @@ export interface OrgStatusColor {
   use: string;
 }
 
-function tripletToHex(triplet: string): string {
-  const [h, s, l] = triplet.replace(/%/g, "").trim().split(/\s+/).map(Number);
-  return rgbToHex(hslToRgb({ h, s, l }));
-}
-
 /**
- * Status colours a brand colour must not be mistaken for (Q18). Firstline's "green" palette is
- * teal (palette.green, used by `text-green-*` on web and `success` on the phone), so teal brand
- * colours land near it too.
+ * Status colours a brand colour must not be mistaken for (Q18), straight from the shared theme.
+ * Since Phase 7 success is a real green (Q29, Q30): a teal brand colour is no longer near it.
  */
 export const ORG_STATUS_COLORS: readonly OrgStatusColor[] = [
-  { status: "error", mode: "light", hex: tripletToHex(legacyWeb.light.destructive), use: "web error buttons and badges" },
-  { status: "error", mode: "light", hex: palette.red[500], use: "phone error, critical status" },
-  { status: "error", mode: "light", hex: palette.red[600], use: "web red text" },
-  { status: "error", mode: "dark", hex: tripletToHex(legacyWeb.dark.destructive), use: "web error buttons, dark" },
-  { status: "error", mode: "dark", hex: tripletToHex(legacyWeb.dark["destructive-text"]), use: "web error text, dark" },
-  { status: "error", mode: "dark", hex: darkTheme.error.toLowerCase(), use: "phone error, dark" },
-  { status: "success", mode: "light", hex: palette.green[600].toLowerCase(), use: "success text and phone success" },
-  { status: "success", mode: "light", hex: palette.green[500].toLowerCase(), use: "stable status" },
-  { status: "success", mode: "dark", hex: palette.green[400].toLowerCase(), use: "success, dark" },
-  // Not Firstline tokens: the green people read as "OK" anywhere (Tailwind green 600 / 400).
-  // A true green brand isn't near the teal above, but would still be taken for success.
-  { status: "success", mode: "light", hex: "#16a34a", use: "a common success green" },
-  { status: "success", mode: "dark", hex: "#4ade80", use: "a common success green, dark" },
+  { status: "error", mode: "light", hex: lightTheme.destructive, use: "error buttons, badges and the error colour" },
+  { status: "error", mode: "light", hex: lightTheme.errorText, use: "red words" },
+  { status: "error", mode: "dark", hex: darkTheme.destructive, use: "error buttons, dark" },
+  { status: "error", mode: "dark", hex: darkTheme.error, use: "the error colour, dark" },
+  { status: "error", mode: "dark", hex: darkTheme.errorText, use: "red words, dark" },
+  { status: "success", mode: "light", hex: lightTheme.success, use: "success fills and icons" },
+  { status: "success", mode: "light", hex: lightTheme.successText, use: "success words" },
+  { status: "success", mode: "light", hex: "#22c55e", use: "stable status (green 500)" },
+  { status: "success", mode: "dark", hex: darkTheme.success, use: "success fills and icons, dark" },
+  { status: "success", mode: "dark", hex: darkTheme.successText, use: "success words, dark" },
 ];
 
 /**

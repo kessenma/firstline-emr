@@ -42,7 +42,6 @@ import { useGlobalContext } from "../globalContext/GlobalContext";
 import { ConfirmModal } from "@/components/ui/modal";
 import { useDemo } from "@/components/demo/useDemo";
 import { LEAVE_DEMO_TEXT, leaveWebDemo } from "@/components/demo/leaveDemo";
-import { isClinician, isTriage } from "@firstline/shared/user";
 
 interface UserDrawerProps {
   isOpen: boolean;
@@ -82,22 +81,6 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
       setLeaving(false);
     }
   };
-
-  const roleClass =
-    isClinician(user.accountType)
-      ? "role-doctor"
-      : isTriage(user.accountType)
-        ? "role-triage"
-        : "";
-  const brandClass =
-    isClinician(user.accountType)
-      ? "brand-scientific"
-      : isTriage(user.accountType)
-        ? "brand-global"
-        : "";
-
-  // Determine accent color class based on whether user has a brand
-  const accentColorClass = brandClass ? "text-accent" : "text-foreground";
 
   // Determine the button variant for brand styling
   const brandVariant = getRoleButtonVariant(user.accountType) as
@@ -154,7 +137,7 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
   };
 
   return (
-    <div className={`${roleClass} ${brandClass}`}>
+    <div>
       <Sheet open={isOpen} onOpenChange={setIsOpen}>
         <SheetContent className="sm:max-w-md bg-card text-card-foreground border-border">
           <SheetTitle className="sr-only">User Menu</SheetTitle>

@@ -300,19 +300,14 @@
     transition: color 180ms ease;
   }
 
-  /* Error text: the destructive background colour, or a lighter red where the theme sets
-     --destructive-text (dark). */
+  /* Error text: the red for words (--destructive-text, both themes since Phase 7). */
   .text-destructive {
     color: hsl(var(--destructive-text, var(--destructive)));
   }
 
-  /* Same lighter red on hover ("Remove", "Cancel Rx" turn red on hover). */
+  /* Same red on hover ("Remove", "Cancel Rx" turn red on hover). */
   .dark .hover\:text-destructive:hover {
     color: hsl(var(--destructive-text, var(--destructive)));
-  }
-
-  .text-white {
-    color: #ffffff;
   }
 
   body {
@@ -354,22 +349,6 @@
     color: hsl(var(--foreground));
     background-color: hsl(var(--background));
     transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
-  }
-
-  .role-surgeon {
-    --primary: 205 55% 56%;
-  }
-  .role-coordinator {
-    --primary: 222 30% 28%;
-  }
-  .brand-global {
-    --accent: 172 45% 41%;
-  }
-  .brand-scientific {
-    --accent: 205 55% 56%;
-  }
-  .brand-medical {
-    --accent: 358 64% 55%;
   }
 }
  

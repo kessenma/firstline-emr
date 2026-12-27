@@ -1,6 +1,6 @@
 // The button spec (design-system plan D8): label sizes meet the minimums (Q5), phone sizes reach
 // the touch targets, and every intent reads at WCAG contrast in both web themes, computed from
-// the token values the browser paints (legacyWeb, written into theme.generated.css).
+// the token values the browser paints (webTheme, written into theme.generated.css).
 import { describe, expect, test } from 'bun:test';
 import { contrastRatio, hslToRgb, rgbToHex } from '../org/colors';
 import {
@@ -13,7 +13,8 @@ import {
   touchTarget,
 } from './buttons';
 import { buttonCssVariables } from './buttonsCss';
-import { darkTheme, legacyWeb, lightTheme } from './semantic';
+import { darkTheme, lightTheme } from './semantic';
+import { webTheme } from './webTheme';
 import { radii } from './spacing';
 import { typeRoles, typeScale } from './typography';
 
@@ -102,8 +103,8 @@ describe('button sizes', () => {
 describe('button intents: contrast in both web themes', () => {
   type WebSet = Record<string, string>;
   const themes: [string, WebSet][] = [
-    ['light', legacyWeb.light],
-    ['dark', legacyWeb.dark],
+    ['light', webTheme.light],
+    ['dark', webTheme.dark],
   ];
   const hex = (set: WebSet, key: string) => {
     const value = set[key];

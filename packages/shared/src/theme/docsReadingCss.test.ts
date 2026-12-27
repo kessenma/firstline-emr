@@ -6,7 +6,7 @@ import { readFileSync } from 'fs';
 import { join, resolve } from 'path';
 import { contrastRatio } from '../org/colors';
 import { docsReading, docsReadingCss, docsReadingRoles, docsRoleVariables } from './docsReadingCss';
-import { legacyDocs } from './semantic';
+import { docsTheme } from './webTheme';
 import { buildThemeFiles } from './themeCss';
 import { typeRoles } from './typography';
 
@@ -60,13 +60,13 @@ describe('docs global.css uses the reading variables', () => {
 
 describe('docs contrast (4.5:1 for 12-13 px text)', () => {
   test('code comments: muted text on the code block background', () => {
-    expect(contrastRatio(legacyDocs.light['muted-foreground'], legacyDocs.light.card)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(legacyDocs.dark['muted-foreground'], legacyDocs.dark.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(docsTheme.light['muted-foreground'], docsTheme.light.card)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(docsTheme.dark['muted-foreground'], docsTheme.dark.card)).toBeGreaterThanOrEqual(4.5);
   });
 
   test('shot note badges: primary-foreground digits on primary', () => {
-    expect(contrastRatio(legacyDocs.light['primary-foreground'], legacyDocs.light.primary)).toBeGreaterThanOrEqual(4.5);
-    expect(contrastRatio(legacyDocs.dark['primary-foreground'], legacyDocs.dark.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(docsTheme.light['primary-foreground'], docsTheme.light.primary)).toBeGreaterThanOrEqual(4.5);
+    expect(contrastRatio(docsTheme.dark['primary-foreground'], docsTheme.dark.primary)).toBeGreaterThanOrEqual(4.5);
   });
 
   test('shot badges use the primary-foreground colour, not white', () => {

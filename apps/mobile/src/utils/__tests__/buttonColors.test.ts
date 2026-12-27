@@ -60,9 +60,9 @@ describe('colours come from theme roles only', () => {
     });
   }
 
-  it('the primary fill follows the theme: navy 600 light, cream dark', () => {
-    expect(buttonColors('primary', lightColors, false).backgroundColor).toBe('#476cc9');
-    expect(buttonColors('primary', darkColors, false).backgroundColor).toBe('#fff9f4');
+  it('the primary fill follows the theme: near-black light, near-white dark (Phase 7)', () => {
+    expect(buttonColors('primary', lightColors, false).backgroundColor).toBe('#171717');
+    expect(buttonColors('primary', darkColors, false).backgroundColor).toBe('#fafafa');
   });
 });
 
