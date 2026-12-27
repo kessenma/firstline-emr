@@ -53,6 +53,7 @@ import {
 } from '../../../utils/typedMeasures';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
 import { Button } from '../../ui/Button';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 type EditableFields = PatientInfoForm;
 
@@ -67,6 +68,7 @@ interface PatientInfoViewProps {
 
 export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLists = true }) => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   // Section headings wrap between words, never mid-word (Q69): the text size stops where the
   // longest word still fits the line. The header row wraps, so Edit moves below the heading
   // instead of off screen.
@@ -277,6 +279,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     <FormLayout
       contentContainerStyle={styles.contentContainer}
       bottomInset={inSheet ? undefined : chartInset}
+      scrollProps={chartScroll}
       testID="patient-info-scroll"
       footer={
         isEditing ? (

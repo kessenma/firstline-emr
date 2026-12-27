@@ -28,6 +28,7 @@ import {
 } from '../../../data/languages';
 import { errorForLog } from '../../../utils/logSafe';
 import { fontForWeight } from '../../../theme/typography';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 // Localized patient-facing instructions (same as web linkCodeMessages.ts)
 const patientInstructions: Record<Languages, (code: string, botUsername: string) => string> = {
@@ -83,6 +84,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
   patientLanguage,
 }) => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const [code, setCode] = useState<string | null>(null);
   const [expiresAt, setExpiresAt] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
@@ -175,6 +177,7 @@ export const TelegramLinkCode: React.FC<TelegramLinkCodeProps> = ({
 
   return (
     <ScrollView
+      {...chartScroll}
       contentContainerStyle={[styles.container, { backgroundColor: colors.background }]}
     >
       <Link2 size={40} color={colors.textSecondary} />

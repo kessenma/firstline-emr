@@ -51,6 +51,15 @@ import { usePatientChartViewPreference } from '../../hooks/usePatientChartViewPr
 import { CHROME_MAX_FONT_SCALE } from '../../utils/textScale';
 import { isTriage } from '@firstline/shared/user';
 import { Button } from '../ui/Button';
+import { CollapsingChartHeader } from './chart-header/CollapsingChartHeader';
+import {
+  ChartAgeSexText,
+  ChartAllergyBand,
+  ChartCompactRow,
+} from './chart-header/ChartHeaderParts';
+import { ChartScrollProvider, useChartHeaderCollapse } from './chart-header/chartScroll';
+import { useReduceMotion } from '../../hooks/useReduceMotion';
+import { ageSexFacts, chartAllergies } from '../../utils/chartHeaderFacts';
 
 
 /** Skeleton mirroring the SectionSummaryCard layout (icon circle + title line + preview line). */
@@ -162,12 +171,32 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
     isCurrentUserLead,
     hasCareTeamConflict,
     refreshMedia,
+    listItems,
+    loadingListItems,
+    listItemsError,
   } = usePatientChart();
 
   const insets = useSafeAreaInsets();
   const recordNumber = formatMrn(patientInfo?.mrn);
   // Reserve space for the absolute-positioned bottom bar so content isn't obscured
   const bottomBarHeight = showHeaderActions ? chartBottomBarHeight(insets.bottom) : 0;
+
+  // The header shrinks to one row while the tab content is scrolled down (Phase 4b).
+  const headerCollapse = useChartHeaderCollapse();
+  const reduceMotion = useReduceMotion();
+  const { reset: resetHeader } = headerCollapse;
+  React.useEffect(() => {
+    // A different list is on screen and starts at its top: open the header.
+    resetHeader();
+  }, [activeTab, chartView, resetHeader]);
+  const ageSex = React.useMemo(
+    () => ageSexFacts(patientInfo?.dob, patientInfo?.gender),
+    [patientInfo?.dob, patientInfo?.gender],
+  );
+  const allergies = React.useMemo(
+    () => chartAllergies(listItems, loadingListItems, listItemsError),
+    [listItems, loadingListItems, listItemsError],
+  );
 
   const [refreshing, setRefreshing] = React.useState(false);
   const [showCareTeamSheet, setShowCareTeamSheet] = React.useState(false);
@@ -247,8 +276,27 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
       onPhotosChanged={() => void refreshMedia()}
     >
     <SafeAreaView style={[styles.safeArea, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
-      {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+     <ChartScrollProvider value={headerCollapse.handlers}>
+      {/* Header: open at the top of the content, one compact row while it is scrolled down
+          (Phase 4b). Everything down to the care-team strip collapses; the tabs stay. */}
+      <CollapsingChartHeader
+        state={headerCollapse.shown}
+        reduceMotion={reduceMotion}
+        onGainChange={headerCollapse.setGain}
+        compact={
+          <ChartCompactRow
+            name={patientInfo?.patientName || 'Patient Chart'}
+            ageSex={ageSex}
+            allergies={allergies}
+            onBack={onBack}
+            onExpand={headerCollapse.expand}
+            endSlot={<DemoHeaderMark />}
+          />
+        }
+        expanded={
+      <>
+      <View style={[styles.headerOpen, { backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
+       <View style={styles.headerRow}>
         <Button
           variant="ghost"
           size="icon"
@@ -260,27 +308,34 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           <Text
             style={[styles.headerTitle, { color: colors.text }]}
             maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+            accessibilityRole="header"
           >
             {patientInfo?.patientName || 'Patient Chart'}
           </Text>
-          {/* Record number, as on the web chart. A patient created offline has none until
-              the server assigns it, so nothing shows then. */}
-          {recordNumber ? (
-            <Text
-              style={[styles.headerSubtitle, { color: colors.textSecondary }]}
-              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-              accessibilityLabel={`Record number ${recordNumber}`}
-              testID="chart-record-number"
-            >
-              {`Record no. ${recordNumber}`}
-            </Text>
-          ) : null}
+          <View style={styles.headerMeta}>
+            {/* Record number, as on the web chart. A patient created offline has none until
+                the server assigns it, so nothing shows then. */}
+            {recordNumber ? (
+              <Text
+                style={[styles.headerSubtitle, { color: colors.textSecondary }]}
+                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+                accessibilityLabel={`Record number ${recordNumber}`}
+                testID="chart-record-number"
+              >
+                {`Record no. ${recordNumber}`}
+              </Text>
+            ) : null}
+            <ChartAgeSexText ageSex={ageSex} separated={!!recordNumber} />
+          </View>
         </View>
         {/* The right-hand slot balances the back button; on a demo with the banner closed it
             holds the demo mark. */}
         <View style={[styles.headerButton, styles.headerSlotEnd]}>
           <DemoHeaderMark />
         </View>
+       </View>
+        {/* Allergies stay in sight: every one here, a marker in the compact row. */}
+        <ChartAllergyBand allergies={allergies} />
       </View>
       {/* A chart opened through a 24-hour look says so while the look lasts. */}
       {patientInfo?.id ? <ChartLookBanner patientId={patientInfo.id} /> : null}
@@ -350,6 +405,9 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
           ))}
         </View>
       )}
+      </>
+        }
+      />
 
       {/* View Content: Dashboard or Tabs */}
       {chartView === 'dashboard' ? (
@@ -400,6 +458,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
             <View style={[styles.content, { paddingBottom: bottomBarHeight }]}>{renderTabContent()}</View>
           ) : (
             <ScrollView
+              {...headerCollapse.handlers}
               style={styles.content}
               contentContainerStyle={[styles.contentContainer, { paddingBottom: bottomBarHeight }]}
             >
@@ -452,6 +511,7 @@ export const PatientChartView: React.FC<PatientChartViewProps> = ({
       {/* Live call, in its own sheet so opening another section can't unmount
           it. Minimizes to the header pill with a live thumbnail. */}
       <VideoCallSheet />
+     </ChartScrollProvider>
     </SafeAreaView>
     </VideoCallSessionProvider>
   );
@@ -490,6 +550,25 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
+  // The open chart header: the row (back, name, slot) and the allergy line under it.
+  headerOpen: {
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  // Record number and age/sex on one line, wrapping at large text sizes.
+  headerMeta: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'baseline',
+    marginTop: 2,
+  },
   // The same 44 pt square as the Back button (Button size="icon"), so the title stays centred.
   headerButton: {
     width: 44,
@@ -516,7 +595,6 @@ const styles = StyleSheet.create({
   },
   headerSubtitle: {
     fontSize: 12,
-    marginTop: 2,
     textAlign: 'center',
   },
   tabBar: {

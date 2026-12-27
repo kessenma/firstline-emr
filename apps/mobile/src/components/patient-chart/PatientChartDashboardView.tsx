@@ -59,6 +59,7 @@ import type { Note } from '../../types/notes';
 // added, which is how 'triage' ended up half-supported.
 import { NOTE_TYPE_LABELS } from '../../types/notes';
 import { getNotePreview } from '@firstline/shared/patient-utils';
+import { useChartScrollHandlers } from './chart-header/chartScroll';
 
 // Sections that open via BottomSheet (notes excluded — it expands inline)
 type SheetSectionId = 'patient-info' | 'clinical-lists' | 'visits' | 'medications' | 'images' | 'messaging' | 'video';
@@ -96,6 +97,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
   const visits = useVisits();
   const { notes, draftNotes, patientInfo } = chartContext;
   const summaries = useSectionSummaries();
+  const chartScroll = useChartScrollHandlers();
 
   // Sheet sections (everything except notes)
   const [activeSection, setActiveSection] = useState<SheetSectionId | null>(null);
@@ -162,6 +164,7 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
   return (
     <>
       <ScrollView
+        {...chartScroll}
         style={styles.scrollView}
         contentContainerStyle={[
           styles.contentContainer,
