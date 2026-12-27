@@ -1,3 +1,4 @@
+- 2026-12-27: Staff pages and the phone app use the organization's colors automatically; Appearance adds a wide logo, a logo for dark backgrounds and a reset. (a10d97bb)
 - 2026-12-26: The logo and colors move to a new Appearance section, with a light and dark preview of Firstline's buttons and links. (b0ed591d)
 - 2026-12-14: Admins choose who opens a mission's files in Organization Profile. (187485e7)
 - 2026-12-14: Admins get a one-time reminder to add the code list notices to their own staff terms. (7c49ab25)

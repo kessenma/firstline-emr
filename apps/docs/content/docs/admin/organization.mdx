@@ -1,6 +1,6 @@
 ---
 title: Organization and legal documents
-description: Set your organization's name, logo and colors, and manage the terms, privacy policy and patient agreement people see.
+description: Set your organization's name, logos and colors for staff pages, phones and patient pages, and manage the terms, privacy policy and patient agreement people see.
 keyFiles:
   - apps/web/components/adminDashboard/sections/organization/OrganizationProfileViewModel.ts
   - apps/web/components/adminDashboard/sections/organization/AppearanceViewModel.ts
@@ -29,6 +29,8 @@ code:
   - packages/shared/src/org/
   - packages/shared/src/legal-content/
   - apps/mobile/src/services/OrgProfileService.ts
+  - apps/mobile/src/utils/orgThemeColors.ts
+  - apps/web/components/org/
   - apps/web/db/migrations/0059_mission_file_access.sql
   - apps/mobile/src/utils/icd10Codes.ts
   - docs/features/organization-identity-plan.md
@@ -87,56 +89,82 @@ The logo and the colors are in [Appearance](#appearance).
 
 ## Appearance
 
-<Shot id="org-03-appearance" where="web" alt="Appearance with two colors picked, the light and dark preview, the list of adjusted shades and the patient page switch"
+<Shot id="org-03-appearance" where="web" alt="Appearance with two colors picked, the light and dark preview, the list of adjusted shades, the patient page switch and the logos"
   marks={[
     { title: 'Colors', text: 'Primary and secondary, with suggestions from your logo.' },
     { title: 'Preview', text: 'Buttons, a field and a link, light and dark side by side.' },
     { title: 'Adjusted shades', text: 'What the preview changed so text stays readable.' },
     { title: 'Patient pages', text: 'A small preview and the switch.' },
+    { title: 'Logos', text: 'Square, wide, and for dark backgrounds.' },
   ]}>
   Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Appearance, with #0f766e
   as primary and #b45309 as secondary. Scroll so the preview and the adjusted shades are visible.
 </Shot>
 
+### What you can change
+
+| You can change | Where it shows |
+| --- | --- |
+| **Primary** color | Main buttons, links, the focus ring and the selected tab, on staff pages (web), in the iPhone and Android app, and on patient pages when that switch is on |
+| **Secondary** color | Highlights: progress bars and the background glow on patient pages |
+| **Square logo** | The sign-in page, the top bar, patient pages, the app, the browser tab and exported charts |
+| **Wide logo** (optional) | The sign-in page header, instead of the square logo and the name |
+| **Logo for dark backgrounds** (optional) | Wherever the square logo shows, when someone uses the dark theme |
+
+What stays the same on every Firstline server, and why:
+
+- **Status colors**: errors, warnings, allergies, success and the sync status at the top of the
+  app. Staff read them at a glance, and training material relies on them meaning the same thing
+  everywhere.
+- **Fonts, text sizes and contrast**: they are set so clinical text stays readable, in Arabic and
+  German too. Fonts on the phone are part of the app itself.
+- **Hover and selected backgrounds** stay grey, so a strong brand color doesn't flood every list
+  and menu.
+- **Light and dark mode**: each person picks their own. Your colors are worked out for both.
+
 ### Colors
 
-- Pick a **Primary** color (buttons, links, the focus ring) and a **Secondary** color
-  (highlights, progress bars, the background glow on patient pages). The chips under each field
-  suggest colors from your logo.
-- **Use Firstline's colors** clears both. **Save colors** keeps the change.
-- Status colors (errors, warnings, allergies, success), fonts and text sizes don't change.
+- Pick a **Primary** and a **Secondary** color. The chips under each field suggest colors from
+  your logo.
+- **Save colors** applies them at once to every staff page and, within a minute, to phones (they
+  also keep working offline with the colors they last saw). Nobody needs to turn anything on.
+- **Reset to Firstline defaults** clears both colors; **Save colors** then brings back Firstline's
+  black, white and grey everywhere. Logos stay until you remove them.
+- Servers without colors look exactly as before.
 
 ### Preview
 
 - The preview shows Firstline's buttons, a search field, a filter row, a chart header and a link
-  with your colors, light and dark side by side. Nothing outside the preview changes.
+  with your colors, light and dark side by side: this is how staff pages and the app look after
+  you save. Nothing changes until then.
 - Text on your colors is set to black or white automatically. Where a color would be hard to read,
-  the preview uses a darker shade (light mode) or a lighter one (dark mode) and lists each change
-  with its contrast. Links and text need 4.5:1; buttons, the focus ring and highlights need 3:1.
-- A color close to the red Firstline uses for errors, or to a green people read as success, shows
-  a warning, and saving asks you to confirm. Firstline's success color is a teal, so teal colors
-  get this warning too.
+  Firstline uses a darker shade (light mode) or a lighter one (dark mode) everywhere it shows, and
+  the preview lists each change with its contrast. Links and text need 4.5:1; buttons, the focus
+  ring and highlights need 3:1.
+- A color close to the red Firstline uses for errors, or to the green it uses for success, shows a
+  warning, and saving asks you to confirm.
 
 ### Patient pages
 
-- Colors apply only after you turn on **Use these colors on patient pages**: the intake form, the
-  new patient page, the prescription page, the video call page and the privacy notice. Staff pages
-  keep Firstline's colors.
-- Patient pages use your colors as picked, lightened a little on dark backgrounds. The small
-  preview above the switch shows the intake form header in light and dark.
+- Patient pages use your colors only after you turn on **Use these colors on patient pages**: the
+  intake form, the new patient page, the prescription page, the video call page and the privacy
+  notice. Off, they keep Firstline's colors even though staff pages use yours.
+- They get the same shades as staff pages. The small preview above the switch shows the intake
+  form header in light and dark.
 
-### Logo
+### Logos
 
-- Upload one square image: a **1024 × 1024 PNG with a transparent background** works best. PNG,
-  JPEG and WebP are accepted, up to 5 MB and at least 256 × 256. SVG isn't accepted.
-- Firstline makes the smaller sizes itself. An image that isn't square is centered on a square
-  with empty space around it.
-- The logo replaces the Firstline mark on the sign-in page, the top bar, patient pages, the
-  browser tab and exported charts.
-- **Remove** brings back the Firstline mark.
+- **Square logo**: a **1024 × 1024 PNG with a transparent background** works best. PNG, JPEG and
+  WebP are accepted, up to 5 MB and at least 256 × 256. SVG isn't accepted. Firstline makes the
+  smaller sizes itself; an image that isn't square is centered on a square with empty space around
+  it.
+- **Wide logo**: your logo with the name beside it, best as a 1200 × 300 PNG (at least 128 × 64).
+  It is kept at its own shape.
+- **Logo for dark backgrounds**: a light version of the square logo, same rules as the square one.
+- **Remove** brings back the Firstline mark (square logo) or the square logo (the other two).
 
-The logo is stored in your server's file storage, so it isn't part of a database backup. Upload
-it again after moving to a new server.
+Logos are stored in your server's file storage, so they aren't part of a database backup. Upload
+them again after moving to a new server.
 
 ## Legal Documents
 
