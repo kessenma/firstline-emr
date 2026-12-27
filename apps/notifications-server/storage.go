@@ -1,11 +1,12 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
-	"bytes"
 	"net/url"
 	"strings"
 	"time"
@@ -14,6 +15,8 @@ import (
 	awsconfig "github.com/aws/aws-sdk-go-v2/config"
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+
+	"notifications-server/filecrypto"
 )
 
 type StorageClient struct {
@@ -83,20 +86,34 @@ func maskKey(key string) string {
 	return key[:2] + "***" + key[len(key)-2:]
 }
 
-// UploadFile uploads a file to S3/MinIO
-func (sc *StorageClient) UploadFile(ctx context.Context, filePath string, data io.Reader, contentType string) error {
-	var sizeInfo string
-	if br, ok := data.(*bytes.Reader); ok {
-		sizeInfo = fmt.Sprintf(" | size(bytes): %d", br.Len())
-	}
-	log.Printf("⬆️ Upload attempt | bucket: %s | key: %s | content-type: %s%s",
-		sc.bucket, filePath, contentType, sizeInfo)
+// ErrNoFileKey means this server has no storage key, so it stores no file
+// (docs/features/stored-data-encryption/plan.md, D11).
+var ErrNoFileKey = errors.New("no storage key (FIRSTLINE_STORAGE_KEY): files are not stored")
 
-	_, err := sc.s3Client.PutObject(ctx, &s3.PutObjectInput{
+// UploadFile stores a file sealed with its own data key (filecrypto), so the object in
+// storage is never the plain file. Without a storage key it stores nothing.
+func (sc *StorageClient) UploadFile(ctx context.Context, filePath string, data io.Reader, contentType string) error {
+	if sc.config.FileKey == nil {
+		log.Printf("❌ Not storing %s: %s", filePath, sc.config.FileKeyProblem)
+		return ErrNoFileKey
+	}
+	plain, err := io.ReadAll(data)
+	if err != nil {
+		return fmt.Errorf("upload failed: %w", err)
+	}
+	sealed, err := filecrypto.Seal(plain, sc.config.FileKey, filePath)
+	if err != nil {
+		return fmt.Errorf("upload failed: %w", err)
+	}
+	log.Printf("⬆️ Upload attempt | bucket: %s | key: %s | content-type: %s | size(bytes): %d",
+		sc.bucket, filePath, contentType, len(plain))
+
+	_, err = sc.s3Client.PutObject(ctx, &s3.PutObjectInput{
 		Bucket:      aws.String(sc.bucket),
 		Key:         aws.String(filePath),
-		Body:        data,
+		Body:        bytes.NewReader(sealed),
 		ContentType: aws.String(contentType),
+		Metadata:    map[string]string{filecrypto.MetadataKey: filecrypto.MetadataValue},
 		ACL:         "private",
 	})
 

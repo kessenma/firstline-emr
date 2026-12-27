@@ -138,6 +138,9 @@ services:
       - FHIR_CONNECTION_KEY=${SERVICE_PASSWORD_64_FHIRCONNECTION}
       - FIRSTLINE_SERVICE_KEY=${SERVICE_PASSWORD_64_SERVICEKEY}
       - FIRSTLINE_SETUP_CODE=${SERVICE_PASSWORD_SETUPCODE}
+      # Encrypts every stored file; the notifications server gets the same value. Keep a copy
+      # offline: stored files can't be opened without it (Server Setup shows its fingerprint).
+      - FIRSTLINE_STORAGE_KEY=${SERVICE_PASSWORD_64_STORAGEKEY}
       # File storage (same keys as rustfs-server)
       - OBJECT_STORAGE_ENDPOINT=${OBJECT_STORAGE_ENDPOINT:-${SERVICE_FQDN_RUSTFS_SERVER}}
       - OBJECT_STORAGE_KEY=${SERVICE_USER_RUSTFS}
@@ -218,6 +221,8 @@ services:
       OBJECT_STORAGE_SECRET: ${SERVICE_PASSWORD_64_RUSTFS}
       OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-firstline-media}
       OBJECT_STORAGE_REGION: us-east-1
+      # Same value as the web app's: Telegram media is stored encrypted with it.
+      FIRSTLINE_STORAGE_KEY: ${SERVICE_PASSWORD_64_STORAGEKEY}
     healthcheck:
       test: ["CMD", "sh", "-c", "wget --no-verbose --tries=1 --spider http://localhost:8080/health"]
       interval: 30s
