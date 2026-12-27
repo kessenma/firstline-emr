@@ -119,7 +119,7 @@ export function UserProfileLogViewer({ userId, className, defaultOpen = false }:
                                 {error && (
                                     <div className="flex flex-col items-start gap-2">
                                         <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
-                                        <Button type="button" variant="outline" size="sm" onClick={() => void load(loaded ? nextCursor : null)}>
+                                        <Button type="button" intent="outline" size="sm" onClick={() => void load(loaded ? nextCursor : null)}>
                                             Try again
                                         </Button>
                                     </div>
@@ -133,7 +133,7 @@ export function UserProfileLogViewer({ userId, className, defaultOpen = false }:
                                     <div>
                                         <Button
                                             type="button"
-                                            variant="outline"
+                                            intent="outline"
                                             size="sm"
                                             onClick={() => void load(nextCursor)}
                                             data-testid="profile-log-more"
