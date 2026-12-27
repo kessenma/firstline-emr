@@ -1248,46 +1248,38 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps (off on
 | Phase | Status | Branch |
 | --- | --- | --- |
 | Audit + plan | done | `typography/audit` |
-| 0 shared tokens, generator, guards | built, not merged | `typography/audit` |
-| 1 global CSS fixes (web, site) | built, not merged | `fix/web-css-resets` |
-| 2 fonts (web, site, docs) | built, not merged | `typography/fonts` |
-| 3 type roles on web | built, not merged | `typography/web-type` |
-| 3 follow-ups | built, not merged | `typography/web-type-fixes` |
-| 4 type roles on the phone | built, not merged | `typography/phone-type` |
-| 5a web Button set (aliases) | built, not merged | `typography/buttons` |
-| 5b Appearance preview | built, not merged | `typography/appearance` |
-| 5d phone Button set | built, not merged | `typography/phone-buttons` |
-| 6 phone fonts | built, not merged (iOS simulator; Android not built) | `typography/phone-fonts` |
-| 8 docs and site reading | built, not merged | `typography/docs-reading` |
-| 10 print and email | built, not merged | `typography/print-email` |
-| 4b phone chart header collapse | built, not merged | `typography/chart-collapse` |
-| 7 greyscale base | built, not merged | `typography/greyscale` |
-| Inter only (Q4), phone Inter off (Q33) | built, not merged | `typography/inter-only` |
-| 5c web buttons, admin folders | built, not merged | `typography/buttons-admin` |
-| 5c web buttons, other folders | built, not merged | `typography/buttons-rest` |
+| 0 shared tokens, generator, guards | done | `typography/audit` |
+| 1 global CSS fixes (web, site) | done | `fix/web-css-resets` |
+| 2 fonts (web, site, docs) | done | `typography/fonts` |
+| 3 type roles on web | done | `typography/web-type` |
+| 3 follow-ups | done | `typography/web-type-fixes` |
+| 4 type roles on the phone | done | `typography/phone-type` |
+| 5a web Button set (aliases) | done | `typography/buttons` |
+| 5b Appearance preview | done | `typography/appearance` |
+| 5d phone Button set | done | `typography/phone-buttons` |
+| 6 phone fonts | done (iOS simulator; Android not built) | `typography/phone-fonts` |
+| 8 docs and site reading | done | `typography/docs-reading` |
+| 10 print and email | done | `typography/print-email` |
+| 4b phone chart header collapse | done | `typography/chart-collapse` |
+| 7 greyscale base | done | `typography/greyscale` |
+| Inter only (Q4), phone Inter off (Q33) | done | `typography/inter-only` |
+| 5c web buttons, admin folders | done | `typography/buttons-admin` |
+| 5c web buttons, other folders | done | `typography/buttons-rest` |
 | 5c files `feat/languages` changes (77), alias removal | after `feat/languages` merges | |
-| 9 org colours on staff web and phone | built, not merged | `typography/org-staff` |
+| 9 org colours on staff web and phone | done | `typography/org-staff` |
 | 11 folder sweeps | after `feat/languages` merges | |
 
 ## Reviewing and merging (for Kyle)
 
-- **`typography/all`** merges every built branch above, in this order: audit, css-resets, fonts,
-  buttons, phone-type, web-type (+ fixes), appearance, docs-reading, phone-buttons, phone-fonts,
-  print-email. Checks on it (2026-12-26, 3364e34a): shared 1320 pass / 0 fail, web tests 4136 / 0,
-  web types 1 error (`migrate-license-keys`, also on `main`), mobile types 0, mobile jest 2330 pass
-  with the same 3 failures as `main` (App, SharedComponents), docs code-refs 2014 resolve,
-  generated CSS current. Merge conflicts were only this table and one import line.
-- Merging `typography/all` into `main` in one go is the simple path. Branches built later (3, 5b,
-  5d, 6, 8, 10) are based on `typography/all`, so merging one of them alone brings the earlier
-  phases with it; 0, 1, 2, 4 and 5a can merge on their own in the order above.
-- Visible changes: Phases 1, 2, 3, 4, 5d, 6, 8, 10. No visible change: 0, 5a, 5b outside the new
-  section.
-- Phase 6 has Inter switched on (`nativeFontsBundled` in `packages/shared/src/theme/typography.ts`);
-  the board's default (Q33) is to turn it off on `main` until the sweeps cover the main screens
-  (`typography/inter-only` turns it off; the files still ship).
-- Web tests in a fresh worktree need `pnpm install --frozen-lockfile --force` once (sharp binaries).
+- Kyle asked for the whole run on `main` (2026-12-27). Every phase above merged into
+  `typography/all`, then `typography/all` into `main` in one pull request.
+- Checks on `typography/all` before the merge: shared 1527 pass / 0 fail, web tests 4151 / 0, web
+  types 1 error (`migrate-license-keys`, also on `main`), mobile types 0, mobile jest 2394 pass with
+  the same 3 failures as `main` (App, SharedComponents), docs code-refs 2016 resolve, generated
+  CSS current, every ratchet at its count.
+- Phone changes ship with the next app build; Inter stays off there until the sweeps
+  (`nativeFontsBundled`, Phase 6 notes).
+- Left for later: the 77 web files `feat/languages` also changes (5c sweep and alias removal),
+  and the Phase 11 folder sweeps. Both wait for `feat/languages` to merge.
 - Before/after screenshots: `~/.hermes/notes/typography-audit/shots/<phase id>/` on the Mac mini
-  (not committed); the board shows the key ones.
-
-Next task: Kyle answers the board (questions.testing.firstline.care, board design-system) and
-looks at `typography/all`; then 5c, 7, 9 and 11 per the answers.
+  (not committed).
