@@ -328,7 +328,7 @@ export default function ProcessedQueueViewer() {
             <p className="font-semibold text-xs">Changes:</p>
             {item.data.map((change: any, i: number) => (
               <div key={i} className="text-xs border-b border-border/50 pb-1">
-                <div className="font-medium text-primary">{change.field}</div>
+                <div className="font-medium text-foreground">{change.field}</div>
                 <div className="flex items-center gap-2 mt-1">
                   <span className="text-muted-foreground">
                     {change.oldValue || "(empty)"}
@@ -381,7 +381,7 @@ export default function ProcessedQueueViewer() {
           <p className="font-semibold text-xs">Changed Fields:</p>
           {keys.map((key) => (
             <div key={key} className="text-xs border-b border-border/50 pb-1">
-              <div className="font-medium text-primary">{key}</div>
+              <div className="font-medium text-foreground">{key}</div>
               <div className="text-foreground mt-1">
                 {JSON.stringify(item.data[key])}
               </div>
@@ -585,16 +585,16 @@ export default function ProcessedQueueViewer() {
         </div>
         <div className="flex items-center gap-2">
           <Button
-            variant="outline"
+            intent={showDebug ? "secondary" : "outline"}
             size="sm"
             onClick={() => setShowDebug(!showDebug)}
-            className={showDebug ? "bg-yellow-50 dark:bg-yellow-900/20" : ""}
+            aria-pressed={showDebug}
           >
             {showDebug ? "Hide Debug" : "Show Debug"}
           </Button>
 
           <Button
-            variant="outline"
+            intent="outline"
             size="sm"
             onClick={refreshData}
             disabled={isLoading}
@@ -754,13 +754,12 @@ export default function ProcessedQueueViewer() {
 
             {(filterTable !== "all" || filterOperation !== "all") && (
               <Button
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={() => {
                   setFilterTable("all");
                   setFilterOperation("all");
                 }}
-                className="border-border"
               >
                 Clear Filters
               </Button>
@@ -839,7 +838,7 @@ export default function ProcessedQueueViewer() {
             </CardTitle>
             <div className="flex items-center gap-2">
               <Button
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={() => setExpandedChanges(!expandedChanges)}
                 className="gap-1"
@@ -862,7 +861,8 @@ export default function ProcessedQueueViewer() {
                 )}
               </Button>
               <Button
-                variant={viewMode === "desktop" ? "default" : "outline"}
+                intent={viewMode === "desktop" ? "primary" : "outline"}
+                aria-pressed={viewMode === "desktop"}
                 size="sm"
                 onClick={() => setViewMode("desktop")}
                 className="gap-1"
@@ -871,7 +871,8 @@ export default function ProcessedQueueViewer() {
                 Desktop
               </Button>
               <Button
-                variant={viewMode === "mobile" ? "default" : "outline"}
+                intent={viewMode === "mobile" ? "primary" : "outline"}
+                aria-pressed={viewMode === "mobile"}
                 size="sm"
                 onClick={() => setViewMode("mobile")}
                 className="gap-1"

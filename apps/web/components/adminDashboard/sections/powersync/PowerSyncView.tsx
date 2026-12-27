@@ -63,12 +63,10 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
             </div>
             <div className="flex items-center gap-2">
               <Button
-                variant="outline"
+                intent={autoRefresh ? "secondary" : "outline"}
                 size="sm"
                 onClick={toggleAutoRefresh}
-                className={
-                  autoRefresh ? "bg-blue-50 dark:bg-blue-950" : undefined
-                }
+                aria-pressed={autoRefresh}
               >
                 <RefreshCw
                   className={`h-4 w-4 mr-2 ${autoRefresh ? "animate-spin" : ""}`}
@@ -79,7 +77,7 @@ const PowerSyncView: React.FC<Props> = ({ className }) => {
                 onClick={checkHealth}
                 disabled={isLoading}
                 size="sm"
-                variant="default"
+                intent="primary"
               >
                 {isLoading ? (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />

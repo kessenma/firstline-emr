@@ -82,7 +82,7 @@ const SyncStatsViewer: React.FC = () => {
           Per-table sync statistics from PostgreSQL
         </h3>
         <Button
-          variant="outline"
+          intent="outline"
           size="sm"
           onClick={fetchStats}
           disabled={loading}

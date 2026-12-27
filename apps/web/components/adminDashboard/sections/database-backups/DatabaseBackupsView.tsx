@@ -159,16 +159,19 @@ export default function DatabaseBackupsView({
   if (vm.selectedBackup) {
     return (
       <div className="space-y-6">
-        <button
+        <Button
+          type="button"
+          intent="ghost"
+          size="sm"
+          className="-ml-3"
           onClick={() => {
             vm.setSelectedBackup(null);
             vm.setSelectedRestoreTables([]);
             vm.setRestoreAuth(false);
           }}
-          className="text-sm text-muted-foreground hover:text-foreground transition-colors"
         >
           &larr; Back to backup list
-        </button>
+        </Button>
 
         <div className="flex items-center justify-between">
           <div>
@@ -266,7 +269,7 @@ export default function DatabaseBackupsView({
         <div className="space-y-4">
           <div className="flex items-center gap-4">
             <Button
-              variant="outline"
+              intent="outline"
               onClick={() => vm.fetchPreview(vm.selectedBackup!.id)}
               disabled={
                 vm.isLoadingPreview ||
@@ -525,7 +528,7 @@ export default function DatabaseBackupsView({
                         (vm.confirmationPhrase !== "DELETE ALL DATA" ||
                           !vm.destructiveConfirmed))
                     }
-                    variant={vm.destructiveMode ? "destructive" : "default"}
+                    intent={vm.destructiveMode ? "destructive" : "primary"}
                   >
                     {vm.isRestoring ? (
                       <Loader2 className="h-4 w-4 animate-spin mr-2" />
@@ -563,9 +566,9 @@ export default function DatabaseBackupsView({
                   </DialogHeader>
                   <DialogFooter>
                     <DialogClose asChild>
-                      <Button variant="outline">Cancel</Button>
+                      <Button intent="outline">Cancel</Button>
                     </DialogClose>
-                    <Button
+                    <Button intent="primary"
                       onClick={() => {
                         setConfirmRestore(false);
                         vm.handleRestore();
@@ -726,7 +729,7 @@ export default function DatabaseBackupsView({
           </div>
 
           <div className="flex items-center gap-3">
-            <Button
+            <Button intent="primary"
               size="sm"
               onClick={() => requestServerBackup("clinical")}
               disabled={
@@ -747,7 +750,7 @@ export default function DatabaseBackupsView({
             </Button>
             <Button
               size="sm"
-              variant="outline"
+              intent="outline"
               onClick={() => requestServerBackup("full_migration")}
               disabled={
                 vm.isCreatingServer ||
@@ -791,7 +794,7 @@ export default function DatabaseBackupsView({
             <DialogFooter className="gap-2">
               <Button
                 type="button"
-                variant="outline"
+                intent="outline"
                 autoFocus
                 onClick={() => {
                   setPlainBackupMode(null);
@@ -802,7 +805,7 @@ export default function DatabaseBackupsView({
               </Button>
               <Button
                 type="button"
-                variant="destructive"
+                intent="destructive"
                 onClick={() => {
                   const mode = plainBackupMode;
                   setPlainBackupMode(null);
@@ -837,7 +840,7 @@ export default function DatabaseBackupsView({
           />
           <Button
             size="sm"
-            variant="outline"
+            intent="outline"
             onClick={() => uploadInputRef.current?.click()}
             disabled={vm.isUploadingEncrypted}
           >
@@ -852,7 +855,7 @@ export default function DatabaseBackupsView({
                 onChange={(e) => setUploadPassphrase(e.target.value)}
                 className="border border-border rounded-md px-3 py-1.5 text-sm bg-background text-foreground w-48"
               />
-              <Button
+              <Button intent="primary"
                 size="sm"
                 onClick={() => {
                   vm.handleUploadEncrypted(uploadFile, uploadPassphrase).then((imported) => {
@@ -900,7 +903,7 @@ export default function DatabaseBackupsView({
           </div>
           <Button
             size="sm"
-            variant="outline"
+            intent="outline"
             onClick={() => {
               vm.setShowStorageFiles(!vm.showStorageFiles);
               if (!vm.showStorageFiles) vm.fetchStorageFiles();
@@ -992,7 +995,7 @@ export default function DatabaseBackupsView({
             ? "No backups found. Create a backup above or from the mobile app."
             : `${vm.backups.length} backup${vm.backups.length !== 1 ? "s" : ""}`}
         </p>
-        <Button variant="outline" size="sm" onClick={vm.fetchBackups}>
+        <Button intent="outline" size="sm" onClick={vm.fetchBackups}>
           <RotateCcw className="h-3.5 w-3.5 mr-1.5" />
           Refresh
         </Button>
@@ -1079,7 +1082,7 @@ export default function DatabaseBackupsView({
                 </div>
                 <div className="flex items-center gap-2">
                   <Button
-                    variant="default"
+                    intent="primary"
                     size="sm"
                     onClick={(e) => {
                       e.stopPropagation();
@@ -1101,7 +1104,7 @@ export default function DatabaseBackupsView({
                   >
                     <DialogTrigger asChild>
                       <Button
-                        variant="outline"
+                        intent="outline"
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation();
@@ -1137,9 +1140,9 @@ export default function DatabaseBackupsView({
                       </p>
                       <DialogFooter>
                         <DialogClose asChild>
-                          <Button variant="outline">Cancel</Button>
+                          <Button intent="outline">Cancel</Button>
                         </DialogClose>
-                        <Button
+                        <Button intent="primary"
                           disabled={
                             vm.isDownloading || downloadPassphrase.length < 12
                           }
@@ -1167,7 +1170,7 @@ export default function DatabaseBackupsView({
                   <Dialog>
                     <DialogTrigger asChild>
                       <Button
-                        variant="outline"
+                        intent="outline"
                         size="sm"
                         onClick={(e) => e.stopPropagation()}
                       >
@@ -1185,10 +1188,10 @@ export default function DatabaseBackupsView({
                       </DialogHeader>
                       <DialogFooter>
                         <DialogClose asChild>
-                          <Button variant="outline">Cancel</Button>
+                          <Button intent="outline">Cancel</Button>
                         </DialogClose>
                         <Button
-                          variant="destructive"
+                          intent="destructive"
                           onClick={() => vm.handleDelete(backup.id)}
                           disabled={vm.isDeleting}
                         >
