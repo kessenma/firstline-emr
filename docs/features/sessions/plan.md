@@ -1,7 +1,8 @@
 # Sessions and real sign-out: plan
 
-Status: Phase 0 built on branch `feat/sessions-p0` (not merged); Phases 1 to 5 not started. Kyle
-answered the plan's questions on 24 Dec 2026 (Decisions, below).
+Status: Phase 0 built on branch `feat/sessions-p0`, approved for `main` (Q24) and being merged;
+Phases 1 to 5 not started. Kyle answered the plan's questions on 24 Dec 2026 and Q24, Q25 on
+27 Dec 2026 (Decisions, below).
 Code facts were read on `main` at `55398347` (23 Dec 2026); the limits on sign-in tries (F14) at
 `a053e121` (24 Dec 2026). Standards and vendor facts were checked on 23 Dec 2026; sources are at
 the end.
@@ -259,10 +260,11 @@ offline phone  -> today's steps only; the row ends at its expiry, or from the se
 | Case | Handling | Phase |
 | --- | --- | --- |
 | Rollout: sessions without `sid` | Refused once the check is on, so everyone signs in once (decided, Q6) | 1 |
-| A sign-in whose row cannot be written (database error, table missing) | Phase 0: signs in as before, with a token without `sid`, and the error kind is logged. Phase 1 decides whether such a sign-in fails instead, since its token would be refused at the next request | 0, 1 |
+| A sign-in whose row cannot be written (database error, table missing) | Decided (Q25): the sign-in fails and no token is signed. The web sign-in form shows "Something went wrong. Try again."; phone sign-in, its second step and the phone's demo entry answer 500 with `success: false` and that sentence, which every released build shows as it shows any server error (the demo entry shows its own "could not open" words for a 500). Only the kind of error is logged | 0 |
+| A second step whose code was right but whose row cannot be written | The code is used up like any right code (a backup code counts as spent); the person signs in again with a new code once the database is back | 0 |
 | Lengths written before Phase 2 | Every row gets `expires_at` = sign-in + 30 days (the session token's own life) and no `idle_minutes`. Phase 2 writes the organization's browser lengths for new rows and applies the shorter ones to these at their next check (D11) | 0, 2 |
 | Rows that ended or expired | Nothing ends or sweeps rows in Phase 0; the daily sweep comes with the first ends | 1 |
-| A password change from a browser or phone signed in before Phase 0 | The change starts a row for it, and the renewed cookie or new token names it | 0 |
+| A password change from a browser or phone signed in before Phase 0 | The change starts a row for it, and the renewed cookie or new token names it. When that row can't be written, the change answers "Could not change the password. Try again." and changes nothing (Q25) | 0 |
 | Demo visitor still using their account at the nightly reset | Their rows stay, like their account (the reset's visitor-aware deletes) | 0 |
 | Local before/after scripts that sign tokens (`apps/web/scripts/specialty-answers.ts`, `specialty-writes.ts`) | They sign as existing accounts without a row (listed in the guard test). Once Phase 1 refuses tokens without `sid`, they must start a row first | 1 |
 | Restore from a backup | No sessions in backups: everyone signs in again | 0 |
@@ -282,7 +284,8 @@ Order: server and web first (0, 1, 2, 4), then the phone release (3), then recor
       backups left out.
 - [x] `apps/web/lib/sessions/` with `startStaffSession`, `readStaffSession`, `endStaffSession`
       and the end reasons. Every place that signs a session token starts or carries a session:
-      the NextAuth `jwt` callback (`apps/web/lib/auth.ts`, credentials and demo providers),
+      the web sign-in (`createSessionUser` in `apps/web/lib/auth.ts`, where the credentials and
+      demo providers end; the NextAuth `jwt` callback signs its id into the cookie),
       `mobileSessionBody` in `apps/web/lib/mobileSession.ts` (called by
       `app/api/auth/mobile-login/route.ts`, `app/api/auth/mobile-login/verify-2fa/route.ts` and
       `app/api/demo/session/route.ts`), and `app/api/user/change-password/route.ts`, which
@@ -292,6 +295,9 @@ Order: server and web first (0, 1, 2, 4), then the phone release (3), then recor
       sign nobody in. The phone routes call `startPhoneSession` in `lib/mobileSession.ts`.)
 - [x] Readers note `last_active_at` for phones but refuse nothing (`lib/dal.ts` and
       `lib/sessionTokenAccount.ts`, not awaited, at most once a minute per row).
+- [x] A sign-in whose row can't be written fails with the generic answer and signs nothing
+      (Q25): `createSessionUser` (web), `startPhoneSession` and the routes that call it,
+      and a password change that would start a row.
 - **Done when:** a test signs in through each path and finds one row with the right kind; the
   answers of every route in the existing suites are unchanged; a guard test fails when a new
   `signSessionToken` caller does not start a session.
@@ -384,6 +390,13 @@ drafts of this plan). Each took the recommended choice. No questions are open.
 | Q5 | Sign-in records (appendix) | Build the small version, written in `noteSignIn` (D13, Phase 5) |
 | Q6 | Sessions from before the change | Everyone signs in once after the update |
 
+Kyle answered Q24 and Q25 on the same board on 27 Dec 2026:
+
+| # | Question | Decided (Kyle, 27 Dec) |
+| --- | --- | --- |
+| Q24 | Merge Phase 0 into `main`? | Yes, once its checks pass on the current `main` |
+| Q25 | A sign-in whose session row can't be written: sign in without a session, or fail? | Fail, with "Something went wrong. Try again." It only happens when the database is in trouble |
+
 ## Rules for agents working on this
 
 - One phase per branch off `origin/main`. Sign-in and session changes wait for Kyle before
@@ -400,7 +413,7 @@ drafts of this plan). Each took the recommended choice. No questions are open.
 
 | Phase | Status |
 | --- | --- |
-| 0 Sessions written | Done on the branch `feat/sessions-p0`, not merged |
+| 0 Sessions written | Approved (Q24), merging into `main` from `feat/sessions-p0` |
 | 1 Real sign-out | Not started |
 | 2 Browser lifetimes | Not started |
 | 3 Phone | Not started |
