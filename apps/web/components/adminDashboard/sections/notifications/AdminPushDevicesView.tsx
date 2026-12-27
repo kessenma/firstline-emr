@@ -273,7 +273,7 @@ export function AdminPushDevicesView() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-2xl font-bold text-foreground">
             Push Devices Management
@@ -282,7 +282,7 @@ export function AdminPushDevicesView() {
             Monitor and manage push notification devices
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
             intent="outline"
             size="sm"

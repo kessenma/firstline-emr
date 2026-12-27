@@ -574,7 +574,7 @@ export default function ProcessedQueueViewer() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100">
             Processed Queue
@@ -583,7 +583,7 @@ export default function ProcessedQueueViewer() {
             Successfully synced PowerSync updates
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             intent={showDebug ? "secondary" : "outline"}
             size="sm"
@@ -831,12 +831,12 @@ export default function ProcessedQueueViewer() {
       {/* Table with Infinite Scroll */}
       <Card className="border-border bg-card">
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <CardTitle className="flex items-center gap-2 text-foreground">
               <CheckCircle className="h-5 w-5 text-primary" />
               Synced Updates ({items.length} of {stats.total})
             </CardTitle>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 intent="outline"
                 size="sm"

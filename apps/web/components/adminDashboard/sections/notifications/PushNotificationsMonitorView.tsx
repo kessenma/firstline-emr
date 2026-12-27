@@ -51,7 +51,7 @@ const PushNotificationsMonitorView: React.FC<Props> = ({ className }) => {
     <div className={className}>
       <Card>
         <CardHeader>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <CardTitle className="flex items-center gap-2">
                 <Bell className="h-5 w-5" />
@@ -61,7 +61,7 @@ const PushNotificationsMonitorView: React.FC<Props> = ({ className }) => {
                 Real-time monitoring of notifications-server and gorush services
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Button
                 intent={autoRefresh ? "secondary" : "outline"}
                 size="sm"
