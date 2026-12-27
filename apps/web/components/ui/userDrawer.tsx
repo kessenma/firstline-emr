@@ -26,7 +26,7 @@ import {
   SheetDescription,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Avatar } from "@/components/ui/avatar";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -36,7 +36,7 @@ import {
   AccordionContent,
 } from "@/components/ui/accordion";
 import { Label } from "@radix-ui/react-label";
-import { RoleIcon, getRoleButtonVariant } from "@/components/ui/RoleIcon";
+import { RoleChip } from "@/components/ui/RoleChip";
 import { getRoleCssVar } from "@firstline/shared/theme";
 import { useGlobalContext } from "../globalContext/GlobalContext";
 import { ConfirmModal } from "@/components/ui/modal";
@@ -81,12 +81,6 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
       setLeaving(false);
     }
   };
-
-  // Determine the button variant for brand styling
-  const brandVariant = getRoleButtonVariant(user.accountType) as
-    | "doctorBackground"
-    | "triageBackground"
-    | "default";
 
   // Icon color using brand primary colors for better contrast
   const iconColorStyle = user.accountType
@@ -154,28 +148,14 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
                   />
                   <div className="space-y-1 flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <Button
-                        variant={brandVariant}
-                        size="sm"
-                        className="h-6 px-3 text-xs font-semibold pointer-events-none"
-                      >
-                        <RoleIcon
-                          accountType={user.accountType}
-                          colored={false}
-                          className="mr-1 h-3 w-3 shrink-0"
-                        />
-                        {accountTypeWord(user.accountType)}
-                      </Button>
-                      <button
+                      <RoleChip accountType={user.accountType} />
+                      <IconButton
+                        label="Refresh session data"
+                        icon={<RefreshCw className={isRefreshing ? "animate-spin" : ""} />}
+                        size="icon-sm"
                         onClick={handleRefreshSession}
                         disabled={isRefreshing}
-                        className="text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
-                        title="Refresh session data"
-                      >
-                        <RefreshCw
-                          className={`h-3 w-3 ${isRefreshing ? "animate-spin" : ""}`}
-                        />
-                      </button>
+                      />
                     </div>
                     <p className="text-xs text-foreground truncate">
                       {formatName(user.firstName, user.lastName)}
@@ -246,11 +226,11 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
                 <Button
                   key={item.href}
                   onClick={() => handleItemClick(item.href)}
-                  className="w-full flex items-center justify-start p-2 text-sm rounded-md text-foreground transition-colors border border-border hover:bg-accent hover:text-accent-foreground border-l-2 border-accent"
-                  variant="ghost"
+                  className="w-full justify-start"
+                  intent="outline"
                 >
                   <item.icon
-                    className="mr-2 h-5 w-5 shrink-0 text-foreground"
+                    className="shrink-0"
                     style={iconColorStyle}
                   />
                   <span className="grow text-center">{item.label}</span>
@@ -261,19 +241,13 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
             <div className="mb-4 space-y-1">
               <Button
                 onClick={toggleBottomMenuLock}
-                className="w-full flex items-center justify-start p-2 text-sm rounded-md text-foreground transition-colors border border-border hover:bg-accent hover:text-accent-foreground border-l-2 border-accent"
-                variant="ghost"
+                className="w-full justify-start"
+                intent="outline"
               >
                 {isBottomMenuLocked ? (
-                  <Lock
-                    className="mr-2 h-5 w-5 shrink-0 text-foreground"
-                    style={iconColorStyle}
-                  />
+                  <Lock className="shrink-0" style={iconColorStyle} />
                 ) : (
-                  <Unlock
-                    className="mr-2 h-5 w-5 shrink-0 text-foreground"
-                    style={iconColorStyle}
-                  />
+                  <Unlock className="shrink-0" style={iconColorStyle} />
                 )}
                 <span className="grow text-center">
                   {isBottomMenuLocked ? "Unlock Menu" : "Lock Menu"}
@@ -289,14 +263,13 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
             {demo ? (
               <>
                 <Button
-                  variant={brandVariant}
-                  size="sm"
-                  className="w-full justify-start text-sm"
+                  intent="outline"
+                  className="w-full justify-start"
                   disabled={leaving}
                   onClick={() => setConfirmLeave(true)}
                   data-testid="leave-demo"
                 >
-                  <LogOut className="mr-2 h-4 w-4 text-primary-foreground" />
+                  <LogOut />
                   {LEAVE_DEMO_TEXT.action}
                 </Button>
                 {leaveError && (
@@ -311,22 +284,21 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
                   message={LEAVE_DEMO_TEXT.message}
                   confirmText={LEAVE_DEMO_TEXT.action}
                   cancelText={LEAVE_DEMO_TEXT.cancel}
-                  confirmVariant="destructive"
+                  confirmIntent="destructive"
                   onConfirm={() => void handleLeaveDemo()}
                 />
               </>
             ) : (
               <Button
-                variant={brandVariant}
-                size="sm"
-                className="w-full justify-start text-sm"
+                intent="outline"
+                className="w-full justify-start"
                 onClick={async () => {
                   // This browser's call directory cache is the signed-in person's: empty it first.
                   clearCallDirectoryCache();
                   await signOut({ callbackUrl: "/auth/login" });
                 }}
               >
-                <LogOut className="mr-2 h-4 w-4 text-primary-foreground" />
+                <LogOut />
                 Sign Out
               </Button>
             )}
