@@ -56,6 +56,8 @@ export interface ConvertContext {
   runId: string;
   /** Waits as long as the job's pace asks before `bytes` more are read. */
   pace: (bytes: number) => Promise<void>;
+  /** Open files already on the current key whole too, to find damaged ones (an admin's check). */
+  verify?: boolean;
 }
 
 export type FileOutcome =
@@ -231,11 +233,27 @@ async function removeQuietly(store: JobStore, key: string): Promise<void> {
   await store.remove(key).catch(() => {});
 }
 
+/** A file on the current key, opened whole: every chunk must open (it is only read). */
+async function verifyCurrent(store: JobStore, key: string, ctx: ConvertContext): Promise<FileOutcome> {
+  const read = await store.read(key);
+  if (read === null || read === "changed") return { kind: "skipped", why: "gone" };
+  try {
+    await plainHashOf(read, ctx.keys, key, ctx.pace);
+    return { kind: "current" };
+  } catch (error) {
+    if (error instanceof FileOpenError) {
+      return { kind: "damaged", detail: "part of it doesn't open (changed or cut off in storage)", onPrevious: false };
+    }
+    throw error;
+  }
+}
+
 /** Move one stored file to the current key (the steps at the top of this file). */
 export async function convertFile(store: JobStore, key: string, ctx: ConvertContext): Promise<FileOutcome> {
   const { keys } = ctx;
   const found = await classify(store, key, keys);
   if (found.kind === "gone") return { kind: "skipped", why: "gone" };
+  if (found.kind === "current" && ctx.verify) return verifyCurrent(store, key, ctx);
   if (found.kind === "current" || found.kind === "damaged" || found.kind === "unknown-key") return found;
 
   const plain = found.kind === "plain";

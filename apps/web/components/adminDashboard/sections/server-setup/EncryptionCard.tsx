@@ -110,8 +110,8 @@ function Problems({ pass }: { pass: PassSummary }) {
       </ul>
       {left > 0 && <p className="text-xs text-muted-foreground">{`And ${left} more: the server log names each one ([storage-job]).`}</p>}
       <p className="text-xs text-muted-foreground">
-        They still open as before when they did. Damaged files and files on another key can&apos;t be fixed by the job; the
-        others are tried again within the hour.
+        The job changes nothing in these files. Damaged files and files on another key can&apos;t be fixed by the job
+        (restore them from a backup); the others are tried again within the hour.
       </p>
     </div>
   );
@@ -182,7 +182,7 @@ export default function EncryptionCard() {
             </div>
           )}
           <p className="text-sm text-foreground">
-            {`${pass.kind === "recent" ? "Checking files stored since the last check" : "Checking every stored file"}: ${pass.counts.checked} of ${plural(pass.totals.files, "file")} (${size(pass.totals.bytes)} in all), started ${when(pass.startedAt)}.`}
+            {`${pass.kind === "recent" ? "Checking files stored since the last check" : pass.kind === "check" ? "Opening every stored file whole" : "Checking every stored file"}: ${pass.counts.checked} of ${plural(pass.totals.files, "file")} (${size(pass.totals.bytes)} in all), started ${when(pass.startedAt)}.`}
           </p>
           <Counts pass={pass} />
           <Problems pass={pass} />
@@ -212,6 +212,7 @@ export default function EncryptionCard() {
         {job.mbPerSecond > 0
           ? `Reads at most ${job.mbPerSecond} MB a second from storage (FIRSTLINE_STORAGE_JOB_MB_PER_SECOND), and checks new files every six hours.`
           : "Reads from storage without a limit (FIRSTLINE_STORAGE_JOB_MB_PER_SECOND is 0), and checks new files every six hours."}
+        {" Check every file again opens every stored file whole, to find files damaged in storage."}
       </p>
 
       <div className="flex flex-wrap items-center gap-2">

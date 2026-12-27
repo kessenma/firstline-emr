@@ -7,7 +7,7 @@
 
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import crypto from "node:crypto";
-import { isSealedStart, sealBuffer, wrappingKeyId } from "../fileCrypto";
+import { HEADER_BYTES, isSealedStart, sealBuffer, wrappingKeyId } from "../fileCrypto";
 import { storageKeyState } from "../storageKey";
 import { applyJobAction, parseJobAction } from "./control";
 import type { JobLock } from "./lock";
@@ -68,10 +68,10 @@ describe("what is due", () => {
     expect(decideNext({ version: 1, pass: record(), lastComplete: done }, EMPTY_CONTROL, rotated, now)).toEqual({ action: "full" });
   });
 
-  test("an admin's request starts a full pass", () => {
+  test("an admin's request starts a pass that opens every file whole", () => {
     const control = { version: 1 as const, paused: false, runRequestedAt: "2026-12-27T11:30:00Z" };
-    expect(decideNext({ version: 1, pass: null, lastComplete: done }, control, fp, now)).toEqual({ action: "full" });
-    expect(decideNext({ version: 1, pass: record(), lastComplete: null }, control, fp, now)).toEqual({ action: "full" });
+    expect(decideNext({ version: 1, pass: null, lastComplete: done }, control, fp, now)).toEqual({ action: "check" });
+    expect(decideNext({ version: 1, pass: record(), lastComplete: null }, control, fp, now)).toEqual({ action: "check" });
   });
 
   test("after a finished pass: wait, then a short pass after six hours, a full one an hour after files were left", () => {
@@ -242,6 +242,29 @@ describe("one look of the scheduler", () => {
     const done = await readProgress(store, found.keys);
     expect(done.lastComplete?.counts.encrypted).toBeGreaterThan(0);
     expect([...store.objects.keys()].filter((k) => k.includes("/pending/"))).toEqual([]);
+  });
+
+  test("an admin's check finds a file damaged in storage, lists it and goes on with the rest", async () => {
+    const store = new MemoryStore();
+    for (let i = 0; i < 4; i++) store.put(`prod/c/${i}.bin`, crypto.randomBytes(150_000));
+    await tick(deps(store));
+    const found = jobKeys();
+    if (!("keys" in found)) throw new Error("no keys");
+    const damaged = Buffer.from(store.get("prod/c/1.bin")!);
+    damaged[HEADER_BYTES + 70_000] ^= 1;
+    store.put("prod/c/1.bin", damaged);
+    store.put("prod/c/2.bin", store.get("prod/c/2.bin")!.subarray(0, 100_000));
+    // A plain pass only reads each header: nothing to see yet.
+    await tick(deps(store, { now: () => new Date(Date.now() + 7 * 3600_000) }));
+    await writeControl(store, { version: 1, paused: false, runRequestedAt: new Date(Date.now() + 8 * 3600_000).toISOString() }, found.keys);
+    await tick(deps(store, { now: () => new Date(Date.now() + 9 * 3600_000) }));
+    const last = (await readProgress(store, found.keys)).lastComplete!;
+    expect(last.kind).toBe("check");
+    expect(last.counts.checked).toBe(4);
+    expect(last.counts.damaged).toBe(2);
+    expect(last.problems.map((p) => p.key).sort()).toEqual(["prod/c/1.bin", "prod/c/2.bin"]);
+    // Only read: the damaged files are as they were, the others still open.
+    expect(store.get("prod/c/1.bin")!.equals(damaged)).toBe(true);
   });
 
   test("a rotation: files on the previous key move to the new one, and files still open meanwhile", async () => {

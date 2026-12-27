@@ -50,8 +50,11 @@ export interface PassProblem {
 
 export interface PassRecord {
   id: string;
-  /** full: every file; recent: only files written since `since`. */
-  kind: "full" | "recent";
+  /**
+   * full: every file; recent: only files written since `since`; check: every file, and files
+   * already on the current key are opened whole too (an admin's "check every file again").
+   */
+  kind: "full" | "recent" | "check";
   since?: string;
   startedAt: string;
   updatedAt: string;

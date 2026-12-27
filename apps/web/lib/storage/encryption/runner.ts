@@ -21,7 +21,7 @@
 import crypto from "node:crypto";
 import { validateS3Config } from "@/utils/s3-config";
 import { previousStorageKeyState, storageKeyState, unknownStorageKeysSeen } from "../storageKey";
-import type { JobKeys } from "./convert";
+import type { ConvertContext, JobKeys } from "./convert";
 import { JobStopping } from "./convert";
 import { tryJobLock, type JobLock } from "./lock";
 import { newPass, runPass, type PassRecord } from "./pass";
@@ -88,6 +88,7 @@ export function fingerprintsOf(): { current: string; previous: string | null } |
 export type Next =
   | { action: "resume"; record: PassRecord }
   | { action: "full" }
+  | { action: "check" }
   | { action: "recent"; since: Date }
   | { action: "wait" };
 
@@ -104,12 +105,12 @@ export function decideNext(
   const pass = progress.pass;
   if (pass && !pass.finishedAt && same(pass)) {
     // An admin's "check every file again" restarts a running pass from the top.
-    if (requested > new Date(pass.startedAt).getTime()) return { action: "full" };
+    if (requested > new Date(pass.startedAt).getTime()) return { action: "check" };
     return { action: "resume", record: pass };
   }
   const last = progress.lastComplete;
   if (!last || !same(last)) return { action: "full" };
-  if (requested > new Date(last.startedAt).getTime()) return { action: "full" };
+  if (requested > new Date(last.startedAt).getTime()) return { action: "check" };
   const since = now.getTime() - new Date(last.finishedAt ?? last.updatedAt).getTime();
   if (last.counts.failed > 0 && since >= RETRY_FAILED_AFTER_MS) return { action: "full" };
   if (since >= RECENT_PASS_EVERY_MS) return { action: "recent", since: new Date(last.startedAt) };
@@ -173,7 +174,7 @@ export async function tick(deps: TickDeps): Promise<number> {
 
     const runId = crypto.randomBytes(6).toString("hex");
     const pacer = makePacer(deps.mbPerSecond * 1024 * 1024, () => deps.now().getTime(), deps.sleep);
-    const convert = {
+    const convert: ConvertContext = {
       keys,
       runId,
       // Checked before every chunk read, so a shutdown stops the job within a moment.
@@ -185,9 +186,11 @@ export async function tick(deps: TickDeps): Promise<number> {
     let record: PassRecord;
     if (again.action === "resume") {
       record = again.record;
+      convert.verify = record.kind === "check";
       deps.log(`[storage-job] carrying on with pass ${record.id} after ${record.counts.checked} files`);
     } else {
       record = newPass(again.action, { now: deps.now, convert }, fingerprints, again.action === "recent" ? again.since : undefined);
+      convert.verify = again.action === "check";
       deps.log(`[storage-job] starting a ${again.action} pass (${record.id})`);
     }
     // A resumed pass keeps its record (and id); new pending copies use this run's id.
