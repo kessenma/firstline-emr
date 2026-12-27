@@ -91,17 +91,18 @@ export const ChartCompactRow: React.FC<CompactRowProps> = ({
       {marker ? (
         <Pressable
           onPress={onExpand}
-          style={[styles.marker, { borderColor: colors.error }]}
+          style={[styles.marker, { borderColor: colors.errorText }]}
           hitSlop={8}
           accessibilityRole="button"
           accessibilityLabel={marker.spoken}
           accessibilityHint="Shows the full patient header with the allergy list"
           testID="chart-header-allergy-marker"
         >
-          <AlertTriangle size={14} color={colors.error} />
+          <AlertTriangle size={14} color={colors.errorText} />
           <Text
             role="label"
-            color="error"
+            // errorText, not error: the plain red is under 4.5:1 on light grounds.
+            style={{ color: colors.errorText }}
             numberOfLines={1}
             maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
           >
@@ -142,11 +143,11 @@ export const ChartAllergyBand: React.FC<{ allergies: ChartAllergies }> = ({ alle
   const alarming = allergies.kind === 'allergies' || allergies.kind === 'unreadable';
   return (
     <View style={styles.band} testID="chart-allergies">
-      {alarming ? <AlertTriangle size={16} color={colors.error} style={styles.bandIcon} /> : null}
+      {alarming ? <AlertTriangle size={16} color={colors.errorText} style={styles.bandIcon} /> : null}
       <Text
         role={alarming ? 'bodyStrong' : 'body'}
-        color={alarming ? 'error' : 'secondary'}
-        style={styles.bandText}
+        color="secondary"
+        style={[styles.bandText, alarming && { color: colors.errorText }]}
         maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
       >
         {line}

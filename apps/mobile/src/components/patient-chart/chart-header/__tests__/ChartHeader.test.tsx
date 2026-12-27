@@ -169,3 +169,45 @@ describe('ChartAllergyBand', () => {
     expect(view.queryByTestId('chart-allergies')).toBeNull();
   });
 });
+
+// Allergy text is small (13-14 pt): it must reach 4.5:1 on the header ground in both themes.
+function luminance(hex: string): number {
+  const h = hex.replace('#', '');
+  const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h.slice(0, 6);
+  const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16) / 255);
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+}
+function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+describe('allergy colour', () => {
+  const { lightColors, darkColors } = require('../../../../utils/colors');
+
+  it.each([
+    ['light', lightColors],
+    ['dark', darkColors],
+  ])('errorText on the header surface reaches 4.5:1 (%s)', (_name, colors) => {
+    expect(contrast(colors.errorText, colors.surface)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it('the marker and the line are drawn in errorText', () => {
+    const marker = render(
+      wrap(
+        <ChartCompactRow
+          name="M.Q."
+          ageSex={null}
+          allergies={chartAllergies([latex], false, null)}
+          onBack={jest.fn()}
+          onExpand={jest.fn()}
+        />,
+      ),
+    );
+    const flat = (el: any) => Object.assign({}, ...[el.props.style].flat(Infinity).filter(Boolean));
+    expect(flat(marker.getByText('1 allergy')).color).toBe(lightColors.errorText);
+    const band = render(wrap(<ChartAllergyBand allergies={chartAllergies([latex], false, null)} />));
+    expect(flat(band.getByText('Allergies: Latex (severe)')).color).toBe(lightColors.errorText);
+  });
+});
