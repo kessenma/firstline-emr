@@ -152,6 +152,10 @@ export function parseOrgProfile(json: unknown): PublicOrgProfile | null {
     secondaryColor: str(o.secondaryColor),
     brandPatientPages: o.brandPatientPages === true,
     showPoweredBy: o.showPoweredBy !== false,
+    // What the phone's organization colours are rebuilt on (design-system Phase 9, Q20).
+    ...(typeof o.themeVersion === 'string' && /^[0-9a-z]{1,32}$/i.test(o.themeVersion)
+      ? { themeVersion: o.themeVersion }
+      : {}),
     staffDocumentVersions: {
       staff_terms: str(versions.staff_terms),
       staff_privacy: str(versions.staff_privacy),

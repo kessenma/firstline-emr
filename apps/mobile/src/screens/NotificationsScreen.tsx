@@ -616,7 +616,7 @@ export default function NotificationsScreen() {
                 { backgroundColor: colors.primary },
               ]}
             >
-              <Text style={{ color: '#FFFFFF', fontWeight: '600' }}>
+              <Text style={{ color: colors.primaryForeground, fontWeight: '600' }}>
                 Switch to Production (firstline.care)
               </Text>
             </TouchableOpacity>

@@ -191,7 +191,7 @@ export function UnassignedPatientSheet({
                       disabled={isUpdatingSpecialty}
                     >
                       {isUpdatingSpecialty ? (
-                        <ActivityIndicator size="small" color={colors.textInverse} />
+                        <ActivityIndicator size="small" color={colors.primaryForeground} />
                       ) : (
                         <>
                           <Stethoscope size={16} color={colors.textInverse} />
@@ -228,7 +228,7 @@ export function UnassignedPatientSheet({
                       disabled={isUpdatingSpecialty}
                     >
                       {isUpdatingSpecialty ? (
-                        <ActivityIndicator size="small" color={colors.textInverse} />
+                        <ActivityIndicator size="small" color={colors.primaryForeground} />
                       ) : (
                         <>
                           <Stethoscope size={16} color={colors.textInverse} />

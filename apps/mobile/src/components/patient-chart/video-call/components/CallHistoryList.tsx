@@ -151,7 +151,7 @@ export const CallHistoryList: React.FC<CallHistoryListProps> = ({
                     disabled={saving}
                   >
                     <Text
-                      style={[styles.saveText, { color: colors.textInverse }]}
+                      style={[styles.saveText, { color: colors.primaryForeground }]}
                     >
                       {saving ? 'Saving…' : 'Save'}
                     </Text>

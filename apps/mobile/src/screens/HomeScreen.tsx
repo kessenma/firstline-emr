@@ -356,7 +356,7 @@ export default function HomeScreen() {
         accessibilityRole="button"
         accessibilityLabel="Create patient"
       >
-        <Plus size={24} color={colors.textInverse} />
+        <Plus size={24} color={colors.primaryForeground} />
       </TouchableOpacity>
 
       {/* First-login data settings onboarding */}

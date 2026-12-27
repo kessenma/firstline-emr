@@ -1095,7 +1095,7 @@ export default function UserFeedbackView() {
                   disabled={isUpdating}
                 >
                   {isUpdating ? (
-                    <ActivityIndicator size="small" color={colors.textInverse} />
+                    <ActivityIndicator size="small" color={colors.primaryForeground} />
                   ) : (
                     <Text style={[styles.updateButtonText, { color: colors.textInverse }]}>Save Changes</Text>
                   )}

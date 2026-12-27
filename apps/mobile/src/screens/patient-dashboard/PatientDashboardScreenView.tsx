@@ -349,7 +349,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               onPress={refreshPatients}
             >
               <View style={styles.retryButtonContent}>
-                <RotateCcw size={16} color={colors.textInverse} />
+                <RotateCcw size={16} color={colors.primaryForeground} />
                 <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
               </View>
             </TouchableOpacity>
@@ -372,8 +372,8 @@ export const PatientDashboardScreenView: React.FC = () => {
               style={[styles.emptyMissionButton, { backgroundColor: colors.primary }]}
               onPress={() => (navigation as any).navigate('Profile')}
             >
-              <Globe size={16} color={colors.textInverse} />
-              <Text style={[styles.emptyMissionButtonText, { color: colors.textInverse }]}>
+              <Globe size={16} color={colors.primaryForeground} />
+              <Text style={[styles.emptyMissionButtonText, { color: colors.primaryForeground }]}>
                 View Missions in Profile
               </Text>
             </TouchableOpacity>

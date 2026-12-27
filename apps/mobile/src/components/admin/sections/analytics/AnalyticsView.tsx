@@ -75,7 +75,7 @@ export function AnalyticsView() {
                 style={[styles.copyButton, { backgroundColor: colors.primary }]}
                 onPress={copyUrlToClipboard}
               >
-                <Copy size={16} color={colors.textInverse} />
+                <Copy size={16} color={colors.primaryForeground} />
               </TouchableOpacity>
             </View>
           </View>

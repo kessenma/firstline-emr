@@ -97,7 +97,7 @@ export function UploadResultsSummary({
         onPress={onDone}
         style={[styles.doneButton, { backgroundColor: colors.primary }]}
       >
-        <Text style={[styles.doneText, { color: colors.textInverse }]}>Done</Text>
+        <Text style={[styles.doneText, { color: colors.primaryForeground }]}>Done</Text>
       </Button>
     </View>
   );

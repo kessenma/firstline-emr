@@ -88,7 +88,7 @@ export function FilterSheet({
         {activeFilterCount > 0 && (
           <View style={styles.headerActions}>
             <View style={[styles.countBadge, { backgroundColor: colors.primary }]}>
-              <Text style={[styles.countBadgeText, { color: colors.textInverse }]}>{activeFilterCount}</Text>
+              <Text style={[styles.countBadgeText, { color: colors.primaryForeground }]}>{activeFilterCount}</Text>
             </View>
             <TouchableOpacity
               onPress={onClearFilters}

@@ -363,7 +363,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
             </TouchableOpacity>
             {hasNotes && (
               <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                <Text style={[styles.badgeText, { color: colors.textInverse }]}>!</Text>
+                <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>!</Text>
               </View>
             )}
           </View>
@@ -415,7 +415,7 @@ export const PatientMobileActions: React.FC<PatientMobileActionsProps> = ({
               onPress={() => setRolePickerOpen(true)}
               disabled={isLoading}
             >
-              <UserPlus size={22} color={colors.textInverse} />
+              <UserPlus size={22} color={colors.primaryForeground} />
             </TouchableOpacity>
           )}
 

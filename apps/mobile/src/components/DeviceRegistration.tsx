@@ -628,7 +628,7 @@ export const DeviceRegistration: React.FC = () => {
                       { backgroundColor: colors.primary },
                     ]}
                   >
-                    <Copy size={14} color={colors.textInverse} />
+                    <Copy size={14} color={colors.primaryForeground} />
                   </TouchableOpacity>
                 </View>
               </View>
@@ -811,8 +811,8 @@ export const DeviceRegistration: React.FC = () => {
                 { backgroundColor: colors.primary },
               ]}
             >
-              <Copy size={16} color={colors.textInverse} />
-              <Text style={[styles.footerButtonText, { color: colors.textInverse }]}>
+              <Copy size={16} color={colors.primaryForeground} />
+              <Text style={[styles.footerButtonText, { color: colors.primaryForeground }]}>
                 {copied ? '✓ Copied!' : 'Copy Debug Info'}
               </Text>
             </TouchableOpacity>

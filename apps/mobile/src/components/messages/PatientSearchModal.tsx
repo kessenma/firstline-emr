@@ -734,7 +734,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
                     ]}
                     onPress={handleConfirmSend}
                   >
-                    <Text style={[styles.sendButtonText, { color: '#FFFFFF' }]}>
+                    <Text style={[styles.sendButtonText, { color: colors.primaryForeground }]}>
                       Send Patient Card
                     </Text>
                   </TouchableOpacity>

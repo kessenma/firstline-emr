@@ -104,7 +104,7 @@ export function OnboardingSheet({ visible, onClose }: OnboardingSheetProps) {
           disabled={isCreatingThread}
         >
           {isCreatingThread ? (
-            <ActivityIndicator size="small" color={colors.textInverse} />
+            <ActivityIndicator size="small" color={colors.primaryForeground} />
           ) : (
             <>
               <MessageCircle size={18} color={colors.textInverse} />

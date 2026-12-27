@@ -72,7 +72,7 @@ export default function ErrorState({
           }]}
         >
           <Text
-            style={[styles.retryButtonText, { color: colors.textInverse }]}
+            style={[styles.retryButtonText, { color: colors.primaryForeground }]}
             onPress={onRetry}
           >
             <RefreshCw size={16} color={colors.textInverse} /> {retryLabel}

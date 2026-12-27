@@ -309,8 +309,8 @@ export const PasswordResetView: React.FC = () => {
             },
           ]}
         >
-          <Search size={18} color={colors.textInverse} />
-          <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.textInverse }]}>
+          <Search size={18} color={colors.primaryForeground} />
+          <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.primaryForeground }]}>
             {isSearching ? 'Searching...' : 'Search'}
           </Text>
         </TouchableOpacity>
@@ -488,9 +488,9 @@ export const PasswordResetView: React.FC = () => {
                   ]}
                 >
                   {linkCopied ? (
-                    <CheckCircle size={16} color={colors.textInverse} />
+                    <CheckCircle size={16} color={colors.primaryForeground} />
                   ) : (
-                    <Copy size={16} color={colors.textInverse} />
+                    <Copy size={16} color={colors.primaryForeground} />
                   )}
                   <Text style={[styles.copyButtonText, { color: colors.textInverse }]}>
                     {linkCopied ? 'Copied!' : 'Copy'}
@@ -531,8 +531,8 @@ export const PasswordResetView: React.FC = () => {
                 },
               ]}
             >
-              <Key size={18} color={colors.textInverse} />
-              <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.textInverse }]}>
+              <Key size={18} color={colors.primaryForeground} />
+              <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.primaryForeground }]}>
                 {isGeneratingLink ? 'Generating...' : 'Generate Reset Link'}
               </Text>
             </TouchableOpacity>

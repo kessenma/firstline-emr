@@ -1599,7 +1599,7 @@ const createStyles = (theme: Theme) =>
       fontWeight: theme.typography.fontWeight.medium,
     },
     pickerOptionTextSelected: {
-      color: theme.colors.textInverse,
+      color: theme.colors.primaryForeground,
     },
     chipContainer: {
       flexDirection: 'row',
@@ -1678,7 +1678,7 @@ const createStyles = (theme: Theme) =>
       borderColor: theme.colors.primary,
     },
     saveButtonText: {
-      color: theme.colors.textInverse,
+      color: theme.colors.primaryForeground,
     },
     logoutButton: {
       backgroundColor: theme.colors.error,

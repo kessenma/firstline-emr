@@ -125,7 +125,7 @@ export default function PowerSyncServiceView() {
             style={[styles.retryButton, { backgroundColor: colors.primary }]}
             onPress={refreshHealth}
           >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
+            <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
           </TouchableOpacity>
         </View>
       </View>

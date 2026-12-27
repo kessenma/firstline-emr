@@ -156,7 +156,7 @@ export function UserSearchInput({
       style={[styles.chip, { backgroundColor: colors.primary + '20' }]}
     >
       <View style={[styles.chipAvatar, { backgroundColor: colors.primary }]}>
-        <Text style={[styles.chipAvatarText, { color: colors.textInverse }]}>
+        <Text style={[styles.chipAvatarText, { color: colors.primaryForeground }]}>
           {getInitials(user)}
         </Text>
       </View>

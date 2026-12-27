@@ -298,8 +298,8 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
                 style={[styles.addNoteButton, { backgroundColor: colors.primary }]}
                 onPress={handleAddNote}
               >
-                <Plus size={16} color={colors.textInverse} />
-                <Text style={[styles.addNoteButtonText, { color: colors.textInverse }]}>Add Note</Text>
+                <Plus size={16} color={colors.primaryForeground} />
+                <Text style={[styles.addNoteButtonText, { color: colors.primaryForeground }]}>Add Note</Text>
               </TouchableOpacity>
 
               {allNotes.length === 0 ? (

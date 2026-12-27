@@ -422,7 +422,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
                       onPress={() => setComposeModalVisible(true)}
                       activeOpacity={0.7}
                     >
-                      <SquarePen size={18} color={colors.textInverse} />
+                      <SquarePen size={18} color={colors.primaryForeground} />
                       <Text
                         style={[styles.newMessageText, { color: colors.textInverse }]}
                       >

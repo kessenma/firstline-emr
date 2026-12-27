@@ -339,10 +339,10 @@ export const CreateUserView: React.FC = () => {
             { backgroundColor: colors.primary },
           ]}
         >
-          <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.textInverse }]}>
+          <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.primaryForeground }]}>
             Continue
           </Text>
-          <ChevronRight size={18} color={colors.textInverse} />
+          <ChevronRight size={18} color={colors.primaryForeground} />
         </TouchableOpacity>
       )}
     </View>
@@ -672,7 +672,7 @@ export const CreateUserView: React.FC = () => {
                 { backgroundColor: colors.primary },
               ]}
             >
-              <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.textInverse }]}>
+              <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.primaryForeground }]}>
                 Create User
               </Text>
             </TouchableOpacity>

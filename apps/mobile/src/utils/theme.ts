@@ -3,6 +3,8 @@
 // Platform-specific values (shadows, animation, helpers) stay here
 
 import { lightColors, darkColors, palette } from './colors';
+import { brandedColors } from './orgThemeColors';
+import type { OrgThemeColors } from '@firstline/shared/org';
 import {
   spacing as sharedSpacing,
   borderRadius as sharedBorderRadius,
@@ -133,8 +135,10 @@ export interface Theme {
 
 // Create theme for a specific mode. One greyscale theme for every account (design-system
 // Phase 7): the role-tinted primary (applyRoleColors, never called with a role) is gone.
-export const createTheme = (mode: ThemeMode = 'light'): Theme => {
-  const colors = mode === 'light' ? lightColors : darkColors;
+// `brand` (Phase 9): one mode of the organization's colours (orgTheme(), via
+// utils/orgThemeColors), laid over primary, its label, links and the focus ring only.
+export const createTheme = (mode: ThemeMode = 'light', brand?: OrgThemeColors | null): Theme => {
+  const colors = brandedColors(mode === 'light' ? lightColors : darkColors, brand);
 
   return {
     mode,

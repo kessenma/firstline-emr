@@ -52,7 +52,7 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
           initials="P"
           size={32}
           style={{ backgroundColor: colors.primary }}
-          textStyle={{ color: colors.textInverse }}
+          textStyle={{ color: colors.primaryForeground }}
         />
       )}
 
