@@ -104,7 +104,7 @@ const DetailsTab: React.FC<DetailsTabProps> = ({
               Advanced Information
             </CardTitle>
             <Button
-              variant="ghost"
+              intent="ghost"
               size="sm"
               onClick={() => setShowAdvanced(!showAdvanced)}
             >

@@ -31,7 +31,7 @@ const AnalyticsView: React.FC<Props> = () => {
           <label className="text-xs text-muted-foreground">Passphrase</label>
           <div className="flex gap-2">
             <Input readOnly type={showPassphrase ? 'text' : 'password'} value={analyticsPassphrase} />
-            <Button variant="outline" size="icon" onClick={() => setShowPassphrase((v) => !v)} aria-label="Toggle Passphrase Visibility">
+            <Button intent="outline" size="icon" onClick={() => setShowPassphrase((v) => !v)} aria-label="Toggle Passphrase Visibility">
               {showPassphrase ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
             </Button>
             <CopyButton textToCopy={analyticsPassphrase} label="Passphrase" />
@@ -60,7 +60,7 @@ const AnalyticsView: React.FC<Props> = () => {
         <div className="flex items-center gap-2">
           <Popover>
             <PopoverTrigger asChild>
-              <Button variant="outline" size="icon" aria-label="Analytics login info">
+              <Button intent="outline" size="icon" aria-label="Analytics login info">
                 <Info className="w-4 h-4" />
               </Button>
             </PopoverTrigger>
@@ -68,11 +68,11 @@ const AnalyticsView: React.FC<Props> = () => {
               {popoverContent}
             </PopoverContent>
           </Popover>
-          <Button variant="outline" onClick={openExternal} className="gap-2">
+          <Button intent="outline" onClick={openExternal} className="gap-2">
             <ExternalLink className="w-4 h-4" />
             Open in new tab
           </Button>
-          <Button variant="secondary" onClick={toggleFullscreen} className="gap-2">
+          <Button intent="secondary" onClick={toggleFullscreen} className="gap-2">
             {isFullscreen ? (
               <Minimize2 className="w-4 h-4" />
             ) : (
@@ -102,11 +102,11 @@ const AnalyticsView: React.FC<Props> = () => {
                 Embedding may be blocked by the external site. You can still open the dashboard in a new tab or try loading it below.
               </div>
               <div className="flex items-center justify-center gap-2">
-                <Button variant="outline" onClick={openExternal} className="gap-2">
+                <Button intent="outline" onClick={openExternal} className="gap-2">
                   <ExternalLink className="w-4 h-4" />
                   Open in new tab
                 </Button>
-                <Button variant="secondary" onClick={() => setIframeLoaded(true)}>
+                <Button intent="secondary" onClick={() => setIframeLoaded(true)}>
                   Load Dashboard Here
                 </Button>
               </div>
@@ -121,7 +121,7 @@ const AnalyticsView: React.FC<Props> = () => {
             <div className="flex items-center justify-end gap-2 p-3">
               <Popover>
                 <PopoverTrigger asChild>
-                  <Button variant="outline" size="icon" aria-label="Analytics login info">
+                  <Button intent="outline" size="icon" aria-label="Analytics login info">
                     <Info className="w-4 h-4" />
                   </Button>
                 </PopoverTrigger>
@@ -129,11 +129,11 @@ const AnalyticsView: React.FC<Props> = () => {
                   {popoverContent}
                 </PopoverContent>
               </Popover>
-              <Button variant="outline" onClick={openExternal} className="gap-2">
+              <Button intent="outline" onClick={openExternal} className="gap-2">
                 <ExternalLink className="w-4 h-4" />
                 Open in new tab
               </Button>
-              <Button variant="secondary" onClick={toggleFullscreen} className="gap-2">
+              <Button intent="secondary" onClick={toggleFullscreen} className="gap-2">
                 <Minimize2 className="w-4 h-4" />
                 Exit Fullscreen
               </Button>
@@ -157,11 +157,11 @@ const AnalyticsView: React.FC<Props> = () => {
                         Embedding may be blocked by the external site. Try loading here or open in a new tab.
                       </div>
                       <div className="flex items-center justify-center gap-2">
-                        <Button variant="outline" onClick={openExternal} className="gap-2">
+                        <Button intent="outline" onClick={openExternal} className="gap-2">
                           <ExternalLink className="w-4 h-4" />
                           Open in new tab
                         </Button>
-                        <Button variant="secondary" onClick={() => setIframeLoaded(true)}>
+                        <Button intent="secondary" onClick={() => setIframeLoaded(true)}>
                           Load Dashboard Here
                         </Button>
                       </div>

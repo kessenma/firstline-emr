@@ -107,7 +107,7 @@ const PushMonitorDetailsTab: React.FC<PushMonitorDetailsTabProps> = ({
               Advanced Information
             </CardTitle>
             <Button
-              variant="ghost"
+              intent="ghost"
               size="sm"
               onClick={() => setShowAdvanced(!showAdvanced)}
             >

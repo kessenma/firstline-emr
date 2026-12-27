@@ -209,6 +209,8 @@ phone is JS-only.
 | Truncating parent and a balanced heading | Base rules use `text-wrap-style`, not the `text-wrap` shorthand, so an inherited `nowrap` stays | 3 |
 | Status words on a 10% tint of their own colour (success boxes) | Status text tokens are checked on that tint too (4.5:1); no alpha on status text | 3 |
 | A row of controls wider than a phone (320-430 px) | The row wraps; the page must never be wider than the screen (it widens the layout viewport and cuts the top bar) | 3 |
+| A toggle drawn as a tinted button (auto-refresh, debug: blue / yellow `className`) | Pressed `secondary` with `aria-pressed` until a `ToggleGroup` is in `ui/` | 5c |
+| A picture of a phone inside the app (Telegram example) drew inert `<button>`s | `aria-hidden` spans: nothing to press, nothing to announce | 5c |
 | Big text on phones | Roles scale with Dynamic Type; fixed chrome capped at 1.35× and the chart header collapses on scroll (Q10) | 4 |
 | Clinical text truncation | Never truncate allergy, drug, dose, diagnosis; names may truncate at default size only (Q11) | 4 |
 | Text inside a fixed shape (avatar initials, count badges) at big text | `maxFontSizeMultiplier={1}` plus `adjustsFontSizeToFit`; the shape doesn't grow, so its text mustn't | 4 |
@@ -763,6 +765,34 @@ Decided while building (say if you disagree):
 
 ### Phase 5c: web button sweep (visible)
 
+- [x] Admin dashboard folders (43 files, none on the `feat/languages` list): built on
+      `typography/buttons-admin`, one commit per folder group, ratchets lowered in each.
+
+What was built on `typography/buttons-admin` (off `typography/all` 49e889fe):
+
+- Every `Button` in the admin files passes `intent` (old names 185 → 0, `buttonVariants`
+  without intent 3 → 0). Visual `className` overrides on buttons 11 → 0; hand-coloured button
+  states 3 → 0 (auto-refresh and debug toggles were blue / yellow tints: now a pressed
+  `secondary` with `aria-pressed`). Send Notification was the `submit` variant with a red border
+  override: now `primary`.
+- Icon-only buttons without a spoken name 21 → 0: `IconButton` with an English label (search,
+  refresh, remove link / image, view message, test, delete, close search); table spinners move
+  to the `loading` prop, so a busy button keeps its name.
+- Raw `<button>` 16 → 5. Converted: back link, checklist link, settings filter pills (round
+  `sm` Buttons, still `role="tab"`), close search, view message. The Telegram mockup's five inert
+  icons are `aria-hidden` spans. Kept raw, not buttons in the set's sense: two in-table name
+  links that filter (chart access record), the auto-send count tiles, the logo colour
+  swatches (Appearance) and the server setup disclosure rows.
+- Role colours: the account type switcher shows the current role as a `secondary` row with the
+  role colour on its icon only (Q12), instead of a role-coloured button.
+- `text-primary` on bold labels 3 → 1: tooltip field names → `text-foreground`; the
+  patient-page preview keeps the org name in `text-primary` on purpose (it previews patient
+  pages). Links keep `text-primary`. The send success line is `text-success`.
+- Header rows with a title and buttons wrap at phone width (the set's labels don't wrap);
+  PowerSync processed queue and push devices were already wider than a 390 px screen.
+- `md` buttons stay 36 px under a coarse pointer (D8 lifts only `sm`); the same question the
+  other-folders branch raised.
+
 - [ ] Codemod old names to new, remove the aliases; visual `className` overrides removed
       (B3); raw `<button>`s to `Button`, `IconButton`, `ToggleGroup`, `Chip`, `Tabs`; chart
       header and Export dialog onto the set (B1); spoken names (B13). Folder by folder if
@@ -1233,7 +1263,7 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps (off on
 | 4b phone chart header collapse | built, not merged | `typography/chart-collapse` |
 | 7 greyscale base | built, not merged | `typography/greyscale` |
 | Inter only (Q4), phone Inter off (Q33) | built, not merged | `typography/inter-only` |
-| 5c web buttons, admin folders | building | `typography/buttons-admin` |
+| 5c web buttons, admin folders | built, not merged | `typography/buttons-admin` |
 | 5c web buttons, other folders | built, not merged | `typography/buttons-rest` |
 | 5c files `feat/languages` changes (77), alias removal | after `feat/languages` merges | |
 | 9 org colours on staff web and phone | built, not merged | `typography/org-staff` |
