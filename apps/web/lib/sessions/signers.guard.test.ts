@@ -143,4 +143,15 @@ describe("every session token names a staff session", () => {
     // Before the password, the versions or the record are written.
     expect(failed).toBeLessThan(change.indexOf("bcrypt.hash(newPassword"));
   });
+
+  // Phase 1 refuses tokens that name no session: the local scripts start a short row of their
+  // own for every account they act as (scripts/scriptSessions.ts) and pass it as `sessionId`.
+  test("the local scripts that sign tokens give each one a session of its own", () => {
+    for (const file of Object.keys(NO_SIGN_IN)) {
+      const text = files.find((f) => f.file === file)!.text;
+      expect(callsOf(text, "startScriptSession").length).toBeGreaterThan(0);
+      expect(callsOf(text, "endScriptSessions").length).toBeGreaterThan(0);
+      for (const call of callsOf(text, "signSessionToken")) expect(call).toMatch(/\bsessionId\b/);
+    }
+  });
 });

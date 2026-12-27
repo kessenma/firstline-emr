@@ -2,7 +2,9 @@
 // stand-in database: only admins can use it, it raises the account's token
 // version so the account's phone session tokens stop working, and it leaves a
 // log row naming the admin and the account by id only.
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId } from "@/lib/testing/sessionTokens";
 import { getTableName } from "drizzle-orm";
 import { CLINICIAN } from "@firstline/shared/user";
 
@@ -89,7 +91,7 @@ beforeAll(async () => {
   const { signSessionToken } = await import("@/lib/sessionToken");
   tokenFor = (id) => {
     const u = state.users.find((x) => x.id === id)!;
-    return signSessionToken({ id, email: u.email }, u.tokenVersion);
+    return signSessionToken({ id, email: u.email, sessionId: testSessionId(id) }, u.tokenVersion);
   };
   accountFromSessionToken = (await import("@/lib/sessionTokenAccount")).accountFromSessionToken;
 });
@@ -171,3 +173,5 @@ describe("sign a user out of all phones", () => {
     expect((await signOutPhones(post({ userId: "not-an-id" }, tokenFor(ADMIN)))).status).toBe(400);
   });
 });
+
+afterAll(() => stopTestSessions());

@@ -6,15 +6,26 @@
 //
 // Phone sessions have their own number (`users.token_version`,
 // lib/sessionToken.ts), so ending phone sessions leaves web sign-ins alone.
+//
+// Each web sign-in also names its staff session (`sid`, lib/sessions/): a
+// cookie whose session has ended (sign-out, an admin, a password change) or
+// that names none is refused too (checkWebStaffSession, below).
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { users } from "@/db/schema";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { checkStaffSession } from "@/lib/sessions";
+import type { SessionEndReason, StaffSessionEndReason } from "@firstline/shared/user";
+
+/** Why a web session ended, in the words of the 401 codes (@firstline/shared/user). */
+export type WebSessionEndReason = SessionEndReason | StaffSessionEndReason;
 
 export class WebSessionEndedError extends Error {
-  constructor() {
+  readonly reason: WebSessionEndReason;
+  constructor(reason: WebSessionEndReason = "signed_out_elsewhere") {
     super("This web session has ended. Sign in again.");
     this.name = "WebSessionEndedError";
+    this.reason = reason;
   }
 }
 
@@ -31,7 +42,7 @@ export interface WebSessionRights {
 }
 
 type WebSessionState =
-  | { current: false }
+  | { current: false; reason: "removed" | "signed_out_elsewhere" }
   /** `rights` is missing when the account could not be read. */
   | { current: true; rights?: WebSessionRights };
 
@@ -67,8 +78,10 @@ async function readWebSession(
     );
     return { current: true };
   }
-  if (!row) return { current: false };
-  if (webSessionVersionOf(token) !== (row.webSessionVersion ?? 0)) return { current: false };
+  if (!row) return { current: false, reason: "removed" };
+  if (webSessionVersionOf(token) !== (row.webSessionVersion ?? 0)) {
+    return { current: false, reason: "signed_out_elsewhere" };
+  }
   return {
     current: true,
     rights: {
@@ -124,9 +137,64 @@ export async function currentWebSessionRights(token: {
   const id = tokenUserId(token);
   if (!id) return undefined;
   const state = await readWebSession(id, token);
-  if (!state.current) throw new WebSessionEndedError();
+  if (!state.current) throw new WebSessionEndedError(state.reason);
   return state.rights;
 }
+
+/**
+ * For the NextAuth `jwt` callback on an existing session, after the version
+ * check: the staff session the cookie names must be this account's and open.
+ * Throws WebSessionEndedError with the row's reason (`expired` for a cookie
+ * that names no session: everyone signs in once after the update, plan Q6).
+ * Answers "unread" when the row could not be read: the caller then accepts
+ * nothing for this read but keeps the cookie, so a short database outage does
+ * not sign every browser out.
+ */
+export async function checkWebStaffSession(token: {
+  id?: unknown;
+  sub?: unknown;
+  sid?: unknown;
+}): Promise<"open" | "unread"> {
+  const id = tokenUserId(token);
+  if (!id) throw new WebSessionEndedError("expired");
+  let check: Awaited<ReturnType<typeof checkStaffSession>>;
+  try {
+    check = await checkStaffSession(token.sid, id);
+  } catch (error) {
+    console.error(
+      "[auth] web session check failed:",
+      error instanceof Error ? error.message : "unknown error",
+    );
+    return "unread";
+  }
+  if (!check.ok) {
+    throw new WebSessionEndedError(check.reason === "missing" ? "expired" : check.reason);
+  }
+  return "open";
+}
+
+/**
+ * Why a decoded session cookie is no longer accepted, or null when it would
+ * be (or the database could not tell). Reads only the cookie's own account and
+ * session: for the 401 code and the sign-in page's words.
+ */
+export async function webSessionEndReason(token: {
+  id?: unknown;
+  sub?: unknown;
+  wv?: unknown;
+  sid?: unknown;
+}): Promise<WebSessionEndReason | null> {
+  try {
+    await currentWebSessionRights(token);
+    if (!tokenUserId(token)) return "expired";
+    await checkWebStaffSession(token);
+    return null;
+  } catch (error) {
+    if (error instanceof WebSessionEndedError) return error.reason;
+    return null;
+  }
+}
+
 
 /**
  * Value for `users.web_session_version` in an update that ends every web

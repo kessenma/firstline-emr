@@ -36,7 +36,7 @@ import {
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
 import { SESSION_NOT_STARTED, signInHeaders, startStaffSession } from "@/lib/sessions";
-import { currentWebSessionRights } from "@/lib/webSessions";
+import { checkWebStaffSession, currentWebSessionRights } from "@/lib/webSessions";
 import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
@@ -75,6 +75,8 @@ interface ExtendedJWT {
   wv?: number;
   /** The staff session this sign-in started (lib/sessions/). */
   sid?: string;
+  /** This read could not read the staff session: no session is answered for it. */
+  unread?: boolean;
 }
 
 interface SessionUser extends NextAuthUser {
@@ -324,6 +326,8 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user, account, profile, trigger, session }) {
       const extendedToken = token as unknown as ExtendedJWT;
+      // Set below for this read only: the session row could not be read.
+      delete extendedToken.unread;
 
       // An existing session ends once the account's web session version has
       // moved on (password change); NextAuth then clears the cookie. The same
@@ -331,6 +335,15 @@ export const authOptions: NextAuthOptions = {
       const currentRights = user
         ? undefined
         : await currentWebSessionRights(extendedToken);
+
+      // An existing session also needs its staff session open (lib/sessions/):
+      // ended by sign-out, an admin or a password change, or never named
+      // (cookies from before sessions were written), it ends here too. A row
+      // that could not be read accepts nothing for this read and keeps the
+      // cookie (the session callback answers no session).
+      if (!user && (await checkWebStaffSession(extendedToken)) === "unread") {
+        extendedToken.unread = true;
+      }
 
       if (trigger === "update" && session?.user?.languages) {
         extendedToken.languages = (session.user.languages as string[]).filter(
@@ -461,6 +474,9 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       const extendedToken = token as unknown as ExtendedJWT;
+      // The staff session could not be read: no session for this read (an
+      // empty answer is "no session" to getServerSession and useSession).
+      if (extendedToken?.unread) return {} as typeof session;
       if (extendedToken && session.user) {
         (session.user as SessionUser) = {
           ...session.user,

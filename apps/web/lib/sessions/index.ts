@@ -5,9 +5,14 @@
 // carries the row's id as `sid`.
 // Plan: docs/features/sessions/plan.md.
 //
-// Phase 0 (now): rows are written and phones note their last activity;
-// nothing is refused because of a row. A sign-in whose row cannot be written
-// fails with SESSION_NOT_STARTED and signs no token (plan, Q25).
+// Phase 0: rows are written and phones note their last activity. A sign-in
+// whose row cannot be written fails with SESSION_NOT_STARTED and signs no
+// token (plan, Q25).
+//
+// Phase 1 (now): every reader of a session token asks checkStaffSession, so a
+// token whose row has ended (sign-out, an admin, a password change, denial, a
+// two-step reset) or that names no row is refused. Ended rows are swept 30
+// days after their end.
 //
 // Every place that signs a session token starts or carries a session
 // (signers.guard.test.ts lists them).
@@ -18,6 +23,7 @@ import {
   clientAddress,
   deviceLabel,
   isStaffSessionId,
+  STAFF_SESSION_KINDS,
   staffSessionExpiry,
   statedNumber,
   type StaffSessionEndReason,
@@ -53,6 +59,19 @@ export interface StaffSessionStore {
   end(id: string, reason: StaffSessionEndReason, now: Date): Promise<boolean>;
   /** Moves `last_active_at` of an open phone row last moved before `before`. */
   notePhoneActivity(id: string, now: Date, before: Date): Promise<boolean>;
+  /**
+   * Ends every open row of these accounts whose kind is listed, except `keep`
+   * (D9: rows that had ended keep their first reason). Answers how many it ended.
+   */
+  endForUsers(
+    userIds: string[],
+    kinds: readonly StaffSessionKind[],
+    reason: StaffSessionEndReason,
+    now: Date,
+    keep: string | null,
+  ): Promise<number>;
+  /** Deletes rows that ended, or passed their absolute end, before `before`. */
+  sweep(before: Date): Promise<number>;
 }
 
 type Pool = { query(text: string, values?: unknown[]): Promise<{ rows: Record<string, unknown>[] }> };
@@ -135,6 +154,24 @@ const postgresStore: StaffSessionStore = {
     );
     return rows.length > 0;
   },
+  async endForUsers(userIds, kinds, reason, now, keep) {
+    if (userIds.length === 0 || kinds.length === 0) return 0;
+    const { rows } = await (await pool()).query(
+      `update staff_sessions set ended_at = $2, end_reason = $3
+        where user_id = any($1::uuid[]) and ended_at is null
+          and kind = any($4::varchar[]) and ($5::uuid is null or id <> $5::uuid)
+       returning id`,
+      [userIds, now, reason, [...kinds], keep],
+    );
+    return rows.length;
+  },
+  async sweep(before) {
+    const { rows } = await (await pool()).query(
+      `delete from staff_sessions where coalesce(ended_at, expires_at) < $1 returning id`,
+      [before],
+    );
+    return rows.length;
+  },
 };
 
 /** The same rules over a Map, for tests. */
@@ -164,6 +201,26 @@ export function memoryStaffSessionStore(): StaffSessionStore & { rows: Map<strin
       rows.set(id, { ...row, lastActiveAt: now });
       return true;
     },
+    async endForUsers(userIds, kinds, reason, now, keep) {
+      let ended = 0;
+      for (const [id, row] of rows) {
+        if (!userIds.includes(row.userId) || !kinds.includes(row.kind)) continue;
+        if (row.endedAt || id === keep) continue;
+        rows.set(id, { ...row, endedAt: now, endReason: reason });
+        ended += 1;
+      }
+      return ended;
+    },
+    async sweep(before) {
+      let deleted = 0;
+      for (const [id, row] of rows) {
+        if ((row.endedAt ?? row.expiresAt).getTime() < before.getTime()) {
+          rows.delete(id);
+          deleted += 1;
+        }
+      }
+      return deleted;
+    },
   };
 }
 
@@ -176,6 +233,7 @@ export function _useStaffSessionStore(store: StaffSessionStore | null): void {
   }
   storeInUse = store;
   activityState().clear();
+  globalForSessions.__firstlineStaffSessionSweep = undefined;
 }
 
 function store(): StaffSessionStore {
@@ -209,7 +267,7 @@ export const SESSION_NOT_STARTED = "Something went wrong. Try again.";
 export async function startStaffSession(input: StartStaffSession): Promise<string | null> {
   const now = input.now ?? new Date();
   try {
-    return await store().insert({
+    const id = await store().insert({
       userId: input.userId,
       kind: input.kind,
       createdAt: now,
@@ -222,6 +280,8 @@ export async function startStaffSession(input: StartStaffSession): Promise<strin
       appVersion: null,
       dataShape: input.kind === "phone" ? statedNumber(input.dataShape) : null,
     });
+    sweepNowAndThen(now);
+    return id;
   } catch (error) {
     console.error("[sessions] could not start a session:", errorSummary(error));
     return null;
@@ -244,10 +304,118 @@ export async function endStaffSession(
   return store().end(id, reason, now);
 }
 
+/** Why a token's session is not accepted: a row's end reason, or `missing` (no id, no row, another account's row). */
+export type StaffSessionRefusal = StaffSessionEndReason | "missing";
+
+export type StaffSessionCheck =
+  | { ok: true; session: StaffSession }
+  | { ok: false; reason: StaffSessionRefusal };
+
+/**
+ * Whether the session a token names (`sid`) may be used by `userId` now
+ * (plan, Phase 1): the token names a row, the row is this account's, it has
+ * not ended and its absolute end has not passed (that ends it as `max_age`).
+ * A token without `sid` is refused: everyone signs in once after the update
+ * (Q6).
+ *
+ * A row that cannot be read is not accepted either: the error is thrown, so
+ * the request fails as it does when the account cannot be read.
+ */
+export async function checkStaffSession(
+  id: unknown,
+  userId: string,
+  now: Date = new Date(),
+): Promise<StaffSessionCheck> {
+  if (!isStaffSessionId(id)) return { ok: false, reason: "missing" };
+  const row = await store().read(id);
+  if (!row || row.userId !== userId) return { ok: false, reason: "missing" };
+  if (row.endedAt) return { ok: false, reason: row.endReason ?? "missing" };
+  if (now.getTime() >= row.expiresAt.getTime()) {
+    try {
+      await store().end(id, "max_age", now);
+    } catch (error) {
+      console.error("[sessions] could not end a session:", errorSummary(error));
+    }
+    return { ok: false, reason: "max_age" };
+  }
+  return { ok: true, session: row };
+}
+
+export interface EndStaffSessionsOf {
+  /** Web, phone or both (default: every kind). */
+  kinds?: readonly StaffSessionKind[];
+  reason: StaffSessionEndReason;
+  /** A session that stays open (the one making a password change). */
+  keep?: string | null;
+  now?: Date;
+}
+
+/**
+ * End every open session of these accounts (plan D9, D10): an admin's
+ * sign-out, a password change or reset, denial, a two-step reset. Answers how
+ * many it ended. Errors are thrown; callers that also raise the version
+ * numbers (the backstop) log them instead of failing what they did.
+ */
+export async function endStaffSessionsOf(
+  userIds: string | string[],
+  options: EndStaffSessionsOf,
+): Promise<number> {
+  // Account ids are UUIDs, like session ids.
+  const ids = (Array.isArray(userIds) ? userIds : [userIds]).filter((id) => isStaffSessionId(id));
+  if (ids.length === 0) return 0;
+  const keep = isStaffSessionId(options.keep) ? options.keep : null;
+  return store().endForUsers(
+    ids,
+    options.kinds ?? STAFF_SESSION_KINDS,
+    options.reason,
+    options.now ?? new Date(),
+    keep,
+  );
+}
+
+/**
+ * Like endStaffSessionsOf, for callers whose own change already ends the
+ * account's sessions through the version numbers (D10): a failure is logged
+ * and the change stands.
+ */
+export async function endStaffSessionsAfter(
+  userIds: string | string[],
+  options: EndStaffSessionsOf,
+): Promise<number> {
+  try {
+    return await endStaffSessionsOf(userIds, options);
+  } catch (error) {
+    console.error("[sessions] could not end sessions:", errorSummary(error));
+    return 0;
+  }
+}
+
+/** Rows are kept this long after they end (or pass their absolute end), then deleted. */
+export const ENDED_SESSIONS_KEPT_DAYS = 30;
+
+/** Delete rows that ended more than ENDED_SESSIONS_KEPT_DAYS ago. Answers how many. */
+export async function sweepStaffSessions(now: Date = new Date()): Promise<number> {
+  return store().sweep(new Date(now.getTime() - ENDED_SESSIONS_KEPT_DAYS * 24 * 60 * 60 * 1000));
+}
+
+/** The sweep runs at most this often per process, started by a sign-in (the web app has no job runner). */
+const SWEEP_EVERY_MS = 24 * 60 * 60 * 1000;
+
+function sweepNowAndThen(now: Date): void {
+  const last = globalForSessions.__firstlineStaffSessionSweep;
+  if (last !== undefined && now.getTime() - last < SWEEP_EVERY_MS && now.getTime() >= last) return;
+  globalForSessions.__firstlineStaffSessionSweep = now.getTime();
+  void sweepStaffSessions(now).catch((error) => {
+    console.error("[sessions] could not sweep ended sessions:", errorSummary(error));
+  });
+}
+
 // Process-wide, like the demo's activity note (lib/demo/activity.ts): a bundler
 // may load this module more than once.
 const globalForSessions = globalThis as unknown as {
   __firstlineStaffSessionActivity?: Map<string, number>;
+  /** When this process last started the sweep of ended rows. */
+  __firstlineStaffSessionSweep?: number;
 };
 
 /** Session ids remembered for the throttle; the map starts over beyond this. */

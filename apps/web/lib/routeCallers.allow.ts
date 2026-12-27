@@ -109,7 +109,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
 
   // ── A staff session read another way ──────────────────────────────────────────────────
   { file: "app/api/auth/powersync-token/route.ts", kind: "other-session", holds: "getServerSession(", why: "Reads the web session itself to hand out a sync token." },
-  { file: "app/api/auth/refresh-powersync/route.ts", kind: "other-session", holds: "accountFromSessionToken(", why: "The phone renewing its sync token: reads the phone session and the account's approval." },
+  { file: "app/api/auth/refresh-powersync/route.ts", kind: "other-session", holds: "checkSessionToken(", why: "The phone renewing its sync token: reads the phone session and the account's approval." },
   { file: "app/api/user/check-authorization/route.ts", kind: "other-session", holds: "accountFromSessionToken(", why: "A phone asking whether its account is approved yet: lib/dal.ts refuses accounts that are not." },
   { file: "app/api/auth/webauthn/passkeys/route.ts", kind: "other-session", holds: "getUserIdFromRequest(", why: "A person's own passkeys, from the web session or the phone's." },
   { file: "app/api/auth/webauthn/passkeys/[id]/route.ts", kind: "other-session", holds: "getUserIdFromRequest(", why: "A person's own passkey, from the web session or the phone's." },

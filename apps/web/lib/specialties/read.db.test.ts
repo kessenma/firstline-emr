@@ -343,10 +343,11 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
 
     beforeAll(async () => {
       const { signSessionToken } = await import("@/lib/sessionToken");
+      const { startedSessionId } = await import("@/lib/testing/sessionTokens");
       const { NextRequest } = await import("next/server");
       tokenFor = async (id) => {
         const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [id]);
-        return signSessionToken({ id, email: row.email }, row.token_version ?? 0);
+        return signSessionToken({ id, email: row.email, sessionId: await startedSessionId(id) }, row.token_version ?? 0);
       };
       call = async (handler, method, path, token, body, params) => {
         const response = await handler(
@@ -424,12 +425,13 @@ describe.skipIf(!url)("the specialty reader, on a scratch database", () => {
     test("every request's session (lib/dal.ts) holds them, in order; no list is still `undefined`", async () => {
       const { verifySessionFromRequest } = await import("@/lib/dal");
       const { signSessionToken } = await import("@/lib/sessionToken");
+      const { startedSessionId } = await import("@/lib/testing/sessionTokens");
       const { NextRequest } = await import("next/server");
       const sessionOf = async (id: string) => {
         const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [id]);
         return verifySessionFromRequest(
           new NextRequest("http://localhost/api/anything", {
-            headers: { authorization: `Bearer ${signSessionToken({ id, email: row.email }, row.token_version ?? 0)}` },
+            headers: { authorization: `Bearer ${signSessionToken({ id, email: row.email, sessionId: await startedSessionId(id) }, row.token_version ?? 0)}` },
           }),
         );
       };
