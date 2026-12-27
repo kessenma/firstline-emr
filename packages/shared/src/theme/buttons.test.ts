@@ -65,11 +65,11 @@ describe('button sizes', () => {
     if (p.height >= touchTarget.ios) expect(slop.ios).toBe(0);
   });
 
-  test.each([...buttonSizes])('%s: web at least 24 px (WCAG 2.5.8), 40 px on touch where set', (size) => {
+  test.each([...buttonSizes])('%s: web at least 24 px (WCAG 2.5.8), at least 40 px on touch (Q21)', (size) => {
     const w = buttonSizeSpecs[size].web;
     expect(w.height).toBeGreaterThanOrEqual(24);
     if (w.coarseHeight !== undefined) expect(w.coarseHeight).toBeGreaterThanOrEqual(40);
-    if (w.height < 36) expect(w.coarseHeight ?? 0).toBeGreaterThanOrEqual(40);
+    if (w.height < 40) expect(w.coarseHeight ?? 0).toBeGreaterThanOrEqual(40);
   });
 
   test('D8 heights: web 32/36/44, phone 36/44/52, icon sizes match', () => {
@@ -94,6 +94,8 @@ describe('button sizes', () => {
     expect(vars['--button-ring-offset']).toBe(`${buttonFocusRing.offset}px`);
     expect(vars['--button-height-sm']).toBe('2rem');
     expect(vars['--button-height-sm-coarse']).toBe('2.5rem');
+    expect(vars['--button-height-md-coarse']).toBe('2.5rem');
+    expect(vars['--button-height-icon-coarse']).toBe('2.5rem');
     expect(vars['--button-label-sm']).toBe('0.8125rem');
     expect(vars['--button-height-lg']).toBe('2.75rem');
     for (const s of buttonSizes) expect(vars[`--button-height-${s}`]).toBeDefined();

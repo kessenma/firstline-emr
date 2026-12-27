@@ -167,7 +167,8 @@ export const buttonSizeSpecs: Record<ButtonSize, ButtonSizeSpec> = {
     },
   },
   md: {
-    web: { height: 36, paddingX: 16, label: { fontSize: 14, lineHeight: 20 }, icon: 16 },
+    // coarseHeight: Q21, 40 px on touch screens for every size below 40
+    web: { height: 36, coarseHeight: 40, paddingX: 16, label: { fontSize: 14, lineHeight: 20 }, icon: 16 },
     phone: { height: 44, androidHeight: 48, paddingX: 16, label: { fontSize: 15, lineHeight: 20 }, icon: 16 },
   },
   lg: {
@@ -180,7 +181,7 @@ export const buttonSizeSpecs: Record<ButtonSize, ButtonSizeSpec> = {
     phone: { height: 36, hitSlop: { ios: 4, android: 6 }, icon: 16 },
   },
   icon: {
-    web: { height: 36, icon: 16 },
+    web: { height: 36, coarseHeight: 40, icon: 16 },
     phone: { height: 44, androidHeight: 48, icon: 16 },
   },
   'icon-lg': {

@@ -84,6 +84,7 @@
     --button-label-sm-leading: 1.125rem;
     --button-icon-size-sm: 1rem;
     --button-height-md: 2.25rem;
+    --button-height-md-coarse: 2.5rem;
     --button-padding-x-md: 1rem;
     --button-label-md: 0.875rem;
     --button-label-md-leading: 1.25rem;
@@ -97,6 +98,7 @@
     --button-height-icon-sm-coarse: 2.5rem;
     --button-icon-size-icon-sm: 1rem;
     --button-height-icon: 2.25rem;
+    --button-height-icon-coarse: 2.5rem;
     --button-icon-size-icon: 1rem;
     --button-height-icon-lg: 2.75rem;
     --button-icon-size-icon-lg: 1.25rem;

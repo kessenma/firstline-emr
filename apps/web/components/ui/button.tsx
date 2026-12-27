@@ -118,10 +118,10 @@ const intentButtonVariants = cva(
             },
             size: {
                 sm: "h-(--button-height-sm) pointer-coarse:h-(--button-height-sm-coarse) px-(--button-padding-x-sm) text-(length:--button-label-sm) leading-(--button-label-sm-leading) [&_svg:not([class*='size-'])]:size-(--button-icon-size-sm)",
-                md: "h-(--button-height-md) px-(--button-padding-x-md) text-(length:--button-label-md) leading-(--button-label-md-leading) [&_svg:not([class*='size-'])]:size-(--button-icon-size-md)",
+                md: "h-(--button-height-md) pointer-coarse:h-(--button-height-md-coarse) px-(--button-padding-x-md) text-(length:--button-label-md) leading-(--button-label-md-leading) [&_svg:not([class*='size-'])]:size-(--button-icon-size-md)",
                 lg: "h-(--button-height-lg) px-(--button-padding-x-lg) text-(length:--button-label-lg) leading-(--button-label-lg-leading) [&_svg:not([class*='size-'])]:size-(--button-icon-size-lg)",
                 "icon-sm": "size-(--button-height-icon-sm) pointer-coarse:size-(--button-height-icon-sm-coarse) [&_svg:not([class*='size-'])]:size-(--button-icon-size-icon-sm)",
-                icon: "size-(--button-height-icon) [&_svg:not([class*='size-'])]:size-(--button-icon-size-icon)",
+                icon: "size-(--button-height-icon) pointer-coarse:size-(--button-height-icon-coarse) [&_svg:not([class*='size-'])]:size-(--button-icon-size-icon)",
                 "icon-lg": "size-(--button-height-icon-lg) [&_svg:not([class*='size-'])]:size-(--button-icon-size-icon-lg)",
             },
             /** `round` only for round icon buttons (calls, chat send) and chips (Q22). */
