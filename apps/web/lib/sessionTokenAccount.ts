@@ -1,7 +1,9 @@
 // apps/web/lib/sessionTokenAccount.ts
 // A Bearer session token checked against the account it names: the account
 // exists, the token carries the account's current token version and (unless
-// the caller allows pending accounts) the account is approved.
+// the caller allows pending accounts) the account is approved. A phone's
+// accepted token notes the phone's last activity on its staff session
+// (lib/sessions/); nothing is refused because of the session in Phase 0.
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -11,6 +13,7 @@ import {
   tokenVersionIsCurrent,
   type SessionTokenClaims,
 } from "@/lib/sessionToken";
+import { noteStaffSessionActivity } from "@/lib/sessions";
 
 export interface SessionTokenAccount {
   claims: SessionTokenClaims;
@@ -32,7 +35,19 @@ export async function accountFromSessionToken(
   if (!account) return null;
   if (!tokenVersionIsCurrent(claims, account.tokenVersion)) return null;
   if (!account.authorized && !options.allowPending) return null;
+  if (claims.sessionId) void noteStaffSessionActivity(claims.sessionId);
   return { claims, account };
+}
+
+/**
+ * The staff session (`sid`) the request's Bearer session token names, when it
+ * is a session token of `userId`. The caller has already accepted the
+ * request's session (verifySessionFromRequest); this only reads which one.
+ */
+export function bearerSessionId(request: Request, userId: string): string | undefined {
+  const token = bearerToken(request.headers.get("authorization"));
+  const claims = token ? readSessionToken(token) : null;
+  return claims && claims.id === userId ? claims.sessionId : undefined;
 }
 
 export function accountFromAuthorizationHeader(

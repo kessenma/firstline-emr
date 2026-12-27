@@ -2,7 +2,7 @@
 // database: the current password is required and wrong ones are limited, the
 // new one follows the reset rule, and a change ends the account's other web
 // and phone sessions while the session that made it keeps working.
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { CLINICIAN } from "@firstline/shared/user";
@@ -101,9 +101,15 @@ let decode: typeof import("next-auth/jwt").decode;
 let webSessionIsCurrent: typeof import("@/lib/webSessions").webSessionIsCurrent;
 let clearWrong: () => void;
 let freeTries = 0;
+// A change names a staff session and fails without one (lib/sessions/): rows are kept in
+// memory here.
+let sessions: ReturnType<typeof import("@/lib/sessions").memoryStaffSessionStore>;
 
 beforeAll(async () => {
   const { NextRequest } = await import("next/server");
+  const staffSessions = await import("@/lib/sessions");
+  sessions = staffSessions.memoryStaffSessionStore();
+  staffSessions._useStaffSessionStore(sessions);
   const route = await import("./route");
   changePassword = (req) => route.POST(new NextRequest(req));
   const st = await import("@/lib/sessionToken");
@@ -123,7 +129,10 @@ beforeAll(async () => {
   freeTries = signInLimits.SIGN_IN_LIMIT_DEFAULTS.freeTries;
 });
 
-afterAll(async () => (await import("@/lib/signInLimits"))._useSignInLimitStore(null));
+afterAll(async () => {
+  (await import("@/lib/signInLimits"))._useSignInLimitStore(null);
+  (await import("@/lib/sessions"))._useStaffSessionStore(null);
+});
 
 let oldHash = "";
 beforeAll(async () => {
@@ -297,5 +306,125 @@ describe("change password from a browser", () => {
     expect(res.status).toBe(200);
     expect(sessionFrom(res)).toBeNull();
     expect((await res.json()).authToken).toBeString();
+  });
+});
+
+// The session that changed the password keeps its staff session (lib/sessions/); one from
+// before sessions were written starts one, and when that row can't be written nothing changes.
+describe("change password and the staff session", () => {
+  let startStaffSession: typeof import("@/lib/sessions").startStaffSession;
+  let sign: typeof import("@/lib/sessionToken").signSessionToken;
+
+  beforeAll(async () => {
+    startStaffSession = (await import("@/lib/sessions")).startStaffSession;
+    sign = (await import("@/lib/sessionToken")).signSessionToken;
+  });
+  beforeEach(() => sessions.rows.clear());
+
+  /** Calls the route while no session row can be written. */
+  async function withoutRows(req: Request): Promise<Response> {
+    const s = await import("@/lib/sessions");
+    s._useStaffSessionStore({
+      ...sessions,
+      insert: async () => {
+        throw new Error("relation does not exist");
+      },
+    });
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      return await changePassword(req);
+    } finally {
+      errors.mockRestore();
+      s._useStaffSessionStore(sessions);
+    }
+  }
+  const unchanged = (id: string) => {
+    const u = state.users.find((x) => x.id === id)!;
+    expect(u.password).toBe(oldHash);
+    expect(u.tokenVersion).toBe(0);
+    expect(u.webSessionVersion).toBe(0);
+    expect(state.logs).toEqual([]);
+  };
+
+  const sidOf = (token: string) =>
+    JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()).sid as string | undefined;
+
+  test("a phone: the new token names the same session, and no row is added", async () => {
+    const sid = (await startStaffSession({ userId: SAMI, kind: "phone" }))!;
+    const token = sign({ id: SAMI, email: "sami@example.test", sessionId: sid }, 0);
+    const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { bearer: token }));
+    expect(res.status).toBe(200);
+    expect(sidOf((await res.json()).authToken)).toBe(sid);
+    expect(sessions.rows.size).toBe(1);
+  });
+
+  test("a phone token from before sessions: one phone row is started for the new token", async () => {
+    const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { bearer: tokenFor(SAMI) }));
+    expect(res.status).toBe(200);
+    expect(sessions.rows.size).toBe(1);
+    const [row] = [...sessions.rows.values()];
+    expect(row).toMatchObject({ userId: SAMI, kind: "phone" });
+    expect(sidOf((await res.json()).authToken)).toBe(row.id);
+  });
+
+  test("a browser: the renewed cookie and its API token keep the session, and no row is added", async () => {
+    webSessionUser = NOOR;
+    const sid = (await startStaffSession({ userId: NOOR, kind: "web" }))!;
+    const cookie = `next-auth.session-token=${await encode({
+      token: { sub: NOOR, id: NOOR, email: "noor@example.test", wv: 0, sid },
+      secret: process.env.NEXTAUTH_SECRET!,
+    })}`;
+    const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { cookie }));
+    expect(res.status).toBe(200);
+    const renewed = await decode({ token: sessionFrom(res)!, secret: process.env.NEXTAUTH_SECRET! });
+    expect(renewed?.sid).toBe(sid);
+    expect(sidOf(renewed!.accessToken as string)).toBe(sid);
+    expect(sessions.rows.size).toBe(1);
+  });
+
+  test("a browser cookie from before sessions: one web row is started and the cookie names it", async () => {
+    webSessionUser = NOOR;
+    const res = await changePassword(
+      post({ currentPassword: OLD, newPassword: NEW }, { cookie: await browserCookie(NOOR, 0) }),
+    );
+    expect(res.status).toBe(200);
+    expect(sessions.rows.size).toBe(1);
+    const [row] = [...sessions.rows.values()];
+    expect(row).toMatchObject({ userId: NOOR, kind: "web" });
+    const renewed = await decode({ token: sessionFrom(res)!, secret: process.env.NEXTAUTH_SECRET! });
+    expect(renewed?.sid).toBe(row.id);
+    expect(sidOf(renewed!.accessToken as string)).toBe(row.id);
+  });
+
+  test("a refused change starts and changes no session", async () => {
+    const res = await changePassword(post({ currentPassword: "not-it-9", newPassword: NEW }, { bearer: tokenFor(SAMI) }));
+    expect(res.status).toBe(400);
+    expect(sessions.rows.size).toBe(0);
+  });
+
+  test("a phone token from before sessions, a row that can't be written: the server error, nothing changed", async () => {
+    const res = await withoutRows(post({ currentPassword: OLD, newPassword: NEW }, { bearer: tokenFor(SAMI) }));
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ ok: false, message: "Could not change the password. Try again." });
+    unchanged(SAMI);
+  });
+
+  test("a browser cookie from before sessions, a row that can't be written: the server error, nothing changed", async () => {
+    webSessionUser = NOOR;
+    const res = await withoutRows(
+      post({ currentPassword: OLD, newPassword: NEW }, { cookie: await browserCookie(NOOR, 0) }),
+    );
+    expect(res.status).toBe(500);
+    expect(await res.json()).toEqual({ ok: false, message: "Could not change the password. Try again." });
+    expect(sessionFrom(res)).toBeNull();
+    unchanged(NOOR);
+  });
+
+  test("a session that has its row needs no new one: the change goes through while rows can't be written", async () => {
+    const sid = (await startStaffSession({ userId: SAMI, kind: "phone" }))!;
+    const token = sign({ id: SAMI, email: "sami@example.test", sessionId: sid }, 0);
+    const res = await withoutRows(post({ currentPassword: OLD, newPassword: NEW }, { bearer: token }));
+    expect(res.status).toBe(200);
+    expect(sidOf((await res.json()).authToken)).toBe(sid);
   });
 });

@@ -221,8 +221,22 @@ describe.skipIf(!url)("demo visitors' own accounts, on a scratch database", () =
 
   test("a reset keeps the copies in use, with their changes, and links them again", async () => {
     await pool.query("update users set first_name = 'Changed' where id = $1", [adminCopy]);
+    // A staff session of the copy in use and one of a seeded account (lib/sessions/).
+    const sessionOf = async (userId: string) =>
+      (
+        await q<{ id: string }>(
+          "insert into staff_sessions (user_id, kind, expires_at) values ($1, 'phone', now() + interval '1 day') returning id",
+          [userId],
+        )
+      )[0].id;
+    const keptSession = await sessionOf(adminCopy);
+    const seededSession = await sessionOf(amira);
     await markWritten();
     const result = await reset.resetDemo();
+    const sessionsLeft = await q<{ id: string }>("select id from staff_sessions where id = any($1)", [
+      [keptSession, seededSession],
+    ]);
+    expect(sessionsLeft.map((r) => r.id)).toEqual([keptSession]);
     expect(result.outcome).toBe("reset");
     if (result.outcome === "reset") expect(result.visitorsKept).toBeGreaterThanOrEqual(2);
 

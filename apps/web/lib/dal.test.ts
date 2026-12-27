@@ -2,7 +2,7 @@
 // token must be a session token (HS256, purpose) with the account's current
 // token version. Web sessions (the NextAuth cookie) take their rights from the
 // same account read, on API routes and in server components.
-import { afterEach, beforeAll, describe, expect, mock, setSystemTime, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import { CLINICIAN } from "@firstline/shared/user";
 
@@ -352,5 +352,67 @@ describe("web sessions: rights come from the database, not the session cookie", 
     expect(await dal.sessionEndReason(plain("/api/user/x"))).toBe("not_approved");
     webSession = null;
     expect(await dal.sessionEndReason(plain("/api/user/x"))).toBe("expired");
+  });
+});
+
+// A phone's accepted token notes its staff session's last activity (lib/sessions/); nothing is
+// refused because of the session, and refused tokens note nothing.
+describe("a phone's token and its staff session", () => {
+  let sessions: ReturnType<typeof import("./sessions").memoryStaffSessionStore>;
+  let startStaffSession: typeof import("./sessions").startStaffSession;
+  let accountFromSessionToken: typeof import("./sessionTokenAccount").accountFromSessionToken;
+  const notes = () => sessions.notePhoneActivity as unknown as ReturnType<typeof mock>;
+
+  beforeAll(async () => {
+    const s = await import("./sessions");
+    startStaffSession = s.startStaffSession;
+    accountFromSessionToken = (await import("./sessionTokenAccount")).accountFromSessionToken;
+  });
+  beforeEach(async () => {
+    const s = await import("./sessions");
+    sessions = s.memoryStaffSessionStore();
+    sessions.notePhoneActivity = mock(sessions.notePhoneActivity);
+    s._useStaffSessionStore(sessions);
+  });
+  afterAll(async () => (await import("./sessions"))._useStaffSessionStore(null));
+
+  const phoneToken = async (version = 0) => {
+    const sid = (await startStaffSession({ userId: account.id, kind: "phone", now: new Date(Date.now() - 5 * 60_000) }))!;
+    return { sid, token: signSessionToken({ id: account.id, email: "nour@example.test", sessionId: sid }, version) };
+  };
+
+  test("every route's check: an accepted token moves the phone's last activity", async () => {
+    const { sid, token } = await phoneToken();
+    expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
+    expect(notes()).toHaveBeenCalledTimes(1);
+    expect(notes().mock.calls[0][0]).toBe(sid);
+    expect(await notes().mock.results[0].value).toBe(true);
+  });
+
+  test("the check by token alone does the same", async () => {
+    const { sid, token } = await phoneToken();
+    expect((await accountFromSessionToken(token))?.claims.sessionId).toBe(sid);
+    expect(notes()).toHaveBeenCalledTimes(1);
+  });
+
+  test("a refused token, a token without a session and a browser's cookie note nothing", async () => {
+    const { token } = await phoneToken(0);
+    account.tokenVersion = 1;
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+    expect(await accountFromSessionToken(token)).toBeNull();
+    account.tokenVersion = 0;
+    const without = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    expect((await verifySessionFromRequest(withBearer(without)))?.userId).toBe(account.id);
+    webSession = { user: { id: account.id, email: "nour@example.test" } };
+    expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
+    expect(notes()).toHaveBeenCalledTimes(0);
+  });
+
+  test("the session's id is not part of the session the route gets", async () => {
+    const { token } = await phoneToken();
+    const session = (await verifySessionFromRequest(withBearer(token))) as Record<string, unknown>;
+    expect(Object.keys(session).sort()).toEqual(
+      ["accountType", "demoSpace", "doctorSpecialty", "email", "firstName", "isAdmin", "isAuth", "lastName", "userId"],
+    );
   });
 });

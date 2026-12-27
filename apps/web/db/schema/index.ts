@@ -23,6 +23,7 @@ export * from "./totpCredentials";
 export * from "./twoFactorRecoveryCodes";
 export * from "./twoFactorResetRequests";
 export * from "./signInLimits";
+export * from "./staffSessions";
 export * from "./oidc";
 export * from "./missions";
 export * from "./missionAttachments";
