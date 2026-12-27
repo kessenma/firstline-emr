@@ -115,7 +115,7 @@ const MessageBubbleComponent: React.FC<MessageBubbleProps> = ({
           initials={staffName ? undefined : (message.sender?.[0] || 'S')}
           size={32}
           style={{ backgroundColor: colors.secondary }}
-          textStyle={{ color: colors.textInverse }}
+          textStyle={{ color: colors.secondaryForeground }}
         />
       )}
     </View>

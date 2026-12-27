@@ -96,6 +96,22 @@ const ratchets: Ratchet[] = [
     instead: 'colors.* from useTheme() (values in packages/shared/src/theme/semantic.ts)',
   },
   {
+    // Phase 7: the default UI is greyscale; navy, teal, cello and eastern blue are for org
+    // presets, role chips and the logo only.
+    id: 'mobile-brand-palette',
+    what: 'palette.navy / teal / cello / easternBlue in apps/mobile/src',
+    dir: 'apps/mobile/src',
+    pattern: /\bpalette\.(?:navy|teal|cello|easternBlue)\b/g,
+    instead: 'theme roles (colors.primary, colors.secondary, colors.text...) or signInGround',
+  },
+  {
+    id: 'web-brand-colour-class',
+    what: 'teal / navy / cello / eastern-blue colour classes in apps/web',
+    dir: 'apps/web',
+    pattern: /\b(?:bg|text|border|ring|from|to|via|fill|stroke|outline|divide|shadow)-(?:teal|navy|cello|eastern-blue)-\d{2,3}\b/g,
+    instead: 'bg-primary, bg-muted, text-success... (the greyscale theme from semantic.ts)',
+  },
+  {
     id: 'web-arbitrary-text-size',
     what: 'arbitrary text sizes text-[Npx] / text-[Nrem] in apps/web',
     dir: 'apps/web',

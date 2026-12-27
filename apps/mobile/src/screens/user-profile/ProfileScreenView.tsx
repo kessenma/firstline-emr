@@ -1609,7 +1609,7 @@ const createStyles = (theme: Theme) =>
     chip: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.palette.cello[100],
+      backgroundColor: theme.colors.secondary,
       paddingVertical: theme.spacing.xs + 2,
       paddingHorizontal: theme.spacing.md,
       borderRadius: theme.borderRadius.pill,
@@ -1617,12 +1617,12 @@ const createStyles = (theme: Theme) =>
     },
     chipText: {
       fontSize: theme.typography.fontSize.base,
-      color: theme.palette.cello[700],
+      color: theme.colors.secondaryForeground,
       fontWeight: theme.typography.fontWeight.medium,
     },
     chipRemove: {
       fontSize: theme.typography.fontSize.lg,
-      color: theme.palette.cello[700],
+      color: theme.colors.secondaryForeground,
       fontWeight: theme.typography.fontWeight.semibold,
       lineHeight: theme.typography.fontSize.lg,
     },

@@ -133,8 +133,8 @@ export function AnalyticsView() {
             </View>
 
             <View style={styles.featureItem}>
-              <View style={[styles.featureIcon, { backgroundColor: colors.secondary + '20' }]}>
-                <BarChart3 size={24} color={colors.secondary} />
+              <View style={[styles.featureIcon, { backgroundColor: colors.secondary }]}>
+                <BarChart3 size={24} color={colors.secondaryForeground} />
               </View>
               <View style={styles.featureContent}>
                 <Text style={[styles.featureTitle, { color: colors.text }]}>

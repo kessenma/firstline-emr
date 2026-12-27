@@ -207,7 +207,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
                 ]}
               >
                 <Text
-                  style={[styles.typeBadgeText, { color: colors.textInverse }]}
+                  style={[styles.typeBadgeText, { color: colors.secondaryForeground }]}
                 >
                   Group
                 </Text>

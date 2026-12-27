@@ -26,8 +26,8 @@ import { useOptionalToast } from '../hooks/useToast';
 import { pushNotificationService } from '../services/PushNotificationService';
 import { usePasskey } from '../hooks/usePasskey';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
+import { signInGround as ground } from '../theme/signInGround';
 import { useAppVersion } from '../hooks/useAppVersion';
-import { palette, brandColors } from '../utils/colors';
 import { ForgotPasswordSheet } from './forgot-password/ForgotPasswordSheet';
 import { TermsDrawer } from './signup/components/TermsDrawer';
 import { OrgLogo } from '../components/org/OrgLogo';
@@ -922,9 +922,9 @@ export default function LoginScreen({
                     hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                   >
                     {showPassword ? (
-                      <EyeOff size={20} color={palette.teal[400]} />
+                      <EyeOff size={20} color={ground.accent} />
                     ) : (
-                      <Eye size={20} color={palette.teal[400]} />
+                      <Eye size={20} color={ground.accent} />
                     )}
                   </TouchableOpacity>
                 </View>
@@ -1054,7 +1054,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 32,
     fontWeight: '700',
-    color: brandColors.white,
+    color: ground.text,
     marginBottom: 8,
   },
   subtitle: {
@@ -1078,27 +1078,27 @@ const styles = StyleSheet.create({
   serverHost: {
     fontSize: 15,
     fontWeight: '700',
-    color: brandColors.white,
+    color: ground.text,
   },
   serverChange: {
     fontSize: 14,
     fontWeight: '600',
-    color: palette.teal[400],
+    color: ground.accent,
   },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255,152,0,0.15)',
+    backgroundColor: 'rgba(251,191,36,0.15)',
     borderWidth: 1,
-    borderColor: 'rgba(255,152,0,0.3)',
+    borderColor: 'rgba(251,191,36,0.3)',
     borderRadius: 12,
     padding: 12,
     marginBottom: 20,
   },
   offlineText: {
     fontSize: 14,
-    color: palette.orange[300],
+    color: ground.warningText,
     fontWeight: '600',
   },
   diagnosticsBanner: {
@@ -1131,7 +1131,7 @@ const styles = StyleSheet.create({
   darkInput: {
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderColor: 'rgba(255,255,255,0.2)',
-    color: brandColors.white,
+    color: ground.text,
   },
   passwordInputContainer: {
     position: 'relative',
@@ -1197,7 +1197,7 @@ const styles = StyleSheet.create({
   },
   demoError: {
     fontSize: 14,
-    color: palette.orange[300],
+    color: ground.warningText,
     textAlign: 'center',
     marginBottom: 12,
   },
@@ -1206,11 +1206,11 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 19,
     fontWeight: '600',
-    color: palette.orange[300],
+    color: ground.warningText,
     textAlign: 'center',
   },
   forgotPasswordText: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontSize: 14,
     fontWeight: '600',
   },
@@ -1224,7 +1224,7 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.6)',
   },
   signupLinkHighlight: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontWeight: '600',
   },
   legalLink: {

@@ -32,7 +32,8 @@ import { ChevronRight, Info, X } from 'lucide-react-native';
 import type { DemoEntryInfo, DemoInfo } from '@firstline/shared/demo';
 import { Button, buttonContentColor } from '../ui/Button';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { brandColors, darkColors, palette } from '../../utils/colors';
+import { darkColors, palette } from '../../utils/colors';
+import { signInGround as ground } from '../../theme/signInGround';
 import type { ButtonVariant } from '../../utils/buttonColors';
 import {
   BIG_TEXT_SCALE,
@@ -120,7 +121,7 @@ export interface DemoWizardProps {
   initial?: WizardInitial;
 }
 
-const WHITE = brandColors.white;
+const WHITE = ground.text;
 const SOFT = 'rgba(255,255,255,0.75)';
 const FAINT = 'rgba(255,255,255,0.5)';
 
@@ -777,11 +778,11 @@ const SheetChoice: React.FC<{ checked: boolean; onPick: () => void; title: strin
       accessibilityRole="radio"
       accessibilityState={{ checked }}
       accessibilityLabel={beta ? `${title}, ${T.beta}` : title}
-      style={[styles.sheetChoice, { borderColor: checked ? palette.teal[500] : colors.border }]}
+      style={[styles.sheetChoice, { borderColor: checked ? colors.primary : colors.border }]}
       testID={testID}
     >
-      <View style={[styles.radio, { borderColor: checked ? palette.teal[500] : colors.textSecondary }]}>
-        {checked ? <View style={[styles.radioDot, { backgroundColor: palette.teal[500] }]} /> : null}
+      <View style={[styles.radio, { borderColor: checked ? colors.primary : colors.textSecondary }]}>
+        {checked ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}
       </View>
       <Text style={[styles.sheetChoiceText, { color: colors.text }]}>{title}</Text>
       {beta ? (
@@ -865,8 +866,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
   choiceOn: {
-    borderColor: palette.teal[400],
-    backgroundColor: 'rgba(53,157,152,0.25)',
+    borderColor: ground.accent,
+    backgroundColor: ground.accentWash,
   },
   dim: {
     opacity: 0.55,
@@ -882,13 +883,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioOn: {
-    borderColor: palette.teal[400],
+    borderColor: ground.accent,
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: palette.teal[400],
+    backgroundColor: ground.accent,
   },
   choiceText: {
     flex: 1,
@@ -991,8 +992,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentOn: {
-    borderColor: palette.teal[400],
-    backgroundColor: 'rgba(53,157,152,0.4)',
+    borderColor: ground.accent,
+    backgroundColor: 'rgba(250, 250, 250, 0.2)',
   },
   segmentText: {
     fontSize: 15,

@@ -524,7 +524,7 @@ export const NotesView: React.FC = () => {
               {
                 color:
                   selectedTab === 'published'
-                    ? colors.white
+                    ? colors.primaryForeground
                     : colors.textSecondary,
               },
             ]}
@@ -550,7 +550,7 @@ export const NotesView: React.FC = () => {
               {
                 color:
                   selectedTab === 'drafts'
-                    ? colors.white
+                    ? colors.primaryForeground
                     : colors.textSecondary,
               },
             ]}

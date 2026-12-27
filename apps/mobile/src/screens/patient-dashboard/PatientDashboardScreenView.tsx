@@ -32,7 +32,6 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
 import { useBottomChromeInset } from '../../hooks/useBottomChrome';
-import { palette } from '../../utils/colors';
 import { CHROME_MAX_FONT_SCALE, wordFitFontScale } from '../../utils/textScale';
 
 /** The filter, help and refresh buttons beside the title (3 x 40 pt, gaps, title margin). */
@@ -214,13 +213,13 @@ export const PatientDashboardScreenView: React.FC = () => {
             <View style={styles.headerButtons}>
               {/* Filter button with badge */}
               <TouchableOpacity
-                style={styles.filterButton}
+                style={[styles.filterButton, { backgroundColor: colors.secondary }]}
                 onPress={() => setFilterSheetVisible(true)}
               >
-                <SlidersHorizontal size={20} color={palette.orange[700]} />
+                <SlidersHorizontal size={20} color={colors.text} />
                 {activeFilterCount > 0 && (
-                  <View style={styles.filterBadge}>
-                    <Text style={[styles.filterBadgeText, { color: colors.textInverse }]}>
+                  <View style={[styles.filterBadge, { backgroundColor: colors.primary }]}>
+                    <Text style={[styles.filterBadgeText, { color: colors.primaryForeground }]}>
                       {activeFilterCount}
                     </Text>
                   </View>
@@ -228,15 +227,15 @@ export const PatientDashboardScreenView: React.FC = () => {
               </TouchableOpacity>
               {/* How this dashboard works */}
               <TouchableOpacity
-                style={styles.refreshButton}
+                style={[styles.refreshButton, { backgroundColor: colors.secondary }]}
                 onPress={() => setHelpSheetVisible(true)}
                 accessibilityLabel="How this dashboard works"
               >
-                <Info size={20} color={palette.orange[700]} />
+                <Info size={20} color={colors.text} />
               </TouchableOpacity>
               {/* Refresh button */}
               <TouchableOpacity
-                style={styles.refreshButton}
+                style={[styles.refreshButton, { backgroundColor: colors.secondary }]}
                 onPress={refreshPatients}
                 disabled={isLoading}
               >
@@ -245,7 +244,7 @@ export const PatientDashboardScreenView: React.FC = () => {
                   color={
                     isLoading
                       ? colors.textTertiary
-                      : palette.orange[700]
+                      : colors.text
                   }
                 />
               </TouchableOpacity>
@@ -255,7 +254,7 @@ export const PatientDashboardScreenView: React.FC = () => {
           {/* Quick Stats */}
           <View style={styles.statsContainer}>
             <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={styles.statNumber} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>{filteredPatients.length}</Text>
+              <Text style={[styles.statNumber, { color: colors.text }]} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>{filteredPatients.length}</Text>
               <Text
                 style={[styles.statLabel, { color: colors.textSecondary }]}
                 maxFontSizeMultiplier={statLabelScale}
@@ -266,7 +265,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               </Text>
             </View>
             <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={styles.statNumber} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>
+              <Text style={[styles.statNumber, { color: colors.text }]} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>
                 {
                   filteredPatients.filter(
                     p => p.status === 'Peri-Op / In Surgery',
@@ -281,7 +280,7 @@ export const PatientDashboardScreenView: React.FC = () => {
               </Text>
             </View>
             <View style={[styles.statCard, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text style={styles.statNumber} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>
+              <Text style={[styles.statNumber, { color: colors.text }]} maxFontSizeMultiplier={STAT_NUMBER_MAX_FONT_SCALE}>
                 {
                   filteredPatients.filter(
                     p => p.priority === 'Urgent' || p.priority === 'Emergency',
@@ -324,14 +323,14 @@ export const PatientDashboardScreenView: React.FC = () => {
 
         {/* Sync Banner */}
         {(isSyncing || isConnecting) && (
-          <View style={styles.syncBanner}>
-            <ActivityIndicator size="small" color={palette.orange[700]} />
+          <View style={[styles.syncBanner, { backgroundColor: colors.secondary, borderBottomColor: colors.border }]}>
+            <ActivityIndicator size="small" color={colors.text} />
             {isDownloading ? (
-              <><CloudDownload size={14} color={palette.orange[700]} /><Text style={styles.syncBannerText}>Downloading data...</Text></>
+              <><CloudDownload size={14} color={colors.text} /><Text style={[styles.syncBannerText, { color: colors.text }]}>Downloading data...</Text></>
             ) : isUploading ? (
-              <><CloudUpload size={14} color={palette.orange[700]} /><Text style={styles.syncBannerText}>Uploading changes...</Text></>
+              <><CloudUpload size={14} color={colors.text} /><Text style={[styles.syncBannerText, { color: colors.text }]}>Uploading changes...</Text></>
             ) : (
-              <Text style={styles.syncBannerText}>Connecting...</Text>
+              <Text style={[styles.syncBannerText, { color: colors.text }]}>Connecting...</Text>
             )}
           </View>
         )}
@@ -346,12 +345,12 @@ export const PatientDashboardScreenView: React.FC = () => {
             />
             <Text style={[styles.errorText, { color: colors.error }]}>{error}</Text>
             <TouchableOpacity
-              style={styles.retryButton}
+              style={[styles.retryButton, { backgroundColor: colors.primary }]}
               onPress={refreshPatients}
             >
               <View style={styles.retryButtonContent}>
                 <RotateCcw size={16} color={colors.textInverse} />
-                <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
+                <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
               </View>
             </TouchableOpacity>
           </View>
@@ -548,7 +547,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: borderRadius.md,
-    backgroundColor: palette.orange[50],
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -559,7 +557,6 @@ const styles = StyleSheet.create({
     minWidth: 18,
     height: 18,
     borderRadius: 9,
-    backgroundColor: palette.easternBlue[600],
     justifyContent: 'center',
     alignItems: 'center',
     paddingHorizontal: 4,
@@ -572,7 +569,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: borderRadius.md,
-    backgroundColor: palette.orange[50],
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -594,7 +590,6 @@ const styles = StyleSheet.create({
   statNumber: {
     ...typeStyles.pageTitle,
     ...tabularNums,
-    color: palette.easternBlue[600],
     marginBottom: spacing.xs,
   },
   statLabel: {
@@ -634,7 +629,6 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   retryButton: {
-    backgroundColor: palette.easternBlue[600],
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.xl,
     borderRadius: borderRadius.lg,
@@ -693,14 +687,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: spacing.sm,
     paddingVertical: spacing.sm,
-    backgroundColor: palette.orange[50],
     borderBottomWidth: 1,
-    borderBottomColor: palette.orange[200],
   },
   syncBannerText: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
-    color: palette.orange[700],
   },
 });
 

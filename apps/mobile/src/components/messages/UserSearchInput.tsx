@@ -182,7 +182,7 @@ export function UserSearchInput({
       activeOpacity={0.7}
     >
       <View style={[styles.resultAvatar, { backgroundColor: colors.secondary }]}>
-        <Text style={[styles.resultAvatarText, { color: colors.textInverse }]}>
+        <Text style={[styles.resultAvatarText, { color: colors.secondaryForeground }]}>
           {getInitials(item)}
         </Text>
       </View>

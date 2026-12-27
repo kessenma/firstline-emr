@@ -6,12 +6,12 @@
 // organization colour reaches every button. Kept pure so it is tested in both themes.
 //
 // - Disabled buttons use muted roles (a grey fill, a darker border and secondary text) instead
-//   of fading their normal colours: faded navy or cream on the dark background was nearly
+//   of fading their normal colours: a faded fill on the dark background was nearly
 //   invisible. Buttons without a fill or border (ghost, link, destructive-quiet) only grey
 //   their label.
-// - The fixed fills that were the same in light and dark (BUTTON_FILLS: `#2A3867` navy, teal,
-//   blue, green, purple, pink) are gone. `primary` is the theme's primary (navy 600 light,
-//   cream dark), so the phone has one primary (audit B5).
+// - The fixed fills that were the same in light and dark (BUTTON_FILLS: a fixed navy, teal,
+//   blue, green, purple, pink) are gone. `primary` is the theme's primary (near-black light,
+//   near-white dark since Phase 7), so the phone has one primary (audit B5).
 
 import {
   buttonIntentSpecs,

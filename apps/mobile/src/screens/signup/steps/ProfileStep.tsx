@@ -13,7 +13,7 @@ import { useSignupContext } from '../SignupContext';
 import { DoctorSpecialties } from '../../../data/doctorSpecialty';
 import { LanguagesList } from '../../../data/languages';
 import { CountriesList } from '../../../data/countries';
-import { palette } from '../../../utils/colors';
+import { signInGround as ground } from '../../../theme/signInGround';
 import { isClinician } from '@firstline/shared/user';
 
 // Inline date picker for DOB
@@ -188,7 +188,7 @@ const MultiSelectPicker: React.FC<{
                 >
                   {item}
                 </Text>
-                {isSelected && <Check size={18} color={palette.teal[500]} />}
+                {isSelected && <Check size={18} color={ground.fill} />}
               </TouchableOpacity>
             );
           }}
@@ -380,7 +380,7 @@ const styles = StyleSheet.create({
   tag: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(53,157,152,0.2)',
+    backgroundColor: ground.accentWash,
     borderRadius: 16,
     paddingVertical: 4,
     paddingHorizontal: 10,
@@ -389,7 +389,7 @@ const styles = StyleSheet.create({
   },
   tagText: {
     fontSize: 12,
-    color: palette.teal[300],
+    color: ground.accent,
   },
   genderRow: {
     flexDirection: 'row',
@@ -406,8 +406,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   genderButtonSelected: {
-    borderColor: palette.teal[500],
-    backgroundColor: 'rgba(53,157,152,0.15)',
+    borderColor: ground.fill,
+    backgroundColor: ground.accentWash,
   },
   genderText: {
     fontSize: 16,
@@ -415,11 +415,11 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   genderTextSelected: {
-    color: palette.teal[400],
+    color: ground.accent,
   },
   // Bottom sheet
   modalContent: {
-    backgroundColor: '#1a1a2e',
+    backgroundColor: ground.sheet,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
   },
@@ -443,7 +443,7 @@ const styles = StyleSheet.create({
   modalDone: {
     fontSize: 16,
     fontWeight: '600',
-    color: palette.teal[400],
+    color: ground.accent,
   },
   searchContainer: {
     paddingHorizontal: 16,
@@ -459,7 +459,7 @@ const styles = StyleSheet.create({
   },
   maxNote: {
     fontSize: 12,
-    color: palette.teal[400],
+    color: ground.accent,
     paddingHorizontal: 16,
     paddingBottom: 8,
   },
@@ -473,7 +473,7 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.08)',
   },
   optionRowSelected: {
-    backgroundColor: 'rgba(53,157,152,0.1)',
+    backgroundColor: ground.accentWash,
   },
   optionText: {
     flex: 1,
@@ -482,7 +482,7 @@ const styles = StyleSheet.create({
     paddingRight: 8,
   },
   optionTextSelected: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontWeight: '500',
   },
 });

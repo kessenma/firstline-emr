@@ -49,7 +49,9 @@ interface QuickAction {
   screen: string;
   /** Nested navigator params, e.g. `{ screen: 'AdminDashboard' }` for the Admin tab */
   params?: Record<string, unknown>;
-  color: string;
+  /** Icon tile fill and the icon on it: primary for the main actions, the quiet grey otherwise */
+  fill: string;
+  iconColor: string;
 }
 
 export default function HomeScreen() {
@@ -124,21 +126,24 @@ export default function HomeScreen() {
         title: 'Messages',
         description: 'Check your messages and communicate with team',
         screen: 'Messages',
-        color: colors.primary,
+        fill: colors.primary,
+        iconColor: colors.primaryForeground,
       },
       {
         icon: Bell,
         title: 'Notifications',
         description: 'View your recent notifications',
         screen: 'Notifications',
-        color: colors.accent,
+        fill: colors.secondary,
+        iconColor: colors.secondaryForeground,
       },
       {
         icon: Settings,
         title: 'Settings',
         description: 'Manage your account settings',
         screen: 'Profile',
-        color: colors.secondary,
+        fill: colors.secondary,
+        iconColor: colors.secondaryForeground,
       },
     ];
 
@@ -150,7 +155,8 @@ export default function HomeScreen() {
         title: 'Patient Dashboard',
         description: 'View and manage patient cases',
         screen: 'Dashboard',
-        color: colors.primary,
+        fill: colors.primary,
+        iconColor: colors.primaryForeground,
       });
     }
 
@@ -161,7 +167,8 @@ export default function HomeScreen() {
         description: 'Manage users and system settings',
         screen: 'Admin',
         params: { screen: 'AdminDashboard' },
-        color: colors.secondary,
+        fill: colors.secondary,
+        iconColor: colors.secondaryForeground,
       });
     }
 
@@ -247,7 +254,7 @@ export default function HomeScreen() {
                 },
               ]}
             >
-              <UserCog size={14} color={colors.secondary} />
+              <UserCog size={14} color={colors.textSecondary} />
               <Text style={[styles.chipText, { color: colors.text }]}>
                 Administrator
               </Text>
@@ -307,10 +314,10 @@ export default function HomeScreen() {
                   <View
                     style={[
                       styles.actionIcon,
-                      { backgroundColor: action.color },
+                      { backgroundColor: action.fill },
                     ]}
                   >
-                    <action.icon size={26} color={colors.textInverse} />
+                    <action.icon size={26} color={action.iconColor} />
                   </View>
                   <Text
                     style={[styles.actionTitle, { color: colors.text }]}

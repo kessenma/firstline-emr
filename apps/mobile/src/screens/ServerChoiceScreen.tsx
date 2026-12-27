@@ -18,6 +18,7 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
+import { signInGround as ground } from '../theme/signInGround';
 import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { ServerConfirmCard } from '../components/org/ServerConfirmCard';
@@ -28,7 +29,6 @@ import { hostLabel } from '../utils/serverAddress';
 import { demoInfoOf } from '../utils/orgProfile';
 import { demoStartAfterContinue } from '../utils/demoEntry';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
-import { palette, brandColors } from '../utils/colors';
 import { useAppVersion } from '../hooks/useAppVersion';
 
 /**
@@ -273,7 +273,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '700',
-    color: brandColors.white,
+    color: ground.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -286,13 +286,13 @@ const styles = StyleSheet.create({
   darkInput: {
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderColor: 'rgba(255,255,255,0.2)',
-    color: brandColors.white,
+    color: ground.text,
     fontSize: 17,
   },
   problem: {
     marginTop: 10,
     fontSize: 14,
-    color: palette.orange[300],
+    color: ground.warningText,
   },
   continueButton: {
     marginTop: 20,
@@ -335,7 +335,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   recentName: {
-    color: brandColors.white,
+    color: ground.text,
     fontSize: 15,
     fontWeight: '600',
   },

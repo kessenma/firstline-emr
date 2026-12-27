@@ -179,13 +179,13 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
         >
           <View style={styles.infoPreview}>
             {summaries.info.status ? (
-              <View style={[styles.pill, { backgroundColor: getStatusColor(summaries.info.status) }]}>
-                <Text style={[styles.pillText, { color: colors.textInverse }]}>{summaries.info.status}</Text>
+              <View style={[styles.pill, { backgroundColor: statusTone(summaries.info.status, colors)[0] }]}>
+                <Text style={[styles.pillText, { color: statusTone(summaries.info.status, colors)[1] }]}>{summaries.info.status}</Text>
               </View>
             ) : null}
             {summaries.info.priority ? (
-              <View style={[styles.pill, { backgroundColor: getPriorityColor(summaries.info.priority) }]}>
-                <Text style={[styles.pillText, { color: colors.textInverse }]}>{summaries.info.priority}</Text>
+              <View style={[styles.pill, { backgroundColor: priorityTone(summaries.info.priority, colors)[0] }]}>
+                <Text style={[styles.pillText, { color: priorityTone(summaries.info.priority, colors)[1] }]}>{summaries.info.priority}</Text>
               </View>
             ) : null}
             {summaries.info.hospital ? (
@@ -274,10 +274,10 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
 
         {/* Notes Card — expands inline instead of opening a sheet */}
         <SectionSummaryCard
-          icon={<FileText size={20} color="#2a3867" />}
+          icon={<FileText size={20} color={colors.primary} />}
           title="Notes"
           badgeCount={summaries.notes.publishedCount + summaries.notes.draftCount}
-          color="#2a3867"
+          color={colors.primary}
           onPress={() => setNotesExpanded(prev => !prev)}
         >
           {!notesExpanded ? (
@@ -394,9 +394,9 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
         {/* Triage Dashboard Notes (read-only) */}
         {patientInfo?.dashboardNotes?.trim() ? (
           <SectionSummaryCard
-            icon={<NotebookPen size={20} color="#d97706" />}
+            icon={<NotebookPen size={20} color={colors.primary} />}
             title="Triage Notes"
-            color="#d97706"
+            color={colors.primary}
             onPress={() => {}}
           >
             <Text style={[styles.previewText, { color: colors.textSecondary }]}>
@@ -407,10 +407,10 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
 
         {/* Medications Card */}
         <SectionSummaryCard
-          icon={<Pill size={20} color="#7ba5df" />}
+          icon={<Pill size={20} color={colors.primary} />}
           title="Medications"
           badgeCount={summaries.meds.rxCount + summaries.meds.medCount}
-          color="#7ba5df"
+          color={colors.primary}
           onPress={() => openSection('medications')}
         >
           <Text style={[styles.previewText, { color: colors.textSecondary }]}>
@@ -423,10 +423,10 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
 
         {/* Images Card */}
         <SectionSummaryCard
-          icon={<ImageIcon size={20} color="#374a96" />}
+          icon={<ImageIcon size={20} color={colors.primary} />}
           title="Media"
           badgeCount={summaries.images.count}
-          color="#374a96"
+          color={colors.primary}
           onPress={() => openSection('images')}
         >
           {summaries.images.thumbnailUris.length > 0 ? (
@@ -456,9 +456,9 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
 
         {/* Messages Card */}
         <SectionSummaryCard
-          icon={<MessageSquare size={20} color="#2880e8" />}
+          icon={<MessageSquare size={20} color={colors.primary} />}
           title="Messages"
-          color="#2880e8"
+          color={colors.primary}
           onPress={() => openSection('messaging')}
         >
           <Text style={[styles.previewText, { color: colors.textSecondary }]}>
@@ -543,24 +543,31 @@ const DashboardContent: React.FC<PatientChartDashboardViewProps> = ({
   );
 };
 
-// Helpers for status/priority pill colors
-function getStatusColor(status: string): string {
+// Status and priority pills: [fill, label] from theme roles (conventional colours since the
+// design-system Phase 7: green go, amber caution, red stop, blue follow-up, grey otherwise).
+type PillColors = Pick<
+  ReturnType<typeof useThemeColors>,
+  | 'success' | 'successForeground' | 'warning' | 'warningForeground' | 'warningText'
+  | 'destructive' | 'destructiveForeground' | 'info' | 'infoForeground'
+  | 'secondary' | 'secondaryForeground'
+>;
+
+function statusTone(status: string, c: PillColors): [string, string] {
   const lower = status.toLowerCase();
-  if (lower === 'active' || lower === 'in treatment') return '#16a34a';
-  if (lower === 'discharged') return '#6b7280';
-  if (lower === 'in surgery' || lower === 'pre-op') return '#dc2626';
-  if (lower === 'post-op') return '#ea580c';
-  if (lower === 'follow-up') return '#2563eb';
-  return '#6b7280';
+  if (lower === 'active' || lower === 'in treatment') return [c.success, c.successForeground];
+  if (lower === 'in surgery' || lower === 'pre-op') return [c.destructive, c.destructiveForeground];
+  if (lower === 'post-op') return [c.warning, c.warningForeground];
+  if (lower === 'follow-up') return [c.info, c.infoForeground];
+  return [c.secondary, c.secondaryForeground];
 }
 
-function getPriorityColor(priority: string): string {
+function priorityTone(priority: string, c: PillColors): [string, string] {
   const lower = priority.toLowerCase();
-  if (lower === 'urgent' || lower === 'emergent') return '#dc2626';
-  if (lower === 'high') return '#ea580c';
-  if (lower === 'medium' || lower === 'moderate') return '#f59e0b';
-  if (lower === 'low' || lower === 'routine') return '#16a34a';
-  return '#6b7280';
+  if (lower === 'urgent' || lower === 'emergent') return [c.destructive, c.destructiveForeground];
+  if (lower === 'high') return [c.warning, c.warningForeground];
+  if (lower === 'medium' || lower === 'moderate') return [c.secondary, c.warningText];
+  if (lower === 'low' || lower === 'routine') return [c.success, c.successForeground];
+  return [c.secondary, c.secondaryForeground];
 }
 
 /** Edit / Publish / Delete on a note card: 32 pt, 8 pt apart, 40 × 48 pt to touch (UI-16). */
