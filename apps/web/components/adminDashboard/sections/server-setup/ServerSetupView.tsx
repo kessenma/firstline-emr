@@ -22,6 +22,7 @@ import { useServerSetup, type ServerSetupFilter } from "./ServerSetupViewModel";
 import VersionCard from "./VersionCard";
 import CoolifyCard from "../../coolify/CoolifyCard";
 import DiagnosticReport from "./DiagnosticReport";
+import EncryptionCard from "./EncryptionCard";
 import { useSetupChecklist } from "../../setup-checklist/SetupChecklistViewModel";
 
 const DOCS = "https://docs.firstline.care";
@@ -210,6 +211,8 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
           ))}
         </ul>
       </section>
+
+      <EncryptionCard />
 
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Filter settings">
         {FILTERS.map((f) => (

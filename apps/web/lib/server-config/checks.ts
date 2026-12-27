@@ -7,7 +7,7 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { validateS3Config } from "@/utils/s3-config";
 import { storageService } from "@/lib/storage";
-import { storageKeyState } from "@/lib/storage/storageKey";
+import { previousStorageKeyState, storageKeyState } from "@/lib/storage/storageKey";
 import { checkStorageKey, notificationsKeyNote, type NotificationsHealth } from "./storageKeyCheck";
 import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
@@ -68,7 +68,7 @@ async function checkNotifications(): Promise<ServerCheck> {
       return { id: "notifications", label: "Notifications server", ok: false, detail: `Answered ${res.status}.` };
     }
     const health = (await res.json().catch(() => null)) as NotificationsHealth | null;
-    const keyNote = notificationsKeyNote(health, storageKeyState());
+    const keyNote = notificationsKeyNote(health, storageKeyState(), previousStorageKeyState());
     return keyNote
       ? { id: "notifications", label: "Notifications server", ok: false, detail: `Running, but ${keyNote}` }
       : { id: "notifications", label: "Notifications server", ok: true, detail: "Running." };
