@@ -26,7 +26,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Avatar } from "@/components/ui/avatar";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants, IconButton } from "@/components/ui/button";
 import { AgentAudioVisualizerBar } from "@/components/agents-ui/agent-audio-visualizer-bar";
 import { AgentTrackToggle } from "@/components/agents-ui/agent-track-toggle";
 import { AlertTriangle, PhoneOff } from "lucide-react";
@@ -205,7 +205,7 @@ function CallSurface({
           without it the call connects and the user simply hears nothing. */}
       <StartAudio
         label="Click to enable audio"
-        className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
+        className={cn(buttonVariants({ intent: "outline", size: "sm" }))}
       />
 
       <div className="flex items-center gap-3">
@@ -232,16 +232,11 @@ function CallSurface({
           )}
         </AgentTrackToggle>
 
-        <Button
+        <IconButton label="Hang up" icon={<PhoneOff className="h-5 w-5" />} shape="round"
           type="button"
-          variant="destructive"
-          size="icon"
-          className="h-12 w-12 rounded-full"
-          aria-label="Hang up"
-          onClick={() => onHangUp("hangup")}
-        >
-          <PhoneOff className="h-5 w-5" />
-        </Button>
+          intent="destructive"
+          size="icon-lg"
+          onClick={() => onHangUp("hangup")} />
       </div>
     </div>
   );
