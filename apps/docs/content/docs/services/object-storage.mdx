@@ -12,6 +12,7 @@ code:
   - apps/web/app/api/admin/GET/image-storage/
   - apps/web/components/adminDashboard/sections/image-storage/
   - apps/notifications-server/storage.go
+  - apps/notifications-server/filecrypto/
   - docker-compose.notifications.yml
   - apps/auth/storage-proxy/
   - scripts/test-rustfs-connection.js
@@ -60,6 +61,13 @@ How files are reached:
 - The **notifications server** uses `http://rustfs-server:9100` on the internal network (written into
   <Source path="docker-compose.notifications.yml" />).
 - Files sit under a prefix per environment: `prod/` on a production install.
+- **Files are encrypted at rest.** The web app and the notifications server encrypt every file
+  before it reaches storage, each with its own key that is locked with the server's
+  `FIRSTLINE_STORAGE_KEY` (<Source path="apps/web/lib/storage/fileCrypto.ts" />), and open it again
+  when it is read. In the RustFS console or a copy of the bucket, a file stored this way starts
+  with `FLE1` and shows nothing of its contents; file names, sizes and dates stay visible. Files
+  stored before this encryption arrived are read as they are. See
+  [Security checklist](/self-hosting/security-checklist/#the-file-encryption-key) for the key.
 
 ## Set it up
 
@@ -106,7 +114,8 @@ mc ls firstline
 
 ### Give the other services the same values
 
-Set the same `OBJECT_STORAGE_*` variables on the web app and the notifications server. Optionally set
+Set the same `OBJECT_STORAGE_*` variables on the web app and the notifications server, and the same
+`FIRSTLINE_STORAGE_KEY`. Optionally set
 `OBJECT_STORAGE_QUOTA_BYTES` on the web app: S3 storage can't report free disk space, so the admin
 usage bar measures against this budget.
 

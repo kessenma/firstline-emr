@@ -7,13 +7,15 @@ import { sql } from "drizzle-orm";
 import { db } from "@/db";
 import { validateS3Config } from "@/utils/s3-config";
 import { storageService } from "@/lib/storage";
+import { storageKeyState } from "@/lib/storage/storageKey";
+import { checkStorageKey, notificationsKeyNote, type NotificationsHealth } from "./storageKeyCheck";
 import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
 
 export interface ServerCheck {
-  id: "database" | "storage" | "notifications" | "address" | "totp" | "service-addresses" | "demo";
+  id: "database" | "storage" | "storage-key" | "notifications" | "address" | "totp" | "service-addresses" | "demo";
   label: string;
   /** null: not applicable / not configured. */
   ok: boolean | null;
@@ -62,9 +64,14 @@ async function checkNotifications(): Promise<ServerCheck> {
   const base = process.env.NOTIFICATIONS_SERVER_URL || "http://notifications-server:8080";
   try {
     const res = await withTimeout(fetch(`${base}/health`, { cache: "no-store" }));
-    return res.ok
-      ? { id: "notifications", label: "Notifications server", ok: true, detail: "Running." }
-      : { id: "notifications", label: "Notifications server", ok: false, detail: `Answered ${res.status}.` };
+    if (!res.ok) {
+      return { id: "notifications", label: "Notifications server", ok: false, detail: `Answered ${res.status}.` };
+    }
+    const health = (await res.json().catch(() => null)) as NotificationsHealth | null;
+    const keyNote = notificationsKeyNote(health, storageKeyState());
+    return keyNote
+      ? { id: "notifications", label: "Notifications server", ok: false, detail: `Running, but ${keyNote}` }
+      : { id: "notifications", label: "Notifications server", ok: true, detail: "Running." };
   } catch {
     return {
       id: "notifications",
@@ -145,6 +152,7 @@ export async function runServerChecks(requestHost: string | null): Promise<Serve
   const checks = [
     database,
     storage,
+    checkStorageKey(),
     notifications,
     checkAddress(requestHost),
     checkTotp(),

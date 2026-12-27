@@ -96,6 +96,9 @@ services:
       GORUSH_URL: ${GORUSH_URL:-http://gorush:8088}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY}
       FHIR_CONNECTION_KEY: ${FHIR_CONNECTION_KEY:-}
+      # Encrypts every stored file (same value in notifications-server). Or a key file instead.
+      FIRSTLINE_STORAGE_KEY: ${FIRSTLINE_STORAGE_KEY:-}
+      FIRSTLINE_STORAGE_KEY_FILE: ${FIRSTLINE_STORAGE_KEY_FILE:-}
       SKIP_2FA_IN_DEV: ${SKIP_2FA_IN_DEV:-false}
     ports:
       - "${PORT_ENV}:${PORT_ENV}"
