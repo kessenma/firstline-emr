@@ -3,7 +3,7 @@
 // Organization colors: the admin picks a primary and a secondary color; the
 // rest is computed so text on a brand color is always readable (plan D11).
 // The web app's theme variables are "H S% L%" triplets (shadcn style, used as
-// hsl(var(--primary))), so that is what brandCssVariables() produces.
+// hsl(var(--primary))), so that is what orgThemeCss() produces.
 
 import { darkTheme, lightTheme } from "../theme/semantic";
 
@@ -146,61 +146,17 @@ export interface BrandVariables {
   dark: Record<string, string>;
 }
 
-/**
- * Theme variables for the organization's colors, light and dark: the theme's
- * HSL triplets (--primary, --accent...) plus --org-primary / --org-secondary
- * as plain colors, for places that keep a Firstline default when unset
- * (`var(--org-secondary, hsl(var(--border-strong)))`). In dark mode
- * the colors are lightened just enough to stand out on the dark background.
- */
-export function brandVariables(primary: string | null, secondary: string | null): BrandVariables {
-  const light: Record<string, string> = {};
-  const dark: Record<string, string> = {};
-  if (primary) {
-    const darkPrimary = adjustForContrast(primary, DARK_BACKGROUND);
-    light["--primary"] = hslTriplet(primary);
-    light["--primary-foreground"] = hslTriplet(readableTextOn(primary));
-    light["--ring"] = hslTriplet(primary);
-    light["--org-primary"] = primary;
-    dark["--primary"] = hslTriplet(darkPrimary);
-    dark["--primary-foreground"] = hslTriplet(readableTextOn(darkPrimary));
-    dark["--ring"] = hslTriplet(darkPrimary);
-    dark["--org-primary"] = darkPrimary;
-  }
-  if (secondary) {
-    const darkSecondary = adjustForContrast(secondary, DARK_BACKGROUND);
-    light["--accent"] = hslTriplet(secondary);
-    light["--accent-foreground"] = hslTriplet(readableTextOn(secondary));
-    light["--org-secondary"] = secondary;
-    dark["--accent"] = hslTriplet(darkSecondary);
-    dark["--accent-foreground"] = hslTriplet(readableTextOn(darkSecondary));
-    dark["--org-secondary"] = darkSecondary;
-  }
-  return { light, dark };
-}
-
-/**
- * A stylesheet setting the variables. Unlayered, so it wins over the theme's
- * @layer base values; `:root.dark` outranks `:root` for dark mode.
- */
-export function brandCss(primary: string | null, secondary: string | null): string {
-  const { light, dark } = brandVariables(
-    primary && isHexColor(primary) ? primary : null,
-    secondary && isHexColor(secondary) ? secondary : null,
-  );
-  const body = (vars: Record<string, string>) =>
-    Object.entries(vars).map(([k, v]) => `${k}:${v};`).join("");
-  if (Object.keys(light).length === 0) return "";
-  return `:root{${body(light)}}:root.dark{${body(dark)}}`;
-}
+// brandVariables() / brandCss() (patient pages until Phase 9, wrote the secondary colour into
+// `--accent` and floored everything at 3:1) are gone: orgThemeCss() below serves staff and
+// patient pages alike.
 
 // ── orgTheme: the brandable colours, per mode, with fixed contrast floors ────────────────
 //
 // Design-system plan D9 (docs/features/design-system/README.md). Built for the admin
-// Appearance preview (Phase 5b); staff pages and the phone use it from Phase 9 on. The patient
-// pages keep brandVariables()/brandCss() above until then, so their output doesn't change.
+// Appearance preview (Phase 5b); since Phase 9 staff pages, patient pages and the phone all
+// use it (orgThemeCss() below on the web, createTheme(mode, brand) on the phone).
 //
-// Differences from brandVariables():
+// What it fixed compared with the old brandVariables():
 // - Only brandable keys. Nothing is written into `accent`, which is the neutral hover and
 //   selected grey of ghost/outline buttons and menus (finding B7).
 // - Text in the brand colour (`primaryText`: links, small text) gets 4.5:1, not 3:1 (B8), in
@@ -516,4 +472,91 @@ export function orgThemeCssVariables(colors: OrgThemeColors): Record<string, str
     if (hex) vars[ORG_THEME_CSS_VARS[key]] = hslTriplet(hex);
   }
   return vars;
+}
+
+// ── Organization theme on whole pages (Phase 9): staff and patient pages, one function ──────
+//
+// orgThemeCss() is what the web app puts in a <style> tag: the brand keys of orgTheme() as
+// theme variables for light (:root) and dark (.dark, the class the theme uses), plus
+// --org-primary / --org-secondary as plain colours for places that keep a Firstline default
+// when unset (`var(--org-secondary, hsl(var(--border-strong)))`). Unlayered, so it wins over the
+// generated theme in @layer base. Never `--accent`: hover and selected stay grey (B7).
+
+/** Plain-colour variables (not triplets) for each mode: the fill and the highlight. */
+function orgPlainVariables(colors: OrgThemeColors): Record<string, string> {
+  const vars: Record<string, string> = {};
+  if (colors.primary) vars["--org-primary"] = colors.primary;
+  if (colors.brandAccent) vars["--org-secondary"] = colors.brandAccent;
+  return vars;
+}
+
+const cssBody = (vars: Record<string, string>) =>
+  Object.entries(vars).map(([k, v]) => `${k}:${v};`).join("");
+
+/** Light and dark variables of an organization's colours. Empty objects when nothing is picked. */
+export function orgThemePageVariables(theme: OrgTheme): BrandVariables {
+  return {
+    light: { ...orgThemeCssVariables(theme.light), ...orgPlainVariables(theme.light) },
+    dark: { ...orgThemeCssVariables(theme.dark), ...orgPlainVariables(theme.dark) },
+  };
+}
+
+/**
+ * The stylesheet for a page with the organization's colours, or "" when none is picked (so no
+ * tag is written and the page stays Firstline's greyscale). `#rrggbb` values only: anything
+ * else counts as not picked, so nothing but validated colours reaches the CSS.
+ */
+export function orgThemeCss(primary: string | null, secondary: string | null): string {
+  const { light, dark } = orgThemePageVariables(orgTheme(primary, secondary));
+  if (Object.keys(light).length === 0) return "";
+  return `:root{${cssBody(light)}}:root.dark,.dark{${cssBody(dark)}}`;
+}
+
+/** Every variable orgThemeCss() may write. */
+export const ORG_THEME_PAGE_VARS: readonly string[] = [
+  ...ORG_THEME_KEYS.map((key) => ORG_THEME_CSS_VARS[key]),
+  "--org-primary",
+  "--org-secondary",
+];
+
+/**
+ * Undo orgThemeCss() for one part of the site (patient pages while their switch is off): every
+ * brand variable goes back to what the generated theme says (`revert-layer` = the value from
+ * @layer base, or unset for variables the theme doesn't define). Placed after the staff tag in
+ * the document, so it wins with the same selectors.
+ */
+export function orgThemeResetCss(): string {
+  const body = ORG_THEME_PAGE_VARS.map((name) => `${name}:revert-layer;`).join("");
+  return `:root,:root.dark,.dark{${body}}`;
+}
+
+/**
+ * Bumped when the way colours are derived changes, so caches keyed by themeVersion() (web CSS,
+ * phones) rebuild even when the picks are the same.
+ */
+export const ORG_THEME_ALGORITHM = 1;
+
+export interface OrgThemeVersionInput {
+  primaryColor: string | null;
+  secondaryColor: string | null;
+  /** Hashes of the logos (square, wide, dark), so a new logo also counts as a new theme. */
+  logoHashes?: readonly (string | null | undefined)[];
+}
+
+/**
+ * A short version of everything an organization's look depends on (Q20): the two colours, the
+ * logos and the derivation rules. Equal inputs give equal versions on every server and app, so
+ * a client compares it with its cached copy and rebuilds only when it changed. FNV-1a, 8 hex
+ * digits: a cache key, not a secret.
+ */
+export function orgThemeVersion(input: OrgThemeVersionInput): string {
+  const norm = (v: string | null | undefined) => (v && isHexColor(v) ? v.toLowerCase() : "");
+  const logos = (input.logoHashes ?? []).map((h) => h ?? "").join(",");
+  const text = `${ORG_THEME_ALGORITHM}|${norm(input.primaryColor)}|${norm(input.secondaryColor)}|${logos}`;
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 0x01000193) >>> 0;
+  }
+  return hash.toString(16).padStart(8, "0");
 }

@@ -4,7 +4,6 @@
 // near-status-colour warnings (design-system plan D9, Phase 5b).
 import { describe, expect, test } from "bun:test";
 import {
-  brandCss,
   contrastRatio,
   deltaE2000,
   deltaE2000Lab,
@@ -17,6 +16,7 @@ import {
   ORG_THEME_MODES,
   ORG_THEME_SURFACES,
   orgTheme,
+  orgThemeCss,
   orgThemeCssVariables,
   hslToRgb,
   rgbToHex,
@@ -204,17 +204,14 @@ describe("near a status colour (Q18)", () => {
   });
 });
 
-describe("patient pages are unchanged in Phase 5b", () => {
-  // brandCss() output taken from origin/typography/all before orgTheme() was added.
-  test("brandCss output is byte for byte what it was", () => {
-    expect(brandCss("#0f766e", "#b45309")).toBe(
-      ":root{--primary:175.3 77.4% 26.1%;--primary-foreground:0 0% 100%;--ring:175.3 77.4% 26.1%;--org-primary:#0f766e;--accent:26 90.5% 37.1%;--accent-foreground:0 0% 100%;--org-secondary:#b45309;}:root.dark{--primary:175.3 77.4% 26.1%;--primary-foreground:0 0% 100%;--ring:175.3 77.4% 26.1%;--org-primary:#0f766e;--accent:26 90.5% 37.1%;--accent-foreground:0 0% 100%;--org-secondary:#b45309;}",
-    );
-    expect(brandCss("#fef08a", null)).toBe(
-      ":root{--primary:52.8 98.3% 76.9%;--primary-foreground:0 0% 0%;--ring:52.8 98.3% 76.9%;--org-primary:#fef08a;}:root.dark{--primary:52.8 98.3% 76.9%;--primary-foreground:0 0% 0%;--ring:52.8 98.3% 76.9%;--org-primary:#fef08a;}",
-    );
-    expect(brandCss("#1e3a8a", "#ffffff")).toBe(
-      ":root{--primary:224.4 64.3% 32.9%;--primary-foreground:0 0% 100%;--ring:224.4 64.3% 32.9%;--org-primary:#1e3a8a;--accent:0 0% 100%;--accent-foreground:0 0% 0%;--org-secondary:#ffffff;}:root.dark{--primary:224.7 64.1% 48%;--primary-foreground:0 0% 100%;--ring:224.7 64.1% 48%;--org-primary:#2c54c9;--accent:0 0% 100%;--accent-foreground:0 0% 0%;--org-secondary:#ffffff;}",
-    );
+describe("patient pages use orgTheme() since Phase 9", () => {
+  // Before Phase 9 patient pages drew brandCss(): the pick as is in light mode (a pale yellow
+  // button under black text at 1.3:1 against the page) and the secondary colour in `--accent`.
+  test("a pale yellow is darkened for the light page; nothing goes into --accent", () => {
+    const css = orgThemeCss("#fef08a", "#b45309");
+    const light = css.slice(0, css.indexOf(":root.dark"));
+    expect(light).not.toContain("--primary:52.8 98.3% 76.9%;");
+    expect(css).not.toContain("--accent:");
+    expect(css).toContain("--org-secondary:#b45309;");
   });
 });
