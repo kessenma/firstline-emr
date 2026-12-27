@@ -8,7 +8,7 @@
 // there: without it a pass starts again from the top, and files already on the current key
 // cost one small read each.
 
-import { convertFile, recoverPending, PENDING_PREFIX, type ConvertContext, type FileOutcome, type JobKeys } from "./convert";
+import { convertFile, recoverPending, JobStopping, PENDING_PREFIX, type ConvertContext, type FileOutcome, type JobKeys } from "./convert";
 import type { JobStore, StoredObject } from "./store";
 
 /** Firstline's folders in the bucket (lib/storage/storage-service.ts, getEnvironment). */
@@ -57,7 +57,7 @@ export interface PassRecord {
   updatedAt: string;
   finishedAt?: string;
   /** Why it stopped before the end, when it did. */
-  stopped?: "paused" | "storage" | "lock" | "restart";
+  stopped?: "paused" | "storage" | "lock" | "restart" | "shutdown";
   currentFingerprint: string;
   previousFingerprint: string | null;
   /** Files and stored bytes to look at, from the listing at the start. */
@@ -188,14 +188,18 @@ export async function runPass(record: PassRecord, deps: PassDeps): Promise<PassR
   const log = deps.log ?? (() => {});
   record.stopped = undefined;
 
-  // Pending copies left by a run that stopped midway.
-  if (record.cursor.prefixIndex === 0 && !record.cursor.after) {
+  // Pending copies left by a run that stopped midway (every run starts by looking).
+  {
     for await (const object of listAll(deps.store, PENDING_PREFIX)) {
       try {
         const outcome = await recoverPending(deps.store, object.key, deps.keys, deps.convert);
         record.pendingRecovered[outcome] += 1;
         if (outcome !== "removed") log(`[storage-job] pending copy ${object.key}: ${outcome}`);
       } catch (error) {
+        if (error instanceof JobStopping) {
+          record.stopped = "shutdown";
+          return record;
+        }
         record.pendingRecovered.kept += 1;
         log(`[storage-job] pending copy ${object.key} kept: ${error instanceof Error ? error.message : String(error)}`);
       }
@@ -221,6 +225,13 @@ export async function runPass(record: PassRecord, deps: PassDeps): Promise<PassR
           outcome = await convertFile(deps.store, object.key, deps.convert);
           errorsInARow = 0;
         } catch (error) {
+          if (error instanceof JobStopping) {
+            // Carry on with this file after the restart: the cursor stays before it.
+            record.stopped = "shutdown";
+            record.updatedAt = deps.now().toISOString();
+            await deps.save(record, true);
+            return record;
+          }
           errorsInARow += 1;
           const detail = error instanceof Error ? error.message : String(error);
           log(`[storage-job] ${object.key}: ${detail}`);

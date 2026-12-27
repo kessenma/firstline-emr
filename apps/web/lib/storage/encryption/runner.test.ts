@@ -221,6 +221,29 @@ describe("one look of the scheduler", () => {
     expect(store.written).toEqual([]);
   });
 
+  test("a shutdown stops the job within a chunk; the next start carries on from the same file", async () => {
+    const store = new MemoryStore();
+    for (let i = 0; i < 6; i++) store.put(`prod/s/${i}.bin`, crypto.randomBytes(200_000));
+    const before = new Map([...store.objects].map(([k, o]) => [k, o.body]));
+    let reads = 0;
+    const stopping = () => ++reads > 40;
+    expect(await tick(deps(store, { stopping }))).toBe(IDLE_CHECK_MS);
+    const found = jobKeys();
+    if (!("keys" in found)) throw new Error("no keys");
+    const stopped = await readProgress(store, found.keys);
+    expect(stopped.pass?.stopped).toBe("shutdown");
+    // Every file is whole: encrypted, or still exactly as it was.
+    for (const [k, body] of before) {
+      const now = store.get(k)!;
+      expect(isSealedStart(now) || now.equals(body)).toBe(true);
+    }
+    await tick(deps(store));
+    for (let i = 0; i < 6; i++) expect(isSealedStart(store.get(`prod/s/${i}.bin`)!)).toBe(true);
+    const done = await readProgress(store, found.keys);
+    expect(done.lastComplete?.counts.encrypted).toBeGreaterThan(0);
+    expect([...store.objects.keys()].filter((k) => k.includes("/pending/"))).toEqual([]);
+  });
+
   test("a rotation: files on the previous key move to the new one, and files still open meanwhile", async () => {
     const store = new MemoryStore();
     const oldSetting = process.env.FIRSTLINE_STORAGE_KEY!;

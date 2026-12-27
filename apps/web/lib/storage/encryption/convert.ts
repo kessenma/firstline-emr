@@ -73,6 +73,18 @@ export function pendingKeyFor(key: string, runId: string): string {
   return `${PENDING_PREFIX}${digest}-${runId}`;
 }
 
+/**
+ * Thrown by a pace function when the server is shutting down: the file being worked on is
+ * left as it is (a replace is one write that either happens whole or not at all), and the
+ * pass carries on from it after the restart.
+ */
+export class JobStopping extends Error {
+  constructor() {
+    super("the server is shutting down");
+    this.name = "JobStopping";
+  }
+}
+
 async function* paced(source: AsyncIterable<Uint8Array>, pace: (n: number) => Promise<void>): AsyncGenerator<Uint8Array> {
   for await (const piece of source) {
     await pace(piece.length);
@@ -260,6 +272,7 @@ export async function convertFile(store: JobStore, key: string, ctx: ConvertCont
     if (again !== plainHash) throw new Error("the encrypted copy doesn't match the file");
   } catch (error) {
     await removeQuietly(store, pending);
+    if (error instanceof JobStopping) throw error;
     return fail(error instanceof Error ? error.message : String(error));
   }
 
@@ -329,7 +342,8 @@ async function verifyAt(
     etag = read.etag;
     const hash = await plainHashOf(read, keys, key, ctx.pace);
     return { ok: hash === plainHash, etag };
-  } catch {
+  } catch (error) {
+    if (error instanceof JobStopping) throw error;
     return { ok: false, etag };
   }
 }

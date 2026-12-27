@@ -22,6 +22,7 @@ import crypto from "node:crypto";
 import { validateS3Config } from "@/utils/s3-config";
 import { previousStorageKeyState, storageKeyState, unknownStorageKeysSeen } from "../storageKey";
 import type { JobKeys } from "./convert";
+import { JobStopping } from "./convert";
 import { tryJobLock, type JobLock } from "./lock";
 import { newPass, runPass, type PassRecord } from "./pass";
 import { readControl, readProgress, writeProgress, type ControlRecord, type ProgressRecord } from "./state";
@@ -131,6 +132,8 @@ export interface TickDeps {
   log: (line: string) => void;
   mbPerSecond: number;
   pauseMs: number;
+  /** True once the server is shutting down: the job stops at once and carries on after the restart. */
+  stopping?: () => boolean;
 }
 
 /**
@@ -169,10 +172,15 @@ export async function tick(deps: TickDeps): Promise<number> {
     if (again.action === "wait") return IDLE_CHECK_MS;
 
     const runId = crypto.randomBytes(6).toString("hex");
+    const pacer = makePacer(deps.mbPerSecond * 1024 * 1024, () => deps.now().getTime(), deps.sleep);
     const convert = {
       keys,
       runId,
-      pace: makePacer(deps.mbPerSecond * 1024 * 1024, () => deps.now().getTime(), deps.sleep),
+      // Checked before every chunk read, so a shutdown stops the job within a moment.
+      pace: async (bytes: number) => {
+        if (deps.stopping?.()) throw new JobStopping();
+        await pacer(bytes);
+      },
     };
     let record: PassRecord;
     if (again.action === "resume") {
@@ -194,6 +202,7 @@ export async function tick(deps: TickDeps): Promise<number> {
       await writeProgress(deps.store, state, keys).catch((e) => deps.log(`[storage-job] progress not saved: ${e instanceof Error ? e.message : e}`));
     };
     const shouldStop = async (): Promise<PassRecord["stopped"] | null> => {
+      if (deps.stopping?.()) return "shutdown";
       const at = deps.now().getTime();
       if (at - checkedAt < STOP_CHECK_EVERY_MS) return null;
       checkedAt = at;
@@ -235,6 +244,7 @@ export async function tick(deps: TickDeps): Promise<number> {
 
 let timer: ReturnType<typeof setTimeout> | null = null;
 let busy = false;
+let stopping = false;
 
 /** The real bucket, loaded on first use (keeps the S3 client out of this module's imports). */
 function lazyStore(): JobStore {
@@ -252,6 +262,18 @@ function lazyStore(): JobStore {
 /** Start the job's schedule (once per server process; instrumentation.ts). */
 export function startStorageEncryptionJob(firstDelayMs: number = FIRST_DELAY_MS): void {
   if (timer || busy) return;
+  // A container being stopped gets SIGTERM: the server stops taking requests and the
+  // process ends once nothing is left running. Stop the job at once too, instead of
+  // keeping the process alive to the end of the file (it carries on after the restart).
+  const stop = () => {
+    if (stopping) return;
+    stopping = true;
+    if (timer) clearTimeout(timer);
+    timer = null;
+    if (busy) console.log("[storage-job] stopping: the server is shutting down; it carries on after the restart");
+  };
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
   const deps: TickDeps = {
     store: lazyStore(),
     lock: () => tryJobLock(),
@@ -261,8 +283,10 @@ export function startStorageEncryptionJob(firstDelayMs: number = FIRST_DELAY_MS)
     log: (line) => console.log(line),
     mbPerSecond: jobMegabytesPerSecond(),
     pauseMs: PAUSE_BETWEEN_FILES_MS,
+    stopping: () => stopping,
   };
   const schedule = (ms: number) => {
+    if (stopping) return;
     timer = setTimeout(async () => {
       timer = null;
       busy = true;
