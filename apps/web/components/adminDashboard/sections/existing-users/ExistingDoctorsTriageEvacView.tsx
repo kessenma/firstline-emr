@@ -3,7 +3,7 @@
 
 import { accountTypeWord } from "@firstline/shared/patient";
 import React, { useState, useMemo, useEffect } from 'react';
-import { Minus, Edit, Search, X, Download, Mail, FileText, Globe, Smartphone } from 'lucide-react';
+import { Minus, Edit, Search, X, Download, Mail, FileText, Globe, LogOut } from 'lucide-react';
 import { AlertDialog } from "@/components/ui/alert-dialog";
 import { denyConfirmMessage } from "@/components/adminDashboard/denyConfirm";
 import { RoleIcon } from "@/components/ui/RoleIcon";
@@ -11,8 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Table } from "@/components/ui/Table/Table";
 import { TableColumn } from "@/components/ui/Table/types";
 import { Input } from "@/components/ui/input";
-import { useExistingDoctorsAndTriageViewModel, User } from './ExistingDoctorsTriageEvacViewModel';
-import { Dialog, DialogContent, DialogTitle, DialogHeader } from "@/components/ui/dialog";
+import { useExistingDoctorsAndTriageViewModel, User, type SessionKindChoice } from './ExistingDoctorsTriageEvacViewModel';
+import { Dialog, DialogContent, DialogTitle, DialogHeader, DialogDescription } from "@/components/ui/dialog";
 import {
     Select,
     SelectContent,
@@ -41,7 +41,7 @@ export default function ExistingDoctorsTriageEvacView() {
         searchedUsers,
         loadingExistingUsers,
         handleMoveToDenied,
-        handleSignOutPhones,
+        handleEndSessions,
         isCountryVisible,
         isDoctorSpecialtyVisible,
         toggleCountryVisibility,
@@ -52,7 +52,8 @@ export default function ExistingDoctorsTriageEvacView() {
     } = useExistingDoctorsAndTriageViewModel();
 
     const [editingUser, setEditingUser] = useState<User | null>(null);
-    const [phoneSignOutUser, setPhoneSignOutUser] = useState<User | null>(null);
+    // "End sessions": the admin picks phones, browsers or both.
+    const [endSessionsUser, setEndSessionsUser] = useState<User | null>(null);
     // Denying ends sessions and takes the person off care teams and conversations: ask first.
     const [denyUser, setDenyUser] = useState<User | null>(null);
     const [isSearchFocused, setIsSearchFocused] = useState(false);
@@ -240,13 +241,13 @@ export default function ExistingDoctorsTriageEvacView() {
                     </Button>
                     <Button
                         type="button"
-                        onClick={() => setPhoneSignOutUser(user)}
+                        onClick={() => setEndSessionsUser(user)}
                         variant="outline"
                         size="sm"
-                        title="Sign out of all phones"
-                        aria-label="Sign out of all phones"
+                        title="End sessions"
+                        aria-label="End sessions"
                     >
-                        <Smartphone className="w-4 h-4" />
+                        <LogOut className="w-4 h-4" />
                     </Button>
                     {isClinician(user?.accountType) && (
                         <Button
@@ -453,7 +454,7 @@ export default function ExistingDoctorsTriageEvacView() {
                 </DialogContent>
             </Dialog>
 
-            {/* Sign out of all phones */}
+            {/* Deny */}
             <AlertDialog
                 isOpen={!!denyUser}
                 onClose={() => setDenyUser(null)}
@@ -466,19 +467,41 @@ export default function ExistingDoctorsTriageEvacView() {
                     handleMoveToDenied(target?._id?.toString() || (target as any)?.id?.toString() || '');
                 }}
             />
-            <AlertDialog
-                isOpen={!!phoneSignOutUser}
-                onClose={() => setPhoneSignOutUser(null)}
-                title="Sign out of all phones?"
-                description={`${`${phoneSignOutUser?.firstName || ''} ${phoneSignOutUser?.lastName || ''}`.trim() || 'This user'} will be signed out of the Firstline app on every phone and asked to sign in again. Their web sign-ins stay open.`}
-                actionLabel="Sign out of all phones"
-                onAction={() => {
-                    const target = phoneSignOutUser;
-                    setPhoneSignOutUser(null);
-                    const id = target?._id?.toString() || (target as any)?.id?.toString() || '';
-                    handleSignOutPhones(id);
-                }}
-            />
+            {/* End sessions: phones, browsers or both */}
+            <Dialog open={!!endSessionsUser} onOpenChange={(open) => { if (!open) setEndSessionsUser(null); }}>
+                <DialogContent>
+                    <DialogHeader>
+                        <DialogTitle>End this person's sessions?</DialogTitle>
+                        <DialogDescription>
+                            {`${`${endSessionsUser?.firstName || ''} ${endSessionsUser?.lastName || ''}`.trim() || 'This user'} will be signed out where you choose and asked to sign in again. A phone that is offline is signed out the next time it connects; what it has saved stays on the phone.`}
+                        </DialogDescription>
+                    </DialogHeader>
+                    <div className="flex flex-col gap-2 pt-2">
+                        {([
+                            ['phone', 'Sign out of all phones'],
+                            ['web', 'Sign out of all browsers'],
+                            ['both', 'Sign out everywhere'],
+                        ] as [SessionKindChoice, string][]).map(([kind, label]) => (
+                            <Button
+                                key={kind}
+                                type="button"
+                                intent={kind === 'both' ? 'destructive' : 'outline'}
+                                onClick={() => {
+                                    const target = endSessionsUser;
+                                    setEndSessionsUser(null);
+                                    const id = target?._id?.toString() || (target as any)?.id?.toString() || '';
+                                    handleEndSessions(id, kind);
+                                }}
+                            >
+                                {label}
+                            </Button>
+                        ))}
+                        <Button type="button" intent="ghost" onClick={() => setEndSessionsUser(null)}>
+                            Cancel
+                        </Button>
+                    </div>
+                </DialogContent>
+            </Dialog>
 
             {/* Medical License Modal */}
             <MedicalLicenseModal
