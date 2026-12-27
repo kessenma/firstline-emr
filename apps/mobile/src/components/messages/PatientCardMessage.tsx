@@ -7,6 +7,7 @@ import {
   Text,
   TouchableOpacity,
   StyleSheet,
+  useWindowDimensions,
 } from 'react-native';
 import { User, ExternalLink } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
@@ -29,6 +30,7 @@ function parseJsonArray(value: unknown): any[] | null {
   }
 }
 import { spacing, borderRadius, typography } from '../../utils/theme';
+import { nameLines } from '../../utils/textScale';
 import { Badge, BadgeVariant } from '../ui/Badge';
 import { PatientDetailBottomSheet } from './PatientDetailBottomSheet';
 import { Dialog, DialogContent } from '../ui/Dialog';
@@ -61,6 +63,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
   onViewChart,
 }) => {
   const colors = useThemeColors();
+  const { fontScale } = useWindowDimensions();
   const checkChartAccess = useChartAccess();
   const [detailSheetVisible, setDetailSheetVisible] = useState(false);
   const [chartVisible, setChartVisible] = useState(false);
@@ -167,7 +170,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
                 styles.patientName,
                 { color: isSelf ? colors.textInverse : colors.text },
               ]}
-              numberOfLines={1}
+              numberOfLines={nameLines(fontScale)}
             >
               {getAnonymizedName(cardData.firstName, cardData.lastName)}
             </Text>
@@ -181,7 +184,7 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
                       : colors.textSecondary,
                   },
                 ]}
-                numberOfLines={1}
+                numberOfLines={nameLines(fontScale)}
               >
                 {cardData.hospital}
               </Text>
@@ -246,7 +249,6 @@ export const PatientCardMessage: React.FC<PatientCardMessageProps> = ({
                   : colors.textSecondary,
               },
             ]}
-            numberOfLines={2}
           >
             {cardData.chiefComplaint}
           </Text>

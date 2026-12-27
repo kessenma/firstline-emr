@@ -344,8 +344,8 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                         },
                       ]}
                     >
-                      <Save size={16} color={colors.textInverse} />
-                      <Text style={[styles.buttonText, styles.saveButtonText, { color: colors.textInverse }]}>
+                      <Save size={16} color={colors.primaryForeground} />
+                      <Text style={[styles.buttonText, styles.saveButtonText, { color: colors.primaryForeground }]}>
                         {isSaving ? 'Saving...' : 'Save Changes'}
                       </Text>
                     </TouchableOpacity>
@@ -359,7 +359,7 @@ export const UserDetailsModal: React.FC<UserDetailsModalProps> = ({
                       { backgroundColor: colors.primary },
                     ]}
                   >
-                    <Text style={[styles.buttonText, styles.editButtonText, { color: colors.textInverse }]}>
+                    <Text style={[styles.buttonText, styles.editButtonText, { color: colors.primaryForeground }]}>
                       Edit User
                     </Text>
                   </TouchableOpacity>

@@ -234,18 +234,18 @@ export function ComposeMessageDialog({
               <DialogFooter>
                 <Button
                   type="button"
-                  variant="outline"
+                  intent="outline"
                   onClick={handleClose}
                   disabled={isCreating}
                 >
                   Cancel
                 </Button>
-                <Button
+                <Button intent="primary"
                   type="button"
                   onClick={handleStartConversation}
                   disabled={isCreating || selectedUsers.length === 0}
                 >
-                  {isCreating && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                  {isCreating && <Loader2 className="h-4 w-4 animate-spin" />}
                   {isGroupChat ? "Create Group" : "Start Conversation"}
                 </Button>
               </DialogFooter>

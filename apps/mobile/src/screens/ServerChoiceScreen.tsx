@@ -8,7 +8,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -19,8 +18,8 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
-import { Button, buttonContentColor } from '../components/ui/Button';
-import { useThemeColors } from '../contexts/ThemeContext';
+import { signInGround as ground } from '../theme/signInGround';
+import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { ServerConfirmCard } from '../components/org/ServerConfirmCard';
 import { useServerCheck } from '../hooks/useServerCheck';
@@ -30,7 +29,6 @@ import { hostLabel } from '../utils/serverAddress';
 import { demoInfoOf } from '../utils/orgProfile';
 import { demoStartAfterContinue } from '../utils/demoEntry';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
-import { palette, brandColors } from '../utils/colors';
 import { useAppVersion } from '../hooks/useAppVersion';
 
 /**
@@ -72,7 +70,6 @@ export default function ServerChoiceScreen({
   }, [initialServer, check]);
 
   const checking = state.status === 'checking';
-  const themeColors = useThemeColors();
 
   // A demo is a server whose profile says so (never its address). Typing a demo server's
   // address by hand leads to the same card as the link.
@@ -181,30 +178,21 @@ export default function ServerChoiceScreen({
               ) : null}
 
               <Button
-                variant="teal"
+                variant="primary"
+                surface="dark"
                 size="lg"
                 onPress={() => submit()}
-                disabled={checking || !address.trim()}
+                disabled={(checking && viaDemoLink) || (!checking && !address.trim())}
+                loading={checking && !viaDemoLink}
                 style={styles.continueButton}
               >
-                {checking && !viaDemoLink ? (
-                  <ActivityIndicator color={buttonContentColor('teal', themeColors, true)} />
-                ) : (
-                  <Text
-                    style={[
-                      styles.buttonText,
-                      { color: buttonContentColor('teal', themeColors, !address.trim()) },
-                    ]}
-                  >
-                    Continue
-                  </Text>
-                )}
+                Continue
               </Button>
 
               {canCancel && (
-                <TouchableOpacity onPress={onCancel} style={styles.cancel} disabled={checking}>
-                  <Text style={styles.cancelText}>Back to sign-in</Text>
-                </TouchableOpacity>
+                <Button variant="ghost" surface="dark" onPress={onCancel} disabled={checking} style={styles.cancel}>
+                  Back to sign-in
+                </Button>
               )}
 
               {/* Small and secondary on purpose: the app is for organizations, the demo is
@@ -285,7 +273,7 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 26,
     fontWeight: '700',
-    color: brandColors.white,
+    color: ground.text,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -298,30 +286,19 @@ const styles = StyleSheet.create({
   darkInput: {
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderColor: 'rgba(255,255,255,0.2)',
-    color: brandColors.white,
+    color: ground.text,
     fontSize: 17,
   },
   problem: {
     marginTop: 10,
     fontSize: 14,
-    color: palette.orange[300],
+    color: ground.warningText,
   },
   continueButton: {
     marginTop: 20,
   },
-  buttonText: {
-    color: brandColors.white,
-    fontSize: 16,
-    fontWeight: '600',
-  },
   cancel: {
-    alignItems: 'center',
-    paddingVertical: 14,
-  },
-  cancelText: {
-    color: palette.teal[400],
-    fontSize: 14,
-    fontWeight: '600',
+    marginTop: 8,
   },
   demoLink: {
     alignSelf: 'center',
@@ -358,7 +335,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   recentName: {
-    color: brandColors.white,
+    color: ground.text,
     fontSize: 15,
     fontWeight: '600',
   },

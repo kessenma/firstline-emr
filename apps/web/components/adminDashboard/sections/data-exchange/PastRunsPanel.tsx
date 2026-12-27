@@ -15,7 +15,7 @@ export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
       title="Past runs"
       description="Exports, imports, pulls and sends on this server, newest first."
       actions={
-        <Button type="button" variant="ghost" size="sm" onClick={() => void vm.reloadJobs()}>
+        <Button type="button" intent="ghost" size="sm" onClick={() => void vm.reloadJobs()}>
           Refresh
         </Button>
       }
@@ -79,7 +79,7 @@ export function PastRunsPanel({ vm }: { vm: DataExchangeViewModel }) {
                     <td className="px-3 py-2 text-muted-foreground">{runSummary(job) || "—"}</td>
                     <td className="px-3 py-2 text-right">
                       {open && !isOpen && (
-                        <Button type="button" variant="ghost" size="sm" onClick={() => vm.openRun(job)}>
+                        <Button type="button" intent="ghost" size="sm" onClick={() => vm.openRun(job)}>
                           Open
                         </Button>
                       )}

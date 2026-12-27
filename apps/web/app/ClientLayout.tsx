@@ -3,9 +3,8 @@
 
 import type React from "react";
 
-import { aleo, dmSerifText, figtree } from "./fonts";
+import { fontVariables } from "./fonts";
 import "@/styles/globals.css";
-import "@/styles/fonts.css";
 import LayoutWrapper from "@/components/nav/LayoutWrapper";
 import { Providers } from "@/components/hooks/Providers";
 import {
@@ -35,6 +34,7 @@ export default function ClientLayout({
   initialDataTheme,
   bootThemeMode = "system",
   org,
+  orgThemeCss,
 }: {
   children: React.ReactNode;
   initialHtmlClass?: string;
@@ -42,6 +42,11 @@ export default function ClientLayout({
   /** Decided by the root layout: the saved choice when signed in, else "system". */
   bootThemeMode?: ThemeMode;
   org: PublicOrgProfile;
+  /**
+   * The organization's colours for every page (components/org/OrgBrandStyle.tsx), or "" when
+   * none is set. Server-rendered into <head>, so there is no flash of Firstline's colours.
+   */
+  orgThemeCss?: string;
 }) {
   const toastState = useToastState();
   const api = createApiWrapper(toastState.setToast);
@@ -62,11 +67,12 @@ export default function ClientLayout({
       suppressHydrationWarning
       lang="en"
       data-theme={initialDataTheme || undefined}
-      className={`h-full w-full ${dmSerifText.variable} ${aleo.variable} ${figtree.variable} ${initialHtmlClass || ""}`}
+      className={`h-full w-full ${fontVariables} ${initialHtmlClass || ""}`}
     >
       <head>
         {/* The document title comes from the metadata export in app/layout.tsx.
             A hardcoded <title> here would silently override it. */}
+        {orgThemeCss ? <style data-org-theme="staff" dangerouslySetInnerHTML={{ __html: orgThemeCss }} /> : null}
         <Script id="theme-boot" strategy="beforeInteractive">
           {`(function(){
   try {

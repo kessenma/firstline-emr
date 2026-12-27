@@ -3,7 +3,7 @@
 
 import { useNotificationsViewModel } from "./AdminUserNotificationsViewModel"
 import { UserNotificationsTable } from "./AdminUserNotificationsTable"
-import { Button } from "@/components/ui/button"
+import { Button, IconButton } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
@@ -49,7 +49,7 @@ export function AdminUserNotificationsView() {
                     <div className="flex space-x-2">
                         {/* Filter toggle button */}
                         <Button
-                            variant="outline"
+                            intent="outline"
                             size="sm"
                             onClick={() => setShowFilters(!showFilters)}
                             className="flex items-center gap-2"
@@ -61,7 +61,7 @@ export function AdminUserNotificationsView() {
 
                         {/* Pagination mode toggle - hide on mobile */}
                         {!isMobile && (
-                            <Button variant="outline" size="sm" onClick={togglePaginationMode} className="flex items-center gap-2">
+                            <Button intent="outline" size="sm" onClick={togglePaginationMode} className="flex items-center gap-2">
                                 {paginationMode === "infinite" ? (
                                     <>
                                         <Layers className="h-4 w-4" />
@@ -90,9 +90,7 @@ export function AdminUserNotificationsView() {
                         <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 p-4 bg-card rounded-md">
                             <div className="flex space-x-2">
                                 <Input placeholder="User ID" value={tempUserId} onChange={(e) => setTempUserId(e.target.value)} />
-                                <Button variant="outline" onClick={handleSearch}>
-                                    <Search className="h-4 w-4" />
-                                </Button>
+                                <IconButton intent="outline" label="Search by user ID" onClick={handleSearch} icon={<Search />} />
                             </div>
 
                             <Select value={filters.type || ""} onValueChange={(value) => filters.setType(value || null)}>
@@ -118,12 +116,10 @@ export function AdminUserNotificationsView() {
                             </Select>
 
                             <div className="flex space-x-2">
-                                <Button variant="outline" onClick={resetFilters} className="flex-1">
+                                <Button intent="outline" onClick={resetFilters} className="flex-1">
                                     Reset
                                 </Button>
-                                <Button variant="outline" onClick={() => refetch()} className="px-3">
-                                    <RefreshCw className="h-4 w-4" />
-                                </Button>
+                                <IconButton intent="outline" label="Refresh" onClick={() => refetch()} icon={<RefreshCw />} />
                             </div>
                         </div>
                     </div>

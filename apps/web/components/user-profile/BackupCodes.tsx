@@ -129,11 +129,11 @@ export function BackupCodes() {
                     <p className="text-xs text-muted-foreground">{BACKUP_CODES_SAVE_HINT_WEB}</p>
                     <div className="flex flex-wrap gap-2">
                         <CopyButton textToCopy={made.codes.join("\n")} label="Backup codes" size="sm" />
-                        <Button type="button" variant="outline" size="sm" onClick={download}>
-                            <Download className="h-4 w-4 mr-2" />
+                        <Button type="button" intent="outline" size="sm" onClick={download}>
+                            <Download className="h-4 w-4" />
                             Download
                         </Button>
-                        <Button type="button" size="sm" onClick={() => setMade(null)}>
+                        <Button intent="primary" type="button" size="sm" onClick={() => setMade(null)}>
                             Done
                         </Button>
                     </div>
@@ -142,7 +142,7 @@ export function BackupCodes() {
 
             {!made && !asking && status && (
                 <div>
-                    <Button type="button" variant="outline" size="sm" onClick={() => { setAsking(true); setError(null) }}>
+                    <Button type="button" intent="outline" size="sm" onClick={() => { setAsking(true); setError(null) }}>
                         {has ? "Make a new set" : "Make backup codes"}
                     </Button>
                 </div>
@@ -176,14 +176,14 @@ export function BackupCodes() {
                     <div className="flex gap-2">
                         <Button
                             type="button"
-                            variant="outline"
+                            intent="outline"
                             size="sm"
                             onClick={() => { setAsking(false); setPassword(""); setError(null) }}
                         >
                             Cancel
                         </Button>
-                        <Button type="button" size="sm" onClick={make} disabled={!password || saving}>
-                            {saving ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Making codes…</> : "Make codes"}
+                        <Button intent="primary" type="button" size="sm" onClick={make} disabled={!password || saving}>
+                            {saving ? <><Loader2 className="h-4 w-4 animate-spin" />Making codes…</> : "Make codes"}
                         </Button>
                     </div>
                 </div>

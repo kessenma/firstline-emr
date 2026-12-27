@@ -20,7 +20,7 @@ import Animated, {
   Easing,
   runOnJS,
 } from 'react-native-reanimated';
-import { brandColors } from '../../utils/colors';
+import { lightColors, darkColors } from '../../utils/colors';
 import { OrgLogo } from '../org/OrgLogo';
 import { useOrgProfile } from '../../hooks/useOrgProfile';
 
@@ -97,10 +97,10 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
 
   if (!mounted) return null;
 
-  const bg = isDark ? '#0A0A0A' : brandColors.white;
-  const textColor = isDark ? brandColors.white : brandColors.black;
-  const subtextColor = isDark ? '#A3A3A3' : '#666666';
-  const spinnerColor = isDark ? '#A3A3A3' : '#476CC9';
+  const theme = isDark ? darkColors : lightColors;
+  const bg = theme.background;
+  const textColor = theme.text;
+  const subtextColor = theme.textSecondary;
 
   return (
     <Animated.View style={[styles.container, { backgroundColor: bg }, containerStyle]}>
@@ -110,7 +110,7 @@ export const LoadingScreen: React.FC<LoadingScreenProps> = ({
         <OrgLogo style={styles.logoImage} color={textColor} />
       </Animated.View>
 
-      <ActivityIndicator size="large" color={spinnerColor} style={styles.spinner} />
+      <ActivityIndicator size="large" color={subtextColor} style={styles.spinner} />
 
       <Animated.View style={[styles.textContainer, textStyle]}>
         <Text style={[styles.title, { color: textColor }]} numberOfLines={2}>

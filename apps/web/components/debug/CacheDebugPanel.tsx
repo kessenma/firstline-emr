@@ -163,7 +163,7 @@ export function CacheDebugPanel() {
                 <div className="space-y-1">
                   {stats.internal.keys.length > 0 && (
                     <div>
-                      <div className="text-xs text-primary font-medium">
+                      <div className="text-xs text-foreground font-medium">
                         Internal:
                       </div>
                       {stats.internal.keys.map((key) => (
@@ -178,7 +178,7 @@ export function CacheDebugPanel() {
                   )}
                   {stats.telegram.keys.length > 0 && (
                     <div>
-                      <div className="text-xs text-primary font-medium">
+                      <div className="text-xs text-foreground font-medium">
                         Telegram:
                       </div>
                       {stats.telegram.keys.map((key) => (
@@ -213,25 +213,25 @@ export function CacheDebugPanel() {
             {/* Actions */}
             <div className="flex gap-2">
               <Button
-                variant="outline"
+                intent="outline"
                 size="sm"
-                className="flex-1 text-xs"
+                className="flex-1"
                 onClick={() => setShowKeys(!showKeys)}
               >
-                <RefreshCw className="w-3 h-3 mr-1" />
+                <RefreshCw className="w-3 h-3" />
                 {showKeys ? "Hide" : "Show"} Keys
               </Button>
               <Button
-                variant="destructive"
+                intent="destructive"
                 size="sm"
-                className="flex-1 text-xs"
+                className="flex-1"
                 onClick={() => {
                   if (confirm("Clear all caches?")) {
                     clearCaches();
                   }
                 }}
               >
-                <Trash2 className="w-3 h-3 mr-1" />
+                <Trash2 className="w-3 h-3" />
                 Clear All
               </Button>
             </div>

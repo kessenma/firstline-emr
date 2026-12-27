@@ -20,8 +20,6 @@ interface NotesCellProps {
     onUpdate: (notes: string) => void
     drawerColor?: string
     badgeColor?: string
-    iconTextColor?: string
-    iconBackgroundColor?: string
     inMobileDrawer?: boolean // New prop to indicate if it's already in a mobile drawer
 }
 
@@ -29,8 +27,6 @@ export const NotesCell: React.FC<NotesCellProps> = ({
                                                         notes,
                                                         onUpdate,
     badgeColor = "destructive",
-    iconTextColor = "foreground",
-    iconBackgroundColor = "card",
                                                         inMobileDrawer = false,
                                                     }) => {
     const { data: session } = useSession()
@@ -102,7 +98,7 @@ export const NotesCell: React.FC<NotesCellProps> = ({
                     </div>
                     <div className="flex justify-end gap-2 p-4 border-t">
                         {isTriage && (
-                            <Button type="submit" disabled={isSubmitting}>
+                            <Button intent="primary" type="submit" disabled={isSubmitting}>
                         {isSubmitting ? (
                             <span className="flex items-center">
                     <svg
@@ -130,7 +126,7 @@ export const NotesCell: React.FC<NotesCellProps> = ({
                   </span>
                                 ) : (
                                     <>
-                                        <Check className="mr-2 h-4 w-4" />
+                                        <Check className="h-4 w-4" />
                                         Save
                                     </>
                                 )}
@@ -147,19 +143,15 @@ export const NotesCell: React.FC<NotesCellProps> = ({
         <>
             <div className="relative flex-1 flex items-center justify-center">
                 <Button
-                    size="sm"
-                    variant="ghost"
-                    className={cn(
-                        "group inline-flex items-center justify-center rounded-md border-2 border-border p-2",
-                        iconBackgroundColor === "card" ? "bg-card" : `bg-${iconBackgroundColor}`,
-                        iconTextColor === "foreground" ? "text-foreground" : `text-${iconTextColor}`,
-                        "hover:bg-accent hover:text-accent-foreground hover:border-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 dark:bg-card dark:hover:bg-muted/80"
-                    )}
+                    type="button"
+                    size="icon"
+                    intent="outline"
+                    aria-label={savedNote ? (isTriage ? "Edit notes" : "View notes") : "Add a note"}
                     onClick={handleOpen}
                 >
                     {savedNote ? (
                         <>
-                            <FileText className={cn("h-5 w-5", iconTextColor === "foreground" ? "text-foreground dark:text-white" : `text-${iconTextColor}`, "group-hover:text-accent-foreground")} />
+                            <FileText />
                             <div
                                 className={cn(
                                     "absolute -top-2 -right-2 flex items-center justify-center rounded-full",
@@ -171,7 +163,7 @@ export const NotesCell: React.FC<NotesCellProps> = ({
                             </div>
                         </>
                     ) : (
-                        <Edit className={cn("h-5 w-5", iconTextColor === "foreground" ? "text-foreground dark:text-white" : `text-${iconTextColor}`, "group-hover:text-accent-foreground")} />
+                        <Edit />
                     )}
                 </Button>
             </div>
@@ -203,12 +195,12 @@ export const NotesCell: React.FC<NotesCellProps> = ({
                                 )}
                             </div>
                             <DrawerFooter>
-                                <Button type="button" variant="outline" onClick={handleClose}>
-                                    <X className="mr-2 h-4 w-4" />
+                                <Button type="button" intent="outline" onClick={handleClose}>
+                                    <X className="h-4 w-4" />
                                     {isTriage ? "Cancel" : "Close"}
                                 </Button>
                                 {isTriage && (
-                                    <Button className={"mb-4"} type="submit" disabled={isSubmitting}>
+                                    <Button intent="primary" className={"mb-4"} type="submit" disabled={isSubmitting}>
                                         {isSubmitting ? (
                                             <span className="flex items-center">
                         <svg
@@ -236,7 +228,7 @@ export const NotesCell: React.FC<NotesCellProps> = ({
                       </span>
                                         ) : (
                                             <>
-                                                <Check className="mr-2 h-4 w-4" />
+                                                <Check className="h-4 w-4" />
                                                 Save
                                             </>
                                         )}

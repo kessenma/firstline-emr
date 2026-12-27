@@ -16,7 +16,7 @@ import {
 } from "@livekit/components-react";
 import { Track } from "livekit-client";
 import { PhoneOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { AgentAudioVisualizerBar } from "@/components/agents-ui/agent-audio-visualizer-bar";
 import { AgentTrackToggle } from "@/components/agents-ui/agent-track-toggle";
 
@@ -93,19 +93,14 @@ export const CallControls: React.FC<CallControlsProps> = ({
         aria-label={isCameraEnabled ? t.turnCameraOff : t.turnCameraOn}
       />
 
-      <Button
+      <IconButton label={t.endCall} icon={<PhoneOff className="h-5 w-5" />} shape="round"
         type="button"
-        variant="destructive"
-        size="icon"
-        className="h-12 w-12 rounded-full"
-        aria-label={t.endCall}
+        intent="destructive"
+        size="icon-lg"
         onClick={() => {
           void room.disconnect();
           onEndCall?.();
-        }}
-      >
-        <PhoneOff className="h-5 w-5" />
-      </Button>
+        }} />
     </div>
   );
 };

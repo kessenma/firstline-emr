@@ -160,7 +160,7 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
       }
       actions={
         conn && allDone ? (
-          <Button type="button" variant="ghost" size="sm" onClick={() => setOpen((o) => !o)}>
+          <Button type="button" intent="ghost" size="sm" onClick={() => setOpen((o) => !o)}>
             {open ? "Hide steps" : "Show steps"}
           </Button>
         ) : null
@@ -295,7 +295,7 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                   </div>
                 )}
                 <div>
-                  <Button
+                  <Button intent="primary"
                     type="submit"
                     disabled={!address.trim() || (ownCa && !caPem.trim()) || (pin && !pinReady) || cvm.connect.isPending}
                   >
@@ -333,7 +333,7 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                 <div>
                   <Button
                     type="button"
-                    variant="outline"
+                    intent="outline"
                     onClick={() => cvm.test.mutate("pull")}
                     disabled={cvm.test.isPending}
                   >
@@ -372,7 +372,7 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button type="button" variant={conn.send.signedIn ? "outline" : "default"} onClick={cvm.signIn} disabled={cvm.signingIn}>
+                  <Button type="button" intent={conn.send.signedIn ? "outline" : "primary"} onClick={cvm.signIn} disabled={cvm.signingIn}>
                     {cvm.signingIn ? (
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
                     ) : (
@@ -382,7 +382,7 @@ function SetupPanel({ cvm }: { cvm: ConnectionViewModel }) {
                   </Button>
                   <Button
                     type="button"
-                    variant="outline"
+                    intent="outline"
                     onClick={() => cvm.test.mutate("send")}
                     disabled={!conn.send.signedIn || cvm.test.isPending}
                   >
@@ -438,7 +438,7 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
     <Panel
       title="OpenEMR status"
       actions={
-        <Button type="button" variant="outline" onClick={() => setConfirmDisconnect(true)}>
+        <Button type="button" intent="outline" onClick={() => setConfirmDisconnect(true)}>
           <Unplug className="mr-2 h-4 w-4" aria-hidden />
           Disconnect
         </Button>
@@ -488,7 +488,7 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
           disabled={cvm.startPull.isPending || pullRunning}
         />
         <div>
-          <Button
+          <Button intent="primary"
             type="button"
             onClick={() => cvm.startPull.mutate()}
             disabled={cvm.startPull.isPending || pullRunning}
@@ -532,7 +532,7 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
           />
           <Button
             type="submit"
-            variant="outline"
+            intent="outline"
             disabled={!category.trim() || category.trim() === conn.documentCategory || cvm.saveCategory.isPending}
           >
             {cvm.saveCategory.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
@@ -592,12 +592,12 @@ function StatusPanel({ vm, cvm }: { vm: DataExchangeViewModel; cvm: ConnectionVi
             </DialogDescription>
           </DialogHeader>
           <DialogFooter className="gap-2">
-            <Button type="button" variant="outline" onClick={() => setConfirmDisconnect(false)}>
+            <Button type="button" intent="outline" onClick={() => setConfirmDisconnect(false)}>
               Cancel
             </Button>
             <Button
               type="button"
-              variant="destructive"
+              intent="destructive"
               disabled={cvm.disconnect.isPending}
               onClick={() => {
                 setConfirmDisconnect(false);

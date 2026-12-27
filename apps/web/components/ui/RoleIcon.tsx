@@ -78,7 +78,11 @@ const ROLE_BUTTON_VARIANTS: Record<
   navy: null, // no brand variant — falls back to the neutral button styles
 };
 
-/** Brand `<Button variant>` for a role, or the neutral default when none exists. */
+/**
+ * Brand `<Button variant>` for a role, or the neutral default when none exists.
+ * @deprecated Role colours are not button intents (Q12): show a role with `RoleChip`
+ * (components/ui/RoleChip). Kept until its last caller (admin Change account type) moves.
+ */
 export function getRoleButtonVariant(
   accountType: string | null | undefined,
   kind: "background" | "outline" = "background",

@@ -11,7 +11,6 @@ import {
   Alert,
   StyleSheet,
   ActivityIndicator,
-  Platform,
 } from 'react-native';
 import { copySensitive } from '../../../../services/sensitiveClipboard';
 import {
@@ -58,6 +57,7 @@ import {
   twoFactorResetMode,
   twoFactorSummaryLines,
 } from '../../../../utils/admin/twoFactorReset';
+import { fontForWeight } from '../../../../theme/typography';
 
 export const PasswordResetView: React.FC = () => {
   const colors = useThemeColors();
@@ -309,8 +309,8 @@ export const PasswordResetView: React.FC = () => {
             },
           ]}
         >
-          <Search size={18} color={colors.textInverse} />
-          <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.textInverse }]}>
+          <Search size={18} color={colors.primaryForeground} />
+          <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.primaryForeground }]}>
             {isSearching ? 'Searching...' : 'Search'}
           </Text>
         </TouchableOpacity>
@@ -488,9 +488,9 @@ export const PasswordResetView: React.FC = () => {
                   ]}
                 >
                   {linkCopied ? (
-                    <CheckCircle size={16} color={colors.textInverse} />
+                    <CheckCircle size={16} color={colors.primaryForeground} />
                   ) : (
-                    <Copy size={16} color={colors.textInverse} />
+                    <Copy size={16} color={colors.primaryForeground} />
                   )}
                   <Text style={[styles.copyButtonText, { color: colors.textInverse }]}>
                     {linkCopied ? 'Copied!' : 'Copy'}
@@ -531,8 +531,8 @@ export const PasswordResetView: React.FC = () => {
                 },
               ]}
             >
-              <Key size={18} color={colors.textInverse} />
-              <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.textInverse }]}>
+              <Key size={18} color={colors.primaryForeground} />
+              <Text style={[styles.buttonText, styles.primaryButtonText, { color: colors.primaryForeground }]}>
                 {isGeneratingLink ? 'Generating...' : 'Generate Reset Link'}
               </Text>
             </TouchableOpacity>
@@ -1033,9 +1033,8 @@ const styles = StyleSheet.create({
   },
   codeText: {
     fontSize: 32,
-    fontWeight: typography.fontWeight.bold,
     letterSpacing: 2,
-    fontFamily: Platform.OS === 'ios' ? 'Courier' : 'monospace',
+    ...fontForWeight('mono', 700),
     marginVertical: spacing.sm,
   },
   codeNote: {

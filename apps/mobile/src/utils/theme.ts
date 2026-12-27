@@ -2,7 +2,9 @@
 // Shared values (palette, spacing, borderRadius, fontSize) come from @firstline/shared/theme
 // Platform-specific values (shadows, animation, helpers) stay here
 
-import { lightColors, darkColors, palette, roleColors } from './colors';
+import { lightColors, darkColors, palette } from './colors';
+import { brandedColors } from './orgThemeColors';
+import type { OrgThemeColors } from '@firstline/shared/org';
 import {
   spacing as sharedSpacing,
   borderRadius as sharedBorderRadius,
@@ -118,13 +120,9 @@ export const sizes = {
 // Theme modes
 export type ThemeMode = 'light' | 'dark';
 
-// User roles (matching web app)
-export type UserRole = 'doctor' | 'triage' | 'medical' | 'admin';
-
 // Complete theme object
 export interface Theme {
   mode: ThemeMode;
-  role?: UserRole;
   colors: typeof lightColors | typeof darkColors;
   palette: typeof palette;
   spacing: typeof spacing;
@@ -135,14 +133,15 @@ export interface Theme {
   sizes: typeof sizes;
 }
 
-// Create theme for a specific mode
-export const createTheme = (mode: ThemeMode = 'light', role?: UserRole): Theme => {
-  const baseColors = mode === 'light' ? lightColors : darkColors;
-  const colors = role ? applyRoleColors(baseColors, role, mode) : baseColors;
+// Create theme for a specific mode. One greyscale theme for every account (design-system
+// Phase 7): the role-tinted primary (applyRoleColors, never called with a role) is gone.
+// `brand` (Phase 9): one mode of the organization's colours (orgTheme(), via
+// utils/orgThemeColors), laid over primary, its label, links and the focus ring only.
+export const createTheme = (mode: ThemeMode = 'light', brand?: OrgThemeColors | null): Theme => {
+  const colors = brandedColors(mode === 'light' ? lightColors : darkColors, brand);
 
   return {
     mode,
-    role,
     colors,
     palette,
     spacing,
@@ -152,43 +151,6 @@ export const createTheme = (mode: ThemeMode = 'light', role?: UserRole): Theme =
     animation,
     sizes,
   };
-};
-
-// Apply role-based color overrides (matching web ThemeProvider logic)
-const applyRoleColors = (
-  baseColors: typeof lightColors | typeof darkColors,
-  role: UserRole,
-  mode: ThemeMode
-): typeof lightColors | typeof darkColors => {
-  const roleColorMap: Record<UserRole, keyof typeof roleColors> = {
-    doctor: 'doctor', // blue primary
-    triage: 'triage', // teal primary
-    medical: 'medical', // red primary
-    admin: 'navy', // navy primary
-  };
-
-  const roleKey = roleColorMap[role];
-  if (!roleKey || !roleColors[roleKey]) return baseColors;
-
-  const roleTheme = roleColors[roleKey];
-
-  // In dark mode, use different primary colors (matching web dark theme)
-  if (mode === 'dark') {
-    return {
-      ...baseColors,
-      primary: baseColors.text, // White text as primary in dark mode
-      primaryLight: palette.grey[300],
-      primaryDark: palette.grey[100],
-    } as unknown as typeof baseColors;
-  }
-
-  // In light mode, apply role-specific primary colors
-  return {
-    ...baseColors,
-    primary: roleTheme.primary,
-    primaryLight: roleTheme.light,
-    primaryDark: roleTheme.dark,
-  } as unknown as typeof baseColors;
 };
 
 // Default themes

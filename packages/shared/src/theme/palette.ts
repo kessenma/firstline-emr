@@ -114,19 +114,23 @@ export const palette = {
     900: '#724e11',
     950: '#432a05',
   },
-  // Green - Success color
+  // Green - Success color. A real green since the design-system Phase 7 (Q30: "green for go");
+  // it was a teal (#008387) that read as Firstline's brand, not as success. Tailwind's greens,
+  // set one to two steps darker than Tailwind's names so every step reads at least as well as
+  // the teal step it replaces: 500 and 600 still carry white text and read on white (5.0:1 and
+  // 7.1:1; Tailwind's own 500 is 3.3:1), and 300/400 read on the dark page (11:1, 6:1).
   green: {
-    50: '#E6F3F3',
-    100: '#CCE6E7',
-    200: '#99CDCF',
-    300: '#66B5B7',
-    400: '#339C9F',
-    500: '#008387',
-    600: '#00696C',
-    700: '#056E73',
-    800: '#056e73',
-    900: '#001A1B',
-    950: '#001516',
+    50: '#f0fdf4',
+    100: '#dcfce7',
+    200: '#bbf7d0',
+    300: '#4ade80',
+    400: '#16a34a',
+    500: '#15803d',
+    600: '#166534',
+    700: '#14532d',
+    800: '#0f4224',
+    900: '#052e16',
+    950: '#03200f',
   },
   // Grey/Gray - Neutral colors
   grey: {

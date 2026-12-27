@@ -136,11 +136,11 @@ export const MyFeedbackSheet: React.FC<MyFeedbackSheetProps> = ({
 
         {/* Date + Version */}
         <View style={styles.itemFooter}>
-          <Text style={[styles.dateText, { color: colors.textTertiary }]}>
+          <Text style={[styles.dateText, { color: colors.textSecondary }]}>
             {formatDate(item.createdAt)}
           </Text>
           {item.appVersion && (
-            <Text style={[styles.dateText, { color: colors.textTertiary }]}>
+            <Text style={[styles.dateText, { color: colors.textSecondary }]}>
               v{item.appVersion}
             </Text>
           )}

@@ -15,6 +15,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
+import { Heading } from "@/components/ui/text";
 import Tooltip from "@/components/form/Tooltip";
 import {
   Dialog,
@@ -85,8 +86,8 @@ function SectionGrid({
         totalVisible += visible.length;
 
         return (
-          <div key={category}>
-            <div className="flex items-center gap-3 mt-8 mb-4 first:mt-0">
+          <div key={category} className="mt-8 first:mt-0">
+            <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
                 {CATEGORY_LABELS[category]}
               </h2>
@@ -146,10 +147,11 @@ function SectionDetail({
       </button>
       <Card className="border border-border bg-card p-6">
         <div className="flex items-center gap-2 mb-6">
-          <Icon className="h-5 w-5 text-muted-foreground" />
-          <h2 className="text-xl font-semibold text-foreground">
+          <Icon className="h-5 w-5 text-muted-foreground" aria-hidden />
+          {/* The open section is the page: its title is the page's only h1 (W9). */}
+          <Heading level={1}>
             {section.title}
-          </h2>
+          </Heading>
         </div>
         <SectionBody section={section} />
       </Card>
@@ -185,8 +187,8 @@ function SectionAccordion({
         totalVisible += visible.length;
 
         return (
-          <div key={category}>
-            <div className="flex items-center gap-3 mt-8 mb-4 first:mt-0">
+          <div key={category} className="mt-8 first:mt-0">
+            <div className="flex items-center gap-3 mb-4">
               <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider whitespace-nowrap">
                 {CATEGORY_LABELS[category]}
               </h2>
@@ -260,7 +262,7 @@ const AdminDashboardContent = () => {
   return (
     <div className="bg-background container px-4 py-8 mx-auto">
       <div className="flex flex-col justify-between items-center mb-8 space-y-4 md:flex-row md:space-y-0">
-        <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
+        <Heading level={1}>Admin Dashboard</Heading>
         <div className="flex flex-wrap items-center justify-center gap-3">
           {!demo && <OpenCoolifyButton />}
           <div className="relative">

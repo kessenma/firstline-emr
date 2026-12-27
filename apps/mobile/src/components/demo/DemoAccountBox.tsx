@@ -20,7 +20,6 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useOrgProfile } from '../../hooks/useOrgProfile';
 import { getBaseUrl } from '../../config';
-import { palette } from '../../utils/colors';
 import { ACCOUNT_BOX_TEXT as T, BIG_TEXT_SCALE, hasEntryChoices, ownAccountWords, showsAccountBox } from '../../utils/demoWizard';
 import { setOwnDemoAdminRights } from '../../services/demoWizardCalls';
 import { authService } from '../../services/AuthService';
@@ -84,7 +83,7 @@ export const DemoAccountBox: React.FC = () => {
           // change before the answer is ignored by the lock above.
           accessibilityLabel={`${T.rights}. ${T.rightsNote}`}
           accessibilityState={{ checked: on, busy }}
-          trackColor={{ true: palette.teal[500], false: colors.border }}
+          trackColor={{ true: colors.success, false: colors.border }}
           testID="demo-admin-rights"
         />
         <View style={styles.rowText}>

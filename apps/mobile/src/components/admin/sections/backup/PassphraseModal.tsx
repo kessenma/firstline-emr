@@ -203,7 +203,7 @@ export default function PassphraseModal({
               onPress={handleSubmit}
               disabled={!isValid || isLoading}
             >
-              <Text style={[styles.submitButtonText, { color: colors.textInverse }]}>
+              <Text style={[styles.submitButtonText, { color: colors.primaryForeground }]}>
                 {isLoading
                   ? 'Processing...'
                   : requireConfirmation

@@ -17,22 +17,22 @@ interface WorkflowSectionProps {
 // Secure Patient Intake workflow steps
 const intakeSteps = [
   {
-    title: "Secure Token Generation",
+    title: "Secure token generation",
     description:
       "Mission coordinator creates a patient record with Telegram Chat ID. System generates a unique cryptographic token linked 1:1 to that specific chat.",
   },
   {
-    title: "Multilingual Intake Form",
+    title: "Multilingual intake form",
     description:
       "Patient receives personalized link via Telegram. Form supports 8 languages (English, Arabic, Farsi, Pashto, Turkish, Urdu, Spanish, French) with seamless switching.",
   },
   {
-    title: "Verified Submission",
+    title: "Verified submission",
     description:
       "Patient completes intake with name, DOB, contact info, and chief complaint. System validates token + chat ID match before accepting data.",
   },
   {
-    title: "Triage Notification",
+    title: "Triage notification",
     description:
       "Mission coordinator is notified of new submission. Patient information is ready for surgical case review.",
   },
@@ -41,27 +41,27 @@ const intakeSteps = [
 // Mission Surgical Workflow steps
 const missionWorkflowSteps = [
   {
-    title: "Case Review & Prioritization",
+    title: "Case review & prioritization",
     description:
       "Surgeons review patient records remotely, prioritizing based on surgical complexity, urgency, and mission capacity.",
   },
   {
-    title: "On-Site Pre-Operative Assessment",
+    title: "On-site pre-operative assessment",
     description:
       "During the mission, surgeons complete comprehensive evaluations with full documentation in the offline-capable EMR.",
   },
   {
-    title: "Surgical Documentation",
+    title: "Surgical documentation",
     description:
       "Complete operative notes, intra-operative images, and post-operative plans documented in real-time or synced when connectivity allows.",
   },
   {
-    title: "Post-Operative Care",
+    title: "Post-operative care",
     description:
       "Clinical team documents post-operative course, medications, and discharge instructions with patient-specific follow-up protocols.",
   },
   {
-    title: "Inter-Mission Follow-Up",
+    title: "Inter-mission follow-up",
     description:
       "Local partners report patient outcomes between missions. Returning teams access complete longitudinal records for follow-up care.",
   },
@@ -120,10 +120,10 @@ const AnimatedStep = React.memo(function AnimatedStep({
         <span className="relative z-10 drop-shadow-md">{index + 1}</span>
       </motion.div>
       <div className="flex-1 pt-1 group">
-        <h3 className="text-xl font-bold text-foreground pb-2 font-aleo group-hover:text-primary transition-colors duration-300">
+        <h3 className="text-xl font-bold text-foreground pb-2 group-hover:text-primary transition-colors duration-300">
           {step.title}
         </h3>
-        <p className="text-base text-muted-foreground font-figtree leading-relaxed">{step.description}</p>
+        <p className="text-base text-muted-foreground leading-relaxed">{step.description}</p>
       </div>
     </motion.div>
   );
@@ -199,13 +199,13 @@ export function WorkflowSection({ className = "" }: WorkflowSectionProps) {
         
         <div className="relative z-10">
         <motion.h2
-          className="mb-4 text-3xl font-extrabold text-foreground font-aleo drop-shadow-sm"
+          className="mb-4 text-3xl font-semibold tracking-[-0.02em] text-foreground drop-shadow-sm"
           initial={{ opacity: 0, y: -20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          Secure Patient Intake
+          Secure patient intake
         </motion.h2>
         <motion.p
           className="mb-8 text-muted-foreground"
@@ -256,13 +256,13 @@ export function WorkflowSection({ className = "" }: WorkflowSectionProps) {
         
         <div className="relative z-10">
         <motion.h2
-          className="mb-4 text-3xl font-extrabold text-foreground font-aleo drop-shadow-sm"
+          className="mb-4 text-3xl font-semibold tracking-[-0.02em] text-foreground drop-shadow-sm"
           initial={{ opacity: 0, y: -20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6 }}
         >
-          Mission Surgical Workflow
+          Mission surgical workflow
         </motion.h2>
         <motion.p
           className="mb-8 text-muted-foreground"

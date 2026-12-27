@@ -230,10 +230,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
           {displayName}
         </Text>
         {item.chiefComplaint ? (
-          <Text
-            style={[styles.chiefComplaint, { color: colors.textSecondary }]}
-            numberOfLines={1}
-          >
+          <Text style={[styles.chiefComplaint, { color: colors.textSecondary }]}>
             {item.chiefComplaint}
           </Text>
         ) : null}
@@ -737,7 +734,7 @@ export const PatientSearchModal: React.FC<PatientSearchModalProps> = ({
                     ]}
                     onPress={handleConfirmSend}
                   >
-                    <Text style={[styles.sendButtonText, { color: '#FFFFFF' }]}>
+                    <Text style={[styles.sendButtonText, { color: colors.primaryForeground }]}>
                       Send Patient Card
                     </Text>
                   </TouchableOpacity>

@@ -51,7 +51,7 @@ export default function DrawerWithConfirmation() {
             </Drawer>
 
             {/* Button to open the drawer */}
-            <Button onClick={() => setShowModal(true)}>Open Confirmation</Button>
+            <Button intent="primary" onClick={() => setShowModal(true)}>Open Confirmation</Button>
         </div>
     )
 }

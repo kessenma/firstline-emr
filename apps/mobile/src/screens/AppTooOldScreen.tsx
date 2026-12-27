@@ -9,13 +9,13 @@
 import React from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
+import { signInGround as ground } from '../theme/signInGround';
 import { OrgLogo } from '../components/org/OrgLogo';
 import { useOrgProfile } from '../hooks/useOrgProfile';
 import { useAppVersion } from '../hooks/useAppVersion';
 import { getActiveBaseUrl } from '../config';
 import { hostLabel } from '../utils/serverAddress';
 import { APP_TOO_OLD_SENTENCE } from '../utils/dataShape';
-import { brandColors, palette } from '../utils/colors';
 
 /** The sentence in its two parts, as the screen sets them: what is wrong, and what to do. */
 export function tooOldParts(sentence: string = APP_TOO_OLD_SENTENCE): { what: string; todo: string } {
@@ -97,7 +97,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     lineHeight: 30,
     fontWeight: '700',
-    color: brandColors.white,
+    color: ground.text,
     textAlign: 'center',
   },
   todo: {
@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
     fontSize: 20,
     lineHeight: 26,
     fontWeight: '600',
-    color: palette.teal[400],
+    color: ground.accent,
     textAlign: 'center',
   },
   server: {
@@ -116,7 +116,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   serverHost: {
-    color: brandColors.white,
+    color: ground.text,
     fontWeight: '600',
   },
   change: {
@@ -125,7 +125,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   changeText: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontSize: 15,
     lineHeight: 19,
     fontWeight: '600',

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useThemeColors } from '../contexts/ThemeContext';
+import { fontForWeight } from '../theme/typography';
 
 interface ErrorCardProps {
   error: Error | string;
@@ -123,7 +124,7 @@ const styles = StyleSheet.create({
   },
   stackText: {
     fontSize: 11,
-    fontFamily: 'monospace',
+    ...fontForWeight('mono', 400),
     lineHeight: 16,
   },
   buttonContainer: {

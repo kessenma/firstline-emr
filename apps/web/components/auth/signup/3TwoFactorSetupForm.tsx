@@ -170,14 +170,14 @@ const TwoFactorSetupForm: React.FC = () => {
                     ))}
                   </div>
                 </div>
-                <Button
+                <Button intent="primary"
                   type="button"
                   onClick={handleStartTotpSetup}
                   disabled={totpLoading}
                   className="w-full"
                 >
                   {totpLoading ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Setting up...</>
+                    <><Loader2 className="h-4 w-4 animate-spin" />Setting up...</>
                   ) : (
                     "Set Up Authenticator"
                   )}
@@ -214,12 +214,12 @@ const TwoFactorSetupForm: React.FC = () => {
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground w-24 shrink-0">Account name</span>
                         <code className="text-xs bg-muted px-2 py-1 rounded font-mono select-all flex-1">{TOTP_ISSUER}</code>
-                        <CopyButton textToCopy={TOTP_ISSUER} label="Account name" size="icon" variant="ghost" />
+                        <CopyButton textToCopy={TOTP_ISSUER} label="Account name" size="icon" intent="ghost" />
                       </div>
                       <div className="flex items-center gap-2">
                         <span className="text-xs text-muted-foreground w-24 shrink-0">Secret key</span>
                         <code className="text-xs bg-muted px-2 py-1 rounded font-mono select-all flex-1">{manualEntryKey}</code>
-                        <CopyButton textToCopy={manualEntryKey} label="Secret key" size="icon" variant="ghost" />
+                        <CopyButton textToCopy={manualEntryKey} label="Secret key" size="icon" intent="ghost" />
                       </div>
                     </div>
                   </div>
@@ -247,14 +247,14 @@ const TwoFactorSetupForm: React.FC = () => {
                   <p className="text-sm text-destructive">{totpError}</p>
                 )}
 
-                <Button
+                <Button intent="primary"
                   type="button"
                   onClick={handleVerifyTotp}
                   disabled={totpCode.length !== 6 || totpLoading}
                   className="w-full"
                 >
                   {totpLoading ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Verifying...</>
+                    <><Loader2 className="h-4 w-4 animate-spin" />Verifying...</>
                   ) : (
                     "Verify Code"
                   )}
@@ -289,13 +289,13 @@ const TwoFactorSetupForm: React.FC = () => {
                     type="button"
                     onClick={handlePasskeySetup}
                     disabled={passkeyLoading}
-                    variant="outline"
+                    intent="outline"
                     className="w-full"
                   >
                     {passkeyLoading ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Setting up...</>
+                      <><Loader2 className="h-4 w-4 animate-spin" />Setting up...</>
                     ) : (
-                      <><Fingerprint className="h-4 w-4 mr-2" />Add Passkey for Faster Login</>
+                      <><Fingerprint className="h-4 w-4" />Add Passkey for Faster Login</>
                     )}
                   </Button>
                 </div>

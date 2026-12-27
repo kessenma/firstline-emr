@@ -358,14 +358,14 @@ const PatientPhotoResponder: React.FC<PatientPhotoResponderProps> = ({
             <div className="mt-6 flex gap-3">
               <Button
                 className="flex-1"
-                variant="orange"
+                intent="primary"
                 onClick={() => answer(true)}
               >
                 {t("consentAllow")}
               </Button>
               <Button
                 className="flex-1"
-                variant="outline"
+                intent="outline"
                 onClick={() => answer(false)}
               >
                 {t("consentDeny")}

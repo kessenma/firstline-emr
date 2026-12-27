@@ -610,7 +610,7 @@ export default function AdminDashboardView({
               style={[styles.modalButton, { backgroundColor: colors.primary }]}
               onPress={toggleHelpModal}
             >
-              <Text style={[styles.modalButtonText, { color: colors.textInverse }]}>Got it!</Text>
+              <Text style={[styles.modalButtonText, { color: colors.primaryForeground }]}>Got it!</Text>
             </TouchableOpacity>
           </View>
         </View>
