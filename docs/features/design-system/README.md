@@ -1155,7 +1155,10 @@ phone's `nativeFontsBundled` stays off on `main` until the sweeps (off on
 | 4b phone chart header collapse | built, not merged | `typography/chart-collapse` |
 | 7 greyscale base | built, not merged | `typography/greyscale` |
 | Inter only (Q4), phone Inter off (Q33) | built, not merged | `typography/inter-only` |
-| 5c, 9 | next, after 7 | |
+| 5c web buttons, admin folders | building | `typography/buttons-admin` |
+| 5c web buttons, other folders | building | `typography/buttons-rest` |
+| 5c files `feat/languages` changes (77), alias removal | after `feat/languages` merges | |
+| 9 org colours on staff web and phone | building | `typography/org-staff` |
 | 11 folder sweeps | after `feat/languages` merges | |
 
 ## Reviewing and merging (for Kyle)
