@@ -2,7 +2,7 @@
 // Fixes from the iOS simulator pass of My cases: the Day view's hour column fits its labels, and
 // My cases' "Today" is the mission's today.
 import { todayIn } from '@firstline/shared/my-cases';
-import { hourColumnWidth } from '../myCases/dayTimes';
+import { DEFAULT_TIME_PREFS, hourColumnWidth, prefsWords } from '../myCases/dayTimes';
 import { viewMission } from '../myCases/list';
 
 describe('hourColumnWidth', () => {
@@ -53,5 +53,14 @@ describe('viewMission (whose today My cases shows)', () => {
     expect(viewMission([], missions, todayOf)).toBe('amman');
     expect(viewMission([], [{ id: 'x', status: null }], todayOf)).toBe('x');
     expect(viewMission([], [], todayOf)).toBeNull();
+  });
+});
+
+describe('prefsWords (mid-sentence)', () => {
+  it('lower-cases the clock word and keeps a home zone as written', () => {
+    expect(prefsWords({ ...DEFAULT_TIME_PREFS, timeFormat: 'auto', timeZoneMode: 'home', homeTimeZone: 'Europe/Berlin' })).toBe(
+      'automatic clock, home time (Europe/Berlin)',
+    );
+    expect(prefsWords({ ...DEFAULT_TIME_PREFS, timeFormat: '24h', timeZoneMode: 'mission' })).toBe('24-hour clock, mission time');
   });
 });

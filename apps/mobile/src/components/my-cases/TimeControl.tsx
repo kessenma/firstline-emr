@@ -81,7 +81,7 @@ export const TimeControl: React.FC<{ prefs: TimePrefs; onChange: (next: TimePref
   return (
     <View style={styles.line}>
       <Text style={[styles.small, styles.grow, { color: colors.textSecondary }]} numberOfLines={2}>
-        {`Times: ${prefsWords(prefs).toLowerCase()}${fromView ? ' (only here)' : ''}`}
+        {`Times: ${prefsWords(prefs)}${fromView ? ' (only here)' : ''}`}
       </Text>
       <TouchableOpacity
         onPress={() => {

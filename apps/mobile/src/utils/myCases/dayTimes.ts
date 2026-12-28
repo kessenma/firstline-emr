@@ -234,13 +234,16 @@ export function hourColumnWidth(labels: readonly string[], fontSize: number, min
   return Math.max(min, Math.ceil(longest * fontSize * MONO_CHAR_EM) + 12);
 }
 
-/** "24-hour clock, mission time" (the setting and the view say what is picked). */
+/**
+ * "24-hour clock, mission time" (the setting and the view say what is picked), for the middle
+ * of a sentence: the clock word is lower case, a home zone keeps its own ("Europe/Berlin").
+ */
 export function prefsWords(prefs: TimePrefs): string {
   const zone =
     prefs.timeZoneMode === 'home' && prefs.homeTimeZone
       ? `home time (${prefs.homeTimeZone})`
       : ZONE_PHRASE[prefs.timeZoneMode];
-  return `${CLOCK_WORDS[prefs.timeFormat]} clock, ${zone}`;
+  return `${CLOCK_WORDS[prefs.timeFormat].toLowerCase()} clock, ${zone}`;
 }
 
 /**
