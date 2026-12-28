@@ -269,3 +269,28 @@ The patient agreement: the fourth box a patient ticks (the built-in text). File:
 | Urdu | میں اتفاق کرتا/کرتی ہوں کہ میرا ڈاکٹر اور {{org.name}} کا دیگر عملہ میری دیکھ بھال کے بارے میں، بشمول ٹیسٹ کے نتائج، نسخے، اپائنٹمنٹس اور بلنگ، SMS یا ٹیلیگرام جیسی میسجنگ ایپ کے ذریعے مجھ سے رابطہ کر سکتا ہے۔ | میں اتفاق کرتا/کرتی ہوں کہ میرا معالج اور {{org.name}} کا دیگر عملہ میری دیکھ بھال کے بارے میں، بشمول ٹیسٹ کے نتائج، نسخے، اپائنٹمنٹس اور بلنگ، SMS یا ٹیلیگرام جیسی میسجنگ ایپ کے ذریعے مجھ سے رابطہ کر سکتا ہے۔ | not confirmed | Today's word may be right as it is. |
 | Spanish | Acepto que mi médico y otros miembros del personal de {{org.name}} se comuniquen conmigo por SMS o mediante una aplicación de mensajería como Telegram sobre mi atención, incluidos resultados de pruebas, recetas, citas y facturación. | Acepto que mi profesional de salud y otros miembros del personal de {{org.name}} se comuniquen conmigo por SMS o mediante una aplicación de mensajería como Telegram sobre mi atención, incluidos resultados de pruebas, recetas, citas y facturación. | not confirmed |  |
 | French | J'accepte que mon médecin et d'autres membres du personnel de {{org.name}} me contactent par SMS ou via une application de messagerie comme Telegram au sujet de mes soins, y compris les résultats d'examens, les ordonnances, les rendez-vous et la facturation. | J'accepte que mon soignant et d'autres membres du personnel de {{org.name}} me contactent par SMS ou via une application de messagerie comme Telegram au sujet de mes soins, y compris les résultats d'examens, les ordonnances, les rendez-vous et la facturation. | not confirmed |  |
+
+## New texts, English until confirmed
+
+A text that is new in English is shown in English in every language until a reader of the
+language confirms a translation (D34). Its lines below have English as today's text and a
+machine proposal, marked `not confirmed` like the lines above, and the same test holds them.
+
+### `patientRx.expiredTitle`
+
+The title on the patient's prescription page once the prescription is past its valid-till date.
+File: `packages/shared/src/medications/patient-rx-translations.ts` (`expiredTitle`, listed in
+`PATIENT_RX_KEYS_TO_TRANSLATE`).
+
+- English before: (none: the page had no such title)
+- English now: This prescription has expired
+
+| Language | Today's text | Proposed text | Status | Note |
+| --- | --- | --- | --- | --- |
+| Arabic | This prescription has expired | انتهت صلاحية هذه الوصفة الطبية | not confirmed | New text, shown in English until confirmed. |
+| Farsi | This prescription has expired | اعتبار این نسخه به پایان رسیده است | not confirmed | New text, shown in English until confirmed. |
+| Pashto | This prescription has expired | د دې نسخې د اعتبار موده پای ته رسېدلې ده | not confirmed | New text, shown in English until confirmed. |
+| Turkish | This prescription has expired | Bu reçetenin süresi doldu | not confirmed | New text, shown in English until confirmed. |
+| Urdu | This prescription has expired | اس نسخے کی میعاد ختم ہو چکی ہے | not confirmed | New text, shown in English until confirmed. |
+| Spanish | This prescription has expired | Esta receta ha caducado | not confirmed | New text, shown in English until confirmed. |
+| French | This prescription has expired | Cette ordonnance a expiré | not confirmed | New text, shown in English until confirmed. |

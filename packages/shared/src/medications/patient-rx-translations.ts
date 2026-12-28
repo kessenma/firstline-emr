@@ -95,8 +95,9 @@ export const PATIENT_RX_KEYS_TO_REVIEW: readonly PatientRxTranslationKey[] = [
 
 /**
  * Keys whose text is still English in every language: new text waits for a translation that
- * a named person has confirmed (docs/features/specialties-and-demo-entry, D34). Remove a key
- * once its translations are in.
+ * a named person has confirmed (docs/features/specialties-and-demo-entry, D34). Machine
+ * proposals, marked not confirmed, are in that folder's translations-to-confirm.md. Remove a
+ * key once its translations are in.
  */
 export const PATIENT_RX_KEYS_TO_TRANSLATE: readonly PatientRxTranslationKey[] = ['expiredTitle'];
 
