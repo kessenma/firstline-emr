@@ -40,7 +40,7 @@ export function CacheDebugPanel() {
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Database className="w-4 h-4 text-accent-foreground" />
-              <CardTitle className="text-sm">Cache Stats</CardTitle>
+              <CardTitle>Cache Stats</CardTitle>
               <Badge variant="secondary" className="text-xs">
                 {stats.totalEntries} entries
               </Badge>

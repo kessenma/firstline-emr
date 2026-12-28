@@ -4,7 +4,7 @@
 import React, { useState } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Save } from 'lucide-react'
-import { cn } from '@/lib/utils'
+import { IconButton } from '@/components/ui/button'
 import { useUserSettings } from '@/components/user-profile/settings/UserSettingsViewModel'
 import { usePathname } from 'next/navigation'
 import { useToast } from '@/components/hooks/useToast'
@@ -54,16 +54,15 @@ export const SaveButton: React.FC = () => {
     }
 
     return (
-        <button
+        <IconButton
+            type="button"
+            intent="outline"
+            shape="round"
             onClick={handleClick}
-            className={cn(
-                'flex items-center justify-center p-2 rounded-full border-2 bg-card border-border text-foreground',
-                'hover:bg-primary hover:text-primary-foreground transition-colors duration-300',
-                'relative overflow-hidden'
-            )}
-            aria-label="Save current page"
+            className="relative overflow-hidden"
+            label="Save current page"
             title="Save current page for access on other devices"
-        >
+            icon={
             <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                     key={iconKey}
@@ -81,9 +80,10 @@ export const SaveButton: React.FC = () => {
                         opacity: { duration: 0.3, delay: 0.3 }
                     }}
                 >
-                    <Save size={20} className="rotate-90 transform" />
+                    <Save className="rotate-90 transform" />
                 </motion.div>
             </AnimatePresence>
-        </button>
+            }
+        />
     )
 }

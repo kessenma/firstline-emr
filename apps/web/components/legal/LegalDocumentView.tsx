@@ -89,7 +89,7 @@ const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ document: doc }) 
     <div className="container mx-auto py-8 px-4">
       <Card className="max-w-3xl mx-auto bg-card">
         <CardHeader>
-          <CardTitle className="text-3xl font-bold text-center text-primary pb-2 border-b-2 border-primary">
+          <CardTitle className="text-page-title text-center text-foreground pb-2 border-b-2 border-primary">
             {doc.title}
           </CardTitle>
         </CardHeader>
