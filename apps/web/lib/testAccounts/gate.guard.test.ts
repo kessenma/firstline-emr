@@ -34,7 +34,7 @@ const ASKS: Record<string, { times: number; what: string }> = {
 
 /** file → the gated check it calls before it signs anything. */
 const BEHIND: Record<string, { calls: string; in: string }> = {
-  "app/api/auth/refresh-powersync/route.ts": { calls: "accountFromSessionToken(", in: "lib/sessionTokenAccount.ts" },
+  "app/api/auth/refresh-powersync/route.ts": { calls: "checkSessionToken(", in: "lib/sessionTokenAccount.ts" },
   "app/api/user/change-password/route.ts": { calls: "verifySessionFromRequest(", in: "lib/dal.ts" },
   "app/api/auth/totp/route.ts": { calls: "verifySessionFromRequest(", in: "lib/dal.ts" },
   "app/api/user/recovery-codes/route.ts": { calls: "verifySessionFromRequest(", in: "lib/dal.ts" },
@@ -55,8 +55,7 @@ const OTHER: Record<string, string> = {
   "lib/authenticatorSetup.ts": "Signs an authenticator setup step; it gives no session.",
   "lib/secondStepSetup.ts": "Signs the setup token of the second step; every route that takes it gives no session.",
   "lib/passwordResetProof.ts": "Proof of a reset code; a new password is not a session.",
-  "app/api/auth/forgot-password/verify-security-answer/route.ts": "Proof of a security answer for a password reset; no session.",
-  "lib/auth-db-helpers.ts": "Compares a security answer; no session.",
+  "lib/signInAnswers.ts": "Compares a password with a stand-in when there is no account, for the same work; lets no one in.",
   "app/api/demo/session/route.ts": "A demo server's own entry; test accounts are never on there (switch.ts).",
   "lib/rx-access-gate.ts": "A patient's prescription link, not an account.",
   "lib/server/videoCall.ts": "A single upload credential inside a call, not an account.",
@@ -137,7 +136,7 @@ describe("where a test account's end is enforced", () => {
   test("every file that checks a password or signs a token is on exactly one list", () => {
     const found = sources(join(WEB, "app"))
       .concat(sources(join(WEB, "lib")))
-      .filter((file) => /bcrypt\.compare\(|signSessionToken\(|mobileSessionBody\(|jwt\.sign\(/.test(read(file)))
+      .filter((file) => /bcrypt\.compare\(|signSessionToken\(|mobileSessionBody\(|startPhoneSession\(|jwt\.sign\(/.test(read(file)))
       .filter((file) => !file.startsWith("lib/testAccounts/"))
       .sort();
     expect(found.length).toBeGreaterThan(20);

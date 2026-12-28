@@ -85,7 +85,7 @@ function RemoveForm({ set }: { set: TestAccountSetView }) {
           </>
         )}
         <div>
-          <Button type="submit" variant="destructive" size="sm">
+          <Button type="submit" intent="destructive" size="sm">
             Remove this set
           </Button>
         </div>
