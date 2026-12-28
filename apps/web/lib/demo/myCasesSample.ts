@@ -45,6 +45,8 @@ export interface MyCasesSample {
   assignments: Array<typeof t.caseAssignments.$inferInsert>;
   drafts: Array<typeof t.caseListDrafts.$inferInsert>;
   publications: Array<typeof t.caseListPublications.$inferInsert>;
+  roomTeams: Array<typeof t.caseRoomTeams.$inferInsert>;
+  clearingPlans: Array<{ patientId: string; plannedOperation: string; plannedMinutes: number }>;
 }
 
 interface CasePlan {
@@ -79,6 +81,9 @@ export function myCasesSample(input: MyCasesSampleInput): MyCasesSample {
       rooms: ["OR 1", "OR 2"],
       reminderTime: "17:00",
       reminderPush: true,
+      dayStart: "08:00",
+      dayEnd: "16:00",
+      specialtyMinutes: { "Orthopedic Trauma": 90, "Pediatric Orthopedics": 45 },
       updatedById: staff.amira.id,
       updatedAt: earlier,
       createdAt: earlier,
@@ -256,5 +261,95 @@ export function myCasesSample(input: MyCasesSampleInput): MyCasesSample {
       createdAt: new Date(stamp.at),
     },
   ];
-  return { settings, roles, localStaff, cases, assignments, drafts, publications };
+
+  // ── Round 2 (contract: Round 2) ──
+  // Room teams at Amman, published: today's OR 1 and tomorrow's two rooms.
+  const team = (day: string, room: string, role: "surgeon" | "anesthesia" | "assistant", who: Person | { localStaffKey: string }) => ({
+    id: id("case_room_teams", `amman:${day === today ? "today" : "tomorrow"}:${room}:${role}`),
+    missionId: missions.amman.id,
+    scopeKey: missions.amman.id,
+    day,
+    room,
+    role,
+    userId: "id" in who ? who.id : null,
+    localStaffId: "localStaffKey" in who ? staffIds[who.localStaffKey]! : null,
+    name: "name" in who ? who.name : staffNames[who.localStaffKey]!,
+    publishedAt: earlier,
+    publishedById: staff.sara.id,
+    publishedByName: staff.sara.name,
+    createdAt: earlier,
+    updatedAt: earlier,
+  });
+  const roomTeams: MyCasesSample["roomTeams"] = [
+    team(today, "OR 1", "anesthesia", { localStaffKey: "salma" }),
+    team(today, "OR 1", "assistant", staff.omar),
+    team(tomorrow, "OR 1", "surgeon", staff.omar),
+    team(tomorrow, "OR 1", "anesthesia", { localStaffKey: "salma" }),
+    team(tomorrow, "OR 2", "surgeon", staff.youssef),
+  ];
+  // Four finished cases earlier in the mission, with times, so durations have something to show
+  // (three of one operation by one surgeon: the operation-and-surgeon median appears).
+  const finished: Array<{ key: string; patient: PatientRef; operation: string; daysBack: number; minutes: number; surgeon: Person }> = [
+    { key: "amman:done:1", patient: patients.fatima, operation: "Knee arthroscopy, right", daysBack: 3, minutes: 55, surgeon: staff.james },
+    { key: "amman:done:2", patient: patients.omid, operation: "Knee arthroscopy, right", daysBack: 2, minutes: 65, surgeon: staff.james },
+    { key: "amman:done:3", patient: patients.ahmad, operation: "Knee arthroscopy, right", daysBack: 1, minutes: 60, surgeon: staff.james },
+    { key: "amman:done:4", patient: patients.yusuf, operation: "Achilles tendon repair, right", daysBack: 1, minutes: 85, surgeon: staff.sara },
+  ];
+  finished.forEach((f, i) => {
+    const caseId = id("surgical_cases", f.key);
+    const day = addDays(today, -f.daysBack);
+    const startedAt = new Date(now.getTime() - f.daysBack * 86_400_000 - (6 - i) * 3_600_000);
+    const endedAt = new Date(startedAt.getTime() + f.minutes * 60_000);
+    cases.push({
+      id: caseId,
+      patientId: f.patient.id,
+      missionId: missions.amman.id,
+      operation: f.operation,
+      status: "signed",
+      createdAt: startedAt,
+      createdById: f.surgeon.id,
+      createdByName: f.surgeon.name,
+      deviceId: "web",
+      receivedAt: startedAt,
+      updatedAt: endedAt,
+      plannedOn: day,
+      room: "OR 2",
+      listPosition: 1,
+      plannedMinutes: null,
+      confirmedAt: startedAt,
+      confirmedById: staff.sara.id,
+      confirmedByName: staff.sara.name,
+      startedAt,
+      endedAt,
+      signedAt: endedAt,
+      signedById: f.surgeon.id,
+      signedByName: f.surgeon.name,
+      planChangedAt: startedAt,
+      planChangedByName: staff.sara.name,
+    });
+    assignments.push({
+      id: id("case_assignments", `${f.key}:0`),
+      caseId,
+      patientId: f.patient.id,
+      missionId: missions.amman.id,
+      scopeKey: missions.amman.id,
+      userId: f.surgeon.id,
+      name: f.surgeon.name,
+      role: "surgeon",
+      state: "on",
+      via: "planner",
+      addedById: staff.sara.id,
+      addedByName: staff.sara.name,
+      publishedAt: startedAt,
+      createdAt: startedAt,
+      updatedAt: startedAt,
+    });
+  });
+  // What was planned when the cleared patients were cleared (Q41).
+  const clearingPlans: MyCasesSample["clearingPlans"] = [
+    { patientId: patients.rania.id, plannedOperation: "Total knee replacement, left", plannedMinutes: 120 },
+    { patientId: patients.daniel.id, plannedOperation: "Achilles tendon repair, right", plannedMinutes: 90 },
+    { patientId: patients.hassan.id, plannedOperation: "Lumbar decompression L4-L5", plannedMinutes: 150 },
+  ];
+  return { settings, roles, localStaff, cases, assignments, drafts, publications, roomTeams, clearingPlans };
 }

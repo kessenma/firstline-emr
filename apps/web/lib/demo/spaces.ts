@@ -70,6 +70,12 @@ export const SPACE_TABLES = [
   "mission_local_staff",
   "case_list_drafts",
   "case_list_publications",
+  // My cases round 2 (contract: Round 2, Backup, delete, demo): room teams are mission-keyed;
+  // membership rows take their member's space by trigger, so only the rows of the role
+  // accounts a visitor copies land in the space (the others meet the seeded row and are
+  // skipped by `on conflict do nothing`).
+  "case_room_teams",
+  "team_members",
 ] as const;
 
 export type SpaceTable = (typeof SPACE_TABLES)[number];
@@ -84,6 +90,8 @@ const MISSION_KEYED: ReadonlySet<SpaceTable> = new Set([
   "mission_local_staff",
   "case_list_drafts",
   "case_list_publications",
+  "case_room_teams",
+  "team_members",
 ]);
 
 /** Tables that belong to a patient through a Telegram thread, and the column naming it. */
@@ -412,6 +420,14 @@ async function adoptRows(tx: Tx, space: string, swap: AccountSwap): Promise<void
       }
     }
   }
+  // Membership rows of the seeded account were left out of the copy (they stay in no space),
+  // so the second account gets its own copies of them (team_members, round 2).
+  await tx.execute(sql`
+    insert into team_members (id, kind, mission_id, user_id, joined_at, how)
+    select demo_copy_id(${space}::uuid, t.id), t.kind, t.mission_id, ${to}::uuid, t.joined_at, t.how
+      from team_members t
+     where t.user_id = ${from}::uuid and t.demo_space is null and t.left_at is null
+    on conflict do nothing`);
   await rebuildCareTeams(tx, space);
 }
 

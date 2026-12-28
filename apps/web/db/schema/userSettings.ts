@@ -59,6 +59,12 @@ export const userSettings = pgTable(
     // What the app opens on (My cases D14): 'dashboard' (the patient list) or 'my_cases'.
     startScreen: varchar("start_screen", { length: 16 }).default("dashboard").notNull(),
 
+    // How times show (My cases round 2, Q33): 'auto' | '12h' | '24h', and which zone
+    // ('mission' | 'device' | 'home', with the home zone's IANA name).
+    timeFormat: varchar("time_format", { length: 8 }).default("auto").notNull(),
+    timeZoneMode: varchar("time_zone_mode", { length: 8 }).default("mission").notNull(),
+    homeTimeZone: varchar("home_time_zone", { length: 64 }),
+
     // Quiet hours
     quietHoursEnabled: boolean("quiet_hours_enabled").default(false),
     quietHoursStart: varchar("quiet_hours_start", { length: 10 }), // "22:00"

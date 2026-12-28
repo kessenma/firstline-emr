@@ -875,7 +875,7 @@ notices and chat post. Demo policy: blocked like the other CLI routes.
 
 - New columns in the existing buckets: `case_list` gains `started_at`, `ended_at`;
   `mission_case_settings` gains the eight settings columns; `user_settings` gains the three time
-  columns.
+  columns; `surgical_cases` in `anesthesia_record` and `chart` gains `started_at`, `ended_at`.
 - A person who leaves a mission (or stops being its planner) loses its case rows from the phone
   at the next sync. A non-member still reads a mission's list through `GET /cases` (the routes
   have not changed who may read).
@@ -885,7 +885,8 @@ notices and chat post. Demo policy: blocked like the other CLI routes.
   `mission_case_settings.day_start`, `day_end`, `assistant_rules` (text, JSON),
   `people_mode`, `packing`, `fill_target_percent` (integer), `use_clearing_plan` (integer 0/1),
   `specialty_minutes` (text, JSON); `user_settings.time_format`, `time_zone_mode`,
-  `home_time_zone`. All read-only on the phone (writes go through the routes).
+  `home_time_zone`; `surgical_cases.started_at`, `ended_at`. All read-only on the phone (writes
+  go through the routes).
 - Sync service: redeploy by hand after the web deploy (new buckets; phones download again).
 
 ### Backup, delete, demo (round 2)

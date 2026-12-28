@@ -143,6 +143,9 @@ export const surgicalCases = pgTable(
     // The last live change of the plan or its people (the publish conflict check reads it).
     planChangedAt: timestamp("plan_changed_at", { withTimezone: true }),
     planChangedByName: text("plan_changed_by_name"),
+    // My cases round 2 (Q38): when the case started and ended, for durations. Set once.
+    startedAt: timestamp("started_at", { withTimezone: true }),
+    endedAt: timestamp("ended_at", { withTimezone: true }),
   },
   (table) => [
     index("surgical_cases_patient_created_idx").on(table.patientId, table.createdAt),

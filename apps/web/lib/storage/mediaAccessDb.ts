@@ -16,6 +16,7 @@ import {
   videoCallSessions,
 } from "@/db/schema";
 import { getOrgProfile } from "@/lib/org/profile";
+import { memberOfMissionSql } from "@/lib/missions/membership";
 import { loadChartFacts } from "@/lib/patient/chartAccessDb";
 import { recordChartUse } from "@/lib/patient/chartAccessRecord";
 import {
@@ -90,11 +91,11 @@ export const dbMediaAccessLookups: MediaAccessLookups = {
       .where(eq(missions.id, missionId))
       .limit(1);
     if (!row) return null;
-    // Same membership test as GET /api/missions/{id}/members.
+    // Same membership test as GET /api/missions/{id}/members (lib/missions/membership.ts).
     const members = await db
       .select({ id: users.id })
       .from(users)
-      .where(sql`${users.missions} @> ARRAY[${missionId}]`);
+      .where(memberOfMissionSql(users.id, missionId));
     return { status: String(row.status), memberIds: members.map((m) => m.id) };
   },
 
