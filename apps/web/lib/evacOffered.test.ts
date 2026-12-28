@@ -1,6 +1,6 @@
 // The account type Evac is offered and accepted nowhere (Kyle's answer Q10 on the sync-rig board).
 // The database's account_type list never held it: a form or route that offered it led to a
-// server error on save. This reads the web app's and the shared package's source files and fails
+// server error on save. This reads the web app's source files (scripts included) and the shared package's and fails
 // when one names Evac as a value, outside the short list below.
 //
 // What may still name it, and why:
@@ -16,7 +16,13 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const repo = join(import.meta.dir, "../../..");
-const ROOTS = ["apps/web/app", "apps/web/components", "apps/web/lib", "packages/shared/src"];
+const ROOTS = [
+  "apps/web/app",
+  "apps/web/components",
+  "apps/web/lib",
+  "apps/web/scripts",
+  "packages/shared/src",
+];
 const READERS = new Set([
   "packages/shared/src/user/accountTypes.ts",
   "packages/shared/src/patient/enums.ts",
