@@ -169,22 +169,23 @@ export function useDraftEditor(missionId: string | null, from: string, to: strin
   const localRef = useRef(local);
   localRef.current = local;
 
+  // A different mission or range: start again from what the server has.
+  const keyRef = useRef(`${missionId}|${from}|${to}`);
+
   // Take the server's drafts for every day that has no unsaved edit here.
   useEffect(() => {
     const rows: DraftRow[] = query.data?.drafts ?? [];
+    const key = `${missionId}|${from}|${to}`;
+    const keyChanged = keyRef.current !== key;
+    keyRef.current = key;
+    if (keyChanged) setAlsoEditing([]);
     setLocal((prev) => {
       const next: Record<string, LocalDraft> = {};
-      for (const [day, d] of Object.entries(prev)) if (d.dirty) next[day] = d;
+      if (!keyChanged) for (const [day, d] of Object.entries(prev)) if (d.dirty) next[day] = d;
       for (const r of rows) if (!next[r.day]) next[r.day] = { data: r.data, seenEditedAt: r.editedAt, dirty: false };
       return next;
     });
-  }, [query.data]);
-
-  // A different mission or range: start from what the server has.
-  useEffect(() => {
-    setLocal({});
-    setAlsoEditing([]);
-  }, [missionId, from, to]);
+  }, [query.data, missionId, from, to]);
 
   const saveDay = useCallback(
     async (day: string) => {
