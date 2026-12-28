@@ -108,6 +108,14 @@ export interface PublicOrgProfile {
   /** Organization colors on patient pages (intake form, prescription, call). */
   brandPatientPages: boolean;
   showPoweredBy: boolean;
+  /**
+   * Changes whenever the colours or a logo change (`orgThemeVersion()`, Q20). Staff pages and
+   * phones follow the colours automatically (Q9); a client rebuilds its theme only when this
+   * differs from its cached copy. Absent on older servers.
+   */
+  themeVersion?: string;
+  /** Extra logos (Q8), each only when uploaded: wide (bars, headers) and for dark backgrounds. */
+  logoVariants?: { wide?: string; dark?: Record<`${LogoSize}`, string> };
   /** Version ids of the current staff documents; null when only the built-in text exists. */
   staffDocumentVersions: {
     staff_terms: string | null;
@@ -148,6 +156,12 @@ export interface PublicOrgProfile {
    * lower number is refused at sign-in. Absent on older servers: treat missing as 1.
    */
   dataShape?: number;
+  /**
+   * This server's version number (docs/features/versions-and-whats-new/plan.md, D12): "1.2.0" on
+   * a release, "1.2.0+12.abc1234" twelve commits after one, "0.0.0-abc1234" before the first
+   * release. Read it with `versionLabel` from @firstline/shared/version. Absent on older servers.
+   */
+  version?: string;
 }
 
 /** The offline code lists the phone app carries (Q93). */

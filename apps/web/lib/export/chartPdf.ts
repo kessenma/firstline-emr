@@ -14,6 +14,7 @@ import { clean } from "@/lib/fhir/text";
 import { TRANSCRIPT_NOTICE, noteSections, noteTitle } from "@/lib/fhir/notes/renderText";
 import type { CaseRecordResponse } from "@firstline/shared/anesthesia";
 import { serializeAnesthesia, type ExportAnesthesiaCase } from "@/lib/anesthesia/export";
+import { serializePlannedCases, type ExportPlannedCase } from "@/lib/my-cases/export";
 
 export type ExportMode = "full" | "anon";
 
@@ -41,6 +42,8 @@ export type ExportPayload = {
   telegram: ExportTelegram | null;
   /** The anesthesia record of each operation, oldest first. Empty when the patient has none. */
   anesthesia: ExportAnesthesiaCase[];
+  /** My cases: the patient's cases on a list (day, room, people). Anonymous: no people. */
+  cases: ExportPlannedCase[];
 };
 
 type Row = Record<string, any>;
@@ -226,6 +229,7 @@ export function buildExportPayload(
     notes: readonly Row[];
     telegramThread: { chatId?: string | null; messages?: Row[] | null } | null;
     anesthesia?: readonly CaseRecordResponse[] | null;
+    cases?: readonly ExportPlannedCase[] | null;
   },
   mode: ExportMode,
 ): ExportPayload {
@@ -236,5 +240,6 @@ export function buildExportPayload(
     notes: serializeNotes(rows.notes, mode),
     telegram: serializeTelegram(rows.telegramThread, mode),
     anesthesia: serializeAnesthesia(rows.anesthesia, mode),
+    cases: serializePlannedCases(rows.cases, mode),
   };
 }

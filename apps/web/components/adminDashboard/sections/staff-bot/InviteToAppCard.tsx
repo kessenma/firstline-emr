@@ -60,11 +60,11 @@ export function InviteToAppCard({ orgName }: { orgName: string }) {
           {link}
         </p>
         <div className="flex flex-wrap gap-2">
-          <Button size="sm" variant="outline" onClick={() => copy("link")}>
+          <Button size="sm" intent="outline" onClick={() => copy("link")}>
             {copied === "link" ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}
             {copied === "link" ? "Copied" : "Copy link"}
           </Button>
-          <Button size="sm" variant="outline" onClick={() => copy("message")}>
+          <Button size="sm" intent="outline" onClick={() => copy("message")}>
             {copied === "message" ? <Check className="mr-1 h-4 w-4" /> : <Copy className="mr-1 h-4 w-4" />}
             {copied === "message" ? "Copied" : "Copy message"}
           </Button>
@@ -73,7 +73,7 @@ export function InviteToAppCard({ orgName }: { orgName: string }) {
             <a
               href={qr}
               download="firstline-app-invite-qr.png"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
+              className={buttonVariants({ intent: "outline", size: "sm" })}
             >
               <Download className="mr-1 h-4 w-4" /> Download QR code
             </a>

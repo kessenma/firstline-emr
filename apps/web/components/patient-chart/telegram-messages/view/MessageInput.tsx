@@ -1,6 +1,6 @@
 // apps/web/components/patient-chart/telegram-messages/MessageInput.tsx
 import React from 'react';
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { Send, Image, Plus, Globe } from 'lucide-react';
 import AudioRecorder from "./AudioRecorder";
 import { AutoExpandingInput } from "@/components/ui/auto-expanding-input";
@@ -64,29 +64,28 @@ export const MessageInput: React.FC<MessageInputProps> = ({
                     className="grow"
                 />
                 <div className="flex gap-2">
-                    <Button
+                    <IconButton
                         type="button"
-                        size="icon"
-                        variant="outline"
+                        intent="outline"
+                        size="icon-lg"
+                        shape="round"
+                        label={expanded ? "Hide options" : "More options"}
+                        aria-expanded={expanded}
                         onClick={() => setExpanded((prev) => !prev)}
-                        className="rounded-full h-10 w-10"
-                    >
-                        <Plus className={`h-4 w-4 transform ${expanded ? "rotate-45" : ""}`} />
-                        <span className="sr-only">Toggle Options</span>
-                    </Button>
+                        icon={<Plus className={`transform ${expanded ? "rotate-45" : ""}`} />}
+                    />
 
                     {expanded && (
                         <div className="flex gap-2 mt-2 transition-all duration-300">
-                    <Button
-                        type="button"
-                        size="icon"
-                        variant="outline"
-                        onClick={() => document.getElementById("image-upload")?.click()}
-                        className="rounded-full h-10 w-10"
-                    >
-    <Image className="h-4 w-4" aria-label="Upload Image" />
-    <span className="sr-only">Upload Image</span>
-</Button>
+                            <IconButton
+                                type="button"
+                                intent="outline"
+                                size="icon-lg"
+                                shape="round"
+                                label="Upload image"
+                                icon={<Image aria-hidden="true" />}
+                                onClick={() => document.getElementById("image-upload")?.click()}
+                            />
 
                             <input
                                 id="image-upload"
@@ -104,33 +103,30 @@ export const MessageInput: React.FC<MessageInputProps> = ({
                     )}
 
                     {onTranslateAndSend && (
-                        <Button
+                        <IconButton
                             type="button"
-                            size="icon"
-                            variant="outline"
+                            intent="outline"
+                            size="icon-lg"
+                            shape="round"
+                            label="Translate to Arabic and send"
+                            icon={<Globe />}
                             disabled={isLoading || newMessage.trim().length === 0}
                             onClick={(e) => {
                                 e.preventDefault();
                                 onTranslateAndSend();
                             }}
-                            className="rounded-full h-10 w-10 border-green-500/50 hover:bg-green-500/10"
-                            title="Translate to Arabic and send"
-                        >
-                            <Globe className="h-4 w-4 text-green-600" />
-                            <span className="sr-only">Translate and Send</span>
-                        </Button>
+                        />
                     )}
 
-                    <Button
-                        variant="orange"
+                    <IconButton
+                        intent="primary"
                         type="submit"
-                        size="icon"
+                        size="icon-lg"
+                        shape="round"
+                        label="Send"
+                        icon={<Send />}
                         disabled={isLoading || newMessage.trim().length === 0}
-                        className="rounded-full h-10 w-10 transition-colors"
-                    >
-                        <Send className="h-4 w-4" />
-                        <span className="sr-only">Send</span>
-                    </Button>
+                    />
                 </div>
             </div>
 

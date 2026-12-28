@@ -21,7 +21,8 @@ import { Plus, Camera, Images, File, ImagePlus } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { SafeAreaInsetsContext } from 'react-native-safe-area-context';
 import { useInsideBottomSheet } from '../../insideBottomSheet';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius, SHADOW_COLOR } from '../../../utils/theme';
+import { typeStyles } from '../../../theme/typography';
 
 interface ExpandableFABProps {
   onCamera: () => void;
@@ -171,7 +172,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 6,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 0.25,
     shadowRadius: 6,
@@ -191,14 +192,13 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.full,
     borderWidth: 1,
     elevation: 4,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.15,
     shadowRadius: 3,
   },
   optionLabel: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
     flexShrink: 0,
   },
 });

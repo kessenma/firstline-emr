@@ -10,6 +10,7 @@ import Animated, {
   useDerivedValue,
 } from 'react-native-reanimated';
 import { useThemeColors } from '../../contexts/ThemeContext';
+import { SHADOW_COLOR } from '../../utils/theme';
 
 const TRACK_WIDTH = 46;
 const TRACK_HEIGHT = 28;
@@ -44,6 +45,11 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
 
   const thumbStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: progress.value * TRAVEL }],
+    backgroundColor: interpolateColor(
+      progress.value,
+      [0, 1],
+      [colors.white, colors.primaryForeground],
+    ),
   }));
 
   return (
@@ -71,8 +77,7 @@ const styles = StyleSheet.create({
     width: THUMB_SIZE,
     height: THUMB_SIZE,
     borderRadius: THUMB_SIZE / 2,
-    backgroundColor: '#FFFFFF',
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.2,
     shadowRadius: 2,

@@ -1,9 +1,25 @@
 // apps/web/lib/utils.ts
 import { type ClassValue, clsx } from "clsx"
-import { twMerge } from "tailwind-merge"
+import { extendTailwindMerge } from "tailwind-merge"
+import { webTextRoleClass, webTextRoles } from "@firstline/shared/theme"
 import { Countries, CountriesArabic, CountriesFarsi, CountriesPashto } from "@/data/countries.enum"
 import { Languages, LanguagesArabic, LanguagesFarsi, LanguagesPashto } from "@/data/languages.enum"
 import type { LanguageString } from "@/components/telegram-patient/container/intake-form/patient-form-translations"
+
+/**
+ * tailwind-merge that knows the generated text roles (text-page-title, text-body, ...) are
+ * font sizes, like text-sm. Without this it reads them as colours: `cn("text-caption",
+ * "text-primary-foreground")` (Badge) would drop the role, and `cn("text-sm", "text-caption")`
+ * would keep both. Tailwind sorts a role (it sets four properties) before text-sm (two), so in
+ * the CSS a plain size always beats a role, whatever order the classes were written in.
+ */
+const twMerge = extendTailwindMerge({
+  extend: {
+    classGroups: {
+      "font-size": [{ text: webTextRoles.map((role) => webTextRoleClass(role).slice("text-".length)) }],
+    },
+  },
+})
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs))

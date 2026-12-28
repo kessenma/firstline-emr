@@ -99,7 +99,7 @@ function ChartTooltip<TValue extends string | number | Array<string | number>, T
                                 <div className="grid grid-cols-2 gap-2">
                                     {payload.map((entry: any, index: number) => (
                                         <div key={`item-${index}`} className="flex flex-col">
-                                            <span className="text-[0.70rem] uppercase text-muted-foreground">{entry.name}</span>
+                                            <span className="text-overline text-muted-foreground">{entry.name}</span>
                                             <span className="font-bold text-muted-foreground">{entry.value}</span>
                                         </div>
                                     ))}

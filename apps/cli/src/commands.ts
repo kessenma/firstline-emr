@@ -5,6 +5,7 @@
 // without being listed in `--help` (CD17; commands.test.ts checks it).
 
 import type { CliScopeRequirement } from "@firstline/shared/cli";
+import { KEPT_ADMIN_REASON, TEST_ACCOUNT_LIMITS, TEST_ACCOUNT_SETS } from "@firstline/shared/test-accounts";
 
 export interface OptionSpec {
   /** Long name without the dashes. */
@@ -106,6 +107,40 @@ const API_CLIENT_NOTES = [
   "Registering a system decides who can read patient data: check its key with whoever runs it.",
   "Give it the client id, FHIR base and token URL printed here (also under API clients in Data exchange).",
 ];
+
+// ── Temporary test accounts ──
+const TEST_ACCOUNT_SET_NAMES = Object.keys(TEST_ACCOUNT_SETS);
+const TEST_ACCOUNT_SET_TEXT = Object.entries(TEST_ACCOUNT_SETS)
+  .map(([name, set]) => `${name} (${set.summary.charAt(0).toLowerCase()}${set.summary.slice(1)})`)
+  .join("; ");
+const TEST_ACCOUNT_NOTES: readonly string[] = [
+  "Works only on a server whose operator set ALLOW_TEST_ACCOUNTS_ON to the server's own address.",
+  "Never on a demo server, and never on a server that holds real patients.",
+  "Every account's e-mail ends in @testaccount.invalid and its first name is Test.",
+];
+
+/** The honest limits of kept accounts, in the help of the command that makes them. */
+const KEPT_NOTES: readonly string[] = [
+  "Kept accounts (--keep) work only while test accounts are switched on: switched off, they can't sign in.",
+  `A server holds ${TEST_ACCOUNT_LIMITS.keptPerServer} kept accounts at most (a guess: enough for a few bots).`,
+  "They are never removed by --expired. Find unused ones with: firstline test-accounts list --stale 14d",
+  KEPT_ADMIN_REASON,
+  "Change their passwords with: firstline test-accounts rotate --label <label> --out <file>",
+];
+
+// ── My cases (package C; docs/features/my-cases/phases/C-cli.md) ──
+const caseList: OptionSpec = {
+  name: "mission",
+  value: "id, name or org",
+  description: "The mission's list (id or exact name), or org for an organization without missions",
+};
+const caseDays: readonly OptionSpec[] = [
+  { name: "day", value: "YYYY-MM-DD", description: "One day, in the mission's time zone" },
+  { name: "from", value: "YYYY-MM-DD", description: "First day (alone: that day only)" },
+  { name: "to", value: "YYYY-MM-DD", description: "Last day, with --from (62 days at most)" },
+];
+const caseNames: OptionSpec = { name: "names", description: "Full patient names instead of initials (on a terminal only with --force)" };
+const CASE_DAY_NOTE = "Without --day or --from: today and tomorrow, in the mission's time zone.";
 
 export const GLOBAL_OPTIONS: readonly OptionSpec[] = [
   { name: "server", value: "url", env: "FIRSTLINE_SERVER", description: "Firstline server to use (default: the only paired server)" },
@@ -415,6 +450,182 @@ export const COMMANDS: readonly CommandSpec[] = [
     options: [{ name: "yes", description: "Revoke without asking (needed when there is no terminal)" }],
     scope: "api-clients",
     notes: ["A revoked system can't be turned back on; register it again if needed."],
+  },
+
+  // ── Temporary test accounts (test servers only; off unless the server's operator set
+  //    ALLOW_TEST_ACCOUNTS_ON). The key needs the api-clients scope: a set can hold an admin. ──
+  {
+    path: ["test-accounts", "create"],
+    summary: "Make a set of temporary, clearly marked test accounts (test servers only)",
+    args: [],
+    options: [
+      { name: "set", value: "name", choices: TEST_ACCOUNT_SET_NAMES, description: `A ready-made set: ${TEST_ACCOUNT_SET_TEXT}` },
+      {
+        name: "account",
+        value: "spec",
+        repeatable: true,
+        description: "One account: clinician or triage, then any of :admin :pending :specialty=<number or name>",
+      },
+      { name: "label", value: "label", description: "A name for the set: lower-case letters, digits, dashes (default: made up)" },
+      { name: "ttl", value: "time", default: "2h", description: "How long the accounts work: 90s, 15m, 2h, 3d (7d at most)" },
+      { name: "keep", description: "A kept set: no end of its own (instead of --ttl). For a bot that signs in again and again" },
+      { name: "keep-admin", requires: "keep", description: "Allow an admin account in a kept set" },
+      { name: "with-patients", description: "Also make a few made-up patients, inside and outside each clinician's reach" },
+      {
+        name: "mission-shape",
+        value: "shape",
+        choices: ["before-arrival", "on-ground"],
+        description: "Also make a made-up My cases mission with its own made-up patients (implies --with-patients)",
+      },
+      { name: "cases-csv", value: "file", description: "With --mission-shape before-arrival: write the rows to import for its waiting patients here" },
+      { name: "out", value: "file", description: "Write the answer with the passwords to this file (readable by you only) instead of the screen" },
+      { name: "force", description: "Overwrite the --out file (or the --cases-csv file) if it exists" },
+    ],
+    oneOf: [["account", "set"]],
+    scope: "api-clients",
+    notes: [
+      ...TEST_ACCOUNT_NOTES,
+      ...KEPT_NOTES,
+      "--mission-shape before-arrival: a mission starting in a week, five days of cases planned, four patients waiting.",
+      "--mission-shape on-ground: a mission that started two days ago, patients arriving each day, nothing planned.",
+      "Both shapes: every account of the set a member, a room team on one day, a day start, operations and minutes",
+      "planned at clearing, and three finished cases with times. `remove` takes all of it away again.",
+    ],
+  },
+  {
+    path: ["test-accounts", "status"],
+    summary: "Say whether test accounts are switched on on the server, and how many there are",
+    args: [],
+    options: [],
+    scope: "api-clients",
+    notes: [
+      ...TEST_ACCOUNT_NOTES,
+      "On: the address the server compares, counts of sets, kept and unused ones, and any warning.",
+      "Off (exit 6): all that can be told from outside is that the server answers as if it had no test accounts.",
+      "An admin sees why in the dashboard: Server Setup, under Checks, when the setting is there but not in effect.",
+    ],
+  },
+  {
+    path: ["test-accounts", "list"],
+    summary: "List the sets of test accounts on the server: who made each, when it ends, when it was last used",
+    args: [],
+    options: [
+      { name: "mine", description: "Only the sets you made" },
+      { name: "stale", value: "age", description: "Only kept or expired sets nobody used for this long: 14d, 36h" },
+    ],
+    scope: "api-clients",
+    notes: [
+      ...TEST_ACCOUNT_NOTES,
+      "Last used: the later of an account's last sign-in and the last request its session was accepted for.",
+      "No passwords are listed, ever.",
+    ],
+  },
+  {
+    path: ["test-accounts", "rotate"],
+    summary: "Give a set's accounts new passwords; the old ones and open sessions stop",
+    args: [],
+    options: [
+      { name: "label", value: "label", description: "The set" },
+      { name: "only", value: "name", repeatable: true, description: "Only this account: the part of its address after the label, such as clinician1" },
+      { name: "out", value: "file", description: "Write the new passwords to this file (readable by you only) instead of the screen" },
+      { name: "force", description: "Overwrite the --out file if it exists" },
+      { name: "others", description: "Also a set someone else made: asks you to type the label again, and is logged" },
+      { name: "yes", description: "With --others: go on without asking (needed when there is no terminal)" },
+    ],
+    scope: "api-clients",
+    notes: [
+      ...TEST_ACCOUNT_NOTES,
+      "Ends the old password, phone sessions and web sessions at once.",
+      "A sync token already handed out runs until its end: an hour at most for a kept account.",
+      "Command-line keys of a test admin are not touched.",
+    ],
+  },
+  {
+    path: ["test-accounts", "remove"],
+    summary: "Remove your sets of test accounts and everything they made",
+    args: [],
+    options: [
+      { name: "label", value: "label", description: "Remove this set" },
+      { name: "expired", description: "Remove every set of yours whose time has run out (kept sets have none)" },
+      { name: "all", description: "Remove every set you made (asks first)" },
+      { name: "others", description: "Also sets other people made: asks you to type the label again, and is logged" },
+      { name: "yes", description: "With --all or --others: remove without asking (needed when there is no terminal)" },
+    ],
+    oneOf: [["label", "expired", "all"]],
+    scope: "api-clients",
+    notes: [
+      ...TEST_ACCOUNT_NOTES,
+      "A set is yours when one of your keys made it. `list` says who made each set.",
+      "Someone else's set is refused (exit 3) unless you add --others.",
+    ],
+  },
+
+  // ── My cases (package C) ──
+  {
+    path: ["cases", "list"],
+    summary: "Show a mission's case list for some days (with --draft, the planners' unpublished changes too)",
+    args: [],
+    options: [caseList, ...caseDays, { name: "draft", description: "Also show each day's draft as it will look after Publish" }, caseNames, force],
+    oneOf: [["mission"]],
+    atMostOne: [["day", "from"]],
+    scope: "export",
+    notes: [CASE_DAY_NOTE, "Shows initials and record numbers, like the printed day list. Cancelled cases are left out."],
+  },
+  {
+    path: ["cases", "export"],
+    summary: "Write a mission's case list for some days as a spreadsheet (CSV)",
+    args: [],
+    options: [
+      caseList,
+      ...caseDays,
+      { name: "out", value: "file.csv|-", default: "firstline-cases-<date>.csv", description: "Where to write it (- for stdout)" },
+      caseNames,
+      force,
+    ],
+    oneOf: [["mission"]],
+    atMostOne: [["day", "from"]],
+    scope: "export",
+    notes: [CASE_DAY_NOTE, "Its day, room, order, minutes and record number columns are the import's own."],
+  },
+  {
+    path: ["cases", "import"],
+    summary: "Plan cases from a spreadsheet: a dry run that matches patients, then --apply",
+    args: [{ name: "file", required: false, description: "The spreadsheet (CSV); leave out with --template" }],
+    options: [
+      caseList,
+      { name: "apply", description: "Write the matched rows: into each day's draft, or live on a list without a planner" },
+      { name: "template", description: "Write an empty spreadsheet with the import's columns instead" },
+      { name: "out", value: "file", requires: "template", description: "Write the empty spreadsheet to this file instead of stdout" },
+      force,
+    ],
+    scope: "import",
+    notes: [
+      "Rows match patients by record number, else by first name, last name and date of birth.",
+      "The import never makes patients: rows that match nobody are listed and left out.",
+      "--apply never publishes: a planner publishes the drafts in the app, or `firstline cases publish` does.",
+    ],
+  },
+  {
+    path: ["cases", "publish"],
+    summary: "Publish the planners' drafts (test servers): shows what changes and who is told, then asks",
+    args: [],
+    options: [
+      caseList,
+      { name: "day", value: "YYYY-MM-DD", description: "Publish this day's draft" },
+      { name: "all", description: "Publish every day of the list that has a draft (62 days at most)" },
+      { name: "dry-run", description: "Show what would be published and who would be told; publish nothing" },
+      { name: "yes", description: "Publish without asking (needed when there is no terminal)" },
+      { name: "override", description: "If a case changed since the draft was started, publish anyway: the draft wins" },
+      { name: "chat", description: "Also post each day's list to the mission's group chat, as Publish in the app can" },
+    ],
+    oneOf: [["mission"], ["day", "all"]],
+    scope: "import",
+    notes: [
+      "Meant for test servers: it sends the same notices as Publish in the app (in the app, by push and",
+      "by the staff bot, as each person chose), so notification checks can run from a script.",
+      "Reading the drafts first needs the export scope too.",
+      "You, the key's admin, are never told about your own publish.",
+    ],
   },
 ];
 

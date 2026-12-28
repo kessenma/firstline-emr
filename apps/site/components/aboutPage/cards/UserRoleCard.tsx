@@ -39,7 +39,7 @@ export function UserRoleCard({
       </div>
 
       {/* Title */}
-      <h3 className="text-2xl font-aleo font-bold text-center text-foreground relative z-10 drop-shadow-sm">
+      <h3 className="text-2xl font-bold text-center text-foreground relative z-10 drop-shadow-sm">
         {title}
       </h3>
 
@@ -50,7 +50,7 @@ export function UserRoleCard({
 
       {/* Description */}
       <div className="flex-shrink-0 p-8 relative z-10 flex items-start bg-gradient-to-t from-card via-card to-transparent">
-        <p className="text-base text-muted-foreground font-figtree leading-relaxed break-words hyphens-auto w-full text-center group-hover:text-foreground transition-colors duration-300">{description}</p>
+        <p className="text-base text-muted-foreground leading-relaxed break-words hyphens-auto w-full text-center group-hover:text-foreground transition-colors duration-300">{description}</p>
       </div>
     </Card>
   );

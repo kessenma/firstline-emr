@@ -31,8 +31,8 @@ export function PatientCardJoinPanel({ card, message, onJoin }: PatientCardJoinP
         </p>
       ))}
       <p className="text-foreground">{message || JOIN_TO_SEE_DETAILS}</p>
-      <Button type="button" className="w-full" onClick={onJoin}>
-        <UserPlus className="h-4 w-4 mr-2" />
+      <Button intent="primary" type="button" className="w-full" onClick={onJoin}>
+        <UserPlus className="h-4 w-4" />
         Join care team
       </Button>
     </div>

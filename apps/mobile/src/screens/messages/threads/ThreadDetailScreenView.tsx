@@ -786,7 +786,7 @@ export const ThreadDetailScreenView: React.FC<ThreadDetailScreenViewProps> = ({
                         disabled={isAddingParticipant}
                       >
                         {isAddingParticipant ? (
-                          <ActivityIndicator size="small" color={colors.textInverse} />
+                          <ActivityIndicator size="small" color={colors.primaryForeground} />
                         ) : (
                           <Text style={[styles.addButtonText, { color: colors.textInverse }]}>Add</Text>
                         )}

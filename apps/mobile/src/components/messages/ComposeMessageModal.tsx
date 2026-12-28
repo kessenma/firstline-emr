@@ -16,12 +16,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { UserSearchInput, SearchableUser } from './UserSearchInput';
 import { Thread } from '../../types/messages';
 import { errorForLog, serverAnswerError } from '../../utils/logSafe';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 interface ComposeMessageModalProps {
   visible: boolean;
@@ -217,7 +218,7 @@ export function ComposeMessageModal({
                         selectedUsers.length === 0
                           ? colors.textSecondary
                           : colors.primary,
-                      fontWeight: '600',
+                      ...fontForWeight('sans', 600),
                     },
                   ]}
                 >
@@ -328,11 +329,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   headerButtonText: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
   },
   headerTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
   },
   content: {
     flex: 1,
@@ -347,16 +347,15 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
     marginBottom: spacing.xs,
   },
   groupTitleInput: {
+    ...typeStyles.body,
     borderWidth: 1,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.md,
-    fontSize: typography.fontSize.base,
   },
   errorContainer: {
     marginTop: spacing.md,
@@ -364,7 +363,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
   helpSection: {
@@ -372,9 +371,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   helpText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
-    lineHeight: typography.fontSize.sm * 1.5,
   },
   successContainer: {
     flex: 1,
@@ -387,8 +385,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   successText: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
   },
 });
 

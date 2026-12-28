@@ -1,3 +1,4 @@
+- 2026-12-28: Changes the previous phone release still reads go in three releases: add, move, then remove.
 - 2026-08-06: Web deploys apply pending migrations automatically. (Fajr EMR)
 - 2025-12-22: The move from MongoDB to PostgreSQL with Drizzle was finished. (Fajr EMR)
 - 2025-11-26: Work began on turning the MongoDB models into SQL tables. (Fajr EMR)

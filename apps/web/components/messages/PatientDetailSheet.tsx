@@ -255,11 +255,11 @@ export function PatientDetailSheet({ open, onOpenChange, patientId, card }: Pati
 
               {/* Action */}
               <Separator />
-              <Button
+              <Button intent="primary"
                 className="w-full"
                 onClick={() => window.open(`/patient/${patientId}`, "_blank")}
               >
-                <ExternalLink className="h-4 w-4 mr-2" />
+                <ExternalLink className="h-4 w-4" />
                 Open Full Patient Chart
               </Button>
             </div>

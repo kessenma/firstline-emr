@@ -25,10 +25,11 @@ import { SpecialtyPickerSheet } from '../../screens/user-profile/components/Spec
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { canChangePatientSpecialties } from '@firstline/shared/care-team';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { savePatientSpecialties, SPECIALTY_SAVE_FAILED_MESSAGE } from '../../utils/patientSpecialties';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 interface UnassignedPatientSheetProps {
   visible: boolean;
@@ -179,7 +180,7 @@ export function UnassignedPatientSheet({
                   </View>
                   <Text style={[styles.specialtyDesc, { color: colors.textSecondary }]}>
                     This patient's specialty has been reassigned to{' '}
-                    <Text style={{ fontWeight: '600' }}>
+                    <Text style={styles.strong}>
                       {patientData.specialties?.join(', ') || 'None'}
                     </Text>
                     .{canChangeSpecialty ? ' You can still change it below if needed.' : ''}
@@ -191,7 +192,7 @@ export function UnassignedPatientSheet({
                       disabled={isUpdatingSpecialty}
                     >
                       {isUpdatingSpecialty ? (
-                        <ActivityIndicator size="small" color={colors.textInverse} />
+                        <ActivityIndicator size="small" color={colors.primaryForeground} />
                       ) : (
                         <>
                           <Stethoscope size={16} color={colors.textInverse} />
@@ -216,7 +217,7 @@ export function UnassignedPatientSheet({
                   </View>
                   <Text style={[styles.specialtyDesc, { color: colors.textSecondary }]}>
                     Patient assigned to{' '}
-                    <Text style={{ fontWeight: '600' }}>
+                    <Text style={styles.strong}>
                       {patientData.specialties?.join(', ') || 'a specialty'}
                     </Text>{' '}
                     with no available clinicians. Please reassign.
@@ -228,7 +229,7 @@ export function UnassignedPatientSheet({
                       disabled={isUpdatingSpecialty}
                     >
                       {isUpdatingSpecialty ? (
-                        <ActivityIndicator size="small" color={colors.textInverse} />
+                        <ActivityIndicator size="small" color={colors.primaryForeground} />
                       ) : (
                         <>
                           <Stethoscope size={16} color={colors.textInverse} />
@@ -317,6 +318,7 @@ export function UnassignedPatientSheet({
 }
 
 const styles = StyleSheet.create({
+  strong: fontForWeight('sans', 600),
   centered: {
     alignItems: 'center',
     justifyContent: 'center',
@@ -324,8 +326,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   errorText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.body,
   },
   openFullButton: {
     flexDirection: 'row',
@@ -338,8 +339,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   openFullText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
   },
   specialtyCard: {
     padding: spacing.md,
@@ -359,12 +359,10 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   specialtyTitle: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   specialtyDesc: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   reassignButton: {
     flexDirection: 'row',
@@ -376,8 +374,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   reassignButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   patientHeader: {
     paddingBottom: spacing.md,
@@ -391,8 +388,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   patientName: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
   },
   badgesRow: {
     flexDirection: 'row',
@@ -404,8 +400,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.pill || 100,
   },
   badgeText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.overline,
   },
   infoSection: {
     padding: spacing.md,
@@ -413,13 +408,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   infoLabel: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
     marginBottom: 4,
   },
   infoValue: {
-    fontSize: typography.fontSize.base,
-    lineHeight: 22,
+    ...typeStyles.body,
   },
   infoGrid: {
     gap: spacing.sm,
@@ -430,6 +423,6 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   infoItemText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
 });

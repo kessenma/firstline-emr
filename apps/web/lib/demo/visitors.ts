@@ -491,6 +491,8 @@ export function visitorAwareDeletes(now: Date): Record<string, SQL> {
     // keeps its sync scope; its charts follow the patients the seed writes again.
     sync_scope: sql`delete from sync_scope where user_id not in (${liveUsers})`,
     patient_access: sql`delete from patient_access where user_id not in (${liveUsers})`,
+    // A visitor still using their own account stays signed in through the reset.
+    staff_sessions: sql`delete from staff_sessions where user_id not in (${liveUsers})`,
   };
 }
 

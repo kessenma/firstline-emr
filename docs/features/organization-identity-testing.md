@@ -170,7 +170,8 @@ sign-in screen is a separate roadmap item.
 - [ ] Switch on **Use these colors on patient pages**. The intake form, new patient page,
       prescription page, video call page and privacy notice use the colors, in light and dark
       mode. Buttons stay readable.
-- [ ] Staff pages (dashboard, sign-in) keep Firstline's colors.
+- [ ] Staff pages (dashboard, sign-in) use the organization's colors once saved (design-system
+      Phase 9, no switch); without colors they keep Firstline's greyscale.
 - [ ] Turn off **Show “Powered by Firstline”**. The footer link goes away on patient pages.
 - [ ] Patient footer shows email and phone, not the address (Q11).
 

@@ -43,93 +43,38 @@ export const Badge = forwardRef<View, BadgeProps>(
   ) => {
     const colors = useThemeColors();
 
+    // Fill and label per variant, from theme roles only (each pair reaches 4.5:1 in both
+    // modes: packages/shared/src/theme/semantic.test.ts).
+    const fills: Record<Exclude<BadgeVariant, 'outline'>, [string, string]> = {
+      default: [colors.primary, colors.primaryForeground],
+      secondary: [colors.secondary, colors.secondaryForeground],
+      destructive: [colors.destructive, colors.destructiveForeground],
+      success: [colors.success, colors.successForeground],
+      warning: [colors.warning, colors.warningForeground],
+      info: [colors.info, colors.infoForeground],
+    };
+
     const getVariantStyles = (): {
       container: ViewStyle;
       text: TextStyle;
     } => {
-      switch (variant) {
-        case 'default':
-          return {
-            container: {
-              backgroundColor: colors.primary,
-              borderColor: 'transparent',
-            },
-            text: {
-              color: '#FFFFFF',
-            },
-          };
-        case 'secondary':
-          return {
-            container: {
-              backgroundColor: colors.secondary,
-              borderColor: 'transparent',
-            },
-            text: {
-              color: colors.text,
-            },
-          };
-        case 'destructive':
-          return {
-            container: {
-              backgroundColor: colors.error,
-              borderColor: 'transparent',
-            },
-            text: {
-              color: '#FFFFFF',
-            },
-          };
-        case 'outline':
-          return {
-            container: {
-              backgroundColor: 'transparent',
-              borderColor: colors.border,
-              borderWidth: 1,
-            },
-            text: {
-              color: colors.text,
-            },
-          };
-        case 'success':
-          return {
-            container: {
-              backgroundColor: colors.success || '#22c55e',
-              borderColor: 'transparent',
-            },
-            text: {
-              color: '#FFFFFF',
-            },
-          };
-        case 'warning':
-          return {
-            container: {
-              backgroundColor: colors.warning || '#f59e0b',
-              borderColor: 'transparent',
-            },
-            text: {
-              color: '#FFFFFF',
-            },
-          };
-        case 'info':
-          return {
-            container: {
-              backgroundColor: colors.info || '#3b82f6',
-              borderColor: 'transparent',
-            },
-            text: {
-              color: '#FFFFFF',
-            },
-          };
-        default:
-          return {
-            container: {
-              backgroundColor: colors.primary,
-              borderColor: 'transparent',
-            },
-            text: {
-              color: '#FFFFFF',
-            },
-          };
+      if (variant === 'outline') {
+        return {
+          container: {
+            backgroundColor: 'transparent',
+            borderColor: colors.border,
+            borderWidth: 1,
+          },
+          text: {
+            color: colors.text,
+          },
+        };
       }
+      const [fill, label] = fills[variant] ?? fills.default;
+      return {
+        container: { backgroundColor: fill, borderColor: 'transparent' },
+        text: { color: label },
+      };
     };
 
     const variantStyles = getVariantStyles();

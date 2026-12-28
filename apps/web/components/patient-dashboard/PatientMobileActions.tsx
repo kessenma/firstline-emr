@@ -2,7 +2,7 @@
 // apps/web/components/patient-dashboard/PatientMobileActions.tsx
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import {
   Merge,
   ArrowUpNarrowWide,
@@ -430,25 +430,29 @@ export function PatientMobileActions({
         {isTriage && (
           <>
             {/* Status Button */}
-            <Button
-              variant="orangeOutline"
-              size="sm"
-              className={`min-w-[40px] p-1 ${isStatusDrawerOpen ? "bg-muted" : ""}`}
+            <IconButton
+              label="Status"
+              icon={<Merge className="rotate-90" />}
+              className="w-full"
+              intent={isStatusDrawerOpen ? "secondary" : "outline"}
+              size="icon-lg"
+              aria-expanded={isStatusDrawerOpen}
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
                 handleStatusClick();
               }}
               onMouseDown={(e) => e.stopPropagation()}
-            >
-              <Merge className="mr-1 w-8 h-8 rotate-90 text-primary" />
-            </Button>
+            />
 
             {/* Priority Button */}
-            <Button
-              variant="orangeOutline"
-              size="sm"
-              className={`min-w-[40px] p-1 ${isPriorityDrawerOpen ? "bg-muted" : ""} ${isPriorityDisabled ? "opacity-50" : ""}`}
+            <IconButton
+              label="Priority"
+              icon={<ArrowUpNarrowWide className="rotate-90" />}
+              className="w-full"
+              intent={isPriorityDrawerOpen ? "secondary" : "outline"}
+              size="icon-lg"
+              aria-expanded={isPriorityDrawerOpen}
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -456,27 +460,24 @@ export function PatientMobileActions({
               }}
               onMouseDown={(e) => e.stopPropagation()}
               disabled={isPriorityDisabled}
-            >
-              <ArrowUpNarrowWide
-                className={`mr-1 w-8 h-8 rotate-90 ${isPriorityDisabled ? "text-muted-foreground" : "text-primary"}`}
-              />
-            </Button>
+            />
 
             {/* Notes Button with Badge */}
             <div className="relative min-w-[40px]">
-              <Button
-                variant="orangeOutline"
-                size="sm"
-                className={`w-full p-1 ${isNotesOpen ? "bg-muted" : ""}`}
+              <IconButton
+                label="Notes"
+                icon={<NotebookPen />}
+                className="w-full"
+                intent={isNotesOpen ? "secondary" : "outline"}
+                size="icon-lg"
+                aria-expanded={isNotesOpen}
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
                   handleNotesClick();
                 }}
                 onMouseDown={(e) => e.stopPropagation()}
-              >
-                <NotebookPen className="mr-1 w-8 h-8 text-primary" />
-              </Button>
+              />
               {hasNotes && (
                 <Badge
                   variant="destructive"
@@ -488,10 +489,12 @@ export function PatientMobileActions({
             </div>
 
             {/* Messages Button */}
-            <Button
-              variant="orangeOutline"
-              size="sm"
-              className={`min-w-[40px] p-1 ${!patient.hasTelegram ? "opacity-50" : ""}`}
+            <IconButton
+              label="Messages"
+              icon={<MessageSquare />}
+              className="w-full"
+              intent="outline"
+              size="icon-lg"
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -499,16 +502,17 @@ export function PatientMobileActions({
               }}
               onMouseDown={(e) => e.stopPropagation()}
               disabled={!patient.hasTelegram}
-            >
-              <MessageSquare className={`mr-1 w-8 h-8 ${!patient.hasTelegram ? "text-muted-foreground" : "text-primary"}`} />
-            </Button>
+            />
 
             {/* Specialty Button - triage, coordinators and admins */}
             {canChangeSpecialty && (
-              <Button
-                variant="orangeOutline"
-                size="sm"
-                className={`min-w-[40px] p-1 ${isSpecialtyDrawerOpen ? "bg-muted" : ""} ${isSpecialtyDisabled ? "opacity-50" : ""}`}
+              <IconButton
+                label="Specialty"
+                icon={<Stethoscope />}
+                className="w-full"
+                intent={isSpecialtyDrawerOpen ? "secondary" : "outline"}
+                size="icon-lg"
+              aria-expanded={isSpecialtyDrawerOpen}
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
@@ -516,26 +520,25 @@ export function PatientMobileActions({
                 }}
                 onMouseDown={(e) => e.stopPropagation()}
                 disabled={isSpecialtyDisabled}
-              >
-                <Stethoscope className="mr-1 w-8 h-8 text-primary" />
-              </Button>
+              />
             )}
 
             {/* Join Team Button for Triage Users */}
             {isTriage && canJoinTeam && (
-              <Button
-                variant="orangeOutline"
-                size="sm"
-                className={`min-w-[40px] p-1 ${isTakeCaseDrawerOpen ? "bg-muted" : ""}`}
+              <IconButton
+                label="Join care team"
+                icon={<UserPlus />}
+                className="w-full"
+                intent={isTakeCaseDrawerOpen ? "secondary" : "outline"}
+                size="icon-lg"
+              aria-expanded={isTakeCaseDrawerOpen}
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
                   handleTakeCaseClick();
                 }}
                 onMouseDown={(e) => e.stopPropagation()}
-              >
-                <UserPlus className="mr-1 w-8 h-8 text-primary" />
-              </Button>
+              />
             )}
           </>
         )}
@@ -543,10 +546,13 @@ export function PatientMobileActions({
         {isDoctor && (
           <>
             {/* Status Button */}
-            <Button
-              variant="orangeOutline"
-              size="sm"
-              className={`min-w-[40px] p-1 ${isStatusDrawerOpen ? "bg-muted" : ""}`}
+            <IconButton
+              label="Status"
+              icon={<Merge />}
+              className="w-full"
+              intent={isStatusDrawerOpen ? "secondary" : "outline"}
+              size="icon-lg"
+              aria-expanded={isStatusDrawerOpen}
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -554,15 +560,16 @@ export function PatientMobileActions({
                 handleStatusClick();
               }}
               onMouseDown={(e) => e.stopPropagation()}
-            >
-              <Merge className="mr-1 w-8 h-8" />
-            </Button>
+            />
 
             {/* Priority Button */}
-            <Button
-              variant="orangeOutline"
-              size="sm"
-              className={`min-w-[40px] p-1 ${isPriorityDrawerOpen ? "bg-muted" : ""} ${isPriorityDisabled ? "opacity-50" : ""}`}
+            <IconButton
+              label="Priority"
+              icon={<ArrowUpNarrowWide className="rotate-90" />}
+              className="w-full"
+              intent={isPriorityDrawerOpen ? "secondary" : "outline"}
+              size="icon-lg"
+              aria-expanded={isPriorityDrawerOpen}
               onClick={(e) => {
                 e.stopPropagation();
                 e.preventDefault();
@@ -571,25 +578,24 @@ export function PatientMobileActions({
               }}
               onMouseDown={(e) => e.stopPropagation()}
               disabled={isPriorityDisabled}
-            >
-              <ArrowUpNarrowWide className="mr-1 w-8 h-8 rotate-90" />
-            </Button>
+            />
 
             {/* Notes Button with Badge */}
             <div className="relative min-w-[40px]">
-              <Button
-                variant="orangeOutline"
-                size="sm"
-                className={`w-full p-1 ${isNotesOpen ? "bg-muted" : ""}`}
+              <IconButton
+                label="Notes"
+                icon={<NotebookPen />}
+                className="w-full"
+                intent={isNotesOpen ? "secondary" : "outline"}
+                size="icon-lg"
+                aria-expanded={isNotesOpen}
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
                   handleNotesClick();
                 }}
                 onMouseDown={(e) => e.stopPropagation()}
-              >
-                <NotebookPen className="mr-1 w-8 h-8" />
-              </Button>
+              />
               {hasNotes && (
                 <Badge
                   variant="destructive"
@@ -602,26 +608,21 @@ export function PatientMobileActions({
 
             {/* Join Team Button - Show for doctors with available roles */}
             {canJoinTeam && (
-              <Button
-                variant="orangeOutline"
-                size="sm"
-                className={`min-w-[40px] p-1 ${isTakeCaseDrawerOpen ? "bg-muted" : ""}`}
+              <IconButton
+                label="Join care team"
+                icon={<UserPlus />}
+                className="w-full"
+                loading={loadingStates[`takeCase-${patientIndex}`]}
+                intent={isTakeCaseDrawerOpen ? "secondary" : "outline"}
+                size="icon-lg"
+              aria-expanded={isTakeCaseDrawerOpen}
                 onClick={(e) => {
                   e.stopPropagation();
                   e.preventDefault();
                   handleTakeCaseClick();
                 }}
                 onMouseDown={(e) => e.stopPropagation()}
-                disabled={loadingStates[`takeCase-${patientIndex}`]}
-              >
-                {loadingStates[`takeCase-${patientIndex}`] ? (
-                  <div className="flex justify-center items-center mr-1 w-8 h-8">
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary"></div>
-                  </div>
-                ) : (
-                  <UserPlus className="mr-1 w-8 h-8 text-primary" />
-                )}
-              </Button>
+              />
             )}
           </>
         )}
@@ -769,19 +770,19 @@ export function PatientMobileActions({
             <div className="flex justify-between items-center">
               <div className="flex items-center gap-2">
                 <Button
-                  variant="destructive"
+                  intent="destructive"
                   size="sm"
                   onClick={handleSpecialtyClear}
                 >
-                  <X className="mr-1 h-3 w-3" />
+                  <X className="h-3 w-3" />
                   Clear
                 </Button>
                 <span className="text-sm text-muted-foreground">
                   {tempSpecialties.length}/2 specialties selected
                 </span>
               </div>
-              <Button onClick={handleSpecialtyDone}>
-                <Check className="mr-2 h-4 w-4" />
+              <Button intent="primary" onClick={handleSpecialtyDone}>
+                <Check className="h-4 w-4" />
                 Done
               </Button>
             </div>
@@ -853,8 +854,6 @@ export function PatientMobileActions({
             onUpdate={handleNotesUpdate}
             drawerColor="white"
             badgeColor="red-500"
-            iconTextColor="red-500"
-            iconBackgroundColor="white"
             inMobileDrawer={true}
           />
         </DrawerContent>

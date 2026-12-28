@@ -125,7 +125,7 @@ export default function PowerSyncServiceView() {
             style={[styles.retryButton, { backgroundColor: colors.primary }]}
             onPress={refreshHealth}
           >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
+            <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -352,7 +352,7 @@ export default function PowerSyncServiceView() {
                     </Text>
                   </View>
                 </View>
-                <Text style={[styles.issueDate, { color: colors.textTertiary }]}>
+                <Text style={[styles.issueDate, { color: colors.textSecondary }]}>
                   {new Date(issue.created_at).toLocaleDateString()}
                 </Text>
                 {issue.syncDiagnostics && (

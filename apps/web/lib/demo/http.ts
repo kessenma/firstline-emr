@@ -11,6 +11,7 @@
 
 import { NextResponse } from "next/server";
 import { demoBlockedBody } from "@firstline/shared/demo";
+import { isStorageKeyRefusedError } from "@/lib/storage/storageKey";
 import { isDemoBlockedError } from "./errors";
 
 /** The contract's 403, for a route that refuses something itself on a demo. */
@@ -24,8 +25,15 @@ export function demoBlocked(): NextResponse {
  *
  *   const blocked = demoBlockedResponse(error);
  *   if (blocked) return blocked;
+ *
+ * It also answers the storage service's other refusal: a server without its storage key
+ * stores no file (lib/storage/storageKey.ts). Every route that stores a file already
+ * answers the demo's refusal here, so that one gets its plain 503 the same way.
  */
 export function demoBlockedResponse(error: unknown): NextResponse | null {
+  if (isStorageKeyRefusedError(error)) {
+    return NextResponse.json(error.body, { status: error.status, headers: { "Retry-After": "3600" } });
+  }
   if (!isDemoBlockedError(error)) return null;
   return NextResponse.json(error.body ?? demoBlockedBody(), { status: error.status ?? 403 });
 }

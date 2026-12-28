@@ -253,7 +253,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
             <Text
               style={[
                 styles.yearText,
-                { color: year === selectedYear ? colors.white : colors.text },
+                { color: year === selectedYear ? colors.primaryForeground : colors.text },
               ]}
             >
               {year}
@@ -295,7 +295,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
             <Text
               style={[
                 styles.monthText,
-                { color: index === selectedMonth ? colors.white : colors.text },
+                { color: index === selectedMonth ? colors.primaryForeground : colors.text },
               ]}
             >
               {month}
@@ -505,7 +505,7 @@ export const DatePickerField: React.FC<DatePickerFieldProps> = ({
           value={inputValue}
           onChangeText={handleTextChange}
           placeholder={placeholder}
-          placeholderTextColor={colors.textTertiary}
+          placeholderTextColor={colors.placeholder}
           keyboardType="number-pad"
           maxLength={10}
           onFocus={() => setIsFocused(true)}

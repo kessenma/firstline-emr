@@ -6,9 +6,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
-import { inArray, eq } from "drizzle-orm";
+import { inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { approveAccounts } from "@/lib/account/approveAccounts";
+import { addMember } from "@/lib/missions/membership";
 import { notificationService } from "@/lib/NotificationService";
 import { getOrgDisplayName } from "@/lib/org/profile";
 import { namesAnotherVisitor } from "@/lib/demo/visitorTargets";
@@ -62,20 +63,10 @@ export async function POST(request: NextRequest) {
     // Assign mission if provided
     if (missionId) {
       for (const user of usersToApprove) {
-        const [currentUser] = await db
-          .select({ missions: users.missions })
-          .from(users)
-          .where(eq(users.id, user.id));
-
-        const currentMissions = currentUser?.missions || [];
-        const newMissions = currentMissions.includes(missionId)
-          ? currentMissions
-          : [...currentMissions, missionId];
-
-        await db
-          .update(users)
-          .set({ missions: newMissions })
-          .where(eq(users.id, user.id));
+        // Membership goes through its one module (lib/missions/membership.ts).
+        const change = await addMember(db, { userId: user.id, missionId, how: "approval", byId: session.userId });
+        const currentMissions = change.before;
+        const newMissions = change.after;
 
         // Log the mission assignment
         await db.insert(userProfileLogs).values({

@@ -102,7 +102,7 @@ export function AudioRecorderTest() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
+        <CardTitle className="flex items-center gap-2">
           <Mic className="h-5 w-5" />
           Audio Recorder Test
         </CardTitle>
@@ -111,17 +111,17 @@ export function AudioRecorderTest() {
         <div className="flex items-center gap-4">
           <Button
             type="button"
-            variant={isRecording ? "destructive" : "default"}
+            intent={isRecording ? "destructive" : "primary"}
             onClick={isRecording ? stopRecording : startRecording}
           >
             {isRecording ? (
               <>
-                <Square className="h-4 w-4 mr-2" />
+                <Square className="h-4 w-4" />
                 Stop ({formatAudioTime(timeElapsed)})
               </>
             ) : (
               <>
-                <Mic className="h-4 w-4 mr-2" />
+                <Mic className="h-4 w-4" />
                 Record
               </>
             )}

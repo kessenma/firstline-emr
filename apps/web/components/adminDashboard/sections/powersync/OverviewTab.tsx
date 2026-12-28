@@ -5,8 +5,8 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
+import { Heading } from "@/components/ui/text";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import {
@@ -50,10 +50,10 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
         {/* Service Status */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Server className="h-4 w-4" />
               Service Status
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             {healthData ? (
@@ -83,10 +83,10 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
         {/* Uptime */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
               Uptime
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             {healthData && healthData.touched_at ? (
@@ -115,10 +115,10 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
         {/* Started Status */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Play className="h-4 w-4" />
               Service Started
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             {healthData ? (
@@ -143,10 +143,10 @@ const OverviewTab: React.FC<OverviewTabProps> = ({
         {/* Response Time */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Zap className="h-4 w-4" />
               Response Time
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             {healthData?.duration !== undefined ? (

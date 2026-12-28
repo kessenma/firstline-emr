@@ -1,6 +1,8 @@
 # Built-in encryption of stored data: plan
 
-Status: plan only, nothing built. Kyle answered its questions on 24 Dec 2026 (Decisions, below).
+Status: Phases 0 to 2 are on `main`; Phase 3 (existing files, and rotation) is built on
+`feat/storage-p3`, waiting for Kyle's approval before `main`. Kyle answered its questions on
+24 Dec 2026 (Decisions, below).
 His answer to Q21 (it replaced Q13) added Phases 7 to 11: notes, messages and transcripts encrypted
 with an organization key the server and signed-in phones hold. Those phases were read on `main` at
 `48808543` (24 Dec 2026).
@@ -246,7 +248,7 @@ Notes, messages and transcripts (decided, Q21):
   backup carries the record keys inside its passphrase encryption, so it restores elsewhere
   without the server's key (Q27's rule); without a passphrase it is readable, as today.
 
-## File format (draft for the spike)
+## File format
 
 ```
 magic "FLE1" | version 1 | key id (8 bytes) | wrapped data key (12-byte nonce, 32-byte key, 16-byte tag)
@@ -255,9 +257,50 @@ chunk = AES-256-GCM(data key, nonce = prefix || chunk number (4 bytes) || last f
                     associated data = object path, 64 KiB of the file) + 16-byte tag
 ```
 
-Phase 2 starts with a spike that writes and reads this in Node and Go, measures the speed of a
-100 MB file through the streaming route on the test server, and checks range reads in Safari's
-audio player. The numbers go into this plan before the build.
+Built as drafted (`apps/web/lib/storage/fileCrypto.ts`, `apps/notifications-server/filecrypto`):
+
+- The header is 80 bytes. The data key is wrapped with AES-256-GCM under the server's key; the
+  associated data of the wrap is the header's first 13 bytes (magic, version, key id), so a header
+  can't be moved to another key id or version.
+- The key id is the first 8 bytes of HMAC-SHA256(server key, "firstline storage key id"): it names
+  the key without revealing it. Server Setup and the installer show it as four groups of four hex
+  digits (the fingerprint).
+- Every file has at least one chunk (an empty file is one empty last chunk), and exactly one chunk
+  carries the last flag, so a cut-off copy fails instead of opening short. Chunk numbers stop
+  reordering; the object path as associated data stops a file opening under another path.
+- The stored object also carries the metadata `firstline-encryption: fle1`, so a size check (HEAD)
+  gives the plain size without reading the file; readers still decide by the magic bytes (D4).
+- The server's key: 64 hex characters are the key; any other value of 32 or more characters is
+  hashed with SHA-256, as `TOTP_ENCRYPTION_KEY` is read, because values Coolify makes are
+  alphanumeric.
+
+### Spike result (24 Dec 2026)
+
+Measured on an Apple Silicon laptop (M-series, AES instructions), 100 MB of random bytes, scripts
+kept outside the repo:
+
+| | Seal | Open (whole, streamed) | 1 MB range from the middle | Stored size |
+| --- | --- | --- | --- | --- |
+| Node 26 | 1512 MB/s | 3502 MB/s | 0.3 ms, reads 1 MB + 256 bytes of chunks | +25,680 bytes (80 + 16 per 64 KiB) |
+| Bun 1.4 | 1834 MB/s | 4428 MB/s | 0.2 ms | same |
+| Go 1.27 (module at 1.23) | 5482 MB/s | 3878 MB/s | 0.2 ms | same |
+
+- A file written by either side opens on the other: `fileCrypto.cross.test.ts` builds the Go
+  helper (`cmd/flecross`) and checks both ways, a range, a cut-off file and both setting forms.
+  It is skipped where Go isn't installed.
+- Memory: the storage service stored a 200 MB file from a stream and read it back whole, slowly
+  and as a range against a real local object store with this process's memory peaking under
+  100 MB (RSS), so a file is never held whole. Through the app on a local stack (`next dev`), a
+  50 MB upload and download each passed with the dev server's memory moving by 0.5 to 0.9 GB at
+  peak, against 0.0 to 0.7 GB for the same requests on `main` (dev server numbers are noisy).
+  Upload routes read the whole upload into memory on `main` already; sealing it adds one copy of
+  its size. A Range answer reads only the header and the chunks it covers.
+- Not measured: the test server (the 100 MB run above is local), and Safari's audio player
+  (Range answers were checked byte for byte with requests; Phase 1's browser checks still hold
+  because the answer is the same bytes).
+
+Cost: about 0.04% more storage; encryption is not the bottleneck at these speeds (the network and
+the storage service are).
 
 ## Field list (Q21)
 
@@ -331,8 +374,8 @@ phone:   sign-in -> record keys from the server -> Keychain/Keystore
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| Key not set on a server with encrypted files | Uploads refused with a clear message; plain files still served (D11) | 2 |
-| Key set but wrong | Same, with "the key does not open these files" | 2 |
+| Key not set on a server with encrypted files | Uploads refused with a clear message; plain files still served (D11). Built as: refused whenever no key is set, encrypted files or not, so no install stores plain files after the update | 2 |
+| Key set but wrong | Same, with "the key does not open these files". Built as: once this process meets a stored file naming a key it doesn't have, writes are refused until a restart with the right key; a file damaged or moved to another path doesn't count | 2 |
 | Notifications server has no key | It refuses to store Telegram media and says so in its health answer; the web app shows it in Server Setup | 2 |
 | Restore on a new server | Needs the key too; the backups page and the setup wizard say so; a downloaded backup with a passphrase does not need it | 4 |
 | Patient deleted | Deleting by prefix is unchanged; with per-file keys, a file copied elsewhere before deletion is still unreadable without the server key | 2 |
@@ -342,6 +385,9 @@ phone:   sign-in -> record keys from the server -> Keychain/Keystore
 | Background job interrupted | Resumable; a half-written replacement is never visible because the upload replaces the object only when complete | 3 |
 | Very large files | Streamed chunk by chunk, never held whole in memory | 2 |
 | Demo server | Uses the same code with its own key; demo media is not stored anyway | 2 |
+| Both `FIRSTLINE_STORAGE_KEY` and `FIRSTLINE_STORAGE_KEY_FILE` set | Neither is used: Server Setup says "keep one", writes are refused | 2 |
+| Web app and notifications server hold different keys | Server Setup's notifications check shows both fingerprints; files each writes still open only where that key is set | 2 |
+| Thumbnail of a plain file stored before | Made from the plain original and stored encrypted | 2 |
 | Phone queued file after the key is lost (app reinstalled) | The file cannot be read; the queue reports it as lost, as for any queued file whose database was reset | 6 |
 | External S3 service with its own versioning | Older plain versions stay in the provider's history; docs say to expire old versions after the job | 3 |
 | Switch turned on while a session runs an older phone build | Not possible: the switch waits for the window (D20); Server Setup lists the builds still in use | 10 |
@@ -362,35 +408,103 @@ switch.
 
 ### Phase 0: one door to storage (no behaviour change)
 
-- [ ] Move `apps/web/lib/fhir/import/store.ts` onto `storageService`. A guard test fails when a file
+- [x] Move `apps/web/lib/fhir/import/store.ts` onto `storageService`. A guard test fails when a file
       outside `lib/storage/` sends `PutObjectCommand` or `GetObjectCommand`.
+      Built: the import store, the Server setup bucket check (`lib/server-config/checks.ts`) and
+      the licence key script (`scripts/migrate-license-keys.ts`) go through `storageService`;
+      three unused copies of old upload routes are gone. The guard is
+      `apps/web/lib/storage/storageDoor.guard.test.ts`: it fails on an import of the S3 client
+      packages or a command name outside `lib/storage/` (tests may name commands, not import the
+      packages); its allow-list is empty.
 - **Done when:** the guard passes with an allow-list of zero; existing storage tests pass.
 
 ### Phase 1: files are read through the app
 
-- [ ] Streaming route with app-signed tickets and `Range`; `get-signed-url` returns those links;
+- [x] Streaming route with app-signed tickets and `Range`; `get-signed-url` returns those links;
       profile pictures signed in the session use them too.
-- [ ] Docs: `services/object-storage`, `developers/security-model`.
+      Built: `GET`/`HEAD /api/media/file/<ticket>/<name>` (`lib/storage/fileLinkRoute.ts`). A
+      ticket is one key and an expiry, HMAC-SHA256 under a key derived from `NEXTAUTH_SECRET`
+      (`lib/storage/fileLinks.ts`), so no new setting. `storageService.getSignedUrl` and upload
+      answers return these links; the media route also accepts them (the key they name, checked
+      against the owner rule). Ranges are read from storage as ranges; type and disposition
+      follow `lib/storage/fileResponse.ts`. Telegram gets a fresh link when a file is sent; the
+      stored message row keeps its address shape. Backup downloads read storage directly. The
+      page content policy lists the server's own address instead of storage's.
+- [x] Docs: `services/object-storage`, `developers/security-model`.
 - **Done when:** on a local stack, every kind of stored file opens in the web, in a released phone
   build and in Telegram; seeking works in audio and video; the storage service's own address is no
   longer handed to clients.
 
 ### Phase 2: new files are encrypted
 
-- [ ] The spike above, then the format in `apps/web/lib/storage/` and in the notifications server;
+- [x] The spike above, then the format in `apps/web/lib/storage/` and in the notifications server;
       `FIRSTLINE_STORAGE_KEY` (and `_FILE`); the installer makes the key; Server Setup section; the
       refuse-without-key rule.
-- [ ] Docs: `self-hosting/security-checklist` (new key row), `self-hosting/running-your-server`,
-      `leadership/data-and-privacy` (where data is kept), `self-hosting/backups`.
+      Built on `feat/storage-p2`: every write through `storageService` (uploads, small writes,
+      streamed writes, copies, backups stored in parts) is sealed with a new data key for its
+      path; every read opens sealed files and passes plain ones through (D4), whole, from an
+      offset or as a range of chunks. The key is read once (`lib/storage/storageKey.ts`); without
+      one, or while this process has met a stored file whose key it doesn't have, every write
+      throws `StorageKeyRefusedError`, which routes answer as a 503 with a sentence naming the
+      setting (through `demoBlockedResponse`, which every storing route already calls). The
+      notifications server loads the same key; without it Telegram photos, videos and voice
+      messages are not stored, the chat gets a line saying so, and `/health` reports
+      `storage_key` (advisory: it never makes the server unhealthy) with the fingerprint. Server
+      Setup shows a "File encryption key" check with the fingerprint, notes files made with
+      another key, and compares the notifications server's fingerprint. `docker-compose.yaml`
+      gives both services `${SERVICE_PASSWORD_64_STORAGEKEY}` (Coolify makes it); the installer
+      prints the fingerprint and writes the key to its root-only summary for a printed copy.
+- [x] Docs: `self-hosting/security-checklist` (new key row), `self-hosting/running-your-server`,
+      `leadership/data-and-privacy` (where data is kept), `self-hosting/backups`; and
+      `self-hosting/updating` (what an existing install sees).
+- **What an existing install sees on the update** (Coordinating with, Versions plan: refuse
+  uploads, never stop the app): an install made from `docker-compose.yaml` on Coolify gets the key
+  made by Coolify on the redeploy that brings this update, so uploads go on and new files are
+  encrypted; the admin's one step is to keep a copy of the key offline. An install that sets its
+  own variables (the split compose files, an own `.env`) refuses uploads after the update until
+  `FIRSTLINE_STORAGE_KEY` is set for the web app and the notifications server; files stored before
+  open throughout, phones keep queued photos and send them later (a 503 is retried), and Server
+  Setup and the deploy log say what to set. The update notes in `self-hosting/updating` say both.
 - **Done when:** a file uploaded on the local stack is unreadable in the storage console and opens in
   the app; the Go and Node cross-test passes; a server started without the key refuses uploads.
 
 ### Phase 3: existing files, and rotation
 
-- [ ] Background job for existing files (D8) and for rotation (D6), with progress.
-- [ ] Docs: `self-hosting/updating` (what the job does after the update), rotation steps.
+- [x] Background job for existing files (D8) and for rotation (D6), with progress.
+      Built on `feat/storage-p3` (`apps/web/lib/storage/encryption/`). `instrumentation.ts`
+      starts it in every web container; a PostgreSQL advisory lock lets one work at a time and
+      goes with the connection of a container that stops. It walks `dev/`, `prod/` and `staging/`
+      one file at a time. Per file: read the version it saw, write the encrypted copy (a plain
+      file sealed with a new data key; a file on the previous key with only its header wrapped by
+      the current key) to a pending object under `firstline-system/storage-encryption/pending/`,
+      read it back and compare the SHA-256 of the plain bytes, replace the file only if it is
+      still that version (`If-Match`), read it back and compare again, then remove the copy.
+      Nothing is held whole in memory (64 KiB chunks, streamed). Readers name the object their
+      header came from on the range read (`If-Match`) and start again when the job replaced it
+      in between. Progress and the admin's pause and "check every file again" are small records
+      in the bucket, sealed with the storage key (`firstline-system/storage-encryption/`), so
+      every container sees them and no migration is needed; a pass carries on from its last
+      file after a restart, and pending copies a stopped run left are removed (or put back when
+      the replaced file doesn't open). Reads are paced (`FIRSTLINE_STORAGE_JOB_MB_PER_SECOND`,
+      8 MB/s when empty, 0 = no limit). A short pass every six hours takes files written since
+      the last one; "check every file again" also opens files on the current key whole, to find
+      damaged ones. Damaged files and files on another key are listed and left as they are.
+      `FIRSTLINE_STORAGE_KEY_PREVIOUS` (web app only: the notifications server never opens a
+      stored file) is accepted by every reader. Server Setup: a "Stored file encryption" card
+      (state, progress, files left and why, pause, carry on, check again, when the previous key
+      can go) over `GET`/`POST /api/admin/.../storage-encryption` (admin only, blocked on a demo).
+- [x] Docs: `self-hosting/updating` (what the job does after the update), rotation steps
+      (`self-hosting/running-your-server`), `self-hosting/security-checklist`,
+      `services/object-storage`, `leadership/data-and-privacy`.
 - **Done when:** on a copy of the test server's storage, the job encrypts every file, survives a
   restart midway, and a rotation leaves zero files on the old key.
+  Rehearsed twice on a local stack instead (the brief kept the test server out of reach): 196
+  plain files of every kind (0.49 GB, four of 100 to 150 MB) written straight to storage; the
+  job encrypted all of them, carried on after the server was killed midway (SIGKILL in run 1,
+  SIGTERM in run 2, both during a large file), every file opened whole and by range during and
+  after (hash equal to the plain file), a rotation left zero files on the old key, and two files
+  damaged in storage were listed while the rest went on. Timings: about 9 minutes per GB at
+  8 MB/s, 75 s per GB unpaced; a rotation about 65 s per GB; a check about 47 s per GB.
 
 ### Phase 4: backups and the database volume
 
@@ -532,9 +646,9 @@ order the versions plan's window allows.
 
 | Phase | Status |
 | --- | --- |
-| 0 One door to storage | Not started |
-| 1 Reads through the app | Not started |
-| 2 New files encrypted | Not started (spike first) |
+| 0 One door to storage | On `main` (pull request 86) |
+| 1 Reads through the app | On `main` (pull request 88) |
+| 2 New files encrypted | Built on `feat/storage-p2`; waits for Kyle's approval after the upgrade rehearsal |
 | 3 Existing files, rotation | Not started |
 | 4 Backups, database volume | Not started |
 | 5 Field encryption | Not started |
@@ -545,7 +659,7 @@ order the versions plan's window allows.
 | 10 Switch, existing rows | Not started (a release after Phase 9) |
 | 11 Rotation, leavers, backups | Not started |
 
-Next task: Phase 0.
+Next task: Phase 1.
 
 ## Sources
 

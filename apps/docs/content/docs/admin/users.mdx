@@ -21,6 +21,7 @@ code:
   - apps/web/app/api/admin/profile-update-requests/
   - apps/web/app/api/admin/POST/admin-mgmt-add/route.ts
   - apps/web/app/api/admin/POST/forgot-password-link/route.ts
+  - apps/web/app/api/admin/POST/sign-out-phones/route.ts
   - apps/web/app/api/admin-signup/
   - apps/web/app/admin-signup/
   - apps/web/lib/account/
@@ -99,6 +100,7 @@ Every approved account, with **Search by email**.
 | **−** (minus) | Denies the account at once, with no confirmation (see [what denying does](#new-signups)). It moves to **Denied Clinicians & Triage**. |
 | Pencil (**Admin Edit**) | Edit their profile, including account type and specialties. Saves immediately and is recorded in their profile log as an admin change. |
 | Globe (**Assign Mission**) | Adds them to a mission. |
+| Arrow out of a door (**End sessions**) | Signs them out of all their phones, all their browsers, or everywhere: you choose. Each asks them to sign in again at its next request. A phone that is offline is signed out the next time it connects, and what it saved stays on the phone. Recorded in their profile log. |
 | Document (**View Medical License**) | Clinicians only. |
 
 Further down: **Admin-Created Users**, **All User Edit History** (every profile change, old and new

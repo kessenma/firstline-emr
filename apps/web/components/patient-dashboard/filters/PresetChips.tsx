@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { X, Plus, Bookmark } from "lucide-react";
 import {
@@ -35,22 +35,19 @@ export function PresetChips() {
       {presets.map((preset) => (
         <div key={preset.id} className="flex items-center">
           <Button
-            variant={activePresetId === preset.id ? "default" : "outline"}
+            intent={activePresetId === preset.id ? "primary" : "outline"}
             size="sm"
-            className="h-7 text-xs px-2.5 rounded-r-none"
+            className="rounded-r-none"
             onClick={() => applyPreset(preset)}
           >
             {preset.name}
           </Button>
           {!preset.isBuiltIn && (
-            <Button
-              variant={activePresetId === preset.id ? "default" : "outline"}
-              size="sm"
-              className="h-7 px-1 rounded-l-none border-l-0"
-              onClick={() => deletePreset(preset.id)}
-            >
-              <X className="h-3 w-3" />
-            </Button>
+            <IconButton label={`Delete view ${preset.name}`} icon={<X className="h-3 w-3" />}
+              intent={activePresetId === preset.id ? "primary" : "outline"}
+              size="icon-sm"
+              className="rounded-l-none border-l-0"
+              onClick={() => deletePreset(preset.id)} />
           )}
           {preset.isBuiltIn && (
             // Invisible spacer to match the rounded corner
@@ -63,11 +60,10 @@ export function PresetChips() {
         <Popover open={saveOpen} onOpenChange={setSaveOpen}>
           <PopoverTrigger asChild>
             <Button
-              variant="ghost"
+              intent="ghost"
               size="sm"
-              className="h-7 text-xs px-2 text-muted-foreground"
             >
-              <Plus className="h-3 w-3 mr-1" />
+              <Plus className="h-3 w-3" />
               Save view
             </Button>
           </PopoverTrigger>
@@ -88,7 +84,7 @@ export function PresetChips() {
               {saveError && (
                 <p className="text-xs text-destructive">{saveError}</p>
               )}
-              <Button size="sm" className="w-full h-7 text-xs" onClick={handleSave}>
+              <Button intent="primary" size="sm" className="w-full" onClick={handleSave}>
                 Save
               </Button>
             </div>

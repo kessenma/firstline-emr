@@ -22,6 +22,7 @@ import {
 } from "@firstline/shared/user"
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum"
 import { Button } from "@/components/ui/button"
+import { ToggleGroup } from "@/components/ui/toggle-group"
 import { Checkbox } from "@/components/ui/checkbox"
 import {
     Dialog,
@@ -115,25 +116,14 @@ export function ProfileChangeRequestDialog({
                             </p>
                         )}
                         {field === "accountType" ? (
-                            <div role="radiogroup" aria-label="Account type" className="flex flex-wrap gap-2">
-                                {STORED_ACCOUNT_TYPES.map((type) => (
-                                    <button
-                                        key={type}
-                                        type="button"
-                                        role="radio"
-                                        aria-checked={choice === type}
-                                        onClick={() => setChoice(type)}
-                                        className={cn(
-                                            "rounded-full border px-4 py-2 text-sm",
-                                            choice === type
-                                                ? "border-primary bg-primary text-primary-foreground"
-                                                : "border-border bg-background text-foreground hover:bg-accent",
-                                        )}
-                                    >
-                                        {accountTypeWord(type)}
-                                    </button>
-                                ))}
-                            </div>
+                            <ToggleGroup
+                                label="Account type"
+                                size="md"
+                                className="flex-wrap"
+                                value={typeof choice === "string" ? choice : null}
+                                onValueChange={(type) => setChoice(type)}
+                                options={STORED_ACCOUNT_TYPES.map((type) => ({ value: type, label: accountTypeWord(type) }))}
+                            />
                         ) : (
                             <div className="space-y-2">
                                 <p className="text-sm text-muted-foreground">Choose up to {MAX_DOCTOR_SPECIALTIES}.</p>
@@ -170,15 +160,15 @@ export function ProfileChangeRequestDialog({
 
                 <DialogFooter className="gap-2">
                     {done ? (
-                        <Button type="button" variant="outline" onClick={onClose}>
+                        <Button type="button" intent="outline" onClick={onClose}>
                             Close
                         </Button>
                     ) : (
                         <>
-                            <Button type="button" variant="outline" onClick={onClose} disabled={busy}>
+                            <Button type="button" intent="outline" onClick={onClose} disabled={busy}>
                                 Cancel
                             </Button>
-                            <Button type="button" onClick={() => void send()} disabled={!state.canSend || busy}>
+                            <Button intent="primary" type="button" onClick={() => void send()} disabled={!state.canSend || busy}>
                                 {busy ? "Sending..." : "Send request"}
                             </Button>
                         </>

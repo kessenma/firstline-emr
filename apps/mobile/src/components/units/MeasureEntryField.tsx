@@ -48,7 +48,7 @@ export const MeasureEntryField: React.FC<{
     keyboardType: 'decimal-pad',
     maxLength: 8,
     editable: !disabled,
-    placeholderTextColor: colors.textTertiary,
+    placeholderTextColor: colors.placeholder,
   };
   return (
     <View style={styles.row}>

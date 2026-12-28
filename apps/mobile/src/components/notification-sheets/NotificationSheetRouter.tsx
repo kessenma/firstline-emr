@@ -20,6 +20,7 @@ import { FeedbackAlertSheet } from './FeedbackAlertSheet';
 import { OnboardingSheet } from './OnboardingSheet';
 import { MissionUpdateSheet } from './MissionUpdateSheet';
 import { AdminNotificationSheet } from './AdminNotificationSheet';
+import { typeStyles } from '../../theme/typography';
 
 interface NotificationSheetRouterProps {
   notification: Notification | null;
@@ -149,17 +150,17 @@ export function NotificationSheetRouter({
           showCloseButton
         >
           <View style={sysStyles.container}>
-            <ShieldCheck size={32} color={palette.teal[400]} />
+            <ShieldCheck size={32} color={colors.text} />
             <Text style={sysStyles.message}>{notification.message}</Text>
             {notification.redirectTo && (
               <TouchableOpacity
-                style={sysStyles.button}
+                style={[sysStyles.button, { backgroundColor: colors.primary }]}
                 onPress={() => {
                   onNavigate({ screen: 'Profile', params: { section: 'security' } } as any);
                   onClose();
                 }}
               >
-                <Text style={[sysStyles.buttonText, { color: colors.textInverse }]}>Set Up Now</Text>
+                <Text style={[sysStyles.buttonText, { color: colors.primaryForeground }]}>Set Up Now</Text>
               </TouchableOpacity>
             )}
           </View>
@@ -179,20 +180,17 @@ const sysStyles = StyleSheet.create({
     gap: 12,
   },
   message: {
-    fontSize: 14,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.8)',
     textAlign: 'center',
-    lineHeight: 20,
   },
   button: {
-    backgroundColor: palette.teal[500],
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 10,
     marginTop: 8,
   },
   buttonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
 });

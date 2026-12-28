@@ -5,6 +5,7 @@ code:
   - apps/mobile/src/services/powersync/
   - apps/mobile/src/db/powerSyncSchema.ts
   - apps/mobile/src/screens/user-profile/components/SyncStatusSheet.tsx
+  - apps/mobile/src/services/powersync/draftUpload.ts
   - apps/powersync-server/config/sync-rules.yaml
   - docs/power-sync/POWERSYNC_RELIABILITY_AND_OFFLINE_UX_PLAN.md
   - docs/features/chart-access-sync.md
@@ -39,6 +40,9 @@ After the first sync, staff can:
 - Add new patients.
 - Write and edit notes.
 - Take patient photos. They upload once the phone is back online.
+- See [My cases and the Theatre list](/clinicians/my-cases/). Planners can change the day's
+  [draft](/clinicians/building-the-list/); it uploads when the phone is back online. **I can take it** on a call for a missing person
+  waits on the phone too, and the person is told if someone else took the place first.
 - Translate between Arabic and English and dictate notes, once the language models are on the phone.
 
 Changes are saved on the phone and sync when the connection is back. If the server refuses one,
@@ -52,6 +56,7 @@ the app's **Data Sync** sheet lists it with the reason.
   offline.
 - **Adding patients from a CSV file.**
 - **Prescriptions**: creating, sending and cancelling them.
+- **Case lists**: publishing a list, starting or confirming a case, putting yourself on one.
 - **Video consults and staff calls.**
 - **Notifications.**
 - **The admin tools.**
@@ -63,6 +68,8 @@ the app's **Data Sync** sheet lists it with the reason.
 - A clinician going somewhere without signal joins the care team, or starts a 24-hour look, for the
   patients they'll need **before** leaving: starting a look needs the server, and a chart arrives on
   the phone only once access is granted.
+- On a mission that plans its operations before the team arrives, planners publish the list before
+  travel. Each person's cases, and those patients' charts, then reach their phone at the next sync.
 - Staff can choose to sync only on Wi-Fi (**Download Data on WiFi Only** in Settings).
 - Try a day of offline work with your team before you depend on it.
 

@@ -139,6 +139,9 @@ export const patients = pgTable(
     // Scheduling
     scheduledVidChat: timestamp("scheduled_vid_chat", { withTimezone: true }),
     surgeryDate: timestamp("surgery_date", { withTimezone: true }),
+    // What was planned when the patient was cleared (My cases round 2, Q41).
+    plannedOperation: text("planned_operation"),
+    plannedMinutes: integer("planned_minutes"),
 
     // Mission
     missionId: uuid("mission_id").references(() => missions.id, {

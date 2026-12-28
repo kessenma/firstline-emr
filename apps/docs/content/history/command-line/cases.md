@@ -1,0 +1,2 @@
+- 2026-12-28: `firstline cases publish` publishes the planners' drafts on a test server, after showing who will be told, and sends the same notices as the app; the made-up missions also get members, a room team, a day start and finished cases. (9ec3a9ea)
+- 2026-12-28: `firstline cases list`, `export` and `import` show a mission's case list, write it as a spreadsheet, and plan cases from one; `test-accounts create --mission-shape` makes made-up missions to try them on. (fab37667)
