@@ -3,6 +3,7 @@ import { describe, expect, test } from "bun:test";
 import { emptyDraft, type CaseListItem, type DayRoomTeam, type WaitingPatient } from "@firstline/shared/my-cases";
 import { setTeamSlot, teamFillOf, teamOf, teamsByDay, teamDrafted } from "./teamEdits";
 import { addNewCase, revertCase, setFields } from "./draftEdits";
+import { movedInto, withMovedIn } from "./movedIn";
 import { draftReasonsOf, learnedMinutes, suggestExisting, suggestPatients, suggestTeams, SUGGESTED_OPERATION } from "./suggestInput";
 
 const D = "2027-01-25";
@@ -118,5 +119,19 @@ describe("suggest input", () => {
     data.cases["n1"] = { new: { patientId: "p9", operation: "x", reasons: ["Youngest first"], stamp }, fields: {}, stamps: {} };
     expect(draftReasonsOf([{ data }], "n1")).toEqual(["Youngest first"]);
     expect(draftReasonsOf([{ data }], "other")).toEqual([]);
+  });
+});
+
+describe("cases a draft moves into the range", () => {
+  test("found from days outside the range, merged once", () => {
+    const today = setFields(emptyDraft(stamp.at), caseOn({ plannedOn: D }), "c1", { plannedOn: T, listPosition: 1 }, stamp);
+    const elsewhere = setFields(emptyDraft(stamp.at), caseOn({ id: "c2", plannedOn: D }), "c2", { room: "OR 2" }, stamp);
+    const m = movedInto([{ day: D, data: today }, { day: "2027-01-20", data: elsewhere }], { from: T, to: T });
+    expect([...m.ids]).toEqual(["c1"]);
+    expect([m.from, m.to]).toEqual([D, D]);
+    expect(movedInto([{ day: T, data: today }], { from: T, to: T }).ids.size).toBe(0);
+    const c1 = caseOn();
+    expect(withMovedIn([c1], [c1, caseOn({ id: "c3" })], new Set(["c1", "c3"])).map((c) => c.id)).toEqual(["c1", "c3"]);
+    expect(withMovedIn([c1], undefined, new Set(["c3"])).map((c) => c.id)).toEqual(["c1"]);
   });
 });

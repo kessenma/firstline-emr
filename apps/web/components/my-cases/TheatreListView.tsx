@@ -59,6 +59,7 @@ import { StepsInfoSheet } from "./StepsInfoSheet";
 import { DRAG_PATIENT } from "./WaitingList";
 import { WeekBoard, type BoardSlots } from "./WeekBoard";
 import { openCasesOf } from "./draftEdits";
+import { movedInto, withMovedIn } from "./movedIn";
 import { useCaseActions, type PersonChoice } from "./useCaseActions";
 import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, usePatientSummaries, useRefreshCases, useViewer } from "./useCaseData";
 import { usePeopleRail } from "./usePeopleRail";
@@ -96,15 +97,21 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const shownView: CaseView = view ?? "day";
   const shownDay = day ?? today;
   const range = rangeFor(shownView, shownDay, today, m.mission);
-  const listQ = useCaseList(missionId, range.from, range.to, m.ready && !!s);
-  const list = listQ.data;
-  const refresh = useRefreshCases();
 
   const isPlannerish = !!s && (viewer?.isAdmin || s.mine.isPlanner || s.mine.isAnesthesiaLead);
   const draftMode = !!s && (s.settings.style !== "pick_own" || s.hasPlanner);
   const editsDrafts = draftMode && isPlannerish;
   const draftRange = { from: addDays(today, -1), to: addDays(today, 60) };
   const editor = useDraftEditor(missionId, draftRange.from, draftRange.to, m.ready && editsDrafts);
+  const listQ = useCaseList(missionId, range.from, range.to, m.ready && !!s);
+  const refresh = useRefreshCases();
+  // Live cases a draft moved here from a day outside the range (Move what didn't happen).
+  const moved = useMemo(() => movedInto(editsDrafts ? editor.drafts : [], { from: range.from, to: range.to }), [editsDrafts, editor.drafts, range.from, range.to]);
+  const movedQ = useCaseList(missionId, moved.from, moved.to, m.ready && !!s && !!moved.from);
+  const list = useMemo(
+    () => (listQ.data && moved.ids.size > 0 ? { ...listQ.data, cases: withMovedIn(listQ.data.cases, movedQ.data?.cases, moved.ids) } : listQ.data),
+    [listQ.data, movedQ.data, moved.ids],
+  );
 
   // Patients of the draft's new cases that neither Waiting nor the loaded cases know (not
   // cleared, or on another day): their names come from the shared patient list.
@@ -235,7 +242,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   });
 
   const row = (c: CaseListItem, opts: { time?: string | null; index?: number; place?: boolean; day?: string | null; room?: string; showDay?: boolean; compact?: boolean } = {}) => (
-    <div key={c.id} {...(opts.day && opts.index !== undefined ? dropOn(opts.day, opts.room ?? null, opts.index) : {})}>
+    <div key={c.id} className="flex flex-col" {...(opts.day && opts.index !== undefined ? dropOn(opts.day, opts.room ?? null, opts.index) : {})}>
       <CaseRow
         c={c}
         viewerId={viewer?.userId ?? null}
@@ -249,7 +256,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         dropProps={people.personDrop(c)}
         actions={<CaseActionsMenu c={c} actions={actions} viewerId={viewer?.userId ?? null} settings={s} dialogs={dialogs} />}
       />
-      {opts.compact ? <CaseWhy c={c} assist={assist} drafts={editor.drafts} /> : <CaseNotes c={c} assist={assist} drafts={editor.drafts} />}
+      {opts.compact ? <CaseWhy c={c} assist={assist} drafts={editor.drafts} line /> : <CaseNotes c={c} assist={assist} drafts={editor.drafts} />}
     </div>
   );
 
