@@ -43,6 +43,10 @@ interface UserSettings {
   startScreen?: StartScreen;
   /** D6: the "Case list" notification switch. */
   notifyCaseList?: boolean | null;
+  /** Q33: how times show (12/24 h or automatic; mission, device or home zone). */
+  timeClock?: "auto" | "12" | "24";
+  timeZoneMode?: "mission" | "device" | "home";
+  homeTimeZone?: string | null;
 }
 
 // Using API wrapper in the hook below for auth-expiry handling and headers

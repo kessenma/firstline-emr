@@ -36,6 +36,8 @@ export interface DirectoryPerson {
   accountType: string | null;
   doctorSpecialty?: string[] | null;
   missions?: string[] | null;
+  /** The account's photo, when it has one (faces, Q31). */
+  image?: string | null;
 }
 
 export const personName = (p: Pick<DirectoryPerson, "firstName" | "lastName" | "email">) =>
