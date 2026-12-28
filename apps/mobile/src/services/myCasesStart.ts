@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/services/myCasesStart.ts
 // "Peri-Op / In Surgery" on the dashboard (D7): find the patient's nearest planned case on this
 // phone (utils/myCases/startChoice.ts) and start it through the start route. The server then

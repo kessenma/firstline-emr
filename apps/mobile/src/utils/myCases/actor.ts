@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/utils/myCases/actor.ts
 // Who the signed-in person is on a mission's case list (contract: Who may do what), and which
 // buttons that gives. The rule is the server's own `decide` from @firstline/shared/my-cases, so

@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/services/powersync/draftUpload.ts
 // Upload of a planner's case-list drafts edited on the phone (My cases D4, D10; contract: Drafts
 // and Publish). The phone keeps one row per mission and day in `case_list_drafts` and edits it

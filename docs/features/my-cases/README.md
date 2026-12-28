@@ -341,7 +341,9 @@ give local staff accounts.
 | Admin copies settings from a mission with a planner who has left | Summary names them; markers are not copied | W |
 | Two people answer a call at once | Under Pick your own the first upload wins the place and the second is told "Taken"; under the planner styles both offers wait for the planner | S |
 | A call goes out and nobody holds the matching specialty | Refused before sending, with "Nobody on this mission holds Anesthesia"; the planner can still type a local staff name | S |
-| Call answered while the answering phone is offline | The answer uploads later; if the gap was filled meanwhile, the person is told "Taken" | P |
+| Call answered while the answering phone is offline | The phone answers only online (**I can take it** says there is no connection and sends nothing); if the gap was filled meanwhile, the server answers "Taken" | P |
+| A phone's queued draft save reaches the server after that day was published | Publish removes the draft on the phone, which uploads as a discard after the queued save: no stale draft is left | P |
+| **Peri-Op / In Surgery** picked on the phone dashboard | Starts the patient's nearest planned case (today first, within 7 days) through the start route; with no such case or no connection nothing changes and the phone says why | P |
 | Before-arrival case still **To confirm** on its day | Flagged on the Theatre list and the surgeon's My cases; it can still start (starting confirms it) | S, W |
 | Patient planned before arrival doesn't come | Cancel with the reason "did not come"; the room's later cases move up in the draft | W |
 | Spreadsheet import names a patient the server doesn't have | Matched by record number, else by name and date of birth; unmatched rows are listed and nothing is created for them (intake creates patients, the import plans cases) | S, C |
@@ -402,7 +404,7 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 | Round 2 answers | Done, 27 Dec 2026 |
 | S Server | Built, 28 Dec 2026 (branch feat/my-cases-server; contract.md) |
 | W Web | Built, 28 Dec 2026, on `feat/my-cases-web` (browser pass on a local stack); not merged |
-| P Phone | Not started |
+| P Phone | Built, 28 Dec 2026, on `feat/my-cases-phone` (simulator pass on a local stack); not merged |
 | C CLI | Not started |
 | D Docs | Not started |
 

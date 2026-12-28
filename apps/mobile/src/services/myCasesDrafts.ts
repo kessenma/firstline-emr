@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/services/myCasesDrafts.ts
 // A planner's draft of one mission day, kept on the phone (D4, D10; edge case "Planner closes
 // the app mid-draft, offline"). Each edit rewrites the day's row in `case_list_drafts`; the

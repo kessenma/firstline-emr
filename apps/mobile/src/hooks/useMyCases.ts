@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/hooks/useMyCases.ts
 // Everything My cases and the Theatre list read, from the synced tables (contract: Sync), so
 // both screens work offline: cases, their people and calls, each mission's settings, markers

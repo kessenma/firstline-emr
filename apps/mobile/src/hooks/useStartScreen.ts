@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/hooks/useStartScreen.ts
 // The Start screen setting (My cases D14): `user_settings.start_screen` is 'dashboard' (the app
 // opens as before) or 'my_cases' (the app opens on My cases). Read from the synced settings row,

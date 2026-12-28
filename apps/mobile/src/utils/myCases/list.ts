@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/utils/myCases/list.ts
 // The case list as the phone shows it (D9, D14, D17; contract: GET /cases): synced cases with
 // their people, calls and gaps, a planner's draft laid over them, sorted by room and order, and

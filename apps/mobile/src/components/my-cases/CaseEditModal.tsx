@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/components/my-cases/CaseEditModal.tsx
 // The planner's editing panels on the Theatre list: a case's details (room, place, minutes,
 // standby, operation), its people (accounts, the mission's local staff, a typed name; asks to

@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/components/patient-chart/cases/PatientCasesBlock.tsx
 // The patient's cases on the chart (plan: Screens, Patient chart): each planned operation with
 // its day and people, and, by the mission's style, **Plan a case**, **Ask to be on this case**

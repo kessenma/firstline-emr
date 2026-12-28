@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/components/my-cases/parts.tsx
 // Small pieces My cases and the Theatre list share: the screen header, choice chips, the case
 // card, banners. Greyscale by default; status colours are the conventional ones (green go,

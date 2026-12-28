@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/services/myCasesReminder.ts
 // The 5-minute draft reminder (D10), a local notification that works offline. The rules are in
 // utils/myCases/reminder.ts; this file holds the editing session, listens to the app going to

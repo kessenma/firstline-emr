@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/utils/myCases/startChoice.ts
 // D7 on the phone: joining a care team or picking a case no longer moves a patient to
 // **Peri-Op / In Surgery**; starting a case does (POST /api/my-cases/cases/{id}/start, which sets

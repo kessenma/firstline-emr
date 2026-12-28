@@ -24,6 +24,11 @@ code:
   - packages/shared/src/care-team/chart-look.ts
   - docs/features/chart-access-sync.md
   - apps/mobile/src/services/powersync/CLAUDE.md
+  - apps/mobile/src/screens/my-cases/
+  - apps/mobile/src/components/my-cases/
+  - apps/mobile/src/utils/myCases/
+  - apps/mobile/src/services/myCasesReminder.ts
+  - apps/mobile/src/services/powersync/draftUpload.ts
 ---
 
 The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can
@@ -81,6 +86,7 @@ After the first sync:
 - vitals: add, edit and remove (lab results are read-only on the phone)
 - status, priority, specialty and care teams
 - adding patients (with drafts), notes and Telegram link codes
+- My cases, the Theatre list, and a planner's draft of the day
 - translation and dictation, once their models are downloaded
 
 Changes are kept on the phone and upload when you're back online, photos included (the chart's
@@ -91,6 +97,7 @@ Changes are kept on the phone and upload when you're back online, photos include
 - editing a patient's details and social history on the **Info** tab
 - **Bulk Upload** (CSV)
 - prescriptions and medication requests
+- publishing a list, starting or confirming a case, putting yourself on one
 - video consults and staff calls
 - the web app
 </Tab>
@@ -121,6 +128,43 @@ icon in **Profile**: **Data Sync** shows pending changes, and **Reconnect** whil
     Data encrypted on device, the local data counts and Reconnect.
   </Shot>
 </Shots>
+
+## My cases on the phone
+
+**My cases** and the **Theatre list** work on the phone as on the web (see
+[My cases and the Theatre list](/clinicians/my-cases/)). Open them from **Home** → **My cases**, or
+choose **My cases** as your **Start screen** in **Settings**. Both read the case list stored on the
+phone, so they open without signal.
+
+<Shots>
+  <Shot id="mobile-16-my-cases" where="ios-sim" alt="My cases on the iPhone: Today, Tomorrow, Week and Mission, today's cases by room with the patient's initials, the operation, the people on it and your role">
+    iOS app in the simulator, local stack with the My cases demo seed, signed in as the seeded
+    doctor. Home, My cases, Today.
+  </Shot>
+  <Shot id="mobile-17-theatre-draft" where="ios-sim" alt="The Theatre list for a planner on the iPhone: the Draft banner with the number of unpublished changes, cases by room with Up, Down, Change, People and Cancel, and the Publish bar at the bottom">
+    Same session, Theatre list, Amman Orthopedic Mission, Tomorrow (in draft). Move one case so
+    the Draft banner and the Publish bar count it.
+  </Shot>
+</Shots>
+
+- **Planners** change the day in a draft: order (**Up**, **Down**), room, minutes, standby,
+  people (staff, the mission's local staff, or a typed name), **Cancel** with a reason, and
+  **Plan** for a cleared patient with no case. The draft is kept on the phone, also offline, and
+  goes to the server when the phone is back online.
+- **Publish** needs a connection. It sends the draft and publishes it in one step. If someone
+  changed a case since you started, the phone lists it first and keeps your draft.
+- Leave the app with changes unpublished and the phone reminds you once, five minutes later. It
+  asks to send notifications the first time you edit a draft; if you say no, the **Draft**
+  banner on the Theatre list is the only reminder.
+- **Start case**, **Confirm**, **Put me on** and **I can take it** need a connection.
+- On the dashboard, choosing **Peri-Op / In Surgery** starts the patient's nearest planned case
+  (today's first, within a week). With no planned case, or without a connection, nothing changes
+  and the phone says why.
+
+<Shot id="mobile-18-reminder" where="ios-sim" alt="The List not published reminder on the iPhone lock screen">
+  Same session. Edit tomorrow's draft, go to the Home screen and wait five minutes (allow
+  notifications when asked). Capture the reminder.
+</Shot>
 
 ## Your profile
 

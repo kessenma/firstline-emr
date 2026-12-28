@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/screens/my-cases/TheatreListScreen.tsx
 // The Theatre list (plan: Screens; D4, D10, D16, D17): a mission's day, every room, in order.
 // Everyone on the mission reads it. Planners (and the anesthesia lead for anesthesia, and admins)

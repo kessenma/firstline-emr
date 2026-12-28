@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/screens/my-cases/MyCasesScreen.tsx
 // My cases (D14; plan: Screens): the operations the signed-in person is on, has asked for, or
 // was taken off, across missions. Today by default with tomorrow one tap away, a week, the whole

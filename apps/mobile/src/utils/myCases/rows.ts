@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/utils/myCases/rows.ts
 // My cases (docs/features/my-cases/contract.md, Sync): the synced rows as the shared types.
 // PowerSync hands every column back as text or a number: booleans are 0/1, jsonb is JSON text,

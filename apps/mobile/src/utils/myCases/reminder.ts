@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/utils/myCases/reminder.ts
 // The 5-minute draft reminder on the phone (D10): when the app goes to the background with a
 // planner's unpublished changes made on this phone, one local notification 5 minutes later;

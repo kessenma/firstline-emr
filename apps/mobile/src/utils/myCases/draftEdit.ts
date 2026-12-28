@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/utils/myCases/draftEdit.ts
 // A planner's edits to one day's draft on the phone (D4; contract: The draft). Each edit returns
 // a new DraftData with the change stamped by who made it and when; the server merges saves field

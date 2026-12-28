@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/utils/myCases/noticeTarget.ts
 // Where a case-list notice opens (contract: Notices, `pushData: { type: 'case_list', kind,
 // missionId, day? }`; the local draft reminder uses the same data). Pure.

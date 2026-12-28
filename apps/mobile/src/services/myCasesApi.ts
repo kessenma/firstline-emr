@@ -1,4 +1,3 @@
-// Docs: https://docs.firstline.care/clinicians/mobile-app/
 // apps/mobile/src/services/myCasesApi.ts
 // The My cases routes the phone calls directly (contract: Routes). They are live actions that
 // need the server's answer at once (start, publish, put me on, plan a case, confirm, calls);
