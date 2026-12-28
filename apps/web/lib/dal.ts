@@ -22,6 +22,8 @@ import {
   noteStaffSessionActivity,
   type StaffSessionAdoption,
 } from "@/lib/sessions";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
+import { noteTestAccountUse } from "@/lib/testAccounts/use";
 import type { WebSessionEndReason } from "@/lib/webSessions";
 import { sessionEndCode, type SessionEndReason, type StaffSessionEndReason } from "@firstline/shared/user";
 
@@ -170,7 +172,8 @@ export async function sessionEndReason(
     return (await endedWebSessionReason()) ?? "expired";
   }
   const user = await readAccount(session.userId);
-  if (!user) return "removed";
+  // A temporary test account whose time is up is gone as far as a session can tell.
+  if (!user || testAccountEnded(user)) return "removed";
   if (!user.authorized) return "not_approved";
   if (
     session.bearerTokenVersion !== undefined &&
@@ -235,13 +238,14 @@ const readAccount = cache(async (userId: string) =>
     where: eq(users.id, userId),
     columns: {
       id: true,
+      email: true,
       authorized: true,
       accountType: true,
       tokenVersion: true,
       demoSpace: true,
     },
     extras: personSpecialtiesExtra(),
-    with: { admin: true },
+    with: { admin: true, testAccount: TEST_ACCOUNT_GATE },
   }),
 );
 
@@ -269,6 +273,9 @@ async function applyCurrentAccountState(
   const user = await readAccount(session.userId);
 
   if (!user) return null;
+  // A temporary test account past its time (or with test accounts switched off) has no
+  // session, waiting-room routes included (lib/testAccounts/gate.ts).
+  if (testAccountEnded(user)) return null;
   if (!user.authorized && !allowPending) return null;
   if (
     session.bearerTokenVersion !== undefined &&
@@ -295,6 +302,10 @@ async function applyCurrentAccountState(
   // A phone's accepted token notes the phone's last activity (lib/sessions/).
   // Not awaited.
   if (session.bearerSessionId) void noteStaffSessionActivity(session.bearerSessionId);
+
+  // The session is accepted. For a test account that is its last use (lib/testAccounts/use.ts);
+  // for every other account the call returns at once.
+  await noteTestAccountUse(user);
 
   const {
     bearerTokenVersion: _version,

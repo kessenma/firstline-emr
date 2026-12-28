@@ -71,6 +71,11 @@ export const PATIENT_PORTAL_BACKUP_TABLES = [
  * that includes `users` truncates it with CASCADE, which also empties `cli_keys` (and with it
  * the tokens and assertions): every key must be paired again after such a restore.
  *
+ * Temporary test accounts (`test_accounts`, lib/testAccounts) are left out as well: the table
+ * says which accounts are test accounts and when they run out, and a restore must not bring
+ * that back. A test account that arrives with `users` therefore has no row here and is refused
+ * at sign-in by its e-mail (lib/testAccounts/gate.ts).
+ *
  * Staff sessions (`staff_sessions`, lib/sessions/) are left out of every mode: a restore starts
  * with no sessions, so everyone signs in again. The same CASCADE empties them with `users`.
  */

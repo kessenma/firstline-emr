@@ -40,6 +40,7 @@ import { WebSessionEndedError, currentWebSession, type WebSessionRights } from "
 import { leaveSessionEndNotice } from "@/lib/sessions/endNotice";
 import { sessionAccountType, sessionEndCode, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 // What a session shows for a stored account type: sessionAccountType() in
 // @firstline/shared/user. A word it does not know is shown as "Unknown", never as triage.
@@ -190,14 +191,18 @@ export const authOptions: NextAuthOptions = {
         const address = signInAddress(req?.headers);
 
         // Find user by email (case-insensitive)
-        const user = await db.query.users.findFirst({
+        const found = await db.query.users.findFirst({
           where: eq(users.email, email.toLowerCase()),
           with: {
             admin: true,
             settings: true,
+            testAccount: TEST_ACCOUNT_GATE,
           },
           extras: personSpecialtiesExtra(),
         });
+        // A temporary test account past its time is answered like an address
+        // with no account, with the same work (lib/testAccounts/gate.ts).
+        const user = found && !testAccountEnded(found) ? found : undefined;
 
         // Until the password (or second-step proof) is right, the answer and
         // the work are the same for every address: with an account or
