@@ -48,8 +48,9 @@ import {
   waitingPatients,
 } from "./list";
 import { sendCaseNotice, noticeText } from "./notices";
-import { actorOf, loadScope, plannersOf, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, loadScope, plannersOf, privateViewer, type MissionScope, type MyCasesTx } from "./scope";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
+import { afterFill, emptyFill, fillFromTeams } from "./roomTeams";
 import { initialsOf } from "@firstline/shared/my-cases";
 
 type CaseDb = typeof surgicalCases.$inferSelect;
@@ -110,7 +111,10 @@ export function assertPlanned(c: CaseDb) {
 const today = (scope: MissionScope) => todayIn(scope.settings.timeZone);
 
 async function itemOrThrow(tx: MyCasesTx | typeof db, caseId: string, session: UserSession, scope: MissionScope) {
-  const item = await caseItem(tx, caseId, session, today(scope));
+  const item = await caseItem(tx, caseId, session, today(scope), {
+    seesPrivate: await privateViewer(tx, session),
+    specialtyMinutes: scope.settings.specialtyMinutes,
+  });
   if (!item) throw notFound("Case Not Found");
   return item;
 }
@@ -148,8 +152,12 @@ export async function listCases(q: ListQuery, session: UserSession): Promise<Cas
   const where = q.mine
     ? and(mineFilter(session.userId), rangeFilter(from, to), q.missionId ? missionFilter(q.missionId) : undefined)
     : and(missionFilter(q.missionId), rangeFilter(from, to));
-  const cases = await caseItems(db, where, session, range.today);
-  const waiting = q.mine ? [] : await waitingPatients(db, q.missionId, session);
+  const seesPrivate = await privateViewer(db, session);
+  const cases = await caseItems(db, where, session, range.today, {
+    seesPrivate,
+    specialtyMinutes: scope.settings.specialtyMinutes,
+  });
+  const waiting = q.mine ? [] : await waitingPatients(db, q.missionId, session, seesPrivate(q.missionId));
   const me = actorOf(session, scope);
   // D10: missions in draft mode with a planner marked; shown to planners and admins.
   const wantsReminder = !q.mine && scope.hasPlanner && (me.isAdmin || me.isPlanner);
@@ -180,6 +188,7 @@ async function accountName(tx: MyCasesTx, userId: string, session: UserSession):
 export async function planCase(input: PlanCaseInput, session: UserSession) {
   const name = sessionName(session);
   const adds: (CareTeamAdd | null)[] = [];
+  const fill = emptyFill();
   const result = await db.transaction(async (tx) => {
     const scope = await loadScope(tx, input.missionId, session);
     const [patient] = await tx
@@ -251,9 +260,12 @@ export async function planCase(input: PlanCaseInput, session: UserSession) {
       if (d.state === "on") adds.push(await addCareTeamPlace(tx, input.patientId, session.userId, myRole, session.userId));
       asked = d.state === "asked";
     }
+    // Round 2 (Q37): a case planned into a room takes the room's team for empty roles.
+    if (input.room) await fillFromTeams(tx, scope, input.plannedOn, input.room, session, fill, now);
     return { id, created: true, scope, asked };
   });
   await afterCareTeamAdds(adds);
+  await afterFill(fill, result.scope, session);
   const item = await itemOrThrow(db, result.id, session, result.scope);
   if (result.asked) {
     await sendCaseNotice({
@@ -278,6 +290,7 @@ const liveUserIds = (people: readonly AssignmentDb[]) => people.filter(isLive).m
 
 export async function patchCase(caseId: string, patch: CasePlanPatch, session: UserSession) {
   const name = sessionName(session);
+  const fill = emptyFill();
   const out = await db.transaction(async (tx) => {
     const locked = await lockCase(tx, caseId, session);
     assertPlanned(locked.c);
@@ -291,8 +304,14 @@ export async function patchCase(caseId: string, patch: CasePlanPatch, session: U
       (patch.plannedOn !== undefined && patch.plannedOn !== locked.c.plannedOn) ||
       (patch.room !== undefined && patch.room !== locked.c.room) ||
       (patch.listPosition !== undefined && patch.listPosition !== locked.c.listPosition);
+    // Round 2 (Q37): a case given a day or room takes the room's team for empty roles.
+    const day = patch.plannedOn !== undefined ? patch.plannedOn : locked.c.plannedOn;
+    const room = patch.room !== undefined ? patch.room : locked.c.room;
+    const placed = (patch.plannedOn !== undefined && patch.plannedOn !== locked.c.plannedOn) || (patch.room !== undefined && patch.room !== locked.c.room);
+    if (placed && day && room) await fillFromTeams(tx, locked.scope, day, room, session, fill, now);
     return { locked, moved };
   });
+  await afterFill(fill, out.locked.scope, session);
   const item = await itemOrThrow(db, caseId, session, out.locked.scope);
   if (out.moved) {
     await sendCaseNotice({
@@ -390,6 +409,8 @@ export async function startCase(caseId: string, input: StartCaseInput, session: 
       .update(surgicalCases)
       .set({
         status: "running",
+        // Q38: set once, never moved.
+        ...(locked.c.startedAt ? {} : { startedAt }),
         chartingUserId: session.userId,
         chartingUserName: name,
         chartingDeviceId: deviceId,

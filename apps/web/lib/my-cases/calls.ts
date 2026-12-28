@@ -10,6 +10,7 @@ import {
   gapsOf,
   MY_CASES_LIMITS,
   roleForGap,
+  rolesForGap,
   type CallGap,
 } from "@firstline/shared/my-cases";
 import { isClinician } from "@firstline/shared/user";
@@ -18,6 +19,7 @@ import { caseAssignments, caseCalls, patients, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { patientSpecialtyNames, personSpecialtyNames } from "@/lib/specialties/read";
+import { missionIdsSql } from "@/lib/missions/membership";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
 import { assertPlanned, closeFilledCalls, lockCase, plannersOrAdmins, rule, type LockedCase } from "./cases";
 import { isLive } from "./list";
@@ -43,12 +45,12 @@ interface Candidate {
 
 /**
  * Approved accounts of the mission, or every approved account for the organization. A mission
- * nobody is a member of (`users.missions` never filled, common on installs that don't keep
- * membership) counts as having every approved account; the specialty rule still applies.
+ * nobody is a member of (no membership rows, common on installs that don't keep membership)
+ * counts as having every approved account; the specialty rule still applies.
  */
 async function candidatesOf(tx: MyCasesTx, missionId: string | null, session: UserSession): Promise<Candidate[]> {
   const all = await tx
-    .select({ id: users.id, accountType: users.accountType, missions: users.missions, specialties: personSpecialtyNames("users") })
+    .select({ id: users.id, accountType: users.accountType, missions: missionIdsSql(users.id), specialties: personSpecialtyNames("users") })
     .from(users)
     .where(and(eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)));
   const members = missionId ? all.filter((r) => (r.missions ?? []).includes(missionId)) : all;
@@ -141,19 +143,41 @@ async function lockCall(tx: MyCasesTx, callId: string, session: UserSession) {
   return { call: fresh!, locked };
 }
 
-export async function answerCall(callId: string, session: UserSession) {
+/** Who holds the call's place now (for a late answer), or who closed the call. */
+function takenByOf(locked: LockedCase, call: typeof caseCalls.$inferSelect): string | null {
+  const roles = rolesForGap(call.gap);
+  const holder = locked.people.find((a) => isLive(a) && roles.includes(a.role));
+  return holder?.name ?? call.closedByName ?? null;
+}
+
+export type AnswerOutcome =
+  | { outcome: "on" | "offered"; row: typeof caseAssignments.$inferSelect }
+  | { outcome: "taken"; row: null; takenByName: string | null };
+
+/**
+ * Answers a call. `answeredAt` (round 2, Q28): the answer was queued offline; when the place was
+ * filled meanwhile the answer is `taken` (200) and the person is told, instead of 409 `taken`.
+ */
+export async function answerCall(callId: string, session: UserSession, answeredAt?: string): Promise<AnswerOutcome> {
   const name = sessionName(session);
   const adds: (CareTeamAdd | null)[] = [];
   const out = await db.transaction(async (tx) => {
     const { call, locked } = await lockCall(tx, callId, session);
-    if (call.closedAt) throw new MyCasesError("taken", "Taken");
+    const late = answeredAt !== undefined;
+    if (call.closedAt) {
+      if (late) return { call, locked, row: null, takenByName: takenByOf(locked, call) };
+      throw new MyCasesError("taken", "Taken");
+    }
     assertPlanned(locked.c);
     const eligible = (await recipientsFor(tx, locked, call.gap, session)).includes(session.userId);
     const d = rule("answer_call", session, locked, { gap: call.gap, eligible });
     if (locked.people.some((a) => a.userId === session.userId && a.removedAt == null)) {
       throw new MyCasesError("already_on", "You are already on this case.");
     }
-    if (gapFilled(locked, call.gap)) throw new MyCasesError("taken", "Taken");
+    if (gapFilled(locked, call.gap)) {
+      if (late) return { call, locked, row: null, takenByName: takenByOf(locked, call) };
+      throw new MyCasesError("taken", "Taken");
+    }
     const now = new Date();
     const state = d.state === "asked" ? "asked" : "on";
     const role = roleForGap(call.gap);
@@ -178,10 +202,22 @@ export async function answerCall(callId: string, session: UserSession) {
       adds.push(await addCareTeamPlace(tx, locked.c.patientId, session.userId, role, session.userId));
       await closeFilledCalls(tx, locked.c.id, session);
     }
-    return { call, locked, row: row! };
+    return { call, locked, row: row!, takenByName: null };
   });
   await afterCareTeamAdds(adds);
   const { c, patient, scope } = out.locked;
+  if (!out.row) {
+    await sendCaseNotice({
+      kind: "call_already_taken",
+      to: [session.userId],
+      actorId: null,
+      message: noticeText.callAlreadyTaken(out.call.gap, c.operation, patient.initials, c.plannedOn),
+      missionId: c.missionId,
+      day: c.plannedOn,
+      patientId: c.patientId,
+    });
+    return { outcome: "taken", row: null, takenByName: out.takenByName };
+  }
   if (out.row.state === "on") {
     await sendCaseNotice({
       kind: "call_taken",
@@ -203,7 +239,7 @@ export async function answerCall(callId: string, session: UserSession) {
       patientId: c.patientId,
     });
   }
-  return { outcome: out.row.state === "on" ? ("on" as const) : ("offered" as const), row: out.row };
+  return out.row.state === "on" ? { outcome: "on", row: out.row } : { outcome: "offered", row: out.row };
 }
 
 export async function closeCall(callId: string, session: UserSession) {

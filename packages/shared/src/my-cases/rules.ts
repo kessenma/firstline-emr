@@ -33,7 +33,10 @@ export type RuleAction =
   | 'edit_roles'
   | 'edit_local_staff'
   | 'import'
-  | 'chat_post';
+  | 'chat_post'
+  // Round 2.
+  | 'set_room_team'
+  | 'start_new';
 
 export const RULE_ACTIONS: readonly RuleAction[] = [
   'plan_case',
@@ -56,6 +59,8 @@ export const RULE_ACTIONS: readonly RuleAction[] = [
   'edit_local_staff',
   'import',
   'chat_post',
+  'set_room_team',
+  'start_new',
 ];
 
 export interface CaseActor {
@@ -122,6 +127,8 @@ export const NOT_ALLOWED_CHAT = 'Only planners and admins can send the list to t
 export const NOT_ALLOWED_NO_ASKS = 'There is nothing to accept on this mission.';
 export const USE_DRAFT = "This change goes in the day's draft. Publish it when the day is ready.";
 export const LOCAL_STAFF_NO_CALL = "This mission's anesthesia is given by local staff: no call is sent.";
+export const NOT_ALLOWED_ROOM_TEAM = 'Only clinicians, planners and admins can set a room team.';
+export const NOT_ALLOWED_START_NEW = "Only clinicians and admins can start a case that isn't on the list.";
 
 const no = (reason: string, code: 'not_allowed' | 'use_draft' | 'local_staff' = 'not_allowed'): Decision => ({
   allowed: false,
@@ -236,6 +243,20 @@ export function decide(action: RuleAction, actor: CaseActor, ctx: RuleContext): 
     }
     case 'chat_post':
       return planner ? live() : no(NOT_ALLOWED_CHAT);
+    case 'set_room_team': {
+      // `ctx.role`: the assignment role of the team slot (anesthesia → anesthesia_provider).
+      if (mode === 'live') {
+        if (actor.isAdmin || actor.isClinician || ctx.settings.dayArrangedBy === 'anyone') return live();
+        if (actor.isAnesthesiaLead && isAnesthesiaRole(ctx.role)) return live();
+        return no(NOT_ALLOWED_ROOM_TEAM);
+      }
+      if (plansRole(actor, ctx.role)) return no(USE_DRAFT, 'use_draft');
+      if (actor.isAnesthesiaLead) return no(NOT_ALLOWED_ANESTHESIA_ONLY);
+      return no(NOT_ALLOWED_ARRANGE_PLANNER);
+    }
+    case 'start_new':
+      // Q26: "In Surgery" with no planned case today makes one, live in every style.
+      return actor.isClinician || actor.isAdmin ? live() : no(NOT_ALLOWED_START_NEW);
   }
 }
 

@@ -80,6 +80,9 @@ const TABLE: Record<RuleAction, Record<string, string>> = {
   edit_local_staff: { P0: 'L - x x x x', P1: 'L L x x x x', OK: 'L L x x x x', PA: 'L L x x x x' },
   import: { P0: 'L - x x x x', P1: 'd d x x x x', OK: 'd d x x x x', PA: 'd d x x x x' },
   chat_post: { P0: 'L - x x x x', P1: 'L L x x x x', OK: 'L L x x x x', PA: 'L L x x x x' },
+  // Round 2.
+  set_room_team: { P0: 'L - L L L x', P1: 'D D x x x x', OK: 'D D x x x x', PA: 'D D x x x x' },
+  start_new: { P0: 'L - L L L x', P1: 'L x L L L x', OK: 'L x L L L x', PA: 'L x L L L x' },
 };
 
 describe('decide: every style × actor × action', () => {

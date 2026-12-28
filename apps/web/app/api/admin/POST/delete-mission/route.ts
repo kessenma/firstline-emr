@@ -7,8 +7,9 @@ import { users } from "@/db/schema/users";
 import { patients } from "@/db/schema/patients";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { internalMessageThreads } from "@/db/schema/internalMessageThreads";
-import { eq, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { memberIdsOf, removeMember } from "@/lib/missions/membership";
 import { addMessageToInternalThread } from "@/lib/internal-messages-helpers";
 import { storageService } from "@/lib/storage";
 import { notificationService } from "@/lib/NotificationService";
@@ -46,25 +47,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Find all users who have this mission in their missions array
-    const affectedUsers = await db
-      .select({ id: users.id, missions: users.missions })
-      .from(users)
-      .where(sql`${users.missions} @> ARRAY[${missionId}]`);
-
-    // Remove mission from each user's missions array and log the change
-    for (const user of affectedUsers) {
-      const oldMissions = user.missions || [];
-      const newMissions = oldMissions.filter((m) => m !== missionId);
-
-      await db
-        .update(users)
-        .set({ missions: newMissions })
-        .where(eq(users.id, user.id));
+    // End every membership of this mission and log each change (lib/missions/membership.ts;
+    // users.missions follows by trigger, and the rows go with the mission below).
+    const affectedUsers = await memberIdsOf(db, missionId);
+    for (const userId of affectedUsers) {
+      const change = await removeMember(db, { userId, missionId, byId: session.userId });
+      const oldMissions = change.before;
+      const newMissions = change.after;
 
       // Log the change in userProfileLogs
       await db.insert(userProfileLogs).values({
-        userId: user.id,
+        userId,
         changedBy: session.userId,
         changes: [{
           field: "missions",
@@ -140,7 +133,7 @@ export async function POST(request: NextRequest) {
           .filter(Boolean)
           .join(" ") || "An admin";
         const notifMessage = `The mission "${mission.name}" has been deleted by ${adminName} and removed from your profile.`;
-        const memberIds = affectedUsers.map((u) => u.id);
+        const memberIds = [...affectedUsers];
 
         await notificationService.send({
           type: "system_notification",

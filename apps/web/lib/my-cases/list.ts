@@ -15,18 +15,24 @@ import {
   dayListRows,
   dayListText,
   dayLabel,
+  expectedMinutes,
   type AssignmentRow,
   type CallRow,
   type CaseListItem,
   type CaseStatus,
   type CaseWarning,
   type DayListResponse,
+  type DurationsTable,
+  type SpecialtyMinutes,
   type WaitingPatient,
 } from "@firstline/shared/my-cases";
-import { caseAssignments, caseCalls, caseListDrafts, patients, surgicalCases } from "@/db/schema";
+import { dobToDateOnly } from "@firstline/shared/patient-utils";
+import { caseAssignments, caseCalls, caseListDrafts, patients, surgicalCases, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { profileImageUrl } from "@/lib/profile/imageUrl";
 import { patientSpecialtyNames } from "@/lib/specialties/read";
+import { durationsTable } from "./durations";
 import { iso, type DbOrTx, type MissionScope } from "./scope";
 
 type CaseDb = typeof surgicalCases.$inferSelect;
@@ -83,7 +89,44 @@ export function missionFilter(missionId: string | null): SQL {
 
 interface CaseWithPatient {
   c: CaseDb;
-  p: { id: string; firstName: string | null; lastName: string | null; mrn: number | null; status: string | null };
+  p: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    mrn: number | null;
+    status: string | null;
+    dob: Date | null;
+    weightValue: number | null;
+    weightUnit: string | null;
+    specialties: string[] | null;
+  };
+}
+
+/** Round 2 extras of a list read (contract: Round 2). */
+export interface CaseItemOptions {
+  /** Q43: whether the caller sees date of birth and weight of this mission's patients. */
+  seesPrivate?: (missionId: string | null) => boolean;
+  /** Q38: the durations table; read once here when left out. */
+  durations?: DurationsTable;
+  /** The specialty defaults when `durations` is left out. */
+  specialtyMinutes?: SpecialtyMinutes;
+}
+
+/** Weight in kilograms (pounds converted; any other unit unknown). */
+export function weightInKg(value: number | null, unit: string | null): number | null {
+  if (value == null || !Number.isFinite(value) || value <= 0) return null;
+  const u = (unit ?? "kg").trim().toLowerCase();
+  if (u === "kg" || u === "kgs" || u === "kilograms") return value;
+  if (u === "lb" || u === "lbs" || u === "pounds") return Math.round(value * 0.453592 * 10) / 10;
+  return null;
+}
+
+/** Q31: photos of these accounts as loadable URLs (staff only; patients never get one). */
+export async function staffImages(handle: DbOrTx, userIds: readonly (string | null)[]): Promise<Map<string, string | null>> {
+  const ids = [...new Set(userIds.filter((x): x is string => !!x))];
+  if (ids.length === 0) return new Map();
+  const found = await handle.select({ id: users.id, image: users.image }).from(users).where(inArray(users.id, ids));
+  return new Map(await Promise.all(found.map(async (u) => [u.id, await profileImageUrl(u.image)] as const)));
 }
 
 /** Cases matching `where`, in the caller's space, as list items (sorted by day, room, order). */
@@ -92,6 +135,7 @@ export async function caseItems(
   where: SQL | undefined,
   session: Pick<UserSession, "demoSpace">,
   today: string,
+  opts: CaseItemOptions = {},
 ): Promise<CaseListItem[]> {
   const rows: CaseWithPatient[] = await handle
     .select({
@@ -102,6 +146,10 @@ export async function caseItems(
         lastName: patients.lastName,
         mrn: patients.mrn,
         status: patients.status,
+        dob: patients.dob,
+        weightValue: patients.weightValue,
+        weightUnit: patients.weightUnit,
+        specialties: patientSpecialtyNames("patients"),
       },
     })
     .from(surgicalCases)
@@ -120,13 +168,18 @@ export async function caseItems(
     .from(caseCalls)
     .where(and(inArray(caseCalls.caseId, ids), isNull(caseCalls.closedAt)))
     .orderBy(asc(caseCalls.sentAt));
+  const images = await staffImages(handle, people.map((a) => a.userId));
+  const table = opts.durations ?? (await durationsTable(handle, session, opts.specialtyMinutes ?? {}));
   return rows.map(({ c, p }) => {
     const day = c.plannedOn;
     // Live and asked rows, and rows removed on or after the case's day ("taken off by").
     const mine = people.filter(
       (a) => a.caseId === c.id && (a.removedAt == null || (day != null && iso(a.removedAt)!.slice(0, 10) >= day)),
     );
-    const liveRoles = mine.filter(isLive).map((a) => a.role);
+    const liveRows = mine.filter(isLive);
+    const liveRoles = liveRows.map((a) => a.role);
+    const surgeonId = liveRows.find((a) => a.role === "surgeon" && a.userId)?.userId ?? null;
+    const seesPrivate = opts.seesPrivate?.(c.missionId) ?? false;
     const item: CaseListItem = {
       id: c.id,
       patientId: c.patientId,
@@ -153,19 +206,33 @@ export async function caseItems(
         initials: initialsOf(p.firstName, p.lastName),
         mrn: p.mrn == null ? null : String(p.mrn),
         status: p.status,
+        // Q43: planners and admins only.
+        ...(seesPrivate ? { dob: dobToDateOnly(p.dob), weightKg: weightInKg(p.weightValue, p.weightUnit) } : {}),
       },
-      assignments: mine.map(assignmentRow),
+      assignments: mine.map((a) => ({ ...assignmentRow(a), image: a.userId ? (images.get(a.userId) ?? null) : null })),
       openCalls: calls.filter((k) => k.caseId === c.id).map(callRow),
       gaps: c.cancelledAt ? [] : gapsOf(liveRoles),
       toConfirm: !c.confirmedAt && !c.cancelledAt && c.status === "planned" && day != null && day <= today,
+      startedAt: iso(c.startedAt),
+      endedAt: iso(c.endedAt),
+      expected: expectedMinutes(
+        { plannedMinutes: c.plannedMinutes, operation: c.operation, surgeonId, specialties: p.specialties ?? [] },
+        table,
+      ),
     };
     return item;
   });
 }
 
 /** One case as a list item (404 handled by the caller: null when missing or outside the space). */
-export async function caseItem(handle: DbOrTx, caseId: string, session: Pick<UserSession, "demoSpace">, today: string) {
-  const [item] = await caseItems(handle, eq(surgicalCases.id, caseId), session, today);
+export async function caseItem(
+  handle: DbOrTx,
+  caseId: string,
+  session: Pick<UserSession, "demoSpace">,
+  today: string,
+  opts: CaseItemOptions = {},
+) {
+  const [item] = await caseItems(handle, eq(surgicalCases.id, caseId), session, today, opts);
   return item ?? null;
 }
 
@@ -174,6 +241,7 @@ export async function waitingPatients(
   handle: DbOrTx,
   missionId: string | null,
   session: Pick<UserSession, "demoSpace">,
+  seesPrivate = false,
 ): Promise<WaitingPatient[]> {
   const rows = await handle
     .select({
@@ -182,6 +250,12 @@ export async function waitingPatients(
       lastName: patients.lastName,
       mrn: patients.mrn,
       specialties: patientSpecialtyNames("patients"),
+      plannedOperation: patients.plannedOperation,
+      plannedMinutes: patients.plannedMinutes,
+      priority: patients.priority,
+      dob: patients.dob,
+      weightValue: patients.weightValue,
+      weightUnit: patients.weightUnit,
     })
     .from(patients)
     .where(
@@ -200,6 +274,10 @@ export async function waitingPatients(
     initials: initialsOf(r.firstName, r.lastName),
     mrn: r.mrn == null ? null : String(r.mrn),
     specialties: r.specialties ?? [],
+    plannedOperation: r.plannedOperation ?? null,
+    plannedMinutes: r.plannedMinutes ?? null,
+    priority: r.priority ?? null,
+    ...(seesPrivate ? { dob: dobToDateOnly(r.dob), weightKg: weightInKg(r.weightValue, r.weightUnit) } : {}),
   }));
 }
 
@@ -351,7 +429,9 @@ export async function dayList(
   session: Pick<UserSession, "demoSpace">,
 ): Promise<DayListResponse> {
   const today = todayIn(scope.settings.timeZone);
-  const items = await caseItems(handle, and(missionFilter(scope.missionId), eq(surgicalCases.plannedOn, day)), session, today);
+  const items = await caseItems(handle, and(missionFilter(scope.missionId), eq(surgicalCases.plannedOn, day)), session, today, {
+    specialtyMinutes: scope.settings.specialtyMinutes,
+  });
   const rows = dayListRows(
     items.map((c) => ({
       id: c.id,

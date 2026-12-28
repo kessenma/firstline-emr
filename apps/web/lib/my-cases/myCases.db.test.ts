@@ -25,7 +25,7 @@ describe.skipIf(!url)("my cases on a scratch database", () => {
   let admin: UserSession;
   let caseId: string | null = null;
   let holders: string[] = [];
-  const savedMissions = new Map<string, string[] | null>();
+  const savedMembers: string[] = [];
 
   const q = async <T,>(text: string, params: unknown[] = []) => (await pool.query(text, params)).rows as T[];
   const one = async <T,>(text: string, params: unknown[] = []) => (await q<T>(text, params))[0]!;
@@ -61,10 +61,9 @@ describe.skipIf(!url)("my cases on a scratch database", () => {
     patientId = p.id;
     patientMrn = p.mrn;
     admin = await sessionOf("amira@demo.firstline.local");
-    for (const r of await q<{ id: string; missions: string[] | null }>(
-      "select id, missions from users where demo_space is null and authorized",
-    )) {
-      savedMissions.set(r.id, r.missions);
+    // Membership is team_members since round 2 (users.missions is the trigger's copy).
+    for (const r of await q<{ id: string }>("select id from team_members where demo_space is null and left_at is null")) {
+      savedMembers.push(r.id);
     }
   });
 
@@ -74,7 +73,8 @@ describe.skipIf(!url)("my cases on a scratch database", () => {
       await pool.query("delete from case_assignments where case_id = $1", [caseId]);
       await pool.query("delete from surgical_cases where id = $1", [caseId]);
     }
-    for (const [id, missions] of savedMissions) await pool.query("update users set missions = $2 where id = $1", [id, missions]);
+    await pool.query("delete from team_members where demo_space is null and not (id = any($1::uuid[]))", [savedMembers]);
+    await pool.query("update team_members set left_at = null, left_by_id = null where id = any($1::uuid[])", [savedMembers]);
     await pool.end();
   });
 
@@ -101,7 +101,9 @@ describe.skipIf(!url)("my cases on a scratch database", () => {
   });
 
   test("a call on a mission nobody is a member of reaches every approved clinician holding the specialty", async () => {
-    await pool.query("update users set missions = null where demo_space is null");
+    await pool.query("update team_members set left_at = now() where demo_space is null and left_at is null");
+    // The trigger keeps the copy: nobody lists a mission any more.
+    expect((await one<{ n: number }>("select count(*)::int as n from users where cardinality(missions) > 0 and demo_space is null")).n).toBe(0);
     // Written straight in: planning through the routes depends on the mission's style and planners.
     caseId = (
       await one<{ id: string }>(
@@ -126,7 +128,8 @@ describe.skipIf(!url)("my cases on a scratch database", () => {
 
   test("once the mission has a member, only members are called", async () => {
     const member = holders[0]!;
-    await pool.query("update users set missions = array[$1]::text[] where id = $2", [missionId, member]);
+    await pool.query("insert into team_members (kind, mission_id, user_id, how) values ('mission', $1, $2, 'admin')", [missionId, member]);
+    expect((await one<{ missions: string[] }>("select missions from users where id = $1", [member])).missions).toEqual([missionId]);
     // A new gap on the same case: the assistant place.
     const sent = await calls.sendCall(caseId!, "assistant", admin);
     expect(sent.recipients).toBe(1);

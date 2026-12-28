@@ -35,6 +35,7 @@ export const TITLES: Record<CaseNoticeKind, string> = {
   draft_unpublished: "List not published",
   no_list_tomorrow: "No list for tomorrow",
   before_arrival: "Mission starts soon",
+  call_already_taken: "Place already taken",
 };
 
 /** Sends one notice; answers how many people it went to (0 when nobody is left or it failed). */
@@ -91,6 +92,11 @@ export const noticeText = {
   noListTomorrow: (day: string, mission: string) => `Tomorrow (${dayLabel(day)}) has no published list yet for ${mission}.`,
   beforeArrival: (mission: string, n: number) =>
     `${mission} starts in 3 days and ${n} cleared ${n === 1 ? "patient has" : "patients have"} no case.`,
+  // Round 2 (contract: Round 2).
+  putOnTeam: (actor: string, room: string, day: string, n: number) =>
+    `${actor} put you on the ${room} team for ${dayLabel(day)}: ${n} ${n === 1 ? "case" : "cases"}.`,
+  callAlreadyTaken: (gap: keyof typeof GAP_WORD, operation: string, initials: string, day: string | null) =>
+    `Someone else took the ${gap} place on ${operation} (${initials}), ${dayPart(day)}, before your answer arrived.`,
 };
 
 const CARE_TEAM_ROLE_WORDS: Record<string, string> = {

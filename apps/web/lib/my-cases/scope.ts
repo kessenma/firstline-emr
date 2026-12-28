@@ -5,6 +5,8 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
   DEFAULT_CASE_SETTINGS,
+  assistantRulesOf,
+  specialtyMinutesOf,
   scopeKeyOf,
   type CaseActor,
   type CaseSettings,
@@ -41,7 +43,7 @@ export const iso = (d: Date | string | null | undefined): string | null =>
   d == null ? null : typeof d === "string" ? d : d.toISOString();
 
 export function settingsOf(row: typeof missionCaseSettings.$inferSelect | undefined): CaseSettings {
-  if (!row) return { ...DEFAULT_CASE_SETTINGS, rooms: [] };
+  if (!row) return { ...DEFAULT_CASE_SETTINGS, rooms: [], assistantRules: assistantRulesOf(null), specialtyMinutes: {} };
   return {
     style: row.style,
     itinerary: row.itinerary,
@@ -51,6 +53,15 @@ export function settingsOf(row: typeof missionCaseSettings.$inferSelect | undefi
     rooms: Array.isArray(row.rooms) ? row.rooms : [],
     reminderTime: row.reminderTime,
     reminderPush: row.reminderPush,
+    // Round 2 (contract: Round 2, Settings).
+    dayStart: row.dayStart,
+    dayEnd: row.dayEnd,
+    assistantRules: assistantRulesOf(row.assistantRules),
+    peopleMode: row.peopleMode,
+    packing: row.packing,
+    fillTargetPercent: row.fillTargetPercent,
+    useClearingPlan: row.useClearingPlan,
+    specialtyMinutes: specialtyMinutesOf(row.specialtyMinutes),
   };
 }
 
@@ -145,3 +156,27 @@ export function actorOf(session: UserSession, scope: MissionScope, onCase: CaseO
 /** The mission's planners (user ids), for notices. */
 export const plannersOf = (scope: MissionScope) =>
   [...new Set(scope.roles.filter((r) => r.role === "planner").map((r) => r.userId))];
+
+/**
+ * Q43 (contract: Round 2, Date of birth and weight): who sees a patient's date of birth and
+ * weight in a list. Admins everywhere, planners on their own missions (and the organization's
+ * list when they plan it). Read once per request.
+ */
+export async function privateViewer(
+  handle: DbOrTx,
+  session: Pick<UserSession, "userId" | "isAdmin" | "demoSpace">,
+): Promise<(missionId: string | null) => boolean> {
+  if (session.isAdmin === true) return () => true;
+  const rows = await handle
+    .select({ scopeKey: missionRoles.scopeKey })
+    .from(missionRoles)
+    .where(
+      and(
+        eq(missionRoles.userId, session.userId),
+        eq(missionRoles.role, "planner"),
+        demoSpaceFilter(missionRoles.demoSpace, session),
+      ),
+    );
+  const keys = new Set(rows.map((r) => r.scopeKey));
+  return (missionId) => keys.has(scopeKeyOf(missionId));
+}

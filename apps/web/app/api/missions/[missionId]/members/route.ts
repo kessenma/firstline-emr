@@ -3,8 +3,8 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { users } from "@/db/schema/users";
-import { sql, eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { isMissionMember, memberOfMissionSql } from "@/lib/missions/membership";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(
@@ -26,15 +26,8 @@ export async function GET(
       );
     }
 
-    // Verify the requesting user is a member of this mission
-    const currentUser = await db
-      .select({ missions: users.missions })
-      .from(users)
-      .where(eq(users.id, session.userId))
-      .then((rows) => rows[0]);
-
-    const userMissions = currentUser?.missions || [];
-    if (!userMissions.includes(missionId) && !session.isAdmin) {
+    // Verify the requesting user is a member of this mission (lib/missions/membership.ts)
+    if (!session.isAdmin && !(await isMissionMember(db, session.userId, missionId))) {
       return NextResponse.json(
         { message: "You are not a member of this mission" },
         { status: 403 },
@@ -52,7 +45,7 @@ export async function GET(
         doctorSpecialty: personSpecialtyNames(),
       })
       .from(users)
-      .where(sql`${users.missions} @> ARRAY[${missionId}]`);
+      .where(memberOfMissionSql(users.id, missionId));
 
     return NextResponse.json({ members }, { status: 200 });
   } catch (error) {
