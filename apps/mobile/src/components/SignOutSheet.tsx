@@ -20,10 +20,10 @@ import {
 } from '../utils/appStorage';
 import { measurePhoneStorage } from '../services/appStorage';
 import type { ButtonVariant } from '../utils/buttonColors';
+import { typeStyles } from '../theme/typography';
 
 type StorageState = PhoneStorage | null | 'loading';
 
-const lh = (size: number) => Math.round(size * 1.25);
 
 /** Suggested answer first and filled; the other answer outlined; Cancel last. */
 export function sheetButtons(question: SignOutQuestion) {
@@ -174,10 +174,10 @@ const styles = StyleSheet.create({
     paddingTop: 20,
     paddingBottom: 12,
   },
-  title: { fontSize: 18, lineHeight: lh(18), fontWeight: '600' },
-  message: { fontSize: 15, lineHeight: lh(15), marginTop: 6 },
+  title: typeStyles.sectionTitle,
+  message: { ...typeStyles.body, marginTop: 6 },
   storage: { marginTop: 16 },
-  storageTitle: { fontSize: 13, lineHeight: lh(13), fontWeight: '600', marginBottom: 6 },
+  storageTitle: { ...typeStyles.label, marginBottom: 6 },
   bar: { flexDirection: 'row', height: 10, borderRadius: 5, overflow: 'hidden' },
   legend: {
     flexDirection: 'row',
@@ -188,8 +188,8 @@ const styles = StyleSheet.create({
   },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   dot: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { fontSize: 13, lineHeight: lh(13) },
-  detail: { fontSize: 12, lineHeight: lh(12), marginTop: 2 },
+  legendText: typeStyles.caption,
+  detail: { ...typeStyles.caption, marginTop: 2 },
   buttons: { marginTop: 20, gap: 10 },
 });
 
