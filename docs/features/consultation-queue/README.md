@@ -257,18 +257,19 @@ chart shows the visit.
 - **Mission statistics** ([plan](../mission-stats/README.md)): team numbers per cycle.
 - **Patient portal** (`docs/features/patient-portal/`): a later source.
 
+## Decisions from Kyle (28 Dec 2026)
+
+| # | Question | Decision |
+| --- | --- | --- |
+| CQ1 | Where does the queue live? | Its own Queue screen per program; the patient dashboard stays for missions |
+| CQ2 | Must every request pass a triage person? | Yes, every one, MedGemma or not. Kyle: "I thought that the app right now gave triage the only ability to assign priority and status and specialty." Checked on main: only triage, coordinators and admins may set a patient's **specialty** (`packages/shared/src/care-team/specialty-change.ts`, enforced in the routes too), but clinicians may also change **status** and **priority**, except back to "Pre-Op / Not Cleared" or "Not Selected" (`packages/shared/src/patient-dashboard/utils.ts`). In the queue, triage alone moves a request out of "To triage" (sets specialty and priority); clinicians then work it |
+| CQ3 | How do clinicians get work? | Both: take from their list, and triage can assign |
+| CQ4 | Default targets? | Urgent 4 h, Moderate 24 h, Routine 72 h; changeable |
+| CQ5 | Which requests come in first? | Telegram intake and staff-entered first; messages and portal later |
+
 ## Open questions
 
-For the board **consultation-queue** (https://questions.testing.firstline.care/b/consultation-queue),
-each with the recommended answer first.
-
-| # | Question | Recommended |
-| --- | --- | --- |
-| CQ1 | Where does the queue live? | Its own Queue screen per program (To triage · Waiting · Mine); the patient dashboard stays for missions |
-| CQ2 | Must every request pass a triage person? | Yes, every one, MedGemma or not |
-| CQ3 | How do clinicians get work? | Both: they take from their specialty's list, and triage can assign |
-| CQ4 | Default targets? | Urgent 4 h, Moderate 24 h, Routine 72 h; admins change or turn them off |
-| CQ5 | Which requests come in first? | New patients from Telegram and staff-entered requests; patient messages and portal refills later |
+None open.
 
 ## Rules for agents working on this
 

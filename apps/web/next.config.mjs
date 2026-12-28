@@ -7,6 +7,10 @@ const __dirname = path.dirname(__filename);
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // The repository root, where pnpm-lock.yaml and the installed packages are. Set rather than
+  // inferred so a local build and the image (apps/web/Dockerfile) trace the same way: the
+  // standalone output keeps the monorepo layout (.next/standalone/apps/web/server.js).
+  outputFileTracingRoot: path.join(__dirname, "../.."),
   // `next dev` would otherwise write an AGENTS.md into this folder.
   agentRules: false,
   transpilePackages: ["@firstline/shared"],

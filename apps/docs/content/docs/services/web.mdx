@@ -39,7 +39,7 @@ admin dashboard, the patient intake form, and the API the iPhone app and the Tel
 | Item | Details |
 | --- | --- |
 | Compose file | <Source path="docker-compose.web.yml" /> |
-| Image | <Source path="apps/web/Dockerfile" /> (Next.js on Bun, with the PostgreSQL 17 client) |
+| Image | <Source path="apps/web/Dockerfile" /> (Next.js on Bun, with the PostgreSQL 17 client). Packages are installed from <Source path="pnpm-lock.yaml" />, so every build uses the versions the tests ran with |
 | Services | `migrate` (one-time database check, see [Updating](/self-hosting/updating/#the-database-check-on-every-deploy)), then `web` |
 | Listens on | `PORT_ENV` (e.g. `3000`), on Coolify's `coolify` network |
 | Needs | [PostgreSQL 17](/self-hosting/requirements/#external-postgresql) and [object storage](/services/object-storage/) |
