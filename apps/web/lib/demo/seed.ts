@@ -254,6 +254,9 @@ export async function seedDemo(
       admin?: boolean;
       authorized: boolean | null;
       approvedDaysAgo?: number;
+      // A made-up picture (abstract colour art under public/assets/demo/staff, nothing of a
+      // real person), so lists show photos and initials side by side. Patients never get one.
+      image?: string;
     };
     const staffSeed: StaffSeed[] = [
       {
@@ -269,6 +272,7 @@ export async function seedDemo(
       },
       {
         key: "omar",
+        image: "/assets/demo/staff/omar.png",
         firstName: "Omar",
         lastName: "Khalil",
         accountType: CLINICIAN,
@@ -282,6 +286,7 @@ export async function seedDemo(
       },
       {
         key: "sara",
+        image: "/assets/demo/staff/sara.png",
         firstName: "Sara",
         lastName: "Nasser",
         accountType: CLINICIAN,
@@ -306,6 +311,7 @@ export async function seedDemo(
       },
       {
         key: "lina",
+        image: "/assets/demo/staff/lina.png",
         firstName: "Lina",
         lastName: "Mansour",
         accountType: CLINICIAN,
@@ -318,6 +324,7 @@ export async function seedDemo(
       },
       {
         key: "james",
+        image: "/assets/demo/staff/james.png",
         firstName: "James",
         lastName: "Whitfield",
         accountType: CLINICIAN,
@@ -385,6 +392,7 @@ export async function seedDemo(
           accountType: s.accountType,
           password: await passwordHash(),
           doctorSpecialty: s.specialties ?? [],
+          image: s.image ?? null,
           providerKindId: s.kind ? builtinProviderKindId(s.kind[0]) : null,
           trainingStage: s.kind ? s.kind[1] : null,
           languages: s.languages,
