@@ -375,24 +375,33 @@ export function DayTools({
 
 // ─── Select several in the Waiting pool ─────────────────────────────────────────────────────
 
+/**
+ * The ticked patients still in the pool. Returns `chosen` itself when nobody left, so a render
+ * that changes nothing changes nothing (no new Set, no update).
+ */
+export function pruneSelection(chosen: ReadonlySet<string>, waiting: readonly Pick<WaitingPatient, "id">[]): ReadonlySet<string> {
+  if (chosen.size === 0) return chosen;
+  const ids = new Set(waiting.map((w) => w.id));
+  for (const id of chosen) if (!ids.has(id)) return new Set([...chosen].filter((x) => ids.has(x)));
+  return chosen;
+}
+
+const NOBODY: ReadonlySet<string> = new Set();
+
 export function useWaitingSelection(waiting: readonly WaitingPatient[]) {
-  const [picked, setPicked] = useState<Set<string>>(new Set());
-  // Patients who left the pool (planned meanwhile) leave the selection.
-  useEffect(() => {
-    setPicked((p) => {
-      const ids = new Set(waiting.map((w) => w.id));
-      const next = new Set([...p].filter((id) => ids.has(id)));
-      return next.size === p.size ? p : next;
-    });
-  }, [waiting]);
-  const toggle = (id: string) =>
-    setPicked((p) => {
-      const n = new Set(p);
-      if (n.has(id)) n.delete(id);
-      else n.add(id);
-      return n;
-    });
-  return { picked, toggle, clear: () => setPicked(new Set()), all: () => setPicked(new Set(waiting.map((w) => w.id))) };
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(NOBODY);
+  // Patients who left the pool (planned meanwhile) leave the selection. Worked out while
+  // rendering: an effect that set state from `waiting` ran again on every render while the
+  // list loaded (a new empty array each time) and kept the page re-rendering, which pushed the
+  // Theatre list into "Maximum update depth exceeded".
+  const picked = useMemo(() => pruneSelection(chosen, waiting), [chosen, waiting]);
+  const toggle = (id: string) => {
+    const n = new Set(picked);
+    if (n.has(id)) n.delete(id);
+    else n.add(id);
+    setChosen(n);
+  };
+  return { picked, toggle, clear: () => setChosen(NOBODY), all: () => setChosen(new Set(waiting.map((w) => w.id))) };
 }
 
 export type WaitingSelection = ReturnType<typeof useWaitingSelection>;
@@ -426,10 +435,11 @@ export function SelectSeveralBar({
   rooms: readonly string[];
   defaultDay: string;
 }) {
-  const [day, setDay] = useState(defaultDay);
-  const [room, setRoom] = useState<string>(rooms[0] ?? NO_ROOM);
-  useEffect(() => setDay(defaultDay), [defaultDay]);
-  useEffect(() => setRoom((r) => (r === NO_ROOM || rooms.includes(r) ? r : (rooms[0] ?? NO_ROOM))), [rooms]);
+  // What was picked here, else the defaults; checked while rendering (no effects to sync).
+  const [dayPick, setDay] = useState<string | null>(null);
+  const [roomPick, setRoom] = useState<string | null>(null);
+  const day = dayPick && days.includes(dayPick) ? dayPick : defaultDay;
+  const room = roomPick && (roomPick === NO_ROOM || rooms.includes(roomPick)) ? roomPick : (rooms[0] ?? NO_ROOM);
   const n = sel.picked.size;
   if (n === 0) return null;
   return (

@@ -11,7 +11,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type React from "react";
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { AlertTriangle, CalendarClock, FileUp, Printer, Users } from "lucide-react";
 import {
   ANESTHESIA_ROLES,
@@ -72,6 +72,11 @@ import { CaseNotes, CaseWhy, DayTools, PlannerToolbar, RoomTeamControl, SelectAl
 import { usePlannerAssist } from "./usePlannerAssist";
 
 const DRAG_CASE = "application/x-firstline-case";
+// One empty value each while the lists load, so memos and hooks fed from them don't see a
+// "new" array on every render.
+const NO_CASES: CaseListItem[] = [];
+const NOBODY_WAITING: WaitingPatient[] = [];
+const NO_ROOMS: string[] = [];
 
 export default function TheatreListView() {
   const viewer = useViewer();
@@ -93,10 +98,16 @@ export default function TheatreListView() {
   };
   const setView = (view: CaseView) => goTo({ view });
   const setDay = (day: string) => goTo({ day });
-  const pickMission = (id: string | null) => {
-    m.choose(id);
-    goTo({ mission: id ?? "org" }, "push");
-  };
+  // Stable for the memoised mission button; reads the address when called, not when made.
+  const choose = m.choose;
+  const pickMission = useCallback(
+    (id: string | null) => {
+      choose(id);
+      const now = readTheatreUrl(new URLSearchParams(window.location.search));
+      window.history.pushState(null, "", theatreHref({ ...now, mission: id ?? "org" }));
+    },
+    [choose],
+  );
 
   // The view a mission opens on follows how its list is built (D17).
   const shownView: CaseView = url.view ?? (s?.settings.itinerary === "before_arrival" ? "mission" : "day");
@@ -121,7 +132,7 @@ export default function TheatreListView() {
   // Patients of the draft's new cases that neither Waiting nor the loaded cases know (not
   // cleared, or on another day): their names come from the shared patient list.
   const unknownPatients = useMemo(() => {
-    const known = new Set([...(list?.waiting ?? []).map((w) => w.id), ...(list?.cases ?? []).map((c) => c.patientId)]);
+    const known = new Set([...(list?.waiting ?? NOBODY_WAITING).map((w) => w.id), ...(list?.cases ?? NO_CASES).map((c) => c.patientId)]);
     const ids: string[] = [];
     for (const d of editsDrafts ? editor.drafts : [])
       for (const c of Object.values(d.data.cases)) if (c.new && !known.has(c.new.patientId)) ids.push(c.new.patientId);
@@ -130,33 +141,33 @@ export default function TheatreListView() {
   const namesQ = usePatientSummaries(unknownPatients);
   const patients = useMemo(() => {
     const map = new Map<string, CasePatientSummary>(namesQ.data ?? []);
-    for (const w of list?.waiting ?? []) map.set(w.id, { id: w.id, firstName: w.firstName, lastName: w.lastName, initials: w.initials, mrn: w.mrn, status: "Pre-Op / Cleared", dob: w.dob ?? null, weightKg: w.weightKg ?? null });
+    for (const w of list?.waiting ?? NOBODY_WAITING) map.set(w.id, { id: w.id, firstName: w.firstName, lastName: w.lastName, initials: w.initials, mrn: w.mrn, status: "Pre-Op / Cleared", dob: w.dob ?? null, weightKg: w.weightKg ?? null });
     return map;
   }, [list?.waiting, namesQ.data]);
 
   const drafted = useMemo(
     () =>
       editsDrafts
-        ? overlayDrafts(list?.cases ?? [], editor.drafts, { now: new Date().toISOString(), patients, draftName: viewer?.name, onGround: s?.settings.itinerary === "on_ground" })
-        : { cases: list?.cases ?? [], changed: new Set<string>(), skipped: [] },
+        ? overlayDrafts(list?.cases ?? NO_CASES, editor.drafts, { now: new Date().toISOString(), patients, draftName: viewer?.name, onGround: s?.settings.itinerary === "on_ground" })
+        : { cases: list?.cases ?? NO_CASES, changed: new Set<string>(), skipped: [] },
     [editsDrafts, list?.cases, editor.drafts, patients, viewer?.name, s?.settings.itinerary],
   );
   // Waiting leaves out patients who already have a case in the draft (the server only knows
   // live cases).
   const waiting = useMemo(() => {
     const planned = new Set(drafted.cases.filter((c) => !c.cancelledAt).map((c) => c.patientId));
-    return (list?.waiting ?? []).filter((w) => !planned.has(w.id));
+    return (list?.waiting ?? NOBODY_WAITING).filter((w) => !planned.has(w.id));
   }, [drafted.cases, list?.waiting]);
   const inRange = drafted.cases.filter((c) => !c.plannedOn || (c.plannedOn >= range.from && c.plannedOn <= range.to));
   const shown = filterCases(inRange, filters, viewer?.userId);
-  const options = filterOptions(inRange, s?.settings.rooms ?? []);
+  const options = filterOptions(inRange, s?.settings.rooms ?? NO_ROOMS);
 
   const actions = useCaseActions({
     missionId,
     settings: s,
     viewer,
     shown: drafted.cases,
-    live: list?.cases ?? [],
+    live: list?.cases ?? NO_CASES,
     editDraft: editor.edit,
     refresh,
     fallbackDay: shownDay,
@@ -185,7 +196,7 @@ export default function TheatreListView() {
     editsDrafts,
     editor,
     shown: drafted.cases,
-    live: list?.cases ?? [],
+    live: list?.cases ?? NO_CASES,
     waiting,
     patients,
     people: peopleQ.data ?? [],
@@ -204,7 +215,7 @@ export default function TheatreListView() {
   const canChat = !!s && actions.can("chat_post", null);
   const canImport = !!s && actions.can("import", null);
   const markToConfirm = s?.settings.itinerary === "before_arrival";
-  const rooms = s?.settings.rooms ?? [];
+  const rooms = s?.settings.rooms ?? NO_ROOMS;
   const addRoles = viewer?.isAdmin || s?.mine.isPlanner || actions.mode === "live" ? [...ASSIGNMENT_ROLES] : [...ANESTHESIA_ROLES];
   // The people rail and dropping a face onto a case (planners; live missions too).
   const people = usePeopleRail({
@@ -330,7 +341,7 @@ export default function TheatreListView() {
         }
         actions={
           <>
-            <MissionPicker missions={m.missions} missionId={missionId} onChange={pickMission} />
+            <MissionPicker missions={m.missions} missionId={missionId} ready={m.ready} onChange={pickMission} />
             <Link href="/my-cases" className={cn(buttonVariants({ intent: "outline", size: "sm" }))}>
               My cases
             </Link>

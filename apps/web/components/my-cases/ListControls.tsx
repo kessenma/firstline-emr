@@ -4,6 +4,7 @@
 // The bar above both lists: mission, view (Month, Week, Day; Mission as a quick jump), the day,
 // and the filters.
 
+import { memo } from "react";
 import { CalendarRange, ChevronLeft, ChevronRight, FilterX } from "lucide-react";
 import { ASSIGNMENT_ROLES, addDays } from "@firstline/shared/my-cases";
 import { Button, IconButton } from "@/components/ui/button";
@@ -28,14 +29,50 @@ import { missionFromPicker } from "./theatreUrl";
 
 const ALL = "__all";
 
-export function MissionPicker({ missions, missionId, onChange }: { missions: CaseMission[]; missionId: string | null; onChange: (id: string | null) => void }) {
-  if (missions.length === 0) return null;
+/** The mission button's choice for "no mission" (the organization's own cases). */
+export const NO_MISSION_LABEL = "No mission";
+
+export interface MissionPickerState {
+  value: string;
+  options: Array<{ value: string; label: string }>;
+}
+
+/**
+ * What the mission button shows: nothing until the missions and the shown mission are known,
+ * then a value that is always one of its options ("No mission" is an option when it is the
+ * value). Before, the button mounted with a value it had no item for and changed it a moment
+ * later, re-rendering its trigger while the page loaded. With @radix-ui/react-slot below 1.2.5
+ * every trigger re-render made a new ref callback, which React 19 detaches and re-attaches,
+ * setting the Select's state each time: "Maximum update depth exceeded". The root fix is the
+ * Slot override in the root package.json; this keeps the button out of that churn too.
+ */
+export function missionPickerState(missions: readonly CaseMission[], missionId: string | null, ready: boolean): MissionPickerState | null {
+  if (!ready || missions.length === 0) return null;
+  const options = missions.map((m) => ({ value: m.id, label: `${m.name}${m.status === "completed" ? " (completed)" : ""}` }));
+  if (missionId && missions.some((m) => m.id === missionId)) return { value: missionId, options };
+  return { value: ALL, options: [{ value: ALL, label: NO_MISSION_LABEL }, ...options] };
+}
+
+/** Memoised: the Theatre list re-renders on every query that lands. Pass a stable `onChange`. */
+export const MissionPicker = memo(function MissionPicker({
+  missions,
+  missionId,
+  ready,
+  onChange,
+}: {
+  missions: CaseMission[];
+  missionId: string | null;
+  ready: boolean;
+  onChange: (id: string | null) => void;
+}) {
+  const state = missionPickerState(missions, missionId, ready);
+  if (!state) return <div className="h-10 w-64" aria-hidden />;
   return (
     <div className="w-64">
       <Select
-        value={missionId ?? ALL}
+        value={state.value}
         onValueChange={(v) => {
-          // Only a mission in the list, or "all": never "" from the hidden native select.
+          // Only one of the options: never "" from the hidden native select.
           const id = missionFromPicker(v, missions, ALL);
           if (id !== undefined && id !== missionId) onChange(id);
         }}
@@ -44,16 +81,16 @@ export function MissionPicker({ missions, missionId, onChange }: { missions: Cas
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
-          {missions.map((m) => (
-            <SelectItem key={m.id} value={m.id}>
-              {`${m.name}${m.status === "completed" ? " (completed)" : ""}`}
+          {state.options.map((o) => (
+            <SelectItem key={o.value} value={o.value}>
+              {o.label}
             </SelectItem>
           ))}
         </SelectContent>
       </Select>
     </div>
   );
-}
+});
 
 export function ViewAndDay({
   view,
