@@ -10,7 +10,7 @@
 // give it a throwaway copy and nothing else. It sets DEMO_MODE for this process only.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, isNull } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "@/db/schema";
@@ -39,6 +39,10 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
   const handle = () => db as unknown as AnesthesiaDbOrTx;
   const count = async (table: string) =>
     Number((await pool.query(`select count(*)::int as n from "${table}"`)).rows[0].n);
+  // The anesthesia record's own cases: the seed's My cases list adds planned cases with a day
+  // (lib/demo/myCasesSample.ts), which this suite leaves out.
+  const recordCases = async () =>
+    Number((await pool.query(`select count(*)::int as n from surgical_cases where planned_on is null`)).rows[0].n);
   const flags = async () =>
     (await db.select({ key: schema.orgFeatureFlags.key, enabled: schema.orgFeatureFlags.enabled }).from(schema.orgFeatureFlags)).sort(
       (a, b) => a.key.localeCompare(b.key),
@@ -81,7 +85,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     expect(await beta.isBetaFeatureEnabled(ANESTHESIA_RECORD_FEATURE)).toBe(true);
     expect(await beta.enabledBetaFeatures()).toContain(ANESTHESIA_RECORD_FEATURE);
 
-    const cases = await db.select().from(schema.surgicalCases);
+    const cases = await db.select().from(schema.surgicalCases).where(isNull(schema.surgicalCases.plannedOn));
     expect(cases).toHaveLength(1);
     expect(cases[0].status).toBe("signed");
     expect(cases[0].signedByName).toBe("Omar Khalil");
@@ -169,7 +173,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     // And, past the policy that blocks it on a demo, the switch itself moved to off.
     await beta.setBetaFeature(ANESTHESIA_RECORD_FEATURE, false, amira().id);
 
-    expect(await count("surgical_cases")).toBe(2);
+    expect(await recordCases()).toBe(2);
     expect(await count("case_readings")).toBe(9);
     expect(await count("anesthesia_assessments")).toBe(1);
     expect(await count("la_limit_tables")).toBe(1);
@@ -180,7 +184,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
 
     // The visitor's rows went.
     expect(await db.select().from(schema.surgicalCases).where(eq(schema.surgicalCases.id, caseId))).toHaveLength(0);
-    expect(await count("surgical_cases")).toBe(1);
+    expect(await recordCases()).toBe(1);
     expect(await count("case_readings")).toBe(8);
     expect(await count("case_events")).toBe(6);
     expect(await count("anesthesia_assessments")).toBe(0);
@@ -207,7 +211,7 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     try {
       await markWritten();
       expect(await reset.resetDemo()).toEqual({ outcome: "not_demo" });
-      expect(await count("surgical_cases")).toBe(1);
+      expect(await recordCases()).toBe(1);
     } finally {
       process.env.DEMO_MODE = "true";
     }

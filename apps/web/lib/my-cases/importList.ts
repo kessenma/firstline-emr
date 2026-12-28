@@ -4,7 +4,7 @@
 // nothing is made for them. Import never creates patients. A dry run writes nothing; otherwise
 // the matched rows go into each day's draft in draft mode, or are planned live.
 import { randomUUID } from "node:crypto";
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import {
   decide,
   emptyDraft,
@@ -64,7 +64,7 @@ export async function importList(input: ImportInput, session: UserSession): Prom
     ? await db
         .select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName, accountType: users.accountType })
         .from(users)
-        .where(and(eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session), sql`lower(${users.email}) = ANY(${emails})`))
+        .where(and(eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session), inArray(sql`lower(${users.email})`, emails)))
     : [];
   input.rows.forEach((row, index) => {
     const problems = importRowProblems(row);

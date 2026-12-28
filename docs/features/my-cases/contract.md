@@ -550,10 +550,14 @@ In `apps/powersync-server/config/sync-rules.yaml`:
 | Demo seed | Two made-up missions (see below) |
 | Demo policy | Reads and writes allowed, on the visitor's own copy ([Demo spaces](#demo-spaces)); the reset undoes them. `POST /chat-post`: blocked (the mission chat is shared) |
 
-**Demo seed**: mission **Northern Surgical Week** (before arrival, Planner assigns, planner
-marked) with five planned days of cases, published; mission **Riverside Outreach** (on the
-ground, Pick your own with a planner) with today's list published and tomorrow in draft. The
-seeded doctor is a planner of Riverside Outreach; the seeded admin plans as an admin.
+**Demo seed** (`lib/demo/myCasesSample.ts`; the seed option `myCases`, set by the demo reset;
+the local script with `--my-cases`): the two seeded missions get case lists, in the time zone
+`Asia/Amman`. **Amman Orthopedic Mission** (on the ground, Pick your own with a planner): today's
+list published (two cases), tomorrow in draft (two new cases), one cleared patient still needing
+a surgeon, one local staff name. **Irbid Follow-up Clinic** (before arrival, Planner assigns,
+anesthesia by local staff): five planned days from its start date, published, none confirmed.
+The seeded doctor plans Amman, the seeded nurse (Huda) plans Irbid; the seeded admin plans as an
+admin. The seeded clinicians are mission members (`users.missions`), so calls reach someone.
 
 ## Demo spaces
 
@@ -612,3 +616,13 @@ On any other server every `demo_space` is null and nothing here applies.
 - 28 Dec 2026: `startScreenOf(value)` added to `api.ts`; `PATCH /api/user-settings/{id}` stores
   `startScreen` and `notifyCaseList` like every listed field (no extra check; clients read an
   unknown start screen as `dashboard`).
+- 28 Dec 2026: the migration is `0102_my_cases` (main's test accounts took 0101).
+- 28 Dec 2026: chart rule: a case still on the list (`planned` with a `planned_on`) is not its
+  maker's chart until it starts, so planning or publishing a list puts no chart on a planner's
+  phone; `my_cases.sql` also carries `chart_access_on_cases` with a start or a new day refreshing
+  the maker. Cases the anesthesia record makes (no day) keep their maker as before.
+- 28 Dec 2026: demo seed: the two missions the seed already has (Amman, Irbid) instead of two new
+  ones, written only with the seed option `myCases` (the demo reset sets it), plus mission
+  members for the seeded clinicians.
+- 28 Dec 2026: `asked` and `left` go to the mission's planners; with no planner marked nobody is
+  told (admins see asks in the list).
