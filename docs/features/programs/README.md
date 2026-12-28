@@ -1,7 +1,8 @@
 # Programs: organisations that run all year, not in missions
 
-Status: plan only, nothing built. Written 28 Dec 2026 on `docs/my-cases-followups`, read on
-`origin/feat/my-cases` at 82a15dd6. Paths are from the repository root.
+Status: plan, round 2, nothing built. Round 1 was written 28 Dec 2026 on
+`docs/my-cases-followups`; this version folds in Kyle's answers to PRG1–PRG5 and is written on
+`docs/programs-round2` from `main` at 20590529. Paths are from the repository root.
 
 ## Goal
 
@@ -13,274 +14,283 @@ Kyle (round 2 of My cases, note on Q24):
 > WhatsApp and it is a bit too chaotic for them, so they are especially interested in my app, but
 > since it is not exactly a one and done mission but more so a company / business operating in
 > business quarters and cycles... I am wanting to leave room for those types of hospital systems
-> too. Which.. may not be related at all to missions, and I know it complicates the whole system,
-> but it has been on my mind lately.
+> too.
 
-So: leave room in Firstline for an organisation that works continuously (telehealth,
-prescriptions, quarters), without building it all now and without making missions harder.
+And on the board (PRG1, PRG2, PRG3):
+
+> for now... your suggestion works. I imagine this would get upgraded soon as long as we build out
+> our tables to not be super rigid I am ok. Need to get this client to demo the app a bit more to
+> decide how to go forward.
+
+> just want to make sure our table schema can be updated and migrated with live client data and
+> not be a disaster. if we need to make big migrations, now is the time to do it. Or even if they
+> are not seeming to be needed now but make sense for later... can add them in now to be better
+> safe than sorry.
+
+> it... may even be best to adjust the onboarding wizard that shows up when setting up firstling
+> for this honestly. but then let them change it in the admin settings too...
+
+So: leave room for an organisation that works continuously (telehealth, prescriptions,
+quarters); put the cheap schema in now, while there is no live client data; let an organisation
+choose its word for "mission" at setup and later; plan the consultation queue now
+([its own plan](../consultation-queue/README.md)).
+
+## Decisions from Kyle
+
+| # | Question | Kyle's answer | What it changes here |
+| --- | --- | --- | --- |
+| PRG1 | How should an ongoing organisation appear? | A mission marked "ongoing program", for now; keep tables flexible | D1 unchanged; [Phase 0](#phase-0-schema-groundwork-now) |
+| PRG2 | How are cycles set? | Calendar quarters with a start-month setting, worked out; do big or likely migrations now | D3 unchanged; cycle month and an organisation time zone go in Phase 0 |
+| PRG3 | Which word shows? | **An organisation setting to rename "Mission"**, asked at setup, changeable in admin settings | D2 rewritten: a word from a translated list (translations rule out free text, F8) |
+| PRG4 | When to plan the consultation queue? | **Now**; triage approves anything MedGemma suggests; organisations plan their own queue logic | New plan [`docs/features/consultation-queue/`](../consultation-queue/README.md) |
+| PRG5 | How long does membership last? | Until they leave or an admin removes them | D4 unchanged |
 
 ## Why this is needed
 
-Firstline is built around the mission: a trip with a place, dates and a team. The pieces below
-assume that shape. Most of them still work for an ongoing service, some only by accident.
+Firstline is built around the mission: a trip with a place, dates and a team.
 
 | # | What assumes a mission | Where | Works for an ongoing service? |
 | --- | --- | --- | --- |
-| A1 | A mission has start and end dates and a status `planned` / `active` / `completed` | `apps/web/db/schema/missions.ts` | Yes: both dates are optional. The admin forms and mission sheets show "TBD" or "?" when a date is missing (`apps/mobile/src/screens/user-profile/components/MissionInfoSheet.tsx`, `apps/mobile/src/components/admin/sections/missions/MissionsView.tsx`) |
-| A2 | Only one mission takes new patients at a time (`is_active_intake`) | `apps/web/lib/missions/getActiveIntakeMission.ts`, `apps/web/app/api/admin/POST/set-active-intake-mission/route.ts` | Yes, if the program is that mission. An organisation with a program and a trip at the same time has to switch by hand |
-| A3 | Staff belong to missions through `users.missions` (a list of ids) | `apps/web/db/schema/users.ts`; readers listed in `docs/features/mission-scoping-spike.md` | Moving to a table now (package S2, Q24). Nothing removes members when a mission ends, which suits an ongoing service |
-| A4 | My cases reminders stop when the mission is completed or past its end date | `apps/web/lib/my-cases/sweep.ts` (`live`) | Yes: no end date means always live |
-| A5 | A before-arrival mission hides the list until its start date | `apps/web/lib/my-cases/list.ts` | Not relevant: a program has no arrival |
-| A6 | The Theatre list's **Mission** view and the CLI print the mission's date range | `apps/web/components/my-cases/TheatreListView.tsx` (`rangeFor`), `apps/cli/src/commands/testAccounts.ts` | No: an open-ended range. A program needs "this cycle" instead |
-| A7 | My cases already has a mode for "an organisation that uses no missions": one list and one set of settings, `scope_key = 'org'` | `apps/web/db/schema/myCases.ts`, `packages/shared/src/my-cases/api.ts` (`ORG_SCOPE`), `docs/features/my-cases/contract.md` | Yes, and it is the closest thing to a program today |
-| A8 | Per-mission settings: case settings, planner markers, local staff, patient portal | `mission_case_settings`, `mission_roles`, `mission_local_staff` (`apps/web/db/schema/myCases.ts`), `portal_mission_settings` (`apps/web/db/schema/patientPortal.ts`) | Yes, if a program is a row in `missions` |
-| A9 | Patients, visits and cases carry an optional mission | `patients.mission_id`, `patient_encounters.mission_id`, `surgical_cases.mission_id` | Yes |
-| A10 | A mission has a group chat, files and FHIR scopes | `missions.group_chat_thread_id`, `apps/web/db/schema/missionAttachments.ts`, `fhir_api_clients.mission_ids` (`apps/web/db/schema/dataExchange.ts`) | Yes |
-| A11 | Admin Statistics count every patient ever, with no mission or date filter | `apps/docs/content/docs/admin/analytics.mdx` | No quarter view. See `docs/features/mission-stats/` |
-| A12 | The word "mission" is everywhere | 245 files in `apps/web` (components, app, lib), 101 in `apps/mobile/src`, 70 docs pages, 10 site files (count of files containing the word, tests and notes left out) | Readable but odd for a telehealth service |
+| A1 | A mission has start and end dates and a status `planned` / `active` / `completed` | `apps/web/db/schema/missions.ts` | Yes: both dates are optional |
+| A2 | Only one mission takes new patients at a time (`is_active_intake`) | `apps/web/lib/missions/getActiveIntakeMission.ts`, `apps/web/app/api/admin/POST/set-active-intake-mission/route.ts` | Yes, if the program is that mission |
+| A3 | Staff belong to missions through `team_members` (joined, left); `users.missions` is kept as a copy by a trigger | `apps/web/db/schema/myCases.ts`, `apps/web/lib/missions/membership.ts` | Yes; nothing ends membership when a mission ends |
+| A4 | My cases reminders stop when the mission is completed or past its end date | `apps/web/lib/my-cases/sweep.ts` | Yes: no end date means always live |
+| A5 | The Theatre list's **Mission** view prints the mission's date range | `apps/web/components/my-cases/TheatreListView.tsx` (`rangeFor`) | No: a program needs "this quarter" |
+| A6 | My cases has an organisation-wide mode, `scope_key = 'org'` | `packages/shared/src/my-cases/api.ts` (`ORG_SCOPE`) | Yes, for an organisation with one team |
+| A7 | Per-mission settings, patients, visits, cases, files, chat and FHIR scopes key on `mission_id` | `apps/web/db/schema/` (`myCases.ts`, `patientPortal.ts`, `patients.ts`, `encounters.ts`, `anesthesia.ts`, `missionAttachments.ts`, `dataExchange.ts`) | Yes, if a program is a row in `missions` |
+| A8 | Missions are made in the admin dashboard, web and phone | `apps/web/components/adminDashboard/sections/missions/MissionsManagementView.tsx` → `POST /api/admin/POST/create-mission`; `apps/mobile/src/viewModels/admin/useMissionsManagementViewModel.ts` | The "ongoing program" tick goes in both forms |
+| A9 | The word "mission" is in about 245 web files, 101 phone files, 70 docs pages | counted in round 1 | Renaming needs one helper, then a sweep |
 
-What a telehealth and prescription service needs that Firstline already has:
-
-- Triage picks a specialty and that notifies the clinicians of it
-  (`apps/docs/content/docs/clinicians/triage.mdx`).
-- Care teams, charts, notes, offline phones.
-- Prescriptions with a patient link and a pharmacy code (`rx_orders` in
-  `apps/web/db/schema/patients.ts`, `apps/docs/content/docs/clinicians/prescriptions.mdx`).
-- Video calls (`apps/docs/content/docs/clinicians/video-calls.mdx`) and Telegram messaging.
-- The patient portal plan (`docs/features/patient-portal/`).
-
-What it lacks: a **queue** of consultations waiting with how long each has waited, a
-turnaround target, and clinician working hours. Those are a separate plan (Phase 3).
+What a telehealth and prescription service already has: triage picking a specialty that notifies
+its clinicians (`apps/docs/content/docs/clinicians/triage.mdx`), care teams, charts,
+prescriptions with a patient link and pharmacy code
+(`apps/docs/content/docs/clinicians/prescriptions.mdx`), video calls, Telegram messaging, and
+visits with a virtual class (`patient_encounters.class` = `VR`,
+`apps/web/db/schema/encounters.ts`). What it lacks is a queue:
+[consultation-queue](../consultation-queue/README.md).
 
 ## How telehealth and prescription services organise teams (short, cited)
 
-- **A coordinator allocates each case to a specialist.** MSF's telemedicine service has run since
-  2010: a referrer posts a case, a clinical case coordinator reads it and allocates it to the right
-  specialist, and re-allocates it when the specialist doesn't answer (on holiday, for example).
-  ([MSF, seven years of telemedicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC6292825/))
-- **Turnaround is the measure, not dates.** MSF aims for an answer within 24 hours; in 2023 the
-  median first answer came in 9 hours, from about 300 volunteer specialists.
-  ([MSF annual report 2023](https://www.aerzte-ohne-grenzen.de/sites/default/files/2024-05/MSF_AnnualReport2023_EN_FINAL.pdf))
-- **One shared queue, routed.** Asynchronous telehealth services keep one queue, routed by who may
-  treat the patient (licence, region), then urgency, with red flags jumping the queue; separate
-  queues per clinician leave one idle while another backs up. Clinicians set when they work.
-  ([Lithos Health, capacity planning](https://www.lithoshealth.com/journal/clinician-capacity-planning-async-telehealth);
-  [Fuse Health, async workflow](https://www.fusehealth.com/blogs/asynchronous-telehealth-state-rules-and-workflow))
-- **In Gaza, telemedicine runs at volume over WhatsApp today.** UNRWA reports 55 remote medical
-  officers doing about 43 consultations each per day in 2025, 65% ending in a prescription,
-  coordinated over WhatsApp.
-  ([UNRWA Department of Health annual report 2025](https://www.un.org/unispal/sites/default/files/2026/07/signed-hd_annual_report_2025_final_version-compressed.pdf))
-  A volunteer surgeon's follow-up clinics in Gaza paired an international team with local junior
-  doctors, over video, with prescriptions coordinated locally.
-  ([BMC Health Services Research, 2026](https://link.springer.com/article/10.1186/s12913-026-15308-1))
+- **A coordinator allocates each case to a specialist**, and re-allocates it when the specialist
+  doesn't answer ([MSF, seven years of telemedicine](https://pmc.ncbi.nlm.nih.gov/articles/PMC6292825/)).
+- **Turnaround is the measure, not dates**: MSF aims for an answer within 24 hours; the 2023
+  median first answer came in 9 hours
+  ([MSF annual report 2023](https://www.aerzte-ohne-grenzen.de/sites/default/files/2024-05/MSF_AnnualReport2023_EN_FINAL.pdf)).
+- **One shared queue, routed** by who may treat, then urgency
+  ([Lithos Health](https://www.lithoshealth.com/journal/clinician-capacity-planning-async-telehealth);
+  [Fuse Health](https://www.fusehealth.com/blogs/asynchronous-telehealth-state-rules-and-workflow)).
+- **In Gaza, telemedicine runs at volume over WhatsApp today**: UNRWA reports 55 remote medical
+  officers doing about 43 consultations each per day in 2025, 65% ending in a prescription
+  ([UNRWA Department of Health annual report 2025](https://www.un.org/unispal/sites/default/files/2026/07/signed-hd_annual_report_2025_final_version-compressed.pdf)).
 
-In short: an ongoing service is organised by **team, queue and time window** (a day's shift, a
-quarter for reporting), where a mission is organised by **place and dates**. Both still need
-members, settings per team, patients that belong to the team, and statistics per period.
+An ongoing service is organised by **team, queue and time window**; a mission by **place and
+dates**. Both need members, settings per team, patients that belong to the team, and statistics
+per period.
 
 ## Outcome we want
 
-- An admin can create a **program**: a team with members and settings like a mission, but with no
-  end date, and nobody is nagged about it "ending".
-- Reports and lists can show **this quarter** (or another cycle) where a mission shows its dates.
-- Nothing about missions changes for organisations that run missions.
-- The membership table S2 is building now fits programs without a second migration.
+- An admin can create a **program**: a mission marked ongoing, with no end date and no "ending"
+  reminders.
+- At setup, an organisation says how it works (missions, programs, or both) and which word it
+  uses; it can change both later in admin settings.
+- Reports and lists show **this quarter** where a mission shows its dates.
+- The schema pieces programs will need are in place before the first live client, switched off.
+- Nothing changes for organisations that run missions.
 
 ## Non-goals (for this plan)
 
-- A consultation queue, turnaround targets, licence or region routing (Phase 3, its own plan).
+- The consultation queue itself ([its own plan](../consultation-queue/README.md)).
 - Partner pharmacies, stock, delivery, billing.
-- Renaming "mission" across the app.
+- A free-text word for "mission" (F8).
 - More than one organisation per server.
 
 ## Findings that shape the plan
 
 | # | Finding | Where | Consequence |
 | --- | --- | --- | --- |
-| F1 | Mission dates are already optional and status has no "ongoing" meaning | `apps/web/db/schema/missions.ts` | A program can be a mission row with no end date and a kind; no new table |
-| F2 | Every per-team table keys on `mission_id` (and `scope_key`) | A8, A9, A10 above | A separate `programs` table would need a twin column in each; reusing `missions` costs nothing there |
-| F3 | My cases has an organisation-wide mode (`scope_key = 'org'`) | `packages/shared/src/my-cases/api.ts` | An organisation with one ongoing service can use it today; a program is for organisations with more than one team, or programs beside trips |
-| F4 | S2 is making mission membership a table now and says to shape it for programs | `docs/features/my-cases/next.md` → Work order; brief for S2 | The shape rules are in [Data model](#data-model) below, for S2 to check against |
-| F5 | The mission-scoping spike lists every reader of `users.missions` and asks whether memberships are kept current | `docs/features/mission-scoping-spike.md` | Membership with `joined_at` / `left_at` answers part of it; programs make "kept current" matter more |
-| F6 | Triage choosing a specialty is how patients reach clinicians today | `apps/docs/content/docs/clinicians/triage.mdx` | The telehealth intake path exists; MedGemma's triage suggestion (`docs/features/medgemma/triage-specialty.md`) helps it |
+| F1 | Mission dates are optional; status has no "ongoing" meaning | `apps/web/db/schema/missions.ts` | A program is a mission row with a kind; no new table |
+| F2 | Every per-team table keys on `mission_id` | A7 | A separate `programs` table would double every key |
+| F3 | `team_members` already has a `kind` column (default `mission`), left for "a later parent" | `apps/web/db/schema/myCases.ts` | With D1 a program is a mission row, so `kind` stays `mission`; it stays free for an organisation-wide team later |
+| F4 | Adding a table or a nullable column later is cheap with live data; changing a column's type, or removing a column phones still read, is not (add, move, then remove) | `apps/docs/content/docs/developers/database-and-migrations.mdx` | Phase 0 adds the few columns whose defaults decide behaviour; the rest waits |
+| F5 | The organisation's settings are one row, `organization_profile` | `apps/web/db/schema/organization.ts` | Cycle month, time zone, work style and word go there |
+| F6 | First run is `/setup` (start fresh or restore a backup), then the admin dashboard's **setup checklist**: name your organisation, patient bot, staff bot, email, two-factor, staff, backup | `apps/web/app/setup/page.tsx`, `apps/web/lib/admin/setupChecklist.ts` | "How does your organisation work?" becomes a checklist step that opens Organization Profile |
+| F7 | The demo's entry wizard is for demo visitors, not organisations | `apps/web/components/demo/EntryWizard.tsx` | Not the place for this |
+| F8 | Screen translations (Arabic, German) live on `feat/languages`: English text is the message key, values go in by name (`{name}`), "no variables as messages, no string building"; the glossary translates Mission as "البعثة" and "Einsatz" | `docs/features/languages/contract.md` and `glossary.md` on `origin/feat/languages` | A free-text word can't be translated, and dropping a word into a sentence breaks German and Arabic grammar (gender, articles). The word is a key from a fixed list, each translated |
+| F9 | Stored words already go through one helper with a guard test (account types: `accountTypeWord`) | `packages/shared/src/patient/enums.ts`, `apps/web/lib/accountWords.guard.test.ts` | The mission word follows the same pattern |
 
 ## Architecture decisions
 
-**D1. A program is a mission with `kind = 'program'`.** One new column on `missions`
-(`mission`, the default, or `program`). Programs have a start date, no end date, and stay
-`active`. Every per-mission table, setting, membership and filter works unchanged. *Rejected:* a
-`programs` table (F2: every key doubled); using only the organisation-wide mode (F3: one team only,
-and no program beside a trip).
+**D1. A program is a mission with `kind = 'program'`** (PRG1). Programs have a start date, no end
+date, and stay `active`. Every per-mission table, setting, membership and filter works unchanged.
+*Rejected for now:* a `programs` table (F2). Kyle expects to revisit after the client demo; a later
+split can read `kind`.
 
-**D2. Labels follow the kind.** Screens that name the mission say "Program" for a program. The
-mission forms hide the end date for a program. One helper returns the word, so a later
-organisation-wide word setting (PRG3) changes one place.
+**D2. The organisation picks its word from a list** (PRG3): Mission (default), Program, Project,
+Deployment, Service. Each has singular and plural forms and glossary translations; the database
+stores only the key. Screens get the word from one helper, `missionWord(key, { plural })`, like
+`accountTypeWord`, with a guard test that fails when a screen spells "Mission" itself (F9). In
+translated messages the word goes in through an ICU `select` on the key, so each language writes
+its own grammar (to confirm against the languages contract). A program row reads "Program" when
+the organisation's word is Mission. *Rejected:* free text (F8); a word per mission.
 
-**D3. Cycles are worked out, not stored, at first.** An organisation setting says how its cycles
-run: calendar quarters (default), or quarters starting in a chosen month. "This cycle" and "last
-cycle" are date ranges computed from it, used by the Theatre list quick jump, statistics and
-exports. Named cycles in a table wait until someone needs a cycle that isn't a quarter. *Rejected
-for now:* a `program_cycles` table (rows to keep up to date every quarter, for a label).
+**D3. Cycles are worked out, not stored** (PRG2). Organisation settings: the month quarters start
+(default January) and the organisation's time zone. "This cycle" and "last cycle" come from
+`cycleFor(date, startMonth, zone)` in `packages/shared`. *Rejected for now:* a `program_cycles`
+table.
 
-**D4. Membership has no end tied to the mission.** Members join and leave; a program's members
-stay until they leave or an admin removes them. A mission's members stay members of the past
-mission (history), as today.
+**D4. Membership lasts until the person leaves or an admin removes them** (PRG5), as
+`team_members` already does (A3).
 
-**D5. The consultation queue is a separate plan.** It needs its own research with the client
-(how they triage on WhatsApp today, who answers, how fast) before design. It builds on the triage
-specialty, care teams, prescriptions, availability (`docs/features/availability/`) and
-statistics per cycle.
+**D5. Work style sets defaults, never hides data.** An organisation setting: missions (default),
+programs, or both. It sets the new-mission form's default kind, the word suggested at setup, and
+whether the Theatre list jumps to "This quarter" first. Any mission can still be either kind.
 
-## Data model
+**D6. The consultation queue is planned now, separately** (PRG4):
+[consultation-queue](../consultation-queue/README.md). It keys on the program (a mission row).
 
-### What S2's membership table should allow (Phase 0, in S2 now)
+## Phase 0: schema groundwork now
 
-Proposed name `mission_members` (S2 decides the name; it stays generic enough for programs):
+Kyle (PRG2): add now what is likely later, while there is no live client data. Each item is one
+column whose default keeps today's behaviour, so it ships **dark**: nothing reads it until its
+phase. One migration, one package.
 
-| Column | Note |
+| Item | Type, default | Why now | Read first by | Dark? |
+| --- | --- | --- | --- | --- |
+| `missions.kind` | varchar(16), not null, default `mission`; check (`mission`, `program`) | Every mission gets a value from the start; phones learn the column before any program exists | Phase 1: forms, label helper, the reminders sweep | Yes |
+| `organization_profile.work_style` | varchar(16), not null, default `missions`; (`missions`, `programs`, `both`) | The setup step (D5) can ship without a migration | Phase 1: setup step, mission form default | Yes |
+| `organization_profile.mission_word` | varchar(16), not null, default `mission`; check in D2's list | A key, not text, from the start: moving from free text to keys later would mean cleaning live data (F8) | Phase 1: `missionWord()` | Yes |
+| `organization_profile.cycle_start_month` | smallint, not null, default 1; check 1–12 | Statistics and exports by quarter (`docs/features/mission-stats/`, D5) | Phase 2: `cycleFor` | Yes |
+| `organization_profile.time_zone` | varchar(64), nullable (null = UTC, today's behaviour) | Quarters, queue due times and "today" for a program need a zone; missions have theirs (`mission_case_settings.time_zone`), the organisation has none | Phase 2: `cycleFor`; the queue's due times | Yes |
+
+Side lists for all five: baseline, backups column map (`apps/web/lib/backup/columnMaps.ts`), sync
+(`missions` and the organisation row reach phones; the phone's local schema
+`apps/mobile/src/db/powerSyncSchema.ts`), demo seed, the CLI mission shapes
+(`apps/web/lib/testAccounts/missionShape.ts`), check-migrations, and an upgrade rehearsal from
+`main`'s seeded database. Code only, also dark: `missionWord()` returning Mission/Missions for the
+default key, and `cycleFor()`, both with tests.
+
+**Looked at and left out** (additive later, or not needed):
+
+| Idea | Why not now |
 | --- | --- |
-| `id` | uuid primary key (sync and restore match on `id`) |
-| `mission_id` | → `missions`, cascade. A program is a mission row (D1), so no second key |
-| `scope_key` | Only if S2 needs it for sync buckets, as in `apps/web/db/schema/myCases.ts` |
-| `user_id` | → `users`, cascade |
-| `joined_at` | Not null |
-| `left_at` | Null while a member. **Not** filled when a mission ends or completes (D4) |
-| `added_by_id`, `removed_by_id` | Who did it, nullable |
-| `demo_space` | As every mission-keyed table |
+| Consultation queue tables | New tables are additive; they come with the queue's Phase 1 |
+| A `programs` table | D1; revisit after the client demo |
+| More `mission_status` values (paused, closed) | Adding an enum value later is one statement |
+| A team role on `team_members` (pharmacist, consulting physician) | A nullable column later is cheap; wait for the queue's routing |
+| Several missions taking intake at once | A code rule (A2), not schema |
+| `patients.mission_id` as several missions | Visits and cases already carry their own mission (A7) |
 
-Rules the shape should allow:
+**Before the first live client, not dark:** retire the `users.missions` copy once every phone
+reads `team_members` (`apps/mobile/src/hooks/useMyCases.ts` falls back to the copy;
+`apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx` still reads it).
+Removing a column phones read is the painful kind of change (F4), so it is cheapest now (PRG9).
 
-- **Rejoining**: one open row per mission and person (unique where `left_at` is null), not unique
-  on (mission, person), so leaving and coming back keeps history.
-- **No dates needed**: nothing in the table or its seam reads the mission's start or end.
-- **No role column needed now**: planner and anesthesia lead stay in `mission_roles`. A later
-  "team role" (for example consulting physician, pharmacist) can be a nullable column added then.
-- **Membership "on date X"**: `joined_at <= X and (left_at is null or left_at > X)` gives who was
-  on a program in a past quarter, for statistics.
-
-### Phases 1 and 2 (later)
-
-- `missions.kind` varchar(16) not null default `mission` (`mission` | `program`) (Phase 1).
-- Organisation setting `cycle_start_month` (1 to 12, default 1) (Phase 2) beside the existing organisation
-  settings (`apps/web/db/schema/organization.ts`, where `mission_file_access` lives), read by one
-  shared helper `cycleFor(date, startMonth)` in `packages/shared`.
-
-Side lists for `missions.kind`: baseline, sync rules (`missions` reaches every approved account in
-`reference_data`: the phone's local schema gets the column), backups column map
-(`apps/web/lib/backup/columnMaps.ts`), demo seed (one demo program), the CLI mission shapes
-(`apps/web/lib/testAccounts/missionShape.ts`), check-migrations.
+**Done when:** the upgrade rehearsal from `main`'s seeded database passes, every existing mission
+has `kind = 'mission'`, and no screen changes.
 
 ## Flows
 
 ```
-Admin → Missions → New → "This is an ongoing program" (tick)
+First run → /setup → Start fresh → admin account → Admin dashboard → setup checklist
+  → "How does your organisation work?"  [Missions] [Ongoing programs] [Both]
+  → "What do you call them?"            [Mission ▾]  (Program, Project, Deployment, Service)
+  → saved to Organization Profile; changeable there any time
+
+Admin → Missions (or the chosen word) → New → "This is an ongoing program" (ticked by default
+when the work style is Programs)
   → no end date field; status stays Active
   → members, planners, case settings, portal settings as for a mission
 
-Theatre list / My cases on a program
-  → quick jump "This quarter" instead of "Mission"
-  → no "tomorrow has no list" reminder unless the program uses a planner (as today's rules)
-
-Statistics on a program (see mission-stats plan)
-  → this quarter / last quarter / a custom range, instead of "the mission"
+Theatre list / My cases on a program → quick jump "This quarter"
+Statistics on a program → this quarter / last quarter / a custom range
 ```
 
 ## Admin and user experience
 
-- **Missions list**: programs show "Ongoing" where missions show dates, and a small "Program"
-  label. A filter: All · Missions · Programs.
-- **Mission sheet (profile)**: for a program, "Since <start date>" instead of a date range.
-- **Patient create**: unchanged; the active intake mission can be a program.
-- What it deliberately can't do: a program can't be "completed" by a date passing; an admin
-  completes it by hand.
+- **Missions list**: programs show "Ongoing" where missions show dates; filter All · Missions ·
+  Programs (in the organisation's word).
+- **Mission sheet (profile)**: for a program, "Since <start date>".
+- **Organization Profile**: "How we work" and "Our word for missions", each with a one-line
+  example ("New project", "3 projects").
+- A program can't be completed by a date passing; an admin completes it by hand.
 
 ## Edge cases
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| A program and a trip take patients at the same time | Today one active intake mission at a time (A2). Keep it; staff pick the mission at create. Revisit if the client asks | 1 |
-| An admin turns a mission into a program, or back | Allowed; the end date is kept but hidden for a program, shown again when it becomes a mission | 1 |
-| Program with no start date | Statistics' "since" uses the first patient's date; the sheet says "Ongoing" | 1 |
-| Cycle setting changed mid-year | Ranges are computed, so past quarters move with it; exports print the range they used | 2 |
-| A member leaves and rejoins | New membership row; statistics by date use both rows | 0 |
-| Older phone builds without `kind` | They show the program as a mission with no end date ("TBD"). Accepted (pre-production) | 1 |
-| Demo visitors | One seeded program in the demo, copied per visitor like other mission rows | 1 |
+| A program and a trip take patients at the same time | One active intake mission (A2); staff pick the mission at create | 1 |
+| A mission turned into a program, or back | Allowed; the end date is kept but hidden for a program | 1 |
+| Program with no start date | "Since" uses the first patient's date; the sheet says "Ongoing" | 1 |
+| Word changed after a year | Only labels change; data is keyed, nothing migrates | 1 |
+| Screen not yet swept to `missionWord()` | Still says "Mission"; the guard test lists what's left | 1 |
+| Arabic or German screens (when languages land) | The word's glossary translation; English until then | 1 |
+| Cycle month changed mid-year | Ranges are computed; exports print the range used | 2 |
+| No organisation time zone | UTC, as today | 2 |
+| Older phone builds without `kind` | Show a program as a mission with no end date; accepted (pre-production) | 1 |
+| Demo visitors | One seeded program, copied per visitor like other mission rows | 1 |
 
 ## Phases
 
-### Phase 0: membership shape (inside S2, now)
+### Phase 0: schema groundwork now
 
-- [ ] S2's membership table follows [the rules above](#what-s2s-membership-table-should-allow-phase-0-in-s2-now)
-- [ ] Nothing in the membership seam reads mission dates
+[Above](#phase-0-schema-groundwork-now).
 
-**Done when:** S2's contract shows the table with `joined_at`, `left_at` and an open-row unique
-rule. Safe to start now (it is S2's work; this plan only checks it).
+### Phase 1: programs as a kind of mission, the word, the setup step
 
-### Phase 1: programs as a kind of mission (waits for S2 to merge)
+- [ ] Admin forms on web and phone (A8): the "ongoing program" tick, end date hidden
+- [ ] `missionWord()` on the most-seen screens first (navigation, mission sheet, admin missions,
+  Theatre list headings), then a sweep with the guard test
+- [ ] Setup checklist step "How does your organisation work?" opening Organization Profile
+  (`apps/web/lib/admin/setupChecklist.ts`); both settings there
+- [ ] Theatre list and My cases: "This quarter" for programs
+- [ ] Docs: `apps/docs/content/docs/admin/missions.mdx` (programs),
+  `apps/docs/content/docs/admin/organization.mdx` (work style, word)
 
-- [ ] `missions.kind` (migration), side lists above
-- [ ] Admin forms on web and phone: the "ongoing program" tick, end date hidden
-- [ ] One label helper for "Mission" / "Program"; mission sheets, lists, filters use it
-- [ ] Theatre list and My cases: "This quarter" quick jump for programs
-- [ ] Demo seed: one program
-- [ ] Docs: `apps/docs/content/docs/admin/missions.mdx` (programs section)
-
-**Done when:** an admin makes a program on a local stack, adds members, and My cases and the
-Theatre list work on it with no end-date text anywhere.
+**Done when:** an admin picks "Ongoing programs" and "Project" in the setup step, makes a program,
+and the mission sheet, admin list and Theatre list say "Project" with no end-date text.
 
 ### Phase 2: cycles
 
-- [ ] Organisation setting for the cycle's start month, `cycleFor` helper with tests
-- [ ] Statistics and exports take "this cycle" / "last cycle" (with `docs/features/mission-stats/`)
+- [ ] `cycleFor` read by statistics and exports ("this quarter", "last quarter";
+  `docs/features/mission-stats/` D5)
 
-**Done when:** a program's statistics show this quarter and last quarter side by side.
-
-### Phase 3: consultation queue (separate plan)
-
-- [ ] Research with the client: how they work today on WhatsApp and Notion, roles, volumes
-- [ ] Plan in `docs/features/programs/consult-queue.md`
+**Done when:** a program's statistics show this quarter and last quarter side by side, in the
+organisation's time zone.
 
 ## Coordinating with
 
-- **S2** (`feat/my-cases-s2`): owns the membership table and the one migration of round 2.
-  Phase 0 is a checklist for it, not a second migration.
-- **Mission scoping spike** (`docs/features/mission-scoping-spike.md`): its open questions on
-  keeping memberships current get easier with `joined_at` / `left_at`.
-- **Availability** (`docs/features/availability/`): clinician working hours for a queue would
-  extend time off, not a new system.
-- **Mission statistics** (`docs/features/mission-stats/`): counts by date range, so a cycle is just
-  another range.
-- **MedGemma** (`docs/features/medgemma/`): triage specialty suggestion helps telehealth intake.
-- **Clinician roles** (`docs/features/clinician-roles/`): who may prescribe applies unchanged.
+- **Consultation queue** ([plan](../consultation-queue/README.md)): keys on the program.
+- **Languages** (`origin/feat/languages`): the word list goes into the glossary; `select` support.
+- **Mission statistics** (`docs/features/mission-stats/`): ranges by cycle.
+- **Availability** (`docs/features/availability/`): who is working, for the queue.
+- **MedGemma** (`docs/features/medgemma/`): triage help for the queue.
 
 ## Open questions
 
-For the board **programs** (https://questions.testing.firstline.care/b/programs, once the lead
-adds it), each with the recommended answer first.
+For the board **programs** (https://questions.testing.firstline.care/b/programs), each with the
+recommended answer first.
 
 | # | Question | Recommended |
 | --- | --- | --- |
-| PRG1 | How should an ongoing organisation appear? | A mission marked "ongoing program" (D1) |
-| PRG2 | How are cycles set? | Calendar quarters with a start month setting, worked out, not stored (D3) |
-| PRG3 | Which word shows for a program? | "Program" for programs, "Mission" for missions (D2) |
-| PRG4 | When to plan the consultation queue? | After the client has tried what exists; a separate plan (D5) |
-| PRG5 | How long does program membership last? | Until the person leaves or an admin removes them (D4) |
+| PRG6 | Build the schema groundwork now? | Yes: five columns, dark, one small migration (Phase 0) |
+| PRG7 | How is the word chosen? | From a fixed list (Mission, Program, Project, Deployment, Service), each translated |
+| PRG8 | Where is it set? | A setup checklist step, changeable in Organization Profile |
+| PRG9 | Retire the `users.missions` copy before the first live client? | Yes, once phones read `team_members` |
 
 ## Rules for agents working on this
 
-- One phase per branch, off the branch named in Tracking; rebase on it before each phase.
-- Only one package writes a migration at a time; check `apps/web/db/migrations/` on the base
-  before numbering.
-- No new behaviour for missions: every change keys on `kind = 'program'`.
+- One phase per branch, off `main`. Only one package writes a migration at a time.
+- No new behaviour for missions: every change keys on `kind = 'program'` or on a setting whose
+  default is today's behaviour.
+- Once the guard test lands, no screen spells the mission word; use `missionWord()`.
 - Add new edge cases to the table in the same PR. Public repo: plain, humble wording.
 
 ## Tracking
 
 | Phase | Status |
 | --- | --- |
-| 0 membership shape | In S2 |
-| 1 programs as a kind | Not started (waits for S2) |
+| 0 schema groundwork | Not started |
+| 1 programs, word, setup step | Not started |
 | 2 cycles | Not started |
-| 3 consultation queue | Not planned |
 
-Next task: check S2's membership table against Phase 0 when its contract is pushed.
+Next task: answers to PRG6–PRG9, then Phase 0 on its own branch.
