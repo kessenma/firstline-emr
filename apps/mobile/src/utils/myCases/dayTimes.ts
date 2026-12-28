@@ -221,6 +221,19 @@ export function aboutLine(t: ShownTime): string {
   return `about ${t.text}${extra ? ` (${extra})` : ''}`;
 }
 
+/** About how wide one character of the monospace face is, in ems (SF Mono and Menlo on iOS are
+ * 0.60-0.61; Android's Roboto Mono 0.60). A little over, so a label never clips. */
+export const MONO_CHAR_EM = 0.62;
+
+/**
+ * Width of the Day view's hour column: room for its longest label, so "10:00 AM" fits on iOS
+ * (a fixed 52 cut it to "0:00 A"), and 24-hour labels keep the narrow column.
+ */
+export function hourColumnWidth(labels: readonly string[], fontSize: number, min = 44): number {
+  const longest = labels.reduce((n, l) => Math.max(n, [...l].length), 0);
+  return Math.max(min, Math.ceil(longest * fontSize * MONO_CHAR_EM) + 12);
+}
+
 /** "24-hour clock, mission time" (the setting and the view say what is picked). */
 export function prefsWords(prefs: TimePrefs): string {
   const zone =
