@@ -476,6 +476,23 @@ def app_store_connect_key_path!
   absolute_path
 end
 
+# What's new ─────────────────────────────────────────────────────────────────────
+#
+# Turns CHANGELOG.md into packages/shared/src/whatsNew/whats-new.generated.json, which the app
+# bundles (docs/features/versions-and-whats-new/plan.md, D8). Runs before the version bump, like
+# the checks above: a changelog the script can't read stops the lane with nothing bumped.
+# Needs Bun (the iOS workflow sets it up; on a Mac, https://bun.sh).
+def build_whats_new!
+  repo_root = File.expand_path("../../../..", __dir__)
+  bun = [ENV['BUN'], File.expand_path("~/.bun/bin/bun")].compact.find { |path| File.executable?(path) }
+  bun ||= "bun" if system("command -v bun > /dev/null 2>&1")
+  UI.user_error!("❌ Bun is needed to build What's new from CHANGELOG.md: https://bun.sh") unless bun
+
+  sh(bun, File.join(repo_root, "scripts/release/changelog.ts"), "build")
+  generated = File.join(repo_root, "packages/shared/src/whatsNew/whats-new.generated.json")
+  UI.user_error!("❌ #{generated} was not written.") unless File.size?(generated)
+end
+
 default_platform(:ios)
 
 platform :ios do
@@ -486,6 +503,9 @@ platform :ios do
 
   desc "Build and archive the app for distribution"
   lane :build do
+    # CHANGELOG.md -> What's new data the app bundles; before the bump (see build_whats_new!)
+    build_whats_new!
+
     # Build the app with automatic signing
     build_app(
       scheme: "FajrEMR",
@@ -509,6 +529,9 @@ platform :ios do
 
     # Fail now, not after a 10-minute archive, if the build number is already taken.
     verify_build_number_ahead_of_asc!
+
+    # CHANGELOG.md -> What's new data the app bundles; before the bump (see build_whats_new!)
+    build_whats_new!
 
     # Raise the build number via the version script (keeps ios-version.json in sync); the
     # marketing version moves only at a release
@@ -562,6 +585,9 @@ platform :ios do
 
     # Fail now, not after a 10-minute archive, if the build number is already taken.
     verify_build_number_ahead_of_asc!
+
+    # CHANGELOG.md -> What's new data the app bundles; before the bump (see build_whats_new!)
+    build_whats_new!
 
     # Raise the build number; the marketing version moves only at a release
     sh("cd ../.. && node scripts/bump-ios-version.js bump build")
@@ -775,6 +801,9 @@ platform :ios do
     # behind, so repeated signing failures silently inflate the build number.
     verify_profile_capabilities!
 
+    # CHANGELOG.md -> What's new data the app bundles; before the bump (see build_whats_new!)
+    build_whats_new!
+
     # Use custom version script to increment build number (and optionally marketing version)
     if ENV['BUMP_MARKETING_VERSION'] == '1'
       bump_type = ENV['BUMP_MARKETING_VERSION_BUMP_TYPE'] || 'patch'
@@ -831,6 +860,9 @@ platform :ios do
 
     # See rock_beta — check signing before the version bump.
     verify_profile_capabilities!
+
+    # CHANGELOG.md -> What's new data the app bundles; before the bump (see build_whats_new!)
+    build_whats_new!
 
     # Use custom version script to increment version and build numbers
     if options[:bump_type] || ENV['BUMP_MARKETING_VERSION'] == '1'
