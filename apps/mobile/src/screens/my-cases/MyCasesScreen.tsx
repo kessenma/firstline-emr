@@ -296,7 +296,9 @@ export default function MyCasesScreen() {
           </View>
         }
       />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomTabBarHeight(0) + 120 }]} testID="my-cases-list">
+      {/* "handled": the panels (Modal) are React children of this list, so with the default a tap
+          in a panel while its keyboard is up only closed the keyboard (iOS). */}
+      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: bottomTabBarHeight(0) + 120 }]} keyboardShouldPersistTaps="handled" testID="my-cases-list">
         {withToday.length ? (
           <View style={styles.todayWith} testID="my-cases-today-with">
             <Text style={[styles.todayWithText, { color: colors.textSecondary }]}>Today with</Text>

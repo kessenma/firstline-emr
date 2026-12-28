@@ -595,7 +595,9 @@ export default function TheatreListScreen() {
         onBack={() => (navigation.canGoBack() ? navigation.goBack() : navigation.navigate('MyCases'))}
         right={<InfoButton label={STEPS_INFO_TITLE} onPress={() => setInfo(true)} testID="theatre-info" />}
       />
-      <ScrollView contentContainerStyle={styles.content} testID="theatre-list">
+      {/* "handled": the panels (Modal) are React children of this list, so with the default a tap
+          in a panel while its keyboard is up only closed the keyboard (iOS). */}
+      <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" testID="theatre-list">
         {data.missions.length > 1 ? (
           <Chips<string> label="Mission" options={data.missions.slice(0, 6).map((m) => ({ value: m.id, label: m.name }))} value={missionId ?? ''} onChange={(m) => setMissionId(m || null)} />
         ) : null}
