@@ -120,7 +120,10 @@ export default function TheatreListScreen() {
   const [missionId, setMissionId] = useState<string | null>(route.params?.missionId ?? null);
   const today = data.todayOf(missionId);
   const [view, setView] = useState<CalendarView>('day');
-  const [day, setDay] = useState<string>(route.params?.day ?? today);
+  // The day picked, or null for the mission's today: the mission's zone comes with the synced
+  // settings, so a first render can still have the phone's date (a day off on another zone).
+  const [pickedDay, setDay] = useState<string | null>(route.params?.day ?? null);
+  const day = pickedDay ?? today;
   const [panel, setPanel] = useState<EditPanel | null>(null);
   const [busy, setBusy] = useState(false);
   const [info, setInfo] = useState(false);
