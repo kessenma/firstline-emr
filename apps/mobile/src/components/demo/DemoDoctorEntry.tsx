@@ -10,6 +10,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { DemoInfo } from '@firstline/shared/demo';
 import { Button } from '../ui/Button';
 import { DEMO_DOCTOR_ENTRY_LABEL, DEMO_DOCTOR_ENTRY_NOTE, offersDoctorEntry } from '../../utils/demoEntry';
+import { typeStyles } from '../../theme/typography';
 
 export const DemoDoctorEntry: React.FC<{
   /** The demo block of the server's profile; null when the server is not a demo. */
@@ -45,8 +46,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   note: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.caption,
     color: 'rgba(255,255,255,0.75)',
     textAlign: 'center',
   },

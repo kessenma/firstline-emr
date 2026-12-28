@@ -44,6 +44,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { isClinician } from '@firstline/shared/user';
 import { draftReminder } from '../services/myCasesReminder';
 import { useOpenStartScreen } from '../hooks/useStartScreen';
+import { useThemeColors } from '../contexts/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 
@@ -71,6 +72,7 @@ function AdminTab() {
  */
 export const MainNavigator: React.FC = () => {
   const { user } = useAuth();
+  const colors = useThemeColors();
   const [isReady, setIsReady] = useState(false);
   const navigationRef = useRef(createNavigationContainerRef());
 
@@ -139,11 +141,11 @@ export const MainNavigator: React.FC = () => {
   // Show loading while initializing
   if (!isReady) {
     return (
-      <View style={styles.loadingContainer}>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
         <OrgLogo style={styles.logoImage} />
         <ActivityIndicator
           size="large"
-          color="#007AFF"
+          color={colors.primary}
           style={styles.spinner}
         />
       </View>
@@ -280,7 +282,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8F9FA',
   },
   logoImage: {
     width: 80,

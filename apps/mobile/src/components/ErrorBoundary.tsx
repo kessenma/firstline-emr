@@ -2,7 +2,8 @@ import React, { Component, ErrorInfo, ReactNode } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet } from 'react-native';
 import { ErrorCard } from './ErrorCard';
 import { useThemeColors } from '../contexts/ThemeContext';
-import { fontForWeight } from '../theme/typography';
+import { fontForWeight, typeStyles } from '../theme/typography';
+import { SHADOW_COLOR } from '../utils/theme';
 
 interface Props {
   children: ReactNode;
@@ -131,13 +132,11 @@ const styles = StyleSheet.create({
     paddingTop: 40,
   },
   headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
+    ...typeStyles.pageTitle,
     marginBottom: 8,
   },
   headerSubtitle: {
-    fontSize: 16,
-    lineHeight: 22,
+    ...typeStyles.reading,
   },
   infoContainer: {
     marginTop: 16,
@@ -146,8 +145,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   infoTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     marginBottom: 8,
   },
   stackContainer: {
@@ -155,9 +153,8 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   stackText: {
-    fontSize: 11,
+    ...typeStyles.caption,
     ...fontForWeight('mono', 400),
-    lineHeight: 16,
   },
   footer: {
     marginTop: 24,
@@ -168,14 +165,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     borderRadius: 12,
     alignItems: 'center',
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
   },
   resetButtonText: {
-    fontSize: 16,
-    fontWeight: '700',
+    ...typeStyles.cardTitle,
   },
 });

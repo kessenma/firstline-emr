@@ -13,6 +13,7 @@ import AnesthesiaLimitsScreen from '../screens/anesthesia/AnesthesiaLimitsScreen
 // My cases (not Beta: docs/features/my-cases D15).
 import MyCasesScreen from '../screens/my-cases/MyCasesScreen';
 import TheatreListScreen from '../screens/my-cases/TheatreListScreen';
+import { typeStyles } from '../theme/typography';
 
 export type PatientStackParamList = {
   PatientDashboard: undefined;
@@ -47,8 +48,9 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
         },
         headerTintColor: colors.text,
         headerTitleStyle: {
-          fontSize: 18,
-          fontWeight: '600',
+          fontSize: typeStyles.sectionTitle.fontSize,
+          fontFamily: typeStyles.sectionTitle.fontFamily,
+          fontWeight: typeStyles.sectionTitle.fontWeight,
         },
         headerLeftContainerStyle: {
           paddingLeft: 16,

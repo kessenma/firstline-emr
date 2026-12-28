@@ -15,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { CircularProgress } from './CircularProgress';
 import { useThemeColors } from '../../contexts/ThemeContext';
+import { typeStyles } from '../../theme/typography';
 
 interface DownloadProgressBadgeProps {
   /** Aggregate progress 0-1 */
@@ -34,9 +35,10 @@ export function DownloadProgressBadge({
   count,
   size = 32,
   onPress,
-  color = '#007AFF',
+  color: colorProp,
 }: DownloadProgressBadgeProps) {
   const colors = useThemeColors();
+  const color = colorProp ?? colors.primary;
 
   // Fade + scale entrance
   const opacity = useSharedValue(0);
@@ -78,14 +80,14 @@ export function DownloadProgressBadge({
           size={size}
           strokeWidth={2.5}
           color={color}
-          trackColor="rgba(0,122,255,0.15)"
+          trackColor={colors.border}
         >
           <Download size={iconSize} color={color} strokeWidth={2.5} />
         </CircularProgress>
 
         {count > 1 && (
-          <View style={[styles.countBadge, { backgroundColor: colors.error }]}>
-            <Text style={[styles.countText, { color: colors.textInverse }]}>{count}</Text>
+          <View style={[styles.countBadge, { backgroundColor: colors.destructive }]}>
+            <Text style={[styles.countText, { color: colors.destructiveForeground }]}>{count}</Text>
           </View>
         )}
       </Animated.View>
@@ -109,7 +111,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   countText: {
-    fontSize: 10,
-    fontWeight: '700',
+    ...typeStyles.overline,
   },
 });

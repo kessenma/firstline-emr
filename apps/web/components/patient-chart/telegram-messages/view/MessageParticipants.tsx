@@ -5,6 +5,7 @@
 import { accountTypeWord } from "@firstline/shared/patient";
 import { useState } from "react"
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
 import { Loader2 } from "lucide-react"
 
 interface MessageParticipantsProps {
@@ -36,15 +37,18 @@ export const MessageParticipants: React.FC<MessageParticipantsProps> = ({ partic
             {participants.map((participant) => (
                 <Dialog key={participant._id}>
                     <DialogTrigger asChild>
-                        <button
+                        <Button
+                            type="button"
+                            intent="secondary"
+                            size="sm"
+                            title="Show this person's details"
                             onClick={() => {
                                 setSelectedUserId(participant._id)
                                 handleClick(participant._id)
                             }}
-                            className="text-code bg-muted px-2 py-1 rounded hover:bg-accent hover:text-accent-foreground"
                         >
-                            {participant._id.slice(0, 6)}...
-                        </button>
+                            <span className="font-mono tabular-nums">{participant._id.slice(0, 6)}...</span>
+                        </Button>
                     </DialogTrigger>
                     <DialogContent>
                         {loading ? (

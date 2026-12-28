@@ -10,6 +10,7 @@ import Animated, {
   useDerivedValue,
   withTiming,
 } from 'react-native-reanimated';
+import { useThemeColors } from '../../contexts/ThemeContext';
 
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
@@ -32,10 +33,13 @@ export function CircularProgress({
   progress,
   size = 28,
   strokeWidth = 2.5,
-  color = '#007AFF',
-  trackColor = 'rgba(0,0,0,0.08)',
+  color,
+  trackColor,
   children,
 }: CircularProgressProps) {
+  const colors = useThemeColors();
+  const arcColor = color ?? colors.primary;
+  const ringTrack = trackColor ?? colors.border;
   const radius = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * radius;
   const center = size / 2;
@@ -59,7 +63,7 @@ export function CircularProgress({
           cx={center}
           cy={center}
           r={radius}
-          stroke={trackColor}
+          stroke={ringTrack}
           strokeWidth={strokeWidth}
           fill="none"
         />
@@ -68,7 +72,7 @@ export function CircularProgress({
           cx={center}
           cy={center}
           r={radius}
-          stroke={color}
+          stroke={arcColor}
           strokeWidth={strokeWidth}
           fill="none"
           strokeDasharray={circumference}

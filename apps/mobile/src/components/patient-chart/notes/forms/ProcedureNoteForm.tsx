@@ -5,6 +5,7 @@ import { TextInputField } from '../../../form/TextInputField';
 import { TextAreaField } from '../../../form/TextAreaField';
 import { Tooltip } from '../../../ui/Tooltip';
 import type { ProcedureNoteContent } from '../../../../types/notes';
+import { useThemeColors } from '../../../../contexts/ThemeContext';
 
 interface ProcedureNoteFormProps {
   note: ProcedureNoteContent;
@@ -23,6 +24,7 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
   onFieldLayout,
   onPublish,
 }) => {
+  const colors = useThemeColors();
   const procedureNameRef = useRef<TextInput>(null);
   const diagnosisRef = useRef<TextInput>(null);
   const notesRef = useRef<TextInput>(null);
@@ -79,7 +81,7 @@ export const ProcedureNoteForm: React.FC<ProcedureNoteFormProps> = React.memo(({
           placeholder="Not set"
           containerStyle={styles.field}
           readOnly
-          rightIcon={<Lock size={14} color="#999" />}
+          rightIcon={<Lock size={14} color={colors.textTertiary} />}
         />
       </Tooltip>
       <View onLayout={(e) => onFieldLayout?.('procedureName', e.nativeEvent.layout.y)}>

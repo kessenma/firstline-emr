@@ -51,7 +51,7 @@ export default function UserInfoSection({
                 <AccordionTrigger className="px-6 py-4 ">
                     <div className="flex items-center gap-2 transition-colors hover:border-accent/50 border-border border-b-2 border-2 p-2 rounded-2xl hover:text-accent hover:bg-accent/10">
                         <Bell className="h-5 w-5 text-accent" />
-                        <CardTitle className="text-lg">Notification Information</CardTitle>
+                        <CardTitle>Notification Information</CardTitle>
                     </div>
                 </AccordionTrigger>
                 <AccordionContent>

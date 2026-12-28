@@ -245,6 +245,8 @@ phone is JS-only.
 | A docs component that should keep the full column (wide diagram, form) | Prose caps only `p`, lists, quotes and callouts; anything else, or `.not-prose`, keeps the column | 8 |
 | Inter headings are wider than DM Serif was | Some site headings wrap one line more at 390 px (home "How patients get started"); headings are balanced, checked in the before/after shots | Q4 |
 | Phone text while `nativeFontsBundled` is off | Roles and raw `<Text>` both draw SF Pro / Roboto (no mixed faces); the Inter files still ship in the build, so switching on is JS only | 6, Q33 |
+| A disabled `ToggleGroup` option draws muted, so a disabled unit switch hid its unit | `UnitToggle` disables only the options not picked; the picked one stays drawn as picked | 11 |
+| A raw button inside a `<form>` has type submit (profile timezone notice) | Every converted button sets `type="button"` unless it submits | 11 |
 
 ## Phases
 
@@ -875,7 +877,7 @@ Decided while building (say if you disagree):
 
 - [x] `sync-fonts.ts` adds the static Inter and Geist Mono instances to iOS (Resources group,
       `UIAppFonts`) and Android (`assets/fonts`); `typeStyles` switch families by weight.
-- [ ] Emulator shots (Android): not taken, see below.
+- [x] Android shots: on a real Pixel 9a (Android 16), release APK, see "Android check" below.
 - Done when: simulator and emulator shots show Inter on both; app size growth recorded.
 
 What was built (branch `typography/phone-fonts`, off `typography/all` bf4947c9):
@@ -949,6 +951,24 @@ screens: set `nativeFontsBundled` to `true` in `packages/shared/src/theme/typogr
 the two `toBe(false)` checks (`nativeFontSync.test.ts`, `TextSystemFaces.test.tsx`, plus the
 default test in the phone `typography.test.ts`), run the mobile jest and look at Home, chart and
 Rx on a simulator. JS only: no app build, as long as the installed build has the files.
+
+Android check (branch `typography/sweep-phone`, Pixel 9a, Android 16; release APK of
+`typography/all` a6d935cc, then JS-only copies with `nativeFontsBundled` true and false; demo
+as clinician with admin rights; shots in the notes `shots/typo-p11m/`, `p6-*`):
+
+- The APK carries `assets/fonts/Inter-Regular/-Medium/-SemiBold/-Bold.ttf` and
+  `GeistMono-Regular/-SemiBold.ttf` (`unzip -l`). Android finds them by file name: with the
+  flag on, every role draws Inter with `cv05`/`cv08` (I with serifs, l with a tail, also at
+  12 pt), `code` draws Geist Mono (slashed zero), and raw `<Text>` stays Roboto, where I and l
+  are two identical bars (temporary specimen screen, never committed).
+- Weights 400 / 500 / 600 / 700 are four distinct files, no faux bold. Roboto with `fontWeight`
+  (the shipped default) draws 600 and 700 almost alike.
+- Font scale 1.3 (Android 16 scales large text less than small, non-linearly): no clipped
+  glyph in the specimen (display 32/36 included), Home, list, chart or notes.
+- Nothing Android-specific needed fixing: `includeFontPadding: false` was already on every
+  role, the file names match the PostScript names, line heights are whole points.
+- With the flag on before the sweep only `ui/Button` labels and `ui/Heading` titles changed face
+  on Home and the chart (the rest was raw `<Text>`), so the plan's "mixed faces" note holds.
 
 ### Phase 7: greyscale base, colours converge (built, not merged; needs Kyle's eye)
 
@@ -1190,6 +1210,101 @@ Decided while building (say if you disagree):
 
 - [ ] One branch per folder (patient-chart, adminDashboard, user-profile, ...), each lowering the
       ratchets, merged within a day. Folders `feat/languages` touches wait for it to merge.
+
+#### Phase 11, phone (branch `typography/sweep-phone`)
+
+Files `feat/languages` doesn't touch (23 commits, one per folder, off `typography/all` a6d935cc):
+
+- 83 of the 84 listed files: literal and token `fontSize` / `fontWeight` / `lineHeight` became
+  `typeStyles` roles; nested bold words and selected states take `fontForWeight`, so all of it
+  follows `nativeFontsBundled`. Off-scale pairs went to the nearest role (18/600 titles ->
+  sectionTitle, 15 pt text -> body / bodyStrong, 24-26 pt screen titles -> pageTitle, 12 pt
+  running text with a 19-20 pt line -> body, legal text -> reading, statistic values -> value).
+  Text under 11 pt (9-10 pt badges, the network switch) went up to overline 11 / caption 12.
+- Hex: shadows read `SHADOW_COLOR` (the theme's black, new in `utils/theme.ts`); labels and
+  icons on the primary or destructive fill read `primaryForeground` / `destructiveForeground`
+  (several were '#fff' on the near-white dark-mode primary: invisible); the sign-in ground
+  screens read `signInGround`; status dots and admin status colours read success / warning /
+  error; iOS-blue defaults (progress ring, start-up spinner) read `primary`.
+- Kept on purpose, through the theme's fixed `white` / `black` / `destructive`: the video call
+  stage and captions, the media viewer (black in both modes), QR codes (black on white). Kept as
+  data, hex unchanged: the statistics chart series (blue, green, amber, red, purple), the
+  Telegram logo blue. Kept as literal sizes: chart-kit axis labels (SVG props), two 64 pt
+  emoji icons (compose success, messages empty state).
+- Ratchets (`mobile-*`): fontSize 368 -> 197, fontWeight 234 -> 116, lineHeight 114 -> 26,
+  hex 204 -> 111. Every commit passes the ratchet tests and the mobile type check.
+- Proof on the Pixel 9a (release APK, JS-only copies; before = `typography/all`): chart notes,
+  meds, care team and send sheets, messages, admin, sign-in, demo card and wizard, light and
+  dark, default and 1.3 font scale (`shots/typo-p11m/sweep1-*`, `sweep2-*`). No clipping.
+- Still raw type on the main screens, almost all in `feat/languages` files: Home
+  (`HomeScreen`), patient list (`PatientDashboardScreenView`, filter sheet), chart
+  (`PatientChartView`, `PatientChartDashboardView`), Rx and med order sheets, thread detail,
+  Profile and Settings, `LoginScreen`, most admin sections. None of the eight main screens is
+  fully on roles yet, so `nativeFontsBundled` stays off.
+- Edge case met: a `TextInput` given a role gets its fixed line height; single-line fields on
+  Android still centre their text (sign-in address field checked at 1.0 and 1.3).
+
+#### Phase 11, web (branch `typography/sweep-web`, off `typography/all` a6d935cc)
+
+Kyle approved the sweep for the 59 web files `feat/languages` doesn't touch
+(`p11-files-web.txt` in the notes): 65 raw `<button>`s and 42 `<CardTitle className>` size
+or weight overrides.
+
+- [x] Raw buttons 65 → 34 in those files (`web-raw-button` 154 → 123), CardTitle overrides
+      42 → 0 (`web-cardtitle-size-override` 53 → 11; the 11 left are in `feat/languages`
+      files). One commit per folder: adminDashboard, patient-chart, user-profile, app/setup,
+      then the small folders.
+- [x] Admin › Notifications › User Notifications showed "This page couldn't load" whenever it
+      had a row (it read `methods`, `_id`, `userId`; the route sends none of them). Row type
+      and mapping now live in `lib/notifications/adminUserNotificationRow.ts` (route and table
+      share it, tested); the table shows the recipient's name and email; the Method column and
+      filter are gone (the delivery method isn't stored per user notification). Its always-on
+      tooltips became native titles, and on phones it keeps its columns (the shared phone cards
+      are patient cards).
+
+How the CardTitle overrides went:
+
+| Kind | Now | Count |
+| --- | --- | --- |
+| Small grey label over a stat number | `Heading level={3} role="label" tone="muted"` (14/20 500, as before) | 21 |
+| Card inside an accordion item, a tab or a side panel | cardTitle default (16/22 600) | 13 |
+| Card that is the section (admin user profile, demo entry card, unused breakdown) | `text-section-title` | 3 |
+| Legal document title | `text-page-title`, foreground (was the primary colour) | 1 |
+| Telegram header (a patient name) | `text-body-strong` | 1 |
+| Debug panels | cardTitle default | 3 |
+
+Raw buttons kept, with the reason (34): whole-row or whole-card hit areas (picker and list rows,
+setup choice cards, disclosure rows, the file drop zone, count tiles), the × inside chips, in-table
+name links that filter, colour swatches, the nav avatar, the demo header chip, the multi-select
+trigger, a message's translation badge pinned to the bubble corner, and video-call controls drawn
+on the video (fit toggle, thumbnails, the 56 px capture button). `ui/` has no `Tab` or `Chip` yet;
+toggles use `ToggleGroup` (UnitToggle) or Buttons with `aria-pressed` (dashboard filter options,
+which can be cleared by a second click).
+
+Proof: notes `shots/typo-p11w/` (`before/`, `after/`, `before-teal/`, `after-teal/`, `sheets/`,
+`pixel-diff.md`); before = `origin/typography/all`, same seeded database. Screens without a local
+path (video call, Telegram parts, intake error dialog, look banner, ICD-10 picks) were captured
+on a temporary page that rendered the real components and was never committed. Every converted
+button measures 40 px under a touch pointer at 390 px (the old ones 16-38 px, from their classes); the focus ring is
+the set's 2 px ring with 2 px offset. Pixel diffs: screens whose only change is a stat label
+(push monitor, push devices, PowerSync) differ only in the header's save button (2449 px).
+
+Decided while building (say if you disagree):
+
+- A card inside an accordion item takes the cardTitle default: the accordion trigger already names
+  the section (notifications cards, statistics charts).
+- Stat labels stay 14/20 500 on the label role rather than the 16 px cardTitle, which would compete
+  with the number under them.
+- A disabled UnitToggle keeps its picked unit drawn as picked; on the ToggleGroup a disabled option
+  draws muted, which hid the unit.
+- The intake form's error dialog Close is `primary`, not `destructive`: closing isn't destructive.
+- The three timezone buttons in Notification Settings got `type="button"`: they sat inside the
+  profile form and also submitted it.
+
+Not done: Central Notifications shows the same patient-shaped phone cards (shared
+`ui/Table/MobileTable`); `RealtimeStatus`, `SelectedUserBadges`, `CacheDebugPanel` and
+`UserBreakdownView` are not used anywhere (swept, not deleted); demo-only screens (banner close,
+entry card) and the sign-up password field were not captured.
 
 ## Docs pages this touches
 

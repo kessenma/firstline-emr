@@ -23,6 +23,7 @@ import { getBaseUrl } from '../../config';
 import { ACCOUNT_BOX_TEXT as T, BIG_TEXT_SCALE, hasEntryChoices, ownAccountWords, showsAccountBox } from '../../utils/demoWizard';
 import { setOwnDemoAdminRights } from '../../services/demoWizardCalls';
 import { authService } from '../../services/AuthService';
+import { typeStyles } from '../../theme/typography';
 
 export const DemoAccountBox: React.FC = () => {
   const { user, refreshRights } = useAuth();
@@ -115,13 +116,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   title: {
-    fontSize: 16,
-    lineHeight: 21,
-    fontWeight: '700',
+    ...typeStyles.cardTitle,
   },
   line: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...typeStyles.body,
   },
   row: {
     flexDirection: 'row',
@@ -138,8 +136,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   rights: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
 });

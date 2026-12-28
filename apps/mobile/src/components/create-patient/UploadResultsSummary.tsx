@@ -2,9 +2,10 @@ import React from 'react';
 import { View, Text, StyleSheet, FlatList } from 'react-native';
 import { CheckCircle2, AlertCircle } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { Button } from '../ui/Button';
 import { UploadResult } from '../../utils/csvParser';
+import { typeStyles } from '../../theme/typography';
 
 interface UploadResultsSummaryProps {
   results: UploadResult[];
@@ -121,12 +122,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   summaryCount: {
-    fontSize: 28,
-    fontWeight: '700',
+    ...typeStyles.pageTitle,
   },
   summaryLabel: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '500',
+    ...typeStyles.label,
   },
   list: {
     flex: 1,
@@ -144,11 +143,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   resultName: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '500',
+    ...typeStyles.label,
   },
   resultError: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   doneButton: {
@@ -157,8 +155,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   doneText: {
+    ...typeStyles.bodyStrong,
     // color set inline via colors.textInverse
-    fontSize: typography.fontSize.base,
-    fontWeight: '600',
   },
 });

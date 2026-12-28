@@ -17,7 +17,8 @@ import {
   HelpCircle,
 } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius, SHADOW_COLOR } from '../../utils/theme';
+import { typeStyles } from '../../theme/typography';
 
 interface AdminDashboardHeaderProps {
   searchTerm: string;
@@ -107,7 +108,7 @@ const styles = StyleSheet.create({
     // borderBottomColor set inline via colors.border
     ...Platform.select({
       ios: {
-        shadowColor: '#000',
+        shadowColor: SHADOW_COLOR,
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.1,
         shadowRadius: 4,
@@ -121,9 +122,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   title: {
-    fontSize: typography.fontSize.xxl,
-    fontWeight: typography.fontWeight.bold,
-    lineHeight: typography.fontSize.xxl * 1.2,
+    ...typeStyles.pageTitle,
   },
   actionsRow: {
     flexDirection: 'row',
@@ -144,8 +143,8 @@ const styles = StyleSheet.create({
     marginRight: spacing.sm,
   },
   searchInput: {
+    ...typeStyles.body,
     flex: 1,
-    fontSize: typography.fontSize.base,
     paddingVertical: 0,
     height: '100%',
   },

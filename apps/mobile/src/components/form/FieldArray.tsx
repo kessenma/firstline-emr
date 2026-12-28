@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 import { Plus, Trash2 } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
+import { typeStyles } from '../../theme/typography';
 
 interface FieldArrayProps<T> {
   label?: string;
@@ -56,7 +57,6 @@ export function FieldArray<T>({
             styles.label,
             {
               color: colors.text,
-              fontSize: typography.fontSize.sm,
             },
           ]}
         >
@@ -70,7 +70,6 @@ export function FieldArray<T>({
             styles.helperText,
             {
               color: colors.textSecondary,
-              fontSize: typography.fontSize.xs,
             },
           ]}
         >
@@ -93,7 +92,6 @@ export function FieldArray<T>({
               styles.emptyMessage,
               {
                 color: colors.textSecondary,
-                fontSize: typography.fontSize.sm,
               },
             ]}
           >
@@ -128,7 +126,6 @@ export function FieldArray<T>({
                         styles.itemNumberText,
                         {
                           color: colors.primary,
-                          fontSize: typography.fontSize.xs,
                         },
                       ]}
                     >
@@ -176,7 +173,6 @@ export function FieldArray<T>({
               styles.addButtonText,
               {
                 color: colors.primary,
-                fontSize: typography.fontSize.sm,
               },
             ]}
           >
@@ -191,7 +187,6 @@ export function FieldArray<T>({
             styles.maxItemsMessage,
             {
               color: colors.textSecondary,
-              fontSize: typography.fontSize.xs,
             },
           ]}
         >
@@ -207,10 +202,11 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   label: {
-    fontWeight: '600',
+    ...typeStyles.label,
     marginBottom: spacing.xs,
   },
   helperText: {
+    ...typeStyles.caption,
     marginBottom: spacing.sm,
     paddingHorizontal: spacing.xs,
   },
@@ -224,6 +220,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   emptyMessage: {
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   itemsList: {
@@ -249,7 +246,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   itemNumberText: {
-    fontWeight: '700',
+    ...typeStyles.overline,
   },
   removeButton: {
     width: 32,
@@ -272,9 +269,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   addButtonText: {
-    fontWeight: '600',
+    ...typeStyles.label,
   },
   maxItemsMessage: {
+    ...typeStyles.caption,
     marginTop: spacing.sm,
     paddingHorizontal: spacing.xs,
     textAlign: 'center',

@@ -13,8 +13,8 @@ import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { useOrgProfile } from '../../../../hooks/useOrgProfile';
 import { getActiveBaseUrl } from '../../../../config';
 import { Button } from '../../../ui';
-import { borderRadius, spacing, typography } from '../../../../utils/theme';
-import { fontForWeight } from '../../../../theme/typography';
+import { borderRadius, spacing, lightColors } from '../../../../utils/theme';
+import { fontForWeight, typeStyles } from '../../../../theme/typography';
 
 export function InviteToAppCard() {
   const colors = useThemeColors();
@@ -64,7 +64,7 @@ export function InviteToAppCard() {
       </View>
       {showQr && (
         <View style={styles.qr} accessibilityLabel="QR code that opens the Firstline app connected to this server">
-          <QRCode value={link} size={200} backgroundColor="#fff" color="#000" quietZone={8} />
+          <QRCode value={link} size={200} backgroundColor={lightColors.white} color={lightColors.black} quietZone={8} />
         </View>
       )}
       <Text style={[styles.small, { color: colors.textSecondary }]}>
@@ -77,15 +77,15 @@ export function InviteToAppCard() {
 const styles = StyleSheet.create({
   card: { borderWidth: 1, borderRadius: borderRadius.lg, padding: spacing.md, gap: spacing.sm },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  title: { fontSize: typography.fontSize.base, fontWeight: typography.fontWeight.semibold },
-  help: { fontSize: typography.fontSize.sm },
+  title: typeStyles.bodyStrong,
+  help: typeStyles.caption,
   link: {
+    ...typeStyles.caption,
     ...fontForWeight('mono', 400),
-    fontSize: typography.fontSize.xs,
     borderRadius: borderRadius.md,
     padding: spacing.sm,
   },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  qr: { alignSelf: 'center', padding: spacing.sm, backgroundColor: '#fff', borderRadius: borderRadius.md },
-  small: { fontSize: typography.fontSize.xs },
+  qr: { alignSelf: 'center', padding: spacing.sm, backgroundColor: lightColors.white, borderRadius: borderRadius.md },
+  small: typeStyles.caption,
 });

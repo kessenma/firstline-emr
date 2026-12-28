@@ -259,7 +259,7 @@ export function UserProfileView({ isAdmin = false, userId }: UserProfileViewProp
             >
                 <Card backgroundOpacity={50} className={`mx-auto w-full max-w-3xl`} backgroundColor="card" shadowSize="lg">
                     <CardHeader className="relative">
-                        <CardTitle className="flex gap-2 justify-center items-center text-2xl font-medium text-center text-foreground">
+                        <CardTitle className="flex gap-2 justify-center items-center text-center text-section-title text-foreground">
                             {isAdmin ? "User Profile" : ""}
                         </CardTitle>
                         {!vm.isEditing && (

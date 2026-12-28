@@ -19,18 +19,19 @@ import {
 import { BarVisualizer, VideoTrack } from '@livekit/react-native';
 import { VideoOff, UserRound, Maximize2, Minimize2 } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius, lightColors } from '../../../../utils/theme';
 import { useVideoCallSession } from '../VideoCallSessionProvider';
 import { useCallTracks } from '../hooks/useCallTracks';
 import { CaptionStrip } from './CaptionStrip';
 import CapturedPhotoStrip from './CapturedPhotoStrip';
+import { typeStyles } from '../../../../theme/typography';
 
 // The video stage is deliberately theme-independent: letterboxing around a
 // video feed is black in every video player, light mode or dark. (colors.black
 // and colors.white no longer flip in dark mode since the design-system Phase 7,
 // but the stage keeps its own constants so a theme change can't reach it.)
-const STAGE_BACKGROUND = '#000000';
-const STAGE_FOREGROUND = '#FFFFFF';
+const STAGE_BACKGROUND = lightColors.black;
+const STAGE_FOREGROUND = lightColors.white;
 
 /**
  * How the incoming video is mapped onto the stage. `contain` letterboxes so
@@ -220,13 +221,11 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: STAGE_FOREGROUND,
   },
   recordingText: {
-    color: '#FFFFFF',
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.bold,
-    letterSpacing: 0.3,
+    ...typeStyles.overline,
+    color: STAGE_FOREGROUND,
   },
   stage: {
     flex: 1,
@@ -257,7 +256,7 @@ const styles = StyleSheet.create({
     padding: spacing.base,
   },
   waitingText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
   remoteVisualizer: {
