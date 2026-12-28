@@ -223,11 +223,12 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
     expect(Object.keys(body)).toEqual(["success", "authToken", "powerSyncToken", "token", "user"]);
   });
 
-  test("the public profile gains the server's number as its last field, and nothing else", async () => {
+  test("the public profile gains the server's number and its version as its last fields, and nothing else", async () => {
     const { getOrgProfile, toPublicProfile } = await import("@/lib/org/profile");
     const { getStaffDocumentVersionIds } = await import("@/lib/org/legal");
     const { enabledBetaFeatures } = await import("@/lib/betaFeatures");
     const { surgeryClearanceProfileField } = await import("@/lib/org/surgeryClearance");
+    const { serverVersion } = await import("@/lib/server-config/serverVersion");
     const betaFeatures = await enabledBetaFeatures();
     const asBefore = {
       ...toPublicProfile(await getOrgProfile(), await getStaffDocumentVersionIds()),
@@ -235,8 +236,9 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
       ...(await surgeryClearanceProfileField(betaFeatures)),
     };
     const now = await profile();
-    expect(Object.keys(now)).toEqual([...Object.keys(asBefore), "dataShape"]);
-    expect(now).toEqual({ ...JSON.parse(JSON.stringify(asBefore)), dataShape: 1 });
+    // The version number (docs/features/versions-and-whats-new/plan.md, D12) follows the shape.
+    expect(Object.keys(now)).toEqual([...Object.keys(asBefore), "dataShape", "version"]);
+    expect(now).toEqual({ ...JSON.parse(JSON.stringify(asBefore)), dataShape: 1, version: serverVersion() });
     force(2);
     expect((await profile()).dataShape).toBe(2);
   });
@@ -255,8 +257,8 @@ describe.skipIf(!url)("the data shape number, on a scratch database with the rea
       expect(res.status).toBe(200);
       expect((await res.json()).user.id).toBe(entered.user.id);
     }
-    // On a demo the profile says the number too, after the demo's own field.
-    expect(Object.keys(await profile()).slice(-2)).toEqual(["demo", "dataShape"]);
+    // On a demo the profile says the number too, after the demo's own field, then the version.
+    expect(Object.keys(await profile()).slice(-3)).toEqual(["demo", "dataShape", "version"]);
 
     force(2);
     for (const extra of stated([1, ...junk])) {

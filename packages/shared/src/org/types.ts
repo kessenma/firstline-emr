@@ -156,6 +156,12 @@ export interface PublicOrgProfile {
    * lower number is refused at sign-in. Absent on older servers: treat missing as 1.
    */
   dataShape?: number;
+  /**
+   * This server's version number (docs/features/versions-and-whats-new/plan.md, D12): "1.2.0" on
+   * a release, "1.2.0+12.abc1234" twelve commits after one, "0.0.0-abc1234" before the first
+   * release. Read it with `versionLabel` from @firstline/shared/version. Absent on older servers.
+   */
+  version?: string;
 }
 
 /** The offline code lists the phone app carries (Q93). */

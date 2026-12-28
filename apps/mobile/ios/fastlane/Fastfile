@@ -399,7 +399,7 @@ end
 # `ios-version.json` is a purely local counter. It does not drift on its own — but
 # a deploy that uploads and then never has its bump committed leaves the file behind
 # what App Store Connect already holds. Observed 2026-08-24: the file sat at build
-# 128 while ASC held 128, 129 and 130, so the next `bump patch` would have produced
+# 128 while ASC held 128, 129 and 130, so the next bump would have produced
 # build 129 — a duplicate of an existing upload, rejected only *after* a full archive.
 #
 # `bump-ios-version.js` always does `build += 1` (every bump type), so the number the
@@ -454,7 +454,7 @@ def verify_build_number_ahead_of_asc!
       "   Build #{next_build} is already taken, so the upload would be rejected after a full archive.\n" \
       "   This happens when a deploy uploads but its version bump is never committed.\n\n" \
       "   Fix — set ios-version.json to the newest uploaded build, then re-run:\n" \
-      "     apps/mobile/ios-version.json -> \"build\": #{latest}   (and \"patch\": #{latest - 1})\n" \
+      "     apps/mobile/ios-version.json -> \"build\": #{latest}\n" \
       "     node scripts/bump-ios-version.js init\n\n" \
       "   The next bump then produces build #{latest + 1}."
     )
@@ -510,8 +510,9 @@ platform :ios do
     # Fail now, not after a 10-minute archive, if the build number is already taken.
     verify_build_number_ahead_of_asc!
 
-    # Bump version and build number via version script (keeps ios-version.json in sync)
-    sh("cd ../.. && node scripts/bump-ios-version.js bump patch")
+    # Raise the build number via the version script (keeps ios-version.json in sync); the
+    # marketing version moves only at a release
+    sh("cd ../.. && node scripts/bump-ios-version.js bump build")
 
     # Archive the app with xcodebuild directly
     archive_path = File.expand_path("./fastlane/build/FajrEMR.xcarchive")
@@ -562,8 +563,8 @@ platform :ios do
     # Fail now, not after a 10-minute archive, if the build number is already taken.
     verify_build_number_ahead_of_asc!
 
-    # Use custom version script to increment version and build number
-    sh("cd ../.. && node scripts/bump-ios-version.js bump patch")
+    # Raise the build number; the marketing version moves only at a release
+    sh("cd ../.. && node scripts/bump-ios-version.js bump build")
 
     # Build the app with manual signing
     build_app(
@@ -632,8 +633,8 @@ platform :ios do
 
   desc "Increment build number"
   lane :bump_build do
-    # Use custom version script to increment build number only (patch bump increments build)
-    sh("cd ../.. && node scripts/bump-ios-version.js bump patch")
+    # Use custom version script to increment the build number only
+    sh("cd ../.. && node scripts/bump-ios-version.js bump build")
   end
 
   desc "Increment version number (patch)"
@@ -779,8 +780,8 @@ platform :ios do
       bump_type = ENV['BUMP_MARKETING_VERSION_BUMP_TYPE'] || 'patch'
       sh("cd ../.. && node scripts/bump-ios-version.js bump #{bump_type}")
     else
-      # Just increment build number by bumping patch (which increments build automatically)
-      sh("cd ../.. && node scripts/bump-ios-version.js bump patch")
+      # Only the build number: the marketing version moves at a release (bump_type above)
+      sh("cd ../.. && node scripts/bump-ios-version.js bump build")
     end
     build_number = get_build_number(xcodeproj: "FajrEMR.xcodeproj")
     version_number = begin
@@ -836,8 +837,8 @@ platform :ios do
       bump_type = options[:bump_type] || ENV['BUMP_MARKETING_VERSION_BUMP_TYPE'] || 'patch'
       sh("cd ../.. && node scripts/bump-ios-version.js bump #{bump_type}")
     else
-      # Just increment build number by bumping patch (which increments build automatically)
-      sh("cd ../.. && node scripts/bump-ios-version.js bump patch")
+      # Only the build number: the marketing version moves at a release (bump_type above)
+      sh("cd ../.. && node scripts/bump-ios-version.js bump build")
     end
     build_number = get_build_number(xcodeproj: "FajrEMR.xcodeproj")
     version_number = begin

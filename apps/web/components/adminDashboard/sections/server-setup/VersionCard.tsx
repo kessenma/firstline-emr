@@ -1,8 +1,10 @@
 "use client";
 // Server Setup: the running version and newer commits on its branch
-// (docs/features/admin-first-class-plan.md, phase 2).
+// (docs/features/admin-first-class-plan.md, phase 2; the version number:
+// docs/features/versions-and-whats-new/plan.md, D12).
 import { useState } from "react";
 import { ArrowUpCircle, CheckCircle2, ExternalLink, GitCommitHorizontal } from "lucide-react";
+import { versionLabel } from "@firstline/shared/version";
 import type { VersionInfo } from "@/lib/server-config/version";
 
 const DOCS = "https://docs.firstline.care";
@@ -14,6 +16,9 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
   const notable = (version.commits ?? []).filter((c) => c.kind !== "other");
   const others = (version.commits ?? []).length - notable.length;
   const shown = showAll ? (version.commits ?? []) : notable.slice(0, 8);
+  // "1.2.0", "1.2.0 plus 12 commits", "No release yet" (D12 of the versions plan).
+  const raw = version.version ? versionLabel(version.version) : "unknown";
+  const label = raw.charAt(0).toUpperCase() + raw.slice(1);
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border border-border p-4" aria-labelledby="version-title">
@@ -22,6 +27,10 @@ export default function VersionCard({ version }: { version: VersionInfo }) {
           <h3 id="version-title" className="font-semibold text-foreground">
             Version
           </h3>
+          <p className="flex flex-wrap items-baseline gap-2 text-sm" data-testid="server-version">
+            <span className="font-medium text-foreground">{label}</span>
+            {label !== version.version && <span className="font-mono text-xs text-muted-foreground">{version.version}</span>}
+          </p>
           <p className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <GitCommitHorizontal className="h-4 w-4" aria-hidden="true" />
             {version.shortCommit ? (

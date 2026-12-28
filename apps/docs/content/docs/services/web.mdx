@@ -16,6 +16,8 @@ code:
   - apps/web/lib/storage/storage-index.ts
   - apps/web/components/adminDashboard/sections/image-storage/
   - apps/web/lib/server-config/registry.test.ts
+  - apps/web/lib/server-config/serverVersion.ts
+  - scripts/release/version.sh
   - docs/features/easy-install-env-audit.md
 ---
 
@@ -102,6 +104,22 @@ in the compose file.
 
 `NEXT_PUBLIC_*` variables are **build-time**: they're compiled into the app, so redeploy after
 changing one.
+
+### The version number
+
+The server shows its version in **Admin → Server Setup** and in `/api/org/profile`: `1.2.0` on a
+release, `1.2.0+12.abc1234` twelve commits after one, `0.0.0-abc1234` before the first release.
+Coolify builds without git history, so the server reads the release number written into
+<Source path="apps/web/package.json" /> at each release. If you build the image yourself, you can
+pass the exact version from your checkout's tags:
+
+```bash
+docker build -f apps/web/Dockerfile \
+  --build-arg FIRSTLINE_VERSION="$(scripts/release/version.sh)" .
+```
+
+Don't set `FIRSTLINE_VERSION` on the Coolify resource: a value typed there would stay the same
+through later updates. The server ignores it at run time.
 
 ## Check it works
 

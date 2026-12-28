@@ -193,6 +193,13 @@ ENV HOSTNAME="0.0.0.0"
 ARG SOURCE_COMMIT=""
 ENV FIRSTLINE_BUILD_COMMIT=${SOURCE_COMMIT}
 
+# The build's version number from the nearest release tag, written by scripts/release/version.sh
+# (`--build-arg FIRSTLINE_VERSION="$(scripts/release/version.sh)"`). The image has no .git, so
+# without it the server falls back to the version stamped in package.json, then to
+# 0.0.0-<commit> (apps/web/lib/server-config/serverVersion.ts).
+ARG FIRSTLINE_VERSION=""
+ENV FIRSTLINE_BUILD_VERSION=${FIRSTLINE_VERSION}
+
 # Start the Next.js application using bun
 # Without outputFileTracingRoot, server.js is at the root
 CMD ["bun", "server.js"]

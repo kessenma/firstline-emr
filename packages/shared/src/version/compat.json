@@ -1,0 +1,14 @@
+{
+  "about": "Which phone and server releases share a data shape, newest first. Read by code and checked by compat.test.ts (docs/features/versions-and-whats-new/plan.md, D5).",
+  "rows": [
+    {
+      "dataShape": 1,
+      "oldestPhoneShape": 1,
+      "oldestServerShape": 1,
+      "firstServerVersion": null,
+      "firstPhoneVersion": null,
+      "date": "2026-12-22",
+      "note": "Everything released so far, including builds that send no data shape. The versions are filled in when the first release is tagged."
+    }
+  ]
+}
