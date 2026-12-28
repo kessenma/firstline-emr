@@ -18,7 +18,9 @@ export const DRAG_PATIENT = "application/x-firstline-patient";
 export interface WaitingSlots {
   /** Beside the heading (e.g. select several). */
   headerExtra?: React.ReactNode;
-  /** On each patient (e.g. a checkbox, or why Suggest a plan left them waiting). */
+  /** Left of each patient's initials (e.g. a tick for select several). */
+  itemLead?: (w: WaitingPatient) => React.ReactNode;
+  /** Under each patient (e.g. why Suggest a plan left them waiting). */
   itemExtra?: (w: WaitingPatient) => React.ReactNode;
 }
 
@@ -60,7 +62,8 @@ export function WaitingList({
           className={cn("flex flex-col gap-0.5 rounded-md border border-border bg-card px-2 py-1.5 text-sm", canPlan && "cursor-grab")}
         >
           <span className="flex items-center justify-between gap-2">
-            <span className={cn("flex min-w-0 items-center gap-2", dense && "gap-1")}>
+            <span className={cn("flex min-w-0 items-center gap-2", dense && "gap-1.5")}>
+              {slots?.itemLead?.(w)}
               <Link href={`/patient/${w.id}`} className="font-semibold hover:underline">
                 {w.initials}
               </Link>
