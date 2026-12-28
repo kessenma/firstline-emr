@@ -74,7 +74,7 @@ describe('mergeDrafts', () => {
 });
 
 describe('counting and touching', () => {
-  test('one per new case, field, cancel and person', () => {
+  test('one per new case (its fields included), field of a live case, cancel and person', () => {
     const d: DraftData = {
       ...emptyDraft('2026-12-28T10:00:00Z'),
       cases: {
@@ -83,9 +83,27 @@ describe('counting and touching', () => {
       },
       assignments: { [S1]: { op: 'remove', caseId: C2, stamp: stamp(A, '2026-12-28T10:03:00Z') } },
     };
-    expect(draftChangeCount(d)).toBe(4);
+    expect(draftChangeCount(d)).toBe(3);
     expect(draftTouchedCases(d).sort()).toEqual([C1, C2].sort());
     expect(draftChangeCount(null)).toBe(0);
+  });
+
+  test('a new case with every field and a cancel is still one change; a live case counts fields', () => {
+    const s = stamp(A, '2026-12-28T10:01:00Z');
+    const d: DraftData = {
+      ...emptyDraft('2026-12-28T10:00:00Z'),
+      cases: {
+        [C1]: {
+          new: { patientId: P1, operation: 'ORIF', stamp: s },
+          fields: { plannedOn: '2026-12-29', room: 'OR 1', listPosition: 2, plannedMinutes: 90, standby: false },
+          stamps: {},
+          cancel: { reason: 'changed mind', stamp: s },
+        },
+        [C2]: { fields: { room: 'OR 2', listPosition: 1 }, stamps: {} },
+      },
+      assignments: {},
+    };
+    expect(draftChangeCount(d)).toBe(1 + 2);
   });
 });
 
@@ -231,6 +249,22 @@ describe('the day list', () => {
     expect(text).toContain('Standby');
     expect(text).not.toContain('Rania');
     expect(text).not.toContain('Asked One');
+  });
+
+  test('assistants have their own label, never under Surgeon', () => {
+    const rows = dayListRows([
+      kase({
+        assignments: [
+          { name: 'Dr Omar', role: 'surgeon', state: 'on', publishedAt: 'x', removedAt: null },
+          { name: 'Dr Lina', role: 'assistant', state: 'on', publishedAt: 'x', removedAt: null },
+        ],
+      }),
+      kase({ id: '2', listPosition: 2, assignments: [{ name: 'Dr Lina', role: 'assistant', state: 'on', publishedAt: 'x', removedAt: null }] }),
+    ]);
+    expect(rows[0]).toMatchObject({ surgeons: ['Dr Omar'], assistants: ['Dr Lina'] });
+    const lines = dayListText('2026-12-29', 'Amman', rows).split('\n');
+    expect(lines).toContain('1. R.B. #1042 · ORIF · Surgeon: Dr Omar · Assistant: Dr Lina');
+    expect(lines).toContain('2. R.B. #1042 · ORIF · Surgeon: needed · Assistant: Dr Lina');
   });
 
   test('initials', () => {

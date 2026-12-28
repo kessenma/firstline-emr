@@ -294,7 +294,9 @@ interface DraftStamp { by: string; byName: string; at: string }
   else added it after the saver last saw the draft), otherwise it was removed by the saver and
   goes. The answer carries `alsoEditing` (others who saved the same draft in the last 15
   minutes) for the "Amira is also editing tomorrow" line.
-- **Changes count** (`draftChangeCount`) is what the Publish bar shows.
+- **Changes count** (`draftChangeCount`) is what the Publish bar shows, counted as publish
+  counts (`PublishResponse.changes`): a new case is 1 (its fields and a cancel included), a live
+  case 1 per field set and 1 for a cancel, each person change 1.
 - **Apply** (`applyDraft(liveCases, liveAssignments, draft)`) gives the day as it will look after
   Publish; clients show it while editing, the server uses the same function to publish.
 - A draft holds no patient names or clinical text beyond the operation as typed.
@@ -443,7 +445,8 @@ unconfirmed case, sets `staffing_mode`/`monitors` when sent, and sets the patien
 | `POST /calls/{callId}/close` | `close_call` | `{}` | `CallWriteResponse` |
 
 - Recipients: approved clinicians who are mission members (`users.missions`; every approved
-  clinician for `org`), not already on the case, holding a specialty of the patient (`surgeon`,
+  clinician for `org`, and for a mission nobody in the caller's space is a member of), not
+  already on the case, holding a specialty of the patient (`surgeon`,
   `assistant`) or Anesthesia (`anesthesia`). None: 409 `nobody_to_call`, nothing sent.
 - An open call older than 2 hours is closed as `expired` by the next send.
 - Under **Pick your own** the first answer takes the place (`on`) and closes the call
@@ -470,7 +473,8 @@ unconfirmed case, sets `staffing_mode`/`monitors` when sent, and sets the patien
 - `ImportResponse`: `{ dryRun, matched: ImportMatch[], unmatched: ImportUnmatched[], written:
   number, via: 'live' | 'draft' }`.
 - The day list (`dayListRows`, `dayListText` in `dayList.ts`): room, order, planned time,
-  patient initials, record number, operation, surgeon and anesthesia by name, standby at the end,
+  patient initials, record number, operation, surgeon, assistant and anesthesia by name (each
+  under its own label), standby at the end,
   cancelled cases left out. The chat post is the same text in the mission's group chat
   (`missions.group_chat_thread_id`), sent as the caller.
 
@@ -487,7 +491,7 @@ the staff bot by the person's settings. The person who made the change is never 
 | `taken_off` | The person | Taken off live by someone else | "{actor} took you off a case: {day}, {operation} ({initials})." |
 | `moved` | People on the case | Day, room or order changed live by someone else | "Your case {operation} ({initials}) moved to {day}, {room}." |
 | `cancelled` | People on the case | Cancelled by someone else | "{actor} cancelled {operation} ({initials}), {day}: {reason}." |
-| `published` | Each person whose cases changed in a publish | Once per publish | "{actor} published the list for {days}. Your cases: {lines}." (lines: put on, taken off, moved, cancelled) |
+| `published` | Each person whose cases changed in a publish | Once per publish | "{actor} published the list for {days}. Your cases: {lines}." (lines: put on, taken off, moved, cancelled; every day as `dayLabel`, "Tue 29 Dec") |
 | `asked` | The mission's planners | A clinician asked, or answered a call as an offer | "{actor} asked to be on {operation} ({initials}), {day}." |
 | `left` | The mission's planners | Someone took themselves off in draft mode | "{actor} took themselves off {operation} ({initials}), {day}." |
 | `call` | Call recipients | A call is sent | "Can you take this? {gap} needed: {day}, {room}, {operation} ({initials})." |
@@ -626,3 +630,11 @@ On any other server every `demo_space` is null and nothing here applies.
   members for the seeded clinicians.
 - 28 Dec 2026: `asked` and `left` go to the mission's planners; with no planner marked nobody is
   told (admins see asks in the list).
+- 28 Dec 2026 (fixes): calls to a mission nobody is a member of (`users.missions` empty) go to
+  every approved clinician holding the specialty (Anesthesia for anesthesia), as for `org`.
+- 28 Dec 2026 (fixes): `draftChangeCount` counts a new case once, as publish does (it counted
+  each field); publish counts a cancel once (it counted four columns).
+- 28 Dec 2026 (fixes): the `published` notice writes days as `dayLabel` ("Tue 29 Dec"), not
+  "2026-12-29".
+- 28 Dec 2026 (fixes): `DayListRow.assistants` added; the day list text writes "Assistant: …"
+  apart from "Surgeon: …" (assistants were listed as surgeons).
