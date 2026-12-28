@@ -202,6 +202,15 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   case_events: { ...patient, note: "and rows the accounts wrote on other charts (steps)" },
   case_fluids: { ...patient, note: "and rows the accounts wrote on other charts (steps)" },
   case_readings: { ...patient, note: "and rows the accounts wrote on other charts (steps)" },
+  // My cases (docs/features/my-cases/contract.md): a place on another patient's case keeps the
+  // name it was written with; mission rows go with a removed mission.
+  case_assignments: { ...patient, note: "places on other charts keep their name; the account link is cleared" },
+  case_calls: { ...patient, note: "calls on other charts keep their sender's name; the link is cleared" },
+  case_list_drafts: setting("a mission's draft for a day; who saved it last is cleared"),
+  case_list_publications: setting("the record of a publish; the name stays as text"),
+  mission_case_settings: setting(),
+  mission_local_staff: setting("a mission's local staff list; who added a name is cleared"),
+  mission_roles: account,
   case_staff: { ...patient, note: "and rows the accounts wrote on other charts (steps)" },
   case_templates: setting(),
   chart_access_grants: account,
