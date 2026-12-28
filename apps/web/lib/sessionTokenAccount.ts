@@ -3,7 +3,9 @@
 // exists, the token carries the account's current token version, (unless the
 // caller allows pending accounts) the account is approved, and the staff
 // session the token names (`sid`, lib/sessions/) is this account's and still
-// open. A phone's accepted token notes the phone's last activity on it.
+// open. A phone's token from before sessions gets its row here at its first
+// use (lib/sessions/adoption.ts). A phone's accepted token notes the phone's
+// last activity on it.
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { users } from "@/db/schema";
@@ -50,7 +52,7 @@ export async function checkSessionToken(
   }
   if (!account.authorized && !options.allowPending) return { ok: false, reason: "not_approved" };
   // Ended (sign-out, an admin, a password change) or never named: refused.
-  const session = await checkStaffSession(claims.sessionId, account.id);
+  const session = await checkStaffSession(claims.sessionId, account.id, new Date(), claims.adoption);
   if (!session.ok) {
     return { ok: false, reason: session.reason === "missing" ? "expired" : session.reason };
   }

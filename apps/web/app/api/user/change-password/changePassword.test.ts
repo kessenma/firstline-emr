@@ -2,7 +2,7 @@
 // database: the current password is required and wrong ones are limited, the
 // new one follows the reset rule, and a change ends the account's other web
 // and phone sessions while the session that made it keeps working.
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, spyOn, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from "bun:test";
 import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { CLINICIAN } from "@firstline/shared/user";
@@ -366,12 +366,39 @@ describe("change password and the staff session", () => {
     expect(sessions.rows.size).toBe(1);
   });
 
-  test("a phone token from before sessions is refused (everyone signs in once): nothing changes", async () => {
+  test("a token without a session that is no phone's from before sessions is refused: nothing changes", async () => {
     const token = sign({ id: SAMI, email: "sami@example.test" }, 0);
     const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { bearer: token }));
     expect(res.status).toBe(401);
     expect(sessions.rows.size).toBe(0);
     unchanged(SAMI);
+  });
+
+  describe("a phone signed in before sessions (Q31)", () => {
+    afterEach(() => setSystemTime());
+
+    test("its adopted session stays and the new token names it; the account's other sessions end", async () => {
+      const s = await import("@/lib/sessions");
+      const cutoff = s.PHONE_TOKENS_ADOPTED_IF_ISSUED_BEFORE.getTime();
+      setSystemTime(new Date(cutoff - 3600_000));
+      const old = sign(
+        { id: SAMI, email: "sami@example.test", accountType: CLINICIAN, firstName: "Sami", lastName: "Test" },
+        0,
+      );
+      setSystemTime(new Date(cutoff + 86_400_000));
+      const otherPhone = (await startStaffSession({ userId: SAMI, kind: "phone" }))!;
+      const res = await changePassword(post({ currentPassword: OLD, newPassword: NEW }, { bearer: old }));
+      expect(res.status).toBe(200);
+      const fresh = (await res.json()).authToken as string;
+      const adopted = s.adoptedSessionId(old);
+      expect(sidOf(fresh)).toBe(adopted);
+      expect(sessions.rows.get(adopted)).toMatchObject({ userId: SAMI, kind: "phone", endedAt: null });
+      expect(sessions.rows.get(otherPhone)!.endReason).toBe("ended_by_you");
+      expect(sessions.rows.size).toBe(2);
+      expect(await accountFromSessionToken(fresh)).not.toBeNull();
+      // The old token's version moved on.
+      expect(await accountFromSessionToken(old)).toBeNull();
+    });
   });
 
   test("a browser: the renewed cookie and its API token keep the session, and no row is added", async () => {

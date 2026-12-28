@@ -17,7 +17,11 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { noteDemoActivity } from "@/lib/demo/activity";
-import { checkStaffSession, noteStaffSessionActivity } from "@/lib/sessions";
+import {
+  checkStaffSession,
+  noteStaffSessionActivity,
+  type StaffSessionAdoption,
+} from "@/lib/sessions";
 import type { WebSessionEndReason } from "@/lib/webSessions";
 import { sessionEndCode, type SessionEndReason, type StaffSessionEndReason } from "@firstline/shared/user";
 
@@ -178,7 +182,12 @@ export async function sessionEndReason(
     return "signed_out_elsewhere";
   }
   if (session.bearerTokenVersion !== undefined) {
-    const check = await checkStaffSession(session.bearerSessionId, user.id);
+    const check = await checkStaffSession(
+      session.bearerSessionId,
+      user.id,
+      new Date(),
+      session.bearerAdoption,
+    );
     if (!check.ok) return check.reason === "missing" ? "expired" : check.reason;
   }
   return null;
@@ -211,6 +220,8 @@ type RequestSession = UserSession & {
   bearerTokenVersion?: number;
   /** The staff session the Bearer token names (`sid`), when it names one. */
   bearerSessionId?: string;
+  /** Set for a phone's token from before sessions: its row is written at first use. */
+  bearerAdoption?: StaffSessionAdoption;
 };
 
 /**
@@ -270,8 +281,14 @@ async function applyCurrentAccountState(
   }
   if (session.bearerTokenVersion !== undefined) {
     // Ended (sign-out, an admin, a password change) or never named: refused.
-    // A row that can't be read throws, as an account that can't be read does.
-    const check = await checkStaffSession(session.bearerSessionId, user.id);
+    // A row that can't be read throws, as an account that can't be read does;
+    // so does the row of a phone's older token that can't be written.
+    const check = await checkStaffSession(
+      session.bearerSessionId,
+      user.id,
+      new Date(),
+      session.bearerAdoption,
+    );
     if (!check.ok) return null;
   }
 
@@ -279,7 +296,12 @@ async function applyCurrentAccountState(
   // Not awaited.
   if (session.bearerSessionId) void noteStaffSessionActivity(session.bearerSessionId);
 
-  const { bearerTokenVersion: _version, bearerSessionId: _session, ...rest } = session;
+  const {
+    bearerTokenVersion: _version,
+    bearerSessionId: _session,
+    bearerAdoption: _adoption,
+    ...rest
+  } = session;
   return {
     ...rest,
     accountType: user.accountType,
@@ -326,6 +348,7 @@ async function readSessionFromRequest(
     lastName: claims.lastName,
     bearerTokenVersion: claims.tokenVersion,
     ...(claims.sessionId ? { bearerSessionId: claims.sessionId } : {}),
+    ...(claims.adoption ? { bearerAdoption: claims.adoption } : {}),
   };
 }
 

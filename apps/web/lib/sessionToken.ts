@@ -13,8 +13,11 @@
 // - carries the server's data shape number at the moment it was signed (`ds`,
 //   lib/dataShape.ts). A token whose number is lower than the server's now is
 //   refused; a token without one (issued before tokens carried it) counts as 1,
-// - names the staff session it belongs to (`sid`, lib/sessions/) when the
-//   sign-in started one. Tokens without it are read as before.
+// - names the staff session it belongs to (`sid`, lib/sessions/). A phone's
+//   token from before sessions were written names none: it is read with a
+//   session id made from the token (lib/sessions/adoption.ts), whose row is
+//   written at its next contact. Other tokens without `sid` name no session
+//   and are refused by the session check.
 //
 // Everything that accepts a Bearer session token goes through
 // `readSessionToken` and then `tokenVersionIsCurrent` against the database.
@@ -22,6 +25,7 @@ import jwt from "jsonwebtoken";
 import { serverDataShape } from "@/lib/dataShape";
 import { JWT_CONFIG } from "@/lib/jwt-config";
 import { isStaffSessionId } from "@/lib/sessions/rules";
+import { preSessionsPhoneToken, type StaffSessionAdoption } from "@/lib/sessions/adoption";
 
 export const SESSION_TOKEN_PURPOSE = "api_session";
 export const SESSION_TOKEN_ALGORITHM = "HS256" as const;
@@ -74,8 +78,14 @@ export interface SessionTokenClaims {
   legacy: boolean;
   /** The server's data shape when the token was signed (1 for tokens without one). */
   dataShape: number;
-  /** The staff session the token names (`sid`); absent on tokens without one. */
+  /**
+   * The staff session the token names (`sid`), or for a phone's token from
+   * before sessions the id its adopted row has (then `adoption` is set).
+   * Absent on other tokens without one.
+   */
   sessionId?: string;
+  /** Set when the session is a phone's from before sessions, written at first use. */
+  adoption?: StaffSessionAdoption;
 }
 
 /** Sign a 30-day API session token for this account. */
@@ -187,8 +197,18 @@ function verifySessionToken(
       claims.ds >= 1
         ? claims.ds
         : 1,
-    ...(isStaffSessionId(claims.sid) ? { sessionId: claims.sid } : {}),
+    ...sessionOf(token, claims),
   };
+}
+
+/** The session a verified token names: its `sid`, or the adopted row of a phone's older token. */
+function sessionOf(
+  token: string,
+  claims: Record<string, unknown>,
+): Pick<SessionTokenClaims, "sessionId" | "adoption"> {
+  if (isStaffSessionId(claims.sid)) return { sessionId: claims.sid };
+  const adopted = preSessionsPhoneToken(token, claims);
+  return adopted ? { sessionId: adopted.sessionId, adoption: adopted.adoption } : {};
 }
 
 /** The token was issued with the account's current token version. */

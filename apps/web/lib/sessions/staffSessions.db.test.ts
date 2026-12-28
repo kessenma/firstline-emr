@@ -165,6 +165,40 @@ describe.skipIf(!url)("staff sessions on a scratch database", () => {
     expect(await S.readStaffSession(open)).not.toBeNull();
   });
 
+  test("a phone's token from before sessions: first requests together write one row; an admin's end holds (Q31)", async () => {
+    const id = S.adoptedSessionId(`made-up-phone-token-${RUN}`);
+    const adoption = { createdAt: later(-3600_000), expiresAt: later(29 * 86_400_000) };
+    const checks = await Promise.all(Array.from({ length: 8 }, () => S.checkStaffSession(id, userId, T0, adoption)));
+    expect(checks.every((c) => c.ok)).toBe(true);
+    const { rows } = await pool.query("select count(*)::int as n from staff_sessions where id = $1", [id]);
+    expect(rows[0].n).toBe(1);
+    expect(await S.readStaffSession(id)).toMatchObject({
+      userId,
+      kind: "phone",
+      createdAt: adoption.createdAt,
+      lastActiveAt: T0,
+      expiresAt: adoption.expiresAt,
+      endedAt: null,
+    });
+    expect(await S.endStaffSessionsOf(userId, { kinds: ["phone"], reason: "ended_by_admin" })).toBeGreaterThanOrEqual(1);
+    expect(await S.checkStaffSession(id, userId, T0, adoption)).toEqual({ ok: false, reason: "ended_by_admin" });
+    // Another account presenting the same id gets nothing.
+    expect(await S.checkStaffSession(id, crypto.randomUUID(), T0, adoption)).toEqual({ ok: false, reason: "missing" });
+  });
+
+  test("an adopted row that can't be written (no such account): the generic error, no row", async () => {
+    const id = S.adoptedSessionId(`made-up-phone-token-gone-${RUN}`);
+    const adoption = { createdAt: later(-3600_000), expiresAt: later(29 * 86_400_000) };
+    const original = console.error;
+    console.error = () => {};
+    try {
+      await expect(S.checkStaffSession(id, crypto.randomUUID(), T0, adoption)).rejects.toThrow(S.SESSION_NOT_STARTED);
+    } finally {
+      console.error = original;
+    }
+    expect(await S.readStaffSession(id)).toBeNull();
+  });
+
   test("denial and an admin's two-step reset end every session of the account (D10)", async () => {
     const { denyAccounts } = await import("@/lib/account/denyAccounts");
     const { adminResetTwoFactor } = await import("@/lib/recoveryCodes");

@@ -1,7 +1,7 @@
 // POST /api/auth/sign-out (a phone signing out) and the browser's sign-out
 // (NextAuth events.signOut): each ends the staff session it names, and every
 // token of that session is refused afterwards (sessions plan, Phase 1).
-import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
 
 process.env.JWT_SECRET = "test-jwt-secret-for-sign-out-0123456789";
 process.env.NEXTAUTH_SECRET = "test-nextauth-secret-for-sign-out-0123";
@@ -84,6 +84,23 @@ describe("POST /api/auth/sign-out", () => {
       expect((await res.json()).code).toBe("SESSION_EXPIRED");
     }
     expect(store.rows.get(sid)!.endedAt).toBeNull();
+  });
+
+  test("a phone signed in before sessions: its adopted session ends, and the token is refused", async () => {
+    const cutoff = S.PHONE_TOKENS_ADOPTED_IF_ISSUED_BEFORE.getTime();
+    try {
+      setSystemTime(new Date(cutoff - 3600_000));
+      const old = sign({ id: RANA, email: "rana@example.test", accountType: "Triage", firstName: "Rana" }, 0);
+      setSystemTime(new Date(cutoff + 86_400_000));
+      const res = await signOut(post(old));
+      expect(res.status).toBe(200);
+      expect(store.rows.get(S.adoptedSessionId(old))).toMatchObject({ kind: "phone", endReason: "signed_out" });
+      expect(await accountFromSessionToken(old)).toBeNull();
+      expect((await (await signOut(post(old))).json()).code).toBe("SIGNED_OUT");
+      expect(store.rows.size).toBe(1);
+    } finally {
+      setSystemTime();
+    }
   });
 
   test("a token whose version moved on (password changed): 401 SIGNED_OUT_ELSEWHERE", async () => {

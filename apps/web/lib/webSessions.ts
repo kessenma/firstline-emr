@@ -145,7 +145,8 @@ export async function currentWebSessionRights(token: {
  * For the NextAuth `jwt` callback on an existing session, after the version
  * check: the staff session the cookie names must be this account's and open.
  * Throws WebSessionEndedError with the row's reason (`expired` for a cookie
- * that names no session: everyone signs in once after the update, plan Q6).
+ * that names no session: browsers sign in once after the update, plan Q6 and
+ * Q31; only phone tokens are adopted, lib/sessions/adoption.ts).
  * Answers "unread" when the row could not be read: the caller then accepts
  * nothing for this read but keeps the cookie, so a short database outage does
  * not sign every browser out.

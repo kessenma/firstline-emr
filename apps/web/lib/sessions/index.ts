@@ -12,7 +12,8 @@
 // Phase 1 (now): every reader of a session token asks checkStaffSession, so a
 // token whose row has ended (sign-out, an admin, a password change, denial, a
 // two-step reset) or that names no row is refused. Ended rows are swept 30
-// days after their end.
+// days after their end. A phone's token from before sessions gets its row at
+// its next contact (Q31, ./adoption.ts).
 //
 // Every place that signs a session token starts or carries a session
 // (signers.guard.test.ts lists them).
@@ -29,8 +30,10 @@ import {
   type StaffSessionEndReason,
   type StaffSessionKind,
 } from "./rules";
+import type { StaffSessionAdoption } from "./adoption";
 
 export * from "./rules";
+export * from "./adoption";
 
 export interface StaffSession {
   id: string;
@@ -54,6 +57,8 @@ export type NewStaffSession = Omit<StaffSession, "id" | "endedAt" | "endReason">
 export interface StaffSessionStore {
   /** Writes the row and answers its new id. */
   insert(row: NewStaffSession): Promise<string>;
+  /** Writes a row with this id unless one exists (adopted phone tokens, Q31). */
+  insertOnce(id: string, row: NewStaffSession): Promise<void>;
   read(id: string): Promise<StaffSession | null>;
   /** Ends an open row (plan D9: the first reason wins). True when this call ended it. */
   end(id: string, reason: StaffSessionEndReason, now: Date): Promise<boolean>;
@@ -127,6 +132,29 @@ const postgresStore: StaffSessionStore = {
     );
     return String(rows[0].id);
   },
+  async insertOnce(id, row) {
+    // Two first requests at once: the second insert does nothing.
+    await (await pool()).query(
+      `insert into staff_sessions
+         (id, user_id, kind, created_at, last_active_at, expires_at, idle_minutes,
+          device_label, last_ip, app_version, data_shape)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       on conflict (id) do nothing`,
+      [
+        id,
+        row.userId,
+        row.kind,
+        row.createdAt,
+        row.lastActiveAt,
+        row.expiresAt,
+        row.idleMinutes,
+        row.deviceLabel,
+        row.lastIp,
+        row.appVersion,
+        row.dataShape,
+      ],
+    );
+  },
   async read(id) {
     const { rows } = await (await pool()).query(
       `select ${COLUMNS} from staff_sessions where id = $1`,
@@ -183,6 +211,9 @@ export function memoryStaffSessionStore(): StaffSessionStore & { rows: Map<strin
       const id = crypto.randomUUID();
       rows.set(id, { ...row, id, endedAt: null, endReason: null });
       return id;
+    },
+    async insertOnce(id, row) {
+      if (!rows.has(id)) rows.set(id, { ...row, id, endedAt: null, endReason: null });
     },
     async read(id) {
       const row = rows.get(id);
@@ -315,19 +346,24 @@ export type StaffSessionCheck =
  * Whether the session a token names (`sid`) may be used by `userId` now
  * (plan, Phase 1): the token names a row, the row is this account's, it has
  * not ended and its absolute end has not passed (that ends it as `max_age`).
- * A token without `sid` is refused: everyone signs in once after the update
- * (Q6).
+ * A token without `sid` is refused (Q6), except a phone's token from before
+ * sessions (Q31): with `adoption` (from readSessionToken) its row is written
+ * here the first time, once however many requests arrive together.
  *
  * A row that cannot be read is not accepted either: the error is thrown, so
- * the request fails as it does when the account cannot be read.
+ * the request fails as it does when the account cannot be read. So does an
+ * adopted row that cannot be written, with SESSION_NOT_STARTED as the message
+ * (the generic words of Q25), never a token without a session.
  */
 export async function checkStaffSession(
   id: unknown,
   userId: string,
   now: Date = new Date(),
+  adoption?: StaffSessionAdoption | null,
 ): Promise<StaffSessionCheck> {
   if (!isStaffSessionId(id)) return { ok: false, reason: "missing" };
-  const row = await store().read(id);
+  let row = await store().read(id);
+  if (!row && adoption) row = await adoptPhoneSession(id, userId, adoption, now);
   if (!row || row.userId !== userId) return { ok: false, reason: "missing" };
   if (row.endedAt) return { ok: false, reason: row.endReason ?? "missing" };
   if (now.getTime() >= row.expiresAt.getTime()) {
@@ -339,6 +375,33 @@ export async function checkStaffSession(
     return { ok: false, reason: "max_age" };
   }
   return { ok: true, session: row };
+}
+
+/** Write the row of a phone's token from before sessions (./adoption.ts) and read it back. */
+async function adoptPhoneSession(
+  id: string,
+  userId: string,
+  adoption: StaffSessionAdoption,
+  now: Date,
+): Promise<StaffSession | null> {
+  try {
+    await store().insertOnce(id, {
+      userId,
+      kind: "phone",
+      createdAt: adoption.createdAt,
+      lastActiveAt: now,
+      expiresAt: adoption.expiresAt,
+      idleMinutes: null,
+      deviceLabel: deviceLabel(null, "phone"),
+      lastIp: null,
+      appVersion: null,
+      dataShape: null,
+    });
+    return await store().read(id);
+  } catch (error) {
+    console.error("[sessions] could not adopt a phone's session:", errorSummary(error));
+    throw new Error(SESSION_NOT_STARTED);
+  }
 }
 
 export interface EndStaffSessionsOf {
