@@ -245,6 +245,8 @@ phone is JS-only.
 | A docs component that should keep the full column (wide diagram, form) | Prose caps only `p`, lists, quotes and callouts; anything else, or `.not-prose`, keeps the column | 8 |
 | Inter headings are wider than DM Serif was | Some site headings wrap one line more at 390 px (home "How patients get started"); headings are balanced, checked in the before/after shots | Q4 |
 | Phone text while `nativeFontsBundled` is off | Roles and raw `<Text>` both draw SF Pro / Roboto (no mixed faces); the Inter files still ship in the build, so switching on is JS only | 6, Q33 |
+| A disabled `ToggleGroup` option draws muted, so a disabled unit switch hid its unit | `UnitToggle` disables only the options not picked; the picked one stays drawn as picked | 11 |
+| A raw button inside a `<form>` has type submit (profile timezone notice) | Every converted button sets `type="button"` unless it submits | 11 |
 
 ## Phases
 
@@ -1190,6 +1192,68 @@ Decided while building (say if you disagree):
 
 - [ ] One branch per folder (patient-chart, adminDashboard, user-profile, ...), each lowering the
       ratchets, merged within a day. Folders `feat/languages` touches wait for it to merge.
+
+#### Phase 11, web (branch `typography/sweep-web`, off `typography/all` a6d935cc)
+
+Kyle approved the sweep for the 59 web files `feat/languages` doesn't touch
+(`p11-files-web.txt` in the notes): 65 raw `<button>`s and 42 `<CardTitle className>` size
+or weight overrides.
+
+- [x] Raw buttons 65 → 34 in those files (`web-raw-button` 154 → 123), CardTitle overrides
+      42 → 0 (`web-cardtitle-size-override` 53 → 11; the 11 left are in `feat/languages`
+      files). One commit per folder: adminDashboard, patient-chart, user-profile, app/setup,
+      then the small folders.
+- [x] Admin › Notifications › User Notifications showed "This page couldn't load" whenever it
+      had a row (it read `methods`, `_id`, `userId`; the route sends none of them). Row type
+      and mapping now live in `lib/notifications/adminUserNotificationRow.ts` (route and table
+      share it, tested); the table shows the recipient's name and email; the Method column and
+      filter are gone (the delivery method isn't stored per user notification). Its always-on
+      tooltips became native titles, and on phones it keeps its columns (the shared phone cards
+      are patient cards).
+
+How the CardTitle overrides went:
+
+| Kind | Now | Count |
+| --- | --- | --- |
+| Small grey label over a stat number | `Heading level={3} role="label" tone="muted"` (14/20 500, as before) | 21 |
+| Card inside an accordion item, a tab or a side panel | cardTitle default (16/22 600) | 13 |
+| Card that is the section (admin user profile, demo entry card, unused breakdown) | `text-section-title` | 3 |
+| Legal document title | `text-page-title`, foreground (was the primary colour) | 1 |
+| Telegram header (a patient name) | `text-body-strong` | 1 |
+| Debug panels | cardTitle default | 3 |
+
+Raw buttons kept, with the reason (34): whole-row or whole-card hit areas (picker and list rows,
+setup choice cards, disclosure rows, the file drop zone, count tiles), the × inside chips, in-table
+name links that filter, colour swatches, the nav avatar, the demo header chip, the multi-select
+trigger, a message's translation badge pinned to the bubble corner, and video-call controls drawn
+on the video (fit toggle, thumbnails, the 56 px capture button). `ui/` has no `Tab` or `Chip` yet;
+toggles use `ToggleGroup` (UnitToggle) or Buttons with `aria-pressed` (dashboard filter options,
+which can be cleared by a second click).
+
+Proof: notes `shots/typo-p11w/` (`before/`, `after/`, `before-teal/`, `after-teal/`, `sheets/`,
+`pixel-diff.md`); before = `origin/typography/all`, same seeded database. Screens without a local
+path (video call, Telegram parts, intake error dialog, look banner, ICD-10 picks) were captured
+on a temporary page that rendered the real components and was never committed. Every converted
+button measures 40 px under a touch pointer at 390 px (the old ones 16-38 px, from their classes); the focus ring is
+the set's 2 px ring with 2 px offset. Pixel diffs: screens whose only change is a stat label
+(push monitor, push devices, PowerSync) differ only in the header's save button (2449 px).
+
+Decided while building (say if you disagree):
+
+- A card inside an accordion item takes the cardTitle default: the accordion trigger already names
+  the section (notifications cards, statistics charts).
+- Stat labels stay 14/20 500 on the label role rather than the 16 px cardTitle, which would compete
+  with the number under them.
+- A disabled UnitToggle keeps its picked unit drawn as picked; on the ToggleGroup a disabled option
+  draws muted, which hid the unit.
+- The intake form's error dialog Close is `primary`, not `destructive`: closing isn't destructive.
+- The three timezone buttons in Notification Settings got `type="button"`: they sat inside the
+  profile form and also submitted it.
+
+Not done: Central Notifications shows the same patient-shaped phone cards (shared
+`ui/Table/MobileTable`); `RealtimeStatus`, `SelectedUserBadges`, `CacheDebugPanel` and
+`UserBreakdownView` are not used anywhere (swept, not deleted); demo-only screens (banner close,
+entry card) and the sign-up password field were not captured.
 
 ## Docs pages this touches
 
