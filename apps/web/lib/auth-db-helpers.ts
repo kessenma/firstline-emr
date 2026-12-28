@@ -4,6 +4,7 @@ import { users, admins, type User, type Admin } from '@/db/schema';
 import { eq, and, gt } from 'drizzle-orm';
 import { nextTokenVersion } from '@/lib/sessionTokenAccount';
 import { nextWebSessionVersion } from '@/lib/webSessions';
+import { endStaffSessionsAfter } from '@/lib/sessions';
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 /**
@@ -32,6 +33,19 @@ export async function updateUserPassword(userId: string, hashedPassword: string)
       updatedAt: new Date(),
     })
     .where(eq(users.id, userId));
+  await endSessionsAfterReset([{ id: userId }]);
+}
+
+/**
+ * A reset password also ends the account's staff sessions (lib/sessions/,
+ * sessions plan D10), after the update. The version numbers above already
+ * refuse every older token, so a failure here is logged and the reset stands.
+ */
+async function endSessionsAfterReset(rows: unknown): Promise<void> {
+  const ids = (Array.isArray(rows) ? rows : [])
+    .map((row) => (row as { id?: unknown }).id)
+    .filter((id): id is string => typeof id === 'string');
+  if (ids.length) await endStaffSessionsAfter(ids, { reason: 'ended_by_you' });
 }
 
 /**
@@ -104,6 +118,7 @@ export async function resetPasswordWithCode(
     .where(eq(users.email, email))
     .returning();
 
+  await endSessionsAfterReset(result);
   return result.length > 0;
 }
 
@@ -174,6 +189,7 @@ export async function resetPasswordWithLink(
     )
     .returning();
 
+  await endSessionsAfterReset(result);
   return result.length > 0;
 }
 

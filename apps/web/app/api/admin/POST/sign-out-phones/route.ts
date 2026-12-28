@@ -1,8 +1,18 @@
 // app/api/admin/POST/sign-out-phones/route.ts
 //
-// An admin ends every phone session of one account: the account's token
-// version goes up, so each phone's session token is refused at its next
-// request and the phone asks to sign in again. Web sessions are not changed.
+// An admin ends one account's sessions: its phones, its browsers, or both
+// (sessions plan, Phase 1). Each ended staff session (lib/sessions/) is
+// refused at its next request: a phone asks to sign in again, a browser goes
+// to the sign-in page. The admin's own other sessions are left alone unless
+// they end their own account's.
+//
+// Body: { userId, kind?: "phone" | "web" | "both" }. Without `kind` it ends the
+// phones only, as this route always has.
+//
+// The account's version numbers are not raised here: the sessions themselves
+// end, so ending the phones leaves the browser's own API token working (and
+// the other way round). Each kind ended is written to the account's record
+// (user_profile_logs) with the admin's id.
 
 export const dynamic = "force-dynamic";
 
@@ -11,9 +21,24 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { userProfileLogs, users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { nextTokenVersion } from "@/lib/sessionTokenAccount";
+import { endStaffSessionsOf, type StaffSessionKind } from "@/lib/sessions";
+import { errorSummary } from "@/lib/errorSummary";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** What each choice ends. */
+const KINDS: Record<string, StaffSessionKind[]> = {
+  phone: ["phone"],
+  web: ["web"],
+  both: ["web", "phone"],
+};
+
+/** The record's field for each kind. */
+const LOG_FIELD: Record<StaffSessionKind, string> = {
+  phone: "phoneSessions",
+  web: "webSessions",
+  cli: "commandLineSessions",
+};
 
 export async function POST(request: NextRequest) {
   const session = await verifySessionFromRequest(request);
@@ -25,40 +50,60 @@ export async function POST(request: NextRequest) {
   }
 
   let userId: unknown;
+  let kind: unknown;
   try {
-    ({ userId } = await request.json());
+    ({ userId, kind } = await request.json());
   } catch {
     userId = undefined;
   }
   if (typeof userId !== "string" || !UUID.test(userId)) {
     return NextResponse.json({ message: "A user id is required" }, { status: 400 });
   }
+  const choice = kind === undefined ? "phone" : kind;
+  const kinds =
+    typeof choice === "string" && Object.prototype.hasOwnProperty.call(KINDS, choice)
+      ? KINDS[choice]
+      : null;
+  if (!kinds) {
+    return NextResponse.json(
+      { message: 'kind must be "phone", "web" or "both"' },
+      { status: 400 },
+    );
+  }
 
   try {
-    const updated = await db
-      .update(users)
-      .set({ tokenVersion: nextTokenVersion(), updatedAt: new Date() })
-      .where(eq(users.id, userId))
-      .returning({ id: users.id });
-    if (updated.length === 0) {
+    const found = await db.query.users.findFirst({
+      where: eq(users.id, userId),
+      columns: { id: true },
+    });
+    if (!found) {
       return NextResponse.json({ message: "User not found" }, { status: 404 });
+    }
+
+    const ended: Partial<Record<StaffSessionKind, number>> = {};
+    for (const k of kinds) {
+      ended[k] = await endStaffSessionsOf(userId, { kinds: [k], reason: "ended_by_admin" });
     }
 
     await db.insert(userProfileLogs).values({
       userId,
       changedBy: session.userId,
-      changes: [{ field: "phoneSessions", oldValue: null, newValue: "signed out by an admin" }],
+      changes: kinds.map((k) => ({
+        field: LOG_FIELD[k],
+        oldValue: null,
+        newValue: "signed out by an admin",
+      })),
       isAdminAction: true,
     });
 
     console.log(
-      `[admin] phone sessions ended for user ${userId} by admin ${session.userId}`,
+      `[admin] ${kinds.join(" and ")} sessions ended for user ${userId} by admin ${session.userId}`,
     );
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, ended });
   } catch (error) {
-    console.error("[admin] ending phone sessions failed:", error);
+    console.error("[admin] ending sessions failed:", errorSummary(error));
     return NextResponse.json(
-      { message: "Could not sign this user out of their phones" },
+      { message: "Could not sign this user out. Try again." },
       { status: 500 },
     );
   }

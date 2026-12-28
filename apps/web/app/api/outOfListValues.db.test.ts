@@ -109,12 +109,13 @@ describe.skipIf(!url)("a value outside the list is answered 400, on a scratch da
     schema = await import("@/db/schema");
     NextRequestCtor = (await import("next/server")).NextRequest;
     const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
     for (const name of ["omar", "amira", "james"]) {
       const row = await one<{ id: string; email: string; token_version: number }>(
         sql`select id, email, token_version from users where email = ${`${name}@demo.firstline.local`}`,
       );
       people[name] = row.id;
-      const token = await signSessionToken({ id: row.id, email: row.email }, row.token_version);
+      const token = await signSessionToken({ id: row.id, email: row.email, sessionId: await startedSessionId(row.id) }, row.token_version);
       auth[name] = { authorization: `Bearer ${token}` };
     }
     patientId = (

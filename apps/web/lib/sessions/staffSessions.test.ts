@@ -5,7 +5,11 @@ import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from "
 import {
   ACTIVITY_NOTE_EVERY_MS,
   _useStaffSessionStore,
+  checkStaffSession,
   endStaffSession,
+  endStaffSessionsAfter,
+  endStaffSessionsOf,
+  sweepStaffSessions,
   memoryStaffSessionStore,
   noteStaffSessionActivity,
   readStaffSession,
@@ -178,5 +182,124 @@ describe("the table's side lists", () => {
     expect(WIPE_TABLES as readonly string[]).toContain("staff_sessions");
     const { visitorAwareDeletes } = await import("@/lib/demo/visitors");
     expect(Object.keys(visitorAwareDeletes(T0))).toContain("staff_sessions");
+  });
+});
+
+// Phase 1: what a token's check answers, ending an account's sessions, and the sweep.
+describe("checking a token's session", () => {
+  test("open: accepted, with the row", async () => {
+    const id = await startStaffSession({ userId: RANA, kind: "phone", now: T0 });
+    const check = await checkStaffSession(id, RANA, later(1000));
+    expect(check.ok && check.session.id).toBe(id!);
+  });
+
+  test("no id, junk, an unknown id or another account's row: missing", async () => {
+    const other = await startStaffSession({ userId: "55555555-5555-4555-8555-555555555555", kind: "web", now: T0 });
+    for (const id of [undefined, null, 7, "not-a-session", crypto.randomUUID(), other]) {
+      expect(await checkStaffSession(id, RANA, later(1000))).toEqual({ ok: false, reason: "missing" });
+    }
+  });
+
+  test("ended: the row's reason", async () => {
+    const id = await startStaffSession({ userId: RANA, kind: "web", now: T0 });
+    await endStaffSession(id, "ended_by_admin", later(1000));
+    expect(await checkStaffSession(id, RANA, later(2000))).toEqual({ ok: false, reason: "ended_by_admin" });
+  });
+
+  test("past its absolute end: ended now as max_age, and stays so", async () => {
+    const id = await startStaffSession({ userId: RANA, kind: "phone", now: T0 });
+    const after = later(31 * 24 * 3600 * 1000);
+    expect(await checkStaffSession(id, RANA, after)).toEqual({ ok: false, reason: "max_age" });
+    expect(store.rows.get(id!)).toMatchObject({ endedAt: after, endReason: "max_age" });
+  });
+
+  test("a row that can't be read throws, so nothing is accepted on it", async () => {
+    const id = await startStaffSession({ userId: RANA, kind: "phone", now: T0 });
+    store.read = async () => {
+      throw new Error("connection refused");
+    };
+    await expect(checkStaffSession(id, RANA)).rejects.toThrow("connection refused");
+  });
+});
+
+describe("ending an account's sessions", () => {
+  const SAMI = "66666666-6666-4666-8666-666666666666";
+
+  test("every kind by default, other accounts untouched, ended rows keep their first reason", async () => {
+    const web = (await startStaffSession({ userId: RANA, kind: "web", now: T0 }))!;
+    const phone = (await startStaffSession({ userId: RANA, kind: "phone", now: T0 }))!;
+    const earlier = (await startStaffSession({ userId: RANA, kind: "phone", now: T0 }))!;
+    const someoneElse = (await startStaffSession({ userId: SAMI, kind: "phone", now: T0 }))!;
+    await endStaffSession(earlier, "signed_out", later(1000));
+    expect(await endStaffSessionsOf(RANA, { reason: "ended_by_admin", now: later(2000) })).toBe(2);
+    expect(store.rows.get(web)).toMatchObject({ endReason: "ended_by_admin", endedAt: later(2000) });
+    expect(store.rows.get(phone)).toMatchObject({ endReason: "ended_by_admin" });
+    expect(store.rows.get(earlier)).toMatchObject({ endReason: "signed_out", endedAt: later(1000) });
+    expect(store.rows.get(someoneElse)!.endedAt).toBeNull();
+  });
+
+  test("only the kinds asked for, and never the one kept", async () => {
+    const web = (await startStaffSession({ userId: RANA, kind: "web", now: T0 }))!;
+    const phone = (await startStaffSession({ userId: RANA, kind: "phone", now: T0 }))!;
+    const kept = (await startStaffSession({ userId: RANA, kind: "phone", now: T0 }))!;
+    expect(await endStaffSessionsOf(RANA, { kinds: ["phone"], reason: "ended_by_you", keep: kept })).toBe(1);
+    expect(store.rows.get(web)!.endedAt).toBeNull();
+    expect(store.rows.get(phone)).toMatchObject({ endReason: "ended_by_you" });
+    expect(store.rows.get(kept)!.endedAt).toBeNull();
+  });
+
+  test("several accounts at once (denial); junk ids are skipped", async () => {
+    await startStaffSession({ userId: RANA, kind: "web", now: T0 });
+    await startStaffSession({ userId: SAMI, kind: "phone", now: T0 });
+    expect(await endStaffSessionsOf([RANA, SAMI, "not-an-id"], { reason: "ended_by_admin" })).toBe(2);
+    expect(await endStaffSessionsOf("not-an-id", { reason: "ended_by_admin" })).toBe(0);
+  });
+
+  test("endStaffSessionsAfter logs a failure and answers 0; endStaffSessionsOf throws it", async () => {
+    await startStaffSession({ userId: RANA, kind: "web", now: T0 });
+    store.endForUsers = async () => {
+      throw new Error("connection refused");
+    };
+    await expect(endStaffSessionsOf(RANA, { reason: "ended_by_admin" })).rejects.toThrow();
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      expect(await endStaffSessionsAfter(RANA, { reason: "ended_by_admin" })).toBe(0);
+      expect(String(errors.mock.calls[0][0])).toContain("could not end sessions");
+    } finally {
+      errors.mockRestore();
+    }
+  });
+});
+
+describe("the sweep of ended rows", () => {
+  const day = 24 * 3600 * 1000;
+
+  // Rows put straight into the store: a sign-in would start the sweep itself.
+  const row = (createdAt: Date, endedAt: Date | null) => {
+    const id = crypto.randomUUID();
+    store.rows.set(id, {
+      id, userId: RANA, kind: "web", createdAt, lastActiveAt: createdAt,
+      expiresAt: new Date(createdAt.getTime() + 30 * day), idleMinutes: null, endedAt,
+      endReason: endedAt ? "signed_out" : null, deviceLabel: null, lastIp: null, appVersion: null, dataShape: null,
+    });
+    return id;
+  };
+
+  test("rows ended, or past their end, more than 30 days ago go; the rest stay", async () => {
+    row(later(-90 * day), later(-31 * day));
+    row(later(-61 * day), null);
+    const recent = row(later(-40 * day), later(-29 * day));
+    const open = row(T0, null);
+    expect(await sweepStaffSessions(T0)).toBe(2);
+    expect([...store.rows.keys()].sort()).toEqual([recent, open].sort());
+  });
+
+  test("a sign-in starts it at most once a day per process", async () => {
+    const sweep = spyOn(store, "sweep");
+    await startStaffSession({ userId: RANA, kind: "web", now: T0 });
+    await startStaffSession({ userId: RANA, kind: "web", now: later(60_000) });
+    expect(sweep).toHaveBeenCalledTimes(1);
+    await startStaffSession({ userId: RANA, kind: "web", now: later(day + 1) });
+    expect(sweep).toHaveBeenCalledTimes(2);
   });
 });

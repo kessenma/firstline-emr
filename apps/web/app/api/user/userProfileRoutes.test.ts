@@ -1,7 +1,9 @@
 // Staff profile routes: there is no route that lists every account
 // (GET /api/user), and a profile read (GET /api/user/[id]) returns profile
 // fields only, never reset codes, links, tokens or the password hash.
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId } from "@/lib/testing/sessionTokens";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import jwt from "jsonwebtoken";
@@ -116,7 +118,7 @@ beforeAll(async () => {
       }),
     );
   const { signSessionToken } = await import("@/lib/sessionToken");
-  bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test` }, 3);
+  bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test`, sessionId: testSessionId(id) }, 3);
 });
 
 beforeEach(() => {
@@ -226,3 +228,5 @@ describe("GET /api/user/[id]: a refused session says why (code)", () => {
     expect((await getProfile(NOOR, bearerFor(ADMIN))).status).toBe(404);
   });
 });
+
+afterAll(() => stopTestSessions());

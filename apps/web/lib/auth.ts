@@ -35,9 +35,10 @@ import {
 } from "@/lib/signInAnswers";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
 import { signSessionToken } from "@/lib/sessionToken";
-import { SESSION_NOT_STARTED, signInHeaders, startStaffSession } from "@/lib/sessions";
-import { currentWebSessionRights } from "@/lib/webSessions";
-import { sessionAccountType, type SessionAccountType } from "@firstline/shared/user";
+import { SESSION_NOT_STARTED, endStaffSession, signInHeaders, startStaffSession } from "@/lib/sessions";
+import { WebSessionEndedError, currentWebSession, type WebSessionRights } from "@/lib/webSessions";
+import { leaveSessionEndNotice } from "@/lib/sessions/endNotice";
+import { sessionAccountType, sessionEndCode, type SessionAccountType } from "@firstline/shared/user";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 // What a session shows for a stored account type: sessionAccountType() in
@@ -75,6 +76,8 @@ interface ExtendedJWT {
   wv?: number;
   /** The staff session this sign-in started (lib/sessions/). */
   sid?: string;
+  /** This read could not read the staff session: no session is answered for it. */
+  unread?: boolean;
 }
 
 interface SessionUser extends NextAuthUser {
@@ -324,13 +327,30 @@ export const authOptions: NextAuthOptions = {
   callbacks: {
     async jwt({ token, user, account, profile, trigger, session }) {
       const extendedToken = token as unknown as ExtendedJWT;
+      // Set below for this read only: the session row could not be read.
+      delete extendedToken.unread;
 
       // An existing session ends once the account's web session version has
-      // moved on (password change); NextAuth then clears the cookie. The same
-      // read gives the account's current rights (below).
-      const currentRights = user
-        ? undefined
-        : await currentWebSessionRights(extendedToken);
+      // moved on (password change), or once its staff session (lib/sessions/)
+      // has ended (sign-out, an admin, a password change) or when it names
+      // none (cookies from before sessions were written). NextAuth then clears
+      // the cookie, and the sign-in page is left the reason's code. The same
+      // read gives the account's current rights (below). A row that could not
+      // be read accepts nothing for this read and keeps the cookie (the
+      // session callback answers no session).
+      let currentRights: WebSessionRights | undefined;
+      if (!user) {
+        try {
+          const current = await currentWebSession(extendedToken);
+          currentRights = current.rights;
+          if (current.unread) extendedToken.unread = true;
+        } catch (error) {
+          if (error instanceof WebSessionEndedError) {
+            await leaveSessionEndNotice(sessionEndCode(error.reason));
+          }
+          throw error;
+        }
+      }
 
       if (trigger === "update" && session?.user?.languages) {
         extendedToken.languages = (session.user.languages as string[]).filter(
@@ -461,6 +481,9 @@ export const authOptions: NextAuthOptions = {
     },
     async session({ session, token }) {
       const extendedToken = token as unknown as ExtendedJWT;
+      // The staff session could not be read: no session for this read (an
+      // empty answer is "no session" to getServerSession and useSession).
+      if (extendedToken?.unread) return {} as typeof session;
       if (extendedToken && session.user) {
         (session.user as SessionUser) = {
           ...session.user,
@@ -497,6 +520,23 @@ export const authOptions: NextAuthOptions = {
 
   pages: {
     signIn: "/auth/login",
+  },
+
+  events: {
+    /**
+     * Web sign-out ends the browser's staff session (lib/sessions/): its
+     * cookie and the cookie's API token are refused from the next request on,
+     * also if a copy of either is kept somewhere. With the JWT strategy
+     * NextAuth v4 passes the decoded session cookie as `token` (core/routes/
+     * signout.js); an error here is logged by NextAuth and the browser's cookie
+     * is cleared all the same.
+     */
+    async signOut(message) {
+      const token = (message as { token?: { sid?: unknown } | null }).token;
+      // The sign-in page says "You signed out." (lib/sessions/endNotice.ts).
+      await leaveSessionEndNotice("SIGNED_OUT");
+      await endStaffSession(token?.sid, "signed_out");
+    },
   },
 };
 

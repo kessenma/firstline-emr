@@ -1,8 +1,9 @@
 // verifySessionFromRequest with a Bearer token and a stand-in database: the
 // token must be a session token (HS256, purpose) with the account's current
-// token version. Web sessions (the NextAuth cookie) take their rights from the
-// same account read, on API routes and in server components.
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, test } from "bun:test";
+// token version, naming an open staff session of the account (lib/sessions/).
+// Web sessions (the NextAuth cookie) take their rights from the same account
+// read, on API routes and in server components.
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, setSystemTime, spyOn, test } from "bun:test";
 import jwt from "jsonwebtoken";
 import { CLINICIAN } from "@firstline/shared/user";
 
@@ -52,13 +53,18 @@ mock.module("@/db", () => ({
 let verifySessionFromRequest: (req: Request) => Promise<{ userId: string; isAdmin?: boolean } | null>;
 let signSessionToken: typeof import("./sessionToken").signSessionToken;
 let cutoff: Date;
+/** An open staff session of the account (lib/testing/sessionTokens.ts). */
+let sid: () => string;
 
 beforeAll(async () => {
   ({ verifySessionFromRequest } = await import("./dal"));
   const st = await import("./sessionToken");
   signSessionToken = st.signSessionToken;
   cutoff = st.LEGACY_SESSION_TOKENS_ACCEPTED_UNTIL;
+  const { testSessionId } = await import("./testing/sessionTokens");
+  sid = () => testSessionId(account.id);
 });
+afterAll(async () => (await import("./testing/sessionTokens")).stopTestSessions());
 
 afterEach(() => {
   account.tokenVersion = 0;
@@ -75,18 +81,18 @@ const withBearer = (token: string) =>
 
 describe("Bearer session tokens on API routes", () => {
   test("a current session token is accepted; admin comes from the database", async () => {
-    const token = signSessionToken({ id: account.id, email: "nour@example.test", isAdmin: false }, 0);
+    const token = signSessionToken({ id: account.id, email: "nour@example.test", isAdmin: false, sessionId: sid() }, 0);
     const session = await verifySessionFromRequest(withBearer(token));
     expect(session?.userId).toBe(account.id);
     expect(session?.isAdmin).toBe(true);
   });
 
   test("after the token version is raised (password change, denial) the token is refused", async () => {
-    const token = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    const token = signSessionToken({ id: account.id, email: "nour@example.test", sessionId: sid() }, 0);
     account.tokenVersion = 1;
     expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
     // A token issued after the change works.
-    const fresh = signSessionToken({ id: account.id, email: "nour@example.test" }, 1);
+    const fresh = signSessionToken({ id: account.id, email: "nour@example.test", sessionId: sid() }, 1);
     expect((await verifySessionFromRequest(withBearer(fresh)))?.userId).toBe(account.id);
   });
 
@@ -101,7 +107,9 @@ describe("Bearer session tokens on API routes", () => {
 
   test("a token without a purpose works before the cutoff and is refused after it", async () => {
     setSystemTime(new Date(cutoff.getTime() - 3 * 24 * 3600 * 1000));
-    const legacy = jwt.sign({ id: account.id, email: "nour@example.test", isAdmin: true }, SECRET, { expiresIn: "30d" });
+    const legacy = jwt.sign({ id: account.id, email: "nour@example.test", isAdmin: true, sid: sid() }, SECRET, {
+      expiresIn: "30d",
+    });
     expect((await verifySessionFromRequest(withBearer(legacy)))?.userId).toBe(account.id);
 
     setSystemTime(new Date(cutoff.getTime() + 1000));
@@ -114,7 +122,7 @@ describe("Bearer session tokens on API routes", () => {
   });
 
   test("denied accounts get no session", async () => {
-    const token = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    const token = signSessionToken({ id: account.id, email: "nour@example.test", sessionId: sid() }, 0);
     account.authorized = false;
     expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
   });
@@ -124,7 +132,7 @@ describe("the data shape number on API routes", () => {
   afterEach(async () => (await import("./dataShape")).forceServerDataShapeForTests(null));
   const force = async (n: number) => (await import("./dataShape")).forceServerDataShapeForTests(n);
   const sessionToken = (extra: Record<string, unknown> = {}) =>
-    jwt.sign({ id: account.id, email: "nour@example.test", purpose: "api_session", tv: 0, ...extra }, SECRET, {
+    jwt.sign({ id: account.id, email: "nour@example.test", purpose: "api_session", tv: 0, sid: sid(), ...extra }, SECRET, {
       expiresIn: "30d",
     });
 
@@ -140,7 +148,7 @@ describe("the data shape number on API routes", () => {
   test("with the server at 2 those tokens open nothing, and the reason is too_old; a token with 2 opens a session", async () => {
     const { NOT_A_DATA_SHAPE } = await import("./testing/dataShapeValues");
     const dal = await import("./dal");
-    const signedAtOne = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    const signedAtOne = signSessionToken({ id: account.id, email: "nour@example.test", sessionId: sid() }, 0);
     await force(2);
     accountReads = 0;
     for (const token of [signedAtOne, sessionToken(), sessionToken({ ds: 1 }), ...NOT_A_DATA_SHAPE.map((ds) => sessionToken({ ds }))]) {
@@ -150,7 +158,7 @@ describe("the data shape number on API routes", () => {
     // Refused before the account is looked at.
     expect(accountReads).toBe(0);
     expect((await verifySessionFromRequest(withBearer(sessionToken({ ds: 2 }))))?.userId).toBe(account.id);
-    const fresh = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
+    const fresh = signSessionToken({ id: account.id, email: "nour@example.test", sessionId: sid() }, 0);
     expect((await verifySessionFromRequest(withBearer(fresh)))?.userId).toBe(account.id);
     expect(await dal.sessionEndReason(withBearer(fresh))).toBeNull();
   });
@@ -178,7 +186,14 @@ describe("the data shape number on API routes", () => {
 describe("rights come from the database on every request, not from the token", () => {
   const adminToken = () =>
     signSessionToken(
-      { id: account.id, email: "nour@example.test", isAdmin: true, accountType: CLINICIAN, doctorSpecialty: ["Spine"] },
+      {
+        id: account.id,
+        email: "nour@example.test",
+        isAdmin: true,
+        accountType: CLINICIAN,
+        doctorSpecialty: ["Spine"],
+        sessionId: sid(),
+      },
       0,
     );
   const post = (path: string, token: string, body: unknown) =>
@@ -401,8 +416,10 @@ describe("a phone's token and its staff session", () => {
     expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
     expect(await accountFromSessionToken(token)).toBeNull();
     account.tokenVersion = 0;
+    // A token without a session that is not a phone's from before sessions (plan Q6, Q31):
+    // no answer.
     const without = signSessionToken({ id: account.id, email: "nour@example.test" }, 0);
-    expect((await verifySessionFromRequest(withBearer(without)))?.userId).toBe(account.id);
+    expect(await verifySessionFromRequest(withBearer(without))).toBeNull();
     webSession = { user: { id: account.id, email: "nour@example.test" } };
     expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
     expect(notes()).toHaveBeenCalledTimes(0);
@@ -414,5 +431,231 @@ describe("a phone's token and its staff session", () => {
     expect(Object.keys(session).sort()).toEqual(
       ["accountType", "demoSpace", "doctorSpecialty", "email", "firstName", "isAdmin", "isAuth", "lastName", "userId"],
     );
+  });
+});
+
+// Sessions plan, Phase 1: a token is refused once its staff session has ended
+// or when it names none, and the 401's reason says which.
+describe("an ended staff session refuses its token", () => {
+  let sessions: ReturnType<typeof import("./sessions").memoryStaffSessionStore>;
+  let s: typeof import("./sessions");
+  let dal: typeof import("./dal");
+  let accountFromSessionToken: typeof import("./sessionTokenAccount").accountFromSessionToken;
+  let checkSessionToken: typeof import("./sessionTokenAccount").checkSessionToken;
+
+  beforeAll(async () => {
+    s = await import("./sessions");
+    dal = await import("./dal");
+    ({ accountFromSessionToken, checkSessionToken } = await import("./sessionTokenAccount"));
+  });
+  beforeEach(() => {
+    sessions = s.memoryStaffSessionStore();
+    s._useStaffSessionStore(sessions);
+  });
+  afterAll(() => s._useStaffSessionStore(null));
+
+  const tokenOf = (sessionId?: string, userId = account.id) =>
+    signSessionToken({ id: userId, email: "nour@example.test", sessionId }, 0);
+  const open = async (kind: "web" | "phone" = "phone", userId = account.id) =>
+    (await s.startStaffSession({ userId, kind }))!;
+
+  test("an open session's token is accepted by every reader", async () => {
+    const token = tokenOf(await open());
+    expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
+    expect((await accountFromSessionToken(token))?.claims.id).toBe(account.id);
+    expect(await dal.sessionEndReason(withBearer(token))).toBeNull();
+  });
+
+  test.each(["signed_out", "ended_by_you", "ended_by_admin", "idle", "max_age"] as const)(
+    "ended as %s: refused everywhere, and the reason is the row's",
+    async (reason) => {
+      const id = await open();
+      const token = tokenOf(id);
+      expect(await s.endStaffSession(id, reason)).toBe(true);
+      expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+      expect(await accountFromSessionToken(token)).toBeNull();
+      expect(await checkSessionToken(token)).toEqual({ ok: false, reason });
+      expect(await dal.sessionEndReason(withBearer(token))).toBe(reason);
+    },
+  );
+
+  test("the browser's own API token (a web row) is refused the same way", async () => {
+    const id = await open("web");
+    const token = tokenOf(id);
+    expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
+    await s.endStaffSession(id, "signed_out");
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+    expect(await dal.sessionEndReason(withBearer(token))).toBe("signed_out");
+  });
+
+  test("a token without a session, with an unknown one, or with another account's is expired", async () => {
+    const other = await open("phone", "55555555-5555-4555-8555-555555555555");
+    for (const token of [tokenOf(undefined), tokenOf(crypto.randomUUID()), tokenOf(other)]) {
+      expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+      expect(await accountFromSessionToken(token)).toBeNull();
+      expect(await checkSessionToken(token)).toEqual({ ok: false, reason: "expired" });
+      expect(await dal.sessionEndReason(withBearer(token))).toBe("expired");
+    }
+  });
+
+  test("past its absolute end the session is ended as max_age at the next request", async () => {
+    const id = (await s.startStaffSession({ userId: account.id, kind: "phone", now: new Date(Date.now() - 31 * 86_400_000) }))!;
+    const token = tokenOf(id);
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+    expect(sessions.rows.get(id)?.endReason).toBe("max_age");
+    expect(await dal.sessionEndReason(withBearer(token))).toBe("max_age");
+  });
+
+  test("the version numbers still come first (password change, denial)", async () => {
+    const token = tokenOf(await open());
+    account.tokenVersion = 1;
+    expect(await dal.sessionEndReason(withBearer(token))).toBe("signed_out_elsewhere");
+    expect(await checkSessionToken(token)).toEqual({ ok: false, reason: "signed_out_elsewhere" });
+  });
+
+  test("a session row that can't be read is not accepted: the request fails, it is not signed out", async () => {
+    const token = tokenOf(await open());
+    sessions.read = async () => {
+      throw new Error("connection refused");
+    };
+    await expect(verifySessionFromRequest(withBearer(token))).rejects.toThrow();
+    await expect(accountFromSessionToken(token)).rejects.toThrow();
+  });
+});
+
+// Sessions plan, Q31: a phone's token from before sessions (no `sid`, issued before the
+// cutoff) gets one staff session at its next contact and is that session from then on.
+// Browsers' tokens and later phone tokens without `sid` stay refused.
+describe("a phone signed in before sessions", () => {
+  let sessions: ReturnType<typeof import("./sessions").memoryStaffSessionStore>;
+  let s: typeof import("./sessions");
+  let dal: typeof import("./dal");
+  let st: typeof import("./sessionTokenAccount");
+  let CUTOFF: number;
+  const HOUR = 3600 * 1000;
+
+  beforeAll(async () => {
+    s = await import("./sessions");
+    dal = await import("./dal");
+    st = await import("./sessionTokenAccount");
+    CUTOFF = s.PHONE_TOKENS_ADOPTED_IF_ISSUED_BEFORE.getTime();
+  });
+  beforeEach(() => {
+    sessions = s.memoryStaffSessionStore();
+    s._useStaffSessionStore(sessions);
+  });
+  afterAll(() => s._useStaffSessionStore(null));
+
+  /** A token as the server signed it at `at`, then the clock moves to a day after the cutoff. */
+  const signedAt = (at: number, kind: "phone" | "browser" = "phone") => {
+    setSystemTime(new Date(at));
+    const user =
+      kind === "phone"
+        ? { id: account.id, email: "nour@example.test", accountType: CLINICIAN, isAdmin: false, firstName: "Nour", lastName: "Test" }
+        : { id: account.id, email: "nour@example.test", isAdmin: false };
+    const token = signSessionToken(user, 0);
+    setSystemTime(new Date(CUTOFF + 24 * HOUR));
+    return token;
+  };
+  const rows = () => [...sessions.rows.values()];
+
+  test("adopted once: one phone row for the token, with its sign-in and end times, at every reader", async () => {
+    const token = signedAt(CUTOFF - HOUR);
+    const claims = jwt.decode(token) as { iat: number; exp: number };
+    expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
+    expect(rows()).toHaveLength(1);
+    expect(rows()[0]).toMatchObject({
+      id: s.adoptedSessionId(token),
+      userId: account.id,
+      kind: "phone",
+      createdAt: new Date(claims.iat * 1000),
+      expiresAt: new Date(claims.exp * 1000),
+      endedAt: null,
+    });
+    // Later requests, by any reader, use the same row.
+    expect((await st.checkSessionToken(token)).ok).toBe(true);
+    expect((await st.accountFromSessionToken(token))?.claims.sessionId).toBe(s.adoptedSessionId(token));
+    expect(await dal.sessionEndReason(withBearer(token))).toBeNull();
+    expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
+    expect(rows()).toHaveLength(1);
+  });
+
+  test("the check by token alone adopts too (the sync token refresh, sign-out)", async () => {
+    const token = signedAt(CUTOFF - HOUR);
+    expect((await st.checkSessionToken(token, { allowPending: true })).ok).toBe(true);
+    expect(rows().map((r) => r.id)).toEqual([s.adoptedSessionId(token)]);
+  });
+
+  test("adopted, then ended by an admin: refused with the admin's reason, and not adopted again", async () => {
+    const token = signedAt(CUTOFF - HOUR);
+    expect((await verifySessionFromRequest(withBearer(token)))?.userId).toBe(account.id);
+    expect(await s.endStaffSessionsOf(account.id, { kinds: ["phone"], reason: "ended_by_admin" })).toBe(1);
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+    expect(await st.checkSessionToken(token)).toEqual({ ok: false, reason: "ended_by_admin" });
+    expect(await dal.sessionEndReason(withBearer(token))).toBe("ended_by_admin");
+    expect(rows()).toHaveLength(1);
+  });
+
+  test("adopted, then signed out on its row: refused", async () => {
+    const token = signedAt(CUTOFF - HOUR);
+    const check = await st.checkSessionToken(token);
+    expect(check.ok).toBe(true);
+    expect(await s.endStaffSession(check.ok ? check.claims.sessionId : undefined, "signed_out")).toBe(true);
+    expect(await st.checkSessionToken(token)).toEqual({ ok: false, reason: "signed_out" });
+  });
+
+  test("the version numbers still come first: no row for a token whose version moved on", async () => {
+    const token = signedAt(CUTOFF - HOUR);
+    account.tokenVersion = 1;
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+    expect(await st.checkSessionToken(token)).toEqual({ ok: false, reason: "signed_out_elsewhere" });
+    expect(rows()).toHaveLength(0);
+  });
+
+  test("a phone token issued at or after the cutoff without a session: refused, no row", async () => {
+    for (const at of [CUTOFF, CUTOFF + HOUR]) {
+      const token = signedAt(at);
+      expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+      expect(await st.checkSessionToken(token)).toEqual({ ok: false, reason: "expired" });
+      expect(await dal.sessionEndReason(withBearer(token))).toBe("expired");
+    }
+    expect(rows()).toHaveLength(0);
+  });
+
+  test("the browser's API token from before sessions: refused, no row", async () => {
+    const token = signedAt(CUTOFF - HOUR, "browser");
+    expect(await verifySessionFromRequest(withBearer(token))).toBeNull();
+    expect(await st.checkSessionToken(token)).toEqual({ ok: false, reason: "expired" });
+    expect(rows()).toHaveLength(0);
+  });
+
+  test("first requests arriving together write one row", async () => {
+    const token = signedAt(CUTOFF - HOUR);
+    const answers = await Promise.all([
+      verifySessionFromRequest(withBearer(token)),
+      verifySessionFromRequest(withBearer(token)),
+      st.checkSessionToken(token),
+      st.checkSessionToken(token),
+    ]);
+    expect(answers.every((a) => a !== null && (a as { ok?: boolean }).ok !== false)).toBe(true);
+    expect(rows()).toHaveLength(1);
+  });
+
+  test("a row that can't be written: the generic server error, never a session-less answer", async () => {
+    const token = signedAt(CUTOFF - HOUR);
+    sessions.insertOnce = async () => {
+      throw new Error(`insert failed for ${account.id} nour@example.test`);
+    };
+    const errors = spyOn(console, "error").mockImplementation(() => {});
+    try {
+      await expect(verifySessionFromRequest(withBearer(token))).rejects.toThrow("Something went wrong. Try again.");
+      await expect(st.checkSessionToken(token)).rejects.toThrow("Something went wrong. Try again.");
+      const logged = errors.mock.calls.map((c) => c.map(String).join(" ")).join("\n");
+      expect(logged).not.toContain(account.id);
+      expect(logged).not.toContain("nour@example.test");
+    } finally {
+      errors.mockRestore();
+    }
+    expect(rows()).toHaveLength(0);
   });
 });

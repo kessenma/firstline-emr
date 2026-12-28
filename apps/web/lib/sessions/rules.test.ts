@@ -1,6 +1,7 @@
 // apps/web/lib/sessions/rules.test.ts
 // What a staff session row is made of, without a database.
 import { describe, expect, test } from "bun:test";
+import { STAFF_SESSION_END_CODES } from "@firstline/shared/user";
 import jwt from "jsonwebtoken";
 import { signSessionToken } from "@/lib/sessionToken";
 import {
@@ -37,6 +38,8 @@ describe("how long a session lasts today", () => {
 describe("end reasons", () => {
   test("the five of the plan, and nothing else", () => {
     expect([...STAFF_SESSION_END_REASONS]).toEqual(["signed_out", "ended_by_you", "ended_by_admin", "idle", "max_age"]);
+    // One code for each in @firstline/shared/user, for the 401 and the sign-in page.
+    expect([...STAFF_SESSION_END_REASONS]).toEqual(Object.keys(STAFF_SESSION_END_CODES) as never);
     for (const reason of STAFF_SESSION_END_REASONS) expect(isStaffSessionEndReason(reason)).toBe(true);
     for (const other of ["", "expired", "SIGNED_OUT", null, 3]) expect(isStaffSessionEndReason(other)).toBe(false);
   });

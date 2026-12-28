@@ -9,6 +9,19 @@ import { useToast } from '@/components/hooks/useToast';
 import { existingUsersCsv, usersFromExistingUsersAnswer } from '@/lib/admin/existingUsersCsv';
 import { type StoredAccountType } from '@firstline/shared/user';
 
+
+/** Which of a person's sessions an admin ends: phones, browsers, or both. */
+export type SessionKindChoice = 'phone' | 'web' | 'both';
+
+const END_SESSIONS_DONE: Record<SessionKindChoice, { title: string; description: string }> = {
+    phone: { title: 'Signed out of all phones', description: 'Their phones will ask them to sign in again.' },
+    web: { title: 'Signed out of all browsers', description: 'Their browsers will ask them to sign in again.' },
+    both: {
+        title: 'Signed out everywhere',
+        description: 'Their phones and browsers will ask them to sign in again.',
+    },
+};
+
 export interface User {
     _id: string;
     firstName: string;
@@ -147,45 +160,42 @@ export function useExistingDoctorsAndTriageViewModel() {
         [isAdmin, setToast, moveToDeniedMutation]
     );
 
-    // Ends every phone session of the account (the phone asks to sign in again).
-    const signOutPhonesMutation = useMutation({
-        mutationFn: async (userId: string) => {
+    // Ends the account's phone sessions, browser sessions or both: each asks the person to
+    // sign in again at its next request (sessions plan, Phase 1).
+    const endSessionsMutation = useMutation({
+        mutationFn: async ({ userId, kind }: { userId: string; kind: SessionKindChoice }) => {
             const res = await fetch('/api/admin/POST/sign-out-phones', {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
                     Authorization: `Bearer ${token}`,
                 },
-                body: JSON.stringify({ userId }),
+                body: JSON.stringify({ userId, kind }),
             });
             if (!res.ok) {
                 const body = await res.json().catch(() => ({}));
-                throw new Error(body.message || 'Could not sign this user out of their phones.');
+                throw new Error(body.message || 'Could not sign this user out.');
             }
             return res.json();
         },
-        onSuccess: () => {
-            setToast({
-                title: 'Signed out of all phones',
-                description: 'Their phones will ask them to sign in again.',
-                variant: 'default',
-            });
+        onSuccess: (_data, { kind }) => {
+            setToast({ ...END_SESSIONS_DONE[kind], variant: 'default' });
         },
         onError: (error: any) => {
             setToast({
                 title: 'Error',
-                description: error.message || 'Could not sign this user out of their phones.',
+                description: error.message || 'Could not sign this user out.',
                 variant: 'destructive',
             });
         },
     });
 
-    const handleSignOutPhones = useCallback(
-        (userId: string) => {
+    const handleEndSessions = useCallback(
+        (userId: string, kind: SessionKindChoice) => {
             if (!isAdmin || !userId) return;
-            signOutPhonesMutation.mutate(userId);
+            endSessionsMutation.mutate({ userId, kind });
         },
-        [isAdmin, signOutPhonesMutation]
+        [isAdmin, endSessionsMutation]
     );
 
     const toggleCountryVisibility = useCallback(() => setIsCountryVisible((prev) => !prev), []);
@@ -329,8 +339,8 @@ export function useExistingDoctorsAndTriageViewModel() {
         toggleCountryVisibility,
         toggleDoctorSpecialtyVisibility,
         handleMoveToDenied,
-        handleSignOutPhones,
-        signingOutPhones: signOutPhonesMutation.isPending,
+        handleEndSessions,
+        endingSessions: endSessionsMutation.isPending,
         handleEditUser,
         handleSendFollowUp,
         searchTerm,
