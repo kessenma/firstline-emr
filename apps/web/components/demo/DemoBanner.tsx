@@ -18,6 +18,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { FlaskConical, X } from "lucide-react";
+import { IconButton } from "@/components/ui/button";
 import { DEMO_BANNER_CLOSE_LABEL, isDemoBlocked } from "@firstline/shared/demo";
 import { useDemo } from "./useDemo";
 import { useBannerClosed } from "./useBannerClosed";
@@ -84,16 +85,15 @@ export function DemoBanner() {
       <FlaskConical className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
       <span>{refusal ? `${refusal}. Nothing was changed.` : demo.notice}</span>
       {!refusal && (
-        <button
+        <IconButton
           type="button"
+          size="icon-sm"
           onClick={close}
-          aria-label={DEMO_BANNER_CLOSE_LABEL}
-          title={DEMO_BANNER_CLOSE_LABEL}
+          label={DEMO_BANNER_CLOSE_LABEL}
           data-demo-banner-close
-          className="absolute right-1 top-1/2 inline-flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground hover:bg-background/60 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <X className="h-4 w-4" aria-hidden="true" />
-        </button>
+          className="absolute right-1 top-1/2 -translate-y-1/2"
+          icon={<X aria-hidden="true" />}
+        />
       )}
     </div>
   );

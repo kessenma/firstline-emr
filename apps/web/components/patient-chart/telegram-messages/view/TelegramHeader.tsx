@@ -106,7 +106,7 @@ export const TelegramHeader: React.FC<TelegramHeaderProps> = ({
       <div className="flex justify-between items-center">
         <div className="flex gap-2 items-center">
           {!hideTitle && (
-            <CardTitle className="text-sm font-medium max-w-[180px]">
+            <CardTitle className="text-body-strong max-w-[180px]">
               {patientDetails
                 ? `${getAnonymizedName(patientDetails.firstName, patientDetails.lastName)} - ${patientDetails.id}`
                 : patientName ||

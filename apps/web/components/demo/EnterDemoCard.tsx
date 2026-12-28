@@ -76,7 +76,7 @@ function RolesCard({ demo, onEntering }: { demo: DemoInfo; onEntering?: () => vo
   return (
     <Card className="mb-8 w-full border border-border bg-card text-card-foreground shadow-md">
       <CardHeader className="flex flex-col gap-1.5 pb-3">
-        <CardTitle className="text-xl">Look around the demo</CardTitle>
+        <CardTitle className="text-section-title">Look around the demo</CardTitle>
         <CardDescription className="text-sm text-muted-foreground">
           {demo.notice}
         </CardDescription>

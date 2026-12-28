@@ -4,6 +4,7 @@
 // Nothing is copied automatically.
 import React, { useState } from "react";
 import { Check, ListPlus } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/hooks/useToast";
 import { useOptionalClinicalLists } from "./ClinicalListsContext";
 import { problemFromIcd10, problemWithCode, type PickedCode } from "./clinicalListsHelpers";
@@ -42,15 +43,16 @@ export function AddToProblemListButton({ code }: { code: PickedCode }) {
   };
 
   return (
-    <button
+    <Button
       type="button"
+      intent="link"
+      size="sm"
       onClick={add}
-      disabled={saving}
-      className="inline-flex items-center gap-0.5 rounded px-1 text-xs text-primary hover:underline disabled:opacity-50"
+      loading={saving}
+      leftIcon={<ListPlus aria-hidden />}
       aria-label={`Add ${code.code} to problem list`}
     >
-      <ListPlus className="h-3 w-3" aria-hidden />
       {saving ? "Adding..." : "Add to problem list"}
-    </button>
+    </Button>
   );
 }

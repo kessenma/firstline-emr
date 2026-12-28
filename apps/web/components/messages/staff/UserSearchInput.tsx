@@ -194,6 +194,7 @@ export function UserSearchInput({
                   e.stopPropagation();
                   onUserRemove(user.id);
                 }}
+                aria-label={`Remove ${user.firstName} ${user.lastName}`}
                 className="hover:bg-background/50 rounded p-0.5 transition"
                 disabled={disabled}
               >

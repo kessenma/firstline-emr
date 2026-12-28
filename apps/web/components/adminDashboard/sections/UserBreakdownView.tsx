@@ -58,7 +58,7 @@ const UserBreakdownView: React.FC = () => {
         <div className="bg-background mx-auto max-w-5xl px-4 py-8">
             <Card className="shadow-md">
                 <CardHeader className="space-y-1 pb-8">
-                    <CardTitle className="text-2xl font-bold tracking-tight">Clinician Specialty Breakdown</CardTitle>
+                    <CardTitle className="text-section-title">Clinician Specialty Breakdown</CardTitle>
                     <CardDescription className="text-base text-muted-foreground">
                         Distribution of clinician specialties across our platform
                     </CardDescription>

@@ -10,6 +10,7 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 import { X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { useMissions, type MissionOption } from "@/hooks/useMissions";
 import useDashboardStore from "@/stores/useDashboardStore";
 import { classifyMissionStatus } from "@firstline/shared/patient-dashboard";
@@ -95,13 +96,15 @@ export function MissionFilterSection({ allPatients }: Props) {
           Missions
         </span>
         {selectedMissions.length > 0 && (
-          <button
+          <Button
+            type="button"
+            intent="ghost"
+            size="sm"
             onClick={() => updateFilters({ missionIds: [] })}
-            className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-0.5"
+            leftIcon={<X />}
           >
-            <X className="h-3 w-3" />
             Clear
-          </button>
+          </Button>
         )}
       </div>
 

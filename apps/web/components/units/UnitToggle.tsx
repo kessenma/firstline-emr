@@ -5,6 +5,7 @@
 import React from "react";
 import { entryUnitLabel } from "@firstline/shared/visits";
 import { cn } from "@/utils/classNames";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 
 export function UnitToggle({
   units,
@@ -25,33 +26,17 @@ export function UnitToggle({
   className?: string;
 }) {
   return (
-    <div
-      role="group"
-      aria-label={`${label} unit`}
-      className={cn("inline-flex shrink-0 overflow-hidden rounded-md border border-input", className)}
-    >
-      {units.map((u, i) => {
-        const on = u === value;
-        return (
-          <button
-            key={u}
-            type="button"
-            aria-pressed={on}
-            disabled={disabled}
-            onClick={() => {
-              if (!on) onChange(u);
-            }}
-            className={cn(
-              "h-9 px-2.5 text-sm transition-colors focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50",
-              i > 0 && "border-l border-input",
-              on ? "bg-primary text-primary-foreground" : "bg-background text-foreground hover:bg-accent/40",
-            )}
-          >
-            {labelFor(u)}
-          </button>
-        );
-      })}
-    </div>
+    <ToggleGroup
+      label={`${label} unit`}
+      value={value}
+      onValueChange={(u) => {
+        if (u !== value) onChange(u);
+      }}
+      // A disabled field keeps showing its unit: the picked option stays drawn as picked (picking
+      // it again does nothing), the others are disabled.
+      options={units.map((u) => ({ value: u, label: labelFor(u), disabled: disabled && u !== value }))}
+      className={cn("shrink-0", className)}
+    />
   );
 }
 
