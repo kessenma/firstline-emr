@@ -63,6 +63,7 @@ import {
   MissionEnrollmentSheet,
   SyncStatusSheet,
   ChangePasswordSheet,
+  AppVersionFooter,
 } from './components';
 import { useMissions, useMyMissions, type MissionOption } from '../../hooks/useMissions';
 import { formatDiagnosticsDescription } from '../../utils/gatherSyncDiagnostics';
@@ -1171,6 +1172,7 @@ export default function ProfileScreenView() {
             </View>
           </View>
 
+          <AppVersionFooter />
         </FormLayout>
 
         {/* Settings Sheet */}
