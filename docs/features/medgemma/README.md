@@ -137,7 +137,9 @@ a hint, never editable there (they stay in env).
 
 ### Docs page
 
-`apps/docs/content/docs/services/medgemma.mdx` (Phase 0, with the code): what it does in
+`apps/docs/content/docs/admin/medgemma.mdx`, the path the greyed buttons link to
+(`packages/shared/src/medgemma/docsLinks.ts`). A first version, marked planned, is there now.
+With the code, Phase 0 makes it say: what it does in
 Firstline, the computer each build needs (the table above, with the date read), a tested recipe
 for one runtime on a separate machine, the env vars, how to check it works, Google's terms and
 that outputs are suggestions. Linked from the greyed buttons and from

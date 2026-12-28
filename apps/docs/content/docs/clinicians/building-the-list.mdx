@@ -1,0 +1,81 @@
+---
+title: Building the list
+description: For a mission's planners and admins. Plan cases in a draft, publish them, and set up a mission before the team arrives or on the ground.
+code:
+  - apps/web/app/theatre-list/page.tsx
+  - apps/web/components/my-cases/TheatreListView.tsx
+  - apps/web/components/my-cases/PlannerTools.tsx
+  - apps/web/components/my-cases/draftEdits.ts
+  - apps/web/components/my-cases/DayBoard.tsx
+  - apps/web/components/my-cases/WaitingList.tsx
+  - packages/shared/src/my-cases/draft.ts
+  - packages/shared/src/my-cases/rules.ts
+  - docs/features/my-cases/
+---
+
+Planners and admins build a mission's list of operations on the **Theatre list**. An admin marks
+who plans in [Missions](/admin/missions/#cases). What everyone else sees is on
+[My cases and the Theatre list](/clinicians/my-cases/).
+
+<Shot id="mycases-02-theatre-draft" where="web" alt="The Theatre list for a planner: the planner tools, the People rail, Waiting and Gaps on this day, tomorrow's rooms with cases marked Draft, and the Draft bar with Publish tomorrow's list"
+  marks={[
+    { title: 'Planner tools', text: 'Suggest a plan, Order this day, Scheduling assistant: see Planner tools.', x: 100, y: 219 },
+    { title: 'Waiting and gaps', text: 'Cleared patients with no case, and cases missing a surgeon or anesthesia.', x: 100, y: 438 },
+    { title: 'Draft', text: 'Changed in the draft, not published yet.', x: 100, y: 656 },
+    { title: 'Publish', text: 'Stays in view with the number of unpublished changes.', x: 100, y: 801 },
+  ]}>
+  Local demo seeded with --my-cases, signed in as sara@demo.firstline.local (a planner of Amman
+  Orthopedic Mission). Theatre list, Day view, tomorrow, which is in draft. 1440x1200 viewport.
+</Shot>
+
+## The draft and Publish
+
+On a mission with a planner, changes wait in a **draft**: drag cases to order them or move them
+between rooms and days, put people on from the staff list or the mission's local staff, mark
+standby, cancel with a reason, confirm. Nobody else sees the draft. **Publish** makes it live and
+tells each person whose cases changed, once. If you leave a draft unpublished, you get a reminder
+after five minutes. When someone else changed a case since you started, Publish lists it first.
+
+In the Day view, a case's clock button takes another start time: the case moves to where that time
+falls in its room. Choosing **Peri-Op / In Surgery** for a patient with no case today makes one;
+a case planned for a later day stays where it is.
+
+## Before the team arrives, or on the ground
+
+The admin chooses one of two ways for each mission:
+
+- **Before the team arrives**: **Whole mission** shows a column per day and the **Waiting** pool of
+  cleared patients. Drag patients onto days, or **Import from a spreadsheet** (it never creates
+  patients; rows that need a fix are listed first). **Publish the mission's list**, and
+  everyone's charts reach their phones before they travel. Each case shows **To confirm** until a
+  surgeon has seen the patient on arrival.
+- **On the ground** (default): build tomorrow each evening and **Publish tomorrow's list**. From the
+  mission's reminder time a banner says when tomorrow has no list yet.
+
+<Shot id="mycases-03-mission-view" where="web" alt="Whole mission on a before-arrival mission: People, the Waiting pool of cleared patients on the left and a column of cases for each day">
+  Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list,
+  Irbid Follow-up Clinic (before the team arrives), Whole mission. The Waiting pool and the first
+  days; the rest scroll sideways. Four made-up patients were cleared and moved to Irbid so the pool
+  isn't empty.
+</Shot>
+
+## Other planner steps
+
+- **Hand over someone's cases** moves the open cases of a person who leaves early to someone else
+  in one step.
+- **Ask who can take this** calls for a missing surgeon, assistant or anesthesia
+  ([Calling for someone](/clinicians/my-cases/#calling-for-someone)). It reaches the mission's
+  clinicians (everyone with the specialty when the mission has no members yet); under the two
+  planner styles, you decide on the answers. When the place is filled another way (by you, the room
+  team, an import), the call closes and whoever sent it is told who took it. A mission whose
+  anesthesia is given by local staff sends no anesthesia calls.
+- **Send to mission chat** posts the day's list, or tick it when publishing.
+- Suggest a plan, room teams and the other tools that save clicks are on
+  [Planner tools](/clinicians/planner-tools/).
+
+## Related
+
+- [My cases and the Theatre list](/clinicians/my-cases/)
+- [Planner tools](/clinicians/planner-tools/)
+- [Missions](/admin/missions/#cases)
+- [Roles](/leadership/roles/#planners-and-anesthesia-leads)
