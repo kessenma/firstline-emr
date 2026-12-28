@@ -44,7 +44,10 @@ export const BetaLine: React.FC = () => {
   );
 };
 
-/** The shared Button, sized for theatre: tall, wrapping, larger label. */
+/**
+ * The shared Button at `size="lg"` (52 pt, 17 pt label), kept at least 56 pt tall for theatre;
+ * `compact` is `size="md"` held at 48 pt. Labels wrap at large text sizes.
+ */
 export const BigButton: React.FC<{
   label: string;
   onPress: () => void;
@@ -56,15 +59,19 @@ export const BigButton: React.FC<{
   compact?: boolean;
   /** Extra text style, for the one or two buttons that are larger still. */
   labelStyle?: StyleProp<TextStyle>;
-}> = ({ label, onPress, variant = 'default', disabled, style, testID, compact, labelStyle }) => (
+  /** Text-scale cap (fixed chrome such as the chart's anesthesia row). */
+  maxFontSizeMultiplier?: number;
+}> = ({ label, onPress, variant = 'primary', disabled, style, testID, compact, labelStyle, maxFontSizeMultiplier }) => (
   <Button
     variant={variant}
+    size={compact ? 'md' : 'lg'}
+    maxFontSizeMultiplier={maxFontSizeMultiplier}
     onPress={onPress}
     disabled={disabled}
     style={[compact ? styles.bigButtonCompact : styles.bigButton, style]}
-    textStyle={StyleSheet.flatten([compact ? styles.bigButtonCompactText : styles.bigButtonText, labelStyle])}
-    // Button spreads the rest onto its TouchableOpacity.
-    {...({ accessibilityRole: 'button', accessibilityLabel: label, testID } as object)}
+    textStyle={labelStyle}
+    accessibilityLabel={label}
+    testID={testID}
   >
     {label}
   </Button>
@@ -387,10 +394,14 @@ export const Panel: React.FC<{
 };
 
 /** The small "Beta" badge beside the feature's name (chart entry point, admin section). */
-export const BetaBadge: React.FC<{ testID?: string }> = ({ testID }) => {
+export const BetaBadge: React.FC<{ testID?: string; maxFontSizeMultiplier?: number }> = ({
+  testID,
+  maxFontSizeMultiplier,
+}) => {
   const colors = useThemeColors();
   return (
     <Text
+      maxFontSizeMultiplier={maxFontSizeMultiplier}
       style={[styles.betaBadge, { color: colors.text, borderColor: colors.borderStrong, backgroundColor: colors.surfaceTertiary }]}
       accessibilityLabel={BETA_BADGE}
       testID={testID ?? 'anesthesia-beta-badge'}
@@ -466,28 +477,12 @@ const styles = StyleSheet.create({
     textAlign: 'center',
   },
   bigButton: {
-    height: undefined,
     minHeight: 56,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.base,
-  },
-  bigButtonText: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
-    textAlign: 'center',
-    flexShrink: 1,
   },
   bigButtonCompact: {
-    height: undefined,
     minHeight: 48,
     paddingVertical: spacing.sm,
-    paddingHorizontal: spacing.md,
-  },
-  bigButtonCompactText: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.medium,
-    textAlign: 'center',
-    flexShrink: 1,
   },
   sectionLabel: {
     marginTop: spacing.base,

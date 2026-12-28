@@ -43,14 +43,24 @@ Output:
 
 ### Bump Version
 
-#### Patch Version (1.0.8 → 1.0.9)
+Every upload raises only the build number; the marketing version moves at a release
+(docs/features/versions-and-whats-new/plan.md, D2). The deploy lanes do the build bump themselves.
+
+#### Build Number Only (1.0.8 (9) → 1.0.8 (10))
 ```bash
 pnpm run version:ios:bump
+# or
+node scripts/bump-ios-version.js bump
+```
+
+#### Patch Version (1.0.8 → 1.0.9)
+```bash
+pnpm run version:ios:bump:patch
 # or
 node scripts/bump-ios-version.js bump patch
 ```
 
-Use for: Bug fixes, minor updates
+Use for: a release with fixes only
 
 #### Minor Version (1.0.9 → 1.1.0)
 ```bash

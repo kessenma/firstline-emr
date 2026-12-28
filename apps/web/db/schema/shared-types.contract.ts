@@ -114,7 +114,8 @@ export type ObservationSourceMatches = Same<DrizzleObservation["source"], Observ
 // phone can send that the server can't store would fail the upload. The column-by-column match
 // of each row is in lib/anesthesia/rows.ts, which fails `tsc` if a column goes missing.
 export type SurgicalCaseStatusMatches = Same<DrizzleSurgicalCase["status"], SharedCaseStatus>;
-export type StaffingModeMatches = Same<DrizzleSurgicalCase["staffingMode"], SharedStaffingMode>;
+// Null on a case planned on the case list (My cases contract) until it starts.
+export type StaffingModeMatches = Same<DrizzleSurgicalCase["staffingMode"], SharedStaffingMode | null>;
 export type CaseEntryStatusMatches = Same<DrizzleCaseEvent["status"], SharedEntryStatus>;
 // What a client needs on every entry to show who charted it and whether it still counts.
 type HasEntryFields = Extends<

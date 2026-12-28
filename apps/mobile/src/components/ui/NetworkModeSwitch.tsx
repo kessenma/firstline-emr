@@ -7,6 +7,7 @@ import { View, Text, StyleSheet } from 'react-native';
 import { SignalHigh, Wifi } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { ToggleSwitch } from './ToggleSwitch';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 interface NetworkModeSwitchProps {
   value: boolean;
@@ -76,10 +77,10 @@ const styles = StyleSheet.create({
     width: 30,
   },
   label: {
-    fontSize: 9,
+    ...typeStyles.caption,
     marginTop: 1,
   },
   labelActive: {
-    fontWeight: '700',
+    ...fontForWeight('sans', 700),
   },
 });

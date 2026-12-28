@@ -13,12 +13,14 @@ import {
   AlertTriangle,
   Loader2,
   ArrowRight,
+  ArrowLeft,
   Users,
   Shield,
   Eye,
   EyeOff,
 } from "lucide-react";
 import { formatBytes } from "@/lib/backup/parts/limits";
+import { Button, IconButton } from "@/components/ui/button";
 
 interface TablePreview {
   tableName: string;
@@ -262,14 +264,15 @@ export default function SetupPage() {
                 aria-label="Setup code"
                 className="flex-1 rounded-lg border border-border bg-background px-3 py-2 font-mono text-foreground"
               />
-              <button
+              <Button
                 type="submit"
-                disabled={!setupCode.trim() || isCheckingCode}
-                className="rounded-lg bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50 flex items-center justify-center gap-2"
+                intent="primary"
+                disabled={!setupCode.trim()}
+                loading={isCheckingCode}
+                leftIcon={<ArrowRight />}
               >
-                {isCheckingCode ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
                 Continue
-              </button>
+              </Button>
             </form>
             {codeError && (
               <p className="text-sm text-destructive flex items-center gap-2">
@@ -314,12 +317,9 @@ export default function SetupPage() {
         {/* Step: Upload */}
         {step === "upload" && (
           <div className="border border-border rounded-xl p-6 space-y-6">
-            <button
-              onClick={() => setStep("choice")}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              &larr; Back
-            </button>
+            <Button type="button" intent="ghost" size="sm" onClick={() => setStep("choice")} leftIcon={<ArrowLeft />}>
+              Back
+            </Button>
 
             <div>
               <h3 className="text-lg font-semibold text-foreground mb-1">
@@ -384,16 +384,12 @@ export default function SetupPage() {
                   }}
                   className="flex-1 px-4 py-3 bg-background text-foreground text-sm outline-none"
                 />
-                <button
+                <IconButton
+                  type="button"
                   onClick={() => setShowPassphrase(!showPassphrase)}
-                  className="px-3 text-muted-foreground hover:text-foreground"
-                >
-                  {showPassphrase ? (
-                    <EyeOff className="h-4 w-4" />
-                  ) : (
-                    <Eye className="h-4 w-4" />
-                  )}
-                </button>
+                  label={showPassphrase ? "Hide passphrase" : "Show passphrase"}
+                  icon={showPassphrase ? <EyeOff /> : <Eye />}
+                />
               </div>
               <p className="text-xs text-muted-foreground mt-1">
                 {passphrase.length}/12 characters minimum
@@ -407,35 +403,27 @@ export default function SetupPage() {
               </div>
             )}
 
-            <button
+            <Button
+              type="button"
+              intent="primary"
+              size="lg"
+              className="w-full"
               onClick={handleUpload}
-              disabled={!file || passphrase.length < 12 || isUploading}
-              className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+              disabled={!file || passphrase.length < 12}
+              loading={isUploading}
+              leftIcon={<Lock />}
             >
-              {isUploading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  Decrypting & Analyzing...
-                </>
-              ) : (
-                <>
-                  <Lock className="h-4 w-4" />
-                  Decrypt & Preview
-                </>
-              )}
-            </button>
+              {isUploading ? "Decrypting & Analyzing..." : "Decrypt & Preview"}
+            </Button>
           </div>
         )}
 
         {/* Step: Preview */}
         {step === "preview" && preview && (
           <div className="border border-border rounded-xl p-6 space-y-6">
-            <button
-              onClick={() => setStep("upload")}
-              className="text-sm text-muted-foreground hover:text-foreground"
-            >
-              &larr; Back
-            </button>
+            <Button type="button" intent="ghost" size="sm" onClick={() => setStep("upload")} leftIcon={<ArrowLeft />}>
+              Back
+            </Button>
 
             <div>
               <h3 className="text-lg font-semibold text-foreground mb-1">
@@ -565,13 +553,9 @@ export default function SetupPage() {
               </label>
             )}
 
-            <button
-              onClick={handleRestore}
-              className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium flex items-center justify-center gap-2"
-            >
-              <ArrowRight className="h-4 w-4" />
+            <Button type="button" intent="primary" size="lg" className="w-full" onClick={handleRestore} leftIcon={<ArrowRight />}>
               Restore Database ({preview.totalRecords.toLocaleString()} records)
-            </button>
+            </Button>
           </div>
         )}
 
@@ -656,13 +640,16 @@ export default function SetupPage() {
               </div>
             </div>
 
-            <button
+            <Button
+              type="button"
+              intent="primary"
+              size="lg"
+              className="w-full"
               onClick={() => router.push("/auth/login")}
-              className="w-full bg-primary text-primary-foreground py-3 rounded-lg font-medium flex items-center justify-center gap-2"
+              leftIcon={<ArrowRight />}
             >
-              <ArrowRight className="h-4 w-4" />
               Go to Login
-            </button>
+            </Button>
           </div>
         )}
 
@@ -679,18 +666,12 @@ export default function SetupPage() {
               </p>
             </div>
             <div className="flex gap-3">
-              <button
-                onClick={() => setStep("preview")}
-                className="flex-1 border border-border py-3 rounded-lg font-medium text-sm"
-              >
+              <Button type="button" intent="outline" size="lg" className="flex-1" onClick={() => setStep("preview")}>
                 Back to Preview
-              </button>
-              <button
-                onClick={handleRestore}
-                className="flex-1 bg-primary text-primary-foreground py-3 rounded-lg font-medium text-sm"
-              >
+              </Button>
+              <Button type="button" intent="primary" size="lg" className="flex-1" onClick={handleRestore}>
                 Retry
-              </button>
+              </Button>
             </div>
           </div>
         )}

@@ -8,6 +8,7 @@ import { Beta, BetaNote } from "@/components/beta";
 import { PublishTimeline } from "@/components/publish-timeline";
 import { UploadParticles } from "@/components/upload-particles";
 import { Illustration } from "@/components/illustration";
+import { WhatsNew } from "@/components/whats-new";
 
 /**
  * Components available in every MDX page without importing.
@@ -15,6 +16,7 @@ import { Illustration } from "@/components/illustration";
  * Source and RepoValues point at code in the repository (see scripts/code-refs.mjs).
  * Beta and BetaNote mark features that are still Beta in the app (see components/beta.tsx).
  * Illustration shows a picture from public/illustrations/ with a caption (see illustrations/README.md).
+ * WhatsNew lists the releases in CHANGELOG.md, read at build time (see lib/whats-new.ts).
  */
 export function getMDXComponents(components?: MDXComponents) {
   return {
@@ -32,6 +34,7 @@ export function getMDXComponents(components?: MDXComponents) {
     PublishTimeline,
     UploadParticles,
     Illustration,
+    WhatsNew,
     ...components,
   } satisfies MDXComponents;
 }

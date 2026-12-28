@@ -35,11 +35,11 @@ export default function LastViewed() {
                     Would you like to continue where you left off?
                 </p>
                 <DialogFooter>
-                    <Button onClick={goToLastPage}>
+                    <Button intent="primary" onClick={goToLastPage}>
                         Go Back
                     </Button>
                     <DialogClose asChild>
-                        <Button variant="outline">No Thanks</Button>
+                        <Button intent="outline">No Thanks</Button>
                     </DialogClose>
                 </DialogFooter>
             </DialogContent>

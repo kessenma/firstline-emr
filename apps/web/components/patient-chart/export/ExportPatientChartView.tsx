@@ -55,14 +55,17 @@ interface Props {
   exportDateISO: string;
 }
 
+// Paper sizes (design-system Phase 10): each text size class has a print role beside it
+// (print-title, print-section, print-body, print-label, from styles/print.generated.css), which
+// sets the size in points when the PDF is printed; the screen keeps its sizes.
 const SectionHeader: React.FC<{ title: string }> = ({ title }) => (
-  <div className="mt-6 mb-2 border-b border-border pb-1">
-    <h3 className="text-xl font-semibold">{title}</h3>
+  <div className="mt-6 mb-2 border-b border-border pb-1 break-after-avoid">
+    <h3 className="text-xl print-section font-semibold">{title}</h3>
   </div>
 );
 
 const Row: React.FC<{ label: string; value?: React.ReactNode }> = ({ label, value }) => (
-  <div className="flex text-sm py-0.5">
+  <div className="flex text-sm print-body py-0.5">
     <span className="w-48 font-medium text-muted-foreground">{label}</span>
     <span className="flex-1">{value ?? '-'}</span>
   </div>
@@ -89,18 +92,18 @@ const ListItemLine: React.FC<{ item: ListItemRow; anon?: boolean }> = ({ item, a
 const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefined; anon?: boolean }> = ({ kind, items, anon }) => {
   const copy = KIND_COPY[kind];
   if (!items) {
-    return <div className="text-sm text-muted-foreground">Not loaded.</div>;
+    return <div className="text-sm print-body text-muted-foreground">Not loaded.</div>;
   }
   const { active, inactive } = groupForKind(items, kind);
   const nkaOnly = kind === 'allergy' && active.length > 0 && active.every((i) => isNoKnownAllergies(i));
   return (
     <div className="flex flex-col gap-1">
       {active.length === 0 ? (
-        <div className="text-sm text-muted-foreground">{kind === 'allergy' ? 'No allergies recorded.' : copy.empty}</div>
+        <div className="text-sm print-body text-muted-foreground">{kind === 'allergy' ? 'No allergies recorded.' : copy.empty}</div>
       ) : nkaOnly ? (
-        <div className="text-sm font-medium">No known allergies</div>
+        <div className="text-sm print-body font-medium">No known allergies</div>
       ) : (
-        <ul className="list-disc list-inside text-sm">
+        <ul className="list-disc list-inside text-sm print-body">
           {active.map((item) => (
             <ListItemLine key={item.id} item={item} anon={anon} />
           ))}
@@ -108,8 +111,8 @@ const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefin
       )}
       {inactive.length > 0 && (
         <>
-          <div className="text-xs font-semibold text-muted-foreground mt-1">{copy.inactiveTitle}</div>
-          <ul className="list-disc list-inside text-sm text-muted-foreground">
+          <div className="text-xs print-label font-semibold text-muted-foreground mt-1">{copy.inactiveTitle}</div>
+          <ul className="list-disc list-inside text-sm print-body text-muted-foreground">
             {inactive.map((item) => (
               <ListItemLine key={item.id} item={item} anon={anon} />
             ))}
@@ -126,14 +129,14 @@ const ListSection: React.FC<{ kind: ListItemKind; items: ListItemRow[] | undefin
  */
 /** One prescription (an Rx order) in the PDF: date, prescriber (Full only), its drugs. */
 const RxOrderBlock: React.FC<{ rx: any; anon: boolean; visitTag?: string | null; nested?: boolean }> = ({ rx, anon, visitTag, nested }) => (
-  <div className={nested ? 'flex flex-col gap-0.5' : 'border border-border rounded p-2'}>
-    <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+  <div className={nested ? 'flex flex-col gap-0.5' : 'border border-border rounded p-2 break-inside-avoid'}>
+    <div className="flex flex-wrap gap-x-3 text-xs print-label text-muted-foreground">
       {!anon && rx.prescribingDr && <span>Prescribing Dr: {rx.prescribingDr}</span>}
       {rx.prescribedDate && <span>Date: {new Date(rx.prescribedDate).toLocaleDateString()}</span>}
       {rx.validTill && <span>Valid Till: {new Date(rx.validTill).toLocaleDateString()}</span>}
     </div>
-    {visitTag && <div className="text-xs text-muted-foreground">{visitTag}</div>}
-    <ul className="list-disc list-inside text-sm">
+    {visitTag && <div className="text-xs print-label text-muted-foreground">{visitTag}</div>}
+    <ul className="list-disc list-inside text-sm print-body">
       {(rx.prescriptions || []).map((p: any, idx: number) => (
         <li key={`${rx.id || rx._id || rx.rxOrderId}-${idx}`}>
           <span className="font-medium">{p.medication}</span>
@@ -148,25 +151,25 @@ const RxOrderBlock: React.FC<{ rx: any; anon: boolean; visitTag?: string | null;
 
 const VisitBlock: React.FC<{ visit: ExportVisit; rx?: any[]; anon: boolean }> = ({ visit, rx = [], anon }) => (
   <div className="flex flex-col gap-1 rounded border border-border p-2 break-inside-avoid">
-    <div className="flex flex-wrap justify-between gap-2 text-sm">
+    <div className="flex flex-wrap justify-between gap-2 text-sm print-body">
       <span className="font-medium">
         {[visit.when, visit.classLabel, visit.reason].filter(Boolean).join(' · ')}
       </span>
-      <span className="text-xs text-muted-foreground">
+      <span className="text-xs print-label text-muted-foreground">
         {[visit.statusLabel, visit.recordedBy].filter(Boolean).join(' · ')}
       </span>
     </div>
-    {visit.note && <div className="whitespace-pre-wrap text-sm text-muted-foreground">{visit.note}</div>}
+    {visit.note && <div className="whitespace-pre-wrap text-sm print-body text-muted-foreground">{visit.note}</div>}
     {visit.vitals.length === 0 && visit.labs.length === 0 ? (
-      <div className="text-sm text-muted-foreground">No vitals or lab results.</div>
+      <div className="text-sm print-body text-muted-foreground">No vitals or lab results.</div>
     ) : (
       <div className="grid grid-cols-2 gap-4">
         <div>
-          <div className="text-xs font-semibold text-muted-foreground">Vitals</div>
+          <div className="text-xs print-label font-semibold text-muted-foreground">Vitals</div>
           {visit.vitals.length === 0 ? (
-            <div className="text-sm text-muted-foreground">None</div>
+            <div className="text-sm print-body text-muted-foreground">None</div>
           ) : (
-            <ul className="text-sm">
+            <ul className="text-sm print-body">
               {visit.vitals.map((v, i) => (
                 <li key={i}>
                   <span className="text-muted-foreground">{`${v.label}: `}</span>
@@ -185,11 +188,11 @@ const VisitBlock: React.FC<{ visit: ExportVisit; rx?: any[]; anon: boolean }> = 
           )}
         </div>
         <div>
-          <div className="text-xs font-semibold text-muted-foreground">Lab results</div>
+          <div className="text-xs print-label font-semibold text-muted-foreground">Lab results</div>
           {visit.labs.length === 0 ? (
-            <div className="text-sm text-muted-foreground">None</div>
+            <div className="text-sm print-body text-muted-foreground">None</div>
           ) : (
-            <ul className="text-sm">
+            <ul className="text-sm print-body">
               {visit.labs.map((l, i) => (
                 <li key={i}>
                   <span className="text-muted-foreground">{`${l.label}: `}</span>
@@ -204,7 +207,7 @@ const VisitBlock: React.FC<{ visit: ExportVisit; rx?: any[]; anon: boolean }> = 
     )}
     {rx.length > 0 && (
       <div>
-        <div className="text-xs font-semibold text-muted-foreground">Prescriptions</div>
+        <div className="text-xs print-label font-semibold text-muted-foreground">Prescriptions</div>
         <div className="flex flex-col gap-1">
           {rx.map((r) => (
             <RxOrderBlock key={r.id || r._id || r.rxOrderId} rx={r} anon={anon} nested />
@@ -230,7 +233,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
   if (!data || !data.patient) {
     return (
       <div className="p-6">
-        <h2 className="text-lg font-semibold">Preparing export…</h2>
+        <h2 className="text-lg print-section font-semibold">Preparing export…</h2>
       </div>
     );
   }
@@ -256,7 +259,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
 
   return (
     <div
-      className="p-6 bg-background text-foreground"
+      className="p-6 bg-background text-foreground print-paper"
       data-export-request={data.requestId != null ? String(data.requestId) : undefined}
       data-export-mode={data.mode === 'anon' ? 'anon' : 'full'}
     >
@@ -264,14 +267,14 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
       <div className="mb-4">
         <div className="flex items-center gap-3">
           <OrgLogo size={48} className="h-12 w-12" />
-          {org.name && <span className="text-lg font-semibold">{org.name}</span>}
+          {org.name && <span className="text-lg print-section font-semibold">{org.name}</span>}
         </div>
       </div>
       {/* Header */}
       <div className="mb-4">
-        <h1 className="text-2xl font-bold">{headerTitle}</h1>
-        {recordNumber && <div className="text-sm">{`Record no. ${recordNumber}`}</div>}
-        <div className="text-sm text-muted-foreground">Export date: {new Date(exportDateISO).toLocaleString()}</div>
+        <h1 className="text-2xl print-title font-bold">{headerTitle}</h1>
+        {recordNumber && <div className="text-sm print-body">{`Record no. ${recordNumber}`}</div>}
+        <div className="text-sm print-body text-muted-foreground">Export date: {new Date(exportDateISO).toLocaleString()}</div>
       </div>
 
       {/* Patient Details */}
@@ -311,13 +314,13 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
           <SectionHeader title="Specialties" />
           <div>
             {Array.isArray(patient.specialties) && patient.specialties.length > 0 ? (
-            <ul className="list-disc list-inside text-sm">
+            <ul className="list-disc list-inside text-sm print-body">
               {patient.specialties.map((s: string, idx: number) => (
                 <li key={`${s}-${idx}`}>{s}</li>
               ))}
             </ul>
           ) : (
-            <div className="text-sm text-muted-foreground">No specialties listed.</div>
+            <div className="text-sm print-body text-muted-foreground">No specialties listed.</div>
           )}
           </div>
         </>
@@ -328,14 +331,14 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
         <>
           <SectionHeader title={EXPORT_SECTION_LABELS.visits} />
           {!data.visits ? (
-            <div className="text-sm text-muted-foreground">Not loaded.</div>
+            <div className="text-sm print-body text-muted-foreground">Not loaded.</div>
           ) : (() => {
             const visits = printedVisits ?? [];
             // Patient Info's typed BMI beside the worked-out one, as on the chart (Q75).
             const bmi = bmiLineForExport(patient.bmi, data.visits.encounters, data.visits.observations);
             return (
               <div className="flex flex-col gap-2">
-                <div className="flex flex-wrap gap-x-4 text-sm">
+                <div className="flex flex-wrap gap-x-4 text-sm print-body">
                   <span>
                     <span className="text-muted-foreground">BMI (typed): </span>
                     <span className="font-medium">{bmi.typed}</span>
@@ -346,7 +349,7 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
                   </span>
                 </div>
                 {visits.length === 0 ? (
-                  <div className="text-sm text-muted-foreground">No visits recorded.</div>
+                  <div className="text-sm print-body text-muted-foreground">No visits recorded.</div>
                 ) : (
                   visits.map((v) => <VisitBlock key={v.id} visit={v} rx={rxSplit.byVisit.get(v.id)} anon={anon} />)
                 )}
@@ -362,26 +365,26 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
           <SectionHeader title="Notes" />
           <div className="flex flex-col gap-2">
             {(data.notes ?? []).length === 0 && (
-              <div className="text-sm text-muted-foreground">No notes.</div>
+              <div className="text-sm print-body text-muted-foreground">No notes.</div>
             )}
             {(data.notes ?? []).map((n) => {
               const visitTag = data.visits ? noteVisitForExport(data.visits.encounters, n.encounterId) : null;
               return (
               <div key={n.id} className="flex flex-col gap-1 border border-border rounded p-2 break-inside-avoid">
-                <div className="flex flex-wrap justify-between gap-2 text-xs text-muted-foreground">
+                <div className="flex flex-wrap justify-between gap-2 text-xs print-label text-muted-foreground">
                   <span className="font-medium text-foreground">{[n.title, anon ? null : n.author].filter(Boolean).join(' · ')}</span>
                   <span>{n.date ? (anon ? new Date(n.date).toLocaleDateString() : new Date(n.date).toLocaleString()) : ''}</span>
                 </div>
-                {visitTag && <div className="text-xs text-muted-foreground">{visitTag}</div>}
-                {!anon && n.attending && <div className="text-xs text-muted-foreground">{`Attending physician: ${n.attending}`}</div>}
-                {n.notice && <div className="text-xs italic text-muted-foreground">{n.notice}</div>}
+                {visitTag && <div className="text-xs print-label text-muted-foreground">{visitTag}</div>}
+                {!anon && n.attending && <div className="text-xs print-label text-muted-foreground">{`Attending physician: ${n.attending}`}</div>}
+                {n.notice && <div className="text-xs print-label italic text-muted-foreground">{n.notice}</div>}
                 {n.sections.length === 0 ? (
-                  <div className="text-sm text-muted-foreground">(No content)</div>
+                  <div className="text-sm print-body text-muted-foreground">(No content)</div>
                 ) : (
                   n.sections.map((s, idx) => (
                     <div key={`${n.id}-${idx}`}>
-                      <div className="text-xs font-semibold text-muted-foreground">{s.heading}</div>
-                      <div className="text-sm text-foreground whitespace-pre-wrap">{s.text}</div>
+                      <div className="text-xs print-label font-semibold text-muted-foreground">{s.heading}</div>
+                      <div className="text-sm print-body text-foreground whitespace-pre-wrap">{s.text}</div>
                     </div>
                   ))
                 )}
@@ -397,14 +400,14 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
         <>
           <SectionHeader title="Medication Orders" />
           <div className="flex flex-col gap-2">
-            {data.medOrders.length === 0 && <div className="text-sm text-muted-foreground">No medication orders.</div>}
+            {data.medOrders.length === 0 && <div className="text-sm print-body text-muted-foreground">No medication orders.</div>}
             {data.medOrders.map((order: any) => (
-              <div key={order.id || order._id} className="border border-border rounded p-2">
-                <div className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+              <div key={order.id || order._id} className="border border-border rounded p-2 break-inside-avoid">
+                <div className="flex flex-wrap gap-x-3 text-xs print-label text-muted-foreground">
                   {!anon && <span>Prescribing Dr: {order.prescribingDr}</span>}
                   {order.orderDate && <span>Date: {new Date(order.orderDate).toLocaleDateString()}</span>}
                 </div>
-                <ul className="list-disc list-inside text-sm">
+                <ul className="list-disc list-inside text-sm print-body">
                   {(order.medications || []).map((m: any, idx: number) => (
                     <li key={`${order.id || order._id}-${idx}`}>
                       <span className="font-medium">{m.medication}</span>
@@ -425,9 +428,9 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
         <>
           <SectionHeader title={EXPORT_SECTION_LABELS.rxOrders} />
           <div className="flex flex-col gap-2">
-            {rxOrders.length === 0 && <div className="text-sm text-muted-foreground">No prescriptions.</div>}
+            {rxOrders.length === 0 && <div className="text-sm print-body text-muted-foreground">No prescriptions.</div>}
             {rxOrders.length > 0 && rxSplit.rest.length === 0 && (
-              <div className="text-sm text-muted-foreground">All prescriptions are listed under their visits.</div>
+              <div className="text-sm print-body text-muted-foreground">All prescriptions are listed under their visits.</div>
             )}
             {rxSplit.rest.map((rx: any) => (
               <RxOrderBlock
@@ -446,30 +449,30 @@ export const ExportPatientChartView: React.FC<Props> = ({ data, exportDateISO, u
         <>
           <SectionHeader title="Telegram Messages" />
           <div className="flex flex-col gap-2">
-            {!data.telegram && <div className="text-sm text-muted-foreground">No linked Telegram thread.</div>}
+            {!data.telegram && <div className="text-sm print-body text-muted-foreground">No linked Telegram thread.</div>}
             {data.telegram && anon && (() => {
               // Anonymous: a count only. Messages and the chat ID can identify the patient.
               const count = data.telegram.messageCount ?? data.telegram.messages.length;
               return (
-                <div className="text-sm text-muted-foreground">
+                <div className="text-sm print-body text-muted-foreground">
                   {count === 0 ? 'No messages.' : `${count} Telegram ${count === 1 ? 'message' : 'messages'} (not shown in the anonymous PDF).`}
                 </div>
               );
             })()}
             {data.telegram && !anon && (
               <div>
-                <div className="text-xs text-muted-foreground mb-1">Chat ID: {data.telegram.chatId || 'N/A'}</div>
+                <div className="text-xs print-label text-muted-foreground mb-1">Chat ID: {data.telegram.chatId || 'N/A'}</div>
                 <div className="flex flex-col gap-1">
                   {data.telegram.messages.length === 0 && (
-                    <div className="text-sm text-muted-foreground">No messages.</div>
+                    <div className="text-sm print-body text-muted-foreground">No messages.</div>
                   )}
                   {data.telegram.messages.map((m, idx) => (
-                    <div key={`${m.timestamp}-${idx}`} className="border border-border rounded p-2">
-                      <div className="text-xs text-muted-foreground flex justify-between">
+                    <div key={`${m.timestamp}-${idx}`} className="border border-border rounded p-2 break-inside-avoid">
+                      <div className="text-xs print-label text-muted-foreground flex justify-between">
                         <span>{m.sender}</span>
                         <span>{new Date(m.timestamp).toLocaleString()}</span>
                       </div>
-                      <div className="text-sm text-foreground whitespace-pre-wrap">{m.text || (m.mediaUrl ? '(media)' : '')}</div>
+                      <div className="text-sm print-body text-foreground whitespace-pre-wrap">{m.text || (m.mediaUrl ? '(media)' : '')}</div>
                     </div>
                   ))}
                 </div>

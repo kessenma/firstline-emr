@@ -8,6 +8,7 @@ import { passkeyCredentials, users } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import { randomUUID } from "node:crypto";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 // Use the same JWT_SECRET as mobile-login to ensure passkey tokens can be verified
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -161,9 +162,11 @@ export async function POST(request: NextRequest) {
     // Fetch user to verify they exist and are authorized
     const user = await db.query.users.findFirst({
       where: eq(users.id, userId),
+      with: { testAccount: TEST_ACCOUNT_GATE },
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       return NextResponse.json(
         { error: "User not found" },
         { status: 404 }

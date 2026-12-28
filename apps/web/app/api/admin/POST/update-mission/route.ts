@@ -6,8 +6,10 @@ import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { eq, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { memberOfMissionSql } from "@/lib/missions/membership";
 import { notificationService } from "@/lib/NotificationService";
 import type { MissionHospital } from "@/db/schema/missions";
+import { enumValueProblem } from "@/lib/enumField";
 
 function computeChangeSummary(
   oldMission: typeof missions.$inferSelect,
@@ -106,6 +108,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    // status goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500.
+    const statusProblem = status === undefined ? null : enumValueProblem("status", status, missions.status);
+    if (statusProblem) {
+      return NextResponse.json({ message: statusProblem, field: "status" }, { status: 400 });
+    }
+
     // Fetch old mission for change comparison
     const [oldMission] = await db
       .select()
@@ -161,7 +170,7 @@ export async function POST(request: NextRequest) {
         const memberRows = await db
           .select({ id: users.id })
           .from(users)
-          .where(sql`${users.missions} @> ARRAY[${missionId}]`);
+          .where(memberOfMissionSql(users.id, missionId));
 
         const memberIds = memberRows.map((r) => r.id);
 

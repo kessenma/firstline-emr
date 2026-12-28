@@ -9,7 +9,8 @@ import {
   DialogDescription,
 } from "@/components/ui/dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
+import { ToggleGroup } from "@/components/ui/toggle-group";
 import {
   X,
   Upload,
@@ -359,14 +360,9 @@ export const UserPhotoUploadModal: React.FC<UserPhotoUploadModalProps> = ({
                 {view === "camera" && "Take Photo"}
                 {view === "crop" && "Adjust Photo"}
             </span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClose}
-              className="h-8 w-8 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
+            <IconButton label="Close" icon={<X className="h-4 w-4" />}
+              size="icon-sm"
+              onClick={handleClose} />
           </DialogTitle>
           <DialogDescription>
             {view === "upload" && `Upload a new profile photo for ${userName}.`}
@@ -383,7 +379,7 @@ export const UserPhotoUploadModal: React.FC<UserPhotoUploadModalProps> = ({
               <p className="text-lg font-medium text-success">
                 Photo Uploaded Successfully!
               </p>
-              <p className="text-sm text-success/80 mt-2">Updating profile...</p>
+              <p className="text-sm text-success mt-2">Updating profile...</p>
             </div>
           ) : (
             <>
@@ -433,30 +429,30 @@ export const UserPhotoUploadModal: React.FC<UserPhotoUploadModalProps> = ({
                         </div>
                     </div>
 
-                    <Button 
-                        variant="outline" 
-                        className="w-full py-6"
+                    <Button size="lg" 
+                        intent="outline" 
+                        className="w-full"
                         onClick={startCamera}
                     >
-                        <Camera className="mr-2 h-5 w-5" />
+                        <Camera className="h-5 w-5" />
                         Take Photo with Camera
                     </Button>
 
                     {currentPhotoUrl && (
-                        <Button
-                            variant="ghost"
-                            className="w-full py-6 text-destructive hover:text-destructive hover:bg-destructive/10"
+                        <Button size="lg"
+                            intent="destructive-quiet"
+                            className="w-full"
                             onClick={handleDelete}
                             disabled={isDeleting}
                         >
                             {isDeleting ? (
                                 <>
-                                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                                    <Loader2 className="h-5 w-5 animate-spin" />
                                     Deleting...
                                 </>
                             ) : (
                                 <>
-                                    <Trash2 className="mr-2 h-5 w-5" />
+                                    <Trash2 className="h-5 w-5" />
                                     Delete Current Photo
                                 </>
                             )}
@@ -478,7 +474,7 @@ export const UserPhotoUploadModal: React.FC<UserPhotoUploadModalProps> = ({
                     </div>
                     <div className="flex gap-4 w-full">
                         <Button 
-                            variant="outline" 
+                            intent="outline" 
                             className="flex-1"
                             onClick={() => {
                                 stopCamera();
@@ -487,11 +483,11 @@ export const UserPhotoUploadModal: React.FC<UserPhotoUploadModalProps> = ({
                         >
                             Cancel
                         </Button>
-                        <Button 
+                        <Button intent="primary" 
                             className="flex-1"
                             onClick={capturePhoto}
                         >
-                            <Camera className="mr-2 h-4 w-4" />
+                            <Camera className="h-4 w-4" />
                             Capture
                         </Button>
                     </div>
@@ -535,22 +531,13 @@ export const UserPhotoUploadModal: React.FC<UserPhotoUploadModalProps> = ({
 
                         <div className="space-y-2">
                             <span className="text-sm block">Filters</span>
-                            <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                                {FILTERS.map((f) => (
-                                    <button
-                                        key={f.name}
-                                        type="button"
-                                        onClick={() => setFilter(f.value)}
-                                        className={cn(
-                                            "flex-shrink-0 px-3 py-1.5 rounded-md text-xs font-medium border transition-all",
-                                            filter === f.value 
-                                                ? "bg-primary text-primary-foreground border-primary" 
-                                                : "bg-background text-foreground border-input hover:bg-accent hover:text-accent-foreground"
-                                        )}
-                                    >
-                                        {f.name}
-                                    </button>
-                                ))}
+                            <div className="overflow-x-auto pb-2 scrollbar-hide">
+                                <ToggleGroup
+                                    label="Filters"
+                                    value={filter}
+                                    onValueChange={setFilter}
+                                    options={FILTERS.map((f) => ({ value: f.value, label: f.name }))}
+                                />
                             </div>
                         </div>
                     </div>
@@ -558,29 +545,29 @@ export const UserPhotoUploadModal: React.FC<UserPhotoUploadModalProps> = ({
                     <div className="flex justify-end gap-3 pt-2">
                         <Button
                             type="button"
-                            variant="outline"
+                            intent="outline"
                             onClick={() => {
                                 setView("upload");
                                 setImageSrc(null);
                             }}
                             disabled={isUploading}
                         >
-                            <RotateCcw className="mr-2 h-4 w-4" />
+                            <RotateCcw className="h-4 w-4" />
                             Start Over
                         </Button>
-                        <Button
+                        <Button intent="primary"
                             type="button"
                             onClick={handleUpload}
                             disabled={isUploading}
                         >
                             {isUploading ? (
                                 <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                <Loader2 className="h-4 w-4 animate-spin" />
                                 Uploading...
                                 </>
                             ) : (
                                 <>
-                                <Upload className="mr-2 h-4 w-4" />
+                                <Upload className="h-4 w-4" />
                                 Save & Upload
                                 </>
                             )}

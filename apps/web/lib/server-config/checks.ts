@@ -3,17 +3,29 @@
 // database, its storage bucket and the notifications server, and does its
 // configured address match the one the admin is using, and are the sync and
 // call addresses it hands out encrypted.
-import { HeadBucketCommand } from "@aws-sdk/client-s3";
 import { sql } from "drizzle-orm";
 import { db } from "@/db";
-import { createS3Client, validateS3Config } from "@/utils/s3-config";
+import { validateS3Config } from "@/utils/s3-config";
+import { storageService } from "@/lib/storage";
+import { previousStorageKeyState, storageKeyState } from "@/lib/storage/storageKey";
+import { checkStorageKey, notificationsKeyNote, type NotificationsHealth } from "./storageKeyCheck";
 import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
+import { testAccountsSwitchCheck } from "@/lib/testAccounts/switchCheck";
 
 export interface ServerCheck {
-  id: "database" | "storage" | "notifications" | "address" | "totp" | "service-addresses" | "demo";
+  id:
+    | "database"
+    | "storage"
+    | "storage-key"
+    | "notifications"
+    | "address"
+    | "totp"
+    | "service-addresses"
+    | "demo"
+    | "test-accounts";
   label: string;
   /** null: not applicable / not configured. */
   ok: boolean | null;
@@ -44,8 +56,7 @@ async function checkStorage(): Promise<ServerCheck> {
     return { id: "storage", label: "File storage", ok: false, detail: "Storage settings are missing." };
   }
   try {
-    const client = createS3Client();
-    await withTimeout(client!.send(new HeadBucketCommand({ Bucket: config.bucket })));
+    await withTimeout(storageService.checkBucket());
     return { id: "storage", label: "File storage", ok: true, detail: `Bucket "${config.bucket}" is reachable.` };
   } catch (e) {
     const name = (e as { name?: string })?.name;
@@ -63,9 +74,14 @@ async function checkNotifications(): Promise<ServerCheck> {
   const base = process.env.NOTIFICATIONS_SERVER_URL || "http://notifications-server:8080";
   try {
     const res = await withTimeout(fetch(`${base}/health`, { cache: "no-store" }));
-    return res.ok
-      ? { id: "notifications", label: "Notifications server", ok: true, detail: "Running." }
-      : { id: "notifications", label: "Notifications server", ok: false, detail: `Answered ${res.status}.` };
+    if (!res.ok) {
+      return { id: "notifications", label: "Notifications server", ok: false, detail: `Answered ${res.status}.` };
+    }
+    const health = (await res.json().catch(() => null)) as NotificationsHealth | null;
+    const keyNote = notificationsKeyNote(health, storageKeyState(), previousStorageKeyState());
+    return keyNote
+      ? { id: "notifications", label: "Notifications server", ok: false, detail: `Running, but ${keyNote}` }
+      : { id: "notifications", label: "Notifications server", ok: true, detail: "Running." };
   } catch {
     return {
       id: "notifications",
@@ -146,11 +162,16 @@ export async function runServerChecks(requestHost: string | null): Promise<Serve
   const checks = [
     database,
     storage,
+    checkStorageKey(),
     notifications,
     checkAddress(requestHost),
     checkTotp(),
     checkServiceAddresses(),
   ];
+  // ALLOW_TEST_ACCOUNTS_ON set: say whether it is in effect (lib/testAccounts/switchCheck.ts).
+  // Not set: no line.
+  const testAccounts = testAccountsSwitchCheck(process.env);
+  if (testAccounts) checks.push(testAccounts);
   // DEMO_MODE set on a server that is not a demo: say so (lib/demo/switchCheck.ts).
   if (!demoEnvOn()) return checks;
   const demo = demoSwitchCheck(true, await isDemo());

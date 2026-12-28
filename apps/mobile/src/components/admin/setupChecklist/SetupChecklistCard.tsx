@@ -9,7 +9,7 @@ import { isManualStep, type SetupStep } from '@firstline/shared/admin';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { getBaseUrl } from '../../../config';
 import { Button } from '../../ui';
-import { borderRadius, spacing, typography } from '../../../utils/theme';
+import { borderRadius, spacing } from '../../../utils/theme';
 import {
   finishedToggleText,
   progressText,
@@ -18,6 +18,7 @@ import {
   tickedText,
 } from '../../../utils/setupChecklist';
 import type { SetupChecklistViewModel } from '../../../viewModels/admin/useSetupChecklistViewModel';
+import { typeStyles } from '../../../theme/typography';
 
 function StepRow({
   step,
@@ -210,7 +211,7 @@ const styles = StyleSheet.create({
   },
   header: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   headerText: { flex: 1, gap: 2 },
-  title: { fontSize: typography.fontSize.lg, fontWeight: '600' },
+  title: typeStyles.sectionTitle,
   iconButton: { padding: spacing.xs, minWidth: 34, minHeight: 34, alignItems: 'center', justifyContent: 'center' },
   track: { height: 6, borderRadius: 3, overflow: 'hidden', marginTop: spacing.xs },
   fill: { height: '100%', borderRadius: 3 },
@@ -218,11 +219,11 @@ const styles = StyleSheet.create({
   rowMain: { flexDirection: 'row', gap: spacing.sm },
   rowText: { flex: 1, gap: 2 },
   rowButtons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, paddingLeft: 28 },
-  stepTitle: { fontSize: typography.fontSize.base, fontWeight: '500' },
-  small: { fontSize: typography.fontSize.sm },
-  tiny: { fontSize: typography.fontSize.xs },
+  stepTitle: typeStyles.bodyStrong,
+  small: typeStyles.caption,
+  tiny: typeStyles.caption,
   iconAfter: { marginLeft: 4 },
-  link: { fontSize: typography.fontSize.sm, textDecorationLine: 'underline', paddingVertical: spacing.xs },
+  link: { ...typeStyles.caption, textDecorationLine: 'underline', paddingVertical: spacing.xs },
   showAgain: { alignSelf: 'center', marginTop: spacing.base },
   coolifyRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginBottom: spacing.sm },
   coolifyNote: { flex: 1 },

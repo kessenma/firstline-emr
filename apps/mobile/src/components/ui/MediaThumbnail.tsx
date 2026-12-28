@@ -13,10 +13,11 @@ import {
 } from 'react-native';
 import { Play, ImageOff, FileText, Music } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { borderRadius, typography } from '../../utils/theme';
+import { borderRadius, lightColors } from '../../utils/theme';
 import { isLocalFileUri } from '../../utils/localFileUri';
 
 import type { MediaType as SharedMediaType, MediaItem } from '@firstline/shared/media';
+import { typeStyles } from '../../theme/typography';
 
 export type MediaType = SharedMediaType;
 
@@ -180,7 +181,7 @@ const MediaThumbnailComponent: React.FC<MediaThumbnailProps> = ({
       {type === 'video' && !isLoading && (
         <View style={styles.videoOverlay}>
           <View style={[styles.playBadge, { backgroundColor: 'rgba(0,0,0,0.5)' }]}>
-            <Play size={16} color="#fff" fill="#fff" />
+            <Play size={16} color={lightColors.white} fill={lightColors.white} />
           </View>
         </View>
       )}
@@ -229,9 +230,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.6)',
   },
   typeBadgeText: {
-    color: '#fff',
-    fontSize: 9,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.overline,
+    color: lightColors.white,
   },
 });
 

@@ -4,6 +4,7 @@
 import { useState, useCallback, useEffect } from 'react';
 import { getBaseUrl } from '../../config';
 import { PowerSyncService } from '../../services/powersync/PowerSyncService';
+import { useThemeColors } from '../../contexts/ThemeContext';
 
 interface HealthData {
   ready: boolean;
@@ -49,6 +50,7 @@ interface UsePowerSyncViewModelReturn {
 }
 
 export function usePowerSyncViewModel(): UsePowerSyncViewModelReturn {
+  const colors = useThemeColors();
   // State
   const [healthData, setHealthData] = useState<HealthData | null>(null);
   const [localSyncStatus, setLocalSyncStatus] = useState<LocalSyncStatus | null>(null);
@@ -129,8 +131,8 @@ export function usePowerSyncViewModel(): UsePowerSyncViewModelReturn {
 
   // Get status color
   const getStatusColor = useCallback((isHealthy: boolean): string => {
-    return isHealthy ? '#10b981' : '#ef4444';
-  }, []);
+    return isHealthy ? colors.success : colors.error;
+  }, [colors]);
 
   // Get overall status text
   const getStatusText = useCallback((): string => {

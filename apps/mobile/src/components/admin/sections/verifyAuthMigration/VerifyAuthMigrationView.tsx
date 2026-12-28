@@ -18,6 +18,7 @@ import { ShieldCheck, ExternalLink, Check, X } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { getApiUrl, getBaseUrl } from '../../../../config';
 import { storageUtils } from '../../../../utils/storage';
+import { typeStyles } from '../../../../theme/typography';
 
 interface AuthMigrationStatus {
   passkeyCount: number;
@@ -121,8 +122,8 @@ export function VerifyAuthMigrationView() {
         onPress={openVerifier}
         activeOpacity={0.8}
       >
-        <ExternalLink size={18} color={colors.textInverse} />
-        <Text style={[styles.buttonText, { color: colors.textInverse }]}>
+        <ExternalLink size={18} color={colors.primaryForeground} />
+        <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>
           Open verification tool in browser
         </Text>
       </TouchableOpacity>
@@ -136,13 +137,13 @@ export function VerifyAuthMigrationView() {
 const styles = StyleSheet.create({
   container: { padding: 16, gap: 12 },
   header: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { fontSize: 18, fontWeight: '700' },
-  subtitle: { fontSize: 13 },
+  title: typeStyles.sectionTitle,
+  subtitle: typeStyles.caption,
   card: { borderWidth: 1, borderRadius: 12, padding: 14, gap: 10 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  rowLabel: { fontSize: 14, flexShrink: 1 },
-  rowDetail: { fontSize: 12, marginLeft: 'auto' },
-  note: { fontSize: 12 },
+  rowLabel: { ...typeStyles.body, flexShrink: 1 },
+  rowDetail: { ...typeStyles.caption, marginLeft: 'auto' },
+  note: typeStyles.caption,
   button: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -151,5 +152,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderRadius: 12,
   },
-  buttonText: { fontSize: 15, fontWeight: '600' },
+  buttonText: typeStyles.buttonMd,
 });

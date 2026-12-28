@@ -11,6 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import type { ButtonIntent } from "@firstline/shared/theme";
 import { ExternalLink, X } from "lucide-react";
 import { cn } from "@/utils/classNames";
 
@@ -123,10 +124,9 @@ export function Modal({
                   {headerActions}
                   {showExternalLink && (
                     <Button
-                      variant="outline"
+                      intent="outline"
                       size="sm"
                       onClick={handleExternalLinkClick}
-                      className="flex items-center gap-2 text-xs sm:text-sm"
                     >
                       <ExternalLink className="h-3 w-3 sm:h-4 sm:w-4" />
                       <span className="hidden sm:inline">
@@ -176,7 +176,9 @@ export interface ConfirmModalProps
   confirmText?: string;
   /** Cancel button text */
   cancelText?: string;
-  /** Confirm button variant */
+  /** Confirm button intent (D8): primary (default), destructive, outline... */
+  confirmIntent?: ButtonIntent;
+  /** @deprecated Old Button names; pass `confirmIntent` (default → primary). */
   confirmVariant?:
     | "default"
     | "destructive"
@@ -194,6 +196,7 @@ export function ConfirmModal({
   message,
   confirmText = "Confirm",
   cancelText = "Cancel",
+  confirmIntent,
   confirmVariant = "default",
   onConfirm,
   isLoading = false,
@@ -214,11 +217,11 @@ export function ConfirmModal({
       size="sm"
       footer={
         <div className="flex justify-end gap-2 w-full">
-          <Button variant="outline" onClick={onClose} disabled={isLoading}>
+          <Button intent="outline" onClick={onClose} disabled={isLoading}>
             {cancelText}
           </Button>
           <Button
-            variant={confirmVariant}
+            intent={confirmIntent ?? (confirmVariant === "default" ? "primary" : confirmVariant)}
             onClick={handleConfirm}
             disabled={isLoading}
           >

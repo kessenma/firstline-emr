@@ -9,7 +9,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import {
   X,
   Upload,
@@ -157,14 +157,9 @@ export const MedicalLicenseUploadModal: React.FC<
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             <span>Upload Medical License</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClose}
-              className="h-8 w-8 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
+            <IconButton label="Close" icon={<X className="h-4 w-4" />}
+              size="icon-sm"
+              onClick={handleClose} />
           </DialogTitle>
           <DialogDescription>
             Upload your medical license for {userName}. Accepted formats: PDF,
@@ -180,7 +175,7 @@ export const MedicalLicenseUploadModal: React.FC<
               <p className="text-lg font-medium text-success">
                 License Uploaded Successfully!
               </p>
-              <p className="text-sm text-success/80 mt-2">Redirecting...</p>
+              <p className="text-sm text-success mt-2">Redirecting...</p>
             </div>
           )}
 
@@ -264,7 +259,7 @@ export const MedicalLicenseUploadModal: React.FC<
                       <p className="text-sm font-medium text-success">
                         File Selected
                       </p>
-                      <p className="text-xs text-success/80 mt-1">
+                      <p className="text-xs text-success mt-1">
                         {selectedFile.type === "application/pdf"
                           ? "PDF Document"
                           : "Image File"}
@@ -273,15 +268,11 @@ export const MedicalLicenseUploadModal: React.FC<
                         {selectedFile.name}
                       </p>
                     </div>
-                    <Button
+                    <IconButton label="Remove file" icon={<X className="h-4 w-4" />}
                       type="button"
-                      variant="ghost"
-                      size="sm"
-                      onClick={handleRemoveFile}
-                      className="text-destructive hover:text-destructive/80"
-                    >
-                      <X className="h-4 w-4" />
-                    </Button>
+                      intent="destructive-quiet"
+                      size="icon-sm"
+                      onClick={handleRemoveFile} />
                   </div>
                 </div>
               )}
@@ -298,25 +289,25 @@ export const MedicalLicenseUploadModal: React.FC<
               <div className="flex justify-end gap-3 pt-4">
                 <Button
                   type="button"
-                  variant="outline"
+                  intent="outline"
                   onClick={handleClose}
                   disabled={isUploading}
                 >
                   Cancel
                 </Button>
-                <Button
+                <Button intent="primary"
                   type="button"
                   onClick={handleUpload}
                   disabled={!selectedFile || !selectedSpecialty || isUploading}
                 >
                   {isUploading ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       Uploading...
                     </>
                   ) : (
                     <>
-                      <Upload className="mr-2 h-4 w-4" />
+                      <Upload className="h-4 w-4" />
                       Upload License
                     </>
                   )}

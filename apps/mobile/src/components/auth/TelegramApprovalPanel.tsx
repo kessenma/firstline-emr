@@ -9,7 +9,8 @@ import { ActivityIndicator, AppState, Platform, StyleSheet, Text, TouchableOpaci
 import { Send } from 'lucide-react-native';
 import type { TelegramApprovalStarted } from '@firstline/shared/2fa';
 import { readApprovalStatus, secondsUntil, TELEGRAM_POLL_MS, waitingLabel } from '../../utils/telegramApproval';
-import { palette } from '../../utils/colors';
+import { signInGround as ground } from '../../theme/signInGround';
+import { typeStyles } from '../../theme/typography';
 
 type Phase =
   | { kind: 'starting' }
@@ -114,10 +115,10 @@ export function TelegramApprovalPanel({
   return (
     <View style={styles.box}>
       <View style={styles.titleRow}>
-        <Send size={16} color={palette.teal[400]} />
+        <Send size={16} color={ground.accent} />
         <Text style={styles.title}>Approve in Telegram</Text>
       </View>
-      {phase.kind === 'starting' && <ActivityIndicator color="#fff" style={styles.spinner} />}
+      {phase.kind === 'starting' && <ActivityIndicator color={ground.text} style={styles.spinner} />}
       {phase.kind === 'waiting' && (
         <>
           <Text style={styles.muted}>Open Telegram and tap this number:</Text>
@@ -151,26 +152,25 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   titleRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  title: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  title: { ...typeStyles.cardTitle, color: ground.text },
   spinner: { marginVertical: 12 },
-  muted: { color: 'rgba(255,255,255,0.75)', fontSize: 14, textAlign: 'center' },
+  muted: { ...typeStyles.body, color: 'rgba(255,255,255,0.75)', textAlign: 'center' },
   number: {
-    color: '#fff',
-    fontSize: 48,
-    fontWeight: '700',
+    ...typeStyles.display,
+    color: ground.text,
     letterSpacing: 6,
     fontVariant: ['tabular-nums'],
   },
-  small: { color: 'rgba(255,255,255,0.55)', fontSize: 12 },
+  small: { ...typeStyles.caption, color: 'rgba(255,255,255,0.55)' },
   retry: {
     marginTop: 4,
     paddingVertical: 8,
     paddingHorizontal: 14,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: palette.teal[400],
+    borderColor: ground.accent,
   },
-  retryText: { color: palette.teal[400], fontSize: 14, fontWeight: '500' },
+  retryText: { ...typeStyles.label, color: ground.accent },
 });
 
 export default TelegramApprovalPanel;

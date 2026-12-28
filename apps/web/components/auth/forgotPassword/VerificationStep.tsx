@@ -115,7 +115,7 @@ export function VerificationStep({ onNext }: VerificationStepProps) {
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 flex flex-col items-center text-center">
         <div className="flex flex-col items-center space-y-4">
           <p className="text-sm text-muted-foreground">
-            You can enter your code now, but please <span className="font-semibold text-primary">do not close this page</span> until 10 minutes have passed.
+            You can enter your code now, but please <span className="font-semibold text-foreground">do not close this page</span> until 10 minutes have passed.
           </p>
           <CircularTimer percentage={percentage} timeLeft={timeLeft} />
         </div>
@@ -125,10 +125,10 @@ export function VerificationStep({ onNext }: VerificationStepProps) {
           autoComplete="off"
           error={form.formState.errors.tempCode?.message}
         />
-        <Button type="submit" className="w-full" disabled={loading}>
+        <Button intent="primary" type="submit" className="w-full" disabled={loading}>
           {loading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              <Loader2 className="h-4 w-4 animate-spin" />
               Verifying...
             </>
           ) : (

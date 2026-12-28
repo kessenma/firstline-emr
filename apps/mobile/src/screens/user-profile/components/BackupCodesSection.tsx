@@ -23,7 +23,7 @@ import { Button, buttonContentColor } from '../../../components/ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
 import {
   BACKUP_CODES_KEEP_SAFE,
   BACKUP_CODES_REPLACE_NOTE,
@@ -34,9 +34,9 @@ import {
   makeBackupCodes,
 } from '../../../utils/backupCodes';
 import { SAVED_TO_DOWNLOADS, saveBackupCodesFile } from '../../../utils/backupCodesFile';
+import { fontForWeight, typeStyles } from '../../../theme/typography';
 
 const SIGNED_OUT = 'Your session has ended. Sign in again, then try once more.';
-const MONO = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
 interface BackupCodesSectionProps {
   /** The sheet is open: load the count. Closing forgets codes and password. */
@@ -191,7 +191,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
             {exists ? 'Make a new set' : 'Make backup codes'}
           </Button>
           {exists && (
-            <Text style={[styles.note, { color: colors.textTertiary }]}>{BACKUP_CODES_REPLACE_NOTE}</Text>
+            <Text style={[styles.note, { color: colors.textSecondary }]}>{BACKUP_CODES_REPLACE_NOTE}</Text>
           )}
           {offer && (
             <Button variant="ghost" onPress={onDismissOffer} style={styles.button}>
@@ -214,7 +214,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
               { borderColor: colors.border, backgroundColor: colors.background, color: colors.text },
             ]}
             placeholder="Password"
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={colors.placeholder}
             value={password}
             onChangeText={(text) => {
               setPassword(text);
@@ -297,42 +297,39 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   title: {
+    ...typeStyles.bodyStrong,
     flex: 1,
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
   },
   count: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   text: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
   },
   note: {
-    fontSize: 12,
+    ...typeStyles.caption,
     marginTop: spacing.xs,
   },
   // lineHeight in points: fontSize 13 x 1.4.
   hint: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.caption,
     marginTop: spacing.sm,
   },
   error: {
-    fontSize: 12,
+    ...typeStyles.caption,
     marginBottom: spacing.sm,
   },
   button: {
     marginTop: spacing.sm,
   },
   input: {
+    ...typeStyles.body,
     height: 48,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
-    fontSize: typography.fontSize.base,
     marginBottom: spacing.sm,
   },
   row: {
@@ -350,9 +347,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   code: {
-    fontFamily: MONO,
-    fontSize: 17,
-    lineHeight: 28,
+    ...typeStyles.value,
+    ...fontForWeight('mono', 400),
     letterSpacing: 1,
   },
 });

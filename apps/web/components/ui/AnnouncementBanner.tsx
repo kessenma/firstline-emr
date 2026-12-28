@@ -3,7 +3,7 @@
 
 import { useState, useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { X } from "lucide-react";
 import { motion } from "framer-motion";
 import Link from "next/link";
@@ -51,15 +51,10 @@ const AnnouncementBanner = () => {
     >
       <div className="relative px-4 py-3 max-w-2xl mx-auto">
         {/* Close button - positioned absolutely in the top right */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="absolute right-2 top-2 h-8 w-8"
-          onClick={dismissBanner}
-          aria-label="Dismiss announcement"
-        >
-          <X size={16} />
-        </Button>
+        <IconButton label="Dismiss announcement" icon={<X size={16} />}
+          size="icon-sm"
+          className="absolute right-2 top-2"
+          onClick={dismissBanner} />
 
         {/* Main content - stacked vertically */}
         <div className="pt-2 pb-1">
@@ -81,9 +76,8 @@ const AnnouncementBanner = () => {
             <CopyButton
                 textToCopy={url}
                 label="link"
-                variant="ghost"
-                size="sm"
-                className="h-8 px-3"
+                intent="ghost"
+                size="icon-sm"
             />
           </div>
         </div>

@@ -16,6 +16,7 @@ import { apnsDiagnostics } from './APNsDiagnostics';
 import { serverSupportsApplePush } from './StaffBotService';
 import { orgProfileStore } from './OrgProfileService';
 import { errorForLog } from '../utils/logSafe';
+import { caseNoticeTarget } from '../utils/myCases/noticeTarget';
 
 /** Sign-out waits at most this long for the server to drop this device from push. */
 const UNREGISTER_TIMEOUT_MS = 5000;
@@ -443,6 +444,14 @@ class PushNotificationService {
           // No navigation needed — WaitingRoomScreen's notifee listener
           // will detect this and re-check authorization automatically
           return;
+
+        // My cases (push and the local draft reminder): planners' notices open the mission's
+        // Theatre list on that day, everyone else's My cases (utils/myCases/noticeTarget.ts).
+        case 'case_list': {
+          const target = caseNoticeTarget(data);
+          nav.navigate('Dashboard', { screen: target.screen, params: target.params, initial: false });
+          return;
+        }
 
         case 'profile_update_approved':
         case 'profile_update_denied':

@@ -72,6 +72,7 @@ jest.mock('../visits', () => ({
   VitalsFormSheet: () => null,
 }));
 jest.mock('../anesthesia/EmergencyManualEntry', () => ({ EmergencyManualEntry: () => null }));
+jest.mock('../cases/PatientCasesBlock', () => ({ PatientCasesBlock: () => null }));
 jest.mock('../../units/MeasureEntryField', () => ({ MeasureEntryField: () => null }));
 jest.mock('../../units/MeasureValue', () => ({ MeasureValue: () => null }));
 jest.mock('../../form/SelectField', () => ({ SingleSelectField: () => null }));

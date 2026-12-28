@@ -18,6 +18,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { DownloadProgressBadge } from '../ui/DownloadProgressBadge';
+import { typeStyles, fontForWeight } from '../../theme/typography';
+import { SHADOW_COLOR } from '../../utils/theme';
 
 export const SIDEBAR_EXPANDED = 200;
 export const SIDEBAR_COLLAPSED = 70;
@@ -166,7 +168,7 @@ export const SidebarTabBar: React.FC<SidebarTabBarProps> = ({
                 style={[
                   sidebarStyles.tabLabel,
                   { color: isFocused ? colors.primary : colors.textSecondary },
-                  isFocused && { fontWeight: '600' },
+                  isFocused && fontForWeight('sans', 600),
                   labelAnimatedStyle,
                 ]}
                 numberOfLines={1}
@@ -225,7 +227,7 @@ const sidebarStyles = StyleSheet.create({
   container: {
     height: '100%',
     borderRightWidth: StyleSheet.hairlineWidth,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 2, height: 0 },
     shadowOpacity: 0.08,
     shadowRadius: 8,
@@ -258,8 +260,7 @@ const sidebarStyles = StyleSheet.create({
     alignItems: 'center',
   },
   tabLabel: {
-    fontSize: 14,
-    fontWeight: '500',
+    ...typeStyles.label,
   },
   inlineBadge: {
     marginLeft: 'auto',
@@ -279,7 +280,6 @@ const sidebarStyles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   badgeText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...typeStyles.overline,
   },
 });

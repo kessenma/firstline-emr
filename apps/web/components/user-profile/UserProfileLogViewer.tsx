@@ -99,7 +99,7 @@ export function UserProfileLogViewer({ userId, className, defaultOpen = false }:
                     <AccordionTrigger className="px-6 py-4" data-testid="profile-log-toggle">
                         <div className="flex items-center gap-2 transition-colors border border-border p-2 rounded-2xl hover:bg-accent hover:text-accent-foreground">
                             <History className="h-5 w-5 text-primary"/>
-                            <CardTitle className="text-xl text-foreground">Profile history</CardTitle>
+                            <CardTitle className="text-foreground">Profile history</CardTitle>
                         </div>
                     </AccordionTrigger>
                     <AccordionContent>
@@ -119,7 +119,7 @@ export function UserProfileLogViewer({ userId, className, defaultOpen = false }:
                                 {error && (
                                     <div className="flex flex-col items-start gap-2">
                                         <p className="text-sm text-red-700 dark:text-red-400">{error}</p>
-                                        <Button type="button" variant="outline" size="sm" onClick={() => void load(loaded ? nextCursor : null)}>
+                                        <Button type="button" intent="outline" size="sm" onClick={() => void load(loaded ? nextCursor : null)}>
                                             Try again
                                         </Button>
                                     </div>
@@ -133,7 +133,7 @@ export function UserProfileLogViewer({ userId, className, defaultOpen = false }:
                                     <div>
                                         <Button
                                             type="button"
-                                            variant="outline"
+                                            intent="outline"
                                             size="sm"
                                             onClick={() => void load(nextCursor)}
                                             data-testid="profile-log-more"

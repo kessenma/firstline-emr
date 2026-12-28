@@ -11,6 +11,7 @@ import EmailField from "@/components/ui/emailField";
 import TermsAgreementDrawer from './policy-and-terms/TermsAgreementDrawer';
 import { Switch } from "@/components/ui/switch";
 import { Fingerprint, Info, ShieldCheck, Zap, RefreshCw, Lock } from "lucide-react";
+import { IconButton } from "@/components/ui/button";
 import {
     Sheet,
     SheetContent,
@@ -115,14 +116,13 @@ const PasswordEmailForm = () => {
                                     <span className="text-sm font-medium text-foreground">Enable Passkey Login</span>
                                     <span className="text-xs text-muted-foreground">Use Face ID, Touch ID, or fingerprint</span>
                                 </div>
-                                <button
+                                <IconButton
                                     type="button"
+                                    size="icon-sm"
                                     onClick={() => setShowPasskeyInfo(true)}
-                                    className="text-muted-foreground hover:text-foreground transition-colors"
-                                    aria-label="Learn more about passkeys"
-                                >
-                                    <Info className="h-4 w-4" />
-                                </button>
+                                    label="Learn more about passkeys"
+                                    icon={<Info />}
+                                />
                             </div>
                             <Switch
                                 checked={passkeyEnabled}

@@ -16,6 +16,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import AdminDashboardView from '../../components/admin/AdminDashboardView';
 import type { AdminStackParamList } from '../../navigation/AdminStackNavigator';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
+import { typeStyles } from '../../theme/typography';
 
 /**
  * AdminDashboardScreen
@@ -49,8 +50,8 @@ export default function AdminDashboardScreen() {
           style={[styles.devButton, { backgroundColor: colors.primary }]}
           onPress={() => navigation.navigate('PowerSyncTest' as never)}
         >
-          <Database size={16} color={colors.textInverse} />
-          <Text style={[styles.devButtonText, { color: colors.textInverse }]}>PowerSync Test</Text>
+          <Database size={16} color={colors.primaryForeground} />
+          <Text style={[styles.devButtonText, { color: colors.primaryForeground }]}>PowerSync Test</Text>
         </TouchableOpacity>
       )}
 
@@ -79,7 +80,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   devButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
 });

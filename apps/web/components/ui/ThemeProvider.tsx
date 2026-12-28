@@ -2,7 +2,7 @@
 /*
 Usage Guide
 
-1) Wrap page content to apply role/brand classes
+1) Wrap page content to apply the light/dark theme
 
    import { ThemeProvider } from "@/components/ui/ThemeProvider"
 
@@ -14,9 +14,9 @@ Usage Guide
      )
    }
 
-   ThemeProvider reads the logged-in user's accountType and sets:
-   - role-* → sets --primary (Doctor/Triage)
-   - brand-* → sets --accent (Scientific/Global)
+   ThemeProvider sets .dark from the user's theme setting. Colours are one greyscale theme for
+   every account (design-system Phase 7): the old role-* / brand-* classes that tinted
+   --primary and --accent per account type are gone (role colours stay for icons and chips).
 
 2) Style components using Tailwind token classes
 
@@ -26,16 +26,11 @@ Usage Guide
    - borders: border border-border
    - cards: bg-card text-foreground
    - primary actions: bg-primary text-primary-foreground
-   - accents: bg-accent text-accent-foreground
+   - hover and selected: bg-accent text-accent-foreground (a neutral grey)
 
-   These map to CSS variables defined in styles/globals.css and adapt to role/brand automatically.
+   These map to CSS variables generated from packages/shared/src/theme/semantic.ts.
 
-3) Aurora background
-
-   <AuroraBackground auroraStyle="accent" /> uses --accent from brand-* classes.
-   In edit mode, you can switch to a neutral style (e.g., "orange").
-
-4) Read tokens in JS when needed
+3) Read tokens in JS when needed
 
    Use useThemeTokens() only for libraries that require raw values (charts, inline styles).
    Prefer Tailwind token classes for normal UI styling.
@@ -43,48 +38,22 @@ Usage Guide
 
 import type { ReactNode } from "react";
 import { useMemo, useEffect } from "react";
-import { useSession } from "next-auth/react";
 import { useUserSettings } from "@/components/user-profile/settings/UserSettingsViewModel";
 import { useThemeStore } from "@/stores/useThemeStore";
-import { isClinician, isTriage } from "@firstline/shared/user";
 
 type ThemeProviderMode = "user" | "admin" | "neutral";
 
 type ThemeProviderProps = {
   children: ReactNode;
   mode?: ThemeProviderMode;
-  roleOverride?: string;
-  brandOverride?: string;
   themeModeOverride?: "light" | "dark" | "system";
 };
 
 export function ThemeProvider({
   children,
   mode = "user",
-  roleOverride,
-  brandOverride,
   themeModeOverride,
 }: ThemeProviderProps) {
-  const { data: session } = useSession();
-  const accountType = session?.user?.accountType;
-
-  const derivedRoleClass =
-    isClinician(accountType)
-      ? "role-doctor"
-      : isTriage(accountType)
-        ? "role-triage"
-        : "";
-  const derivedBrandClass =
-    isClinician(accountType)
-      ? "brand-scientific"
-      : isTriage(accountType)
-        ? "brand-global"
-        : "";
-
-  const roleClass = roleOverride ?? (mode === "user" ? derivedRoleClass : "");
-  const brandClass =
-    brandOverride ?? (mode === "user" ? derivedBrandClass : "");
-
   // Always call hooks at top level (can't be conditional)
   // But we can avoid using settings when mode is not "user"
   const { settings } = useUserSettings();
@@ -147,7 +116,7 @@ export function ThemeProvider({
   }, [themeMode]);
 
   return (
-    <div id="theme-root" className={`${roleClass} ${brandClass}`}>
+    <div id="theme-root">
       {children}
     </div>
   );

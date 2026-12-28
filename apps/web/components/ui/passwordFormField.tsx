@@ -5,6 +5,7 @@ import { useFormContext } from 'react-hook-form';
 import * as Form from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { EyeOff, Eye } from "lucide-react";
+import { IconButton } from "./button";
 
 interface PasswordFormFieldProps {
     fieldName: string;
@@ -70,20 +71,17 @@ const PasswordFormField: React.FC<PasswordFormFieldProps> = ({
                         } left-2 pointer-events-none`}>
                             {fieldLabel}
                         </Form.FormLabel>
-                        <button
+                        <IconButton
                             type="button"
+                            size="icon-sm"
                             onMouseDown={() => setIsPasswordVisible(true)}
                             onMouseUp={() => setIsPasswordVisible(false)}
                             onMouseLeave={() => setIsPasswordVisible(false)}
-                            className="absolute right-2 top-1/2 transform -translate-y-1/2"
+                            className="absolute right-1 top-1/2 -translate-y-1/2"
                             tabIndex={-1}
-                        >
-                            {isPasswordVisible ? (
-                                <Eye className="h-5 w-5 text-muted-foreground" />
-                            ) : (
-                                <EyeOff className="h-5 w-5 text-muted-foreground" />
-                            )}
-                        </button>
+                            label="Hold to show the password"
+                            icon={isPasswordVisible ? <Eye /> : <EyeOff />}
+                        />
                         {showTooltip && (
                             <div className="absolute left-0 top-full w-full bg-muted text-foreground text-sm p-2 rounded shadow-lg z-10">
                                 Eight or more characters and at least one number

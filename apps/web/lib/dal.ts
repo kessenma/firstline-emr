@@ -17,7 +17,15 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { noteDemoActivity } from "@/lib/demo/activity";
-import type { SessionEndReason } from "@firstline/shared/user";
+import {
+  checkStaffSession,
+  noteStaffSessionActivity,
+  type StaffSessionAdoption,
+} from "@/lib/sessions";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
+import { noteTestAccountUse } from "@/lib/testAccounts/use";
+import type { WebSessionEndReason } from "@/lib/webSessions";
+import { sessionEndCode, type SessionEndReason, type StaffSessionEndReason } from "@firstline/shared/user";
 
 /**
  * User session information
@@ -82,6 +90,11 @@ export const verifySession = cache(
       if (options?.noRedirect) return null;
       redirect(options?.redirectTo || "/auth/login");
     }
+    if (!options?.noRedirect && !options?.redirectTo) {
+      // A cookie NextAuth no longer accepts: the sign-in page says why.
+      const ended = await endedWebSessionReason();
+      if (ended) redirect(`/auth/login?reason=${sessionEndCode(ended)}`);
+    }
 
     // Try JWT token (mobile clients)
     // We need to construct a mock request object with headers
@@ -142,18 +155,25 @@ export async function verifySessionFromRequest(
  * - "not_approved": the account isn't approved (pending or denied),
  * - "signed_out_elsewhere": the Bearer token's version is old (password changed,
  *   denial, signed out on all devices),
+ * - a staff session end reason (`signed_out`, `ended_by_admin`, ...): the
+ *   session the token or cookie names has ended (lib/sessions/); a token or
+ *   cookie that names no session is "expired",
  * - null: none of these (the session would be accepted).
+ * A browser's cookie that NextAuth no longer accepts is read here only for
+ * its own account and session, to say which of these it is.
  */
 export async function sessionEndReason(
   request: Request,
-): Promise<SessionEndReason | "too_old" | null> {
+): Promise<SessionEndReason | StaffSessionEndReason | "too_old" | null> {
   const session = await readSessionFromRequest(request);
   if (!session) {
     const token = bearerToken(request.headers.get("authorization"));
-    return token && sessionTokenIsTooOld(token) ? "too_old" : "expired";
+    if (token) return sessionTokenIsTooOld(token) ? "too_old" : "expired";
+    return (await endedWebSessionReason()) ?? "expired";
   }
   const user = await readAccount(session.userId);
-  if (!user) return "removed";
+  // A temporary test account whose time is up is gone as far as a session can tell.
+  if (!user || testAccountEnded(user)) return "removed";
   if (!user.authorized) return "not_approved";
   if (
     session.bearerTokenVersion !== undefined &&
@@ -164,13 +184,47 @@ export async function sessionEndReason(
   ) {
     return "signed_out_elsewhere";
   }
+  if (session.bearerTokenVersion !== undefined) {
+    const check = await checkStaffSession(
+      session.bearerSessionId,
+      user.id,
+      new Date(),
+      session.bearerAdoption,
+    );
+    if (!check.ok) return check.reason === "missing" ? "expired" : check.reason;
+  }
   return null;
+}
+
+/** Why the request's NextAuth cookie ended, when it carries one NextAuth refused. */
+async function endedWebSessionReason(): Promise<WebSessionEndReason | null> {
+  const secret = process.env.NEXTAUTH_SECRET ?? "";
+  if (!secret) return null;
+  try {
+    const store = await cookies();
+    if (typeof store.getAll !== "function") return null;
+    // Loaded here: only a refused request reads them.
+    const { sessionCookieParts } = await import("@/lib/webSessionCookie");
+    const parts = sessionCookieParts(store.getAll());
+    if (!parts) return null;
+    const { decode } = await import("next-auth/jwt");
+    const token = await decode({ token: parts.value, secret });
+    if (!token) return null;
+    const { webSessionEndReason } = await import("@/lib/webSessions");
+    return await webSessionEndReason(token);
+  } catch {
+    return null;
+  }
 }
 
 /** A session read from the request, before the account is checked. */
 type RequestSession = UserSession & {
   /** Set when the session came from a Bearer session token. */
   bearerTokenVersion?: number;
+  /** The staff session the Bearer token names (`sid`), when it names one. */
+  bearerSessionId?: string;
+  /** Set for a phone's token from before sessions: its row is written at first use. */
+  bearerAdoption?: StaffSessionAdoption;
 };
 
 /**
@@ -184,13 +238,14 @@ const readAccount = cache(async (userId: string) =>
     where: eq(users.id, userId),
     columns: {
       id: true,
+      email: true,
       authorized: true,
       accountType: true,
       tokenVersion: true,
       demoSpace: true,
     },
     extras: personSpecialtiesExtra(),
-    with: { admin: true },
+    with: { admin: true, testAccount: TEST_ACCOUNT_GATE },
   }),
 );
 
@@ -207,7 +262,9 @@ const readAccount = cache(async (userId: string) =>
  * - Admin flag, account type and specialties come from the database, not the
  *   token or the session cookie (web pages and API routes alike).
  * - A Bearer session token must carry the account's current token version
- *   (raised on password change and denial; see lib/sessionToken.ts).
+ *   (raised on password change and denial; see lib/sessionToken.ts), and name
+ *   a staff session of this account that is still open (lib/sessions/). The
+ *   browser's cookie is held to the same in the NextAuth `jwt` callback.
  */
 async function applyCurrentAccountState(
   session: RequestSession,
@@ -216,6 +273,9 @@ async function applyCurrentAccountState(
   const user = await readAccount(session.userId);
 
   if (!user) return null;
+  // A temporary test account past its time (or with test accounts switched off) has no
+  // session, waiting-room routes included (lib/testAccounts/gate.ts).
+  if (testAccountEnded(user)) return null;
   if (!user.authorized && !allowPending) return null;
   if (
     session.bearerTokenVersion !== undefined &&
@@ -226,8 +286,33 @@ async function applyCurrentAccountState(
   ) {
     return null;
   }
+  if (session.bearerTokenVersion !== undefined) {
+    // Ended (sign-out, an admin, a password change) or never named: refused.
+    // A row that can't be read throws, as an account that can't be read does;
+    // so does the row of a phone's older token that can't be written.
+    const check = await checkStaffSession(
+      session.bearerSessionId,
+      user.id,
+      new Date(),
+      session.bearerAdoption,
+    );
+    if (!check.ok) return null;
+  }
 
-  const { bearerTokenVersion: _version, ...rest } = session;
+  // A phone's accepted token notes the phone's last activity (lib/sessions/).
+  // Not awaited.
+  if (session.bearerSessionId) void noteStaffSessionActivity(session.bearerSessionId);
+
+  // The session is accepted. For a test account that is its last use (lib/testAccounts/use.ts);
+  // for every other account the call returns at once.
+  await noteTestAccountUse(user);
+
+  const {
+    bearerTokenVersion: _version,
+    bearerSessionId: _session,
+    bearerAdoption: _adoption,
+    ...rest
+  } = session;
   return {
     ...rest,
     accountType: user.accountType,
@@ -273,6 +358,8 @@ async function readSessionFromRequest(
     firstName: claims.firstName,
     lastName: claims.lastName,
     bearerTokenVersion: claims.tokenVersion,
+    ...(claims.sessionId ? { bearerSessionId: claims.sessionId } : {}),
+    ...(claims.adoption ? { bearerAdoption: claims.adoption } : {}),
   };
 }
 

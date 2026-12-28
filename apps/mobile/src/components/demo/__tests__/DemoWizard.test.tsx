@@ -662,12 +662,13 @@ describe('a server this app is ahead of ("This server has not been updated yet."
   });
 
   it('a disabled label is drawn in the muted colour of a disabled button, not white', async () => {
-    const { lightColors } = require('../../../utils/colors');
+    const { darkColors } = require('../../../utils/colors');
     const { buttonContentColor } = require('../../ui/Button');
     const o = await open({ props: { blocked: true } });
     const label = o.view.getByText('Start');
     const color = ([] as Array<{ color?: string }>).concat(label.props.style).reduce<string | undefined>((found, s) => s?.color ?? found, undefined);
-    expect(color).toBe(buttonContentColor('teal', lightColors, true));
+    // The wizard sits on the sign-in screen's fixed dark ground, so it reads the dark roles.
+    expect(color).toBe(buttonContentColor('primary', darkColors, true));
     expect(color?.toLowerCase()).not.toBe('#ffffff');
   });
 });

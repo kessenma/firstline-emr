@@ -32,6 +32,7 @@ import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
 import { servedAddress } from "./serviceAddress";
+import { logoVariantUrls, themeVersionOf } from "./theme";
 
 export { PROFILE_ID };
 export type { OrgProfilePatch };
@@ -163,6 +164,8 @@ export function toPublicProfile(
     secondaryColor: profile.secondaryColor,
     brandPatientPages: profile.brandPatientPages,
     showPoweredBy: profile.showPoweredBy,
+    themeVersion: themeVersionOf(profile),
+    ...(logoVariantUrls(profile) ? { logoVariants: logoVariantUrls(profile) } : {}),
     staffDocumentVersions,
     services: publicServiceUrls(),
     phoneCodeList: profile.phoneCodeList,

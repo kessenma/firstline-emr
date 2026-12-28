@@ -10,7 +10,7 @@ import Animated, {
   Easing,
 } from 'react-native-reanimated';
 import Svg, { Defs, RadialGradient, Stop, Rect } from 'react-native-svg';
-import { palette } from '../../utils/colors';
+import { neutral } from '@firstline/shared/theme';
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 
@@ -110,11 +110,12 @@ const AnimatedBlob = ({ config }: { config: BlobConfig }) => {
   );
 };
 
-// Blob configurations using Firstline brand colors
+// Blob configurations: neutral greys on near-black (design-system Phase 7; they were
+// navy, teal and blue), so an organization's colour is the only colour on these screens
 const BLOB_CONFIGS: BlobConfig[] = [
   {
     id: 'blob1',
-    color: palette.navy[600],
+    color: neutral[600],
     size: SCREEN_WIDTH * 1.4,
     initialX: SCREEN_WIDTH * 0.3,
     initialY: SCREEN_HEIGHT * 0.15,
@@ -126,7 +127,7 @@ const BLOB_CONFIGS: BlobConfig[] = [
   },
   {
     id: 'blob2',
-    color: palette.teal[500],
+    color: neutral[500],
     size: SCREEN_WIDTH * 1.0,
     initialX: SCREEN_WIDTH * 0.7,
     initialY: SCREEN_HEIGHT * 0.25,
@@ -138,7 +139,7 @@ const BLOB_CONFIGS: BlobConfig[] = [
   },
   {
     id: 'blob3',
-    color: palette.blue[400],
+    color: neutral[700],
     size: SCREEN_WIDTH * 1.2,
     initialX: SCREEN_WIDTH * 0.5,
     initialY: SCREEN_HEIGHT * 0.55,
@@ -150,7 +151,7 @@ const BLOB_CONFIGS: BlobConfig[] = [
   },
   {
     id: 'blob4',
-    color: palette.teal[700],
+    color: neutral[800],
     size: SCREEN_WIDTH * 0.8,
     initialX: SCREEN_WIDTH * 0.2,
     initialY: SCREEN_HEIGHT * 0.7,
@@ -162,7 +163,7 @@ const BLOB_CONFIGS: BlobConfig[] = [
   },
   {
     id: 'blob5',
-    color: palette.navy[400],
+    color: neutral[400],
     size: SCREEN_WIDTH * 0.9,
     initialX: SCREEN_WIDTH * 0.8,
     initialY: SCREEN_HEIGHT * 0.8,
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   },
   baseBackground: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: palette.navy[950],
+    backgroundColor: neutral[950],
   },
   blobLayer: {
     ...StyleSheet.absoluteFillObject,

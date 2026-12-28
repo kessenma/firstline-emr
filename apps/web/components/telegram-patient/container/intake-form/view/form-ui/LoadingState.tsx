@@ -15,7 +15,7 @@ export function LoadingState({ language }: LoadingStateProps) {
       <div className="text-center">
         <div
           className="animate-spin rounded-full h-12 w-12 border-b-2 mx-auto"
-          style={{ borderBottomColor: "var(--org-secondary, #359d98)" }}
+          style={{ borderBottomColor: "var(--org-secondary, hsl(var(--border-strong)))" }}
         ></div>
         <p className="mt-4 text-muted-foreground">
           {translations.loading[safeLanguage]}

@@ -29,6 +29,7 @@ import { usePatientPhotosViewModel } from './hooks/usePatientPhotosViewModel';
 import { useMediaUpload, type UploadingItem } from './hooks/useMediaUpload';
 import { useQueuedPatientPhotos } from './hooks/useQueuedPatientPhotos';
 import { usePatientChart } from '../PatientChartContext';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 type PatientMediaFilter = 'all' | 'images' | 'documents';
 
@@ -42,6 +43,7 @@ export const PatientPhotosGalleryView: React.FC<PatientPhotosGalleryViewProps> =
   insideBottomSheet,
 }) => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const [refreshing, setRefreshing] = useState(false);
   const [filterType, setFilterType] = useState<PatientMediaFilter>('all');
 
@@ -167,6 +169,7 @@ export const PatientPhotosGalleryView: React.FC<PatientPhotosGalleryViewProps> =
         refreshing={refreshing}
         ListHeaderComponent={renderListHeader()}
         FlatListComponent={insideBottomSheet ? BottomSheetFlatList : undefined}
+        scrollHandlers={chartScroll}
         renderThumbnail={
           hasDemoPhotos
             ? ({ item, index, isSelected }) => (

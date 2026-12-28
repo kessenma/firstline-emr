@@ -101,18 +101,18 @@ const EmailStep: React.FC<EmailStepProps> = ({ onNext }) => {
                             </p>
                         )}
                     </div>
-                    <Button
+                    <Button intent="primary"
                         type="submit"
                         className="w-full"
                         disabled={loading || countdown > 0}
                     >
                         {loading ? (
                             <>
-                                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                                <Loader2 className="h-4 w-4 animate-spin" />
                             </>
                         ) : countdown > 0 ? (
                             <>
-                                <Timer className="mr-2 h-4 w-4" />
+                                <Timer className="h-4 w-4" />
                                 {countdown}s
                             </>
                         ) : (

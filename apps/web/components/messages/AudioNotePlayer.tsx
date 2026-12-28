@@ -205,7 +205,7 @@ export function AudioNotePlayer({ mediaUrl }: AudioNotePlayerProps) {
           className="flex justify-center mb-4"
         >
           <Button
-            variant="orangeOutline"
+            intent="outline"
             size="icon"
             onClick={togglePlayPause}
             aria-label={isPlaying ? "Pause" : "Play"}

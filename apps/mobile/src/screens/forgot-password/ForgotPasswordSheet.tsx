@@ -19,8 +19,9 @@ import {
 import { BottomSheet } from '../../components/BottomSheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { authService } from '../../services/AuthService';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { palette } from '../../utils/colors';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 interface ForgotPasswordSheetProps {
   visible: boolean;
@@ -206,7 +207,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
         return (
           <View style={styles.stepContainer}>
             <View style={styles.iconWrapper}>
-              <Mail size={32} color={palette.teal[400]} />
+              <Mail size={32} color={colors.text} />
             </View>
             <Text style={[styles.description, { color: colors.textSecondary }]}>
               Enter your email and we'll send you a verification code to reset your password.
@@ -216,7 +217,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
             <TextInput
               style={[styles.input, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
               placeholder="name@example.com"
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={email}
               onChangeText={(t) => { setEmail(t); setError(''); }}
               autoCapitalize="none"
@@ -229,17 +230,17 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <TouchableOpacity
-              style={[styles.primaryButton, !email.trim() && styles.buttonDisabled]}
+              style={[styles.primaryButton, { backgroundColor: colors.primary }, !email.trim() && styles.buttonDisabled]}
               onPress={handleSendCode}
               disabled={loading || !email.trim()}
               activeOpacity={0.7}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={colors.primaryForeground} size="small" />
               ) : (
                 <>
-                  <Text style={styles.primaryButtonText}>Send Verification Code</Text>
-                  <ArrowRight size={16} color="#fff" />
+                  <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Send Verification Code</Text>
+                  <ArrowRight size={16} color={colors.primaryForeground} />
                 </>
               )}
             </TouchableOpacity>
@@ -250,11 +251,11 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
         return (
           <View style={styles.stepContainer}>
             <View style={styles.iconWrapper}>
-              <KeyRound size={32} color={palette.teal[400]} />
+              <KeyRound size={32} color={colors.text} />
             </View>
             <Text style={[styles.description, { color: colors.textSecondary }]}>
               We sent a 6-character code to{' '}
-              <Text style={{ color: colors.text, fontWeight: '600' }}>{email}</Text>.
+              <Text style={[styles.strong, { color: colors.text }]}>{email}</Text>.
               Check your email and enter the code below.
             </Text>
 
@@ -266,7 +267,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
                 { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary },
               ]}
               placeholder="ABC123"
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={code}
               onChangeText={(t) => { setCode(t.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)); setError(''); }}
               autoCapitalize="characters"
@@ -278,17 +279,17 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <TouchableOpacity
-              style={[styles.primaryButton, code.length !== 6 && styles.buttonDisabled]}
+              style={[styles.primaryButton, { backgroundColor: colors.primary }, code.length !== 6 && styles.buttonDisabled]}
               onPress={handleVerifyCode}
               disabled={loading || code.length !== 6}
               activeOpacity={0.7}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={colors.primaryForeground} size="small" />
               ) : (
                 <>
-                  <Text style={styles.primaryButtonText}>Verify Code</Text>
-                  <ArrowRight size={16} color="#fff" />
+                  <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Verify Code</Text>
+                  <ArrowRight size={16} color={colors.primaryForeground} />
                 </>
               )}
             </TouchableOpacity>
@@ -299,11 +300,11 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               disabled={cooldown > 0 || loading}
               activeOpacity={0.7}
             >
-              <RefreshCw size={14} color={cooldown > 0 ? colors.textTertiary : palette.teal[400]} />
+              <RefreshCw size={14} color={cooldown > 0 ? colors.textTertiary : colors.primaryText} />
               <Text
                 style={[
                   styles.resendText,
-                  { color: cooldown > 0 ? colors.textTertiary : palette.teal[400] },
+                  { color: cooldown > 0 ? colors.textTertiary : colors.primaryText },
                 ]}
               >
                 {cooldown > 0 ? `Resend code in ${cooldown}s` : 'Resend code'}
@@ -316,7 +317,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
         return (
           <View style={styles.stepContainer}>
             <View style={styles.iconWrapper}>
-              <KeyRound size={32} color={palette.teal[400]} />
+              <KeyRound size={32} color={colors.text} />
             </View>
             <Text style={[styles.description, { color: colors.textSecondary }]}>
               Create a new password for your account.
@@ -327,7 +328,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               <TextInput
                 style={[styles.input, styles.passwordInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
                 placeholder="Minimum 8 characters"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 value={newPassword}
                 onChangeText={(t) => { setNewPassword(t); setError(''); }}
                 secureTextEntry={!showPassword}
@@ -352,7 +353,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               <TextInput
                 style={[styles.input, styles.passwordInput, { color: colors.text, borderColor: colors.border, backgroundColor: colors.surfaceSecondary }]}
                 placeholder="Re-enter your password"
-                placeholderTextColor={colors.textTertiary}
+                placeholderTextColor={colors.placeholder}
                 value={confirmPassword}
                 onChangeText={(t) => { setConfirmPassword(t); setError(''); }}
                 secureTextEntry={!showConfirm}
@@ -373,13 +374,13 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
 
             {/* Validation hints */}
             <View style={styles.validationHints}>
-              <Text style={[styles.hint, hasMinLength && styles.hintValid]}>
+              <Text style={[styles.hint, hasMinLength && { color: colors.successText }]}>
                 {hasMinLength ? '\u2713' : '\u2022'} At least 8 characters
               </Text>
-              <Text style={[styles.hint, hasNumber && styles.hintValid]}>
+              <Text style={[styles.hint, hasNumber && { color: colors.successText }]}>
                 {hasNumber ? '\u2713' : '\u2022'} Contains a number
               </Text>
-              <Text style={[styles.hint, passwordsMatch && styles.hintValid]}>
+              <Text style={[styles.hint, passwordsMatch && { color: colors.successText }]}>
                 {passwordsMatch ? '\u2713' : '\u2022'} Passwords match
               </Text>
             </View>
@@ -387,15 +388,15 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
             {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <TouchableOpacity
-              style={[styles.primaryButton, !passwordValid && styles.buttonDisabled]}
+              style={[styles.primaryButton, { backgroundColor: colors.primary }, !passwordValid && styles.buttonDisabled]}
               onPress={handleResetPassword}
               disabled={loading || !passwordValid}
               activeOpacity={0.7}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={colors.primaryForeground} size="small" />
               ) : (
-                <Text style={styles.primaryButtonText}>Reset Password</Text>
+                <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Reset Password</Text>
               )}
             </TouchableOpacity>
           </View>
@@ -404,7 +405,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
       case 4:
         return (
           <View style={[styles.stepContainer, styles.successContainer]}>
-            <CheckCircle2 size={56} color={palette.teal[400]} />
+            <CheckCircle2 size={56} color={colors.text} />
             <Text style={[styles.successTitle, { color: colors.text }]}>
               Password Reset Successfully
             </Text>
@@ -412,11 +413,11 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               You can now sign in with your new password.
             </Text>
             <TouchableOpacity
-              style={styles.primaryButton}
+              style={[styles.primaryButton, { backgroundColor: colors.primary }]}
               onPress={handleClose}
               activeOpacity={0.7}
             >
-              <Text style={styles.primaryButtonText}>Back to Login</Text>
+              <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Back to Login</Text>
             </TouchableOpacity>
           </View>
         );
@@ -440,6 +441,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
 };
 
 const styles = StyleSheet.create({
+  strong: fontForWeight('sans', 600),
   stepContainer: {
     paddingHorizontal: spacing.base,
     paddingTop: spacing.sm,
@@ -449,27 +451,24 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   description: {
-    fontSize: typography.fontSize.base,
-    lineHeight: 22,
+    ...typeStyles.body,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '600',
+    ...typeStyles.label,
     marginBottom: spacing.sm,
   },
   input: {
+    ...typeStyles.body,
     height: 48,
     borderWidth: 1,
     borderRadius: borderRadius.lg,
     paddingHorizontal: spacing.base,
-    fontSize: typography.fontSize.base,
   },
   codeInput: {
+    ...typeStyles.sectionTitle,
     textAlign: 'center',
-    fontSize: typography.fontSize.xl,
-    fontWeight: '600',
     letterSpacing: 6,
   },
   passwordContainer: {
@@ -493,22 +492,19 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     gap: 8,
-    backgroundColor: palette.teal[500],
     paddingVertical: 14,
     paddingHorizontal: 24,
     borderRadius: borderRadius.lg,
     marginTop: spacing.lg,
   },
   primaryButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: '600',
-    color: '#fff',
+    ...typeStyles.bodyStrong,
   },
   buttonDisabled: {
     opacity: 0.4,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     color: palette.red[400],
     marginTop: spacing.sm,
   },
@@ -521,27 +517,22 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   resendText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '500',
+    ...typeStyles.label,
   },
   validationHints: {
     marginTop: spacing.md,
     gap: 4,
   },
   hint: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     color: palette.grey[400],
-  },
-  hintValid: {
-    color: palette.teal[400],
   },
   successContainer: {
     alignItems: 'center',
     paddingTop: spacing.xl,
   },
   successTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: '700',
+    ...typeStyles.sectionTitle,
     marginTop: spacing.base,
     marginBottom: spacing.sm,
   },
