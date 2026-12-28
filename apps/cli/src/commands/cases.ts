@@ -1,11 +1,13 @@
 // Docs: https://docs.firstline.care/command-line/cases/
 // apps/cli/src/commands/cases.ts
-// `firstline cases list | export | import` (My cases, package C): a mission's case list in the
-// terminal or as a spreadsheet, and planning before the team arrives from a spreadsheet (D17).
-// Thin: the routes under /api/cli/cases run the app's own list and import as the key's admin,
-// and decide what is refused. The import is a dry run unless --apply; --apply writes into the
-// mission's drafts (a planner publishes them in the app) or, on a mission that plans live, onto
-// the list. It never makes patients.
+// `firstline cases list | export | import | publish` (My cases, packages C and C2): a mission's
+// case list in the terminal or as a spreadsheet, planning before the team arrives from a
+// spreadsheet (D17), and publishing the planners' drafts on a test server (Q30).
+// Thin: the routes under /api/cli/cases run the app's own list, import and publish as the key's
+// admin, and decide what is refused. The import is a dry run unless --apply; --apply writes into
+// the mission's drafts (a planner publishes them in the app, or `cases publish` does) or, on a
+// mission that plans live, onto the list. It never makes patients. `cases publish` shows what
+// will be published and who will be told, asks, then sends the same notices as the app.
 
 import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -13,6 +15,7 @@ import { ExitCode, type ExitCodeValue } from "@firstline/shared/cli";
 import {
   CLI_CASES_IMPORT_PATH,
   CLI_CASES_PATH,
+  CLI_CASES_PUBLISH_PATH,
   IMPORT_TEMPLATE_HEADER,
   IMPORT_COLUMNS,
   MY_CASES_LIMITS,
@@ -21,13 +24,19 @@ import {
   dayLabel,
   dayRange,
   draftDays,
+  isValidDay,
   parseImportCsv,
+  publishPreview,
   publishedLines,
   type CaseLine,
   type CliCasesResponse,
   type CliImportResponse,
   type DraftDayView,
   type ImportInput,
+  type PublishConflict,
+  type PublishInput,
+  type PublishPreview,
+  type PublishResponse,
 } from "@firstline/shared/my-cases";
 import { openSession, type Session } from "../auth";
 import { binaryStdout, checkTarget, outTarget, PrivateFile, type ExchangeIo } from "../files";
@@ -345,8 +354,175 @@ async function importCases(ctx: CommandContext): Promise<ExitCodeValue> {
   });
 }
 
+// ── cases publish (round 2, Q30) ──
+
+/** Said before the question: the command is for test servers and its notices are real. */
+export const PUBLISH_WARNING =
+  "firstline cases publish is meant for test servers: it sends the same notices as Publish in the app, to real accounts.";
+
+/** Groups sorted days into windows the list route accepts (62 days at most each). */
+export function dayWindows(days: readonly string[]): Array<{ from: string; to: string }> {
+  const out: Array<{ from: string; to: string }> = [];
+  for (const d of [...days].sort()) {
+    const last = out[out.length - 1];
+    if (last && d <= addDays(last.from, MY_CASES_LIMITS.rangeDaysMax - 1)) last.to = d;
+    else out.push({ from: d, to: d });
+  }
+  return out;
+}
+
+/** The list and drafts of the days, in as many requests as the 62-day limit needs, merged. */
+async function listWithDrafts(s: Session, missionId: string | null, days: readonly string[]): Promise<CliCasesResponse> {
+  let merged: CliCasesResponse | null = null;
+  for (const w of dayWindows(days)) {
+    const q = new URLSearchParams({ missionId: missionId ?? "org", from: w.from, to: w.to, draft: "1" });
+    const a = await call<CliCasesResponse>(s, `${CLI_CASES_PATH}?${q}`);
+    if (!merged) {
+      merged = { ...a, drafts: [...(a.drafts ?? [])], roomTeams: [...(a.roomTeams ?? [])], list: { ...a.list, cases: [...a.list.cases] } };
+      continue;
+    }
+    const seen = new Set(merged.list.cases.map((c) => c.id));
+    merged.list.cases.push(...a.list.cases.filter((c) => !seen.has(c.id)));
+    merged.drafts!.push(...(a.drafts ?? []));
+    merged.roomTeams!.push(...(a.roomTeams ?? []));
+  }
+  if (!merged) throw new CliError(ExitCode.Failed, "No days to read.");
+  return merged;
+}
+
+/** The text of the preview: each day after Publish, then who will be told. */
+export function publishPreviewLines(where: string, preview: PublishPreview, youName: string | null): string[] {
+  const n = preview.days.length;
+  const out = [`Publish ${where}: ${n} day${n === 1 ? "" : "s"}, ${preview.changes} change${preview.changes === 1 ? "" : "s"}.`];
+  for (const d of preview.days) {
+    const by = d.editedByName ? `, saved by ${d.editedByName}` : "";
+    out.push("", `${dayLabel(d.day)}: ${d.changes} change${d.changes === 1 ? "" : "s"}${by}. After Publish (* changed):`);
+    if (!d.lines.length) out.push("  No cases.");
+    for (const l of d.lines) out.push(`  ${caseText(l, false)}`);
+    for (const why of d.skipped) out.push(`  Not applied: ${why}`);
+  }
+  out.push("");
+  if (!preview.told.length) out.push("Nobody will be told: no account is put on, taken off, moved or cancelled.");
+  else {
+    const k = preview.told.length;
+    out.push(`Who will be told (${k} ${k === 1 ? "person" : "people"}; a notice each, in the app and by push or the staff bot as they chose):`);
+    for (const p of preview.told) out.push(`  ${p.name}: ${p.lines.join("; ")}`);
+  }
+  out.push(`${youName ? `You (${youName})` : "You"} won't be told about your own publish.`);
+  return out;
+}
+
+const conflictLine = (c: PublishConflict) =>
+  `  ${dayLabel(c.day)}: ${c.what}${c.changedByName ? ` (by ${c.changedByName})` : ""}${c.overridable ? "" : " (can't be overridden)"}`;
+
+/** One publish request. A conflict comes back as its list; any other refusal throws. */
+async function sendPublish(s: Session, body: PublishInput): Promise<{ ok: true; answer: PublishResponse } | { ok: false; conflicts: PublishConflict[]; message: string }> {
+  const res = await s.api.send(CLI_CASES_PUBLISH_PATH, { method: "POST", json: body });
+  const text = await res.text();
+  if (res.status === 404 && !hasJsonError(text)) throw new CliError(ExitCode.NotSetUp, CASES_NOT_ON_SERVER);
+  if (res.status === 409) {
+    try {
+      const b = JSON.parse(text) as { code?: string; error?: string; conflicts?: PublishConflict[] };
+      if (b.code === "publish_conflict") return { ok: false, conflicts: b.conflicts ?? [], message: b.error ?? "Changes were published meanwhile." };
+    } catch {
+      // Not JSON: handled below.
+    }
+  }
+  if (res.status >= 400) throw new CliError(exitCodeForStatus(res.status), messageFrom(res.status, text));
+  try {
+    return { ok: true, answer: JSON.parse(text) as PublishResponse };
+  } catch {
+    throw new CliError(ExitCode.Failed, `Firstline's answer to ${CLI_CASES_PUBLISH_PATH} wasn't JSON`);
+  }
+}
+
+/** The text after a publish: what each day's publication holds and how many were told. */
+export function publishedTextLines(answer: PublishResponse): string[] {
+  const n = answer.publications.length;
+  const out = [
+    `Published ${n} day${n === 1 ? "" : "s"} (${answer.changes} change${answer.changes === 1 ? "" : "s"}). Told ${answer.told} ${answer.told === 1 ? "person" : "people"}.`,
+  ];
+  for (const p of answer.publications) {
+    const s = p.summary;
+    out.push(
+      `  ${dayLabel(p.day)}: ${s.newCases} new, ${s.moved} moved, ${s.cancelled} cancelled, ${s.putOn} put on, ${s.takenOff} taken off.` +
+        (s.told.length ? ` Told: ${s.told.join(", ")}.` : ""),
+    );
+  }
+  if (answer.chat) out.push(answer.chat.posted ? `Posted the day list to the mission's chat (${answer.chat.posted} message${answer.chat.posted === 1 ? "" : "s"}).` : "Nothing was posted to the chat.");
+  return out;
+}
+
+async function confirmPublish(ctx: CommandContext, question: string): Promise<boolean> {
+  if (ctx.options.yes === true) return true;
+  if (!ctx.interactive) throw new CliError(ExitCode.Usage, "Publishing needs a confirmation: run it in a terminal, or add --yes (or look first with --dry-run).");
+  const a = (await ctx.rt.prompt(`${question} [y/N] `))?.trim().toLowerCase();
+  return a === "y" || a === "yes";
+}
+
+async function publishCases(ctx: CommandContext): Promise<ExitCodeValue> {
+  const day = text(ctx.options.day);
+  const all = ctx.options.all === true;
+  if (day && !isValidDay(day)) throw new CliError(ExitCode.Usage, `--day is a day written YYYY-MM-DD (got "${day}").`);
+  if (!day && !all) throw new CliError(ExitCode.Usage, "Say which days: --day <YYYY-MM-DD>, or --all for every day with a draft.");
+  const dryRun = ctx.options["dry-run"] === true;
+  const s = await openSession(ctx);
+  const mission = await whichList(s, text(ctx.options.mission));
+  const where = mission.name ? `"${mission.name}"` : "the organization's list";
+  let days: string[];
+  if (all) {
+    const first = await call<CliCasesResponse>(s, listQuery(mission.id, {}, true));
+    if (!first.draftDays) throw new CliError(ExitCode.NotSetUp, "This server can't list the days that have a draft. Update it, or give --day.");
+    days = first.draftDays;
+  } else days = [day!];
+  const nothing = (why: string) => {
+    ctx.out.line(why);
+    return ctx.out.finish(ExitCode.Ok, { data: { mission, days: [], dryRun, preview: { changes: 0, told: [], days: [] }, published: null } });
+  };
+  if (!days.length) return nothing(`Nothing to publish: no day of ${where} has a draft with changes.`);
+  if (days.length > MY_CASES_LIMITS.rangeDaysMax) {
+    throw new CliError(ExitCode.Usage, `${days.length} days have drafts; one publish takes ${MY_CASES_LIMITS.rangeDaysMax} at most. Publish them with --day.`);
+  }
+  const answer = await listWithDrafts(s, mission.id, days);
+  const preview = publishPreview(answer.list, answer.drafts ?? [], answer.roomTeams ?? [], days, ctx.rt.now().toISOString(), answer.you?.userId ?? null);
+  const previewData = { changes: preview.changes, told: preview.told, days: preview.days.map((d) => ({ ...d, lines: withoutNames(d.lines) })) };
+  if (!preview.days.length) return nothing(`Nothing to publish: ${days.length === 1 ? `${days[0]} of ${where} has` : `the days of ${where} have`} no draft with changes.`);
+  for (const l of publishPreviewLines(where, preview, answer.you?.name || null)) ctx.out.line(l);
+  ctx.out.line("");
+  ctx.out.line(PUBLISH_WARNING);
+  const publishDays = preview.days.map((d) => d.day);
+  if (dryRun) {
+    ctx.out.line("Nothing was published (--dry-run).");
+    return ctx.out.finish(ExitCode.Ok, { data: { mission, days: publishDays, dryRun, preview: previewData, published: null } });
+  }
+  const k = preview.told.length;
+  if (!(await confirmPublish(ctx, `Publish ${where} for ${publishDays.map(dayLabel).join(", ")} and tell ${k} ${k === 1 ? "person" : "people"}?`))) {
+    ctx.out.error("Nothing was published.");
+    return ctx.out.finish(ExitCode.Failed, { error: "Not confirmed" });
+  }
+  const body: PublishInput = { missionId: mission.id, days: publishDays, ...(ctx.options.chat === true ? { sendToChat: true } : {}) };
+  let sent = await sendPublish(s, body);
+  if (!sent.ok && ctx.options.override === true && sent.conflicts.length && sent.conflicts.every((c) => c.overridable)) {
+    ctx.out.progress(`${sent.conflicts.length} case${sent.conflicts.length === 1 ? " was" : "s were"} changed meanwhile; publishing anyway (--override): the draft wins.`);
+    sent = await sendPublish(s, { ...body, override: [...new Set(sent.conflicts.map((c) => c.caseId))] });
+  }
+  if (!sent.ok) {
+    ctx.out.error(`${sent.message} Nothing was published:`);
+    for (const c of sent.conflicts) ctx.out.error(conflictLine(c));
+    const canOverride = sent.conflicts.length > 0 && sent.conflicts.every((c) => c.overridable);
+    ctx.out.error(canOverride ? "Look at the list again, then add --override to publish anyway (the draft wins)." : "Settle them in the app (Theatre list), then publish again.");
+    return ctx.out.finish(ExitCode.WrongState, { error: sent.message, data: { mission, days: publishDays, conflicts: sent.conflicts } });
+  }
+  for (const l of publishedTextLines(sent.answer)) ctx.out.line(l);
+  if (sent.answer.told !== preview.told.length) {
+    ctx.out.line(`(The preview counted ${preview.told.length}; the server's count is the one that went out.)`);
+  }
+  return ctx.out.finish(ExitCode.Ok, { data: { mission, days: publishDays, dryRun, preview: previewData, published: sent.answer } });
+}
+
 export const CASES_HANDLERS: Record<string, Handler> = {
   "cases list": (parsed, io) => runCommand(parsed, io, list),
   "cases export": (parsed, io) => runCommand(parsed, io, exportCases),
   "cases import": (parsed, io) => runCommand(parsed, io, importCases),
+  "cases publish": (parsed, io) => runCommand(parsed, io, publishCases),
 };

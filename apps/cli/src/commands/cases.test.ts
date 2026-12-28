@@ -9,6 +9,7 @@ import { ExitCode, type CliResult } from "@firstline/shared/cli";
 import {
   CLI_CASES_IMPORT_PATH,
   CLI_CASES_PATH,
+  CLI_CASES_PUBLISH_PATH,
   IMPORT_TEMPLATE_HEADER,
   parseImportCsv,
   type CaseListItem,
@@ -16,11 +17,13 @@ import {
   type CliImportResponse,
   type DraftRow,
   type ImportInput,
+  type PublishInput,
+  type PublishResponse,
 } from "@firstline/shared/my-cases";
 import type { BinaryStdout, ExchangeIo } from "../files";
 import { run } from "../main";
 import { PAIR_CODE_TYPED, json, startFirstline, tempConfig, testIo, type TestIo } from "../fakeServer.test";
-import { CASES_NOT_ON_SERVER, caseText, listQuery } from "./cases";
+import { CASES_NOT_ON_SERVER, PUBLISH_WARNING, caseText, dayWindows, listQuery } from "./cases";
 
 const DX = "/api/admin/data-exchange";
 const NOW = new Date("2027-01-04T12:00:00.000Z");
@@ -361,5 +364,171 @@ describe("cases import", () => {
     const file = sheet("plan.csv", "mrn,plannedOn,operation,Ward\n1044,2027-01-04,Clubfoot release,B\n");
     await run(["cases", "import", "--mission", MISSION.name, file], newIo().io);
     expect(t.stderr()).toContain("Columns not read: Ward");
+  });
+});
+
+describe("cases publish", () => {
+  const stamp = { by: "u-0", byName: "Test Admin 1", at: "2027-01-03T11:00:00.000Z" };
+  /** A new case with a surgeon, a case moved to another room, and the admin put on a case. */
+  const draft: DraftRow = {
+    id: "d1",
+    missionId: MISSION.id,
+    day: "2027-01-04",
+    data: {
+      version: 1,
+      baseAt: "2027-01-03T10:00:00.000Z",
+      cases: {
+        n1: { new: { patientId: "p-w", operation: "Clubfoot release", stamp }, fields: { plannedOn: "2027-01-04", room: "Room 2", listPosition: 1 }, stamps: {} },
+        c2: { fields: { room: "Room 1", listPosition: 2 }, stamps: { room: stamp, listPosition: stamp } },
+      },
+      assignments: {
+        "a-n1": { op: "add", caseId: "n1", userId: "u-2", name: "Test Clinician 2", role: "surgeon", stamp },
+        "a-me": { op: "add", caseId: "c1", userId: "u-0", name: "Test Admin 1", role: "assistant", stamp },
+      },
+    },
+    editedById: "u-0",
+    editedByName: "Test Admin 1",
+    editedAt: "2027-01-03T11:00:00.000Z",
+    editedOn: "web",
+  };
+  /** Room 2's published team on that day: anesthesia, which the new case takes. */
+  const team = {
+    missionId: MISSION.id,
+    day: "2027-01-04",
+    room: "Room 2",
+    surgeon: null,
+    anesthesia: { userId: "u-3", localStaffId: null, name: "Test Clinician 3" },
+    assistant: null,
+    publishedAt: "2027-01-02T10:00:00.000Z",
+    publishedByName: "Test Admin 1",
+  };
+  const published = (input: PublishInput): PublishResponse => ({
+    publications: input.days.map((day) => ({
+      id: `pub-${day}`,
+      missionId: MISSION.id,
+      day,
+      publishedById: "u-0",
+      publishedByName: "Test Admin 1",
+      publishedAt: NOW.toISOString(),
+      summary: { newCases: 1, moved: 1, cancelled: 0, putOn: 3, takenOff: 0, told: ["Test Clinician 1", "Test Clinician 2", "Test Clinician 3"] },
+      sentToChat: false,
+    })),
+    told: 3,
+    changes: 5,
+    chat: null,
+  });
+
+  function servePublish(opts: { drafts?: DraftRow[]; draftDays?: string[]; answer?: (input: PublishInput, n: number) => Response } = {}) {
+    serve();
+    fl.fake.on(`GET ${CLI_CASES_PATH}`, (req, url) => {
+      if (!fl.bearerOk(req)) return json({ error: "Sign in first" }, 401);
+      const a = listAnswer({}, url.searchParams.get("draft") === "1" ? (opts.drafts ?? [draft]) : null);
+      return json({ ...a, draftDays: opts.draftDays ?? ["2027-01-04"], roomTeams: [team], you: { userId: "u-0", name: "Test Admin 1" } });
+    });
+    let n = 0;
+    fl.fake.on(`POST ${CLI_CASES_PUBLISH_PATH}`, (req, _url, body) => {
+      if (!fl.bearerOk(req)) return json({ error: "Sign in first" }, 401);
+      const input = JSON.parse(body) as PublishInput;
+      n += 1;
+      return opts.answer ? opts.answer(input, n) : json(published(input));
+    });
+  }
+
+  test("the preview: the day after Publish and who will be told, never the admin; --dry-run publishes nothing", async () => {
+    servePublish();
+    const code = await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04", "--dry-run"], newIo().io);
+    expect(code).toBe(ExitCode.Ok);
+    expect(calls("GET", CLI_CASES_PATH)[0]!.search).toBe(`?missionId=${MISSION.id}&from=2027-01-04&to=2027-01-04&draft=1`);
+    const out = t.stdout();
+    expect(out).toContain(`Publish "${MISSION.name}": 1 day, 5 changes.`);
+    expect(out).toMatch(/\* Room 2 +1 .*C\.T\.  Clubfoot release/);
+    expect(out).toContain("Who will be told (3 people;");
+    expect(out).toContain("Test Clinician 1: Cleft lip repair (B.T.) moved to Mon 4 Jan, Room 1");
+    expect(out).toContain("Test Clinician 2: put on Clubfoot release (C.T.), Mon 4 Jan, Room 2");
+    expect(out).toContain("Test Clinician 3: put on the Room 2 team for Mon 4 Jan: 1 case");
+    expect(out).not.toContain("Test Admin 1: ");
+    expect(out).toContain("You (Test Admin 1) won't be told");
+    expect(out).toContain(PUBLISH_WARNING);
+    expect(out).toContain("Nothing was published (--dry-run).");
+    expect(calls("POST", CLI_CASES_PUBLISH_PATH)).toHaveLength(0);
+  });
+
+  test("without a terminal it needs --yes (exit 2); on a terminal no publishes nothing (exit 1)", async () => {
+    servePublish();
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04"], newIo().io)).toBe(ExitCode.Usage);
+    expect(t.stderr()).toContain("add --yes");
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04"], newIo({ tty: true, answers: ["n"] }).io)).toBe(ExitCode.Failed);
+    expect(t.stderr()).toContain("and tell 3 people? [y/N]");
+    expect(t.stderr()).toContain("Nothing was published.");
+    expect(calls("POST", CLI_CASES_PUBLISH_PATH)).toHaveLength(0);
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04"], newIo({ tty: true, answers: ["y"] }).io)).toBe(ExitCode.Ok);
+    expect(calls("POST", CLI_CASES_PUBLISH_PATH)).toHaveLength(1);
+  });
+
+  test("--yes publishes the days and prints how many were told, from the server's answer", async () => {
+    servePublish();
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04", "--yes", "--chat"], newIo().io)).toBe(ExitCode.Ok);
+    const [post] = calls("POST", CLI_CASES_PUBLISH_PATH);
+    expect(JSON.parse(post!.body)).toEqual({ missionId: MISSION.id, days: ["2027-01-04"], sendToChat: true });
+    const out = t.stdout();
+    expect(out).toContain("Published 1 day (5 changes). Told 3 people.");
+    expect(out).toContain("Mon 4 Jan: 1 new, 1 moved, 0 cancelled, 3 put on, 0 taken off. Told: Test Clinician 1, Test Clinician 2, Test Clinician 3.");
+    expect(out).not.toContain("The preview counted");
+  });
+
+  test("--json: the preview without patient names, and the server's answer", async () => {
+    servePublish();
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04", "--yes", "--json"], newIo().io)).toBe(ExitCode.Ok);
+    const r = result();
+    const data = r.data as { preview: { told: Array<{ name: string }>; days: Array<{ lines: Array<Record<string, unknown>> }> }; published: PublishResponse };
+    expect(data.published.told).toBe(3);
+    expect(data.preview.told.map((p) => p.name)).toEqual(["Test Clinician 1", "Test Clinician 2", "Test Clinician 3"]);
+    expect(data.preview.days[0]!.lines[0]).not.toHaveProperty("firstName");
+  });
+
+  test("--all asks for the days with drafts first, then reads those days", async () => {
+    servePublish({ draftDays: ["2027-01-04"] });
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--all", "--yes"], newIo().io)).toBe(ExitCode.Ok);
+    const gets = calls("GET", CLI_CASES_PATH);
+    expect(gets[0]!.search).toBe(`?missionId=${MISSION.id}&draft=1`);
+    expect(gets[1]!.search).toBe(`?missionId=${MISSION.id}&from=2027-01-04&to=2027-01-04&draft=1`);
+    expect(JSON.parse(calls("POST", CLI_CASES_PUBLISH_PATH)[0]!.body).days).toEqual(["2027-01-04"]);
+  });
+
+  test("nothing to publish is said, exit 0, no publish", async () => {
+    servePublish({ drafts: [], draftDays: [] });
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--all", "--yes"], newIo().io)).toBe(ExitCode.Ok);
+    expect(t.stdout()).toContain("Nothing to publish");
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-06", "--yes"], newIo().io)).toBe(ExitCode.Ok);
+    expect(t.stdout()).toContain("Nothing to publish: 2027-01-06");
+    expect(calls("POST", CLI_CASES_PUBLISH_PATH)).toHaveLength(0);
+  });
+
+  test("a conflict stops with exit 5 and the list; --override publishes anyway", async () => {
+    const conflict = { day: "2027-01-04", caseId: "c2", changedAt: "2027-01-03T12:00:00.000Z", changedByName: "Test Clinician 1", what: "Cleft lip repair changed after this draft was started", overridable: true };
+    const answer = (input: PublishInput) =>
+      input.override?.length ? json(published(input)) : json({ error: "Changes were published meanwhile.", code: "publish_conflict", conflicts: [conflict] }, 409);
+    servePublish({ answer });
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04", "--yes"], newIo().io)).toBe(ExitCode.WrongState);
+    expect(t.stderr()).toContain("Cleft lip repair changed after this draft was started (by Test Clinician 1)");
+    expect(t.stderr()).toContain("add --override");
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04", "--yes", "--override"], newIo().io)).toBe(ExitCode.Ok);
+    const posts = calls("POST", CLI_CASES_PUBLISH_PATH);
+    expect(JSON.parse(posts[posts.length - 1]!.body).override).toEqual(["c2"]);
+    expect(t.stdout()).toContain("Told 3 people.");
+  });
+
+  test("--day or --all is needed, and a day is written YYYY-MM-DD", async () => {
+    servePublish();
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--yes"], newIo().io)).toBe(ExitCode.Usage);
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "4 Jan", "--yes"], newIo().io)).toBe(ExitCode.Usage);
+    expect(calls("POST", CLI_CASES_PUBLISH_PATH)).toHaveLength(0);
+  });
+
+  test("day windows keep each request within 62 days", () => {
+    expect(dayWindows(["2027-03-10", "2027-01-01", "2027-01-05"])).toEqual([
+      { from: "2027-01-01", to: "2027-01-05" },
+      { from: "2027-03-10", to: "2027-03-10" },
+    ]);
   });
 });
