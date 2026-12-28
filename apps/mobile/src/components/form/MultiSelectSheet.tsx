@@ -12,7 +12,8 @@ import {
 import { Check, Search, X } from 'lucide-react-native';
 import { BottomSheet, BottomSheetFlatList } from '../BottomSheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
+import { typeStyles } from '../../theme/typography';
 
 export interface MultiSelectOption {
   label: string;
@@ -126,7 +127,7 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
             <View
               style={[
                 styles.availabilityDot,
-                { backgroundColor: item.available ? '#22c55e' : '#ef4444' },
+                { backgroundColor: item.available ? colors.success : colors.error },
               ]}
             />
           )}
@@ -176,13 +177,13 @@ export const MultiSelectSheet: React.FC<MultiSelectSheetProps> = ({
           {showAvailabilityIndicators && (
             <View style={styles.legendRow}>
               <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: '#22c55e' }]} />
+                <View style={[styles.legendDot, { backgroundColor: colors.success }]} />
                 <Text style={[styles.legendText, { color: colors.textSecondary }]}>
                   Clinicians Available
                 </Text>
               </View>
               <View style={styles.legendItem}>
-                <View style={[styles.legendDot, { backgroundColor: '#ef4444' }]} />
+                <View style={[styles.legendDot, { backgroundColor: colors.error }]} />
                 <Text style={[styles.legendText, { color: colors.textSecondary }]}>
                   No Clinicians
                 </Text>
@@ -255,7 +256,7 @@ const styles = StyleSheet.create({
     paddingBottom: spacing.sm,
   },
   selectionCount: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
   searchContainer: {
@@ -267,9 +268,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   searchInput: {
+    ...typeStyles.body,
     flex: 1,
     height: 40,
-    fontSize: typography.fontSize.base,
     marginLeft: spacing.sm,
   },
   list: {
@@ -317,17 +318,16 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   legendText: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
   },
   optionTextContainer: {
     flex: 1,
   },
   optionText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.body,
   },
   optionDescription: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: spacing.xs,
   },
   disabledText: {
@@ -338,7 +338,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
   },
   doneButton: {
     paddingVertical: spacing.md,
@@ -347,8 +347,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.md,
   },
   doneButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
 });
 
