@@ -2,15 +2,16 @@
 // apps/web/components/my-cases/TheatreListView.tsx
 "use client";
 //
-// The Theatre list (docs/features/my-cases README, Screens): every room of a mission by day,
-// a week, or the whole mission with a column per day and the Waiting pool. Everyone on the
-// mission sees it; planners edit it in the day's draft and publish from the bar that stays in
-// view. Under Pick your own without a planner, changes are live at once.
+// The Theatre list (docs/features/my-cases README, Screens; next.md §1-2): every room of a
+// mission by Month, Week or Day, and the whole mission as a quick jump, with the Waiting pool.
+// Everyone on the mission sees it; planners edit it in the day's draft and publish from the
+// bar that stays in view. Under Pick your own without a planner, changes are live at once.
+// The views live in MonthGrid, WeekBoard and DayBoard; this file wires data and actions.
 
 import Link from "next/link";
 import type React from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { AlertTriangle, CalendarClock, FileUp, Printer, Plus, Users } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { AlertTriangle, CalendarClock, FileUp, Printer, Users } from "lucide-react";
 import {
   ANESTHESIA_ROLES,
   ASSIGNMENT_ROLES,
@@ -29,8 +30,6 @@ import {
   NO_FILTERS,
   NO_ROOM,
   STYLE_WORDS,
-  anesthesiaQueueHint,
-  anesthesiaQueueTitle,
   casesWithGap,
   daysOf,
   daysToPublish,
@@ -38,10 +37,9 @@ import {
   filterCases,
   filterOptions,
   groupByDay,
-  groupDay,
   isLive,
+  monthWord,
   overlayDrafts,
-  plannedTimes,
   publishLabel,
   rangeFor,
   unpublishedCount,
@@ -51,14 +49,21 @@ import {
 import { CaseRow } from "./CaseRow";
 import { CaseActionsMenu, type RowDialogs } from "./CaseActionsMenu";
 import { AddPersonDialog, CancelCaseDialog, EditCaseDialog, PlanCaseDialog, StartCaseDialog, personName, usePeople } from "./CaseDialogs";
+import { DayBoard, timingFrom, type CardKit } from "./DayBoard";
+import { DayQueues } from "./DayQueues";
+import { PeopleRail } from "./Faces";
 import { FiltersRow, MissionPicker, ViewAndDay } from "./ListControls";
+import { MonthGrid } from "./MonthGrid";
 import { DayListDialog, DraftBar, HandOverDialog, ImportDialog, PublishDialog } from "./PlannerTools";
+import { StepsInfoSheet } from "./StepsInfoSheet";
+import { DRAG_PATIENT } from "./WaitingList";
+import { WeekBoard, type BoardSlots } from "./WeekBoard";
 import { openCasesOf } from "./draftEdits";
 import { useCaseActions, type PersonChoice } from "./useCaseActions";
 import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, usePatientSummaries, useRefreshCases, useViewer } from "./useCaseData";
+import { usePeopleRail } from "./usePeopleRail";
 
 const DRAG_CASE = "application/x-firstline-case";
-const DRAG_PATIENT = "application/x-firstline-patient";
 
 export default function TheatreListView({ initialMissionId, initialDay }: { initialMissionId?: string | null; initialDay?: string | null }) {
   const viewer = useViewer();
@@ -164,6 +169,17 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const markToConfirm = s?.settings.itinerary === "before_arrival";
   const rooms = s?.settings.rooms ?? [];
   const addRoles = viewer?.isAdmin || s?.mine.isPlanner || actions.mode === "live" ? [...ASSIGNMENT_ROLES] : [...ANESTHESIA_ROLES];
+  // The people rail and dropping a face onto a case (planners; live missions too).
+  const people = usePeopleRail({
+    enabled: !!isPlannerish,
+    missionId,
+    cases: inRange,
+    people: peopleQ.data,
+    localStaff: s?.localStaff,
+    canPut: !!s && (editsDrafts || actions.mode === "live") && actions.can("assign_other", null, { role: "surgeon" }),
+    inDraft: editsDrafts,
+    addPerson: actions.addPerson,
+  });
 
   // Drag and drop (planners, and in live mode whoever may arrange the case).
   const dragFor = (c: CaseListItem) =>
@@ -205,6 +221,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         markToConfirm={markToConfirm}
         compact={opts.compact}
         dragProps={dragFor(c)}
+        dropProps={people.personDrop(c)}
         actions={<CaseActionsMenu c={c} actions={actions} viewerId={viewer?.userId ?? null} settings={s} dialogs={dialogs} />}
       />
     </div>
@@ -228,6 +245,26 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const missingSurgeon = casesWithGap(inRange, "surgeon");
   const missingAnesthesia = casesWithGap(inRange, "anesthesia");
   const canPlanFromQueue = !!s && actions.can("plan_case", null);
+  const { rail, canPut: canPutPeople } = people;
+  const rangeWord = shownView === "day" ? `on ${dayLabel(shownDay)}` : shownView === "month" ? `in ${monthWord(shownDay)}` : shownView === "week" ? "this week" : "on this mission";
+  // Month: days whose draft holds changes not yet published.
+  const draftDays = useMemo(() => {
+    const set = new Set(daysToPublish(drafts));
+    for (const c of drafted.cases) if (drafted.changed.has(c.id) && c.plannedOn) set.add(c.plannedOn);
+    return set;
+  }, [drafts, drafted]);
+  // What a Day view block needs (the same pieces a row gets).
+  const cardKit: CardKit = {
+    viewerId: viewer?.userId ?? null,
+    drafted: drafted.changed,
+    markToConfirm,
+    dragFor,
+    personDrop: people.personDrop,
+    actionsFor: (c) => <CaseActionsMenu c={c} actions={actions} viewerId={viewer?.userId ?? null} settings={s} dialogs={dialogs} />,
+    canArrange: (c) => c.status === "planned" && !c.cancelledAt && actions.can("arrange", c),
+  };
+  // Planner tools mount on the boards here (Order this day, room teams, select several).
+  const slots: BoardSlots = {};
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-24 pb-48 text-foreground">
@@ -245,11 +282,12 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
             <Link href="/my-cases" className={cn(buttonVariants({ intent: "outline", size: "sm" }))}>
               My cases
             </Link>
+            <StepsInfoSheet />
           </>
         }
       />
 
-      <ViewAndDay view={shownView} onView={setView} day={shownDay} today={today} onDay={setDay} />
+      <ViewAndDay view={shownView} onView={setView} day={shownDay} today={today} onDay={setDay} onMission={m.mission ? () => setView("mission") : null} />
       <FiltersRow filters={filters} onChange={setFilters} options={options} />
 
       <div className="flex flex-wrap gap-2">
@@ -291,72 +329,63 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
 
       {list && s && (
         <>
-          <section aria-label="Queues" className="grid gap-3 md:grid-cols-2">
-            <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-              <h2 className="text-sm font-semibold">{`Needs a surgeon (${waiting.length + missingSurgeon.length})`}</h2>
-              <p className="text-caption text-muted-foreground">Cleared patients with no case, and cases with no surgeon.</p>
-              {waiting.length === 0 && missingSurgeon.length === 0 && <p className="text-caption text-muted-foreground">Nobody waiting.</p>}
-              {waiting.slice(0, 30).map((w) => (
-                <div
-                  key={w.id}
-                  draggable={canPlanFromQueue}
-                  onDragStart={(e) => {
-                    e.dataTransfer.setData(DRAG_PATIENT, w.id);
-                    e.dataTransfer.effectAllowed = "copy";
-                  }}
-                  className={cn("flex items-center justify-between gap-2 rounded-md border border-border px-2 py-1.5 text-sm", canPlanFromQueue && "cursor-grab")}
-                >
-                  <span className="flex items-center gap-2">
-                    <Link href={`/patient/${w.id}`} className="font-semibold hover:underline">
-                      {w.initials}
-                    </Link>
-                    {w.mrn && <span className="font-mono text-caption text-muted-foreground">{`#${w.mrn}`}</span>}
-                    <span className="text-caption text-muted-foreground">{w.specialties.join(", ")}</span>
-                  </span>
-                  {canPlanFromQueue && (
-                    <Button type="button" size="sm" intent="ghost" leftIcon={<Plus className="h-3.5 w-3.5" />} onClick={() => setPlanFor({ patient: w, day: shownView === "mission" ? today : shownDay })}>
-                      Plan a case
-                    </Button>
-                  )}
-                </div>
-              ))}
-              {missingSurgeon.slice(0, 20).map((c) => row(c, { showDay: true, compact: true }))}
-            </div>
-            <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-              <h2 className="text-sm font-semibold">{`${anesthesiaQueueTitle(s.settings.anesthesiaSource)} (${missingAnesthesia.length})`}</h2>
-              <p className="text-caption text-muted-foreground">{anesthesiaQueueHint(s.settings.anesthesiaSource)}</p>
-              {missingAnesthesia.length === 0 && <p className="text-caption text-muted-foreground">No case is missing anesthesia.</p>}
-              {missingAnesthesia.slice(0, 20).map((c) => row(c, { showDay: true, compact: true }))}
-            </div>
-          </section>
-
+          {/* Planner tools mount through these slots (package W2b). */}
+          {rail.length > 0 && shownView !== "month" && <PeopleRail people={rail} canDrag={canPutPeople} rangeWord={rangeWord} />}
+          {shownView !== "month" && (
+            <DayQueues
+              waiting={waiting}
+              showWaiting={shownView === "day"}
+              missingSurgeon={missingSurgeon}
+              missingAnesthesia={missingAnesthesia}
+              anesthesiaSource={s.settings.anesthesiaSource}
+              canPlan={canPlanFromQueue}
+              onPlan={(w) => setPlanFor({ patient: w, day: shownDay })}
+              slots={slots}
+            />
+          )}
+          {shownView === "month" && (
+            <MonthGrid
+              day={shownDay}
+              today={today}
+              cases={shown}
+              mission={m.mission}
+              draftDays={editsDrafts ? draftDays : undefined}
+              onPick={(d) => {
+                setDay(d);
+                setView("day");
+              }}
+            />
+          )}
           {shownView === "day" && (
-            <DayBlock
+            <DayBoard
               day={shownDay}
               today={today}
               cases={shown.filter((c) => c.plannedOn === shownDay)}
               rooms={rooms}
               row={row}
               dropOn={dropOn}
+              kit={cardKit}
+              timing={timingFrom(s.settings)}
+              onPlace={(id, d, room, index) => void actions.place(id, d, room, index)}
+              onMinutes={(c, plannedMinutes) => void actions.arrange(c, { plannedMinutes })}
+              slots={slots}
             />
           )}
-          {shownView === "week" &&
-            daysOf(range.from, range.to).map((d) => (
-              <DayBlock key={d} day={d} today={today} cases={shown.filter((c) => c.plannedOn === d)} rooms={rooms} row={row} dropOn={dropOn} small />
-            ))}
-          {shownView === "mission" && (
-            <MissionBoard
+          {(shownView === "week" || shownView === "mission") && (
+            <WeekBoard
               days={daysOf(range.from, range.to)}
               today={today}
               cases={shown}
               waiting={waiting}
+              rooms={rooms}
               canPlan={canPlanFromQueue}
               row={row}
               dropOn={dropOn}
               onPlan={(w, d) => setPlanFor({ patient: w, day: d })}
+              slots={slots}
             />
           )}
-          {shownView !== "mission" && groupByDay(shown.filter((c) => !c.plannedOn)).map((g) => (
+          {shownView === "day" && groupByDay(shown.filter((c) => !c.plannedOn)).map((g) => (
             <section key="unplanned" className="flex flex-col gap-2">
               <h2 className="text-sm font-semibold">No day yet</h2>
               {g.cases.map((c) => row(c))}
@@ -415,127 +444,5 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
       />
       <StartCaseDialog c={starting} onOpenChange={(o) => !o && setStarting(null)} onSubmit={() => starting && void actions.start(starting)} />
     </div>
-  );
-}
-
-type RowFn = (c: CaseListItem, opts?: { time?: string | null; index?: number; place?: boolean; day?: string | null; room?: string; showDay?: boolean; compact?: boolean }) => React.ReactNode;
-type DropFn = (day: string, room: string | null, index: number) => React.HTMLAttributes<HTMLElement>;
-
-function DayBlock({ day, today, cases, rooms, row, dropOn, small }: { day: string; today: string; cases: CaseListItem[]; rooms: readonly string[]; row: RowFn; dropOn: DropFn; small?: boolean }) {
-  const g = groupDay(cases, { missionRooms: rooms });
-  // No mission has a day start time yet, so rows show their place and planned minutes, no clock.
-  const times = plannedTimes(g.rooms, null);
-  const roomNames = g.rooms.map((r) => r.room);
-  // Empty mission rooms stay as drop targets.
-  const empties = rooms.filter((r) => !roomNames.includes(r));
-  return (
-    <section aria-label={dayLabel(day)} className="flex flex-col gap-3">
-      <h2 className={cn("font-semibold", small ? "text-sm" : "text-lg")}>{`${dayWord(day, today)}${dayWord(day, today) !== dayLabel(day) ? ` · ${dayLabel(day)}` : ""}`}</h2>
-      {cases.length === 0 && empties.length === 0 && <p className="text-sm text-muted-foreground">No cases on this day.</p>}
-      <div className={cn("grid gap-3", !small && "lg:grid-cols-2")}>
-        {g.rooms.map((r) => (
-          <div key={r.room} className="flex flex-col gap-2 rounded-lg border border-border p-2" {...dropOn(day, r.room, r.cases.length)}>
-            <h3 className="px-1 text-sm font-semibold">{`${r.room} · ${r.cases.length}`}</h3>
-            {r.cases.map((c, i) => row(c, { time: times.get(c.id), index: i, place: true, day, room: r.room }))}
-          </div>
-        ))}
-        {!small &&
-          empties.map((room) => (
-            <div key={room} className="flex min-h-20 flex-col gap-2 rounded-lg border border-dashed border-border p-2" {...dropOn(day, room, 0)}>
-              <h3 className="px-1 text-sm font-semibold text-muted-foreground">{`${room} · empty`}</h3>
-            </div>
-          ))}
-      </div>
-      {g.standby.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <h3 className="text-sm font-semibold">Standby</h3>
-          {g.standby.map((c) => row(c, { compact: small }))}
-        </div>
-      )}
-      {g.cancelled.length > 0 && (
-        <details className="flex flex-col gap-2">
-          <summary className="cursor-pointer text-sm font-semibold text-muted-foreground">{`Cancelled (${g.cancelled.length})`}</summary>
-          <div className="mt-2 flex flex-col gap-2">{g.cancelled.map((c) => row(c, { compact: true }))}</div>
-        </details>
-      )}
-    </section>
-  );
-}
-
-function MissionBoard({
-  days,
-  today,
-  cases,
-  waiting,
-  canPlan,
-  row,
-  dropOn,
-  onPlan,
-}: {
-  days: string[];
-  today: string;
-  cases: CaseListItem[];
-  waiting: WaitingPatient[];
-  canPlan: boolean;
-  row: RowFn;
-  dropOn: DropFn;
-  onPlan: (w: WaitingPatient, day: string) => void;
-}) {
-  // A mission under way opens on today's column, not its first day; Plan defaults to the
-  // first day not yet past. The Waiting pool sits outside the scrolling strip, so the day
-  // columns start right of it and never slide under it.
-  const strip = useRef<HTMLDivElement | null>(null);
-  const firstOpen = days.find((d) => d >= today) ?? days[0] ?? today;
-  useEffect(() => {
-    const el = strip.current?.querySelector<HTMLElement>(`[data-day="${firstOpen}"]`);
-    if (strip.current && el) strip.current.scrollLeft = Math.max(0, el.offsetLeft);
-  }, [firstOpen, days.length]);
-  return (
-    <section aria-label="Mission" className="flex gap-3">
-      <div className="flex w-56 shrink-0 flex-col gap-2 rounded-lg border border-border bg-background p-2 mb-2">
-        <h2 className="px-1 text-sm font-semibold">{`Waiting (${waiting.length})`}</h2>
-        <p className="px-1 text-caption text-muted-foreground">Cleared patients with no case. Drag one onto a day.</p>
-        {waiting.map((w) => (
-          <div
-            key={w.id}
-            draggable={canPlan}
-            onDragStart={(e) => {
-              e.dataTransfer.setData(DRAG_PATIENT, w.id);
-              e.dataTransfer.effectAllowed = "copy";
-            }}
-            className={cn("flex items-center justify-between gap-1 rounded-md border border-border bg-card px-2 py-1.5 text-sm", canPlan && "cursor-grab")}
-          >
-            <span>
-              <span className="font-semibold">{w.initials}</span>
-              {w.mrn && <span className="ml-1 font-mono text-caption text-muted-foreground">{`#${w.mrn}`}</span>}
-            </span>
-            {canPlan && (
-              <Button type="button" intent="link" size="sm" className="h-auto px-0" onClick={() => onPlan(w, firstOpen)}>
-                Plan
-              </Button>
-            )}
-          </div>
-        ))}
-      </div>
-      <div ref={strip} className="relative flex min-w-0 flex-1 gap-3 overflow-x-auto pb-2">
-        {days.map((d) => {
-          const dayCases = cases.filter((c) => c.plannedOn === d);
-          const g = groupDay(dayCases);
-          return (
-            <div key={d} data-day={d} className="flex w-72 shrink-0 flex-col gap-2 rounded-lg border border-border p-2" {...dropOn(d, null, 999)}>
-              <h2 className="px-1 text-sm font-semibold">{`${dayWord(d, today)}${dayWord(d, today) !== dayLabel(d) ? ` · ${dayLabel(d)}` : ""} · ${dayCases.filter((c) => !c.cancelledAt).length}`}</h2>
-              {g.rooms.map((r) => (
-                <div key={r.room} className="flex flex-col gap-1.5" {...dropOn(d, r.room, r.cases.length)}>
-                  <h3 className="px-1 text-caption font-semibold text-muted-foreground">{r.room}</h3>
-                  {r.cases.map((c, i) => row(c, { index: i, place: true, day: d, room: r.room, compact: true }))}
-                </div>
-              ))}
-              {g.standby.map((c) => row(c, { compact: true }))}
-              {g.cancelled.length > 0 && <p className="px-1 text-caption text-muted-foreground">{`${g.cancelled.length} cancelled`}</p>}
-            </div>
-          );
-        })}
-      </div>
-    </section>
   );
 }

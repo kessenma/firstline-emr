@@ -1,20 +1,24 @@
 // apps/web/components/my-cases/ListControls.tsx
 "use client";
 //
-// The bar above both lists: mission, view (Day, Week, Mission), the day, and the filters.
+// The bar above both lists: mission, view (Month, Week, Day; Mission as a quick jump), the day,
+// and the filters.
 
-import { ChevronLeft, ChevronRight, FilterX } from "lucide-react";
+import { CalendarRange, ChevronLeft, ChevronRight, FilterX } from "lucide-react";
 import { ASSIGNMENT_ROLES, addDays } from "@firstline/shared/my-cases";
 import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup } from "@/components/ui/toggle-group";
 import {
+  CALENDAR_VIEWS,
   ROLE_WORDS,
   ROW_STATUS_WORDS,
   VIEW_WORDS,
   activeFilterCount,
+  addMonths,
   dayWord,
+  monthWord,
   type CaseFilters,
   type CaseView,
   type RowStatus,
@@ -49,7 +53,9 @@ export function ViewAndDay({
   day,
   today,
   onDay,
-  views = ["day", "week", "mission"],
+  views = CALENDAR_VIEWS,
+  onMission,
+  missionLabel,
 }: {
   view: CaseView;
   onView: (v: CaseView) => void;
@@ -57,25 +63,35 @@ export function ViewAndDay({
   today: string;
   onDay: (d: string) => void;
   views?: CaseView[];
+  /** Mission as a quick jump: the range becomes the mission's dates. */
+  onMission?: (() => void) | null;
+  missionLabel?: string;
 }) {
-  const step = view === "week" ? 7 : 1;
+  const go = (n: number) => onDay(view === "month" ? addMonths(day, n) : addDays(day, n * (view === "week" ? 7 : 1)));
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <ToggleGroup label="View" value={view} onValueChange={onView} options={views.map((v) => ({ value: v, label: VIEW_WORDS[v] }))} />
+      <ToggleGroup label="View" value={view === "mission" ? null : view} onValueChange={onView} options={views.map((v) => ({ value: v, label: VIEW_WORDS[v] }))} />
+      {onMission && (
+        <Button type="button" size="sm" intent={view === "mission" ? "primary" : "outline"} leftIcon={<CalendarRange className="h-4 w-4" />} onClick={onMission}>
+          {missionLabel ?? "Whole mission"}
+        </Button>
+      )}
       {view !== "mission" && (
         <div className="flex items-center gap-1">
-          <IconButton type="button" label="Earlier" icon={<ChevronLeft />} size="icon-sm" onClick={() => onDay(addDays(day, -step))} />
+          <IconButton type="button" label="Earlier" icon={<ChevronLeft />} size="icon-sm" onClick={() => go(-1)} />
           <Button type="button" size="sm" intent={day === today ? "primary" : "outline"} onClick={() => onDay(today)}>
             Today
           </Button>
-          <Button type="button" size="sm" intent={day === addDays(today, 1) ? "primary" : "outline"} onClick={() => onDay(addDays(today, 1))}>
-            Tomorrow
-          </Button>
-          <IconButton type="button" label="Later" icon={<ChevronRight />} size="icon-sm" onClick={() => onDay(addDays(day, step))} />
+          {view !== "month" && (
+            <Button type="button" size="sm" intent={day === addDays(today, 1) ? "primary" : "outline"} onClick={() => onDay(addDays(today, 1))}>
+              Tomorrow
+            </Button>
+          )}
+          <IconButton type="button" label="Later" icon={<ChevronRight />} size="icon-sm" onClick={() => go(1)} />
           <div className="w-40">
             <Input type="date" aria-label="Day" value={day} onChange={(e) => e.target.value && onDay(e.target.value)} />
           </div>
-          <span className="text-sm font-medium">{dayWord(day, today)}</span>
+          <span className="text-sm font-medium">{view === "month" ? monthWord(day) : dayWord(day, today)}</span>
         </div>
       )}
     </div>

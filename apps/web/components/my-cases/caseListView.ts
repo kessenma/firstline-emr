@@ -228,9 +228,16 @@ export function groupByDay<T extends Pick<CaseListItem, "plannedOn">>(cases: rea
 
 // ─── Views and ranges ───────────────────────────────────────────────────────────────────────
 
-export type CaseView = "day" | "week" | "mission";
+/**
+ * Month · Week · Day (next.md §2, Q32), and Mission as a quick jump that sets the range to the
+ * mission's dates (drawn like Week: days as columns, rooms inside each day).
+ */
+export type CaseView = "month" | "day" | "week" | "mission";
 
-export const VIEW_WORDS: Record<CaseView, string> = { day: "Day", week: "Week", mission: "Mission" };
+export const VIEW_WORDS: Record<CaseView, string> = { month: "Month", day: "Day", week: "Week", mission: "Mission" };
+
+/** The calendar control's three views; Mission sits beside them as a jump. */
+export const CALENDAR_VIEWS: CaseView[] = ["month", "week", "day"];
 
 /** The most days one list request may ask for (contract: at most 62). */
 export const RANGE_DAYS_MAX = 62;
@@ -254,11 +261,59 @@ function dayOf(value: string | Date | null | undefined): string | null {
 export function rangeFor(view: CaseView, day: string, today: string, mission?: MissionDates | null): { from: string; to: string } {
   if (view === "day") return { from: day, to: day };
   if (view === "week") return { from: day, to: addDays(day, 6) };
+  if (view === "month") {
+    const grid = monthGrid(day);
+    return { from: grid[0]!, to: grid[grid.length - 1]! };
+  }
   const start = dayOf(mission?.startDate) ?? today;
   let end = dayOf(mission?.endDate) ?? addDays(start, 13);
   if (end < start) end = start;
   const cap = addDays(start, RANGE_DAYS_MAX - 1);
   return { from: start, to: end > cap ? cap : end };
+}
+
+/** The first day of the month `day` is in. */
+export function monthStart(day: string): string {
+  return `${day.slice(0, 7)}-01`;
+}
+
+/** The same day of the month `n` months away (clamped to the month's last day). */
+export function addMonths(day: string, n: number): string {
+  const y = Number(day.slice(0, 4));
+  const m = Number(day.slice(5, 7)) - 1 + n;
+  const first = new Date(Date.UTC(y, m, 1));
+  const last = new Date(Date.UTC(first.getUTCFullYear(), first.getUTCMonth() + 1, 0)).getUTCDate();
+  const d = Math.min(Number(day.slice(8, 10)), last);
+  return `${first.toISOString().slice(0, 8)}${String(d).padStart(2, "0")}`;
+}
+
+/**
+ * The days a month grid shows: whole weeks, Monday first, from the week holding the 1st to the
+ * week holding the last day (35 or 42 days, inside one list request's 62).
+ */
+export function monthGrid(day: string): string[] {
+  const first = monthStart(day);
+  const weekday = (new Date(`${first}T00:00:00Z`).getUTCDay() + 6) % 7;
+  const start = addDays(first, -weekday);
+  const last = addDays(addMonths(first, 1), -1);
+  const out: string[] = [];
+  for (let d = start; out.length < 42 && (d <= last || out.length % 7 !== 0); d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
+/** "January 2027". */
+export function monthWord(day: string): string {
+  const names = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  return `${names[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+}
+
+/** Is `day` inside the mission's dates (always, when the mission has none)? */
+export function inMission(day: string, mission?: MissionDates | null): boolean {
+  const start = dayOf(mission?.startDate);
+  const end = dayOf(mission?.endDate);
+  if (start && day < start) return false;
+  if (end && day > end) return false;
+  return true;
 }
 
 /** Days from `from` to `to`, both in. */
