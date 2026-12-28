@@ -14,8 +14,10 @@ Times from `date` on the Mac mini (EST).
 
 ## Going live
 
-1. Merge `feat/my-cases` into `main` in one push of its own (migration `0102_my_cases`, sync-rule
-   changes). The deploy runs the migration; check the migrate log says "Applied 1 migration(s)".
+1. Merge `feat/my-cases` into `main` in one push of its own (migrations `0102_my_cases` and
+   `0103_my_cases_round2`, sync-rule changes). The deploy runs them; check the migrate log says
+   "Applied 2 migration(s)" and that `team_members` holds a row per (person, mission) that
+   `users.missions` listed before.
 2. Right after, redeploy the sync service (PowerSync) by hand, because the sync rules changed, and
    check its log for "Activated new replication stream". Phones then download the new case-list
    buckets.
