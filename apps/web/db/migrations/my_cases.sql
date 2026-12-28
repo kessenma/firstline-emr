@@ -10,9 +10,12 @@
 --   2. A visitor's copy of a draft points at the visitor's own copies of the cases, patients and
 --      assignments it names (my_cases_copy_draft, called by lib/demo/spaces.ts).
 --   3. The chart rule: a live, published assignment on a case puts the chart on the person's
---      phone (reason 'case'), as being named on the case's staff does. chart_access_wanted is
---      chart_sync_scope.sql's function word for word with that one branch added
---      (lib/my-cases/migrationSql.test.ts holds the two together), and a trigger on
+--      phone (reason 'case'), as being named on the case's staff does, and a case still on the
+--      list (planned, with a day) is not its maker's chart until it starts: planning or
+--      publishing a list puts no chart on the planner's phone. chart_access_wanted is
+--      chart_sync_scope.sql's function word for word with those two changes, and
+--      chart_access_on_cases the same with a start or a new day also refreshing the maker
+--      (lib/my-cases/migrationSql.test.ts holds the copies together). A trigger on
 --      case_assignments brings patient_access in line on every write, the same shape as the
 --      one on case_staff. An asked, unpublished or removed row puts nothing on a phone.
 
@@ -134,6 +137,8 @@ LANGUAGE sql STABLE AS $$
     SELECT c.created_by_id AS user_id, c.patient_id
     FROM surgical_cases c JOIN doctors d ON d.id = c.created_by_id
     JOIN pats p ON p.id = c.patient_id AND p.sp = d.sp
+    -- My cases: a case on the list is its maker's only once it starts (my_cases.sql).
+    WHERE c.status::text <> 'planned' OR c.planned_on IS NULL
     UNION
     SELECT c.charting_user_id, c.patient_id
     FROM surgical_cases c JOIN doctors d ON d.id = c.charting_user_id
@@ -185,6 +190,43 @@ LANGUAGE sql STABLE AS $$
   ORDER BY user_id, patient_id, strength
 $$;
 --> statement-breakpoint
+CREATE OR REPLACE FUNCTION chart_access_on_cases() RETURNS trigger
+LANGUAGE plpgsql AS $$
+BEGIN
+  -- A bulk writer (the demo reset, a demo visitor's copy) sets this for its transaction and
+  -- brings both tables in line once at its end (chart_access_refresh).
+  IF current_setting('firstline.chart_access_deferred', true) = 'on' THEN
+    RETURN NULL;
+  END IF;
+  IF TG_OP = 'UPDATE'
+     AND OLD.patient_id IS NOT DISTINCT FROM NEW.patient_id
+     AND OLD.created_by_id IS NOT DISTINCT FROM NEW.created_by_id
+     AND OLD.charting_user_id IS NOT DISTINCT FROM NEW.charting_user_id
+     -- My cases: starting a case on the list makes its maker's chart (my_cases.sql).
+     AND OLD.status IS NOT DISTINCT FROM NEW.status
+     AND OLD.planned_on IS NOT DISTINCT FROM NEW.planned_on THEN
+    RETURN NULL;
+  END IF;
+  IF TG_OP IN ('UPDATE', 'DELETE') THEN
+    IF OLD.created_by_id IS NOT NULL THEN
+      PERFORM chart_access_refresh(OLD.created_by_id, OLD.patient_id);
+    END IF;
+    IF OLD.charting_user_id IS NOT NULL THEN
+      PERFORM chart_access_refresh(OLD.charting_user_id, OLD.patient_id);
+    END IF;
+  END IF;
+  IF TG_OP IN ('INSERT', 'UPDATE') THEN
+    IF NEW.created_by_id IS NOT NULL THEN
+      PERFORM chart_access_refresh(NEW.created_by_id, NEW.patient_id);
+    END IF;
+    IF NEW.charting_user_id IS NOT NULL THEN
+      PERFORM chart_access_refresh(NEW.charting_user_id, NEW.patient_id);
+    END IF;
+  END IF;
+  RETURN NULL;
+END;
+$$;
+--> statement-breakpoint
 
 CREATE OR REPLACE FUNCTION chart_access_on_case_assignments() RETURNS trigger
 LANGUAGE plpgsql AS $$
@@ -194,15 +236,18 @@ BEGIN
   IF current_setting('firstline.chart_access_deferred', true) = 'on' THEN
     RETURN NULL;
   END IF;
+  IF TG_OP = 'UPDATE'
+     AND OLD.user_id IS NOT DISTINCT FROM NEW.user_id
+     AND OLD.patient_id IS NOT DISTINCT FROM NEW.patient_id
+     AND OLD.state IS NOT DISTINCT FROM NEW.state
+     AND OLD.published_at IS NOT DISTINCT FROM NEW.published_at
+     AND OLD.removed_at IS NOT DISTINCT FROM NEW.removed_at THEN
+    RETURN NULL;
+  END IF;
   IF TG_OP IN ('UPDATE', 'DELETE') AND OLD.user_id IS NOT NULL THEN
     PERFORM chart_access_refresh(OLD.user_id, OLD.patient_id);
   END IF;
-  IF TG_OP IN ('INSERT', 'UPDATE') AND NEW.user_id IS NOT NULL
-     AND (TG_OP = 'INSERT' OR OLD.user_id IS DISTINCT FROM NEW.user_id
-          OR OLD.patient_id IS DISTINCT FROM NEW.patient_id
-          OR OLD.state IS DISTINCT FROM NEW.state
-          OR OLD.published_at IS DISTINCT FROM NEW.published_at
-          OR OLD.removed_at IS DISTINCT FROM NEW.removed_at) THEN
+  IF TG_OP IN ('INSERT', 'UPDATE') AND NEW.user_id IS NOT NULL THEN
     PERFORM chart_access_refresh(NEW.user_id, NEW.patient_id);
   END IF;
   RETURN NULL;

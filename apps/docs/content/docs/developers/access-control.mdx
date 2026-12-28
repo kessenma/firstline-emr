@@ -23,6 +23,10 @@ code:
   - apps/web/lib/storage/mediaAccess.ts
   - apps/web/lib/licenseUploadAccess.ts
   - apps/web/lib/rx-access-gate.ts
+  - packages/shared/src/my-cases/rules.ts
+  - apps/web/lib/my-cases/http.ts
+  - apps/web/lib/my-cases/scope.ts
+  - apps/web/db/migrations/my_cases.sql
 ---
 
 Who may open what is decided in a few shared places, and a new route calls them rather than
@@ -93,6 +97,37 @@ changes nothing (<Source path="apps/web/lib/patient/createExisting.ts" />):
   a retry is safe;
 - anyone else who can open the chart gets 409. The phone answers a 409 by sending the change to
   `PATCH /api/patient/{id}`, where the edit route's checks apply.
+
+## Who may plan cases
+
+My cases (the case list of a mission) has its own rule, `decide`
+(<Source path="packages/shared/src/my-cases/rules.ts" />), used by the server before every write
+and by the web and phone screens to show or hide buttons. It reads three things:
+
+- the account: admin, clinician or triage (the same account types as above);
+- the mission's markers: **planner** and **anesthesia lead** are marks an admin puts on an account
+  for one mission (`mission_roles`), never account types;
+- the mission's **case style**: *Pick your own*, *Picks need the planner's OK* or *Planner
+  assigns*.
+
+| Who | What they may do |
+| --- | --- |
+| Admins | Everything, on every mission, without a marker: settings, markers, local staff, planning |
+| Planners | Plan, arrange, put people on and take them off, accept asks, publish, import, call |
+| Anesthesia lead | The same, for anesthesia places only |
+| Clinicians | Plan a case or put themselves on one (an ask under *Picks need the planner's OK*; neither under *Planner assigns*), answer calls, take themselves off; under *Pick your own* without a planner, arrange the cases they are on |
+| Triage | Read the list; take themselves off |
+
+When a mission has a planner, or its style is not *Pick your own*, planning goes through a draft
+per day that planners publish; a live change from a planner then answers 409 `use_draft`. Every
+route under `/api/my-cases` starts with `withMyCasesSession`
+(<Source path="apps/web/lib/my-cases/http.ts" />, a call into the DAL) and reads the mission's
+markers and settings in the caller's demo space (<Source path="apps/web/lib/my-cases/scope.ts" />).
+
+Being on a case does not open a chart by itself on the web: being put on a case adds a care-team
+row, and the care team opens the chart. On the phone, a live, published place on a case also
+brings the chart (<Source path="apps/web/db/migrations/my_cases.sql" />); an ask, a draft or
+planning a case brings none.
 
 ## Other records
 

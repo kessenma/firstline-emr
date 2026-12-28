@@ -1,6 +1,6 @@
 // My cases in the database, read as text (no database): the migration ends with the live SQL
-// file word for word, the file's chart rule is chart_sync_scope.sql's with exactly one branch
-// added, a fresh install applies the file after the files it builds on, and the migration's own
+// file word for word, the file's chart rule and surgical_cases trigger are chart_sync_scope.sql's
+// with exactly the My cases changes, a fresh install applies the file after the files it builds on, and the migration's own
 // statements add and relax and write no row (docs/features/my-cases/contract.md, Tables).
 import { describe, expect, test } from "bun:test";
 import { readFileSync, readdirSync } from "node:fs";
@@ -33,13 +33,30 @@ describe("the my_cases migration and db/migrations/my_cases.sql", () => {
     expect(migration).toMatch(/^-- gate: allow-auto-apply — .{40,}/);
   });
 
-  test("the chart rule is chart_sync_scope.sql's with one branch: live, published assignments", () => {
+  test("the chart rule is chart_sync_scope.sql's with two changes: assignments in, list makers out", () => {
     const mine = fn(file, WANTED);
     const theirs = fn(live, WANTED);
     const branch = mine.slice(mine.indexOf("    UNION\n    -- My cases"), mine.indexOf("  ),\n  -- Demo servers only"));
     expect(branch).toContain("FROM case_assignments a JOIN doctors d ON d.id = a.user_id");
     expect(branch).toContain("WHERE a.state = 'on' AND a.published_at IS NOT NULL AND a.removed_at IS NULL");
-    expect(mine.replace(branch, "")).toBe(theirs);
+    const maker =
+      "    -- My cases: a case on the list is its maker's only once it starts (my_cases.sql).\n" +
+      "    WHERE c.status::text <> 'planned' OR c.planned_on IS NULL\n";
+    expect(mine.split(maker).length).toBe(2);
+    expect(mine.indexOf(maker)).toBeGreaterThan(mine.indexOf("FROM surgical_cases c JOIN doctors d ON d.id = c.created_by_id"));
+    expect(mine.indexOf(maker)).toBeLessThan(mine.indexOf("FROM surgical_cases c JOIN doctors d ON d.id = c.charting_user_id"));
+    expect(mine.replace(branch, "").replace(maker, "")).toBe(theirs);
+  });
+
+  test("the trigger on surgical_cases is chart_sync_scope.sql's, also refreshing on a start or a new day", () => {
+    const head = "CREATE OR REPLACE FUNCTION chart_access_on_cases() RETURNS trigger";
+    const mine = fn(file, head);
+    const extra =
+      "\n     -- My cases: starting a case on the list makes its maker's chart (my_cases.sql).\n" +
+      "     AND OLD.status IS NOT DISTINCT FROM NEW.status\n" +
+      "     AND OLD.planned_on IS NOT DISTINCT FROM NEW.planned_on";
+    expect(mine).toContain(extra);
+    expect(mine.replace(extra, "")).toBe(fn(live, head));
   });
 
   test("a fresh install applies the file after the files it builds on", () => {
