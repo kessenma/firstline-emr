@@ -1,6 +1,7 @@
 # Versions, phone and server compatibility, and What's new: plan
 
-Status: Phase 0 built on `feat/versions-p0` (not merged); Phases 0B to 4 not started. Kyle
+Status: Phase 0 is on `main` (pull request 93); Phase 2 built on `feat/versions-p2`
+(not merged); Phases 0B, 1, 3 and 4 not started. Kyle
 answered its questions on 24 Dec 2026 and Q23 on 27 Dec 2026 (Decisions, below); his answer on Q19
 changed the changelog to `CHANGELOG.md` (D7, D8), and Q23 decided what installs follow (D11).
 Code facts were read on `main` at `55398347` (23 Dec 2026); App Store Connect was read with `asc`
@@ -287,6 +288,10 @@ No database tables. Two repository files, one generated file and one setting eac
 | A line without audience or platform tags, or in an unknown group | `check` fails and names the line | 2 |
 | Someone edits a released section by hand | Allowed for typos; `check` still requires the heading, date and data shape line | 2 |
 | An app built without running `build` first | Its build fails: the generated file is missing | 2 |
+| A release rule broken (a date in the future, a missing link, a line too long for a store) when an app builds | `build` still writes the file; `check` in CI reports it, so a slip in the notes never stops a deploy | 2 |
+| The newest release before its tag exists (the stamped file is merged, then tagged) | `check --tags` allows the newest section without a tag; every older one needs its tag | 2 |
+| The docs image builds with Node and has no Bun | The script is plain TypeScript with Node's built-in modules (Node 22.18 or later); the docs Dockerfile copies `CHANGELOG.md` and the script into the pruned tree | 2 |
+| A push to `main` that changes only `CHANGELOG.md` | The Deploy workflow rebuilds the docs; the web image takes the new notes at its next deploy (Phase 3 decides whether such a push redeploys the web app) | 2, 3 |
 | What's new on a fresh install | Not shown; available in Profile | 3 |
 | Demo server | Same rules; the demo's phone entry already states its shape | 1 |
 | `stable` missing in the repository an install deploys (a fork, a fresh copy) | Installer follows `main` and prints one line saying so; a branch chosen by name is never replaced (D11) | 0B |
@@ -302,7 +307,7 @@ Order: server and docs first, the phone release once the window code is ready, a
 
 ### Phase 0: version numbers (no behaviour change)
 
-Built on `feat/versions-p0` (27 Dec 2026), not merged.
+Built on `feat/versions-p0` (27 Dec 2026), on `main` since pull request 93.
 
 - [x] `FIRSTLINE_VERSION` from the nearest tag at build; shown in Server Setup and in
       `/api/org/profile` (D12). `scripts/release/version.sh` writes it, `apps/web/Dockerfile`
@@ -369,12 +374,31 @@ The phone's marketing version moves at its own first release, not in these steps
 
 ### Phase 2: CHANGELOG.md and the script
 
-- [ ] `CHANGELOG.md` with an `[Unreleased]` section; `scripts/release/changelog.ts` (`check`,
+Built on `feat/versions-p2` (28 Dec 2026), not merged.
+
+- [x] `CHANGELOG.md` with an `[Unreleased]` section; `scripts/release/changelog.ts` (`check`,
       `build`, `render`, `stamp`) with tests; `check` in CI; `build` run by the web, phone and docs
       builds; the generated file in `.gitignore`; the "one line per change" rule in `CLAUDE.md`'s
       neighbour docs (proposed edit to `CLAUDE.md` written to a file for Kyle, not applied); the
       migrations rule (D4) on `developers/database-and-migrations`.
-- [ ] Docs: What's new page read from the generated file.
+      `check` runs in the Checks workflow with `--tags` (each release tag has a section, each
+      section but the newest has its tag), then `bun test scripts/release`. `build` refuses only
+      a file it can't read (unknown group, missing tags, a broken heading); the release rules
+      (order, dates, links, data shapes, store limits) are `check`'s, so a slip there never stops
+      an app build. Where `build` runs: `apps/web/package.json`'s build scripts and the web image
+      (`apps/web/Dockerfile`, with `CHANGELOG.md` and the script let through `.dockerignore`), the
+      docs' `build` and `dev` scripts and the docs image's pruned tree (Node, no Bun: the script
+      is plain TypeScript with Node's built-in modules), and every Fastfile lane that archives
+      (`build_whats_new!`, Bun set up in `deploy-ios.yml`). The docs page stops the docs build
+      when the file is missing; the web app and the phone read it only from Phase 3, so until
+      then their builds make it and nothing in them fails without it. `stamp` also sets
+      `apps/web/package.json`'s version and fills the empty versions of `compat.json`'s top row
+      (Release steps, 3). The proposed `CLAUDE.md` text is in
+      [claude-md-changes.md](claude-md-changes.md); people read the rule on
+      `developers/contributing` ("The changelog").
+- [x] Docs: What's new page read from the generated file (`about/whats-new`, `<WhatsNew />` in
+      `apps/docs/components/whats-new.tsx`); the Deploy workflow rebuilds the docs when
+      `CHANGELOG.md` or the script changes.
 - **Done when:** `check` fails on each broken case in the edge table and passes on the real file;
   `build` output matches a hand-checked sample; the docs build shows the page.
 
@@ -441,16 +465,18 @@ drafts). Q20's answer was cut off; the default was used until Q23 (27 Dec 2026) 
 
 | Phase | Status |
 | --- | --- |
-| 0 Version numbers | Built on `feat/versions-p0`, not merged |
+| 0 Version numbers | On `main` (pull request 93) |
 | Turning on releases (first tag, `stable`) | `v1.0.0` (Q32), when Kyle releases the new phone app |
 | 0B Installs follow `stable` | Not started; after the first tag |
 | 1 Compatibility window | Not started |
-| 2 Changelog file and script | Not started |
+| 2 Changelog file and script | Built on `feat/versions-p2`, not merged |
 | 3 What's new in the apps | Not started |
 | 4 Release automation | Not started |
 
-Next task: Phase 2 (changelog) can start now; the first tag (`v1.0.0`, Q32) waits for the new
-phone app's release, then Phase 0B.
+Next task: merge Phase 2 (`feat/versions-p2`; no behaviour change for running servers or
+phones). The first tag (`v1.0.0`, Q32) waits for the new phone app's release: then
+`changelog.ts stamp 1.0.0 --phone 1.0.0`, the steps in "Turning on releases", and Phase 0B.
+Phase 1 and Phase 3 can start beside it.
 
 First numbers (Q32, decided 28 Dec 2026): **1.0.0 for both the server (`v1.0.0`) and the
 phone**, tagged when Kyle releases the new phone app. Until then nothing is tagged, servers show

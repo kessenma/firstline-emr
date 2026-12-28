@@ -18,6 +18,9 @@ code:
   - apps/web/lib/backup/tables.ts
   - packages/shared/src/admin/
   - docs/database/MIGRATIONS.md
+  - packages/shared/src/user/dataShape.ts
+  - packages/shared/src/version/compat.json
+  - CHANGELOG.md
 ---
 
 PostgreSQL with [Drizzle ORM](https://orm.drizzle.team). The schema in
@@ -65,6 +68,36 @@ On every deploy a one-shot `migrate` container runs `check-migrations.ts --apply
   `-- gate: allow-auto-apply — <why>`.
 
 What operators see when it stops: [Updating → The database check on every deploy](/self-hosting/updating/#the-database-check-on-every-deploy).
+
+## Changes the previous phone release still reads
+
+Phones keep running the build they have for a while after a server updates: store review takes
+days and staff update late. So a change to what phones read or write goes in three steps, each in
+its own release:
+
+1. **Add.** The new table or column arrives next to the old one, and the old one stays filled:
+   the server writes both, or a database-kept copy (a trigger) does where rows change in many
+   places. The previous phone release keeps reading and writing what it knows.
+2. **Move.** The server, the web app and the next phone release read the new shape.
+3. **Remove.** Once the previous phone release is no longer served, a later release drops the
+   old table or column. A drop stops the deploy check (above), so it is a reviewed step the
+   operator runs by hand.
+
+Each step that IT notices gets an `Upgrade notes` line in `CHANGELOG.md`
+([Contributing → The changelog](/developers/contributing/#the-changelog)): the manual drop, a new
+setting, and any change to the sync rules, since that makes every phone download its data again.
+A change to what phones download also raises `DATA_SHAPE` in
+<Source path="packages/shared/src/user/dataShape.ts" /> and adds its row to
+<Source path="packages/shared/src/version/compat.json" /> in the same pull request.
+
+**Worked example.** Say a mission's one `city` column becomes a table `mission_cities`, so a
+mission can name several cities (made up, to show the steps):
+
+| Release | Database | Who reads what |
+| --- | --- | --- |
+| Add | A migration adds `mission_cities` (added only, so the deploy check applies it). The server saves to the column and the table; a trigger copies a column change from an older phone into the table | The previous phone release reads and writes the column; the new one reads the table. Upgrade note: phones download again (the sync rules publish the table) |
+| Move | No change | Server, web app and phones read only the table; the server still fills the column |
+| Remove | A migration drops the column. The deploy check stops on it | Upgrade note with the step to run by hand. Phones older than the add release can't sync any more |
 
 ## Merging branches that both add migrations
 

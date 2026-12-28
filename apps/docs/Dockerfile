@@ -18,11 +18,15 @@ WORKDIR /repo
 # 1. Prune the monorepo down to just the docs app + a matching lockfile.
 #    Then check the pages' code references against the full repo (fails the
 #    build, so a broken reference never deploys) and copy the files the pages
-#    quote into the pruned tree at the same paths.
+#    quote into the pruned tree at the same paths. CHANGELOG.md and the script
+#    that turns it into the What's new data go in too: the docs build runs it.
 FROM base AS pruner
 COPY . .
 RUN npx --yes turbo@2.5.6 prune docs --docker \
- && node apps/docs/scripts/code-refs.mjs --copy-to out/full
+ && node apps/docs/scripts/code-refs.mjs --copy-to out/full \
+ && mkdir -p out/full/scripts/release \
+ && cp CHANGELOG.md out/full/CHANGELOG.md \
+ && cp scripts/release/changelog.ts out/full/scripts/release/changelog.ts
 
 # 2. Install dependencies (cached unless package.json/lockfile change), then build
 FROM base AS builder

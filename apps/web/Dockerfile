@@ -56,6 +56,15 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY packages/shared ./packages/shared
 RUN mkdir -p node_modules/@firstline && ln -s /app/packages/shared node_modules/@firstline/shared
 
+# What's new: CHANGELOG.md turned into packages/shared/src/whatsNew/whats-new.generated.json,
+# which the app reads at build time (docs/features/versions-and-whats-new/plan.md, D8). The same
+# layout as the repository (CHANGELOG.md and scripts/ beside packages/), so the script finds both.
+# A changelog the script can't read stops the image here.
+COPY CHANGELOG.md ./CHANGELOG.md
+COPY scripts/release/changelog.ts ./scripts/release/changelog.ts
+RUN bun scripts/release/changelog.ts build \
+ && test -s packages/shared/src/whatsNew/whats-new.generated.json
+
 # Set build arguments - ONLY for variables that must be baked into the build
 # All NEXT_PUBLIC_* variables need to be available at build time
 ARG NODE_ENV=production
