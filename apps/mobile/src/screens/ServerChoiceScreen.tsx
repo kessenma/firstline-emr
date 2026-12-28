@@ -30,6 +30,7 @@ import { demoInfoOf } from '../utils/orgProfile';
 import { demoStartAfterContinue } from '../utils/demoEntry';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
 import { useAppVersion } from '../hooks/useAppVersion';
+import { typeStyles } from '../theme/typography';
 
 /**
  * What comes after choosing a demo server: 'panel' shows the sign-in screen's demo panel,
@@ -271,27 +272,26 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   title: {
-    fontSize: 26,
-    fontWeight: '700',
+    ...typeStyles.pageTitle,
     color: ground.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 15,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.7)',
     marginBottom: 24,
     textAlign: 'center',
   },
   darkInput: {
+    ...typeStyles.reading,
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderColor: 'rgba(255,255,255,0.2)',
     color: ground.text,
-    fontSize: 17,
   },
   problem: {
+    ...typeStyles.body,
     marginTop: 10,
-    fontSize: 14,
     color: ground.warningText,
   },
   continueButton: {
@@ -307,20 +307,17 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   demoLinkText: {
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.7)',
-    fontSize: 14,
     textDecorationLine: 'underline',
   },
   recent: {
     marginTop: 28,
   },
   recentTitle: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typeStyles.overline,
     color: 'rgba(255,255,255,0.6)',
     marginBottom: 8,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   recentRow: {
     flexDirection: 'row',
@@ -335,17 +332,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   recentName: {
+    ...typeStyles.bodyStrong,
     color: ground.text,
-    fontSize: 15,
-    fontWeight: '600',
   },
   recentHost: {
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.7)',
-    fontSize: 14,
   },
   versionText: {
+    ...typeStyles.caption,
     textAlign: 'center',
-    fontSize: 11,
     color: 'rgba(255,255,255,0.3)',
     marginTop: 24,
   },
