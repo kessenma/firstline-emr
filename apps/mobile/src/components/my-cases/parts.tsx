@@ -267,7 +267,9 @@ export const PanelModal: React.FC<{ visible: boolean; title: string; subtitle?: 
               </TouchableOpacity>
             }
           />
-          <ScrollView contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
+          {/* iOS: make room for the keyboard and bring the focused field above it (the assistant's
+              day start and end sat behind the keyboard). */}
+          <ScrollView contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets>
             {children}
           </ScrollView>
           {footer ? <View style={[styles.panelFooter, { borderTopColor: colors.border, backgroundColor: colors.surface }]}>{footer}</View> : null}
