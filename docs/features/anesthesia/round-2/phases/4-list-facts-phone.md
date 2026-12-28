@@ -1,9 +1,9 @@
-# Phase 4: Theatre list facts on the phone
+# Phase 4: Theatre list facts on the phone (the twin of Phase 3)
 
-Branch `feat/anes2-list-facts-phone` off `origin/main`. Phone worktree. Read D13 and Phase 3's file.
+Branch `feat/anes2-list-facts-phone` off `origin/main`, after 3B. Phone lane. Read D13 and Phase
+3's file as it stands after honing.
 
-**Starts:** waits for My cases round 2: the phone's list (its package P2), and Phase 3's route
-pushed. **Pushes alone:** no. **Phone build:** yes, JS only.
+**Starts:** after 3B. **Pushes alone:** no. **Phone build:** yes, JS only.
 **Migration, sync rule, access:** none.
 
 ## What a person can do after it
@@ -35,6 +35,10 @@ tests (`apps/mobile/src/utils/__tests__/myCasesList.test.ts`) pass unchanged.
 Against a local stack with its own sync service: a running case charted on a second simulator
 appears with its line after sync; airplane mode keeps the line for held records; a small phone with
 large text wraps the line and keeps the age visible.
+
+## Review
+
+Screenshots and a short recording to Kyle, then a build when he asks (Q73).
 
 ## Docs that travel with it
 

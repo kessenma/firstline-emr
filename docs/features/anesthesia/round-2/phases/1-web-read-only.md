@@ -1,7 +1,7 @@
 # Phase 1: read-only on the web
 
-Branch `feat/anes2-web-read` off `origin/main`, after Phase 0 is merged. Web/server worktree.
-Read D6, D10, D11 and the edge cases under "The record".
+Branch `feat/anes2-web-read` off `origin/main`, after Phase 0 is merged. Web/server lane.
+Read D6, D10, D11, D24, D25 and the edge cases under "The record".
 
 **Starts:** after Phase 0. **Pushes alone:** no. **Phone build:** no.
 **Migration, sync rule:** none. **Access:** one new read route that follows the record's read rule.
@@ -35,18 +35,42 @@ Read D6, D10, D11 and the edge cases under "The record".
   the patient has a case that has started.
 - Everything draws only while the Beta feature is on.
 
+## Demo seed (moved here from Phase 11)
+
+One assessment on the sample case's patient, with an ASA class, two airway findings, two history
+items ticked and the new airway tick answered. Made-up, like the case. In
+`apps/web/lib/demo/anesthesiaSample.ts`, with a new `SEED_VERSION`.
+
+- The reset writes the same rows again (seed ids).
+- The assessment belongs to the patient, so each visitor's copy of that chart carries its own.
+  Whether a copy made before the deploy gets the new row at the next reset was not found out;
+  the review note tells Kyle to use a private window.
+
 ## Tests
 
 Unit tests beside each new component and for the route's rule (signed out, a triage account, a
 clinician with and without the chart, the feature off, a demo visitor). A render test that a struck
 dose is absent. A test that "Fill from the case" changes only empty Procedure Name and appends to
-Notes once.
+Notes once. The seed test: the reset twice gives the same ids.
 
 ## Looked at in a browser
 
 A local stack with the demo seed, light and dark, desktop and a narrow window: the case view with
 and without an assessment; the print preview; Medications with the sample case; a procedure note
 filled, edited and saved; the same as a triage account (reads, cannot chart).
+
+## Review stop: what to look at on the demo
+
+The worker writes the exact clicks from a real run on a local demo and hands them to the lead.
+The intent:
+
+- Enter the demo as a clinician. Use a private window.
+- Open the chart of the sample case's patient (Mahmoud Qasem) → **Anesthesia** → the signed case.
+  Look at: the key facts line under the header; **Print** and the same line on the page.
+- The same chart → **Anesthesia** → the assessment → the new airway question.
+- The same chart → **Medications** → **Given in theatre** (one line, the sample's ketamine).
+- The same chart → **Notes** → a new procedure note → **Fill from the case**.
+- **1B** takes Kyle's notes. Phase 2 (the phone's twin) waits for it.
 
 ## Docs that travel with it
 
@@ -68,4 +92,4 @@ each; the docs checks.
 ## Done when
 
 The four things above work in a browser as a clinician, the triage account reads them, nothing
-shows with the feature off, and the docs build.
+shows with the feature off, the docs build, and the lead has the review note.

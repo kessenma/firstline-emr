@@ -1,11 +1,13 @@
 # Phase 7: drips and After the case on the phone
 
-Branch `feat/anes2-phone-drips` off `origin/main`, after Phase 5 is merged and deployed. Phone
-worktree, its own local stack with a sync service. Read D7, D8, D19, the Flows, the edge cases
+Branch `feat/anes2-phone-drips` off `origin/main`, after Phase 5B is merged and deployed. Phone
+lane, its own local stack with a sync service. Read D7, D8, D19, D24, the Flows, the edge cases
 under "The record" and "Offline and sync", and Phase 5's contract ("What the phone changes").
 
-**Starts:** after Phase 5. **Pushes alone:** no. **Phone build:** yes, JS only. This is the build
-that must be out before anyone charts a drip (work order, Risks).
+**Starts:** after Phase 5B. It runs beside Phase 8: charting a drip has no web twin to hone
+first, because the record is charted on the phone and only read on the web.
+**Pushes alone:** no. **Phone build:** yes, JS only. This is the build that must be out before
+anyone charts a drip (work order, Risks).
 **Migration, sync rule, access:** none (the schema names landed in Phase 5).
 
 ## What a person can do after it
@@ -21,7 +23,8 @@ that must be out before anyone charts a drip (work order, Risks).
 - `apps/mobile/src/components/patient-chart/anesthesia/InfusionPanel.tsx` (new): start, new rate,
   stop. The number pad sits in the form's footer, as in the dose form.
 - `apps/mobile/src/components/patient-chart/anesthesia/HandoffPanel.tsx` (new), opened from
-  `apps/mobile/src/components/patient-chart/anesthesia/AfterView.tsx`.
+  `apps/mobile/src/components/patient-chart/anesthesia/AfterView.tsx`. Its "who took over" list
+  shows the mission's people with their lead labels; a typed name is always possible.
 - The running drips block in `apps/mobile/src/components/patient-chart/anesthesia/NowView.tsx` and
   on the Watcher tab.
 - `apps/mobile/src/utils/anesthesia/after.ts` (`handoverSummary`),
@@ -59,6 +62,13 @@ A small and a large iPhone, light and dark, airplane mode on and off: a drip wit
 and a stop with the setting off, then on; a hand-over with a drip running; "Anesthesia end" with a
 drip running; the After tab's handoff, struck and replaced; a signed case with an addendum that
 changes the destination. Android on the emulator for the two forms and Back.
+
+## Review
+
+There is no web screen of this to put on the demo. The lead sends Kyle screenshots and a short
+screen recording of the simulator run above; his notes are a small follow-up on this branch or
+the next phone phase. A build goes to his phone when he asks (Q73). What the web shows of a drip
+is Phase 8's review stop.
 
 ## Docs that travel with it
 

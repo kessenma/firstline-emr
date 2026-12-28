@@ -1,9 +1,10 @@
 # Phase 10: short case, request and paper photo on the phone
 
-Branch `feat/anes2-phone-short` off `origin/main`, after Phase 7 is merged. Phone worktree with its
-own local stack. Read D9, D12, D14, D15 and the contract.
+Branch `feat/anes2-phone-short` off `origin/main`, after Phase 7 is merged and after 9B. Phone
+lane with its own local stack. Read D9, D12, D14, D15, D26 and the contract.
 
-**Starts:** after Phase 7. **Pushes alone:** no. **Phone build:** yes, JS only.
+**Starts:** after Phase 7 (it uses the drip panel) and after 9B (the request has been looked at
+on the web and honed). **Pushes alone:** no. **Phone build:** yes, JS only.
 **Migration, sync rule, access:** none.
 
 ## What a person can do after it
@@ -23,10 +24,12 @@ own local stack. Read D9, D12, D14, D15 and the contract.
   `apps/mobile/src/screens/anesthesia/AnesthesiaCasesScreen.tsx` with its kind.
 - The limit check on the short case's doses, with one sentence that it counts this case only.
 - `apps/mobile/src/components/patient-chart/anesthesia/AnesthesiaRequestSheet.tsx` (new): reason,
-  now or later. Without a connection the button says so and sends nothing.
+  now or later, and afterwards who was told and who took it. Without a connection the button
+  says so and sends nothing.
 - The request group on the phone's Theatre list: our component under
   `apps/mobile/src/components/anesthesia-list/`, mounted from
   `apps/mobile/src/screens/my-cases/TheatreListScreen.tsx` (one line, named to the My cases lead).
+  Its words and its order follow the web as honed in 9B.
 - `apps/mobile/src/components/patient-chart/anesthesia/PaperPagePanel.tsx` (new): **Add a photo of
   the paper record** on the Summary of any case. It uses the camera flow, the offline queue
   (`useQueuedPatientPhotos`) and the viewer (`apps/mobile/src/components/ui/FullScreenMediaViewer.tsx`)
@@ -53,6 +56,11 @@ the manual row at the top and gone when scrolled; a short case shown on the Thea
 second simulator; a request made, taken on the second simulator, closed by the short case; a photo
 taken offline that appears on the web record after sync. Android on the emulator for the screen
 and Back.
+
+## Review
+
+The short case's screen has no web twin. Screenshots and a short recording of the run above go
+to Kyle; a build when he asks (Q73).
 
 ## Docs that travel with it
 

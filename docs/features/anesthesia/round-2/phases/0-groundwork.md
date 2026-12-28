@@ -3,7 +3,8 @@
 Branch `feat/anes2-groundwork` off `origin/main`, once My cases is on `main`. Web/server worktree.
 Read the work order's Findings F1, F5, F24 and Decisions D6, D10, D11, D13 first.
 
-**Starts:** as soon as My cases is on `main`. **Pushes alone:** no. **Phone build:** no.
+**Starts:** being built since 28 Dec 2026, on `main` at d8128f7a (My cases is on `main`).
+**Pushes alone:** no. **Phone build:** no.
 **Migration, sync rule, access:** none.
 
 ## What it does
@@ -15,6 +16,11 @@ Nothing a person can see. It makes every later phase small.
    (`packages/shared/src/anesthesia/webRecord.ts`) and the phone's row reader
    (`apps/mobile/src/utils/anesthesia/rows.ts`) each do it their own way (F24). Move the shared and
    web readers onto it here; the phone's reader moves in Phase 2. Keep today's answers exactly.
+   - Where the two ways are today (re-read on `main` at d8128f7a, 28 Dec 2026): in `webRecord.ts`,
+     `missingOfCase` fills in "provider" and no monitor in use, and `monitorLines` reads a missing
+     monitors object as nothing in use; in the phone's `rows.ts`, the case reader falls back to
+     "provider" and `monitorsFromJson` builds the monitors. A search found no default of its own
+     under `apps/web`, so the list of call sites moved will be short.
 2. `packages/shared/src/anesthesia/facts.ts` (new, pure, no React, no database):
    - key facts from a patient's assessments: the newest one that is not struck
      (`newestAssessment`), its ASA class as text (`asaClassText`), each airway finding that is not
@@ -23,7 +29,10 @@ Nothing a person can see. It makes every later phase small.
      case's day;
    - list facts from one record: time since the start, who is charting, the count of Missing lines
      (`missingOfCase`), the ASA class when 4 or higher, the last round as text (`lastReadingLine`)
-     with its time;
+     with its time. "The start" here is the record's own clock: the "Anesthesia start" step, as
+     the case header's "since start" uses, and nothing when that step is not charted. The case
+     also has a `started_at` now (My cases' second round sets it when a case begins to run). That
+     is a second clock; this module does not read it, the list phases do;
    - the text block "Fill from the case" writes.
    Nothing in it compares a value with a limit or a range. Export it from the folder's index.
 3. `packages/shared/src/anesthesia/facts.test.ts` and `packages/shared/src/anesthesia/caseShape.test.ts`.

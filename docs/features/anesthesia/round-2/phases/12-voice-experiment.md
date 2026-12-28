@@ -1,6 +1,6 @@
 # Phase 12: experiment, a spoken note on a short case
 
-Branch `spike/anes2-voice` off `origin/main`, after Phase 10. Phone worktree. Read D18 and F23.
+Branch `spike/anes2-voice` off `origin/main`, after Phase 10. Phone lane. Read D18 and F23.
 
 **Starts:** after Phase 10. **Pushes alone:** no. **Phone build:** only if the written result says
 to build. **Migration, sync rule, access:** none.
