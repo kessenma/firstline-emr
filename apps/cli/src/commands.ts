@@ -488,7 +488,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       ...KEPT_NOTES,
       "--mission-shape before-arrival: a mission starting in a week, five days of cases planned, four patients waiting.",
       "--mission-shape on-ground: a mission that started two days ago, patients arriving each day, nothing planned.",
-      "Both shapes: every approved account a member, a room team on one day, a day start, operations and minutes",
+      "Both shapes: every account of the set a member, a room team on one day, a day start, operations and minutes",
       "planned at clearing, and three finished cases with times. `remove` takes all of it away again.",
     ],
   },

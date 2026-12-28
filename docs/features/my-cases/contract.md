@@ -951,5 +951,5 @@ migration carries the gate note for its one trigger-driven copy.
   and `planning` (a live list answers no drafts, not a refusal); `cliCases.ts` gains
   `publishPreview`, `ToldPerson`, `PublishPreview`.
   `TestMissionView` gains optional `members`, `dayStart`, `dayEnd`, `finishedCases`, `roomTeam`,
-  `clearingPlans`: both mission shapes add every approved account as a member, a room team on one
+  `clearingPlans`: both mission shapes add every account of the set as a member, a room team on one
   day, a day start, clearing plans and three finished cases with times.

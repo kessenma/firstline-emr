@@ -144,7 +144,7 @@ export interface TestMissionView {
    * number or by name and date of birth, and one row that matches nobody). Empty on the ground.
    */
   importRows: ImportRow[];
-  /** Round 2 (absent from older servers): approved accounts of the set made members. */
+  /** Round 2 (absent from older servers): accounts of the set made members (all of them). */
   members?: number;
   /** Round 2: the mission's day, HH:MM in mission time. */
   dayStart?: string;

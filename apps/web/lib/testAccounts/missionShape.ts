@@ -14,8 +14,8 @@
 //                   made-up patients arrived on each day so far: those of earlier days cleared and
 //                   waiting for a case, today's not cleared yet. Nothing is planned.
 //
-// Round 2 (docs/features/my-cases/next.md), in both shapes: every approved account of the set
-// is a member (`team_members`); the mission's day runs 07:30 to 16:30; cleared patients carry
+// Round 2 (docs/features/my-cases/next.md), in both shapes: every account of the set (a
+// pending one too) is a member (`team_members`); the mission's day runs 07:30 to 16:30; cleared patients carry
 // the operation and minutes planned at clearing; one room has a published team on one day
 // (before arrival: the first day's Room 1, the people of its first case; on the ground: today's
 // Room 1); and three more made-up patients have a finished, signed case each with start and end
@@ -130,7 +130,7 @@ export interface MissionShapePlan {
   dayEnd: string;
   creator: ShapeAccount;
   planner: ShapeAccount | null;
-  /** Every approved account of the set: `team_members` rows (round 2, Q24). */
+  /** Every account of the set, pending ones too: `team_members` rows (round 2, Q24). */
   members: ShapeAccount[];
   patients: ShapePatient[];
   cases: ShapeCase[];
@@ -238,7 +238,7 @@ export function planMissionShape(
   const missionId = newId();
   const name = `Test mission (${label})`;
   const earlier = new Date(now.getTime() - 3_600_000);
-  const common = { missionId, name, rooms: ROOMS, dayStart: SHAPE_DAY_START, dayEnd: SHAPE_DAY_END, creator, members: approved };
+  const common = { missionId, name, rooms: ROOMS, dayStart: SHAPE_DAY_START, dayEnd: SHAPE_DAY_END, creator, members: [...accounts] };
 
   if (shape === "on_ground") {
     const startDay = addDays(today, -2);
@@ -372,7 +372,7 @@ export async function writeMissionShape(tx: Tx, plan: MissionShapePlan, now: Dat
   if (plan.planner) {
     await tx.insert(missionRoles).values({ missionId: plan.missionId, scopeKey: plan.missionId, userId: plan.planner.id, role: "planner", addedById: by.id, createdAt: earlier });
   }
-  // Every approved account of the set is a member of the mission (team_members; a trigger keeps
+  // Every account of the set (pending ones too) is a member of the mission (team_members; a trigger keeps
   // users.missions as their copy): calls for a place reach the set's clinicians, and the
   // mission's case rows sync to each member's phone.
   for (const m of plan.members) {
