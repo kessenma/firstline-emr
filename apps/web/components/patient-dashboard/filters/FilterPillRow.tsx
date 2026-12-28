@@ -48,6 +48,7 @@ export function FilterPillRow({
               type="button"
               intent={isSelected ? "primary" : "outline"}
               aria-pressed={isSelected}
+              title={option}
               onClick={() => onChange(isSelected ? undefined : option)}
               className="relative w-full justify-start"
             >

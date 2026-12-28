@@ -32,7 +32,9 @@ export function UnitToggle({
       onValueChange={(u) => {
         if (u !== value) onChange(u);
       }}
-      options={units.map((u) => ({ value: u, label: labelFor(u), disabled }))}
+      // A disabled field keeps showing its unit: the picked option stays drawn as picked (picking
+      // it again does nothing), the others are disabled.
+      options={units.map((u) => ({ value: u, label: labelFor(u), disabled: disabled && u !== value }))}
       className={cn("shrink-0", className)}
     />
   );
