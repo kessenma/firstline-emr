@@ -1,0 +1,55 @@
+# Phase 0: groundwork, nothing to see
+
+Branch `feat/anes2-groundwork` off `origin/main`, once My cases is on `main`. Web/server worktree.
+Read the work order's Findings F1, F5, F24 and Decisions D6, D10, D11, D13 first.
+
+**Starts:** as soon as My cases is on `main`. **Pushes alone:** no. **Phone build:** no.
+**Migration, sync rule, access:** none.
+
+## What it does
+
+Nothing a person can see. It makes every later phase small.
+
+1. `packages/shared/src/anesthesia/caseShape.ts` (new): one place that answers a case's staffing
+   mode and monitors when the list planned the case and both are still null. Today the web reader
+   (`packages/shared/src/anesthesia/webRecord.ts`) and the phone's row reader
+   (`apps/mobile/src/utils/anesthesia/rows.ts`) each do it their own way (F24). Move the shared and
+   web readers onto it here; the phone's reader moves in Phase 2. Keep today's answers exactly.
+2. `packages/shared/src/anesthesia/facts.ts` (new, pure, no React, no database):
+   - key facts from a patient's assessments: the newest one that is not struck
+     (`newestAssessment`), its ASA class as text (`asaClassText`), each airway finding that is not
+     "normal" or "nothing to note" in the form's own label, the history items answered yes;
+   - "given in theatre" from cases and their doses: one line per dose that is not struck, with the
+     case's day;
+   - list facts from one record: time since the start, who is charting, the count of Missing lines
+     (`missingOfCase`), the ASA class when 4 or higher, the last round as text (`lastReadingLine`)
+     with its time;
+   - the text block "Fill from the case" writes.
+   Nothing in it compares a value with a limit or a range. Export it from the folder's index.
+3. `packages/shared/src/anesthesia/facts.test.ts` and `packages/shared/src/anesthesia/caseShape.test.ts`.
+
+## The proof that nothing changed
+
+- `apps/web/scripts/anesthesia-facts-snapshot.ts` (new): on a seeded database it writes, for every
+  case, the view model the screen and the printed page are drawn from (`caseView`) and the answer of
+  each read route of the record. Run it on `main` before the branch and on the branch: the two files
+  are byte for byte equal.
+- A test builds a case with staffing mode and monitors null and runs it through every reader the
+  branch touched: the Missing list, the case view, the printed page's model, the export.
+- Break `caseShape.ts` on purpose three ways (always "provider", always empty monitors, throw) and
+  show which suites fail.
+- A list in the report of every call site moved, grouped by what it decides.
+
+## Tests and checks
+
+Baseline first, then after: `check-types` and `test` in `apps/web`, `test` in `packages/shared`.
+The record's database tests (`apps/web/lib/anesthesia/anesthesia.db.test.ts`) on a scratch database.
+
+## Docs
+
+None. Nothing a person sees changes. No `CHANGELOG.md` line.
+
+## Done when
+
+The snapshot files are equal, the new tests pass, the three breaks are caught, and the branch's
+diff touches no screen, route, table or sync rule.
