@@ -134,6 +134,16 @@ export const WIPE_TABLES = [
   "drug_list",
   "la_limit_tables",
   "patient_clearances",
+  // My cases (docs/features/my-cases/contract.md): the seed writes its two sample missions'
+  // settings, markers, cases, assignments and draft again; what visitors planned goes. Rows of
+  // visitors' spaces still in use are set aside and put back (lib/demo/spaces.ts).
+  "case_assignments",
+  "case_calls",
+  "case_list_drafts",
+  "case_list_publications",
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
   // Patient messaging (Telegram) and intake links
   "telegram_threads",
   "telegram_thread_participants",

@@ -52,6 +52,12 @@ export const userSettings = pgTable(
     // above, a caller cannot override it. See lib/quietHours.ts for how this
     // interacts with quiet hours (live calls deliberately bypass them).
     notifyCalls: boolean("notify_calls").default(true),
+    // Case list notices (My cases D6): put on, taken off, moved, published, calls, reminders.
+    // Quiet hours apply as for every category.
+    notifyCaseList: boolean("notify_case_list").default(true),
+
+    // What the app opens on (My cases D14): 'dashboard' (the patient list) or 'my_cases'.
+    startScreen: varchar("start_screen", { length: 16 }).default("dashboard").notNull(),
 
     // Quiet hours
     quietHoursEnabled: boolean("quiet_hours_enabled").default(false),

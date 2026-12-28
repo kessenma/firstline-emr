@@ -502,6 +502,8 @@ const ANESTHESIA_LINKS: Record<string, Array<[field: string, table: string]>> = 
     ["chartingUserId", "users"],
     ["createdById", "users"],
     ["signedById", "users"],
+    ["confirmedById", "users"],
+    ["cancelledById", "users"],
   ],
   case_staff: [
     ["userId", "users"],
@@ -520,6 +522,40 @@ const ANESTHESIA_LINKS: Record<string, Array<[field: string, table: string]>> = 
   drug_list: [["updatedById", "users"]],
   la_limit_tables: [["pickedById", "users"]],
   patient_clearances: [["markedById", "users"]],
+  // My cases: names sit beside the account links; a mission not on this server leaves the row
+  // under its scope key. mission_roles.user_id is the row itself and is never dropped.
+  case_assignments: [
+    ["missionId", "missions"],
+    ["userId", "users"],
+    ["localStaffId", "mission_local_staff"],
+    ["addedById", "users"],
+    ["removedById", "users"],
+  ],
+  case_calls: [
+    ["missionId", "missions"],
+    ["sentById", "users"],
+    ["closedById", "users"],
+  ],
+  case_list_drafts: [
+    ["missionId", "missions"],
+    ["editedById", "users"],
+  ],
+  case_list_publications: [
+    ["missionId", "missions"],
+    ["publishedById", "users"],
+  ],
+  mission_case_settings: [
+    ["missionId", "missions"],
+    ["updatedById", "users"],
+  ],
+  mission_roles: [
+    ["missionId", "missions"],
+    ["addedById", "users"],
+  ],
+  mission_local_staff: [
+    ["missionId", "missions"],
+    ["createdById", "users"],
+  ],
 };
 const ANESTHESIA_ENTRY_TABLES = [
   "case_events",

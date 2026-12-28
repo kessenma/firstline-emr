@@ -21,6 +21,10 @@ export const USER_SETTINGS_FIELDS = [
   "notifyPatientMessages",
   "notifyPatientActions",
   "notifyCalls",
+  "notifyCaseList",
+  // What the app opens on (My cases D14): 'dashboard' or 'my_cases' (START_SCREENS); clients
+  // read any other stored value as 'dashboard' (startScreenOf in @firstline/shared/my-cases).
+  "startScreen",
   // Quiet hours
   "quietHoursEnabled",
   "quietHoursStart",

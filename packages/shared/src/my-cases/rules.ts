@@ -2,8 +2,8 @@
 // Who may do what with a mission's case list (D2, D4, D5, D16, D17; contract: Who may do what).
 // Pure. Routes call `decide` before writing; clients call it to show or hide buttons.
 //
-// Never reads a provider kind (a label, never a right: lib/providerKinds/label.guard.test.ts) and
-// never makes a planner an account type: planner and anesthesia lead are markers per mission.
+// Rights come from the account type, admin rights and the mission's markers only: planner and
+// anesthesia lead are markers per mission, never account types.
 
 import {
   ANESTHESIA_ROLES,

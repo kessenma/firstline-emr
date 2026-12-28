@@ -61,9 +61,30 @@ export const SPACE_TABLES = [
   "telegram_thread_participants",
   "telegram_messages",
   "patient_follow_ups",
+  // My cases (docs/features/my-cases/contract.md, Demo spaces): the plan's people and calls
+  // belong to their patient; the five mission-keyed tables to no patient (MISSION_KEYED).
+  "case_assignments",
+  "case_calls",
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
+  "case_list_drafts",
+  "case_list_publications",
 ] as const;
 
 export type SpaceTable = (typeof SPACE_TABLES)[number];
+
+/**
+ * Space tables that belong to no patient (My cases): a copy takes the seeded clinic's rows
+ * (demo_space null), and the routes fill demo_space from the caller's session.
+ */
+const MISSION_KEYED: ReadonlySet<SpaceTable> = new Set([
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
+  "case_list_drafts",
+  "case_list_publications",
+]);
 
 /** Tables that belong to a patient through a Telegram thread, and the column naming it. */
 const BY_THREAD: Partial<Record<SpaceTable, string>> = {
@@ -105,6 +126,7 @@ const TEMPLATE_PATIENTS = sql.raw(`
 /** SQL for the template rows of one table (alias `src`). */
 function templateFilter(table: SpaceTable): SQL {
   if (table === "patients") return sql`src.id in (${TEMPLATE_PATIENTS})`;
+  if (MISSION_KEYED.has(table)) return sql`src.demo_space is null`;
   const threadColumn = BY_THREAD[table];
   if (threadColumn) {
     return sql`src.${sql.identifier(threadColumn)} in (
@@ -298,7 +320,13 @@ function copiedValue(
   if (col.udt === "json" || col.udt === "jsonb") {
     let expr: SQL = sql`${c}::text`;
     for (const s of swaps) expr = sql`replace(${expr}, ${lit(s.templateId)}, ${lit(s.copyId)})`;
-    return swaps.length === 0 ? c : sql`(${expr})::${sql.raw(col.udt)}`;
+    const swapped = swaps.length === 0 ? c : sql`(${expr})::${sql.raw(col.udt)}`;
+    // A draft names cases, assignments and patients by id: point them at the space's copies
+    // (db/migrations/my_cases.sql).
+    if (table === "case_list_drafts" && col.column === "data") {
+      return sql`my_cases_copy_draft(${spaceLit}, ${swapped})`;
+    }
+    return swapped;
   }
   return c;
 }

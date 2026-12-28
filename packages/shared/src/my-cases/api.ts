@@ -57,6 +57,11 @@ export type CallCloseReason = (typeof CALL_CLOSE_REASONS)[number];
 export const START_SCREENS = ['dashboard', 'my_cases'] as const;
 export type StartScreen = (typeof START_SCREENS)[number];
 
+/** The stored start screen as a client reads it: anything unknown is the patient dashboard. */
+export function startScreenOf(value: unknown): StartScreen {
+  return value === 'my_cases' ? 'my_cases' : 'dashboard';
+}
+
 export const DRAFT_EDITED_ON = ['web', 'phone'] as const;
 export type DraftEditedOn = (typeof DRAFT_EDITED_ON)[number];
 

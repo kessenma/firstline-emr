@@ -19,7 +19,10 @@ export type NotificationCategory =
   // toggle with "call" — someone who turned calls off does not want either —
   // but is NOT exempt from quiet hours: it is informational, and waking a
   // clinician at 3am to tell them they missed a call inverts the intent.
-  | "missed_call";
+  | "missed_call"
+  // Case list notices (My cases D6): put on, taken off, moved, published, calls, reminders.
+  // Gated by userSettings.notifyCaseList; quiet hours apply.
+  | "case_list";
 
 /** The user_settings columns the filter reads. */
 export interface DeliveryPreferences extends QuietHoursSettings {
@@ -29,6 +32,8 @@ export interface DeliveryPreferences extends QuietHoursSettings {
   notifyPatientMessages: boolean | null;
   notifyPatientActions: boolean | null;
   notifyCalls: boolean | null;
+  /** Absent (an older caller) counts as on. */
+  notifyCaseList?: boolean | null;
 }
 
 export type PreferenceOutcome = "send" | "quiet" | "off";
@@ -97,6 +102,7 @@ export function filterByPreferences(
     if (category === "internal_message" && s.notifyInternalMessages === false) continue;
     if (category === "patient_message" && s.notifyPatientMessages === false) continue;
     if (category === "patient_action" && s.notifyPatientActions === false) continue;
+    if (category === "case_list" && s.notifyCaseList === false) continue;
     if (
       (category === "call" || category === "missed_call") &&
       s.notifyCalls === false

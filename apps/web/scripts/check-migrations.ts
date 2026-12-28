@@ -76,6 +76,10 @@ const POST_BASELINE_FILES = [
   // The patient portal: the chart change record's append-only trigger and the organization's
   // one portal settings row.
   "patient_portal.sql",
+  // My cases: demo spaces of the case list's tables, the copy of a draft into a visitor's space,
+  // and the chart rule with live case assignments (replaces chart_sync_scope.sql's
+  // chart_access_wanted with one branch added). After chart_sync_scope.sql and demo_spaces.sql.
+  "my_cases.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");
