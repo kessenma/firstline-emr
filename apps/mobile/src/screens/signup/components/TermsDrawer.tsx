@@ -21,6 +21,7 @@ import { signInGround as ground } from '../../../theme/signInGround';
 import { LegalDocumentView } from '../../../components/legal/LegalDocumentView';
 import { useStaffDocuments } from '../../../hooks/useStaffDocuments';
 import type { ShownStaffDocument } from '../../../utils/staffAgreements';
+import { typeStyles } from '../../../theme/typography';
 
 interface TermsDrawerProps {
   isOpen: boolean;
@@ -98,9 +99,8 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#fff',
+    ...typeStyles.sectionTitle,
+    color: ground.text,
   },
   scroll: {
     paddingHorizontal: 20,
@@ -114,7 +114,7 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
   contactText: {
-    fontSize: 13,
+    ...typeStyles.body,
     color: ground.accent,
     textAlign: 'center',
     marginTop: 16,
