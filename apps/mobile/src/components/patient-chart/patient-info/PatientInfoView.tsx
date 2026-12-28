@@ -40,6 +40,7 @@ import {
   ListItemFormSheet,
 } from '../clinical-lists';
 import { VisitsProvider, VisitsView, VitalsFormSheet } from '../visits';
+import { PatientCasesBlock } from '../cases/PatientCasesBlock';
 import type { MeasureEntry } from '@firstline/shared/visits';
 import { useUnitSystem } from '../../../hooks/useUnitSystem';
 import { MeasureEntryField } from '../../units/MeasureEntryField';
@@ -492,6 +493,9 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
 
       {showClinicalLists && <ClinicalListsView />}
       {showClinicalLists && <VisitsView />}
+      {showClinicalLists && patientInfo?.id ? (
+        <PatientCasesBlock patientId={String(patientInfo.id)} missionId={patientInfo.missionId || null} />
+      ) : null}
 
       {/* Social history: what stays text on the patient row, edited with the form above */}
       <View style={styles.sectionHeader}>

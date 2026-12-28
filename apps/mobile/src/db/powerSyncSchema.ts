@@ -4,7 +4,7 @@
 
 import { column, Schema, Table } from '@powersync/react-native';
 import { anesthesiaLocalTables, anesthesiaSyncedTables } from './anesthesiaSchema';
-import { myCasesSyncedTables } from './myCasesSchema';
+import { myCasesLocalTables, myCasesSyncedTables } from './myCasesSchema';
 
 /**
  * Core Tables - Synced from PostgreSQL
@@ -1155,6 +1155,7 @@ export const powerSyncSchema = new Schema({
   // My cases (docs/features/my-cases/contract.md): the case list, its people, calls, drafts and
   // each mission's case settings, markers and local staff
   ...myCasesSyncedTables,
+  ...myCasesLocalTables,
 });
 
 /**

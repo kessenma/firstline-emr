@@ -21,7 +21,8 @@ export type SpecialUploadHandler =
   | 'patient_list_items'
   | 'patient_encounters'
   | 'patient_observations'
-  | 'anesthesia';
+  | 'anesthesia'
+  | 'case_list_drafts';
 
 const readOnly = (reason: string): UploadRoute => ({ kind: 'serverWrittenOnly', reason });
 const VIA_API = 'the phone only reads it; changes go through the API and sync back';
@@ -102,13 +103,13 @@ export const UPLOAD_ROUTES = {
   case_templates: readOnly(ANESTHESIA_LIST),
   drug_list: readOnly(ANESTHESIA_LIST),
   la_limit_tables: readOnly('an admin picks the limit table with POST /api/anesthesia/limit-table'),
-  // My cases (docs/features/my-cases/contract.md): changes go through /api/my-cases and sync
-  // back. case_list_drafts is edited offline by planners; its upload (PUT /api/my-cases/drafts)
-  // is the phone package's to wire, and until then it is read-only here.
+  // My cases (docs/features/my-cases/contract.md): changes go through /api/my-cases and sync back.
   case_list: readOnly(MY_CASES),
   case_assignments: readOnly(MY_CASES),
   case_calls: readOnly(MY_CASES),
-  case_list_drafts: readOnly('the phone upload is not wired yet: planners save drafts with PUT /api/my-cases/drafts'),
+  // A planner's draft, edited offline on the phone: the whole draft goes to PUT
+  // /api/my-cases/drafts (a local delete to POST /drafts/discard). draftUpload.ts.
+  case_list_drafts: { kind: 'special', handler: 'case_list_drafts' },
   mission_case_settings: readOnly('admins change them with PUT /api/my-cases/settings'),
   mission_roles: readOnly('admins mark planners and anesthesia leads with POST /api/my-cases/roles'),
   mission_local_staff: readOnly('planners and admins change the list with POST /api/my-cases/local-staff'),

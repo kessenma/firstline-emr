@@ -15,7 +15,7 @@ import {
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import { CommonActions, useNavigation } from '@react-navigation/native';
-import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass } from 'lucide-react-native';
+import { Bell, RefreshCw, Download, CircleHelp, Languages, GalleryHorizontalEnd, Rows3, MessageSquare, MessageCircle, UserCog, Moon, Phone, Save, X, FileText, Ruler, Compass, CalendarClock } from 'lucide-react-native';
 import { BottomSheet } from '../../components/BottomSheet';
 import { DataSettingsOnboardingSheet } from '../../components/DataSettingsOnboardingSheet';
 
@@ -241,6 +241,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
     prefs: notifPrefs,
     updatePref: updateNotifPref,
   } = useNotificationPreferences();
+  const startScreen = notifPrefs.startScreen;
   // A server without an Apple push key (most self-hosted ones) can't reach
   // this phone through push; Telegram notices are the way to get told.
   const { applePush } = useServerInfo();
@@ -388,6 +389,28 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 },
               ]}
             />
+            <RadioCardField
+              label="Start screen"
+              helperText="What the app opens on. Takes effect the next time the app starts."
+              value={startScreen}
+              onChange={(value) => void updateNotifPref('startScreen', value)}
+              direction="horizontal"
+              size="small"
+              options={[
+                {
+                  label: 'Home',
+                  value: 'dashboard',
+                  description: 'As before',
+                  icon: <Rows3 size={20} color={colors.primary} strokeWidth={2} />,
+                },
+                {
+                  label: 'My cases',
+                  value: 'my_cases',
+                  description: "Today's operations",
+                  icon: <CalendarClock size={20} color={colors.primary} strokeWidth={2} />,
+                },
+              ]}
+            />
           </View>
         </View>
 
@@ -489,6 +512,18 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 <ToggleSwitch
                   value={notifPrefs.pushEnabled && notifPrefs.notifyPatientActions}
                   onValueChange={(v: boolean) => { if (notifPrefs.pushEnabled) void updateNotifPref('notifyPatientActions', v); }}
+                  disabled={!notifPrefs.pushEnabled}
+                />
+              }
+            />
+            <SettingItem
+              icon={<CalendarClock size={20} color={notifPrefs.pushEnabled ? colors.primary : colors.textTertiary} strokeWidth={2} />}
+              label="Case list"
+              description="Put on or taken off a case, a published list, someone asking who can take a case"
+              rightElement={
+                <ToggleSwitch
+                  value={notifPrefs.pushEnabled && notifPrefs.notifyCaseList}
+                  onValueChange={(v: boolean) => { if (notifPrefs.pushEnabled) void updateNotifPref('notifyCaseList', v); }}
                   disabled={!notifPrefs.pushEnabled}
                 />
               }

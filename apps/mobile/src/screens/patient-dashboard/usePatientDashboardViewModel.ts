@@ -4,6 +4,9 @@
 // WRITES: To PowerSync (local SQLite first, then synced to server when online)
 
 import { useState, useCallback, useMemo } from 'react';
+import { Alert } from 'react-native';
+import { startNearestCase } from '../../services/myCasesStart';
+import { IN_SURGERY } from '../../utils/myCases/startChoice';
 import { usePatientsWithMessages } from '../../hooks/usePatients';
 import { useMissions } from '../../hooks/useMissions';
 import { useFollowUpPatientIds } from '../../hooks/useFollowUpPatientIds';
@@ -168,6 +171,19 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
 
   const updatePatientStatus = useCallback(
     async (patientId: string, status: string) => {
+      // D7 (docs/features/my-cases): only starting a case moves a patient to Peri-Op / In
+      // Surgery. Picking it here starts the patient's nearest planned case on the server; with
+      // no case or no connection nothing changes, and the person is told why.
+      if (status === IN_SURGERY) {
+        const outcome = await startNearestCase(patientId);
+        if (outcome.kind === 'started') {
+          Alert.alert('Case started', 'The patient is now Peri-Op / In Surgery. The list updates when the phone syncs.');
+          await powerSyncRefresh();
+        } else {
+          Alert.alert('No case started', outcome.message);
+        }
+        return;
+      }
       try {
         await updateDashboardRow(dashboardRowDeps, patientId, {
           status,
@@ -276,8 +292,8 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
             lastName: currentUser?.lastName || '',
             email: currentUser?.email || '',
           });
-          // `doctor` is a chart column: set it only where this phone holds the chart. The
-          // status shows on the list either way.
+          // `doctor` is a chart column: set it only where this phone holds the chart. Joining no
+          // longer moves the status (My cases D7): a case start does.
           await updateDashboardRow(
             {
               query: dashboardRowDeps.query,
@@ -289,7 +305,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
                 ),
             },
             patientId,
-            { status: 'Peri-Op / In Surgery', updated_at: now },
+            { updated_at: now },
           );
         }
 
