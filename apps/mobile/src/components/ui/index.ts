@@ -13,6 +13,10 @@ export { Button } from './Button';
 export { Accordion, AccordionItem } from './Accordion';
 export { Input } from './Input';
 export { Label } from './Label';
+export { Text, textColorKeys } from './Text';
+export type { TextProps, TextColorRole } from './Text';
+export { Heading } from './Heading';
+export type { HeadingProps } from './Heading';
 export {
   Dialog,
   DialogTrigger,

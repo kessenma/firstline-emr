@@ -59,17 +59,21 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       .where(eq(users.email, email))
       .limit(1);
 
-    if (!user) {
+    // Until the code is right, every address gets the answer of a wrong code:
+    // with an invitation or without one, used or not, expired or not.
+    if (!user || !verificationCodeMatches(user.verificationCode, verificationCode)) {
       await noteSignIn(attempt, "failure", note);
       return NextResponse.json(
-        { success: false, error: "User not found" },
-        { status: 404 },
+        { success: false, error: "Invalid verification code" },
+        { status: 401 },
       );
     }
 
+    // The code was right: now the invitation's state may be told. The try is
+    // given back.
     // Check if the account has already been confirmed (token already used)
     if (user.accountConfirmed) {
-      await noteSignIn(attempt, "failure", note);
+      await noteSignIn(attempt, "refused", note);
       return NextResponse.json(
         {
           success: false,
@@ -85,22 +89,13 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       !user.verificationCodeExpiry ||
       Date.now() > user.verificationCodeExpiry.getTime()
     ) {
-      await noteSignIn(attempt, "failure", note);
+      await noteSignIn(attempt, "refused", note);
       return NextResponse.json(
         {
           success: false,
           error:
             "Verification code expired. Please request a new signup email from your administrator.",
         },
-        { status: 401 },
-      );
-    }
-
-    // Check if the code matches
-    if (!verificationCodeMatches(user.verificationCode, verificationCode)) {
-      await noteSignIn(attempt, "failure", note);
-      return NextResponse.json(
-        { success: false, error: "Invalid verification code" },
         { status: 401 },
       );
     }

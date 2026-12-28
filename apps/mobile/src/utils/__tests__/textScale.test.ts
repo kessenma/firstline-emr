@@ -2,9 +2,29 @@ import {
   CHROME_MAX_FONT_SCALE,
   STACK_FONT_SCALE,
   longestWord,
+  nameLines,
   stacksAtFontScale,
   wordFitFontScale,
 } from '../textScale';
+
+describe('CHROME_MAX_FONT_SCALE (plan Q10)', () => {
+  it("stops fixed chrome at iOS's largest standard size", () => {
+    expect(CHROME_MAX_FONT_SCALE).toBe(1.35);
+    expect(CHROME_MAX_FONT_SCALE).toBeLessThan(STACK_FONT_SCALE);
+  });
+});
+
+describe('nameLines (plan Q11)', () => {
+  it('one line at the default size or smaller', () => {
+    expect(nameLines(1)).toBe(1);
+    expect(nameLines(0.82)).toBe(1);
+  });
+
+  it('no limit once the text is bigger', () => {
+    expect(nameLines(1.12)).toBeUndefined();
+    expect(nameLines(3.571)).toBeUndefined();
+  });
+});
 
 describe('stacksAtFontScale', () => {
   it('keeps rows side by side up to the largest standard size', () => {

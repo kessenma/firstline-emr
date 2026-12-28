@@ -18,7 +18,10 @@ import { renderOidcErrorPage } from './oidc-error-page';
 import { db } from '@/db/connection';
 import { users } from '@/db/schema';
 import { eq } from 'drizzle-orm';
+import bcrypt from 'bcryptjs';
 import { type SignInTry, noteSignIn, startSignInTry } from '@/lib/signInLimits';
+import { checkPasswordWithoutAccount } from '@/lib/signInAnswers';
+import { TEST_ACCOUNT_GATE, testAccountEnded } from '@/lib/testAccounts/gate';
 
 // Types
 export interface OidcAccount {
@@ -51,10 +54,12 @@ const findAccount: FindAccount = async (
       where: eq(users.id, id),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       console.log('OIDC: account not found, denying access');
       return undefined;
     }
@@ -105,22 +110,31 @@ export async function verifyOidcLogin(
   password: string,
   address: string | null = null,
 ): Promise<{ account: OidcAccount | null; attempt: SignInTry | null }> {
-  const bcrypt = await import('bcryptjs');
   const note = { path: 'admin', factor: 'password' } as const;
 
   try {
     // Look up user by email (case-insensitive)
-    const user = await db.query.users.findFirst({
+    const found = await db.query.users.findFirst({
       where: eq(users.email, email.toLowerCase()),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
+    // A temporary test account past its time is answered like an address with no account,
+    // with the same work (lib/testAccounts/gate.ts).
+    const user = found && !testAccountEnded(found) ? found : undefined;
 
+    // No account, or no password: the work of a wrong password, and the same
+    // answer (lib/signInAnswers.ts).
     if (!user || !user.password) {
-      if (address) {
-        await noteSignIn(await startSignInTry({ address }), 'failure', note);
-      }
+      const attempt = user
+        ? await startSignInTry({ account: user.id, address })
+        : address
+          ? await startSignInTry({ address })
+          : null;
+      await checkPasswordWithoutAccount(password);
+      if (attempt) await noteSignIn(attempt, 'failure', note);
       return { account: null, attempt: null };
     }
 
@@ -165,10 +179,12 @@ export async function verifyOidcPasskeyLogin(
       where: eq(users.id, userId),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       return null;
     }
 

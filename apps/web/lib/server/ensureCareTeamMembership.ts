@@ -2,6 +2,7 @@ import { and, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { patientCareTeam } from "@/db/schema/patientCareTeam";
 import { getAutoEnrolRole, isLeadRole, type CareTeamRole } from "@firstline/shared/care-team";
+import { lockCareTeamPlace } from "@/lib/server/careTeamPlace";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
 import type { DbOrTx } from "@/lib/clinical/listItems";
 
@@ -29,50 +30,58 @@ export async function ensureCareTeamMembership(params: {
   const { patientId, userId, role, assignedBy } = params;
   const handle = params.tx ?? db;
 
-  // Prefer an active row (removedAt IS NULL) over a soft-deleted one.
-  const [existing] = await handle
-    .select()
-    .from(patientCareTeam)
-    .where(
-      and(
-        eq(patientCareTeam.patientId, patientId),
-        eq(patientCareTeam.userId, userId),
-      ),
-    )
-    .orderBy(sql`${patientCareTeam.removedAt} IS NULL DESC`)
-    .limit(1);
+  // In the caller's transaction when one is given (a patient being created: a savepoint), in
+  // a transaction of its own otherwise. Two edits by one person at the same moment would both
+  // find no row and both add one: the lock makes the second wait until the first is done.
+  const outcome = await handle.transaction(async (tx) => {
+    await lockCareTeamPlace(tx, patientId, userId);
 
-  if (existing && existing.removedAt === null) {
-    // Already on the team — leave their role as-is.
-    return "unchanged";
-  }
+    // Prefer an active row (removedAt IS NULL) over a soft-deleted one.
+    const [existing] = await tx
+      .select()
+      .from(patientCareTeam)
+      .where(
+        and(
+          eq(patientCareTeam.patientId, patientId),
+          eq(patientCareTeam.userId, userId),
+        ),
+      )
+      .orderBy(sql`${patientCareTeam.removedAt} IS NULL DESC`)
+      .limit(1);
 
-  if (existing) {
-    await handle
-      .update(patientCareTeam)
-      .set({
-        role,
-        isLead: isLeadRole(role),
-        removedAt: null,
-        assignedAt: new Date(),
-        assignedBy: assignedBy ?? userId,
-        updatedAt: new Date(),
-      })
-      .where(eq(patientCareTeam.id, existing.id));
-    await syncCareTeamToPatient(patientId, handle);
-    return "reactivated";
-  }
+    if (existing && existing.removedAt === null) {
+      // Already on the team — leave their role as-is.
+      return "unchanged" as const;
+    }
 
-  await handle.insert(patientCareTeam).values({
-    patientId,
-    userId,
-    role,
-    isLead: isLeadRole(role),
-    assignedAt: new Date(),
-    assignedBy: assignedBy ?? userId,
+    if (existing) {
+      await tx
+        .update(patientCareTeam)
+        .set({
+          role,
+          isLead: isLeadRole(role),
+          removedAt: null,
+          assignedAt: new Date(),
+          assignedBy: assignedBy ?? userId,
+          updatedAt: new Date(),
+        })
+        .where(eq(patientCareTeam.id, existing.id));
+      return "reactivated" as const;
+    }
+
+    await tx.insert(patientCareTeam).values({
+      patientId,
+      userId,
+      role,
+      isLead: isLeadRole(role),
+      assignedAt: new Date(),
+      assignedBy: assignedBy ?? userId,
+    });
+    return "created" as const;
   });
-  await syncCareTeamToPatient(patientId, handle);
-  return "created";
+
+  if (outcome !== "unchanged") await syncCareTeamToPatient(patientId, handle);
+  return outcome;
 }
 
 /**

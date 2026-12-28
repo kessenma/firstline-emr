@@ -1,0 +1,45 @@
+# Changelog
+
+What changes in each Firstline release, newest first. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and server releases use
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+How to add a line:
+
+- One line per change people notice, under `[Unreleased]`, in one of these groups: `Added`,
+  `Changed`, `Deprecated`, `Removed`, `Fixed`, `Security`, or `Upgrade notes` (steps for IT).
+- Start the line with who it is for and where: `- [staff] [phone, web] Notes keep your draft.`
+  Who: `staff`, `admins` or `it`. Where: `web`, `phone`, `server`. Upgrade notes have no tags.
+- Never type a version or a date. `scripts/release/changelog.ts stamp` writes them at a release.
+- `bun scripts/release/changelog.ts check` tells you what is wrong with the file.
+
+## [Unreleased]
+
+### Added
+
+- [staff] [web, phone] Backup codes for two-step sign-in, for when your phone is lost.
+- [staff] [phone] Signing out asks whether to keep or remove this phone's patient data.
+- [staff] [phone] The Stanford Emergency Manual comes with the app and opens offline.
+- [staff] [phone] Profile shows the app's version and build.
+- [admins] [web] Admins can sign a person out of their phones, their browsers or both.
+- [admins] [web] Privacy Settings: block screenshots on phones and choose how much push notices say.
+- [admins] [web] A Chart Access Record lists who opened which chart.
+- [admins] [web] An Appearance section for your logo and colors, used on staff pages and the phone.
+- [admins] [web] Server Setup shows the server's version number.
+
+### Changed
+
+- [staff] [web, phone] Signing out ends your session on the server.
+- [staff] [phone] A clinician's phone holds only the charts that clinician may open.
+- [staff] [web, phone] Wrong passwords and codes count toward one limit per account, with waits that grow.
+- [staff] [web, phone] Changes to your account type or specialties go to an admin for approval.
+- [staff] [web, phone] Staff screens say "clinician" where they said "doctor".
+- [it] [server] Stored files are encrypted and are read only through the app.
+
+### Upgrade notes
+
+- Stored files need the key `FIRSTLINE_STORAGE_KEY` in the web app and the notifications server. Quick installs get it on the redeploy; note its fingerprint in Server Setup and keep a copy offline.
+- Redeploy the sync service after the web app: every phone downloads its data again once.
+- Everyone signs in again once in the browser after the update. Phones signed in before it keep going.
+
+[Unreleased]: https://github.com/kessenma/firstline-emr/commits/main

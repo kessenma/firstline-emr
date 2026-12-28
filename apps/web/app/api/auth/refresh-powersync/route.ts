@@ -3,7 +3,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
-import { accountFromSessionToken } from "@/lib/sessionTokenAccount";
+import { checkSessionToken } from "@/lib/sessionTokenAccount";
+import { syncTokenLifetime } from "@/lib/testAccounts/gate";
+import { sessionEndCode } from "@firstline/shared/user";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -27,15 +29,20 @@ export async function POST(request: NextRequest) {
 
     console.log("🔄 [PowerSync Refresh] Token refresh requested");
 
-    // Verify the auth token (signature, purpose, token version). Only approved
-    // accounts may sync patient data: the auth token is long-lived and is also
-    // issued to pending accounts (for the waiting room), and an account can be
-    // denied after approval.
-    const found = await accountFromSessionToken(authToken, { allowPending: true });
-    if (!found) {
+    // Verify the auth token (signature, purpose, token version, and its staff
+    // session still open: lib/sessions/). Only approved accounts may sync
+    // patient data: the auth token is long-lived and is also issued to pending
+    // accounts (for the waiting room), and an account can be denied after
+    // approval. A refused token's 401 names why, as GET /api/user/{id} does.
+    const found = await checkSessionToken(authToken, { allowPending: true });
+    if (!found.ok) {
       console.log("❌ [PowerSync Refresh] Invalid or expired auth token");
       return NextResponse.json(
-        { success: false, error: "Invalid or expired authentication token" },
+        {
+          success: false,
+          error: "Invalid or expired authentication token",
+          code: sessionEndCode(found.reason),
+        },
         { status: 401 },
       );
     }
@@ -59,7 +66,8 @@ export async function POST(request: NextRequest) {
       },
       JWT_SECRET,
       {
-        expiresIn: JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY,
+        // The usual 24 hours; a temporary test account's token ends with the account.
+        expiresIn: syncTokenLifetime(found.account, JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY),
         issuer: JWT_CONFIG.ISSUER, // PowerSync requires 'iss' claim
         header: {
           kid: JWT_CONFIG.KID,

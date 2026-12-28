@@ -6,6 +6,7 @@ import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { AlertCircle, RefreshCw } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius } from '../../../utils/theme';
+import { fontForWeight } from '../../../theme/typography';
 
 interface ErrorStateProps {
   title?: string;
@@ -71,7 +72,7 @@ export default function ErrorState({
           }]}
         >
           <Text
-            style={[styles.retryButtonText, { color: colors.textInverse }]}
+            style={[styles.retryButtonText, { color: colors.primaryForeground }]}
             onPress={onRetry}
           >
             <RefreshCw size={16} color={colors.textInverse} /> {retryLabel}
@@ -132,7 +133,7 @@ const styles = StyleSheet.create({
   },
   errorText: {
     fontSize: typography.fontSize.sm,
-    fontFamily: 'monospace',
+    ...fontForWeight('mono', 400),
   },
   retryButton: {
     flexDirection: 'row',

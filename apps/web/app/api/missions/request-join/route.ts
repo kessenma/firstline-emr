@@ -7,6 +7,7 @@ import { missionRequests } from "@/db/schema/missionRequests";
 import { users } from "@/db/schema/users";
 import { eq, and, inArray, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { missionIdsOf } from "@/lib/missions/membership";
 
 // GET: Fetch current user's mission requests
 export async function GET(request: NextRequest) {
@@ -76,14 +77,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check which missions the user is already a member of
-    const user = await db
-      .select({ missions: users.missions })
-      .from(users)
-      .where(eq(users.id, session.userId))
-      .then((rows) => rows[0]);
-
-    const currentMissions = user?.missions || [];
+    // Check which missions the user is already a member of (lib/missions/membership.ts)
+    const currentMissions = await missionIdsOf(db, session.userId);
     const notAlreadyMember = validMissionIds.filter(
       (id) => !currentMissions.includes(id),
     );

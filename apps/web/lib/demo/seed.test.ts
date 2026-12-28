@@ -263,6 +263,37 @@ describe("seedDemo", () => {
     }
   });
 
+  test("My cases: a demo server's seed writes both missions' case lists, the same ids every run", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, myCases: true };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    for (const table of ["mission_case_settings", "mission_roles", "mission_local_staff", "case_assignments", "case_list_drafts", "case_list_publications", "case_room_teams", "team_members"]) {
+      const a = first.inserted.get(table)!.map((r) => r.id).sort();
+      expect(`${table}: ${a.length > 0}`).toBe(`${table}: true`);
+      expect(second.inserted.get(table)!.map((r) => r.id).sort()).toEqual(a);
+    }
+    const withDay = first.inserted.get("surgical_cases")!.filter((c) => c.plannedOn);
+    // Round 2: four finished cases with times (durations) beside the seven planned ones.
+    const planned = withDay.filter((c) => c.status === "planned");
+    const finished = withDay.filter((c) => c.status === "signed");
+    expect(planned).toHaveLength(7);
+    expect(finished).toHaveLength(4);
+    expect(finished.every((c) => c.startedAt instanceof Date && c.endedAt instanceof Date && c.endedAt > c.startedAt)).toBe(true);
+    // The seeded doctor plans Amman; the seeded admin needs no marker (D5).
+    const roles = first.inserted.get("mission_roles")!;
+    expect(roles.map((r) => r.userId)).toContain(seedId("users", DEMO_DOCTOR_KEY));
+    expect(roles.map((r) => r.userId)).not.toContain(seedId("users", DEMO_ADMIN_KEY));
+    // Every assignment points at a case and a local staff row the seed wrote.
+    const caseIds = new Set(withDay.map((c) => c.id));
+    const staffIds = new Set(first.inserted.get("mission_local_staff")!.map((r) => r.id));
+    for (const a of first.inserted.get("case_assignments")!) {
+      expect(caseIds.has(a.caseId)).toBe(true);
+      if (a.localStaffId) expect(staffIds.has(a.localStaffId)).toBe(true);
+    }
+  });
+
   test("a demo server's seed switches the anesthesia record on, for every visitor", async () => {
     const { tx, inserted } = recordingTx();
     await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, anesthesiaRecord: true });

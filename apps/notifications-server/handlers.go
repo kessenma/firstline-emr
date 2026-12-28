@@ -4,6 +4,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -85,6 +86,7 @@ func handlePhotoMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	err = storageClient.UploadFile(ctx, filePath, imageData, "image/jpeg")
 	if err != nil {
 		log.Printf("❌ Failed to upload image: %v", err)
+		saveNotStoredNotice(ctx, chatID, "Photo", caption, timestamp, err)
 		return
 	}
 
@@ -155,6 +157,7 @@ func handleVideoMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	err = storageClient.UploadFile(ctx, filePath, videoData, "video/mp4")
 	if err != nil {
 		log.Printf("❌ Failed to upload video: %v", err)
+		saveNotStoredNotice(ctx, chatID, "Video", caption, timestamp, err)
 		return
 	}
 
@@ -247,6 +250,7 @@ func handleAudioMessage(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	err = storageClient.UploadFile(ctx, filePath, audioData, contentType)
 	if err != nil {
 		log.Printf("❌ Failed to upload audio: %v", err)
+		saveNotStoredNotice(ctx, chatID, "Voice message", "", timestamp, err)
 		return
 	}
 
@@ -300,6 +304,36 @@ func handleURLCommand(ctx context.Context, b *bot.Bot, msg *models.Message) {
 	}
 
 	log.Printf("✅ Sent intake URL to chat %s", chatID)
+}
+
+// notStoredText is the chat line staff see when a patient's file arrives on a server
+// without a storage key: the file is not stored, so nobody is left thinking it was.
+func notStoredText(kind, caption string) string {
+	text := "[" + kind + " not saved: this server has no storage key yet. An admin can add it " +
+		"(Admin → Server setup); then ask the patient to send it again.]"
+	if caption != "" {
+		text += "\n" + caption
+	}
+	return text
+}
+
+// saveNotStoredNotice records, as a text message in the patient's chat, that a file
+// arrived but was not stored because the server has no storage key. Other upload
+// errors save nothing.
+func saveNotStoredNotice(ctx context.Context, chatID, kind, caption string, timestamp time.Time, uploadErr error) {
+	if !errors.Is(uploadErr, ErrNoFileKey) {
+		return
+	}
+	msg := &TelegramMessage{
+		Text:      notStoredText(kind, caption),
+		Sender:    "patient",
+		Timestamp: timestamp,
+		Type:      "text",
+		ChatID:    chatID,
+	}
+	if _, err := apiClient.SaveMessage(ctx, chatID, msg); err != nil {
+		log.Printf("❌ Failed to save the not-stored notice: %v", err)
+	}
 }
 
 // downloadFile downloads a file from a URL. The address of a Telegram file

@@ -8,6 +8,11 @@
 // It is the element react-to-print copies, so it holds only what belongs on paper: no buttons,
 // nothing that relies on a print-only style. A long case continues on a further stretch of
 // columns below the first, as a second sheet of the paper form would.
+//
+// Type (design-system Phase 10): the print roles in points from @firstline/shared/theme, in
+// Inter (the wrapper in AnesthesiaCaseView carries the font classes into the print frame).
+// The smallest text is a label (8 pt), so the sheet may be drawn down to 7/8 of its size
+// (SMALLEST_SHEET_SCALE) and nothing on paper goes under 7 pt.
 "use client";
 
 import React from "react";
@@ -18,6 +23,7 @@ import {
   readyLine,
   type CaseView,
 } from "@firstline/shared/anesthesia";
+import { printPaper, printRoleStyle, type PrintRoleName } from "@firstline/shared/theme";
 import { pageStretches } from "@/lib/anesthesia/pageLayout";
 import { AnesthesiaPageGrid, PAGE_KEY_LINE } from "./AnesthesiaPageGrid";
 
@@ -42,25 +48,34 @@ export interface PrintSheetProps {
   scale?: number;
 }
 
-const LABEL_WIDTH = 112;
+/** Holds an 8 pt caps section title ("FLUIDS AND LOSSES") on one line. */
+const LABEL_WIDTH = 136;
 const TOTAL_WIDTH = 74;
 /** Narrowest column that still holds a dose: below this the page is cut into stretches. */
 const MIN_COLUMN = 26;
 
-const box: React.CSSProperties = { border: "1px solid #999", borderRadius: 4, padding: "3px 6px" };
+/** Size and line height of a print role, in points; the weight stays with each element. */
+function size(role: PrintRoleName): React.CSSProperties {
+  const { fontSize, lineHeight } = printRoleStyle(role);
+  return { fontSize, lineHeight };
+}
+
+const box: React.CSSProperties = { border: `1px solid ${printPaper.rule}`, borderRadius: 4, padding: "3px 6px", breakInside: "avoid" };
 const title: React.CSSProperties = {
-  fontSize: 8,
+  ...size("label"),
   fontWeight: 700,
-  letterSpacing: 0.4,
+  letterSpacing: "0.06em",
   textTransform: "uppercase",
-  color: "#555",
+  color: printPaper.muted,
   marginBottom: 2,
 };
+/** Page furniture (the key line, when it was printed): label size, regular weight. */
+const furniture: React.CSSProperties = { ...size("label"), color: printPaper.muted };
 
 function Fact({ label, value }: { label: string; value: string }) {
   return (
     <div>
-      <span style={{ color: "#555" }}>{`${label}: `}</span>
+      <span style={{ color: printPaper.muted }}>{`${label}: `}</span>
       <span>{value}</span>
     </div>
   );
@@ -96,25 +111,23 @@ export function AnesthesiaPrintSheet({
       style={{
         width,
         zoom: scale === 1 ? undefined : scale,
-        color: "#111",
-        background: "#fff",
-        fontFamily: "Helvetica, Arial, sans-serif",
-        fontSize: 9,
-        lineHeight: 1.22,
+        color: printPaper.text,
+        background: printPaper.background,
+        ...size("bodyDense"),
         display: "flex",
         flexDirection: "column",
         gap: 4,
       }}
     >
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderBottom: "2px solid #111", paddingBottom: 2 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", borderBottom: `2px solid ${printPaper.text}`, paddingBottom: 2 }}>
         <div>
-          <span style={{ fontSize: 14, fontWeight: 700 }}>Anesthesia record</span>
-          <span style={{ color: "#555" }}>{`  ${organization}`}</span>
+          <span style={{ ...size("title"), fontWeight: 700 }}>Anesthesia record</span>
+          <span style={{ color: printPaper.muted }}>{`  ${organization}`}</span>
         </div>
-        <div style={{ fontSize: 10.5, fontWeight: 600 }}>{who}</div>
+        <div style={{ ...size("section"), fontWeight: 600 }}>{who}</div>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 2.1fr 1.1fr 1.1fr", gap: 4 }}>
+      <div style={{ display: "grid", gridTemplateColumns: "1.25fr 1.6fr 1.25fr 1.3fr", gap: 4 }}>
         <div style={box}>
           <div style={title}>Operation</div>
           <div style={{ fontWeight: 700 }}>{header.operation}</div>
@@ -152,7 +165,7 @@ export function AnesthesiaPrintSheet({
           <div style={title}>People</div>
           {header.staff.length === 0 && <div>Nobody named on the case.</div>}
           {header.staff.map((s) => (
-            <div key={s.id} style={s.struck ? { textDecoration: "line-through", color: "#666" } : undefined}>
+            <div key={s.id} style={s.struck ? { textDecoration: "line-through", color: printPaper.muted } : undefined}>
               {`${s.role}: ${s.name} (${s.when})`}
             </div>
           ))}
@@ -181,7 +194,7 @@ export function AnesthesiaPrintSheet({
           />
         </div>
       ))}
-      <div style={{ color: "#555", fontSize: 8.5 }}>{PAGE_KEY_LINE}</div>
+      <div style={furniture}>{PAGE_KEY_LINE}</div>
 
       <div style={{ display: "grid", gridTemplateColumns: "1.15fr 1fr 1.35fr 1.35fr", gap: 4, alignItems: "start" }}>
         <div style={box}>
@@ -223,7 +236,7 @@ export function AnesthesiaPrintSheet({
             <div style={box}>
               <div style={title}>Controlled drugs</div>
               {view.controlledDrugs.map((c) => (
-                <div key={c.id} style={c.struck ? { textDecoration: "line-through", color: "#666" } : undefined}>
+                <div key={c.id} style={c.struck ? { textDecoration: "line-through", color: printPaper.muted } : undefined}>
                   {[
                     `${c.time} ${c.drug}`,
                     c.drawnUp ? `drawn up ${c.drawnUp}` : "",
@@ -258,17 +271,17 @@ export function AnesthesiaPrintSheet({
               ))}
             </div>
           )}
-          <div style={{ ...box, borderColor: "#111" }}>
+          <div style={{ ...box, borderColor: printPaper.text }}>
             <div style={title}>Signature</div>
             <div style={{ fontWeight: 700 }}>{header.signed}</div>
           </div>
         </div>
       </div>
 
-      <div style={{ color: "#555", fontSize: 8 }}>
+      <div style={furniture}>
         {`Printed ${printedAt}. Times are on the clock of the computer that printed this sheet. A record of what was charted; it carries no advice.`}
       </div>
-      <div style={{ color: "#555", fontSize: 8 }} data-print-beta-note>
+      <div style={furniture} data-print-beta-note>
         {ANESTHESIA_BETA_PRINT_NOTE}
       </div>
     </div>

@@ -9,6 +9,7 @@ import {
   Text,
   RefreshControl,
   useWindowDimensions,
+  type FlatListProps,
 } from 'react-native';
 import { ImageOff } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
@@ -45,6 +46,11 @@ interface MediaGridProps {
   }) => React.ReactElement;
   /** Override the FlatList implementation (e.g. BottomSheetFlatList for use inside a BottomSheet) */
   FlatListComponent?: React.ComponentType<any>;
+  /** Scroll listeners for the list (the patient chart's header follows its scrolling). */
+  scrollHandlers?: Pick<
+    FlatListProps<MediaThumbnailItem>,
+    'onScroll' | 'onScrollBeginDrag' | 'onScrollEndDrag' | 'onMomentumScrollEnd' | 'scrollEventThrottle'
+  >;
 }
 
 const GRID_GAP = spacing.xs;
@@ -67,6 +73,7 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
   onEndReachedThreshold = 0.5,
   renderThumbnail,
   FlatListComponent,
+  scrollHandlers,
 }) => {
   const ListComponent = FlatListComponent || FlatList;
   const colors = useThemeColors();
@@ -138,6 +145,7 @@ export const MediaGrid: React.FC<MediaGridProps> = ({
 
   return (
     <ListComponent
+      {...scrollHandlers}
       data={items}
       renderItem={renderItem}
       keyExtractor={keyExtractor}

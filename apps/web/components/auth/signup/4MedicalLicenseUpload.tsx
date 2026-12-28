@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { useDropzone } from "react-dropzone";
 import Image from "next/image";
 import { motion } from "framer-motion";
@@ -170,7 +170,7 @@ const MedicalLicenseUpload: React.FC = () => {
                                 <p className="text-sm font-medium text-success">
                                     License Selected
                                 </p>
-                                <p className="text-xs text-success/80 mt-1">
+                                <p className="text-xs text-success mt-1">
                                     {existingLicense.type === 'application/pdf' ? 'PDF Document' : 'Image File'}
                                 </p>
                                 <p className="text-xs text-muted-foreground mt-1">
@@ -178,33 +178,16 @@ const MedicalLicenseUpload: React.FC = () => {
                                 </p>
                             </div>
                             <div className="flex gap-2">
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setPreviewFile({ file: existingLicense, specialty })}
-                                    className="text-primary hover:text-primary/80"
-                                    title="Preview license file"
-                                >
-                                    <Maximize2 className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => changeLicense(specialty)}
-                                    className="text-primary hover:text-primary/80"
-                                    title="Change license file"
-                                >
-                                    <RefreshCw className="h-4 w-4" />
-                                </Button>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => clearLicense(specialty)}
-                                    className="text-destructive hover:text-destructive/80"
-                                    title="Remove license file"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
+                                <IconButton label="Preview license file" icon={<Maximize2 className="h-4 w-4" />}
+                                    size="icon-sm"
+                                    onClick={() => setPreviewFile({ file: existingLicense, specialty })} />
+                                <IconButton label="Change license file" icon={<RefreshCw className="h-4 w-4" />}
+                                    size="icon-sm"
+                                    onClick={() => changeLicense(specialty)} />
+                                <IconButton label="Remove license file" icon={<Trash2 className="h-4 w-4" />}
+                                    intent="destructive-quiet"
+                                    size="icon-sm"
+                                    onClick={() => clearLicense(specialty)} />
                             </div>
                         </div>
                     </div>
@@ -267,7 +250,7 @@ const MedicalLicenseUpload: React.FC = () => {
             {requiredSpecialties.length > 1 && (
                 <div className="bg-primary/5 border border-primary/20 rounded-lg p-4">
                     <div className="flex items-center justify-between mb-2">
-                        <span className="text-sm font-medium text-primary">Selection Progress</span>
+                        <span className="text-sm font-medium text-foreground">Selection Progress</span>
                         <span className="text-sm text-primary/80">
                             {requiredSpecialties.filter(specialty => getMedicalLicenseForSpecialty(specialty)).length} of {requiredSpecialties.length} selected
                         </span>
@@ -304,7 +287,7 @@ const MedicalLicenseUpload: React.FC = () => {
                             <p className="text-sm font-medium text-success">
                                 All Medical Licenses Uploaded
                             </p>
-                            <p className="text-xs text-success/80 mt-1">
+                            <p className="text-xs text-success mt-1">
                                 You can proceed to the next step
                             </p>
                         </div>
@@ -323,14 +306,9 @@ const MedicalLicenseUpload: React.FC = () => {
                                     <h3 className="font-medium">{previewFile.specialty} License Preview</h3>
                                     <p className="text-sm text-muted-foreground">{previewFile.file.name}</p>
                                 </div>
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onClick={() => setPreviewFile(null)}
-                                    className="h-8 w-8 p-0"
-                                >
-                                    <X className="h-4 w-4" />
-                                </Button>
+                                <IconButton label="Close preview" icon={<X className="h-4 w-4" />}
+                                    size="icon-sm"
+                                    onClick={() => setPreviewFile(null)} />
                             </div>
 
                             {/* Content */}
@@ -346,30 +324,19 @@ const MedicalLicenseUpload: React.FC = () => {
                                         {({ zoomIn, zoomOut, resetTransform }) => (
                                             <div className="relative">
                                                 <div className="absolute top-2 left-2 z-10 flex gap-2 bg-muted/90 rounded-md p-1">
+                                                    <IconButton label="Zoom out" icon={<ZoomOut className="h-4 w-4" />}
+                                                        size="icon-sm"
+                                                        onClick={() => zoomOut()} />
                                                     <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => zoomOut()}
-                                                        className="h-8 w-8 p-0"
-                                                    >
-                                                        <ZoomOut className="h-4 w-4" />
-                                                    </Button>
-                                                    <Button
-                                                        variant="ghost"
+                                                        intent="ghost"
                                                         size="sm"
                                                         onClick={() => resetTransform()}
-                                                        className="h-8 px-2 text-xs"
                                                     >
                                                         Reset
                                                     </Button>
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="sm"
-                                                        onClick={() => zoomIn()}
-                                                        className="h-8 w-8 p-0"
-                                                    >
-                                                        <ZoomIn className="h-4 w-4" />
-                                                    </Button>
+                                                    <IconButton label="Zoom in" icon={<ZoomIn className="h-4 w-4" />}
+                                                        size="icon-sm"
+                                                        onClick={() => zoomIn()} />
                                                 </div>
                                                 <TransformComponent>
                                                     <Image

@@ -63,9 +63,8 @@ export function DemoSampleRow({ kinds, onSample, disabled, className }: DemoSamp
         <Button
           key={kind}
           type="button"
-          variant="outline"
+          intent="outline"
           size="sm"
-          className="gap-1"
           disabled={disabled}
           onClick={() => void attach(kind)}
         >

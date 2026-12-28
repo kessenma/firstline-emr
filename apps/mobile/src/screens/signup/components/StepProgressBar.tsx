@@ -1,18 +1,12 @@
 import React from 'react';
 import { View, StyleSheet } from 'react-native';
 import { useSignupContext } from '../SignupContext';
-import { palette } from '../../../utils/colors';
-import { isClinician, isTriage } from '@firstline/shared/user';
+import { signInGround as ground } from '../../../theme/signInGround';
 
+// Sign-up progress in near-white on the dark ground for every account type (design-system
+// Phase 7; it was blue for clinicians and teal otherwise).
 export const StepProgressBar: React.FC = () => {
-  const { progress, formData } = useSignupContext();
-
-  const primaryColor =
-    isClinician(formData.accountType)
-      ? palette.blue[500]
-      : isTriage(formData.accountType)
-        ? palette.teal[500]
-        : palette.teal[500];
+  const { progress } = useSignupContext();
 
   return (
     <View style={styles.container}>
@@ -22,7 +16,7 @@ export const StepProgressBar: React.FC = () => {
             styles.fill,
             {
               width: `${Math.min(progress, 100)}%`,
-              backgroundColor: progress >= 100 ? primaryColor : primaryColor,
+              backgroundColor: ground.fill,
             },
           ]}
         />

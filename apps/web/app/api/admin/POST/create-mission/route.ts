@@ -6,6 +6,7 @@ import { missions } from "@/db/schema/missions";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { createGroupThread } from "@/lib/internal-messages-helpers";
+import { enumValueProblem } from "@/lib/enumField";
 
 export async function POST(request: NextRequest) {
   try {
@@ -25,6 +26,13 @@ export async function POST(request: NextRequest) {
         { message: "Name and country are required" },
         { status: 400 },
       );
+    }
+
+    // status goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500. Empty takes the default, as before.
+    const statusProblem = status ? enumValueProblem("status", status, missions.status) : null;
+    if (statusProblem) {
+      return NextResponse.json({ message: statusProblem, field: "status" }, { status: 400 });
     }
 
     const [mission] = await db

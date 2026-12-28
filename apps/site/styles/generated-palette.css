@@ -100,17 +100,17 @@
   --color-yellow-900: #724e11;
   --color-yellow-950: #432a05;
 
-  --color-green-50: #E6F3F3;
-  --color-green-100: #CCE6E7;
-  --color-green-200: #99CDCF;
-  --color-green-300: #66B5B7;
-  --color-green-400: #339C9F;
-  --color-green-500: #008387;
-  --color-green-600: #00696C;
-  --color-green-700: #056E73;
-  --color-green-800: #056e73;
-  --color-green-900: #001A1B;
-  --color-green-950: #001516;
+  --color-green-50: #f0fdf4;
+  --color-green-100: #dcfce7;
+  --color-green-200: #bbf7d0;
+  --color-green-300: #4ade80;
+  --color-green-400: #16a34a;
+  --color-green-500: #15803d;
+  --color-green-600: #166534;
+  --color-green-700: #14532d;
+  --color-green-800: #0f4224;
+  --color-green-900: #052e16;
+  --color-green-950: #03200f;
 
   --color-grey-50: #f7f7f7;
   --color-grey-100: #ededed;
@@ -123,9 +123,6 @@
   --color-grey-800: #676767;
   --color-grey-900: #545454;
   --color-grey-950: #363636;
-
-  --color-black: #040f32;
-  --color-white: #fff9f4;
 
   --color-doctor-primary: var(--color-blue-400);
   --color-doctor-light: var(--color-blue-100);

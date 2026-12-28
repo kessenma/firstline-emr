@@ -64,8 +64,27 @@ const surgical_cases = new Table(
     signed_at: column.text, // ISO timestamp
     signed_by_id: column.text,
     signed_by_name: column.text,
+    // Set once by the server when the case starts and ends (My cases round 2, Q38).
+    started_at: column.text,
+    ended_at: column.text,
     received_at: column.text, // set by the server
     updated_at: column.text, // ISO timestamp
+    // The plan (My cases, docs/features/my-cases/contract.md); read-only on the phone, changed
+    // through /api/my-cases routes. Dates as text (YYYY-MM-DD), booleans as 0/1.
+    planned_on: column.text,
+    room: column.text,
+    list_position: column.integer,
+    planned_minutes: column.integer,
+    standby: column.integer,
+    confirmed_at: column.text,
+    confirmed_by_id: column.text,
+    confirmed_by_name: column.text,
+    cancelled_at: column.text,
+    cancelled_by_id: column.text,
+    cancelled_by_name: column.text,
+    cancel_reason: column.text,
+    plan_changed_at: column.text,
+    plan_changed_by_name: column.text,
   },
   {
     indexes: {

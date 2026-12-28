@@ -1,7 +1,7 @@
 // apps/web/components/user-profile/DoctorSpecialties.tsx
 "use client"
 import { Label } from "@/components/ui/label"
-import { Button } from "@/components/ui/button"
+import { Button, IconButton } from "@/components/ui/button"
 import { Plus, Trash2 } from "lucide-react"
 import { SingleChoiceFormField } from "@/components/form/SingleChoiceFormField"
 import { DoctorSpecialties as DoctorSpecialtiesList, type DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
@@ -52,15 +52,11 @@ export function DoctorSpecialties({
                                 className="w-full max-w-md"
                             />
                             {index === 1 && (
-                                <Button
+                                <IconButton label="Remove specialty" icon={<Trash2 className="h-4 w-4" />}
                                     type="button"
-                                    variant="ghost"
+                                    intent="destructive-quiet"
                                     size="icon"
-                                    onClick={() => handleRemoveSpecialty(index)}
-                                    className="text-destructive"
-                                >
-                                    <Trash2 className="h-4 w-4" />
-                                </Button>
+                                    onClick={() => handleRemoveSpecialty(index)} />
                             )}
                         </div>
                     </div>
@@ -76,13 +72,13 @@ export function DoctorSpecialties({
                         {onRemoveOwn && specialty && mayRemove && (
                             <Button
                                 type="button"
-                                variant="ghost"
+                                intent="destructive-quiet"
                                 size="sm"
                                 disabled={removeBusy}
                                 onClick={() => onRemoveOwn(specialty)}
                                 aria-label={`Remove ${specialty}`}
                                 data-testid={`remove-specialty-${index}`}
-                                className="mt-2 text-red-700 dark:text-red-400"
+                                className="mt-2"
                             >
                                 <Trash2 className="h-4 w-4" />
                                 <span>Remove</span>
@@ -91,7 +87,7 @@ export function DoctorSpecialties({
                     </div>
                 ))}
             {isEditing && specialties.length < 2 && (
-                <Button type="button" variant="ghost" className="mt-2 flex items-center space-x-2" onClick={handleAddSpecialty}>
+                <Button type="button" intent="ghost" className="mt-2 flex items-center space-x-2" onClick={handleAddSpecialty}>
                     <Plus className="h-4 w-4" />
                     <span>Add Specialty</span>
                 </Button>

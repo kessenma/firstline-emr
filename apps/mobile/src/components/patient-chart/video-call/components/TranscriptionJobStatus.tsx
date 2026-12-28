@@ -10,8 +10,9 @@ import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { AlertCircle, RefreshCw, X } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius } from '../../../../utils/theme';
 import { useTranscriptionJobs } from '../../../../contexts/TranscriptionJobsContext';
+import { typeStyles } from '../../../../theme/typography';
 
 interface TranscriptionJobStatusProps {
   patientId: string;
@@ -104,9 +105,8 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   text: {
+    ...typeStyles.body,
     flex: 1,
-    fontSize: typography.fontSize.sm,
-    lineHeight: 18,
   },
   failedBody: { flex: 1, gap: spacing.xs },
   actions: { flexDirection: 'row', gap: spacing.xs },
@@ -120,8 +120,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   actionText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
 });
 

@@ -88,13 +88,13 @@ export function AutoSendCardView({ avm }: { avm: AutoSendViewModel }) {
         s && s.mode !== "off" ? (
           s.pausedReason ? (
             canAdminResume(s.pausedReason) ? (
-              <Button type="button" size="sm" onClick={() => avm.resume.mutate()} disabled={avm.resume.isPending}>
+              <Button intent="primary" type="button" size="sm" onClick={() => avm.resume.mutate()} disabled={avm.resume.isPending}>
                 <Play className="mr-1 h-4 w-4" aria-hidden />
                 Resume
               </Button>
             ) : null
           ) : (
-            <Button type="button" size="sm" variant="outline" onClick={() => avm.pause.mutate()} disabled={avm.pause.isPending}>
+            <Button type="button" size="sm" intent="outline" onClick={() => avm.pause.mutate()} disabled={avm.pause.isPending}>
               <Pause className="mr-1 h-4 w-4" aria-hidden />
               Pause
             </Button>
@@ -217,7 +217,7 @@ function StartRunBlock({ avm }: { avm: AutoSendViewModel }) {
   const run = avm.startRun;
   if (!run) return null;
   const details = (
-    <Button type="button" variant="link" size="sm" className="h-auto p-0 text-xs" onClick={avm.openStartRun}>
+    <Button type="button" intent="link" size="sm" onClick={avm.openStartRun}>
       Details
     </Button>
   );
@@ -317,11 +317,11 @@ function ScopeBlock({ avm }: { avm: AutoSendViewModel }) {
 
       {avm.dirty && (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={avm.requestSave} disabled={avm.saving}>
+          <Button intent="primary" type="button" size="sm" onClick={avm.requestSave} disabled={avm.saving}>
             {avm.saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
             {draft.mode === "off" ? "Turn off" : s.mode === "off" ? "Turn on" : "Save"}
           </Button>
-          <Button type="button" size="sm" variant="outline" onClick={avm.cancelDraft} disabled={avm.saving}>
+          <Button type="button" size="sm" intent="outline" onClick={avm.cancelDraft} disabled={avm.saving}>
             Cancel
           </Button>
         </div>
@@ -387,10 +387,10 @@ function ConfirmDialog({ avm }: { avm: AutoSendViewModel }) {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={() => avm.setConfirmOpen(false)}>
+          <Button type="button" intent="outline" onClick={() => avm.setConfirmOpen(false)}>
             Cancel
           </Button>
-          <Button type="button" onClick={avm.confirmSave} disabled={avm.saving}>
+          <Button intent="primary" type="button" onClick={avm.confirmSave} disabled={avm.saving}>
             {avm.saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
             {turningOn ? "Turn on" : "Save"}
           </Button>

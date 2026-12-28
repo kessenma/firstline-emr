@@ -104,11 +104,11 @@ function DrugForm({
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" onClick={onSave} disabled={saving}>
+        <Button intent="primary" type="button" size="sm" onClick={onSave} disabled={saving}>
           {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Save the drug
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={onCancel} disabled={saving}>
+        <Button type="button" size="sm" intent="outline" onClick={onCancel} disabled={saving}>
           Cancel
         </Button>
       </div>
@@ -195,7 +195,7 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
                     <td className="py-2">
                       <Button
                         type="button"
-                        variant="outline"
+                        intent="outline"
                         size="sm"
                         aria-label={`Edit ${row.name}`}
                         disabled={!!off}
@@ -225,7 +225,7 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
           <DrugForm draft={draft} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} saving={vm.savingDrugs} errors={errors} />
         ) : (
           <div className="flex flex-wrap gap-2">
-            <Button
+            <Button intent="primary"
               type="button"
               size="sm"
               onClick={() => {
@@ -238,7 +238,7 @@ export function DrugListCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
               Add a drug
             </Button>
             {!own && (
-              <Button type="button" size="sm" variant="outline" disabled={vm.savingDrugs} onClick={() => void vm.saveDrugs(builtInDrugInputs())} data-drug-copy-built-in>
+              <Button type="button" size="sm" intent="outline" disabled={vm.savingDrugs} onClick={() => void vm.saveDrugs(builtInDrugInputs())} data-drug-copy-built-in>
                 {vm.savingDrugs && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
                 Start from the built-in list
               </Button>

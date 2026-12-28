@@ -2,12 +2,15 @@
 // Shared values (palette, spacing, borderRadius, fontSize) come from @firstline/shared/theme
 // Platform-specific values (shadows, animation, helpers) stay here
 
-import { lightColors, darkColors, palette, roleColors } from './colors';
+import { lightColors, darkColors, palette } from './colors';
+import { brandedColors } from './orgThemeColors';
+import type { OrgThemeColors } from '@firstline/shared/org';
 import {
   spacing as sharedSpacing,
   borderRadius as sharedBorderRadius,
   typographyScale,
 } from '@firstline/shared/theme';
+import { typeStyles, fontForWeight } from '../theme/typography';
 
 // Re-export shared spacing and borderRadius
 export const spacing = sharedSpacing;
@@ -31,6 +34,9 @@ export const typography = {
   },
 } as const;
 
+// Shadows are black in both modes (the theme's `black` never flips).
+export const SHADOW_COLOR = lightColors.black;
+
 // Shadow presets
 export const shadows = {
   none: {
@@ -41,35 +47,35 @@ export const shadows = {
     elevation: 0,
   },
   sm: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 2,
   },
   md: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
   },
   lg: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 5,
   },
   xl: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
     elevation: 8,
   },
   tabBar: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -94,9 +100,10 @@ export const sizes = {
     xl: { height: 56, paddingHorizontal: 24 },
   },
   input: {
-    sm: { height: 36, paddingHorizontal: 12, fontSize: 14 },
-    md: { height: 44, paddingHorizontal: 16, fontSize: 16 },
-    lg: { height: 52, paddingHorizontal: 20, fontSize: 18 },
+    // Text size comes from typeStyles.body (theme/typography.ts), not from here.
+    sm: { height: 36, paddingHorizontal: 12 },
+    md: { height: 44, paddingHorizontal: 16 },
+    lg: { height: 52, paddingHorizontal: 20 },
   },
   icon: {
     xs: 16,
@@ -118,13 +125,9 @@ export const sizes = {
 // Theme modes
 export type ThemeMode = 'light' | 'dark';
 
-// User roles (matching web app)
-export type UserRole = 'doctor' | 'triage' | 'medical' | 'admin';
-
 // Complete theme object
 export interface Theme {
   mode: ThemeMode;
-  role?: UserRole;
   colors: typeof lightColors | typeof darkColors;
   palette: typeof palette;
   spacing: typeof spacing;
@@ -135,14 +138,15 @@ export interface Theme {
   sizes: typeof sizes;
 }
 
-// Create theme for a specific mode
-export const createTheme = (mode: ThemeMode = 'light', role?: UserRole): Theme => {
-  const baseColors = mode === 'light' ? lightColors : darkColors;
-  const colors = role ? applyRoleColors(baseColors, role, mode) : baseColors;
+// Create theme for a specific mode. One greyscale theme for every account (design-system
+// Phase 7): the role-tinted primary (applyRoleColors, never called with a role) is gone.
+// `brand` (Phase 9): one mode of the organization's colours (orgTheme(), via
+// utils/orgThemeColors), laid over primary, its label, links and the focus ring only.
+export const createTheme = (mode: ThemeMode = 'light', brand?: OrgThemeColors | null): Theme => {
+  const colors = brandedColors(mode === 'light' ? lightColors : darkColors, brand);
 
   return {
     mode,
-    role,
     colors,
     palette,
     spacing,
@@ -152,43 +156,6 @@ export const createTheme = (mode: ThemeMode = 'light', role?: UserRole): Theme =
     animation,
     sizes,
   };
-};
-
-// Apply role-based color overrides (matching web ThemeProvider logic)
-const applyRoleColors = (
-  baseColors: typeof lightColors | typeof darkColors,
-  role: UserRole,
-  mode: ThemeMode
-): typeof lightColors | typeof darkColors => {
-  const roleColorMap: Record<UserRole, keyof typeof roleColors> = {
-    doctor: 'doctor', // blue primary
-    triage: 'triage', // teal primary
-    medical: 'medical', // red primary
-    admin: 'navy', // navy primary
-  };
-
-  const roleKey = roleColorMap[role];
-  if (!roleKey || !roleColors[roleKey]) return baseColors;
-
-  const roleTheme = roleColors[roleKey];
-
-  // In dark mode, use different primary colors (matching web dark theme)
-  if (mode === 'dark') {
-    return {
-      ...baseColors,
-      primary: baseColors.text, // White text as primary in dark mode
-      primaryLight: palette.grey[300],
-      primaryDark: palette.grey[100],
-    } as unknown as typeof baseColors;
-  }
-
-  // In light mode, apply role-specific primary colors
-  return {
-    ...baseColors,
-    primary: roleTheme.primary,
-    primaryLight: roleTheme.light,
-    primaryDark: roleTheme.dark,
-  } as unknown as typeof baseColors;
 };
 
 // Default themes
@@ -240,13 +207,9 @@ export const helpers = {
     textAlign: 'center' as const,
   },
 
-  textBold: {
-    fontWeight: typography.fontWeight.bold,
-  },
+  textBold: fontForWeight('sans', 700),
 
-  textMedium: {
-    fontWeight: typography.fontWeight.medium,
-  },
+  textMedium: fontForWeight('sans', 500),
 
   // Create a card style
   card: (theme: Theme) => ({
@@ -299,7 +262,7 @@ export const helpers = {
     borderColor: theme.colors.border,
     borderRadius: borderRadius.md,
     color: theme.colors.text,
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
   }),
 
   // Create divider style

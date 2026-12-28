@@ -66,6 +66,8 @@ beforeAll(async () => {
   reset = (body) => r.POST(req("reset-password", body));
   linkReset = (body) => l.POST(req("admin-pw-reset", body));
   const resetProof = (await import("@/lib/passwordResetProof"))._resetPasswordResetState;
+  // A reset ends the account's staff sessions (lib/sessions/): kept in memory here.
+  (await import("@/lib/testing/sessionTokens")).testSessionStore();
   // Wrong codes are counted in memory here (lib/signInLimits.ts).
   const signInLimits = await import("@/lib/signInLimits");
   const limits = signInLimits.memorySignInLimitStore();
@@ -77,7 +79,10 @@ beforeAll(async () => {
   };
 });
 
-afterAll(async () => (await import("@/lib/signInLimits"))._useSignInLimitStore(null));
+afterAll(async () => {
+  (await import("@/lib/signInLimits"))._useSignInLimitStore(null);
+  (await import("@/lib/testing/sessionTokens")).stopTestSessions();
+});
 
 beforeEach(() => {
   clear();

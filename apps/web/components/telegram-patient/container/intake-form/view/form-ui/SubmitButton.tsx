@@ -31,13 +31,9 @@ export function SubmitButton({
   return (
     <div className="flex justify-center pt-4">
       <Button
-        variant={"orange"}
+        intent="primary"
+        size="lg"
         disabled={submitting || !isFormValid}
-        className={`${
-          isFormValid
-            ? "bg-primary hover:bg-primary/90"
-            : "bg-muted cursor-not-allowed"
-        } text-primary-foreground rounded-full px-6 py-2 flex items-center`}
         type="submit"
       >
         {getSubmitButtonText()}

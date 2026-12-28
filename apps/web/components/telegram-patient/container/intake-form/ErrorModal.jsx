@@ -1,6 +1,7 @@
 // apps/web/components/telegram-patient/container/intake-form/ErrorModal.jsx
 
 import React from 'react';
+import { Button } from '@/components/ui/button';
 
 const ErrorModal = ({ errorMessage, onClose }) => {
     return (
@@ -9,12 +10,9 @@ const ErrorModal = ({ errorMessage, onClose }) => {
                 <h2 className="text-xl font-bold mb-4 text-destructive">Error</h2>
                 <p className="text-destructive">{errorMessage}</p>
                 <div className="flex justify-end mt-4">
-                    <button
-                        className="px-4 py-2 bg-destructive text-destructive-foreground rounded"
-                        onClick={onClose}
-                    >
+                    <Button type="button" intent="primary" onClick={onClose}>
                         Close
-                    </button>
+                    </Button>
                 </div>
             </div>
         </div>

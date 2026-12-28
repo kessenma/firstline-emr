@@ -39,6 +39,7 @@ import { sheetHidesTabBar } from '../utils/sheetTabBar';
 import { TAB_BAR_CHROME, minimizedSheetHeight } from '../utils/tabBarLayout';
 import { minimizedSheets } from '../utils/minimizedSheets';
 import { InsideBottomSheetContext, useInsideBottomSheet } from './insideBottomSheet';
+import { CHROME_MAX_FONT_SCALE } from '../utils/textScale';
 
 const AnimatedTouchable = Animated.createAnimatedComponent(TouchableOpacity);
 
@@ -520,9 +521,13 @@ export const BottomSheet = forwardRef<BottomSheetHandle, BottomSheetProps>(({
               activeOpacity={isMinimized ? 0.7 : 1}
               disabled={!isMinimized}
             >
+              {/* Sheet header is fixed chrome: capped like the chart header, so a one-line
+                  title still fits at the largest text sizes ("Setti…" before). */}
               <Animated.Text
                 style={[styles.title, { color: colors.text }, titleTransition]}
                 numberOfLines={1}
+                maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
+                accessibilityRole="header"
               >
                 {title || 'Sheet'}
               </Animated.Text>

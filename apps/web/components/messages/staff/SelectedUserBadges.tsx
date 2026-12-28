@@ -39,6 +39,7 @@ export function SelectedUserBadges({ users, onRemove }: SelectedUserBadgesProps)
           <button
             type="button"
             onClick={() => onRemove(user.id)}
+            aria-label={`Remove ${user.firstName} ${user.lastName}`}
             className="hover:bg-background rounded-full p-0.5 transition"
           >
             <X className="h-3 w-3" />

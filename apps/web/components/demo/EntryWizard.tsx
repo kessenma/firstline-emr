@@ -263,19 +263,22 @@ export function EntryWizard({
     </div>
   );
   const infoButton = (
-    <button
+    <Button
       type="button"
+      intent="ghost"
+      size="icon-sm"
+      shape="round"
       onClick={(event) => {
         infoOpener.current = event.currentTarget;
         setInfoOpen(true);
       }}
       aria-label={T.infoTitle}
       aria-haspopup="dialog"
-      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+      className="shrink-0"
       data-demo-info
     >
-      <Info className="h-4 w-4" aria-hidden="true" />
-    </button>
+      <Info aria-hidden="true" />
+    </Button>
   );
   const problemLine = problem && (
     <p role="alert" className="text-sm text-red-700 dark:text-red-400" data-demo-problem>
@@ -291,7 +294,7 @@ export function EntryWizard({
   const sameAsLastTime = rememberedWords && remembered && (
     <Button
       type="button"
-      variant="outline"
+      intent="outline"
       className="h-auto min-h-9 w-full whitespace-normal py-2 text-left"
       disabled={working}
       onClick={() => enter(choiceFields(entry, remembered), "same", remembered)}
@@ -325,11 +328,11 @@ export function EntryWizard({
           {T.welcomeBody} <strong>{accountWords(known)}</strong>
           {ago ? `, ${T.lastUsed(ago)}.` : "."}
         </p>
-        <Button type="button" className="w-full" disabled={working} onClick={() => enter({ ...RESUME_FIELDS }, "resume")} data-demo-resume>
+        <Button intent="primary" type="button" className="w-full" disabled={working} onClick={() => enter({ ...RESUME_FIELDS }, "resume")} data-demo-resume>
           {enterLabel("resume", T.resume)}
         </Button>
-        <Button type="button" variant="outline" className="w-full" disabled={working} onClick={fresh} data-demo-fresh>
-          {busy === "fresh" && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden="true" />}
+        <Button type="button" intent="outline" className="w-full" disabled={working} onClick={fresh} data-demo-fresh>
+          {busy === "fresh" && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {T.startFresh}
         </Button>
         <p className="text-xs text-muted-foreground">{T.startFreshNote}</p>
@@ -363,10 +366,10 @@ export function EntryWizard({
         </fieldset>
         <p className="text-xs text-muted-foreground">{T.rightsLater}</p>
         <div className="flex gap-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={goBack} disabled={working}>
+          <Button type="button" intent="outline" className="flex-1" onClick={goBack} disabled={working}>
             {T.back}
           </Button>
-          <Button type="submit" className="flex-1" disabled={!rightsAnswered(answers) || working} data-demo-next>
+          <Button intent="primary" type="submit" className="flex-1" disabled={!rightsAnswered(answers) || working} data-demo-next>
             {T.next}
           </Button>
         </div>
@@ -439,10 +442,10 @@ export function EntryWizard({
         )}
         {betaNote(!!group?.kinds.some((k) => k.beta))}
         <div className="flex gap-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={goBack} disabled={working}>
+          <Button type="button" intent="outline" className="flex-1" onClick={goBack} disabled={working}>
             {T.back}
           </Button>
-          <Button type="submit" className="flex-1" disabled={!kindAnswered(entry, answers) || working} data-demo-next>
+          <Button intent="primary" type="submit" className="flex-1" disabled={!kindAnswered(entry, answers) || working} data-demo-next>
             {T.next}
           </Button>
         </div>
@@ -478,11 +481,11 @@ export function EntryWizard({
           </p>
         )}
         <div className="flex gap-2">
-          <Button type="button" variant="outline" className="flex-1" onClick={goBack} disabled={working}>
+          <Button type="button" intent="outline" className="flex-1" onClick={goBack} disabled={working}>
             {T.back}
           </Button>
           {/* Off too when an earlier question lost its answer (a reload, then Forward). */}
-          <Button type="submit" className="flex-1" disabled={!allAnswered(entry, answers) || working} data-demo-enter>
+          <Button intent="primary" type="submit" className="flex-1" disabled={!allAnswered(entry, answers) || working} data-demo-enter>
             {enterLabel("enter", T.enter)}
           </Button>
         </div>
@@ -574,7 +577,7 @@ export function EntryWizard({
           />
           {T.fastStartHere}
         </label>
-        <Button type="submit" className="w-full" disabled={!canEnter(entry, answers) || working} data-demo-enter>
+        <Button intent="primary" type="submit" className="w-full" disabled={!canEnter(entry, answers) || working} data-demo-enter>
           {enterLabel("enter", T.enter)}
         </Button>
         {problemLine}
@@ -594,7 +597,7 @@ export function EntryWizard({
         )}
         <p className="text-sm text-foreground">{T.startBody(WIZARD_QUESTIONS)}</p>
         {sameAsLastTime}
-        <Button type="button" className="w-full" disabled={working} onClick={() => goTo("rights")} data-demo-start>
+        <Button intent="primary" type="button" className="w-full" disabled={working} onClick={() => goTo("rights")} data-demo-start>
           {T.start}
         </Button>
         {problemLine}
@@ -718,13 +721,8 @@ function Segment({ name, checked, onPick, text }: { name: string; checked: boole
 /** The quiet second way on a screen ("I know what I want", "Ask me step by step"). */
 function LinkButton({ onClick, disabled, text }: { onClick: () => void; disabled: boolean; text: string }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="self-center rounded-sm text-sm text-primary underline underline-offset-4 hover:no-underline focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
-    >
+    <Button type="button" intent="link" size="sm" onClick={onClick} disabled={disabled} className="self-center">
       {text}
-    </button>
+    </Button>
   );
 }

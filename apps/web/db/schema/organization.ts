@@ -28,7 +28,21 @@ import { patients } from "./patients";
 import { telegramIntakeTokens } from "./patientIntake";
 
 /** Object keys under `branding/` for each generated logo size. */
-export type OrgLogoKeys = Partial<Record<"512" | "192" | "180" | "64", string>>;
+export type OrgLogoSizeKeys = Partial<Record<"512" | "192" | "180" | "64", string>>;
+
+/** One extra logo (Q8, design-system Phase 9): its files and the hash its URLs carry. */
+export interface OrgLogoVariant {
+  hash: string;
+  originalKey: string;
+  /** Wide: `{ wide: key }`. Dark: the same sizes as the square logo. */
+  keys: Partial<Record<"wide" | "512" | "192" | "180" | "64", string>>;
+}
+
+/**
+ * The square logo's sizes at the top level (as before), plus the optional wide logo and logo
+ * for dark backgrounds in the same column, so no migration was needed for them.
+ */
+export type OrgLogoKeys = OrgLogoSizeKeys & { wide?: OrgLogoVariant; dark?: OrgLogoVariant };
 
 // Single row (id = 1). Null fields fall back to the product defaults.
 export const organizationProfile = pgTable(

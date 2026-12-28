@@ -5,8 +5,8 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
+import { Heading } from "@/components/ui/text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import {
   AlertCircle,
@@ -32,10 +32,10 @@ const PushMonitorStatsTab: React.FC<PushMonitorStatsTabProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Send className="h-4 w-4" />
               Total Sent
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">
@@ -49,10 +49,10 @@ const PushMonitorStatsTab: React.FC<PushMonitorStatsTabProps> = ({
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Smartphone className="h-4 w-4" />
               iOS Sent
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold text-blue-600 dark:text-blue-400">
@@ -66,10 +66,10 @@ const PushMonitorStatsTab: React.FC<PushMonitorStatsTabProps> = ({
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Smartphone className="h-4 w-4" />
               Android Sent
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold text-green-600 dark:text-green-400">
@@ -83,10 +83,10 @@ const PushMonitorStatsTab: React.FC<PushMonitorStatsTabProps> = ({
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <AlertCircle className="h-4 w-4" />
               Failed
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold text-red-600 dark:text-red-400">
@@ -100,10 +100,10 @@ const PushMonitorStatsTab: React.FC<PushMonitorStatsTabProps> = ({
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <BarChart3 className="h-4 w-4" />
               Last 24 Hours
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">
@@ -117,10 +117,10 @@ const PushMonitorStatsTab: React.FC<PushMonitorStatsTabProps> = ({
 
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Zap className="h-4 w-4" />
               Last Hour
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             <p className="text-2xl font-bold">

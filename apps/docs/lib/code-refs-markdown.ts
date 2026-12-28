@@ -8,6 +8,7 @@ import {
   BETA_FEATURES_PATH,
   BETA_LABEL,
 } from "./beta";
+import { whatsNewMarkdown } from "./whats-new";
 
 function attr(tag: string, name: string) {
   return new RegExp(`\\b${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`)
@@ -83,6 +84,8 @@ export function codeRefsToMarkdown(markdown: string) {
           `> ${text.trim().replace(/\s+/g, " ")} [${BETA_FEATURES_LINK_TEXT}](${BETA_FEATURES_PATH})`,
       )
       .replace(/[ \t]*<Beta\s*\/>/g, ` (${BETA_LABEL})`)
+      // What's new (components/whats-new.tsx): the releases as Markdown.
+      .replace(/<WhatsNew\s*\/>/g, () => whatsNewMarkdown())
       .replace(/\n{3,}/g, "\n\n");
 
   // Leave code (fenced blocks and inline spans: examples of the syntax) untouched.

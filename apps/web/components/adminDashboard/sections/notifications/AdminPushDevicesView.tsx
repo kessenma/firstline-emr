@@ -4,7 +4,7 @@
 import React from "react";
 import { Table } from "@/components/ui/Table/Table";
 import type { TableColumn } from "@/components/ui/Table/types";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -21,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Heading } from "@/components/ui/text";
 import {
   Smartphone,
   RefreshCw,
@@ -211,9 +212,10 @@ export function AdminPushDevicesView() {
         return (
           <div className="flex gap-2 min-w-[200px]">
             {device.isActive && (
-              <Button
-                size="sm"
-                variant="default"
+              <IconButton
+                size="icon-sm"
+                intent="primary"
+                label="Send test notification"
                 onClick={async () => {
                   try {
                     await handleSendTestNotification(device.id);
@@ -222,48 +224,35 @@ export function AdminPushDevicesView() {
                     alert("Failed to send test notification");
                   }
                 }}
-                disabled={actionLoading === device.id}
-                title="Send test notification"
-              >
-                {actionLoading === device.id ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Send className="h-4 w-4" />
-                )}
-              </Button>
+                loading={actionLoading === device.id}
+                icon={<Send />}
+              />
             )}
             {device.isActive ? (
               <Button
                 size="sm"
-                variant="outline"
+                intent="outline"
                 onClick={() => handleDeactivate(device.id)}
-                disabled={actionLoading === device.id}
+                loading={actionLoading === device.id}
+                leftIcon={<XCircle />}
               >
-                {actionLoading === device.id ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <XCircle className="h-4 w-4" />
-                )}
-                <span className="ml-2">Deactivate</span>
+                Deactivate
               </Button>
             ) : (
               <Button
                 size="sm"
-                variant="outline"
+                intent="outline"
                 onClick={() => handleReactivate(device.id)}
-                disabled={actionLoading === device.id}
+                loading={actionLoading === device.id}
+                leftIcon={<RotateCcw />}
               >
-                {actionLoading === device.id ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <RotateCcw className="h-4 w-4" />
-                )}
-                <span className="ml-2">Reactivate</span>
+                Reactivate
               </Button>
             )}
-            <Button
-              size="sm"
-              variant="destructive"
+            <IconButton
+              size="icon-sm"
+              intent="destructive"
+              label="Delete device"
               onClick={() => {
                 if (
                   window.confirm(
@@ -273,14 +262,9 @@ export function AdminPushDevicesView() {
                   handleDelete(device.id);
                 }
               }}
-              disabled={actionLoading === device.id}
-            >
-              {actionLoading === device.id ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <Trash2 className="h-4 w-4" />
-              )}
-            </Button>
+              loading={actionLoading === device.id}
+              icon={<Trash2 />}
+            />
           </div>
         );
       },
@@ -290,7 +274,7 @@ export function AdminPushDevicesView() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-3">
         <div>
           <h2 className="text-2xl font-bold text-foreground">
             Push Devices Management
@@ -299,9 +283,9 @@ export function AdminPushDevicesView() {
             Monitor and manage push notification devices
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button
-            variant="outline"
+            intent="outline"
             size="sm"
             onClick={() =>
               setViewMode(viewMode === "table" ? "cards" : "table")
@@ -320,7 +304,7 @@ export function AdminPushDevicesView() {
             )}
           </Button>
           <Button
-            variant="outline"
+            intent="outline"
             size="sm"
             onClick={fetchDevices}
             disabled={isLoading}
@@ -338,9 +322,9 @@ export function AdminPushDevicesView() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <Heading level={3} role="label" tone="muted">
                 Total Devices
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{stats.totalDevices}</div>
@@ -349,9 +333,9 @@ export function AdminPushDevicesView() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <Heading level={3} role="label" tone="muted">
                 Active Devices
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">
@@ -362,9 +346,9 @@ export function AdminPushDevicesView() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <Heading level={3} role="label" tone="muted">
                 Platform Split
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <div className="flex gap-4">
@@ -384,9 +368,9 @@ export function AdminPushDevicesView() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <Heading level={3} role="label" tone="muted">
                 Environment
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <div className="flex gap-4">
@@ -534,7 +518,7 @@ export function AdminPushDevicesView() {
                       <div className="flex items-start justify-between">
                         <div className="flex items-center gap-2">
                           <Smartphone className="h-5 w-5" />
-                          <CardTitle className="text-base">
+                          <CardTitle>
                             {device.platform === "ios" ? "iOS" : "Android"}
                           </CardTitle>
                         </div>
@@ -623,7 +607,7 @@ export function AdminPushDevicesView() {
                         {device.isActive && (
                           <Button
                             size="sm"
-                            variant="default"
+                            intent="primary"
                             className="w-full"
                             onClick={async () => {
                               try {
@@ -633,57 +617,40 @@ export function AdminPushDevicesView() {
                                 alert("Failed to send test notification");
                               }
                             }}
-                            disabled={actionLoading === device.id}
+                            loading={actionLoading === device.id}
+                            leftIcon={<Send />}
                           >
-                            {actionLoading === device.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <>
-                                <Send className="h-4 w-4 mr-2" />
-                                Send Test
-                              </>
-                            )}
+                            Send Test
                           </Button>
                         )}
                         <div className="flex gap-2">
                           {device.isActive ? (
                             <Button
                               size="sm"
-                              variant="outline"
+                              intent="outline"
                               className="flex-1"
                               onClick={() => handleDeactivate(device.id)}
-                              disabled={actionLoading === device.id}
+                              loading={actionLoading === device.id}
+                              leftIcon={<XCircle />}
                             >
-                              {actionLoading === device.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <>
-                                  <XCircle className="h-4 w-4 mr-2" />
-                                  Deactivate
-                                </>
-                              )}
+                              Deactivate
                             </Button>
                           ) : (
                             <Button
                               size="sm"
-                              variant="outline"
+                              intent="outline"
                               className="flex-1"
                               onClick={() => handleReactivate(device.id)}
-                              disabled={actionLoading === device.id}
+                              loading={actionLoading === device.id}
+                              leftIcon={<RotateCcw />}
                             >
-                              {actionLoading === device.id ? (
-                                <Loader2 className="h-4 w-4 animate-spin" />
-                              ) : (
-                                <>
-                                  <RotateCcw className="h-4 w-4 mr-2" />
-                                  Reactivate
-                                </>
-                              )}
+                              Reactivate
                             </Button>
                           )}
-                          <Button
-                            size="sm"
-                            variant="destructive"
+                          <IconButton
+                            size="icon-sm"
+                            intent="destructive"
+                            label="Delete device"
                             onClick={() => {
                               if (
                                 window.confirm(
@@ -693,14 +660,9 @@ export function AdminPushDevicesView() {
                                 handleDelete(device.id);
                               }
                             }}
-                            disabled={actionLoading === device.id}
-                          >
-                            {actionLoading === device.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-4 w-4" />
-                            )}
-                          </Button>
+                            loading={actionLoading === device.id}
+                            icon={<Trash2 />}
+                          />
                         </div>
                       </div>
                     </CardContent>

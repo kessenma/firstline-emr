@@ -4,7 +4,7 @@ import { useState } from "react"
 import type React from "react"
 
 import { Avatar } from "@/components/ui/avatar"
-import { Button } from "@/components/ui/button"
+import { IconButton } from "@/components/ui/button"
 import { Camera } from "lucide-react"
 import { CopyButton } from "@/components/ui/CopyButton"
 import type { UserProfileFormValues } from "./UserProfileViewModel"
@@ -39,18 +39,15 @@ export function ProfileHeader({
                     className="w-24 h-24 text-2xl"
                 />
                 {isEditing && onPhotoUploadClick && (
-                    <Button
+                    <IconButton label="Change photo" icon={<Camera className="h-4 w-4" />} shape="round"
                         type="button"
-                        variant="secondary"
-                        size="icon"
-                        className="absolute bottom-0 right-0 h-8 w-8 rounded-full shadow-md border border-background"
+                        intent="secondary"
+                        size="icon-sm"
+                        className="absolute bottom-0 right-0"
                         onClick={(e) => {
                             e.preventDefault();
                             onPhotoUploadClick();
-                        }}
-                    >
-                        <Camera className="h-4 w-4" />
-                    </Button>
+                        }} />
                 )}
             </div>
             <div className="text-center">
@@ -62,10 +59,10 @@ export function ProfileHeader({
                     {profile.email && (
                         <CopyButton 
                             textToCopy={profile.email} 
-                            label="Email" 
-                            variant="ghost" 
-                            size="icon" 
-                            className="ml-1 h-6 w-6" 
+                            label="Email"
+                            intent="ghost"
+                            size="icon-sm"
+                            className="ml-1"
                         />
                     )}
                 </div>
@@ -74,9 +71,9 @@ export function ProfileHeader({
                     {profile.id && (
                          <CopyButton 
                             textToCopy={profile.id} 
-                            label="ID" 
-                            variant="ghost" 
-                            size="icon" 
+                            label="ID"
+                            intent="ghost"
+                            size="icon-sm"
                             className="ml-2" 
                         />
                     )}

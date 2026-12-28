@@ -120,7 +120,13 @@ describe("the anesthesia record on phones (sync rules)", () => {
     const elsewhere = RULES.replace(bucket(BUCKET), "")
       .replace(bucket("org_reference"), "")
       .replace(bucket("chart"), "")
-      .replace(bucket("demo_org"), "");
+      .replace(bucket("demo_org"), "")
+      // My cases: the slim case list (operation, day, room, status; no staffing, monitors or
+      // charting) into its own client table, `case_list` (docs/features/my-cases/contract.md).
+      .replace(bucket("case_list"), "")
+      .replace(bucket("case_list_mission"), "")
+      .replace(bucket("case_list_admin"), "")
+      .replace(bucket("demo_case_list"), "");
     for (const table of ANESTHESIA_TABLE_ORDER) {
       expect(elsewhere).not.toMatch(new RegExp(`FROM\\s+${table}\\b`));
     }

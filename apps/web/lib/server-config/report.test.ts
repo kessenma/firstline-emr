@@ -15,7 +15,7 @@ describe("buildReport", () => {
     const text = buildReport({
       features,
       checks: [{ id: "database", label: "Database", ok: true, detail: "Connected." }],
-      version: { commit: "abc1234def", shortCommit: "abc1234", branch: "main", repo: "kessenma/firstline-emr", status: "behind", behindBy: 3 },
+      version: { version: "1.2.0+3.abc1234", commit: "abc1234def", shortCommit: "abc1234", branch: "main", repo: "kessenma/firstline-emr", status: "behind", behindBy: 3 },
       runtime: {
         generatedAt: new Date("2026-12-12T00:00:00Z"),
         address: "https://emr.example.org",
@@ -28,6 +28,7 @@ describe("buildReport", () => {
       },
     });
     expect(text).toContain("RESEND_API_KEY");
+    expect(text).toContain("  version     1.2.0+3.abc1234");
     expect(text).toContain("3 commits behind main");
     expect(text).toContain("1d 1h");
     expect(text).toContain("ok   Database: Connected.");

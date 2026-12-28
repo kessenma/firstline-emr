@@ -5,7 +5,6 @@
 import React from "react";
 import { Download, Loader2 } from "lucide-react";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { cn } from "@/utils/classNames";
 import { UPLOAD_RETENTION_DAYS } from "@/lib/fhir/jobs/api";
 import { exportFileHref } from "./dataExchangeApi";
 import { compareTypes, countsLine, isSteppable, typeLabel } from "./jobDisplay";
@@ -31,7 +30,7 @@ export function ExportAllPanel({ vm }: { vm: DataExchangeViewModel }) {
       }
       actions={
         !running && (
-          <Button
+          <Button intent="primary"
             type="button"
             onClick={() => vm.startExport.mutate()}
             disabled={vm.startExport.isPending}
@@ -57,7 +56,7 @@ export function ExportAllPanel({ vm }: { vm: DataExchangeViewModel }) {
           {status.detail && <p className="text-sm text-muted-foreground">{status.detail}</p>}
           {status.paused && status.tone === "bad" && (
             <div>
-              <Button type="button" variant="outline" size="sm" onClick={() => vm.resume(job.id)}>
+              <Button type="button" intent="outline" size="sm" onClick={() => vm.resume(job.id)}>
                 Try again
               </Button>
             </div>
@@ -68,7 +67,7 @@ export function ExportAllPanel({ vm }: { vm: DataExchangeViewModel }) {
               <p className="text-sm">{progress ? `Written so far: ${progress}` : "Nothing written yet."}</p>
               <Button
                 type="button"
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={() => vm.cancelJob.mutate(job.id)}
                 disabled={vm.cancelJob.isPending}
@@ -97,7 +96,7 @@ export function ExportAllPanel({ vm }: { vm: DataExchangeViewModel }) {
                     </div>
                     <a
                       href={exportFileHref(job.id, f.resourceType)}
-                      className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-xs")}
+                      className={buttonVariants({ intent: "outline", size: "sm" })}
                     >
                       <Download className="mr-1 h-3.5 w-3.5" aria-hidden />
                       Download

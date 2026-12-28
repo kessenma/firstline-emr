@@ -41,7 +41,7 @@ export function ApiClientsPanelView({ avm }: { avm: ApiClientsViewModel }) {
       description="Other systems that may read records from this server over FHIR. They can't change anything."
       actions={
         avm.form.kind === "closed" ? (
-          <Button type="button" size="sm" onClick={avm.openRegister}>
+          <Button intent="primary" type="button" size="sm" onClick={avm.openRegister}>
             <Plus className="mr-1 h-4 w-4" aria-hidden />
             Register a system
           </Button>
@@ -136,7 +136,7 @@ function ApiExportsList({ avm }: { avm: ApiClientsViewModel }) {
           </div>
           {avm.apiExportsMore && (
             <div>
-              <Button type="button" variant="outline" size="sm" onClick={avm.showMoreExports} disabled={avm.apiExportsFetching}>
+              <Button type="button" intent="outline" size="sm" onClick={avm.showMoreExports} disabled={avm.apiExportsFetching}>
                 {avm.apiExportsFetching ? "Loading…" : "Show more"}
               </Button>
             </div>
@@ -175,14 +175,14 @@ function ClientRow({ c, avm }: { c: ApiClientView; avm: ApiClientsViewModel }) {
         </div>
         {!revoked && (
           <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" variant="outline" onClick={() => avm.toggleDetails(c.id)} aria-expanded={open}>
+            <Button type="button" size="sm" intent="outline" onClick={() => avm.toggleDetails(c.id)} aria-expanded={open}>
               {open ? "Hide details" : "Connection details"}
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => avm.openEdit(c)} disabled={editingThis}>
+            <Button type="button" size="sm" intent="outline" onClick={() => avm.openEdit(c)} disabled={editingThis}>
               <Pencil className="mr-1 h-4 w-4" aria-hidden />
               Edit
             </Button>
-            <Button type="button" size="sm" variant="outline" onClick={() => avm.askRevoke(c.id)}>
+            <Button type="button" size="sm" intent="outline" onClick={() => avm.askRevoke(c.id)}>
               <Ban className="mr-1 h-4 w-4" aria-hidden />
               Revoke
             </Button>
@@ -262,10 +262,10 @@ function RevokeDialog({ avm }: { avm: ApiClientsViewModel }) {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={avm.cancelRevoke}>
+          <Button type="button" intent="outline" onClick={avm.cancelRevoke}>
             Cancel
           </Button>
-          <Button type="button" variant="destructive" onClick={avm.confirmRevoke} disabled={avm.revoking}>
+          <Button type="button" intent="destructive" onClick={avm.confirmRevoke} disabled={avm.revoking}>
             Revoke
           </Button>
         </DialogFooter>

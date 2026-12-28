@@ -11,6 +11,7 @@ code:
   - apps/web/lib/webSessionCookie.ts
   - apps/web/lib/sessionToken.ts
   - apps/web/lib/sessionTokenAccount.ts
+  - apps/web/lib/sessions/
   - apps/web/lib/mobileSession.ts
   - apps/web/lib/signInSecondStep.ts
   - apps/web/lib/secondStepToken.ts
@@ -19,12 +20,14 @@ code:
   - apps/web/lib/authenticatorSetup.ts
   - apps/web/lib/passwordResetProof.ts
   - apps/web/lib/signInLimits.ts
+  - apps/web/lib/signInAnswers.ts
   - apps/web/lib/confirmations/
   - apps/web/lib/oidc-provider.ts
   - apps/web/lib/cli/keys/
   - apps/web/app/api/auth/
   - apps/web/app/api/oidc/
   - packages/shared/src/user/sessionEnd.ts
+  - apps/web/components/auth/sessionEndNotice.ts
   - apps/mobile/src/services/AuthService.ts
 ---
 
@@ -49,23 +52,67 @@ the trust boundaries around them are on [Security model](/developers/security-mo
 Zitadel setup: [Admin SSO](/services/auth/). Making and revoking keys:
 [Keys](/command-line/keys/).
 
-## Two version numbers end sessions
+## Sessions
 
-Each account has a **web session version** (in the cookie as `wv`, <Source path="apps/web/lib/webSessions.ts" />)
-and a **token version** (in the phone's token as `tv`, <Source path="apps/web/lib/sessionToken.ts" />).
-Raising one ends every session that carries the old number.
+Every web, phone or demo sign-in writes one row in `staff_sessions`
+(<Source path="apps/web/lib/sessions/" />), and every token it issues names that row as `sid`: the
+browser's cookie, the cookie's API token and the phone's session token. A sign-in whose row can't
+be written fails. Every reader of a token checks the row on each request: the NextAuth `jwt`
+callback for the cookie, <Source path="apps/web/lib/dal.ts" /> for Bearer tokens, and
+<Source path="apps/web/lib/sessionTokenAccount.ts" /> for the check by token alone (the sync token
+refresh uses it). A token is refused when its row has ended, belongs to another account or has
+passed its absolute end, and when it names no row at all. A row that can't be read is not
+accepted either: a Bearer request fails as it does when the account can't be read, and the
+browser keeps its cookie but gets no session for that read.
 
-| Change | Web sessions | Phone sessions |
-| --- | --- | --- |
-| Password change or reset | End (the browser that made the change gets a renewed cookie) | End |
-| Admin denies the account | End | End |
-| Admin signs out the person's phones | Unchanged | End |
-| Admin flag, account type or specialties change | Nothing ends: rights are read from the database on every request | Same |
+Tokens from before sessions were written name no row. Browsers sign in once. A phone keeps going:
+its token gets a row at its next request (<Source path="apps/web/lib/sessions/adoption.ts" />),
+when the token is a phone's (it carries the account type or name, which the browser's API token
+never did) and was issued before the cutoff in that file. The row's id is made from a hash of the
+token, so every request with it names the same row, and that row ends like any other. A phone
+token without `sid` issued after the cutoff is refused. If the row can't be written, the request
+fails with the generic server error.
 
-When the server refuses a phone's token it says why, and the app tells the person
-(<Source path="packages/shared/src/user/sessionEnd.ts" />):
+A row ends once, with the first reason (`signed_out`, `ended_by_you`, `ended_by_admin`, `idle`,
+`max_age`), and is deleted 30 days later. Browsers sign out through NextAuth (its `signOut` event
+ends the row); phones through `POST /api/auth/sign-out`, which ends the row the Bearer token names.
+Released phone builds don't call it yet: they clear their tokens and the row ends at its limit or
+when an admin ends it.
+
+## What ends a session
+
+Each account also has two version numbers: a **web session version** (in the cookie as `wv`,
+<Source path="apps/web/lib/webSessions.ts" />) and a **token version** (in the phone's token as
+`tv`, <Source path="apps/web/lib/sessionToken.ts" />). Raising one ends every session that carries
+the old number. They stay as a backstop beside the rows.
+
+| Change | Web sessions | Phone sessions | Session rows |
+| --- | --- | --- | --- |
+| Sign out in the browser | That browser ends | Unchanged | Its row ends (`signed_out`) |
+| Sign out on a phone (`POST /api/auth/sign-out`) | Unchanged | That phone ends | Its row ends (`signed_out`) |
+| Password change | End (the browser that made the change gets a renewed cookie) | End (the phone that made it gets a new token) | Every other row ends (`ended_by_you`) |
+| Password reset (emailed code or admin's link) | End | End | Every row ends (`ended_by_you`) |
+| Admin denies the account | End | End | Every row ends (`ended_by_admin`) |
+| Admin resets two-step sign-in | End | End | Every row ends (`ended_by_admin`) |
+| Admin ends the person's phone or browser sessions, or both | End, when chosen | End, when chosen | The chosen kind ends (`ended_by_admin`); the version numbers don't move |
+| Admin flag, account type or specialties change | Nothing ends: rights are read from the database on every request | Same | Same |
+
+When the server refuses a token it says why with a `code`, in the 401 of `GET /api/user/{id}`
+(which the phone asks), of the sync token refresh and of the phone's sign-out
+(<Source path="packages/shared/src/user/sessionEnd.ts" />). The phone has a message for each of
+these:
 
 <RepoValues path="packages/shared/src/user/sessionEnd.ts" name="SESSION_END_CODES" />
+
+A session row that ended gives its own code. Phones without a message for one read it as a session
+that ended and show their plain "Your session has ended" message:
+
+<RepoValues path="packages/shared/src/user/sessionEnd.ts" name="STAFF_SESSION_END_CODES" />
+
+The version numbers are compared first, so a phone signed out by a password change still hears
+`SIGNED_OUT_ELSEWHERE`. A browser that is signed out goes to the sign-in page, which says why: the
+server leaves the code in a short-lived cookie (`firstline-session-ended`) or as `?reason=`
+(<Source path="apps/web/components/auth/sessionEndNotice.ts" />).
 
 Each kind of token (session, sign-in step, setup, sync) carries a marker of its kind: a `purpose`
 claim, a method name, or PowerSync's audience. Each reader checks for the kind it expects; a new
@@ -87,6 +134,12 @@ and given back when it turns out right, a waiting account answers like a wrong p
 path reports how its try ended through `noteSignIn`. Numbers and settings:
 [limits on tries](/self-hosting/security-checklist/#limits-on-tries).
 
+Until the password or second-step proof is right, web, phone and admin sign-in answer the same for
+every address, with an account or without one, and do the same password-hash work
+(<Source path="apps/web/lib/signInAnswers.ts" />). Only after the right password does web sign-in
+say that an account is not approved yet. The invitation code step works the same way with its
+code: an expired or used invitation is named only after the right code.
+
 Who is asked is decided in <Source path="apps/web/lib/signInSecondStep.ts" />, which the web, phone
 and admin sign-in routes share: an account with an authenticator app always; passkeys and Telegram
 approval when `REQUIRE_2FA_LOGIN` is on. With the switch on, an account without a second step gets
@@ -106,12 +159,17 @@ approvals](/admin/users/#password-reset)).
 ## Sync tokens
 
 The web app signs the PowerSync token for approved accounts only; the phone renews it at
-`/api/auth/refresh-powersync` (<Source path="apps/mobile/src/services/powersync/CLAUDE.md" />).
+`/api/auth/refresh-powersync` (<Source path="apps/mobile/src/services/powersync/CLAUDE.md" />), which
+refuses a session token whose session has ended. A sync token already issued keeps working until
+it expires.
 
 ## Adding an auth route
 
 - Read the session through the DAL, not `getServerSession` alone.
-- Raise the right version number when a change should end sessions.
+- When a change should end sessions, end the rows (`endStaffSessionsOf` in
+  <Source path="apps/web/lib/sessions/" />) and raise the right version number.
+- A new place that signs a session token starts or carries a session
+  (`lib/sessions/signers.guard.test.ts` lists them).
 - Keep emails, codes and tokens out of the log (`authLogs.test.ts`, see
   [Audit records and logs](/developers/audit-and-logging/)).
 - Walk `docs/testing/checklists/login-tests.md` on web and phone.

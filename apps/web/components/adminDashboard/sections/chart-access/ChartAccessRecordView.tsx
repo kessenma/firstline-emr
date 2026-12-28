@@ -71,7 +71,7 @@ export default function ChartAccessRecordView() {
             <Button
               type="button"
               size="sm"
-              variant="destructive"
+              intent="destructive"
               disabled={vm.endingLook}
               onClick={() =>
                 void vm
@@ -82,12 +82,12 @@ export default function ChartAccessRecordView() {
             >
               End now
             </Button>
-            <Button type="button" size="sm" variant="ghost" onClick={() => setEnding(null)}>
+            <Button type="button" size="sm" intent="ghost" onClick={() => setEnding(null)}>
               Keep
             </Button>
           </div>
         ) : (
-          <Button type="button" size="sm" variant="outline" onClick={() => setEnding({ id: look.id, reason: "" })}>
+          <Button type="button" size="sm" intent="outline" onClick={() => setEnding({ id: look.id, reason: "" })}>
             End early
           </Button>
         )}
@@ -234,14 +234,14 @@ export default function ChartAccessRecordView() {
           </Select>
         </div>
         {filtered && (
-          <Button type="button" variant="ghost" size="sm" onClick={vm.clearFilters}>
+          <Button type="button" intent="ghost" size="sm" onClick={vm.clearFilters}>
             <X className="h-4 w-4 mr-1" />
             Clear
           </Button>
         )}
         <a
           href={vm.exportUrl}
-          className={`${buttonVariants({ variant: "outline", size: "sm" })} text-sm ml-auto`}
+          className={`${buttonVariants({ intent: "outline", size: "sm" })} ml-auto`}
           download
         >
           <Download className="h-4 w-4 mr-1" />

@@ -3,7 +3,8 @@
 "use client";
 
 import React from "react";
-import { Activity, Wifi, WifiOff, RefreshCw } from "lucide-react";
+import { Activity, Wifi, WifiOff, RefreshCw, X } from "lucide-react";
+import { Button, IconButton } from "@/components/ui/button";
 
 interface RealtimeStatusProps {
   isConnected: boolean;
@@ -96,46 +97,31 @@ export function RealtimeStatus({
 
       {/* Reconnect Button */}
       {useRealtime && !isConnected && onReconnect && (
-        <button
+        <Button
+          type="button"
+          intent="ghost"
+          size="sm"
           onClick={handleReconnect}
-          disabled={isReconnecting}
-          className={`
-            text-xs font-medium transition-colors
-            ${status.color}
-            hover:opacity-70
-            disabled:opacity-50 disabled:cursor-not-allowed
-          `}
+          loading={isReconnecting}
           title="Reconnect to real-time server"
         >
-          {isReconnecting ? (
-            <RefreshCw className="h-3 w-3 animate-spin" />
-          ) : (
-            "Reconnect"
-          )}
-        </button>
+          Reconnect
+        </Button>
       )}
 
       {/* Mode Toggle */}
       {onToggleMode && (
-        <button
+        <IconButton
+          type="button"
+          size="icon-sm"
           onClick={() => onToggleMode(!useRealtime)}
-          className={`
-            text-xs font-medium transition-colors
-            ${status.color}
-            hover:opacity-70
-          `}
-          title={
+          label={
             useRealtime
               ? "Switch to polling mode"
               : "Switch to real-time mode"
           }
-        >
-          {useRealtime ? (
-            <Wifi className="h-3 w-3" />
-          ) : (
-            <WifiOff className="h-3 w-3" />
-          )}
-        </button>
+          icon={useRealtime ? <Wifi /> : <WifiOff />}
+        />
       )}
     </div>
   );
@@ -206,20 +192,12 @@ export function RealtimeStatusBanner({
         </div>
         <div className="flex items-center gap-2">
           {onReconnect && (
-            <button
-              onClick={onReconnect}
-              className="text-sm font-medium text-yellow-700 dark:text-yellow-300 hover:text-yellow-800 dark:hover:text-yellow-200"
-            >
+            <Button type="button" intent="ghost" size="sm" onClick={onReconnect}>
               Retry now
-            </button>
+            </Button>
           )}
           {onDismiss && (
-            <button
-              onClick={onDismiss}
-              className="text-sm text-yellow-600 dark:text-yellow-400 hover:text-yellow-700 dark:hover:text-yellow-300"
-            >
-              ×
-            </button>
+            <IconButton type="button" size="icon-sm" onClick={onDismiss} label="Dismiss" icon={<X />} />
           )}
         </div>
       </div>

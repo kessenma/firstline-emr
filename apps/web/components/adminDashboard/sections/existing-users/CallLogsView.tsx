@@ -16,7 +16,7 @@ import {
 } from "@/components/ui/accordion";
 import { Pagination } from "@/components/ui/pagination";
 import { Input } from "@/components/ui/input";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
@@ -120,7 +120,7 @@ export function CallLogsView({ onExpandChange }: CallLogsViewProps) {
                     key={f.value}
                     type="button"
                     size="sm"
-                    variant={statusFilter === f.value ? "default" : "outline"}
+                    intent={statusFilter === f.value ? "primary" : "outline"}
                     onClick={() => {
                       setStatusFilter(f.value);
                       setPage(1);
@@ -141,27 +141,27 @@ export function CallLogsView({ onExpandChange }: CallLogsViewProps) {
                         placeholder="Filter by name or email"
                         className="pl-8 w-64"
                       />
-                      <button
+                      <IconButton
                         type="button"
+                        size="icon-sm"
+                        label="Close search"
                         onClick={() => {
                           setSearch("");
                           setIsSearchOpen(false);
                         }}
-                        className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                        aria-label="Close search"
-                      >
-                        <X className="h-4 w-4" />
-                      </button>
+                        className="absolute right-0.5 top-1/2 -translate-y-1/2"
+                        icon={<X />}
+                      />
                     </div>
                   ) : (
-                    <Button
+                    <IconButton
                       type="button"
-                      size="sm"
-                      variant="outline"
+                      size="icon-sm"
+                      intent="outline"
+                      label="Search calls"
                       onClick={() => setIsSearchOpen(true)}
-                    >
-                      <Search className="h-4 w-4" />
-                    </Button>
+                      icon={<Search />}
+                    />
                   )}
                 </div>
               </div>

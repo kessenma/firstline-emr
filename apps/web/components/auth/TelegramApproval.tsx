@@ -131,7 +131,7 @@ export function TelegramApproval({
       {phase.kind === "stopped" && (
         <>
           <p className="text-sm text-muted-foreground">{phase.message}</p>
-          <Button type="button" variant="outline" size="sm" onClick={start}>
+          <Button type="button" intent="outline" size="sm" onClick={start}>
             Send a new request
           </Button>
         </>

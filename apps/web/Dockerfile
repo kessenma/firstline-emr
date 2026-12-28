@@ -56,6 +56,15 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY packages/shared ./packages/shared
 RUN mkdir -p node_modules/@firstline && ln -s /app/packages/shared node_modules/@firstline/shared
 
+# What's new: CHANGELOG.md turned into packages/shared/src/whatsNew/whats-new.generated.json,
+# which the app reads at build time (docs/features/versions-and-whats-new/plan.md, D8). The same
+# layout as the repository (CHANGELOG.md and scripts/ beside packages/), so the script finds both.
+# A changelog the script can't read stops the image here.
+COPY CHANGELOG.md ./CHANGELOG.md
+COPY scripts/release/changelog.ts ./scripts/release/changelog.ts
+RUN bun scripts/release/changelog.ts build \
+ && test -s packages/shared/src/whatsNew/whats-new.generated.json
+
 # Set build arguments - ONLY for variables that must be baked into the build
 # All NEXT_PUBLIC_* variables need to be available at build time
 ARG NODE_ENV=production
@@ -192,6 +201,13 @@ ENV HOSTNAME="0.0.0.0"
 # new commit changes only this layer.
 ARG SOURCE_COMMIT=""
 ENV FIRSTLINE_BUILD_COMMIT=${SOURCE_COMMIT}
+
+# The build's version number from the nearest release tag, written by scripts/release/version.sh
+# (`--build-arg FIRSTLINE_VERSION="$(scripts/release/version.sh)"`). The image has no .git, so
+# without it the server falls back to the version stamped in package.json, then to
+# 0.0.0-<commit> (apps/web/lib/server-config/serverVersion.ts).
+ARG FIRSTLINE_VERSION=""
+ENV FIRSTLINE_BUILD_VERSION=${FIRSTLINE_VERSION}
 
 # Start the Next.js application using bun
 # Without outputFileTracingRoot, server.js is at the root

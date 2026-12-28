@@ -2,6 +2,7 @@
 // role is sent, as before), and "Enter as a clinician" sends the one word `doctor`, only on a
 // server whose profile lists that role. Coming from the confirm card still enters as the default.
 import React from 'react';
+import { ActivityIndicator } from 'react-native';
 import { act, fireEvent, render, waitFor } from '@testing-library/react-native';
 
 let mockRoles: string[] | null;
@@ -207,8 +208,10 @@ describe('the sign-in screen on a demo server', () => {
     await act(async () => {
       fireEvent.press(view.getByText('Enter as a clinician'));
     });
-    // The doctor's button shows its spinner; the first button keeps its label and is off.
-    expect(view.queryByText('Enter as a clinician')).toBeNull();
+    // The doctor's button shows its spinner (the shared Button's `loading`, label kept) and
+    // ignores taps; the first button keeps its label and is off.
+    expect(view.UNSAFE_getAllByType(ActivityIndicator).length).toBeGreaterThanOrEqual(1);
+    fireEvent.press(view.getByText('Enter as a clinician'));
     fireEvent.press(view.getByText('Enter the demo'));
     expect(mockDemoSession).toHaveBeenCalledTimes(1);
     await act(async () => {

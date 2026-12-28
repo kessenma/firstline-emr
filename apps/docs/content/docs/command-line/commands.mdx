@@ -13,6 +13,7 @@ code:
   - apps/cli/src/lookup.ts
   - apps/cli/src/running.ts
   - apps/cli/src/config.ts
+  - apps/web/app/api/cli/cases/
   - apps/web/lib/cli/routes.ts
   - apps/web/lib/cli/words.ts
   - apps/web/app/api/admin/data-exchange/jobs/
@@ -103,6 +104,40 @@ firstline api-clients revoke "District lab"
 - `--all-patients` lets it read every patient on the server. It asks first; `--yes` without a
   terminal.
 - A revoked system can't be turned back on; register it again.
+
+## Case lists
+
+A mission's **My cases** list in the terminal or as a spreadsheet, planning from a
+spreadsheet before the team arrives, and publishing drafts on a test server:
+[Case lists](/command-line/cases/).
+
+| Command | Does |
+| --- | --- |
+| `cases list` | A mission's list for some days; `--draft` adds the unpublished drafts |
+| `cases export` | The same as a CSV file |
+| `cases import <file>` | A dry run that matches rows to patients; `--apply` writes them into the drafts |
+| `cases publish` | Test servers: publishes the drafts and sends the same notices as the app; shows who will be told and asks first |
+
+```sh
+firstline cases list --mission "Clinic A" --day 2027-01-04
+firstline cases import --mission "Clinic A" plan.csv --apply
+firstline cases publish --mission "Clinic A" --all --dry-run
+```
+
+## Test accounts
+
+For test servers only, and off unless the server's operator switches it on:
+[Temporary test accounts](/command-line/test-accounts/).
+
+| Command | Does |
+| --- | --- |
+| `test-accounts status` | Whether test accounts are switched on, and how many there are |
+| `test-accounts create` | Make a set of clearly marked test accounts that expire, or with `--keep` have no end |
+| `test-accounts list` | The sets on the server, who made each and when it was last used. No passwords |
+| `test-accounts rotate` | New passwords for a set; the old ones and open sessions stop |
+| `test-accounts remove` | Remove sets you made, with what they made. `--others` takes other people's too, and is logged |
+
+Options, limits and what is refused are on [that page](/command-line/test-accounts/).
 
 ## Rules every command follows
 

@@ -11,6 +11,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { addParticipantsToThread } from "@/lib/internal-messages-helpers";
 import { notificationService } from "@/lib/NotificationService";
 import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
+import { addMember } from "@/lib/missions/membership";
 
 export async function POST(request: NextRequest) {
   try {
@@ -71,19 +72,17 @@ export async function POST(request: NextRequest) {
       // If approved, add user to the mission
       if (action === "approve") {
         const user = await tx
-          .select({ id: users.id, missions: users.missions })
+          .select({ id: users.id })
           .from(users)
           .where(eq(users.id, missionRequest.userId))
           .then((rows) => rows[0]);
 
         if (user) {
-          const currentMissions = user.missions || [];
-          if (!currentMissions.includes(missionRequest.missionId)) {
-            const newMissions = [...currentMissions, missionRequest.missionId];
-            await tx
-              .update(users)
-              .set({ missions: newMissions, updatedAt: new Date() })
-              .where(eq(users.id, user.id));
+          // Membership goes through its one module (lib/missions/membership.ts).
+          const change = await addMember(tx, { userId: user.id, missionId: missionRequest.missionId, how: "request", byId: session.userId });
+          const currentMissions = change.before;
+          if (change.changed) {
+            const newMissions = change.after;
 
             // Log the change
             await tx.insert(userProfileLogs).values({

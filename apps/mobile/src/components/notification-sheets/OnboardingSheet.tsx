@@ -16,10 +16,11 @@ import axios from 'axios';
 import { BottomSheet } from '../BottomSheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { getApiUrl } from '../../config';
 import { storageUtils } from '../../utils/storage';
 import { useNavigation, CommonActions } from '@react-navigation/native';
+import { typeStyles } from '../../theme/typography';
 
 interface OnboardingSheetProps {
   visible: boolean;
@@ -104,7 +105,7 @@ export function OnboardingSheet({ visible, onClose }: OnboardingSheetProps) {
           disabled={isCreatingThread}
         >
           {isCreatingThread ? (
-            <ActivityIndicator size="small" color={colors.textInverse} />
+            <ActivityIndicator size="small" color={colors.primaryForeground} />
           ) : (
             <>
               <MessageCircle size={18} color={colors.textInverse} />
@@ -143,14 +144,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   welcomeTitle: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
     marginBottom: spacing.sm,
     textAlign: 'center',
   },
   welcomeBody: {
-    fontSize: typography.fontSize.base,
-    lineHeight: 22,
+    ...typeStyles.body,
     textAlign: 'center',
   },
   contactButton: {
@@ -163,8 +162,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   contactButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   dismissButton: {
     alignItems: 'center',
@@ -172,6 +170,6 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   dismissText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
 });

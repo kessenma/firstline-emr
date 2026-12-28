@@ -64,10 +64,10 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
         </div>
 
         <div className="flex flex-col gap-3 w-full max-w-xs">
-          <Button
+          <Button intent="primary"
             onClick={handleContactAdmin}
             disabled={isCreatingThread}
-            className="w-full gap-2"
+            className="w-full"
           >
             {isCreatingThread ? (
               <Loader2 className="h-4 w-4 animate-spin" />
@@ -78,9 +78,9 @@ export function OnboardingModal({ isOpen, onClose }: OnboardingModalProps) {
           </Button>
 
           <Button
-            variant="ghost"
+            intent="ghost"
             onClick={onClose}
-            className="w-full text-muted-foreground"
+            className="w-full"
           >
             Maybe later
           </Button>

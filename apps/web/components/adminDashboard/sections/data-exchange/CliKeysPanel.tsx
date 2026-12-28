@@ -53,7 +53,7 @@ export function CliKeysPanelView({ kvm, now }: { kvm: CliKeysViewModel; now: Dat
       description="Let the firstline command run exports, imports and OpenEMR work from a terminal or a scheduled job. Each key acts as the admin who made it; runs show in Past runs as from the command line."
       actions={
         !kvm.formOpen ? (
-          <Button type="button" size="sm" onClick={kvm.openForm}>
+          <Button intent="primary" type="button" size="sm" onClick={kvm.openForm}>
             <Plus className="mr-1 h-4 w-4" aria-hidden />
             New key
           </Button>
@@ -151,11 +151,11 @@ function NewKeyForm({ kvm }: { kvm: CliKeysViewModel }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="sm" disabled={kvm.saving}>
+        <Button intent="primary" type="submit" size="sm" disabled={kvm.saving}>
           {kvm.saving && <Loader2 className="mr-1 h-4 w-4 animate-spin" aria-hidden />}
           Make key
         </Button>
-        <Button type="button" size="sm" variant="outline" onClick={kvm.closeForm} disabled={kvm.saving}>
+        <Button type="button" size="sm" intent="outline" onClick={kvm.closeForm} disabled={kvm.saving}>
           Cancel
         </Button>
       </div>
@@ -199,7 +199,7 @@ function PairingCode({ kvm }: { kvm: CliKeysViewModel }) {
         </>
       )}
       <div>
-        <Button type="button" size="sm" variant="outline" onClick={kvm.dismissCreated}>
+        <Button type="button" size="sm" intent="outline" onClick={kvm.dismissCreated}>
           Done
         </Button>
       </div>
@@ -226,7 +226,7 @@ function KeyRow({ k, kvm, now }: { k: CliKeyView; kvm: CliKeysViewModel; now: Da
           <StatusBadge status={keyBadge(k, now)} />
         </div>
         {k.state !== "revoked" && (
-          <Button type="button" size="sm" variant="outline" onClick={() => kvm.askRevoke(k.id)}>
+          <Button type="button" size="sm" intent="outline" onClick={() => kvm.askRevoke(k.id)}>
             <Ban className="mr-1 h-4 w-4" aria-hidden />
             Revoke
           </Button>
@@ -259,10 +259,10 @@ function RevokeDialog({ kvm }: { kvm: CliKeysViewModel }) {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={kvm.cancelRevoke}>
+          <Button type="button" intent="outline" onClick={kvm.cancelRevoke}>
             Cancel
           </Button>
-          <Button type="button" variant="destructive" onClick={kvm.confirmRevoke} disabled={kvm.revoking}>
+          <Button type="button" intent="destructive" onClick={kvm.confirmRevoke} disabled={kvm.revoking}>
             Revoke
           </Button>
         </DialogFooter>
