@@ -17,6 +17,7 @@
 //   update_telegram_translations   a saved translation             …/messaging/hooks/useTelegramTranslation.ts
 //   upload_patient_photo           a patient photo                 services/patientPhotoQueue.ts
 //   chart_access_open              the record of opening a chart   utils/chartOpenRecord.ts
+//   answer_case_call               "I can take it" on a case call  utils/offlineClaims.ts
 //   any, on table users or         an account type switch          services/powersync/OfflineAccountSwitcherService.ts
 //     user_profile_logs
 //
@@ -52,6 +53,7 @@ const KINDS = {
   voice: ['voice message', 'voice messages'],
   translation: ['translation', 'translations'],
   chartOpen: ['record of an opened chart', 'records of opened charts'],
+  callAnswer: ['answer to a case call', 'answers to case calls'],
   account: ['account change', 'account changes'],
   other: ['other queued item', 'other queued items'],
 } as const;
@@ -66,6 +68,7 @@ const KIND_BY_OPERATION: Record<string, QueuedKind> = {
   send_telegram_audio: 'voice',
   update_telegram_translations: 'translation',
   chart_access_open: 'chartOpen',
+  answer_case_call: 'callAnswer',
 };
 
 /** The account type switch tells its rows apart by table, not by operation. */

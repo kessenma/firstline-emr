@@ -28,6 +28,7 @@ import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { AdminStackNavigator } from './AdminStackNavigator';
 import { usePatientPhotoQueueDrain } from '../hooks/usePatientPhotoQueueDrain';
+import { useOfflineClaims } from '../hooks/useOfflineClaims';
 import { useChartLookRefresh, useChartOpenQueueDrain } from '../hooks/useChartOpenRecord';
 import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
@@ -82,6 +83,8 @@ export const MainNavigator: React.FC = () => {
 
   // Patient photos taken offline go out once the phone is online (ST-9).
   usePatientPhotoQueueDrain(!!user);
+  // Claims made offline ("I can take it" on a case call) go out once online; a lost one is told.
+  useOfflineClaims(!!user);
   // Chart opens recorded while offline (record of chart access).
   useChartOpenQueueDrain(!!user);
   // The person's running 24-hour looks at charts outside their care team.
@@ -123,7 +126,7 @@ export const MainNavigator: React.FC = () => {
   const [navReady, setNavReady] = useState(false);
   const openMyCases = useCallback(() => {
     const nav = navigationRef.current as unknown as { navigate: (name: string, params?: object) => void } | null;
-    nav?.navigate('Dashboard', { screen: 'MyCases' });
+    nav?.navigate('Dashboard', { screen: 'MyCases', initial: false });
   }, []);
   useOpenStartScreen(user?.id ? String(user.id) : null, navReady, openMyCases);
 

@@ -6,11 +6,19 @@
 import { apiClient } from './api';
 import { TokenStorage } from './TokenStorage';
 import { sessionEvents } from './sessionEvents';
+import { missionAnswerText } from '../utils/myCases/notOnMission';
 import type {
   AssignmentRole,
   AssignmentWriteResponse,
   CallAnswerResponse,
   CallGap,
+  CaseSettingsInput,
+  CaseSettingsResponse,
+  ClearingPlanInput,
+  ClearingPlanResponse,
+  DurationsResponse,
+  StartTodayResponse,
+  WaitingPatient,
   CallWriteResponse,
   CaseWriteResponse,
   DraftData,
@@ -36,8 +44,47 @@ async function send<T>(path: string, body: unknown): Promise<MyCasesAnswer<T>> {
   return {
     ok: false,
     status: res.status,
-    error: res.status === 0 ? NO_CONNECTION : res.error || `The server refused it (${res.status}).`,
+    // 404 Mission Not Found: the person isn't on this mission (said plainly, no retry).
+    error: res.status === 0 ? NO_CONNECTION : missionAnswerText(res.status, res.error) || `The server refused it (${res.status}).`,
   };
+}
+
+/** Round 2 (Q26): start the patient's case of today, or make one and start it. */
+export const startToday = (patientId: string) => send<StartTodayResponse>(`/api/my-cases/patients/${patientId}/start`, {});
+/** Round 2 (Q41): the planned operation and minutes written when a patient is cleared. */
+export async function saveClearingPlan(patientId: string, input: ClearingPlanInput): Promise<MyCasesAnswer<ClearingPlanResponse>> {
+  const res = await apiClient.patch<ClearingPlanResponse>(`/api/my-cases/patients/${patientId}/clearing-plan`, input);
+  if (res.status >= 200 && res.status < 300) return { ok: true, status: res.status, data: res.data };
+  return { ok: false, status: res.status, error: res.status === 0 ? NO_CONNECTION : missionAnswerText(res.status, res.error) || `The server refused it (${res.status}).` };
+}
+/** Round 2 (Q35): an admin saves the scheduling assistant settings. */
+export async function saveCaseSettings(input: CaseSettingsInput): Promise<MyCasesAnswer<CaseSettingsResponse>> {
+  const res = await apiClient.put<CaseSettingsResponse>('/api/my-cases/settings', input);
+  if (res.status >= 200 && res.status < 300) return { ok: true, status: res.status, data: res.data };
+  return { ok: false, status: res.status, error: res.status === 0 ? NO_CONNECTION : res.error || `The server refused it (${res.status}).` };
+}
+/**
+ * Round 2: what only the list route gives a planner (Q41, Q43): the Waiting pool with the
+ * clearing plan and priority, dates of birth and weights of the patients on the list, and the
+ * durations learned from finished cases. Null without a connection or rights.
+ */
+export interface PlannerFacts {
+  waiting: WaitingPatient[];
+  ages: Record<string, { dob: string | null; weightKg: number | null }>;
+  durations: DurationsResponse | null;
+}
+
+export async function getPlannerFacts(missionId: string | null, from: string, to: string): Promise<PlannerFacts | null> {
+  const mission = missionId ?? 'org';
+  const list = await apiClient.get<{ waiting?: WaitingPatient[]; cases?: Array<{ patient?: { id?: string; dob?: string | null; weightKg?: number | null } }> }>(
+    `/api/my-cases/cases?missionId=${encodeURIComponent(mission)}&from=${from}&to=${to}`,
+  );
+  if (list.status < 200 || list.status >= 300) return null;
+  const ages: PlannerFacts['ages'] = {};
+  for (const w of list.data?.waiting ?? []) ages[w.id] = { dob: w.dob ?? null, weightKg: w.weightKg ?? null };
+  for (const c of list.data?.cases ?? []) if (c.patient?.id) ages[c.patient.id] = { dob: c.patient.dob ?? null, weightKg: c.patient.weightKg ?? null };
+  const d = await apiClient.get<DurationsResponse>(`/api/my-cases/durations?missionId=${encodeURIComponent(mission)}`);
+  return { waiting: list.data?.waiting ?? [], ages, durations: d.status >= 200 && d.status < 300 ? d.data ?? null : null };
 }
 
 export const startCase = (caseId: string) => send<CaseWriteResponse>(`/api/my-cases/cases/${caseId}/start`, {});
@@ -93,5 +140,5 @@ export async function publishDays(input: {
   if (res.status === 409 && body?.code === 'publish_conflict' && Array.isArray(body.conflicts)) {
     return { kind: 'conflict', conflicts: body.conflicts, message: body.error || 'Changes were published meanwhile.' };
   }
-  return { kind: 'failed', status: res.status, message: body?.error || `The server refused it (${res.status}).` };
+  return { kind: 'failed', status: res.status, message: missionAnswerText(res.status, body?.error) || `The server refused it (${res.status}).` };
 }

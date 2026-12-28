@@ -40,23 +40,43 @@ export function setCaseField<F extends DraftCaseField>(
 /** A new case in the draft, made on Publish with this id (the phone makes the id). */
 export function addNewCase(
   draft: DraftData,
-  input: { caseId: string; patientId: string; operation: string; day: string; room: string | null; listPosition: number | null; plannedMinutes?: number | null },
+  input: {
+    caseId: string;
+    patientId: string;
+    operation: string;
+    day: string;
+    room: string | null;
+    listPosition: number | null;
+    plannedMinutes?: number | null;
+    /** Round 2: a suggested standby slot. */
+    standby?: boolean;
+    /** Round 2 (Q42): why Suggest a plan put it here; Publish drops them. */
+    reasons?: string[];
+  },
   stamp: DraftStamp,
 ): DraftData {
   const d = clone(draft);
   d.cases[input.caseId] = {
-    new: { patientId: input.patientId, operation: input.operation.trim(), hospital: null, stamp },
+    new: {
+      patientId: input.patientId,
+      operation: input.operation.trim(),
+      hospital: null,
+      ...(input.reasons && input.reasons.length ? { reasons: input.reasons } : {}),
+      stamp,
+    },
     fields: {
       plannedOn: input.day,
       room: input.room,
       listPosition: input.listPosition,
       ...(input.plannedMinutes ? { plannedMinutes: input.plannedMinutes } : {}),
+      ...(input.standby ? { standby: true } : {}),
     },
     stamps: {
       plannedOn: stamp,
       room: stamp,
       listPosition: stamp,
       ...(input.plannedMinutes ? { plannedMinutes: stamp } : {}),
+      ...(input.standby ? { standby: stamp } : {}),
     },
   };
   return d;

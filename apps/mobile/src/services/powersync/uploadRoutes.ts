@@ -113,6 +113,8 @@ export const UPLOAD_ROUTES = {
   mission_case_settings: readOnly('admins change them with PUT /api/my-cases/settings'),
   mission_roles: readOnly('admins mark planners and anesthesia leads with POST /api/my-cases/roles'),
   mission_local_staff: readOnly('planners and admins change the list with POST /api/my-cases/local-staff'),
+  case_room_teams: readOnly('planners set room teams in the draft or with PUT /api/my-cases/room-teams'),
+  team_members: readOnly('admins change mission members on the web (lib/missions/membership.ts)'),
   care_team_conflicts: readOnly('written by the server on care-team changes; admins resolve them through the API'),
   user_profile_update_requests: readOnly('approve, deny and delete go through /api/admin/profile-update-requests/{id}'),
   note_edits: readOnly('audit trail the server writes on each note save'),

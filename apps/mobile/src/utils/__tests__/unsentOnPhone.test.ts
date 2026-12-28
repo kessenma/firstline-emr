@@ -13,6 +13,7 @@ import {
 } from '../unsentOnPhone';
 import { PATIENT_PHOTO_OPERATION } from '../patientPhotoQueue';
 import { CHART_OPEN_OPERATION } from '../chartOpenRecord';
+import { CALL_ANSWER_OPERATION } from '../offlineClaims';
 
 const SRC = path.resolve(__dirname, '../..');
 const read = (rel: string) => fs.readFileSync(path.join(SRC, rel), 'utf8');
@@ -107,6 +108,7 @@ describe('the operations are the ones the features write', () => {
   it('patient photos and chart opens: their own constants', () => {
     expect(queuedKind({ operation: PATIENT_PHOTO_OPERATION, tableName: 'patient_media' })).toBe('photo');
     expect(queuedKind({ operation: CHART_OPEN_OPERATION, tableName: 'chart_access_log' })).toBe('chartOpen');
+    expect(queuedKind({ operation: CALL_ANSWER_OPERATION, tableName: 'case_calls' })).toBe('callAnswer');
   });
 
   it('the account type switch: its tables', () => {
@@ -139,6 +141,8 @@ describe('the operations are the ones the features write', () => {
       'services/patientPhotoQueue.ts',
       'services/powersync/OfflineAccountSwitcherService.ts',
       'utils/chartOpenRecord.ts',
+      // The shared claim queue (My cases Q28): "I can take it" on a case call.
+      'utils/offlineClaims.ts',
     ]);
   });
 
