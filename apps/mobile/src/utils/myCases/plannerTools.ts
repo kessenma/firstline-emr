@@ -11,11 +11,13 @@ import {
   ROOM_TEAM_ROLES,
   addDays,
   applyDraftTeams,
+  applyTeamChanges,
   emptyDraft,
   explainPlan,
   orderRoomDay,
   resolveSuggestSettings,
   suggestPlan,
+  teamDuplicates,
   teamFillFor,
   teamKey,
   type CaseSettings,
@@ -31,6 +33,8 @@ import {
   type SuggestPatient,
   type SuggestPerson,
   type SuggestResult,
+  type TeamByRole,
+  type TeamDuplicate,
   type TeamFillAdd,
 } from '@firstline/shared/my-cases';
 import { addNewCase, addPerson, cancelCase, setCaseField } from './draftEdit';
@@ -351,9 +355,47 @@ export const teamDrafted = (draft: DraftData | null | undefined, room: string): 
   return !!t && Object.keys(t.slots).length > 0;
 };
 
+/** One room's team on a day as the shared one-role check reads it. */
+function byRole(slots: readonly PlanTeamSlot[], room: string): TeamByRole {
+  const out: TeamByRole = {};
+  for (const s of slots) if (s.room === room) out[s.role] = { userId: s.userId, localStaffId: s.localStaffId, name: s.name };
+  return out;
+}
+
+/** A role that wasn't set or copied because the person holds another role of that room's team. */
+export interface TeamSkip extends TeamDuplicate {
+  room: string;
+}
+
+const roleWord = (r: RoomTeamRole) => TEAM_ROLE_WORDS[r].toLowerCase();
+
+/**
+ * Why this person can't take `role` in the room's team that day (one person, one role, S2d), in
+ * the server's words, or null when they can. `slots` are the day's teams after its draft.
+ */
+export function teamRoleRefusal(slots: readonly PlanTeamSlot[], room: string, role: RoomTeamRole, person: DraftTeamSlot | null): string | null {
+  if (!person) return null;
+  const out = applyTeamChanges(byRole(slots, room), { [role]: { userId: person.userId ?? null, localStaffId: person.localStaffId ?? null, name: person.name } });
+  const d = out.skipped[0];
+  return d ? `${d.name} is already the ${roleWord(d.heldAs)} of ${room} that day, so not the ${roleWord(d.role)} too.` : null;
+}
+
+/** "Omar Khalil is already the surgeon of OR 1, so wasn't added as assistant." */
+export function skipLine(s: TeamSkip): string {
+  return `${s.name} is already the ${roleWord(s.heldAs)} of ${s.room}, so wasn't added as ${roleWord(s.role)}.`;
+}
+
+/** Room team places the day names one person twice in (after its draft): publish would refuse. */
+export function teamDoubles(slots: readonly PlanTeamSlot[]): TeamSkip[] {
+  const rooms = [...new Set(slots.map((s) => s.room))];
+  return rooms.flatMap((room) => teamDuplicates(byRole(slots, room)).map((d) => ({ room, ...d })));
+}
+
 /**
  * "Same team as yesterday": the nearest earlier day that has a team (after its draft), copied
  * role by role into this day's draft for the rooms asked (all of that day's rooms by default).
+ * `current` is this day's teams after its draft: a role whose person already holds another role
+ * of that room's team is skipped and listed (one person, one role, as the server's copy).
  * Answers the day copied from, or null when there was nothing to copy.
  */
 export function copyEarlierTeams(
@@ -361,18 +403,28 @@ export function copyEarlierTeams(
   teamsByDay: ReadonlyMap<string, readonly PlanTeamSlot[]>,
   draft: DraftData | null | undefined,
   stamp: DraftStamp,
+  current: readonly PlanTeamSlot[] = [],
   rooms?: readonly string[],
-): { draft: DraftData; copiedFrom: string | null; copied: number } {
+): { draft: DraftData; copiedFrom: string | null; copied: number; skipped: TeamSkip[] } {
   const earlier = [...teamsByDay.entries()].filter(([d, slots]) => d < day && slots.length > 0).sort((a, b) => b[0].localeCompare(a[0]))[0];
   let next = draft ?? emptyDraft(stamp.at);
-  if (!earlier) return { draft: next, copiedFrom: null, copied: 0 };
+  if (!earlier) return { draft: next, copiedFrom: null, copied: 0, skipped: [] };
   let copied = 0;
-  for (const s of earlier[1]) {
-    if (rooms && !rooms.includes(s.room)) continue;
-    next = setTeamSlot(next, s.room, s.role, { userId: s.userId, localStaffId: s.localStaffId, name: s.name }, stamp);
-    copied += 1;
+  const skipped: TeamSkip[] = [];
+  const earlierRooms = [...new Set(earlier[1].map((s) => s.room))].filter((r) => !rooms || rooms.includes(r));
+  for (const room of earlierRooms) {
+    const changes: Partial<Record<RoomTeamRole, DraftTeamSlot>> = {};
+    for (const s of earlier[1]) if (s.room === room) changes[s.role] = { userId: s.userId, localStaffId: s.localStaffId, name: s.name };
+    const out = applyTeamChanges(byRole(current, room), changes);
+    skipped.push(...out.skipped.map((d) => ({ room, ...d })));
+    for (const role of ROOM_TEAM_ROLES) {
+      const p = out.kept[role];
+      if (!p) continue;
+      next = setTeamSlot(next, room, role, p, stamp);
+      copied += 1;
+    }
   }
-  return { draft: next, copiedFrom: earlier[0], copied };
+  return { draft: next, copiedFrom: earlier[0], copied, skipped };
 }
 
 /**

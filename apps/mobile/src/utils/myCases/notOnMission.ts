@@ -16,3 +16,8 @@ export function isNotOnMission(status: number, message: string | null | undefine
 export function missionAnswerText(status: number, message: string | null | undefined): string | null | undefined {
   return isNotOnMission(status, message) ? NOT_ON_MISSION : message;
 }
+
+/** The alert title for a refused answer: "Not on this mission" for that sentence, else `fallback`. */
+export function refusalTitle(message: string | null | undefined, fallback: string): string {
+  return message === NOT_ON_MISSION ? 'Not on this mission' : fallback;
+}

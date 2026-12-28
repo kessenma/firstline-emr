@@ -102,7 +102,7 @@ export const answerCall = (callId: string) => send<CallAnswerResponse>(`/api/my-
 export type PublishAnswer =
   | { kind: 'published'; data: PublishResponse }
   | { kind: 'conflict'; conflicts: PublishConflict[]; message: string }
-  | { kind: 'failed'; status: number; message: string };
+  | { kind: 'failed'; status: number; message: string; code?: string };
 
 /**
  * Publish one or more days. The phone sends its drafts with the publish, so a draft made
@@ -142,5 +142,12 @@ export async function publishDays(input: {
   if (res.status === 409 && body?.code === 'publish_conflict' && Array.isArray(body.conflicts)) {
     return { kind: 'conflict', conflicts: body.conflicts, message: body.error || 'Changes were published meanwhile.' };
   }
-  return { kind: 'failed', status: res.status, message: missionAnswerText(res.status, body?.error) || `The server refused it (${res.status}).` };
+  // 409 two_roles (S2d): the drafts name one person in two roles of a room's team; the server's
+  // sentence names them. Kept as the message; `code` lets the screen title it.
+  return {
+    kind: 'failed',
+    status: res.status,
+    message: missionAnswerText(res.status, body?.error) || `The server refused it (${res.status}).`,
+    ...(body?.code ? { code: body.code } : {}),
+  };
 }

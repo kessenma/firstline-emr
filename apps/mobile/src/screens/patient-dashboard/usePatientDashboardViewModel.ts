@@ -31,6 +31,7 @@ import {
   clearDashboardFilters,
 } from './dashboardFilterTypes';
 import { errorForLog } from '../../utils/logSafe';
+import { refusalTitle } from '../../utils/myCases/notOnMission';
 
 export interface UsePatientDashboardViewModelReturn {
   // Data
@@ -180,7 +181,7 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
           Alert.alert(...startedWords(outcome));
           await powerSyncRefresh();
         } else {
-          Alert.alert('No case started', outcome.message);
+          Alert.alert(refusalTitle(outcome.message, 'No case started'), outcome.message);
         }
         return;
       }
