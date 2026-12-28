@@ -13,6 +13,7 @@ import {
   Activity,
   Bell,
   ClipboardList,
+  CalendarClock,
   MessageSquare,
   Plus,
   Settings,
@@ -157,6 +158,16 @@ export default function HomeScreen() {
         screen: 'Dashboard',
         fill: colors.primary,
         iconColor: colors.primaryForeground,
+      });
+      // My cases (docs/features/my-cases D14): the operations this person is on, by day.
+      roleSpecific.push({
+        icon: CalendarClock,
+        title: 'My cases',
+        description: "Today's operations you are on, and the Theatre list",
+        screen: 'Dashboard',
+        params: { screen: 'MyCases' },
+        fill: colors.secondary,
+        iconColor: colors.secondaryForeground,
       });
     }
 

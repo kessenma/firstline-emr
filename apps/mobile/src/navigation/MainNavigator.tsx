@@ -2,7 +2,7 @@
 // Main tab navigation component
 
 
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useRef, useEffect, useState, useCallback } from 'react';
 import {
   NavigationContainer,
   createNavigationContainerRef,
@@ -41,6 +41,8 @@ import { IncomingCallHost } from '../components/calls/IncomingCallHost';
 import { OrgLogo } from '../components/org/OrgLogo';
 import { useAuth } from '../contexts/AuthContext';
 import { isClinician } from '@firstline/shared/user';
+import { draftReminder } from '../services/myCasesReminder';
+import { useOpenStartScreen } from '../hooks/useStartScreen';
 
 const Tab = createBottomTabNavigator();
 
@@ -112,6 +114,19 @@ export const MainNavigator: React.FC = () => {
   // Notification list and counts refetch when the app comes back to the foreground.
   useRefreshNotificationsOnForeground(isReady);
 
+  // My cases: the 5-minute draft reminder listens to the app going to the background (D10),
+  // and the Start screen setting opens My cases once per launch (D14).
+  useEffect(() => {
+    draftReminder.start();
+    return () => draftReminder.stop();
+  }, []);
+  const [navReady, setNavReady] = useState(false);
+  const openMyCases = useCallback(() => {
+    const nav = navigationRef.current as unknown as { navigate: (name: string, params?: object) => void } | null;
+    nav?.navigate('Dashboard', { screen: 'MyCases' });
+  }, []);
+  useOpenStartScreen(user?.id ? String(user.id) : null, navReady, openMyCases);
+
   // Guard must stay below every hook call: `user` goes falsy on logout, and an
   // early return above the hooks would change hook count between renders.
   if (!user || !user.id) {
@@ -143,7 +158,10 @@ export const MainNavigator: React.FC = () => {
         <IncomingCallHost />
         <NavigationContainer
           ref={navigationRef}
-          onReady={() => setGoLinkNavigationReady(true)}
+          onReady={() => {
+            setGoLinkNavigationReady(true);
+            setNavReady(true);
+          }}
           linking={{
             prefixes: ['firstline://', 'https://firstline.care'],
             // firstline://go/<id> notice links are handled by GoLinkService and
@@ -159,6 +177,8 @@ export const MainNavigator: React.FC = () => {
                   screens: {
                     PatientDashboard: 'patients',
                     PatientChart: 'patient/:patientId',
+                    MyCases: 'my-cases',
+                    TheatreList: 'theatre-list/:missionId',
                   },
                 },
                 Profile: 'profile',

@@ -153,3 +153,21 @@ export const myCasesSyncedTables = {
   mission_roles,
   mission_local_staff,
 };
+
+// Local only (services/powersync/draftUpload.ts): one row per draft this phone edited, keyed by
+// the draft row's id. `seen_edited_at` is the server's edited_at the phone had before it edited
+// (sent as seenEditedAt, so the server's merge drops changes the planner took back);
+// `local_edited_at` is the edited_at this phone wrote last, which tells a synced copy from the
+// phone's own. Mission and day stay here after a local delete, for the discard upload.
+const case_draft_seen = new Table(
+  {
+    mission_id: column.text,
+    scope_key: column.text,
+    day: column.text,
+    seen_edited_at: column.text,
+    local_edited_at: column.text,
+  },
+  { localOnly: true },
+);
+
+export const myCasesLocalTables = { case_draft_seen };

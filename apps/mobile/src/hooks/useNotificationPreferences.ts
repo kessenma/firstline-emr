@@ -9,6 +9,7 @@ import { usePowerSyncQuery } from './powersync';
 import { TABLES } from '../db/powerSyncSchema';
 import { alertIfSettingNotSaved, patchUserSettings } from './patchUserSettings';
 import { TokenStorage } from '../services/TokenStorage';
+import { startScreenOf, type StartScreen } from '@firstline/shared/my-cases';
 
 interface NotificationPreferences {
   pushEnabled: boolean;
@@ -16,6 +17,10 @@ interface NotificationPreferences {
   notifyPatientMessages: boolean;
   notifyPatientActions: boolean;
   notifyCalls: boolean;
+  /** Case list notices (My cases D6). */
+  notifyCaseList: boolean;
+  /** What the app opens on (My cases D14). */
+  startScreen: StartScreen;
   quietHoursEnabled: boolean;
   quietHoursStart: string;
   quietHoursEnd: string;
@@ -35,6 +40,8 @@ const DEFAULTS: NotificationPreferences = {
   notifyPatientMessages: true,
   notifyPatientActions: true,
   notifyCalls: true,
+  notifyCaseList: true,
+  startScreen: 'dashboard',
   quietHoursEnabled: false,
   quietHoursStart: '22:00',
   quietHoursEnd: '07:00',
@@ -56,13 +63,15 @@ export function useNotificationPreferences(): UseNotificationPreferencesReturn {
     notify_patient_messages: number | null;
     notify_patient_actions: number | null;
     notify_calls: number | null;
+    notify_case_list: number | null;
+    start_screen: string | null;
     quiet_hours_enabled: number | null;
     quiet_hours_start: string | null;
     quiet_hours_end: string | null;
     quiet_hours_timezone: string | null;
   }>(
     `SELECT id, push_notifications_enabled, notify_internal_messages, notify_patient_messages,
-            notify_patient_actions, notify_calls, quiet_hours_enabled, quiet_hours_start,
+            notify_patient_actions, notify_calls, notify_case_list, start_screen, quiet_hours_enabled, quiet_hours_start,
             quiet_hours_end, quiet_hours_timezone
      FROM ${TABLES.USER_SETTINGS} WHERE user_id = ? LIMIT 1`,
     userId ? [userId] : [],
@@ -98,6 +107,12 @@ export function useNotificationPreferences(): UseNotificationPreferencesReturn {
       (row?.notify_calls !== null
         ? row?.notify_calls === 1
         : DEFAULTS.notifyCalls),
+    notifyCaseList:
+      localOverrides.notifyCaseList ??
+      (row?.notify_case_list != null
+        ? row?.notify_case_list === 1
+        : DEFAULTS.notifyCaseList),
+    startScreen: startScreenOf(localOverrides.startScreen ?? row?.start_screen),
     quietHoursEnabled:
       localOverrides.quietHoursEnabled ??
       (row?.quiet_hours_enabled !== null

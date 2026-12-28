@@ -29,6 +29,7 @@ import { sessionEvents } from '../sessionEvents';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { ENCOUNTERS_TABLE, OBSERVATIONS_TABLE, uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
+import { buildDraftRequest, sendDraftRequest, DRAFTS_TABLE, DRAFT_SEEN_TABLE, type DraftLocalRow } from './draftUpload';
 import { holdStatements } from '../../utils/anesthesia/unsent';
 import { readingUndoStore, visitUndoStore } from '../../utils/visitUndo';
 import { ListenerRegistry } from '../../utils/listenerRegistry';
@@ -856,6 +857,10 @@ export class PowerSyncService {
         case 'anesthesia':
           await this.processAnesthesiaChange(table, change, headers, getApiUrl);
           return;
+        // A planner's case-list draft: PUT /my-cases/drafts, or discard (draftUpload.ts)
+        case 'case_list_drafts':
+          await this.processDraftChange(change, headers, getApiUrl);
+          return;
       }
     }
 
@@ -940,6 +945,37 @@ export class PowerSyncService {
       send: (url: string, init: RequestInit) => fetchForUpload(what, () => fetch(url, init)),
       fail: (res: Response) => throwForFailedAnswer(what, key, res, this.serverErrorSince),
     };
+  }
+
+  // My cases drafts: the request rules live in draftUpload.ts. The draft is read from the local
+  // row (a PATCH carries only changed columns); a discard takes its mission and day from the
+  // local `case_draft_seen` row, which is removed once the server has the discard.
+  private async processDraftChange(
+    change: CrudEntry,
+    headers: Record<string, string>,
+    getApiUrl: (path: string) => string,
+  ): Promise<void> {
+    const localRow = await this.localRowOrNull(DRAFTS_TABLE, change.id);
+    const seen = await this.localRowOrNull(DRAFT_SEEN_TABLE, change.id);
+    const seenAt = typeof seen?.seen_edited_at === 'string' ? seen.seen_edited_at : null;
+    const seenIso = seenAt ? new Date(Date.parse(seenAt.includes('T') ? seenAt : seenAt.replace(' ', 'T'))) : null;
+    const plan = buildDraftRequest(change.op, {
+      localRow: localRow as DraftLocalRow | null,
+      opData: change.opData ?? null,
+      seenEditedAt: seenIso && !Number.isNaN(seenIso.getTime()) ? seenIso.toISOString() : null,
+      discardOf:
+        seen && typeof seen.day === 'string'
+          ? { missionId: typeof seen.mission_id === 'string' && seen.mission_id ? seen.mission_id : null, day: seen.day }
+          : null,
+    });
+    const outcome = await sendDraftRequest(`${change.op} ${DRAFTS_TABLE}/${change.id}`, plan, {
+      fetch: (url, init) => fetch(url, init),
+      apiUrl: getApiUrl,
+      headers,
+    });
+    if (outcome === 'done' && change.op === 'DELETE' && this.db) {
+      await this.db.execute(`DELETE FROM ${DRAFT_SEEN_TABLE} WHERE id = ?`, [change.id]);
+    }
   }
 
   // Telegram link codes: POST to /patient/{patientId}/generate-telegram-link-code
