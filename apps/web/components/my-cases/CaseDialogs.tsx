@@ -478,15 +478,20 @@ export function AddPersonDialog({
               <div className="max-h-56 overflow-y-auto rounded-md border border-border">
                 {shown.length === 0 && <p className="p-3 text-sm text-muted-foreground">Nobody matches.</p>}
                 {shown.map((p) => (
-                  <button
+                  <Button
                     key={p.id}
                     type="button"
+                    intent="ghost"
+                    size="md"
+                    aria-pressed={picked === p.id}
                     onClick={() => setPicked(p.id)}
-                    className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted ${picked === p.id ? "bg-muted font-medium" : ""}`}
+                    className={`w-full justify-between rounded-none text-left font-normal text-foreground ${picked === p.id ? "bg-muted font-medium" : ""}`}
                   >
-                    <span>{personName(p)}</span>
-                    <span className="text-caption text-muted-foreground">{(p.doctorSpecialty ?? []).slice(0, 2).join(", ")}</span>
-                  </button>
+                    <span className="flex w-full min-w-0 items-center justify-between gap-2">
+                      <span className="truncate">{personName(p)}</span>
+                      <span className="truncate text-caption text-muted-foreground">{(p.doctorSpecialty ?? []).slice(0, 2).join(", ")}</span>
+                    </span>
+                  </Button>
                 ))}
               </div>
             </div>
@@ -497,15 +502,20 @@ export function AddPersonDialog({
                 <p className="p-3 text-sm text-muted-foreground">No local staff listed for this mission yet. An admin or planner adds them in the mission&apos;s Cases settings.</p>
               )}
               {activeStaff.map((s) => (
-                <button
+                <Button
                   key={s.id}
                   type="button"
+                  intent="ghost"
+                  size="md"
+                  aria-pressed={picked === s.id}
                   onClick={() => setPicked(s.id)}
-                  className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-muted ${picked === s.id ? "bg-muted font-medium" : ""}`}
+                  className={`w-full justify-between rounded-none text-left font-normal text-foreground ${picked === s.id ? "bg-muted font-medium" : ""}`}
                 >
-                  <span>{s.name}</span>
-                  <span className="text-caption text-muted-foreground">{s.role ?? ""}</span>
-                </button>
+                  <span className="flex w-full min-w-0 items-center justify-between gap-2">
+                    <span className="truncate">{s.name}</span>
+                    <span className="truncate text-caption text-muted-foreground">{s.role ?? ""}</span>
+                  </span>
+                </Button>
               ))}
             </div>
           )}
