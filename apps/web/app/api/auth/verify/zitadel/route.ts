@@ -3,14 +3,19 @@
 // Zitadel's OIDC discovery + JWKS. If Zitadel booted with the wrong masterkey it
 // won't serve discovery, so a reachable + issuer-matching response is a good
 // proxy for "Zitadel DB restored and masterkey valid". Done server-side to avoid
-// browser CORS. No secrets involved — safe to call unauthenticated.
+// browser CORS. No secrets involved; still administrators only (403 otherwise),
+// like the rest of the Verify-Auth tool.
 export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 
 const ZITADEL_DOMAIN = process.env.ZITADEL_DOMAIN || "identity.firstline.care";
 
-export async function GET() {
+export async function GET(request: Request) {
+  const admin = await requireAdmin(request);
+  if (admin instanceof NextResponse) return admin;
+
   const domain = ZITADEL_DOMAIN;
   const issuerExpected = `https://${domain}`;
   const discoveryUrl = `${issuerExpected}/.well-known/openid-configuration`;

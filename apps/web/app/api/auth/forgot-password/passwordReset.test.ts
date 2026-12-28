@@ -45,6 +45,7 @@ let reset: (body: unknown) => Promise<Response>;
 let linkReset: (body: unknown) => Promise<Response>;
 let requestCode: (body: unknown, ip: string) => Promise<Response>;
 let clear: () => void;
+let freeTries = 0;
 
 beforeAll(async () => {
   const { NextRequest } = await import("next/server");
@@ -64,7 +65,23 @@ beforeAll(async () => {
   verify = (body) => v.POST(req("verify-code", body));
   reset = (body) => r.POST(req("reset-password", body));
   linkReset = (body) => l.POST(req("admin-pw-reset", body));
-  clear = (await import("@/lib/passwordResetProof"))._resetPasswordResetState;
+  const resetProof = (await import("@/lib/passwordResetProof"))._resetPasswordResetState;
+  // A reset ends the account's staff sessions (lib/sessions/): kept in memory here.
+  (await import("@/lib/testing/sessionTokens")).testSessionStore();
+  // Wrong codes are counted in memory here (lib/signInLimits.ts).
+  const signInLimits = await import("@/lib/signInLimits");
+  const limits = signInLimits.memorySignInLimitStore();
+  signInLimits._useSignInLimitStore(limits);
+  freeTries = signInLimits.SIGN_IN_LIMIT_DEFAULTS.freeTries;
+  clear = () => {
+    resetProof();
+    limits.rows.clear();
+  };
+});
+
+afterAll(async () => {
+  (await import("@/lib/signInLimits"))._useSignInLimitStore(null);
+  (await import("@/lib/testing/sessionTokens")).stopTestSessions();
 });
 
 beforeEach(() => {
@@ -121,8 +138,8 @@ describe("password reset by emailed code", () => {
     expect(res.status).toBe(200);
   });
 
-  test("after 5 wrong codes even the right code waits", async () => {
-    for (let i = 0; i < 5; i++) {
+  test("after the free wrong codes even the right code waits", async () => {
+    for (let i = 0; i < freeTries; i++) {
       expect((await verify({ email: EMAIL, tempCode: "000000" })).status).toBe(401);
     }
     expect((await verify({ email: EMAIL, tempCode: "A1B2C3" })).status).toBe(429);
@@ -184,7 +201,7 @@ describe("the emailed-code steps answer alike for every address", () => {
 
   test("reset step: a code guessed for an unknown address counts toward the limit too", async () => {
     noAccount();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < freeTries; i++) {
       expect((await reset({ email: unknown, newPassword: "made-up-password-2", tempCode: "000000" })).status).toBe(400);
     }
     expect((await reset({ email: unknown, newPassword: "made-up-password-2", tempCode: "000000" })).status).toBe(429);
@@ -202,7 +219,7 @@ describe("the emailed-code steps answer alike for every address", () => {
 
   test("code step: an unknown address reaches the wrong-code limit like a real one", async () => {
     noAccount();
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < freeTries; i++) {
       expect((await verify({ email: unknown, tempCode: "000000" })).status).toBe(401);
     }
     expect((await verify({ email: unknown, tempCode: "000000" })).status).toBe(429);

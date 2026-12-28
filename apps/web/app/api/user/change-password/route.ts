@@ -1,14 +1,17 @@
 // app/api/user/change-password/route.ts
 //
 // A signed-in user changes their own password (web profile and the phone's
-// profile screen). The current password is required; wrong ones are counted
-// per account (lib/passwordChangeLimit.ts). The new password follows the same
-// rule as a forgot-password reset (@firstline/shared/user).
+// profile screen). The current password is required; wrong ones count on the
+// account's one limit on tries (lib/signInLimits.ts). The new password follows
+// the same rule as a forgot-password reset (@firstline/shared/user).
 //
 // A change ends the account's other sessions: both the web session version and
-// the phone token version go up. The session that made the change keeps
-// working: a browser gets its session cookie re-issued with the new version,
-// a phone gets a new session token in the reply.
+// the phone token version go up, and every other staff session of the account
+// ends (lib/sessions/, end reason ended_by_you). The session that made the
+// change keeps working: a browser gets its session cookie re-issued with the
+// new version, a phone gets a new session token in the reply. Both keep their
+// staff session; a session from before sessions were written starts one, and
+// when that row can't be written nothing is changed.
 
 export const dynamic = "force-dynamic";
 
@@ -19,20 +22,16 @@ import { db } from "@/db";
 import { userProfileLogs, users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { signSessionToken } from "@/lib/sessionToken";
-import { nextTokenVersion } from "@/lib/sessionTokenAccount";
+import { bearerSessionId, nextTokenVersion } from "@/lib/sessionTokenAccount";
+import { endStaffSessionsAfter, isStaffSessionId, startStaffSession } from "@/lib/sessions";
 import { nextWebSessionVersion, webSessionVersionOf } from "@/lib/webSessions";
-import {
-  clearWrongCurrentPasswords,
-  recordWrongCurrentPassword,
-  tooManyWrongCurrentPasswords,
-} from "@/lib/passwordChangeLimit";
+import { noteSignIn, startSignInTry, tooManyTriesMessage } from "@/lib/signInLimits";
 import {
   readWebSessionCookie,
   renewedSessionCookies,
   setSessionCookies,
 } from "@/lib/webSessionCookie";
 import {
-  CHANGE_PASSWORD_WAIT_MINUTES,
   newPasswordProblem,
   type ChangePasswordResponse,
 } from "@firstline/shared/user";
@@ -40,6 +39,9 @@ import { personSpecialtiesExtra } from "@/lib/specialties/read";
 
 const reply = (body: ChangePasswordResponse, status: number) =>
   NextResponse.json(body, { status });
+
+/** The answer when the server fails (the database, or a session row it can't write). */
+const COULD_NOT_CHANGE = "Could not change the password. Try again.";
 
 export async function POST(request: NextRequest) {
   const session = await verifySessionFromRequest(request);
@@ -68,17 +70,12 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (tooManyWrongCurrentPasswords(userId)) {
-    return reply(
-      {
-        ok: false,
-        message: `Too many wrong passwords. Wait ${CHANGE_PASSWORD_WAIT_MINUTES} minutes, then try again.`,
-      },
-      429,
-    );
-  }
-
   try {
+    const attempt = await startSignInTry({ account: userId });
+    if (!attempt.allowed) {
+      return reply({ ok: false, message: tooManyTriesMessage(attempt, "passwords") }, 429);
+    }
+
     const user = await db.query.users.findFirst({
       where: eq(users.id, userId),
       columns: {
@@ -93,8 +90,9 @@ export async function POST(request: NextRequest) {
       extras: personSpecialtiesExtra(),
       with: { admin: true },
     });
-    if (!user) return reply({ ok: false, message: "Sign in first" }, 401);
-    if (!user.password) {
+    if (!user || !user.password) {
+      await noteSignIn(attempt, "not-checked", { path: "account", factor: "password" });
+      if (!user) return reply({ ok: false, message: "Sign in first" }, 401);
       return reply(
         { ok: false, message: "This account has no password yet. Use Forgot password to set one." },
         400,
@@ -102,11 +100,30 @@ export async function POST(request: NextRequest) {
     }
 
     if (!(await bcrypt.compare(currentPassword, user.password))) {
-      recordWrongCurrentPassword(userId);
+      await noteSignIn(attempt, "failure", { path: "account", factor: "password" });
       return reply({ ok: false, message: "Your current password is not right" }, 400);
     }
-    clearWrongCurrentPasswords(userId);
+    await noteSignIn(attempt, "success", { path: "account", factor: "password" });
     const webVersionBefore = user.webSessionVersion ?? 0;
+
+    // Which session is renewed, and the staff session it names, are settled
+    // before anything changes. Only a browser session that was still current
+    // is renewed: a cookie that had already ended stays ended. A session from
+    // before sessions were written starts one here; a row that can't be
+    // written fails the change, with nothing changed (plan, Q25).
+    const web = await readWebSessionCookie(request);
+    const isThisBrowser =
+      !!web &&
+      (web.token.id === userId || web.token.sub === userId) &&
+      webSessionVersionOf(web.token as { wv?: unknown }) === webVersionBefore;
+    const staffSessionId =
+      web && isThisBrowser
+        ? isStaffSessionId(web.token.sid)
+          ? web.token.sid
+          : await startStaffSession({ userId, kind: "web", headers: request.headers })
+        : (bearerSessionId(request, userId) ??
+          (await startStaffSession({ userId, kind: "phone", headers: request.headers })));
+    if (!staffSessionId) return reply({ ok: false, message: COULD_NOT_CHANGE }, 500);
 
     const hash = await bcrypt.hash(newPassword, 10);
     const [updated] = await db
@@ -132,22 +149,19 @@ export async function POST(request: NextRequest) {
       changes: [{ field: "password", oldValue: null, newValue: "changed" }],
       isAdminAction: false,
     });
+    // Every other session of the account ends; this one stays. The versions
+    // above already refuse the others' tokens, so a failure here is logged.
+    await endStaffSessionsAfter(userId, { reason: "ended_by_you", keep: staffSessionId });
 
     const message = "Password changed. Your other browsers and phones are signed out.";
-    // Only a browser session that was still current is renewed: a cookie that
-    // had already ended stays ended.
-    const web = await readWebSessionCookie(request);
-    const isThisBrowser =
-      !!web &&
-      (web.token.id === userId || web.token.sub === userId) &&
-      webSessionVersionOf(web.token as { wv?: unknown }) === webVersionBefore;
     if (web && isThisBrowser) {
       // This browser: same session, new versions.
       const renewed = {
         ...web.token,
+        sid: staffSessionId,
         wv: updated.webSessionVersion ?? 0,
         accessToken: signSessionToken(
-          { id: userId, email: user.email, isAdmin: !!user.admin },
+          { id: userId, email: user.email, isAdmin: !!user.admin, sessionId: staffSessionId },
           updated.tokenVersion ?? 0,
           process.env.NEXTAUTH_SECRET!,
         ),
@@ -162,7 +176,8 @@ export async function POST(request: NextRequest) {
       return response;
     }
 
-    // A phone (Bearer token): a new session token for this phone.
+    // A phone (Bearer token): a new session token for this phone, in the same
+    // staff session.
     const authToken = signSessionToken(
       {
         id: userId,
@@ -172,6 +187,7 @@ export async function POST(request: NextRequest) {
         firstName: user.firstName ?? undefined,
         lastName: user.lastName ?? undefined,
         doctorSpecialty: user.doctorSpecialty ?? [],
+        sessionId: staffSessionId,
       },
       updated.tokenVersion ?? 0,
     );
@@ -182,6 +198,6 @@ export async function POST(request: NextRequest) {
       "[account] password change failed:",
       error instanceof Error ? error.message : "unknown error",
     );
-    return reply({ ok: false, message: "Could not change the password. Try again." }, 500);
+    return reply({ ok: false, message: COULD_NOT_CHANGE }, 500);
   }
 }

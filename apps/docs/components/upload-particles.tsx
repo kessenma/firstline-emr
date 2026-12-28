@@ -63,7 +63,7 @@ export function UploadParticles({ caption }: { caption?: string }) {
         ))}
       </svg>
       {caption && (
-        <figcaption className="mt-2 text-center text-xs text-fd-muted-foreground">{caption}</figcaption>
+        <figcaption className="fl-caption mt-2">{caption}</figcaption>
       )}
     </figure>
   );

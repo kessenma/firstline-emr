@@ -3,7 +3,7 @@
 // from the phone's local copy (works offline), and "Add vitals" (Q80: the phone adds vitals,
 // not labs). Must sit inside VisitsProvider, next to VitalsFormSheet.
 import React, { useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, Alert, ActivityIndicator } from 'react-native';
 import { Plus, Undo2 } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../utils/theme';
@@ -12,6 +12,7 @@ import { useVisits } from './VisitsContext';
 import { VisitCard } from './VisitCard';
 import { formatObservationValue } from './visitsLogic';
 import { formatDay } from './useVisitsViewModel';
+import { Button } from '../../ui/Button';
 
 export const VISITS_TITLE = 'Visits';
 
@@ -37,16 +38,15 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
         <View />
       )}
       {!vm.error && !vm.loading && (
-        <TouchableOpacity
-          style={[styles.button, { borderColor: colors.primary }]}
+        <Button
+          variant="outline"
+          leftIcon={Plus}
           onPress={() => vm.startAdd(null)}
-          accessibilityRole="button"
-          accessibilityLabel="Add vitals"
+          style={styles.button}
           testID="add-vitals"
         >
-          <Plus size={16} color={colors.primary} />
-          <Text style={[styles.buttonText, { color: colors.primary }]}>Add vitals</Text>
-        </TouchableOpacity>
+          Add vitals
+        </Button>
       )}
     </View>
   );
@@ -58,13 +58,9 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
         <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <Text style={[styles.errorText, { color: colors.error }]}>{`Couldn't show the visits: ${vm.error}`}</Text>
           {vm.refresh && (
-            <TouchableOpacity
-              style={[styles.retry, { borderColor: colors.border }]}
-              onPress={() => void vm.refresh?.()}
-              accessibilityRole="button"
-            >
-              <Text style={[styles.retryText, { color: colors.primary }]}>Try again</Text>
-            </TouchableOpacity>
+            <Button variant="outline" onPress={() => void vm.refresh?.()} style={styles.retry}>
+              Try again
+            </Button>
           )}
         </View>
       </View>
@@ -101,20 +97,20 @@ export const VisitsView: React.FC<Props> = ({ showTitle = true }) => {
           >
             <Text style={[styles.undoText, { color: colors.text }]}>{offer.text}</Text>
             {offer.kind === 'undo' && (
-              <TouchableOpacity
-                style={[styles.button, { borderColor: colors.primary }]}
+              <Button
+                variant="outline"
+                leftIcon={Undo2}
                 onPress={async () => {
                   const msg = await undo.undo(entry.id);
                   if (msg) Alert.alert("Couldn't undo", msg);
                   else void vm.refresh?.();
                 }}
-                accessibilityRole="button"
+                style={styles.button}
                 accessibilityLabel={`Undo removing ${entry.label}`}
                 testID={`${prefix}-undo`}
               >
-                <Undo2 size={16} color={colors.primary} />
-                <Text style={[styles.buttonText, { color: colors.primary }]}>Undo</Text>
-              </TouchableOpacity>
+                Undo
+              </Button>
             )}
             {offer.kind === 'restoring' && <ActivityIndicator size="small" color={colors.primary} />}
           </View>
@@ -190,20 +186,9 @@ const styles = StyleSheet.create({
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.semibold,
   },
+  // The shared Button, kept inside the row at the largest text sizes (the label wraps).
   button: {
-    flexDirection: 'row',
-    alignItems: 'center',
     maxWidth: '100%',
-    gap: spacing.xs,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-  },
-  buttonText: {
-    flexShrink: 1,
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
   },
   empty: {
     fontSize: typography.fontSize.base,
@@ -214,15 +199,6 @@ const styles = StyleSheet.create({
   },
   retry: {
     alignSelf: 'flex-start',
-    borderWidth: 1,
-    borderRadius: borderRadius.md,
-    minHeight: 44,
-    paddingHorizontal: spacing.md,
-    justifyContent: 'center',
-  },
-  retryText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
   },
   unlinkedRow: {
     gap: 2,

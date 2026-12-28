@@ -15,6 +15,7 @@ import {
   type BackupDeviceInfo,
 } from "@firstline/shared/admin";
 import { backupTablesFor } from "@/lib/backup/tables";
+import { enumValueProblem } from "@/lib/enumField";
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from "@firstline/shared/backup";
 import { demoBlockedResponse } from "@/lib/demo/http";
 import { BodyTooLargeError, boundedBody } from "@/lib/backup/parts/body";
@@ -101,6 +102,12 @@ export async function POST(request: Request) {
 
     // Extract manifest from the backup JSON
     const backupMode: BackupMode = (summary.backupMode as BackupMode) || "clinical";
+    // backupMode goes into an enum column: a value outside the database's list is a 400 that
+    // names the field (lib/enumField.ts), before the file is stored, not a 500 after it.
+    const modeProblem = enumValueProblem("backupMode", backupMode, backups.backupMode);
+    if (modeProblem) {
+      return NextResponse.json({ message: modeProblem, field: "backupMode" }, { status: 400 });
+    }
     const allowedTables = backupTablesFor(backupMode);
 
     const tables: BackupTableManifest[] = summary.tables

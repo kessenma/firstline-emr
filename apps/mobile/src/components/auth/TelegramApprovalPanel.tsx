@@ -9,7 +9,7 @@ import { ActivityIndicator, AppState, Platform, StyleSheet, Text, TouchableOpaci
 import { Send } from 'lucide-react-native';
 import type { TelegramApprovalStarted } from '@firstline/shared/2fa';
 import { readApprovalStatus, secondsUntil, TELEGRAM_POLL_MS, waitingLabel } from '../../utils/telegramApproval';
-import { palette } from '../../utils/colors';
+import { signInGround as ground } from '../../theme/signInGround';
 
 type Phase =
   | { kind: 'starting' }
@@ -114,7 +114,7 @@ export function TelegramApprovalPanel({
   return (
     <View style={styles.box}>
       <View style={styles.titleRow}>
-        <Send size={16} color={palette.teal[400]} />
+        <Send size={16} color={ground.accent} />
         <Text style={styles.title}>Approve in Telegram</Text>
       </View>
       {phase.kind === 'starting' && <ActivityIndicator color="#fff" style={styles.spinner} />}
@@ -168,9 +168,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: palette.teal[400],
+    borderColor: ground.accent,
   },
-  retryText: { color: palette.teal[400], fontSize: 14, fontWeight: '500' },
+  retryText: { color: ground.accent, fontSize: 14, fontWeight: '500' },
 });
 
 export default TelegramApprovalPanel;

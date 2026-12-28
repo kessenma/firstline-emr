@@ -2,7 +2,7 @@
 "use client";
 
 import React from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -136,19 +136,15 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
       key: "actions",
       header: "",
       render: (value, patient) => (
-        <Button
-          variant="ghost"
-          size="sm"
+        <IconButton
+          intent="destructive-quiet"
+          size="icon-sm"
+          label="Delete this test patient"
           onClick={() => vm.handleDelete(patient)}
-          disabled={!patient || vm.deleting === patient.id}
-          className="h-8 w-8 p-0 text-destructive hover:text-destructive hover:bg-destructive/10"
-        >
-          {vm.deleting === patient?.id ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="h-4 w-4" />
-          )}
-        </Button>
+          disabled={!patient}
+          loading={vm.deleting === patient?.id}
+          icon={<Trash2 />}
+        />
       ),
     },
   ];
@@ -267,7 +263,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
                 </CardDescription>
               </div>
               <Button
-                variant="outline"
+                intent="outline"
                 size="sm"
                 onClick={vm.loadRecentPatients}
                 disabled={vm.loading}
@@ -330,7 +326,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
                     className="font-mono text-sm"
                   />
                 </div>
-                <Button
+                <Button intent="primary"
                   onClick={vm.handleSearch}
                   disabled={vm.loading || !vm.patientId.trim()}
                   className="gap-2"
@@ -372,7 +368,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
                     }}
                   />
                 </div>
-                <Button
+                <Button intent="primary"
                   onClick={vm.handleSearch}
                   disabled={vm.loading || !vm.phoneNumber.trim()}
                   className="gap-2"
@@ -434,7 +430,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
                   />
                 </div>
               </div>
-              <Button
+              <Button intent="primary"
                 onClick={vm.handleSearch}
                 disabled={
                   vm.loading || (!vm.firstName.trim() && !vm.lastName.trim())

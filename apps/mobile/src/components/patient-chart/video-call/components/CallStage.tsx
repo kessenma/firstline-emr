@@ -26,9 +26,9 @@ import { CaptionStrip } from './CaptionStrip';
 import CapturedPhotoStrip from './CapturedPhotoStrip';
 
 // The video stage is deliberately theme-independent: letterboxing around a
-// video feed is black in every video player, light mode or dark. Using
-// colors.black would invert it to white in dark mode, and colors.textInverse
-// would render the overlay text black-on-black.
+// video feed is black in every video player, light mode or dark. (colors.black
+// and colors.white no longer flip in dark mode since the design-system Phase 7,
+// but the stage keeps its own constants so a theme change can't reach it.)
 const STAGE_BACKGROUND = '#000000';
 const STAGE_FOREGROUND = '#FFFFFF';
 

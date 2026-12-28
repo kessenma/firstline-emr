@@ -1,8 +1,7 @@
 {
   "v": 1,
   "name": "refused-list-entry-not-told",
-  "note": "A doctor adds a list entry offline; the chart's specialty changes meanwhile, so the server refuses the entry (404). The entry leaves the phone and the sync sheet lists nothing.",
-  "expect": ["2 nothing-vanished"],
+  "note": "A doctor adds a list entry offline; the chart's specialty changes meanwhile, so the server refuses the entry (404). The entry leaves the phone, and the sync sheet must list the refusal. Finding F1: before the fix the sheet listed nothing.",
   "phones": ["admin", "doctorA"],
   "web": ["admin"],
   "steps": [

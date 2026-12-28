@@ -3,6 +3,7 @@
 
 import { format } from "date-fns"
 import { Badge } from "@/components/ui/badge"
+import { IconButton } from "@/components/ui/button"
 import { ResponsiveTable } from "@/components/ui/Table/ResponsiveTable"
 import Tooltip from "@/components/form/Tooltip"
 import type { UserNotification } from "./AdminUserNotificationsViewModel"
@@ -120,10 +121,7 @@ export function UserNotificationsTable({ notifications }: UserNotificationsTable
             render: (value, notification) => (
                 <div className="flex space-x-2">
                     <Tooltip tooltipText={notification.message} showTooltip={showTooltips}>
-                        <button className="text-muted-foreground hover:text-foreground">
-                            <MessageSquare className="h-4 w-4" />
-                            <span className="sr-only">View message</span>
-                        </button>
+                        <IconButton size="icon-sm" label="View message" tooltip={false} icon={<MessageSquare />} />
                     </Tooltip>
 
                     {notification.patientId && (

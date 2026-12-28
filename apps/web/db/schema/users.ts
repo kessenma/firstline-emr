@@ -149,7 +149,9 @@ export const users = pgTable(
   }),
 );
 
-// Security Questions table (extracted from User)
+// Security questions: no longer asked, read or written. Migration 0097 empties the
+// table; it stays defined until a later release removes it, so the release
+// before this one keeps working if a server goes back to it.
 export const securityQuestions = pgTable(
   "security_questions",
   {

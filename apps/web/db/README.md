@@ -101,7 +101,7 @@ Add these scripts to your `package.json`:
 
 #### Users & Authentication
 - **users** - User accounts (doctors, triage, evac coordinators)
-- **security_questions** - User security questions
+- **security_questions** - No longer used (emptied by migration 0097; removed in a later release)
 - **user_follow_up_emails** - Email tracking for admin follow-ups
 - **admins** - Admin privileges table
 - **user_settings** - User preferences and UI settings

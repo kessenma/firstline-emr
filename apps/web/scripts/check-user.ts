@@ -21,7 +21,6 @@ async function checkUser() {
       with: {
         admin: true,
         settings: true,
-        securityQuestions: true,
       },
     });
 
@@ -58,10 +57,6 @@ async function checkUser() {
     if (user.admin) {
       console.log("\n👑 Admin Details:");
       console.log(`   Admin Since: ${user.admin.adminStartDate?.toLocaleString()}`);
-    }
-
-    if (user.securityQuestions && user.securityQuestions.length > 0) {
-      console.log(`\n🔒 Security Questions: ${user.securityQuestions.length} configured`);
     }
 
     console.log("\n");

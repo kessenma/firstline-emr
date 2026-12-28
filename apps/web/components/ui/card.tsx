@@ -1,6 +1,7 @@
 // apps/web/components/ui/card.tsx
 import React from 'react'
 import { cn } from "@/utils/classNames"
+import { cn as mergeCn } from "@/lib/utils"
 
 interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
     children: React.ReactNode;
@@ -75,9 +76,11 @@ const CardTitle = React.forwardRef<
     HTMLParagraphElement,
     React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, ...props }, ref) => (
+    // cardTitle role (16/22, 600). Was text-2xl leading-none tracking-tight (24/24).
+    // mergeCn: a size in className replaces the role (instead of both classes staying).
     <h3
         ref={ref}
-        className={cn("text-2xl font-semibold leading-none tracking-tight", className)}
+        className={mergeCn("text-card-title font-semibold", className)}
         {...props}
     />
 ))
@@ -89,7 +92,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
     <p
         ref={ref}
-        className={cn("text-sm text-muted-foreground", className)}
+        className={mergeCn("text-body text-muted-foreground", className)}
         {...props}
     />
 ))

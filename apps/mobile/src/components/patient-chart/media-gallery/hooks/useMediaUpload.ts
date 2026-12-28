@@ -13,6 +13,7 @@ import { usePatientChart } from '../../PatientChartContext';
 import { usePowerSync, useSyncConnection } from '../../../../hooks/powersync';
 import { uploadPatientPhoto } from '../../../../services/PatientMediaService';
 import { queuePatientPhoto } from '../../../../services/patientPhotoQueue';
+import { discardPickedFile } from '../../../../services/pickedFiles';
 import { demoUploadNotice, uploadsBlockedInDemo } from '../../../../services/demoUploads';
 import { keepDemoMedia } from '../../../../services/demoMedia';
 import {
@@ -107,6 +108,9 @@ export function useMediaUpload(): UseMediaUploadReturn {
         const result = await uploadPatientPhoto(patientId, item.localUri, item.fileName);
 
         if (!result) throw new Error('Upload failed');
+
+        // Uploaded: the picker's copy on this phone goes (a failed upload keeps it for Retry).
+        void discardPickedFile(item.localUri);
 
         setUploadingItems(prev =>
           prev.map(i => (i.id === item.id ? { ...i, status: 'complete' as const, progress: 100 } : i)),

@@ -1,3 +1,4 @@
+- 2026-12-23: Wrong passwords and codes on every sign-in path count on one limit per account, kept in the database, with waits that grow and a lock after 100. (dc696071)
 - 2026-12-15: Admins make command-line keys, each with its own permissions, paired to one machine. (f89276db)
 - 2026-12-14: The FHIR API answers 404 until an admin registers a system. (f003d2c1)
 - 2026-12-14: Staff with an authenticator app are asked for its code at every sign-in. (07f7118d)

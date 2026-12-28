@@ -1,12 +1,13 @@
 // app/api/auth/forgot-password/verify-code/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { verifyResetCode } from "@/lib/auth-db-helpers";
+import { RESET_CODE_REFUSED, codeEntered } from "@/lib/passwordResetProof";
 import {
-  RESET_CODE_REFUSED,
-  codeEntered,
-  recordWrongCode,
-  tooManyWrongCodes,
-} from "@/lib/passwordResetProof";
+  noteSignIn,
+  signInAddress,
+  startSignInTry,
+  tooManyTriesMessage,
+} from "@/lib/signInLimits";
 import { errorSummary } from "@/lib/errorSummary";
 
 export async function POST(request: NextRequest): Promise<NextResponse> {
@@ -19,24 +20,30 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     );
   }
 
-  if (tooManyWrongCodes(email)) {
-    return NextResponse.json(
-      { success: false, error: "Too many wrong codes. Wait 15 minutes, then try again." },
-      { status: 429 },
-    );
-  }
-
   try {
+    // Wrong codes count per email address, known or not (lib/signInLimits.ts).
+    const attempt = await startSignInTry({
+      emailedCode: { kind: "reset-code", email: String(email) },
+      address: signInAddress(request.headers),
+    });
+    if (!attempt.allowed) {
+      return NextResponse.json(
+        { success: false, error: tooManyTriesMessage(attempt, "codes") },
+        { status: 429 },
+      );
+    }
+
     const result = await verifyResetCode(email, tempCode);
 
     if (!result.valid) {
       // Wrong, expired or no account: one answer (lib/passwordResetProof.ts).
-      recordWrongCode(email);
+      await noteSignIn(attempt, "failure", { path: "password-reset", factor: "emailed-code" });
       return NextResponse.json(
         { success: false, error: RESET_CODE_REFUSED },
         { status: 401 },
       );
     }
+    await noteSignIn(attempt, "success", { path: "password-reset", factor: "emailed-code" });
 
     // The reset step needs this token (or the code) to set a new password.
     const resetToken = codeEntered(email, tempCode);

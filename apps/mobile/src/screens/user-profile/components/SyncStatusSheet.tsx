@@ -129,6 +129,7 @@ import { PowerSyncService } from '../../../services/powersync/PowerSyncService';
 import { useUploadRefusals } from '../../../hooks/useUploadRefusals';
 import { useSecureScreen } from '../../../hooks/useSecureScreen';
 import { gatherSyncDiagnostics, type SyncDiagnosticSnapshot } from '../../../utils/gatherSyncDiagnostics';
+import { tabularNums } from '../../../theme/typography';
 
 interface SyncStatusSheetProps {
   visible: boolean;
@@ -181,8 +182,11 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
   const transcriptionJobs = jobs.filter(
     job => job.status === 'transcribing' || job.status === 'failed' || job.status === 'pending',
   );
-  // The call notes list names patients (utils/patientNameScreens.ts).
-  useSecureScreen(visible && transcriptionJobs.length > 0);
+  // Changes the server refused for good (DB-6)
+  const { refusals, summary: refusalText, dismiss: dismissRefusals } = useUploadRefusals();
+  // The call notes list names patients, and so does the line about a refused chart entry
+  // (utils/patientNameScreens.ts).
+  useSecureScreen(visible && (transcriptionJobs.length > 0 || refusals.some(r => !!r.patientName)));
 
   const isSyncing = isDownloading || isUploading;
 
@@ -244,8 +248,6 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
 
   // Pending changes count — poll every 5s while sheet is visible (Phase 5.1)
   const [pendingCount, setPendingCount] = useState(0);
-  // Changes the server refused for good (DB-6)
-  const { summary: refusalText, dismiss: dismissRefusals } = useUploadRefusals();
 
   useEffect(() => {
     if (!visible) return;
@@ -577,7 +579,7 @@ export const SyncStatusSheet: React.FC<SyncStatusSheetProps> = ({
               LOCAL DATA
             </Text>
           </View>
-          <Text style={[styles.sectionSubtitle, { color: colors.textTertiary }]}>
+          <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
             Synced in the last 24 hours
           </Text>
         </View>
@@ -806,6 +808,7 @@ const styles = StyleSheet.create({
   countValue: {
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.bold,
+    ...tabularNums,
     minWidth: 40,
     textAlign: 'right',
   },

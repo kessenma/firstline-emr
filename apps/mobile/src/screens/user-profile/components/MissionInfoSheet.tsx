@@ -516,7 +516,7 @@ export const MissionInfoSheet: React.FC<MissionInfoSheetProps> = ({
                 style={[styles.memberRow, { borderBottomColor: colors.border }]}
               >
                 <View style={[styles.memberAvatar, { backgroundColor: colors.primary }]}>
-                  <Text style={[styles.memberAvatarText, { color: colors.textInverse }]}>
+                  <Text style={[styles.memberAvatarText, { color: colors.primaryForeground }]}>
                     {member.firstName?.[0] || ''}
                     {member.lastName?.[0] || ''}
                   </Text>

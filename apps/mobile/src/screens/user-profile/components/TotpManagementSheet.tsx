@@ -31,6 +31,7 @@ import {
 } from '../../../utils/authenticatorRequests';
 import { BackupCodesSection } from './BackupCodesSection';
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_DIGITS, TOTP_PERIOD, TOTP_MANUAL_SETUP_STEPS } from '@firstline/shared/2fa';
+import { fontForWeight } from '../../../theme/typography';
 
 interface TotpManagementSheetProps {
   visible: boolean;
@@ -285,7 +286,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
 
         {/* Download links */}
         <View style={[styles.downloadSection, { backgroundColor: colors.backgroundSecondary }]}>
-          <Text style={[styles.downloadLabel, { color: colors.textTertiary }]}>
+          <Text style={[styles.downloadLabel, { color: colors.textSecondary }]}>
             Get an authenticator app:
           </Text>
           {AUTHENTICATOR_APPS.map((app) => (
@@ -330,7 +331,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
 
             {manualEntryKey && (
               <View style={[styles.keyContainer, { backgroundColor: colors.backgroundSecondary }]}>
-                <Text style={[styles.keyLabel, { color: colors.textTertiary }]}>
+                <Text style={[styles.keyLabel, { color: colors.textSecondary }]}>
                   Or add manually:
                 </Text>
 
@@ -343,17 +344,17 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                 </View>
 
                 <View style={styles.manualEntryRow}>
-                  <Text style={[styles.manualEntryLabel, { color: colors.textTertiary }]}>Account name</Text>
+                  <Text style={[styles.manualEntryLabel, { color: colors.textSecondary }]}>Account name</Text>
                   <View style={styles.manualEntryValueRow}>
                     <Text style={[styles.manualEntryValue, { color: colors.text }]} selectable>{TOTP_ISSUER}</Text>
                     <CopyButton textToCopy={TOTP_ISSUER} label="Account name" iconSize={14} />
                   </View>
                 </View>
                 <View style={styles.manualEntryRow}>
-                  <Text style={[styles.manualEntryLabel, { color: colors.textTertiary }]}>Secret key</Text>
+                  <Text style={[styles.manualEntryLabel, { color: colors.textSecondary }]}>Secret key</Text>
                   <View style={styles.manualEntryValueRow}>
                     <Text style={[styles.keyValue, { color: colors.primary }]} selectable>{manualEntryKey}</Text>
-                    <CopyButton textToCopy={manualEntryKey} label="Secret key" iconSize={14} />
+                    <CopyButton textToCopy={manualEntryKey} label="Secret key" iconSize={14} sensitive />
                   </View>
                 </View>
               </View>
@@ -372,7 +373,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                 },
               ]}
               placeholder="000000"
-              placeholderTextColor={colors.textTertiary}
+              placeholderTextColor={colors.placeholder}
               value={totpCode}
               onChangeText={(text) => setTotpCode(text.replace(/\D/g, '').slice(0, 6))}
               keyboardType="number-pad"
@@ -450,7 +451,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                   <TextInput
                     style={[styles.codeInput, { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text }]}
                     placeholder="000000"
-                    placeholderTextColor={colors.textTertiary}
+                    placeholderTextColor={colors.placeholder}
                     value={removeValue}
                     onChangeText={(text) => { setRemoveValue(text.replace(/\D/g, '').slice(0, 6)); setRemoveError(null); }}
                     keyboardType="number-pad"
@@ -463,7 +464,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                   <TextInput
                     style={[styles.passwordInput, { borderColor: colors.border, backgroundColor: colors.surface, color: colors.text }]}
                     placeholder="Password"
-                    placeholderTextColor={colors.textTertiary}
+                    placeholderTextColor={colors.placeholder}
                     value={removeValue}
                     onChangeText={(text) => { setRemoveValue(text); setRemoveError(null); }}
                     secureTextEntry
@@ -535,7 +536,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                     },
                   ]}
                   placeholder="000000"
-                  placeholderTextColor={colors.textTertiary}
+                  placeholderTextColor={colors.placeholder}
                   value={testCode}
                   onChangeText={(text) => { setTestCode(text.replace(/\D/g, '').slice(0, 6)); setTestResult(null); }}
                   keyboardType="number-pad"
@@ -601,7 +602,7 @@ export const TotpManagementSheet: React.FC<TotpManagementSheetProps> = ({
                 </>
               )}
             </TouchableOpacity>
-            <Text style={[styles.newPhoneNote, { color: colors.textTertiary }]}>
+            <Text style={[styles.newPhoneNote, { color: colors.textSecondary }]}>
               The old phone stops working for sign-in.
             </Text>
             {setupError && <Text style={[styles.errorText, { color: colors.error }]}>{setupError}</Text>}
@@ -702,8 +703,7 @@ const styles = StyleSheet.create({
   },
   keyValue: {
     fontSize: 13,
-    fontFamily: 'Courier',
-    fontWeight: '600',
+    ...fontForWeight('mono', 600),
     letterSpacing: 1,
   },
   stepsContainer: {
@@ -747,7 +747,7 @@ const styles = StyleSheet.create({
     fontSize: 24,
     textAlign: 'center',
     letterSpacing: 8,
-    fontFamily: 'Courier',
+    ...fontForWeight('mono', 400),
     marginBottom: spacing.md,
   },
   dimmed: {

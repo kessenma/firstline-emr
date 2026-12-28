@@ -1,8 +1,10 @@
 # Compliance evidence (drafts)
 
 Working drafts from the compliance and security evidence plan
-([`../compliance-plan.md`](../compliance-plan.md)). They are inputs for the docs page planned in
-Phase 5 and are not published on the docs site yet.
+([`../compliance-plan.md`](../compliance-plan.md)). The docs page
+[HIPAA and GDPR: how Firstline maps](https://docs.firstline.care/leadership/hipaa-and-gdpr/)
+(`apps/docs/content/docs/leadership/hipaa-and-gdpr.mdx`) sums them up for organizations and links
+here. Change the page when a row's status changes.
 
 | File | What it is |
 | --- | --- |

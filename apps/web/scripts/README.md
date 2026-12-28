@@ -32,7 +32,6 @@ pnpm test:signup
 📋 Database Tables:
    users                     0 records
    admins                    0 records
-   security_questions        0 records
    user_settings             0 records
 ```
 
@@ -55,7 +54,6 @@ pnpm check:user john@example.com
 - Searches for user by email (case-insensitive)
 - Displays full user details if found
 - Shows admin status
-- Lists security questions count
 - Shows professional details (specialties, languages, countries)
 
 **Example Output (User Found):**

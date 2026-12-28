@@ -18,7 +18,7 @@ No test exercised sync with more than one device, and none at random.
 ## Run it
 
 ```
-pnpm install --frozen-lockfile --filter web... --filter mobile...   # once
+pnpm install --frozen-lockfile --filter web... --filter mobile... --filter firstline-sync-rig   # once
 scripts/sync-rig/run.sh                    # the fixed small set; exits 0 when nothing new broke
 scripts/sync-rig/run.sh run --seeds 1-50   # random scenarios
 scripts/sync-rig/run.sh replay 17          # one seed again
@@ -26,9 +26,25 @@ scripts/sync-rig/run.sh breaks             # break the rig on purpose; each brea
 scripts/sync-rig/run.sh down               # stop the stack
 ```
 
+On pull requests that touch sync code, the workflow `Sync rig` runs the same fixed small set
+(`scripts/sync-rig/ci.sh`, 6 to 9 minutes). Known findings stay green; anything new fails.
+
 It starts its own stack (Postgres 5611, PowerSync 6611, web 3611, container `fl-syncrig-1`)
 with `scripts/openemr-test/powersync/up.sh`. Local stacks only: it creates accounts and writes
 rows, so never point it at a shared or deployed server.
+
+## When the phone app changes under the rig
+
+The rig loads the phone's own files, so a phone change can stop it. Two did, on 2026-12-24:
+
+| What changed in the app | What the rig did | Fix in the rig |
+|---|---|---|
+| Release builds refuse `http://` sync and server addresses (`utils/encryptedTransport.ts`, PR #57) | The rig's phones run as a release build (`__DEV__` false), dropped the stack's `http://localhost` sync address and fell back to the guess `http://localhost:6061`, another program's PowerSync on the same Mac. Every case waited and timed out (`PSYNC_S2101 signature verification failed`). | `__DEV__` stays false. The rig allows plain http to its own stack only (its two host:port pairs, loopback hosts), by wrapping the app's `isPlainTransport` as it loads. The app's rule for real builds is unchanged. |
+| "Remove data" also clears picker copies, the network cache and old store bytes (`services/localLeftovers.ts`) | Every phone died at start: the rig's react-native-fs stand-in had no `CachesDirectoryPath` | The stand-ins gained the cache folders, `readDir`, MMKV stores per id with `importAllFrom` / `deleteMMKV`, and `TurboModuleRegistry` |
+
+So that the first kind cannot hide again, the rig now refuses to start when a phone would use
+any address but the rig's own stack (`The rig refuses to start: ...`, exit code 2), and refuses
+every request to another address during a run.
 
 ## What a scenario is
 
@@ -54,6 +70,7 @@ rows, so never point it at a shared or deployed server.
 | 6 | No row was sent before its parent; no orphans on the server |
 | 7 | The server never answered 5xx |
 | 8 | An online, signed-in phone does not keep unsent changes |
+| 9 | The anesthesia record: a signed case takes addenda only (no plain entry typed after the signature, no new staff row), and a change of who is charting is recorded by an event |
 
 ## What it cannot check
 
@@ -63,7 +80,11 @@ rows, so never point it at a shared or deployed server.
 - The sign-in flow and four of the local writes (notes, care team, new patient, link code) are
   copies of the statements in the app's React hooks. A change there needs the same change in
   the rig (`src/phone/main.ts`, `src/phone/writes.ts`).
-- The anesthesia record's nine tables are not written by any step.
+- The anesthesia record is written only with `--anesthesia` (`run.sh run --seeds 1-30
+  --anesthesia`, and the cases named `anesthesia-*`). The beta switch as the phone sees it
+  (its cached org profile) is not modelled: a phone offers the record whatever the switch
+  says, and the server's `feature_off` answer decides. The assessment before a case is
+  written on the web only; the phone has no form for it.
 - Web users act through the API with a phone-style session. No browser page runs.
 - Steps run one after the other. Two things happening in the same millisecond are only tried
   with `RIG_RACE=1`, and such a run replays less exactly.
@@ -109,7 +130,30 @@ Thin spots: removing a reading or a visit almost never ran (the seed rarely pick
 phone holds), and prescription orders mostly got refused. Those paths are not tested by these
 runs.
 
-Six causes, all ordinary bugs.
+### The anesthesia record (`--anesthesia`, December 24)
+
+Seeds 1 to 40 with `--anesthesia`, on one stack: 24 passed, 16 failed only on F7, none
+unexplained (615 s). An earlier run of seeds 1 to 30, before the generator wrote entries
+mostly on the phone that started the case, found F8 once (anes-30).
+
+What the 16 kept runs did (asked by the seed, and really done; a step is skipped when the
+app would not offer it: not a doctor, the case not on the phone, someone else charting it):
+
+| | Asked | Done |
+|---|---|---|
+| Start a case with its staff | 39 | 39 |
+| Entries (six kinds, some back-timed, some corrections) | 66 | 48 |
+| Sign; strike an entry; take over charting; hand over | 7; 5; 10; 2 | 7; 1; 1; 1 |
+| Assessment on the web; beta switch on or off | 11; 16 | all |
+
+Thin spots: strikes, take-overs and handovers ran only once each in these runs, and an
+entry after the signature (an addendum) is tried mainly by the case
+`anesthesia-take-over-and-late-entry`. Invariant 9 found nothing.
+
+### The findings
+
+The 320 seeds found six causes (F1 to F6), all ordinary bugs; the anesthesia runs found two
+more (F7, F8).
 
 ### F1. A refused list entry, vital or visit leaves the phone and nobody is told
 
@@ -121,6 +165,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/mobile/src/services/powersync/PowerSyncService.ts`, `processListItemChange` and `processVisitChange`: they ignore the `'drop'` outcome that `uploadListItemChange` and `uploadVisitChange` return. Only a thrown `UploadRefusedError` reaches `uploadRefusalStore.record` (same file, `processTableChanges`). |
 | Whose bug | The phone app |
 | How sure | Seen in the rig and confirmed by reading the code. The audit's DB-6 says refusals are listed in the sync sheet; these three tables are not. |
+| Status | Fixed on branch `fix/refused-upload-is-told`. `uploadListItemChange` and `uploadVisitChange` now throw `UploadRefusedError` like every other upload, so the sync sheet lists the refusal with the kind of entry, the patient and the server's sentence ("An allergy for … wasn't saved on the server: …"). The case must pass now, and the entry is gone from `findings.json`. Seen in jest and in the rig; not tried on a device. |
 
 ### F2. A Telegram link code made offline is never sent
 
@@ -132,6 +177,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/mobile/src/components/patient-chart/messaging/TelegramLinkCode.tsx` (the offline branch makes the code and the message), `PowerSyncService.processTelegramLinkCodeChange` (sends a POST with no code), `apps/web/lib/telegram-db-helpers.ts` `generateLinkCode` (always makes a new one) |
 | Whose bug | The phone app and the route together: nothing carries the code |
 | How sure | Seen in the rig and confirmed by reading the code |
+| Status | No longer possible on `main` since PR #57: the phone makes a link code online only (the server makes it) and the button is disabled offline. The rig's `linkcode.create` step is now skipped, the case must pass, and the entry is gone from `findings.json`. |
 
 ### F4. Two edits at the same moment put one person on a care team twice
 
@@ -143,6 +189,7 @@ Six causes, all ordinary bugs.
 | Where | `apps/web/lib/server/ensureCareTeamMembership.ts`: it looks for a row, then inserts one, with no transaction and no unique index on patient and person for rows that are not removed (`patient_care_team` has none) |
 | Whose bug | The server |
 | How sure | Seen in the rig and confirmed by reading the code |
+| Fixed | On branch `fix/care-team-once`. The three places that add a person to a team (after an edit, the join request, "take case") take a lock for the patient and person, then look and add in one transaction (`apps/web/lib/server/careTeamPlace.ts`). Before: the small case hit it 4 times out of 11. After: 0 out of 40, and seeds 104 and 300 pass. Migration `0099_care_team_once` then adds the unique index `pct_patient_user_active_idx` (one active row per patient and person), so the rule also holds for a restore or SQL by hand. It first merges rows already doubled: the earliest row stays (with a lead the person held on a later row), later ones are marked removed. Test: `apps/web/db/careTeamOnce.db.test.ts`. |
 
 ### F5. Queued sends are dropped without a question when another person signs in
 
@@ -151,9 +198,10 @@ Six causes, all ordinary bugs.
 | What a user sees | A person has unsent rows of other features in the phone's offline queue (a staff message or a patient message typed offline, a photo waiting to upload) and signs out. Someone else signs in on that phone. The phone starts the new person from an empty database, which is right. But it only asks about unsent chart changes; the queued rows are deleted and nobody is told. |
 | How often | 3 of 320 scenarios (seeds 118, 179, 251), and every run of the small case |
 | Smallest scenario | `scripts/sync-rig/cases/queued-sends-lost-on-account-switch.json` (5 steps, 1 phone) |
-| Where | `apps/mobile/src/services/LocalDataGuard.ts` `prepareLocalData`: the count it asks about comes from `countPendingChangesOnDisk`, which counts `ps_crud` only. `offline_queue` is not counted. |
+| Where | `apps/mobile/src/services/LocalDataGuard.ts` `prepareLocalData`: the count it asked about came from `countPendingChangesOnDisk`, which counted `ps_crud` only. `offline_queue` was not counted. |
 | Whose bug | The phone app |
 | How sure | Seen in the rig with stand-in rows shaped like those features' rows, and confirmed by reading the guard. The features' own send loops do not run in the rig. |
+| Status | Fixed on branch `fix/queued-sends-asked-before-switch`. The guard now reads `ps_crud` and `offline_queue` (`readUnsentOnDisk`) and names what it found ("2 messages and 1 photo from the last person who signed in here haven't been sent yet …"), at a sign-in by another person, at a server switch and before the data is removed at sign-out. The case must pass now, and the entry is gone from `findings.json`. The rig's stand-in rows now carry the operations the features write. Seen in jest and in the rig; not tried on a device. |
 
 ### F6. Signing out while an upload is under way drops the rest of the batch
 
@@ -166,6 +214,30 @@ Six causes, all ordinary bugs.
 | Whose bug | The phone app |
 | How sure | Seen in the rig (the phone's log shows the order) and confirmed by reading `uploadData`. The app's real sign-out makes one more network call before it clears the tokens, so the timing on a phone differs; the order of the two steps is the same. Not tried on a device. |
 
+### F7. A doctor named on an anesthesia case holds the chart, but the routes refuse it
+
+| | |
+|---|---|
+| What a user sees | Doctor A starts an anesthesia case and names doctor B, of another specialty and not on the care team, as the anesthesia provider (or watcher). Doctor B's phone then gets the patient's chart through sync, as `docs/features/chart-access-sync.md` says it should ("anesthesia cases they are named on"). But the routes refuse that chart to doctor B (`GET /api/patient/{id}` answers 403), so whatever doctor B changes in it on the phone is likely refused on upload. Not checked here: which of doctor B's chart changes the server refuses. |
+| How often | 8 of the first 30 anesthesia seeds, 16 of the 40 after the generator change, and every run of the small case |
+| Smallest scenario | `scripts/sync-rig/cases/named-on-case-chart-refused.json` (5 steps, 2 phones) |
+| Where | The sync side gives the chart to people named on a case (`apps/web/db/migrations/0092_chart_rule_on_tables.sql`, "Anesthesia cases: the people named on a case"). The routes' rule (`evaluateChartAccess` in `packages/shared/src/care-team/chart-access.ts`, through `apps/web/lib/patient/chartAccess.ts`) has no such path. |
+| Whose bug | The server: its two chart rules disagree. Which one is meant is for the lead; the doc reads as if both should allow it. |
+| How sure | Seen in the rig; the missing path confirmed by reading `chartAccess.ts`. Not tried on a device. |
+| Status | Not fixed (recorded only). In `findings.json` as F7. |
+
+### F8. An anesthesia case refused with 404 is sent again and again; the queue never drains
+
+| | |
+|---|---|
+| What a user sees | A doctor starts a case with two people on it while offline. Meanwhile the server takes the chart away (here: the patient moved to another specialty). Back online, the server answers 404 for the case. The phone keeps the case as "Not on the server", as meant, but then sends the case and its staff rows again and again: in 2.5 minutes about 180 requests, the case "kept" 24 times, and the queue still holds 3 changes. Every later change of that phone waits behind them. |
+| How often | 1 of the first 30 anesthesia seeds (anes-30, before the generator wrote entries mostly on the starting phone; 0 of 40 after), and 2 of 2 runs of the small case. With one staff row instead of two, the same case drained after about 40 s (6 resends). |
+| Smallest scenario | `scripts/sync-rig/cases/slow/case-refused-404-never-drains.json` (8 steps, 2 phones; about 2.5 minutes, so it is not in the fixed set: run it by name) |
+| Where (likely) | `apps/mobile/src/services/powersync/anesthesiaUpload.ts`: a 404 is retried a few times, then the case is held. Its staff rows also get 404, and while their case is still in the queue (`isParentPending`) they are retried, so the batch is not completed and the case comes back; its 404 count was cleared when it was held, so it starts over. Read, not traced step by step. |
+| Whose bug | The phone app |
+| How sure | Seen in the rig twice (the phone's log shows the loop); the cause above is from reading the code. Not tried on a device. |
+| Status | Not fixed (recorded only). In `findings.json` as F8 (the unsent changes). The chart and case left on the phone also break rules 1 and 4 in that scenario; those are not listed as F8, so a seed that hits F8 still shows them as new. |
+
 ### False alarms of the rig itself (fixed in the rig)
 
 | What the rig said | Why it was wrong |
@@ -176,6 +248,7 @@ Six causes, all ordinary bugs.
 | Link codes, list rows "not on the server" | The first version compared with a phone's copy; removed rows are not synced. It now reads Postgres. |
 | A note delete or a care team join "was not kept" | Someone wrote the same row again later: a web save re-creates a note it does not know; the person left or joined again on another device. |
 | A step "could not run" (connection reset) | The rig's web user reused an idle connection the dev server was closing. It now opens one per request. |
+| Thousands of rows differ, phones "did not catch up", after the sync service was cut | Cutting the container off the network also cut its own replication link to Postgres, which on a busy machine sometimes did not come back. The rig now checks replication after "back" and before each scenario, and restarts the service if it is not running (a line in `run.log` says so). The scenario in which the link died can still fail this way; the ones after it no longer do. |
 
 ### F3. A value outside the server's list gets 500, not 400 (low)
 
@@ -183,10 +256,12 @@ Six causes, all ordinary bugs.
 |---|---|
 | What a user sees | Nothing with today's apps: they only send values from the lists. A script or an older client that sends `"role": "Surgeon"` (the list says `surgeon`) or an unknown priority or status gets "Internal Server Error" and no hint what was wrong. Nothing is saved. |
 | How often | Not from the random scenarios once the generator used the lists. Found while writing the rig; rule 7 caught it. |
-| Smallest scenario | `scripts/sync-rig/cases/out-of-list-value-answers-500.json` |
+| Smallest scenario | `scripts/sync-rig/cases/out-of-list-value-answers-400.json` (named `…-answers-500` before the fix) |
 | Where | `POST /api/patient/care-team` (`role`), `PATCH /api/patient/{id}` (`priority`, `status`): the value reaches a Postgres enum column unchecked |
 | Whose bug | The server |
 | How sure | Seen (repeated by hand with the seeded admin: 500 each time, the row unchanged). The routes' code was not read line by line. |
+| Fixed | On branch `fix/out-of-list-values-answer-400`, in the two routes named above: the care team's `role` (join and change) and a patient's `priority`, `status`, `baselineAmbu` and a prescription's `rxStatus` are checked against the column's own list (`apps/web/lib/enumField.ts`) and answered 400 with the field named. Then, on the same branch, every other route a probe on a scratch stack found answering 500: `POST /api/patient` (`priority`, `status`, `baselineAmbu`), `POST /api/patient/drafts/publish` (`priority`, `status`), `POST` and `PATCH /api/patient/{id}/notes/doctor-notes` (`noteType`), `POST /api/admin/POST/create-mission` and `update-mission` (`status`), `POST /api/admin/POST/create-user`, `POST /api/auth/signup` and `POST /api/admin-signup/confirm-account` (`gender`), the filters of `GET /api/feedback` (`status`, `category`), `DELETE /api/user/device-token` (`platform`), `POST /api/notifications/admin` and `POST /api/admin/POST/notifications` (`type`), `POST /api/internal-messages/{id}` and the bot's `PATCH /api/telegram-thread/{chatId}/save-message` (`type`), and the two backup uploads (`backupMode`, checked before the file is stored). Test: `apps/web/app/api/outOfListValues.db.test.ts`. |
+| Left | The account type `Evac`, which sign-up and create-user accept and the database's list lacks: branch `fix/remove-evac-account-type`. `POST /api/patient/{id}/take-case` takes a role outside the list as `surgeon` (200), as before. |
 
 Apart from that, rule 7 saw no 5xx answer from the server in these runs.
 
@@ -208,6 +283,10 @@ pass), and with one thing broken on purpose.
   36 (F1 and F2). Seed 272 (F6) and seed 118 (F5) failed the same way on a later run.
 - One exception by nature: F4 needs two requests in the same few milliseconds. Seed 104 hit it
   once and passed on the second run. The scenario was the same; the server's timing was not.
+- December 24, after the https fix: seeds 1 to 300 again on one stack: 298 passed, seed 272
+  failed on F6 and seed 300 on F4, as before; F1, F2 and F5 did not show. Four scenarios
+  (seeds 74, 75, 84, 143) first failed because the sync service's replication died after a cut
+  (see "False alarms"); they passed when run again after the rig's check was added.
 
 ## Later: real devices
 

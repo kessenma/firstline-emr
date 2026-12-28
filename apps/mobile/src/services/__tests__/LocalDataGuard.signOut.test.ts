@@ -8,6 +8,7 @@ jest.mock('@react-native-community/netinfo', () => ({
   default: { fetch: jest.fn(async () => ({ isConnected: true, isInternetReachable: true })) },
 }));
 jest.mock('../../db/powerSyncSchema', () => ({ powerSyncSchema: {} }));
+jest.mock('../localLeftovers', () => ({ removeLeftovers: jest.fn(async () => undefined) }));
 jest.mock('../../config', () => ({
   clearLocalDataOwner: jest.fn(),
   countAccountsOnPhone: jest.fn(() => 1),
@@ -21,7 +22,7 @@ jest.mock('../powersync/PowerSyncService', () => {
     ready: true,
     pending: 0,
     isReady: jest.fn(() => service.ready),
-    countPendingChangesOnDisk: jest.fn(async () => service.pending),
+    readUnsentOnDisk: jest.fn(async () => ({ changes: service.pending, queued: [] })),
     getPendingChangesCount: jest.fn(async () => service.pending),
     reconnect: jest.fn(async () => {
       service.pending = service.afterSend ?? 0;

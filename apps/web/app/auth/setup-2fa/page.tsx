@@ -139,8 +139,8 @@ export default function Setup2FAPage() {
                 className="block w-full px-3 py-2 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-ring focus:border-primary sm:text-sm"
               />
             </div>
-            <Button onClick={handleStartTotpSetup} disabled={!email || totpLoading} className="w-full">
-              {totpLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Smartphone className="h-4 w-4 mr-2" />}
+            <Button intent="primary" onClick={handleStartTotpSetup} disabled={!email || totpLoading} className="w-full">
+              {totpLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Smartphone className="h-4 w-4" />}
               Set Up Authenticator
             </Button>
           </div>
@@ -156,8 +156,8 @@ export default function Setup2FAPage() {
                 <p className="text-sm text-muted-foreground text-center">
                   Optional: add a passkey for faster sign-in
                 </p>
-                <Button onClick={handlePasskeySetup} disabled={passkeyLoading} variant="outline" className="w-full">
-                  {passkeyLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Fingerprint className="h-4 w-4 mr-2" />}
+                <Button onClick={handlePasskeySetup} disabled={passkeyLoading} intent="outline" className="w-full">
+                  {passkeyLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Fingerprint className="h-4 w-4" />}
                   Add Passkey
                 </Button>
               </div>
@@ -169,7 +169,7 @@ export default function Setup2FAPage() {
               </div>
             )}
 
-            <Button onClick={handleContinue} className="w-full">
+            <Button intent="primary" onClick={handleContinue} className="w-full">
               Continue to App
             </Button>
           </div>
@@ -215,8 +215,8 @@ export default function Setup2FAPage() {
 
             {totpError && <p className="text-sm text-destructive">{totpError}</p>}
 
-            <Button onClick={handleVerifyTotp} disabled={totpCode.length !== 6 || totpLoading} className="w-full">
-              {totpLoading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : null}
+            <Button intent="primary" onClick={handleVerifyTotp} disabled={totpCode.length !== 6 || totpLoading} className="w-full">
+              {totpLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
               Verify Code
             </Button>
           </div>

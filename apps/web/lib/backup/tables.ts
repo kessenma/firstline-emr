@@ -64,6 +64,9 @@ export const PATIENT_PORTAL_BACKUP_TABLES = [
  * says which accounts are test accounts and when they run out, and a restore must not bring
  * that back. A test account that arrives with `users` therefore has no row here and is refused
  * at sign-in by its e-mail (lib/testAccounts/gate.ts).
+ *
+ * Staff sessions (`staff_sessions`, lib/sessions/) are left out of every mode: a restore starts
+ * with no sessions, so everyone signs in again. The same CASCADE empties them with `users`.
  */
 export const SERVER_ONLY_BACKUP_TABLES = [
   "external_identifiers",

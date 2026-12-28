@@ -71,8 +71,9 @@ shows only the address.
   **Organization's address**, with the same check and confirm card as the first launch.
 - **PowerSync address (optional)** is for servers that don't state their own sync address. Without
   it the app uses `sync.` in front of your domain.
-- Switching sends or discards unsent changes (it asks first), clears the phone's copy of the old
-  organization's data and signs the person out.
+- Switching sends or discards what the phone hasn't sent yet (unsent changes, queued messages and
+  photos; it asks first), clears the phone's copy of the old organization's data and signs the
+  person out.
 - Release builds of the app (TestFlight and the App Store) connect over `https://` only: to your
   server, and to the sync and call addresses it states. They refuse an `http://` or `ws://`
   address. A server on a private network needs `https://` too, with a certificate the phone

@@ -11,6 +11,7 @@ import {
 import { Eye, EyeOff, Fingerprint } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
 import { palette } from '../../../utils/colors';
+import { signInGround as ground } from '../../../theme/signInGround';
 import { usePasskey } from '../../../hooks/usePasskey';
 
 interface CredentialsStepProps {
@@ -79,9 +80,9 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             {showPassword ? (
-              <EyeOff size={20} color={palette.teal[400]} />
+              <EyeOff size={20} color={ground.accent} />
             ) : (
-              <Eye size={20} color={palette.teal[400]} />
+              <Eye size={20} color={ground.accent} />
             )}
           </TouchableOpacity>
         </View>
@@ -109,9 +110,9 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
             {showConfirm ? (
-              <EyeOff size={20} color={palette.teal[400]} />
+              <EyeOff size={20} color={ground.accent} />
             ) : (
-              <Eye size={20} color={palette.teal[400]} />
+              <Eye size={20} color={ground.accent} />
             )}
           </TouchableOpacity>
         </View>
@@ -149,7 +150,7 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
             <View style={styles.passkeyInfo}>
               <Fingerprint
                 size={20}
-                color={formData.passkeyEnabled ? palette.teal[400] : 'rgba(255,255,255,0.5)'}
+                color={formData.passkeyEnabled ? ground.accent : 'rgba(255,255,255,0.5)'}
               />
               <View style={styles.passkeyTextContainer}>
                 <Text style={styles.passkeyLabel}>Enable Passkey Login</Text>
@@ -163,7 +164,7 @@ export const CredentialsStep: React.FC<CredentialsStepProps> = ({ onOpenTerms })
               onValueChange={(val) => updateFormData({ passkeyEnabled: val })}
               trackColor={{
                 false: 'rgba(255,255,255,0.15)',
-                true: palette.teal[500],
+                true: ground.switchOn,
               }}
               thumbColor={Platform.OS === 'android' ? '#fff' : undefined}
             />
@@ -251,11 +252,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   checkboxChecked: {
-    backgroundColor: palette.teal[500],
-    borderColor: palette.teal[500],
+    backgroundColor: ground.fill,
+    borderColor: ground.fill,
   },
   checkmark: {
-    color: '#fff',
+    color: ground.fillForeground,
     fontSize: 14,
     fontWeight: '700',
   },
@@ -266,7 +267,7 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
   termsLink: {
-    color: palette.teal[400],
+    color: ground.accent,
     fontWeight: '600',
   },
   passkeyContainer: {
@@ -277,8 +278,8 @@ const styles = StyleSheet.create({
     padding: 14,
   },
   passkeyContainerActive: {
-    borderColor: palette.teal[500] + '50',
-    backgroundColor: 'rgba(53,157,152,0.08)',
+    borderColor: ground.accent + '50',
+    backgroundColor: ground.accentWash,
   },
   passkeyRow: {
     flexDirection: 'row',
@@ -306,7 +307,7 @@ const styles = StyleSheet.create({
   },
   passkeyNote: {
     fontSize: 12,
-    color: palette.teal[400],
+    color: ground.accent,
     marginTop: 10,
     paddingLeft: 30,
   },

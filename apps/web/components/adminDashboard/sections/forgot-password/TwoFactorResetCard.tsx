@@ -9,7 +9,8 @@
 //     then the one who asked (or approved) makes the code.
 //   - off: a line saying resets are turned off.
 // The administrator confirms who the person is first; the temporary code is
-// shown once.
+// shown once. The card also shows the account's wrong sign-in tries in a row
+// (lib/signInLimits.ts) with a button that clears a wait or a lock.
 'use client'
 
 import { useCallback, useEffect, useState } from 'react'
@@ -50,6 +51,15 @@ type Summary = AdminTwoFactorSummary & AdminTwoFactorPolicySummary
 
 const yesNo = (v: boolean) => (v ? 'Yes' : 'No')
 const when = (iso: string) => new Date(iso).toLocaleString()
+
+/** One line on the account's wrong sign-in tries, or null when there are none. */
+export function signInLimitLine(limit: AdminTwoFactorSummary['signInLimit']): string | null {
+    if (!limit || (limit.failures === 0 && !limit.locked && !limit.waitUntil)) return null
+    const tries = `${limit.failures} wrong password or code ${limit.failures === 1 ? 'try' : 'tries'} in a row`
+    if (limit.locked) return `Sign-in is locked after ${tries}.`
+    if (limit.waitUntil) return `Sign-in tries wait until ${when(limit.waitUntil)} after ${tries}.`
+    return `${tries} since the last sign-in.`
+}
 
 export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: Props) {
     const [summary, setSummary] = useState<Summary | null>(null)
@@ -167,6 +177,15 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
     const request = summary?.request ?? null
     const openRequest = !!request && (request.status === 'pending' || request.status === 'approved')
 
+    // Wrong password and code tries in a row (lib/signInLimits.ts), with a
+    // button that clears them.
+    const limitLine = signInLimitLine(summary?.signInLimit)
+    const clearLimit = async () => {
+        const data = await send('/api/admin/POST/clear-sign-in-limit', { userId })
+        if (!data) return
+        load()
+    }
+
     const nothingToReset =
         !!summary &&
         !summary.hasAuthenticator &&
@@ -208,6 +227,15 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                         {`A temporary code is waiting until ${when(summary.pendingReset.expiresAt)}.`}
                         {policy === 'any_admin' ? ' Resetting again replaces it.' : ''}
                     </p>
+                )}
+
+                {limitLine && (
+                    <div className="flex flex-wrap items-center gap-3" data-testid="sign-in-limit">
+                        <p className="text-sm text-foreground">{limitLine}</p>
+                        <Button type="button" intent="outline" size="sm" disabled={busy} onClick={clearLimit}>
+                            Clear sign-in lock
+                        </Button>
+                    </div>
                 )}
 
                 {summary && policy === 'off' && (
@@ -257,19 +285,19 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                             <div className="flex flex-wrap gap-2">
                                 <Button
                                     type="button"
-                                    variant="destructive"
+                                    intent="destructive"
                                     disabled={busy}
                                     onClick={() => { setApproveOpen(true); setActionError(null) }}
                                 >
                                     <ShieldAlert className="mr-2 h-4 w-4" />
                                     Approve reset
                                 </Button>
-                                <Button type="button" variant="outline" disabled={busy} onClick={() => decide('decline')}>
+                                <Button type="button" intent="outline" disabled={busy} onClick={() => decide('decline')}>
                                     Decline
                                 </Button>
                             </div>
                         ) : request?.canMakeCode ? (
-                            <Button type="button" disabled={busy} onClick={makeCode}>
+                            <Button intent="primary" type="button" disabled={busy} onClick={makeCode}>
                                 {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                                 Make temporary code
                             </Button>
@@ -278,7 +306,7 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                         <>
                             <Button
                                 type="button"
-                                variant="destructive"
+                                intent="destructive"
                                 onClick={() => { setConfirmOpen(true); setActionError(null) }}
                             >
                                 <ShieldAlert className="mr-2 h-4 w-4" />
@@ -329,10 +357,10 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                     </label>
                     {actionError && <p className="text-sm text-red-700 dark:text-red-400">{actionError}</p>}
                     <DialogFooter className="gap-2 pt-2">
-                        <Button type="button" variant="outline" onClick={() => setConfirmOpen(false)}>
+                        <Button type="button" intent="outline" onClick={() => setConfirmOpen(false)}>
                             Cancel
                         </Button>
-                        <Button type="button" variant="destructive" onClick={resetOrAsk} disabled={!confirmed || busy}>
+                        <Button type="button" intent="destructive" onClick={resetOrAsk} disabled={!confirmed || busy}>
                             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             {policy === 'two_admins' ? 'Ask a second administrator' : 'Reset and make code'}
                         </Button>
@@ -355,10 +383,10 @@ export function TwoFactorResetCard({ userId, name, token, onRequestsChanged }: P
                     </DialogHeader>
                     {actionError && <p className="text-sm text-red-700 dark:text-red-400">{actionError}</p>}
                     <DialogFooter className="gap-2 pt-2">
-                        <Button type="button" variant="outline" onClick={() => setApproveOpen(false)}>
+                        <Button type="button" intent="outline" onClick={() => setApproveOpen(false)}>
                             Cancel
                         </Button>
-                        <Button type="button" variant="destructive" onClick={() => decide('approve')} disabled={busy}>
+                        <Button type="button" intent="destructive" onClick={() => decide('approve')} disabled={busy}>
                             {busy ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
                             Approve and reset
                         </Button>

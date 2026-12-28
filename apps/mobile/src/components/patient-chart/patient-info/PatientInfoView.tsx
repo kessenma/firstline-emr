@@ -8,7 +8,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   Alert,
   ActivityIndicator,
   useWindowDimensions,
@@ -53,6 +52,8 @@ import {
   type TypedKind,
 } from '../../../utils/typedMeasures';
 import { errorForLog, serverAnswerError } from '../../../utils/logSafe';
+import { Button } from '../../ui/Button';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
 
 type EditableFields = PatientInfoForm;
 
@@ -67,6 +68,7 @@ interface PatientInfoViewProps {
 
 export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLists = true }) => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   // Section headings wrap between words, never mid-word (Q69): the text size stops where the
   // longest word still fits the line. The header row wraps, so Edit moves below the heading
   // instead of off screen.
@@ -277,6 +279,7 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
     <FormLayout
       contentContainerStyle={styles.contentContainer}
       bottomInset={inSheet ? undefined : chartInset}
+      scrollProps={chartScroll}
       testID="patient-info-scroll"
       footer={
         isEditing ? (
@@ -306,20 +309,15 @@ export const PatientInfoView: React.FC<PatientInfoViewProps> = ({ showClinicalLi
           Demographics
         </Text>
         {isEditing ? null : (
-          <TouchableOpacity
+          <Button
+            variant="outline"
+            leftIcon={Edit3}
             onPress={startEditing}
-            style={[styles.actionButton, { borderColor: colors.border }]}
-            accessibilityRole="button"
+            maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
             testID="patient-info-edit"
           >
-            <Edit3 size={18} color={colors.primary} />
-            <Text
-              style={[styles.actionButtonText, { color: colors.primary }]}
-              maxFontSizeMultiplier={CHROME_MAX_FONT_SCALE}
-            >
-              Edit
-            </Text>
-          </TouchableOpacity>
+            Edit
+          </Button>
         )}
       </View>
 
@@ -626,21 +624,6 @@ const styles = StyleSheet.create({
     flexShrink: 1,
     fontSize: typography.fontSize.lg,
     fontWeight: typography.fontWeight.bold,
-  },
-  actionButton: {
-    minHeight: 44,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    borderRadius: borderRadius.md,
-    borderWidth: 1,
-    borderColor: 'transparent',
-  },
-  actionButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
   },
   card: {
     borderRadius: borderRadius.lg,

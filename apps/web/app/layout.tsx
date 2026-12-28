@@ -1,7 +1,6 @@
 // apps/web/app/layout.tsx
 import type React from "react";
 import type { Metadata } from "next";
-import { inter } from "./fonts";
 import "@/styles/globals.css";
 import ClientLayout from "./ClientLayout";
 import { cookies } from "next/headers";
@@ -10,6 +9,7 @@ import { getServerBaseUrl } from "@/lib/org/serverUrl";
 import { bootThemeMode, hasSessionCookie, initialHtmlTheme } from "@/lib/theme/bootTheme";
 import { demoProfileField } from "@/lib/demo/info";
 import { enabledBetaFeatures } from "@/lib/betaFeatures";
+import { staffOrgThemeCss } from "@/components/org/OrgBrandStyle";
 import { testAccountsNotice } from "@/lib/testAccounts/dashboardSection";
 import { testAccountsOn } from "@/lib/testAccounts/switch";
 
@@ -62,6 +62,7 @@ export default async function RootLayout({
       initialDataTheme={initialDataTheme}
       bootThemeMode={bootMode}
       org={org}
+      orgThemeCss={await staffOrgThemeCss()}
       {...(notice ? { notice } : {})}
     >
       {children}

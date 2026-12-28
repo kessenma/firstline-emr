@@ -73,7 +73,7 @@ function Group({
 }) {
   return (
     <div>
-      <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-fd-muted-foreground">
+      <h3 className="fl-overline mb-1.5 text-fd-muted-foreground">
         {label}
       </h3>
       <ul className="space-y-1">

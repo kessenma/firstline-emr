@@ -3,8 +3,8 @@
 // and the phone's profile sheet). Rules: lib/authenticatorRemoval.ts.
 //
 // Body: `{ code }` (a current code from the authenticator) or `{ password }`.
-// Wrong codes count towards the same limit as sign-in codes, wrong passwords
-// towards the same limit as the password change.
+// Wrong codes and passwords count on the account's one limit on tries
+// (lib/signInLimits.ts); a code that worked is used up.
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
@@ -13,12 +13,10 @@ import { eq } from "drizzle-orm";
 import { db } from "@/db/connection";
 import { totpCredentials, userProfileLogs, users } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
-import { verifyTotpCode } from "@/lib/totp";
 import { activeAuthenticatorOf } from "@/lib/authenticatorSetup";
 import {
   NO_AUTHENTICATOR_TO_REMOVE,
   NO_PASSWORD_FOR_REMOVAL,
-  REMOVAL_TOO_MANY_CODES,
   REMOVE_AUTHENTICATOR_PROOF_NEEDED,
   WRONG_REMOVAL_CODE,
   WRONG_REMOVAL_PASSWORD,
@@ -27,13 +25,12 @@ import {
 } from "@/lib/authenticatorRemoval";
 import { loadSecondStepFacts, secondStepEnforced } from "@/lib/signInSecondStep";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
-import { clearTotpFailures, recordTotpFailure, totpAttemptsBlocked } from "@/lib/totpAttempts";
 import {
-  clearWrongCurrentPasswords,
-  recordWrongCurrentPassword,
-  tooManyWrongCurrentPasswords,
-} from "@/lib/passwordChangeLimit";
-import { CHANGE_PASSWORD_WAIT_MINUTES } from "@firstline/shared/user";
+  authenticatorCodeAccepted,
+  noteSignIn,
+  startSignInTry,
+  tooManyTriesMessage,
+} from "@/lib/signInLimits";
 
 const refuse = (error: string, status: number) => NextResponse.json({ error }, { status });
 
@@ -57,37 +54,33 @@ export async function DELETE(request: NextRequest) {
     });
     if (problem) return refuse(problem, 409);
 
+    // Codes and passwords count on the account's one limit on tries
+    // (lib/signInLimits.ts).
+    const attempt = await startSignInTry({ account: userId });
     if (proof.kind === "code") {
-      if (totpAttemptsBlocked(userId)) return refuse(REMOVAL_TOO_MANY_CODES, 429);
-      const valid = verifyTotpCode(
-        credential.encryptedSecret,
-        credential.encryptionIv,
-        credential.encryptionTag,
-        proof.code,
-      );
+      if (!attempt.allowed) return refuse(tooManyTriesMessage(attempt, "codes"), 429);
+      const valid = await authenticatorCodeAccepted(userId, credential, proof.code);
       if (!valid) {
-        recordTotpFailure(userId);
+        await noteSignIn(attempt, "failure", { path: "account", factor: "authenticator" });
         return refuse(WRONG_REMOVAL_CODE, 400);
       }
-      clearTotpFailures(userId);
+      await noteSignIn(attempt, "success", { path: "account", factor: "authenticator" });
     } else {
-      if (tooManyWrongCurrentPasswords(userId)) {
-        return refuse(
-          `Too many wrong passwords. Wait ${CHANGE_PASSWORD_WAIT_MINUTES} minutes, then try again.`,
-          429,
-        );
-      }
+      if (!attempt.allowed) return refuse(tooManyTriesMessage(attempt, "passwords"), 429);
       const user = await db.query.users.findFirst({
         where: eq(users.id, userId),
         columns: { id: true, password: true },
       });
-      if (!user) return refuse("Sign in first", 401);
-      if (!user.password) return refuse(NO_PASSWORD_FOR_REMOVAL, 400);
+      if (!user || !user.password) {
+        await noteSignIn(attempt, "not-checked", { path: "account", factor: "password" });
+        if (!user) return refuse("Sign in first", 401);
+        return refuse(NO_PASSWORD_FOR_REMOVAL, 400);
+      }
       if (!(await bcrypt.compare(proof.password, user.password))) {
-        recordWrongCurrentPassword(userId);
+        await noteSignIn(attempt, "failure", { path: "account", factor: "password" });
         return refuse(WRONG_REMOVAL_PASSWORD, 400);
       }
-      clearWrongCurrentPasswords(userId);
+      await noteSignIn(attempt, "success", { path: "account", factor: "password" });
     }
 
     await db

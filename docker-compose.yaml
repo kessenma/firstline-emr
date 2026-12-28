@@ -138,6 +138,12 @@ services:
       - FHIR_CONNECTION_KEY=${SERVICE_PASSWORD_64_FHIRCONNECTION}
       - FIRSTLINE_SERVICE_KEY=${SERVICE_PASSWORD_64_SERVICEKEY}
       - FIRSTLINE_SETUP_CODE=${SERVICE_PASSWORD_SETUPCODE}
+      # Encrypts every stored file; the notifications server gets the same value. Keep a copy
+      # offline: stored files can't be opened without it (Server Setup shows its fingerprint).
+      - FIRSTLINE_STORAGE_KEY=${SERVICE_PASSWORD_64_STORAGEKEY}
+      # Only while rotating that key: the key used before (Server Setup says when it can go).
+      - FIRSTLINE_STORAGE_KEY_PREVIOUS=${FIRSTLINE_STORAGE_KEY_PREVIOUS:-}
+      - FIRSTLINE_STORAGE_JOB_MB_PER_SECOND=${FIRSTLINE_STORAGE_JOB_MB_PER_SECOND:-}
       # File storage (same keys as rustfs-server)
       - OBJECT_STORAGE_ENDPOINT=${OBJECT_STORAGE_ENDPOINT:-${SERVICE_FQDN_RUSTFS_SERVER}}
       - OBJECT_STORAGE_KEY=${SERVICE_USER_RUSTFS}
@@ -168,6 +174,12 @@ services:
       - LIVEKIT_API_SECRET=${LIVEKIT_API_SECRET:-}
       - REQUIRE_2FA_LOGIN=${REQUIRE_2FA_LOGIN:-}
       - TWO_FA_GRACE_PERIOD_DAYS=${TWO_FA_GRACE_PERIOD_DAYS:-}
+      # Limits on wrong sign-in tries (defaults: 10 free, waits up to 60 min, lock at 100;
+      # client addresses not counted)
+      - SIGN_IN_FREE_TRIES=${SIGN_IN_FREE_TRIES:-}
+      - SIGN_IN_MAX_WAIT_MINUTES=${SIGN_IN_MAX_WAIT_MINUTES:-}
+      - SIGN_IN_LOCK_AFTER=${SIGN_IN_LOCK_AFTER:-}
+      - SIGN_IN_ADDRESS_TRIES=${SIGN_IN_ADDRESS_TRIES:-}
       # Admin dashboard: link to Coolify (set by the installer) and the update check
       - FIRSTLINE_COOLIFY_URL=${FIRSTLINE_COOLIFY_URL:-}
       - FIRSTLINE_COOLIFY_RESOURCE_PATH=${FIRSTLINE_COOLIFY_RESOURCE_PATH:-}
@@ -213,6 +225,8 @@ services:
       OBJECT_STORAGE_SECRET: ${SERVICE_PASSWORD_64_RUSTFS}
       OBJECT_STORAGE_BUCKET: ${OBJECT_STORAGE_BUCKET:-firstline-media}
       OBJECT_STORAGE_REGION: us-east-1
+      # Same value as the web app's: Telegram media is stored encrypted with it.
+      FIRSTLINE_STORAGE_KEY: ${SERVICE_PASSWORD_64_STORAGEKEY}
     healthcheck:
       test: ["CMD", "sh", "-c", "wget --no-verbose --tries=1 --spider http://localhost:8080/health"]
       interval: 30s

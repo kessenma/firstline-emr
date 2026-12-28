@@ -11,6 +11,13 @@ import jwt from 'jsonwebtoken';
 import { randomUUID } from 'crypto';
 import { readSecondStepToken } from '@/lib/secondStepToken';
 import {
+  type SignInTry,
+  noteSignIn,
+  signInAddress,
+  uncountedTry,
+  useSecondStepProofOnce,
+} from '@/lib/signInLimits';
+import {
   loadSecondStepFacts,
   secondStepMethods,
   secondStepRequired,
@@ -129,22 +136,26 @@ export async function POST(req: NextRequest) {
     }
 
     let account = null;
+    // Every try ends in noteSignIn (lib/signInLimits.ts).
+    let attempt: SignInTry | null = null;
+    const note = { path: 'admin', factor: passkeyToken ? 'passkey-or-proof' : 'password' } as const;
 
     // Verify credentials
     if (passkeyToken) {
       // A finished second step (passkey or authenticator code) issued in the
-      // last 5 minutes.
+      // last 5 minutes, used once.
       const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
-      if (!proof) {
+      if (!proof || !(await useSecondStepProofOnce(passkeyToken, proof))) {
         return NextResponse.json(
           { error: 'Invalid passkey authentication' },
           { status: 401 }
         );
       }
       account = await verifyOidcPasskeyLogin(proof.userId, proof.email);
+      if (account) attempt = uncountedTry(account.accountId);
     } else if (email && password) {
       // Verify email/password
-      account = await verifyOidcLogin(email, password);
+      ({ account, attempt } = await verifyOidcLogin(email, password, signInAddress(req.headers)));
     } else {
       return NextResponse.json(
         { error: 'Email/password or passkey token required' },
@@ -152,7 +163,7 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (!account) {
+    if (!account || !attempt) {
       return NextResponse.json(
         { error: 'Invalid credentials or not an admin' },
         { status: 401 }
@@ -172,6 +183,7 @@ export async function POST(req: NextRequest) {
         const facts = await loadSecondStepFacts(user.id);
 
         if (secondStepRequired(facts, !secondStepSkippedInDev())) {
+          await noteSignIn(attempt, 'next-step', note);
           const loginToken = jwt.sign(
             { userId: user.id, email: user.email, purpose: '2fa_login', oidcUid: uid },
             JWT_SECRET,
@@ -186,6 +198,8 @@ export async function POST(req: NextRequest) {
         }
       }
     }
+
+    await noteSignIn(attempt, 'success', note);
 
     // Generate authorization code
     const authorizationCode = randomUUID();

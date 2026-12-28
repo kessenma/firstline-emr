@@ -1,6 +1,7 @@
 // apps/mobile/src/services/powersync/uploadOutcome.ts
 // What the upload connector does with a server's answer to one change, for the handlers that
 // don't have their own rules file (patients, users, notes, care team, Telegram link codes).
+// The rules files for list entries and for visits and vitals throw the same UploadRefusedError.
 //
 // Before this, those handlers threw a plain Error for ANY failed answer (a 500 during a deploy
 // restart, no network, a real refusal), and the connector completed the batch as soon as one
@@ -47,15 +48,20 @@ export class UploadRefusedError extends Error {
 
 /** The `error` (or `message`) field of a JSON answer, else a short generic sentence. */
 export function serverMessageFrom(bodyText: string, status: number): string {
-  let text = '';
+  let json: unknown = null;
   try {
-    const json = JSON.parse(bodyText);
-    const field = json && (json.error ?? json.message);
-    if (typeof field === 'string') text = field;
+    json = JSON.parse(bodyText);
   } catch {
     // not JSON: an HTML error page or plain text; don't show it
   }
-  text = text.trim();
+  return serverMessageFromJson(json, status);
+}
+
+/** The same, for an answer whose JSON is already read. */
+export function serverMessageFromJson(json: unknown, status: number): string {
+  const body = json as { error?: unknown; message?: unknown } | null;
+  const field = body && (body.error ?? body.message);
+  const text = typeof field === 'string' ? field.trim() : '';
   if (!text) return `The server refused it (${status}).`;
   return text.length > 160 ? `${text.slice(0, 157)}...` : text;
 }

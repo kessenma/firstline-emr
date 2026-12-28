@@ -8,7 +8,7 @@ import { useEffect, useState } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v3";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { BarLoader } from "react-spinners";
 import { useToast } from "@/components/hooks/useToast";
@@ -277,10 +277,10 @@ export default function OidcLoginPage() {
   // Show loading state
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800">
+      <div className="min-h-screen flex items-center justify-center bg-background">
         <div className="text-center">
-          <BarLoader color="#3b82f6" />
-          <p className="mt-4 text-slate-400">Loading secure login...</p>
+          <BarLoader color="hsl(var(--primary))" />
+          <p className="mt-4 text-muted-foreground">Loading secure login...</p>
         </div>
       </div>
     );
@@ -289,15 +289,15 @@ export default function OidcLoginPage() {
   // Show error state
   if (error) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 p-4">
-        <Card className="max-w-md w-full p-6 bg-slate-800 border-slate-700">
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
+        <Card className="max-w-md w-full p-6">
           <div className="text-center">
-            <ShieldAlert className="mx-auto h-12 w-12 text-red-500 mb-4" />
-            <h1 className="text-xl font-semibold text-white mb-2">Login Error</h1>
-            <p className="text-slate-400 mb-6">{error}</p>
+            <ShieldAlert className="mx-auto h-12 w-12 text-destructive mb-4" />
+            <h1 className="text-xl font-semibold text-foreground mb-2">Login Error</h1>
+            <p className="text-muted-foreground mb-6">{error}</p>
             <Button
               onClick={() => router.push("/")}
-              variant="outline"
+              intent="outline"
               className="w-full"
             >
               Return to Home
@@ -311,21 +311,24 @@ export default function OidcLoginPage() {
   // 2FA verification screen
   if (twoFAState) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 p-4">
+      <div className="min-h-screen flex items-center justify-center bg-background p-4">
         <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="w-full max-w-md">
-          <Card className="p-6 bg-slate-800 border-slate-700">
-            <button
+          <Card className="p-6">
+            <Button
               type="button"
+              intent="ghost"
+              size="sm"
+              leftIcon={<ArrowLeft />}
               onClick={() => { setTwoFAState(null); setTotpCode(""); setRecoveryChosen(false); setRecoveryCode(""); }}
-              className="flex items-center gap-1 text-sm text-slate-400 hover:text-slate-300 mb-4"
+              className="mb-4"
             >
-              <ArrowLeft className="h-4 w-4" /> Back
-            </button>
+              Back
+            </Button>
 
             <div className="text-center mb-6">
-              <ShieldCheck className="mx-auto h-10 w-10 text-blue-500 mb-3" />
-              <h1 className="text-xl font-semibold text-white">Two-Factor Authentication</h1>
-              <p className="text-sm text-slate-400 mt-2">
+              <ShieldCheck className="mx-auto h-10 w-10 text-primary mb-3" />
+              <h1 className="text-xl font-semibold text-foreground">Two-Factor Authentication</h1>
+              <p className="text-sm text-muted-foreground mt-2">
                 {showRecovery
                   ? "Enter a backup code, or the temporary code your administrator gave you"
                   : "Enter the 6-digit code from your authenticator app"}
@@ -335,7 +338,7 @@ export default function OidcLoginPage() {
             {showRecovery && (
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="recovery-code" className="block text-sm font-medium text-slate-300">Code</label>
+                  <label htmlFor="recovery-code" className="block text-sm font-medium text-foreground">Code</label>
                   <input
                     id="recovery-code"
                     type="text"
@@ -347,17 +350,17 @@ export default function OidcLoginPage() {
                     value={recoveryCode}
                     onChange={(e) => setRecoveryCode(e.target.value.toUpperCase())}
                     onKeyDown={(e) => { if (e.key === "Enter" && looksLikeRecoveryCode(recoveryCode)) handleRecoveryVerify(); }}
-                    className="mt-1 block w-full px-3 py-2 rounded-md border border-slate-600 bg-slate-700 text-white text-center text-xl tracking-widest font-mono placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-input bg-background text-foreground text-center text-xl tracking-widest font-mono placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
                   />
                 </div>
-                <Button onClick={handleRecoveryVerify} disabled={!looksLikeRecoveryCode(recoveryCode) || twoFASubmitting} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
-                  <ShieldCheck className="mr-2 h-4 w-4" />
+                <Button intent="primary" onClick={handleRecoveryVerify} disabled={!looksLikeRecoveryCode(recoveryCode) || twoFASubmitting} className="w-full">
+                  <ShieldCheck className="h-4 w-4" />
                   {twoFASubmitting ? "Checking..." : "Use Code"}
                 </Button>
                 {!recoveryOnly && (
-                  <button type="button" onClick={() => { setRecoveryChosen(false); setRecoveryCode(""); }} className="w-full text-sm text-slate-400 hover:text-slate-300">
+                  <Button type="button" intent="link" className="w-full" onClick={() => { setRecoveryChosen(false); setRecoveryCode(""); }}>
                     Back to the other options
-                  </button>
+                  </Button>
                 )}
               </div>
             )}
@@ -365,7 +368,7 @@ export default function OidcLoginPage() {
             {!showRecovery && twoFAState.methods.includes("totp") && (
               <div className="space-y-4">
                 <div>
-                  <label htmlFor="totp-code" className="block text-sm font-medium text-slate-300">Verification Code</label>
+                  <label htmlFor="totp-code" className="block text-sm font-medium text-foreground">Verification Code</label>
                   <input
                     id="totp-code"
                     type="text"
@@ -376,11 +379,11 @@ export default function OidcLoginPage() {
                     value={totpCode}
                     onChange={(e) => setTotpCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
                     onKeyDown={(e) => { if (e.key === "Enter" && totpCode.length === 6) handleTotpVerify(); }}
-                    className="mt-1 block w-full px-3 py-2 rounded-md border border-slate-600 bg-slate-700 text-white text-center text-2xl tracking-[0.5em] font-mono placeholder:text-slate-500 placeholder:tracking-[0.5em] placeholder:text-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                    className="mt-1 block w-full px-3 py-2 rounded-md border border-input bg-background text-foreground text-center text-2xl tracking-[0.5em] font-mono placeholder:text-muted-foreground placeholder:tracking-[0.5em] placeholder:text-lg focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent"
                   />
                 </div>
-                <Button onClick={handleTotpVerify} disabled={totpCode.length !== 6 || twoFASubmitting} className="w-full bg-blue-600 hover:bg-blue-700 text-white">
-                  <ShieldCheck className="mr-2 h-4 w-4" />
+                <Button intent="primary" onClick={handleTotpVerify} disabled={totpCode.length !== 6 || twoFASubmitting} className="w-full">
+                  <ShieldCheck className="h-4 w-4" />
                   {twoFASubmitting ? "Verifying..." : "Verify Code"}
                 </Button>
               </div>
@@ -389,30 +392,30 @@ export default function OidcLoginPage() {
             {!showRecovery && twoFAState.methods.includes("passkey") && passkeySupported && (
               <>
                 <div className="relative my-4">
-                  <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-slate-600" /></div>
-                  <div className="relative flex justify-center text-xs uppercase"><span className="bg-slate-800 px-2 text-slate-500">Or</span></div>
+                  <div className="absolute inset-0 flex items-center"><span className="w-full border-t border-border" /></div>
+                  <div className="relative flex justify-center text-xs uppercase"><span className="bg-card px-2 text-muted-foreground">Or</span></div>
                 </div>
-                <Button type="button" onClick={handle2FAPasskey} disabled={twoFASubmitting} variant="submit" className="w-full border-slate-600 text-slate-300 hover:bg-slate-700 hover:text-white">
-                  <Fingerprint className="mr-2 h-4 w-4" />
+                <Button type="button" onClick={handle2FAPasskey} disabled={twoFASubmitting} intent="outline" className="w-full">
+                  <Fingerprint className="h-4 w-4" />
                   {twoFASubmitting ? "Authenticating..." : "Use Passkey Instead"}
                 </Button>
               </>
             )}
 
             {!showRecovery && recoveryOffered && (
-              <button type="button" onClick={() => setRecoveryChosen(true)} className="w-full mt-4 text-sm text-slate-400 hover:text-slate-300 underline">
+              <Button type="button" intent="link" className="w-full mt-4" onClick={() => setRecoveryChosen(true)}>
                 Use a backup or temporary code
-              </button>
+              </Button>
             )}
             {!recoveryOffered && (
-              <p className="mt-4 text-xs text-center text-slate-500">
+              <p className="mt-4 text-xs text-center text-muted-foreground">
                 Lost your phone? Ask another administrator to reset your two-factor sign-in.
               </p>
             )}
 
             {twoFASubmitting && (
-              <div className="fixed inset-0 bg-slate-900/75 flex items-center justify-center z-50">
-                <div className="text-center"><BarLoader color="#3b82f6" /><p className="mt-4 text-slate-400">Authenticating...</p></div>
+              <div className="fixed inset-0 bg-background/75 flex items-center justify-center z-50">
+                <div className="text-center"><BarLoader color="hsl(var(--primary))" /><p className="mt-4 text-muted-foreground">Authenticating...</p></div>
               </div>
             )}
           </Card>
@@ -422,39 +425,39 @@ export default function OidcLoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 p-4">
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
         className="w-full max-w-md"
       >
-        <Card className="p-6 bg-slate-800 border-slate-700">
+        <Card className="p-6">
           {/* Header */}
           <div className="text-center mb-6">
-            <ShieldAlert className="mx-auto h-10 w-10 text-blue-500 mb-3" />
-            <h1 className="text-xl font-semibold text-white">Admin Authentication</h1>
-            <p className="text-sm text-slate-400 mt-2">
+            <ShieldAlert className="mx-auto h-10 w-10 text-primary mb-3" />
+            <h1 className="text-xl font-semibold text-foreground">Admin Authentication</h1>
+            <p className="text-sm text-muted-foreground mt-2">
               Sign in with your Firstline admin credentials to access this service.
             </p>
           </div>
 
           {/* Service info */}
           {interactionDetails && (
-            <div className="mb-6 p-3 bg-slate-700/50 rounded-lg">
-              <div className="flex items-center gap-2 text-sm text-slate-300">
+            <div className="mb-6 p-3 bg-muted rounded-lg">
+              <div className="flex items-center gap-2 text-sm text-foreground">
                 <ExternalLink className="h-4 w-4" />
                 <span>Signing in to external service</span>
               </div>
-              <p className="text-xs text-slate-500 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 Requested scopes: {interactionDetails.params.scope}
               </p>
             </div>
           )}
 
           {/* Admin-only notice */}
-          <div className="mb-6 p-3 bg-amber-500/10 border border-amber-500/20 rounded-lg">
-            <p className="text-sm text-amber-200">
+          <div className="mb-6 p-3 bg-warning/10 border border-warning/30 rounded-lg">
+            <p className="text-sm text-warning-text">
               Only administrators can access this service. If you're not an admin, please contact your system administrator.
             </p>
           </div>
@@ -465,7 +468,7 @@ export default function OidcLoginPage() {
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-sm font-medium text-slate-300"
+                  className="block text-sm font-medium text-foreground"
                 >
                   Email
                 </label>
@@ -473,11 +476,11 @@ export default function OidcLoginPage() {
                   id="email"
                   type="email"
                   {...form.register("email")}
-                  className="mt-1 block w-full px-3 py-2 rounded-md border border-slate-600 bg-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:text-sm"
+                  className="mt-1 block w-full px-3 py-2 rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent sm:text-sm"
                   placeholder="admin@example.com"
                 />
                 {form.formState.errors.email && (
-                  <p className="mt-1 text-sm text-red-400">
+                  <p className="mt-1 text-sm text-destructive">
                     {form.formState.errors.email.message}
                   </p>
                 )}
@@ -486,7 +489,7 @@ export default function OidcLoginPage() {
               <div className="relative">
                 <label
                   htmlFor="password"
-                  className="block text-sm font-medium text-slate-300"
+                  className="block text-sm font-medium text-foreground"
                 >
                   Password
                 </label>
@@ -495,31 +498,32 @@ export default function OidcLoginPage() {
                     id="password"
                     type={showPassword ? "text" : "password"}
                     {...form.register("password")}
-                    className="mt-1 block w-full px-3 py-2 pr-10 rounded-md border border-slate-600 bg-slate-700 text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent sm:text-sm"
+                    className="mt-1 block w-full px-3 py-2 pr-10 rounded-md border border-input bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent sm:text-sm"
                     placeholder="Enter your password"
                   />
-                  <button
+                  <IconButton
                     type="button"
+                    size="icon-sm"
+                    label={showPassword ? "Hide password" : "Show password"}
+                    icon={showPassword ? <EyeOff /> : <Eye />}
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-300"
-                  >
-                    {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
-                  </button>
+                    className="absolute right-1 top-1/2 -translate-y-1/2"
+                  />
                 </div>
                 {form.formState.errors.password && (
-                  <p className="mt-1 text-sm text-red-400">
+                  <p className="mt-1 text-sm text-destructive">
                     {form.formState.errors.password.message}
                   </p>
                 )}
               </div>
 
               <div className="flex flex-col gap-3 pt-2">
-                <Button
+                <Button intent="primary"
                   type="submit"
                   disabled={submitting || passkeyLoading}
-                  className="w-full bg-blue-600 hover:bg-blue-700 text-white"
+                  className="w-full"
                 >
-                  <KeyRound className="mr-2 h-4 w-4" />
+                  <KeyRound className="h-4 w-4" />
                   {submitting ? "Signing in..." : "Sign in with Password"}
                 </Button>
 
@@ -527,10 +531,10 @@ export default function OidcLoginPage() {
                   <>
                     <div className="relative">
                       <div className="absolute inset-0 flex items-center">
-                        <span className="w-full border-t border-slate-600" />
+                        <span className="w-full border-t border-border" />
                       </div>
                       <div className="relative flex justify-center text-xs uppercase">
-                        <span className="bg-slate-800 px-2 text-slate-500">Or</span>
+                        <span className="bg-card px-2 text-muted-foreground">Or</span>
                       </div>
                     </div>
 
@@ -538,10 +542,10 @@ export default function OidcLoginPage() {
                       type="button"
                       onClick={handlePasskeyLogin}
                       disabled={submitting || passkeyLoading}
-                      variant="submit"
-                      className="w-full border-slate-600 text-slate-300 hover:bg-slate-700 hover:text-white"
+                      intent="outline"
+                      className="w-full"
                     >
-                      <Fingerprint className="mr-2 h-4 w-4" />
+                      <Fingerprint className="h-4 w-4" />
                       {passkeyLoading ? "Authenticating..." : "Sign in with Passkey"}
                     </Button>
                   </>
@@ -552,17 +556,17 @@ export default function OidcLoginPage() {
 
           {/* Loading overlay */}
           {(submitting || passkeyLoading) && (
-            <div className="fixed inset-0 bg-slate-900/75 flex items-center justify-center z-50">
+            <div className="fixed inset-0 bg-background/75 flex items-center justify-center z-50">
               <div className="text-center">
-                <BarLoader color="#3b82f6" />
-                <p className="mt-4 text-slate-400">Authenticating...</p>
+                <BarLoader color="hsl(var(--primary))" />
+                <p className="mt-4 text-muted-foreground">Authenticating...</p>
               </div>
             </div>
           )}
         </Card>
 
         {/* Footer */}
-        <p className="text-center text-xs text-slate-500 mt-4">
+        <p className="text-center text-xs text-muted-foreground mt-4">
           Protected by Firstline
         </p>
       </motion.div>

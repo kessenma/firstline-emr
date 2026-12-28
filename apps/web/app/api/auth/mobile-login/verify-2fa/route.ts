@@ -2,22 +2,25 @@
 // Completes mobile login after 2FA verification (TOTP code, passkey token or
 // recovery code: a backup code or an administrator's temporary code)
 import { NextRequest, NextResponse } from "next/server";
-import { verifyTotpCode } from "@/lib/totp";
 import { db } from "@/db/connection";
 import { users, totpCredentials } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import { APP_TOO_OLD_BODY, APP_TOO_OLD_STATUS, appIsTooOld } from "@/lib/dataShape";
-import { mobileSessionBody } from "@/lib/mobileSession";
+import { phoneSessionNotStarted, startPhoneSession } from "@/lib/mobileSession";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import { redeemRecoveryCode } from "@/lib/recoveryCodes";
 import type { RecoveryCodeSignIn } from "@firstline/shared/2fa";
 import {
-  TOTP_TOO_MANY_ATTEMPTS_MESSAGE,
-  clearTotpFailures,
-  recordTotpFailure,
-  totpAttemptsBlocked,
-} from "@/lib/totpAttempts";
+  type SignInTry,
+  authenticatorCodeAccepted,
+  noteSignIn,
+  signInAddress,
+  startSignInTry,
+  tooManyTriesMessage,
+  uncountedTry,
+  useSecondStepProofOnce,
+} from "@/lib/signInLimits";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
@@ -87,19 +90,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Verify 2FA factor
+    // Verify 2FA factor. Wrong codes count on the account's one limit on
+    // tries (lib/signInLimits.ts); each authenticator code and proof works once.
     let recovery: RecoveryCodeSignIn | null = null;
+    let attempt: SignInTry;
+    const address = signInAddress(request.headers);
     if (recoveryCode && !totpCode && !passkeyToken) {
-      // Same count as wrong authenticator codes.
-      if (totpAttemptsBlocked(user.id)) {
+      attempt = await startSignInTry({ account: user.id, address });
+      if (!attempt.allowed) {
         return NextResponse.json(
-          { success: false, error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
+          { success: false, error: tooManyTriesMessage(attempt, "codes") },
           { status: 429 },
         );
       }
       recovery = await redeemRecoveryCode(user.id, String(recoveryCode));
       if (!recovery) {
-        recordTotpFailure(user.id);
+        await noteSignIn(attempt, "failure", { path: "phone", factor: "recovery-code" });
         return NextResponse.json(
           {
             success: false,
@@ -108,15 +114,8 @@ export async function POST(request: NextRequest) {
           { status: 400 },
         );
       }
-      clearTotpFailures(user.id);
+      await noteSignIn(attempt, "success", { path: "phone", factor: "recovery-code" });
     } else if (totpCode) {
-      if (totpAttemptsBlocked(user.id)) {
-        return NextResponse.json(
-          { success: false, error: TOTP_TOO_MANY_ATTEMPTS_MESSAGE },
-          { status: 429 },
-        );
-      }
-
       const credential = await db.query.totpCredentials.findFirst({
         where: and(
           eq(totpCredentials.userId, user.id),
@@ -132,37 +131,47 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      const isValid = verifyTotpCode(
-        credential.encryptedSecret,
-        credential.encryptionIv,
-        credential.encryptionTag,
-        String(totpCode),
-      );
+      attempt = await startSignInTry({ account: user.id, address });
+      if (!attempt.allowed) {
+        return NextResponse.json(
+          { success: false, error: tooManyTriesMessage(attempt, "codes") },
+          { status: 429 },
+        );
+      }
+
+      const isValid = await authenticatorCodeAccepted(user.id, credential, String(totpCode));
 
       if (!isValid) {
-        recordTotpFailure(user.id);
+        await noteSignIn(attempt, "failure", { path: "phone", factor: "authenticator" });
         return NextResponse.json(
           { success: false, error: "Invalid code. Please try again." },
           { status: 400 },
         );
       }
-      clearTotpFailures(user.id);
+      await noteSignIn(attempt, "success", { path: "phone", factor: "authenticator" });
 
       // Update last used
       await db
         .update(totpCredentials)
         .set({ lastUsedAt: new Date(), updatedAt: new Date() })
         .where(eq(totpCredentials.id, credential.id));
-    } else if (passkeyToken) {
+    } else {
       // A passkey or Telegram approval finished for this account in the last
-      // 5 minutes (same check as mobile-login's passkey path).
+      // 5 minutes (same check as mobile-login's passkey path), used once.
+      attempt = uncountedTry(user.id);
       const proof = readSecondStepToken(passkeyToken, { secret: JWT_SECRET });
-      if (!proof || proof.userId !== user.id) {
+      if (
+        !proof ||
+        proof.userId !== user.id ||
+        !(await useSecondStepProofOnce(String(passkeyToken), proof))
+      ) {
+        await noteSignIn(attempt, "failure", { path: "phone", factor: "passkey-or-proof" });
         return NextResponse.json(
           { success: false, error: "Invalid passkey token" },
           { status: 401 },
         );
       }
+      await noteSignIn(attempt, "success", { path: "phone", factor: "passkey-or-proof" });
     }
 
     // 2FA verified — issue tokens (same as mobile-login success path)
@@ -173,9 +182,11 @@ export async function POST(request: NextRequest) {
 
     // Same body as a sign-in without a second step (lib/mobileSession.ts),
     // plus what a recovery code sign-in needs to tell the person.
-    return NextResponse.json(
-      recovery ? { ...mobileSessionBody(user), recovery } : mobileSessionBody(user),
-    );
+    const signedIn = await startPhoneSession(user, request, {
+      dataShape: (body as { dataShape?: unknown }).dataShape,
+    });
+    if (!signedIn) return phoneSessionNotStarted();
+    return NextResponse.json(recovery ? { ...signedIn, recovery } : signedIn);
   } catch (error) {
     console.error("❌ [Mobile Auth] 2FA verify error:", error);
     return NextResponse.json(

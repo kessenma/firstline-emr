@@ -41,7 +41,7 @@ export const MessageParticipants: React.FC<MessageParticipantsProps> = ({ partic
                                 setSelectedUserId(participant._id)
                                 handleClick(participant._id)
                             }}
-                            className="text-[10px] font-mono bg-muted px-2 py-1 rounded hover:bg-accent hover:text-accent-foreground"
+                            className="text-code bg-muted px-2 py-1 rounded hover:bg-accent hover:text-accent-foreground"
                         >
                             {participant._id.slice(0, 6)}...
                         </button>

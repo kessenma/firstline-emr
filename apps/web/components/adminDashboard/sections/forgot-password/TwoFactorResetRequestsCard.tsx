@@ -56,7 +56,7 @@ export function TwoFactorResetRequestsCard({ token, refreshKey, onOpen }: Props)
                             <p className="text-sm font-medium text-foreground">{`${r.user.name} (${r.user.email})`}</p>
                             <p className="text-sm text-muted-foreground">{requestStatusLine(r, when)}</p>
                         </div>
-                        <Button type="button" variant="outline" size="sm" onClick={() => onOpen(r.user.email)}>
+                        <Button type="button" intent="outline" size="sm" onClick={() => onOpen(r.user.email)}>
                             Open
                         </Button>
                     </div>

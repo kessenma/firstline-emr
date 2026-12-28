@@ -136,7 +136,7 @@ export default function TranslationServiceView() {
             style={[styles.retryButton, { backgroundColor: colors.primary }]}
             onPress={refreshHealth}
           >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
+            <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -392,7 +392,7 @@ export default function TranslationServiceView() {
             disabled={isTestingTranslation}
           >
             {isTestingTranslation ? (
-              <ActivityIndicator size="small" color={colors.textInverse} />
+              <ActivityIndicator size="small" color={colors.primaryForeground} />
             ) : (
               <>
                 <Play size={18} color={colors.textInverse} />

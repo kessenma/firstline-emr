@@ -1,12 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import {
   adjustForContrast,
-  brandCss,
-  brandVariables,
   contrastRatio,
   contrastWarnings,
   LIGHT_BACKGROUND,
   normalizeHex,
+  orgTheme,
+  orgThemeCss,
+  orgThemePageVariables,
   readableTextOn,
 } from "./colors";
 import { fillOrDropLines, fillPlaceholders, findPlaceholders, findUnknownPlaceholders } from "./placeholders";
@@ -89,25 +90,32 @@ describe("colors", () => {
     expect(contrastRatio(adjusted, "#0a0a0a")).toBeGreaterThanOrEqual(3);
   });
 
-  test("brand variables and css", () => {
-    const v = brandVariables("#8b1e1e", "#d4a017");
+  test("page variables and css (orgThemeCss, both scopes)", () => {
+    const v = orgThemePageVariables(orgTheme("#8b1e1e", "#d4a017"));
     expect(Object.keys(v.light).sort()).toEqual(
       [
-        "--accent",
-        "--accent-foreground",
+        "--brand-accent",
+        "--brand-accent-foreground",
         "--org-primary",
         "--org-secondary",
         "--primary",
         "--primary-foreground",
+        "--primary-hover",
+        "--primary-text",
         "--ring",
       ].sort(),
     );
+    // B7: hover and selected stay Firstline's grey.
+    expect(v.light["--accent"]).toBeUndefined();
+    expect(v.dark["--accent"]).toBeUndefined();
     expect(v.light["--primary-foreground"]).toBe("0 0% 100%");
-    const css = brandCss("#8b1e1e", "#d4a017");
+    const css = orgThemeCss("#8b1e1e", "#d4a017");
     expect(css.startsWith(":root{--primary:")).toBe(true);
-    expect(css).toContain(":root.dark{");
-    expect(brandCss(null, null)).toBe("");
-    expect(brandCss("not-a-color", null)).toBe("");
+    expect(css).toContain(":root.dark,.dark{");
+    expect(css).not.toContain("--accent:");
+    expect(orgThemeCss(null, null)).toBe("");
+    expect(orgThemeCss("not-a-color", null)).toBe("");
+    expect(orgThemeCss("#fff;}body{x", null)).toBe("");
   });
 });
 

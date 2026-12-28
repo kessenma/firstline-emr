@@ -20,7 +20,6 @@ const files = [
   "app/api/auth/forgot-password/admin-pw-reset/route.ts",
   "app/api/auth/forgot-password/validate-code/route.ts",
   "app/api/auth/forgot-password/send-verification-code/route.ts",
-  "app/api/auth/forgot-password/get-security-questions/route.ts",
   "app/api/auth/signup/route.ts",
   "app/api/messages/route.ts",
   "app/api/internal-messages/route.ts",

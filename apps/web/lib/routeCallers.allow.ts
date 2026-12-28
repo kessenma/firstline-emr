@@ -47,9 +47,6 @@ const RX_GATE = "A patient or pharmacist with a prescription link, behind the pr
 const CALL_INVITE = "The patient in a video call, known by the call's invite link.";
 const TEST_ACCOUNTS_CLI =
   "Test accounts from the command-line tool: lib/testAccounts/http.ts asks for the key's token (withCli); other methods answer 405; switched off, as an address with no route.";
-const VERIFY_AUTH =
-  "undecided, see lead: part of the Verify-Auth page, which is public so it can be used after a server move.";
-
 export const OPEN_ROUTES: readonly OpenRoute[] = [
   // ── Signing in ────────────────────────────────────────────────────────────────────────
   { file: "app/api/auth/[...nextauth]/route.ts", kind: "before-sign-in", why: "The web sign-in itself (NextAuth)." },
@@ -79,8 +76,6 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/auth/forgot-password/verify-code/route.ts", kind: "before-sign-in", why: RECOVERY },
   { file: "app/api/auth/forgot-password/reset-password/route.ts", kind: "before-sign-in", why: RECOVERY },
   { file: "app/api/auth/forgot-password/admin-pw-reset/route.ts", kind: "before-sign-in", why: RECOVERY },
-  { file: "app/api/auth/forgot-password/get-security-questions/route.ts", kind: "before-sign-in", why: RECOVERY },
-  { file: "app/api/auth/forgot-password/verify-security-answer/route.ts", kind: "before-sign-in", why: RECOVERY },
 
   // ── First-run setup ───────────────────────────────────────────────────────────────────
   { file: "app/api/setup/check/route.ts", kind: "before-sign-in", why: "First-run setup: says whether the server has no accounts yet, and checks the setup code." },
@@ -116,10 +111,12 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/rx-order-qr-code/pharmacy/[uuid]/cancel/route.ts", kind: "own-gate", holds: "loadGatedOrder(", why: RX_GATE },
   { file: "app/api/rx-order-qr-code/pharmacy/[uuid]/unlock/route.ts", kind: "own-gate", holds: "@/lib/rx-access-gate", why: "The prescription's access gate itself: the pharmacist's check opens it." },
   { file: "app/api/telegram-intake-form/[token]/route.ts", kind: "own-gate", holds: "validateIntakeToken(", why: "A patient filling in the intake form, with the link the bot sent them." },
+  { file: "app/api/media/file/[ticket]/[name]/route.ts", kind: "own-gate", holds: "createFileLinkRoute(", why: "A stored file through a link this server signed for that one file and an hour (lib/storage/fileLinks.ts), made after the file's owner rule was checked; players, image tags and Telegram send no session." },
 
   // ── A staff session read another way ──────────────────────────────────────────────────
   { file: "app/api/auth/powersync-token/route.ts", kind: "other-session", holds: "getServerSession(", why: "Reads the web session itself to hand out a sync token." },
-  { file: "app/api/auth/refresh-powersync/route.ts", kind: "other-session", holds: "accountFromSessionToken(", why: "The phone renewing its sync token: reads the phone session and the account's approval." },
+  { file: "app/api/auth/refresh-powersync/route.ts", kind: "other-session", holds: "checkSessionToken(", why: "The phone renewing its sync token: reads the phone session and the account's approval." },
+  { file: "app/api/auth/sign-out/route.ts", kind: "other-session", holds: "checkSessionToken(", why: "A phone signing out: reads its own Bearer session and ends only the session that token names." },
   { file: "app/api/user/check-authorization/route.ts", kind: "other-session", holds: "accountFromSessionToken(", why: "A phone asking whether its account is approved yet: lib/dal.ts refuses accounts that are not." },
   { file: "app/api/auth/webauthn/passkeys/route.ts", kind: "other-session", holds: "getUserIdFromRequest(", why: "A person's own passkeys, from the web session or the phone's." },
   { file: "app/api/auth/webauthn/passkeys/[id]/route.ts", kind: "other-session", holds: "getUserIdFromRequest(", why: "A person's own passkey, from the web session or the phone's." },
@@ -134,8 +131,5 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/cli/info/route.ts", kind: "public", why: "What the command-line tool reads before it has a key: the contract number and the build, nothing else." },
 
   // ── Undecided ─────────────────────────────────────────────────────────────────────────
-  { file: "app/api/auth/verify/totp/route.ts", kind: "undecided", why: VERIFY_AUTH },
-  { file: "app/api/auth/webauthn/verify-test/route.ts", kind: "undecided", why: VERIFY_AUTH },
-  { file: "app/api/auth/verify/zitadel/route.ts", kind: "undecided", why: VERIFY_AUTH },
   { file: "app/api/powersync/health/route.ts", kind: "undecided", why: "undecided, see lead: the sync service's status for the admin screens, the phone's among them." },
 ];

@@ -63,6 +63,7 @@ import {
   MissionEnrollmentSheet,
   SyncStatusSheet,
   ChangePasswordSheet,
+  AppVersionFooter,
 } from './components';
 import { useMissions, useMyMissions, type MissionOption } from '../../hooks/useMissions';
 import { formatDiagnosticsDescription } from '../../utils/gatherSyncDiagnostics';
@@ -95,6 +96,10 @@ import { askSignOut } from '../../services/LocalDataGuard';
 import { useSignOutSheet } from '../../components/SignOutSheet';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { errorForLog } from '../../utils/logSafe';
+import { Heading } from '../../components/ui/Heading';
+
+/** Room the title leaves for the screen padding, Edit and the three header buttons. */
+const TITLE_INSET = 230;
 
 export default function ProfileScreenView() {
   const { theme } = useTheme();
@@ -249,7 +254,7 @@ export default function ProfileScreenView() {
       <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <View style={styles.header}>
-            <Text style={styles.title}>Profile</Text>
+            <Heading horizontalInset={TITLE_INSET}>Profile</Heading>
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
@@ -262,12 +267,9 @@ export default function ProfileScreenView() {
           </View>
           {/* Logout Button in Loading State */}
           <View style={styles.logoutContainer}>
-            <TouchableOpacity
-              style={styles.logoutButtonTop}
-              onPress={handleLogout}
-            >
-              <Text style={styles.logoutButtonTopText}>Logout</Text>
-            </TouchableOpacity>
+            <Button variant="destructive" size="lg" onPress={handleLogout}>
+              Logout
+            </Button>
           </View>
           <View style={styles.loadingContainer}>
             <ActivityIndicator size="large" color={theme.colors.primary} />
@@ -287,7 +289,7 @@ export default function ProfileScreenView() {
       <SafeAreaView style={[styles.safeArea, { paddingTop: statusBarInset }]}>
         <View style={styles.container}>
           <View style={styles.header}>
-            <Text style={styles.title}>Profile</Text>
+            <Heading horizontalInset={TITLE_INSET}>Profile</Heading>
             <TouchableOpacity
               onPress={() => setIsSettingsOpen(true)}
               style={styles.settingsButton}
@@ -300,22 +302,16 @@ export default function ProfileScreenView() {
           </View>
           {/* Logout Button in Error State */}
           <View style={styles.logoutContainer}>
-            <TouchableOpacity
-              style={styles.logoutButtonTop}
-              onPress={handleLogout}
-            >
-              <Text style={styles.logoutButtonTopText}>Logout</Text>
-            </TouchableOpacity>
+            <Button variant="destructive" size="lg" onPress={handleLogout}>
+              Logout
+            </Button>
           </View>
           <View style={styles.errorContainer}>
             <Text style={styles.errorIcon}>⚠️</Text>
             <Text style={styles.errorText}>{error}</Text>
-            <TouchableOpacity
-              style={[styles.actionButton, { marginTop: spacing.md }]}
-              onPress={refreshProfile}
-            >
-              <Text style={styles.actionButtonText}>Retry</Text>
-            </TouchableOpacity>
+            <Button variant="outline" onPress={refreshProfile} style={{ marginTop: spacing.md }}>
+              Retry
+            </Button>
           </View>
         </View>
         {signOutSheet.sheet}
@@ -363,7 +359,7 @@ export default function ProfileScreenView() {
         value={formData[field] as string}
         onChangeText={value => updateFormData(field, value)}
         placeholder={placeholder}
-        placeholderTextColor={theme.colors.textTertiary}
+        placeholderTextColor={theme.colors.placeholder}
       />
     </View>
   );
@@ -598,7 +594,7 @@ export default function ProfileScreenView() {
         <View style={styles.header}>
           {/* The demo mark beside the title, only on a demo while its banner is closed. */}
           <View style={styles.titleGroup}>
-            <Text style={styles.title}>Profile</Text>
+            <Heading horizontalInset={TITLE_INSET}>Profile</Heading>
             <DemoHeaderMark />
           </View>
           <View style={styles.headerRight}>
@@ -687,12 +683,9 @@ export default function ProfileScreenView() {
         >
           {/* Logout Button */}
           <View style={styles.logoutContainer}>
-            <TouchableOpacity
-              style={styles.logoutButtonTop}
-              onPress={handleLogout}
-            >
-              <Text style={styles.logoutButtonTopText}>Logout</Text>
-            </TouchableOpacity>
+            <Button variant="destructive" size="lg" onPress={handleLogout}>
+              Logout
+            </Button>
             {/* On a demo whose banner was closed: the banner's "Leave the demo". */}
             <DemoLeaveButton />
           </View>
@@ -758,7 +751,14 @@ export default function ProfileScreenView() {
                 />
               ) : (
                 <View style={styles.avatarContainer}>
-                  <Text style={styles.avatarText}>
+                  {/* Initials sit in a fixed circle: they never grow past it (audit M10). */}
+                  <Text
+                    style={styles.avatarText}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.5}
+                    maxFontSizeMultiplier={1}
+                  >
                     {formData.firstName.charAt(0)}
                     {formData.lastName.charAt(0)}
                   </Text>
@@ -1172,6 +1172,7 @@ export default function ProfileScreenView() {
             </View>
           </View>
 
+          <AppVersionFooter />
         </FormLayout>
 
         {/* Settings Sheet */}
@@ -1359,11 +1360,6 @@ const createStyles = (theme: Theme) =>
       paddingVertical: spacing.md,
       borderBottomWidth: 1,
       borderBottomColor: theme.colors.border,
-    },
-    title: {
-      fontSize: typography.fontSize.xxl,
-      fontWeight: typography.fontWeight.bold,
-      color: theme.colors.text,
     },
     titleGroup: {
       flexDirection: 'row',
@@ -1605,7 +1601,7 @@ const createStyles = (theme: Theme) =>
       fontWeight: theme.typography.fontWeight.medium,
     },
     pickerOptionTextSelected: {
-      color: theme.colors.textInverse,
+      color: theme.colors.primaryForeground,
     },
     chipContainer: {
       flexDirection: 'row',
@@ -1615,7 +1611,7 @@ const createStyles = (theme: Theme) =>
     chip: {
       flexDirection: 'row',
       alignItems: 'center',
-      backgroundColor: theme.palette.cello[100],
+      backgroundColor: theme.colors.secondary,
       paddingVertical: theme.spacing.xs + 2,
       paddingHorizontal: theme.spacing.md,
       borderRadius: theme.borderRadius.pill,
@@ -1623,18 +1619,18 @@ const createStyles = (theme: Theme) =>
     },
     chipText: {
       fontSize: theme.typography.fontSize.base,
-      color: theme.palette.cello[700],
+      color: theme.colors.secondaryForeground,
       fontWeight: theme.typography.fontWeight.medium,
     },
     chipRemove: {
       fontSize: theme.typography.fontSize.lg,
-      color: theme.palette.cello[700],
+      color: theme.colors.secondaryForeground,
       fontWeight: theme.typography.fontWeight.semibold,
       lineHeight: theme.typography.fontSize.lg,
     },
     emptyChipText: {
       fontSize: theme.typography.fontSize.sm,
-      color: theme.colors.textTertiary,
+      color: theme.colors.textSecondary,
       fontStyle: 'italic',
     },
     lastSpecialtyHint: {
@@ -1679,29 +1675,12 @@ const createStyles = (theme: Theme) =>
       color: theme.colors.textSecondary,
       marginTop: theme.spacing.xs,
     },
-    actionButton: {
-      backgroundColor: theme.colors.surface,
-      paddingVertical: theme.spacing.base,
-      paddingHorizontal: theme.spacing.lg,
-      borderRadius: theme.borderRadius.lg,
-      marginBottom: theme.spacing.md,
-      borderWidth: 1,
-      borderColor: theme.colors.border,
-      alignItems: 'center',
-      ...theme.shadows.sm,
-    },
-    actionButtonText: {
-      fontSize: theme.typography.fontSize.md,
-      fontWeight: theme.typography.fontWeight.semibold,
-      color: theme.colors.primary,
-      textAlign: 'center',
-    },
     saveButton: {
       backgroundColor: theme.colors.primary,
       borderColor: theme.colors.primary,
     },
     saveButtonText: {
-      color: theme.colors.textInverse,
+      color: theme.colors.primaryForeground,
     },
     logoutButton: {
       backgroundColor: theme.colors.error,
@@ -1714,19 +1693,6 @@ const createStyles = (theme: Theme) =>
     logoutContainer: {
       paddingHorizontal: spacing.lg,
       marginBottom: spacing.base,
-    },
-    logoutButtonTop: {
-      backgroundColor: theme.colors.error,
-      paddingVertical: spacing.base,
-      paddingHorizontal: spacing.lg,
-      borderRadius: theme.borderRadius.lg,
-      alignItems: 'center',
-      ...theme.shadows.sm,
-    },
-    logoutButtonTopText: {
-      fontSize: typography.fontSize.md,
-      fontWeight: typography.fontWeight.semibold,
-      color: theme.colors.textInverse,
     },
     downloadRow: {
       flexDirection: 'row' as const,

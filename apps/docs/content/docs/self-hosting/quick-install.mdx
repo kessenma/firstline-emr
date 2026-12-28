@@ -77,9 +77,9 @@ It asks:
 2. On a fresh server, your email for the Coolify admin account.
 3. The **patient bot** token. The installer checks it with Telegram and reads the bot's name from
    there, so you don't type the name. See [Telegram bot](/services/telegram-bot/).
-4. About staff notifications. iPhone push goes through Firstline's **central push server**, and
-   Apple accepts pushes only from the app's publisher, so the central server serves organizations
-   Firstline hosts. On your server, staff get their notices through a **staff Telegram bot** instead,
+4. About staff notifications. Apple accepts pushes to the App Store app only when they are signed
+   with the publisher's key, which stays on Firstline's own servers, so your server can't push to
+   it. On your server, staff get their notices through a **staff Telegram bot** instead,
    so the installer recommends one. Its name is read from Telegram too. See
    [Staff bot](/services/staff-bot/).
 5. Whether to send email through [Resend](https://resend.com) (recommended: sign-up confirmations and

@@ -272,7 +272,7 @@ function Calendar({
                 table: "w-full border-collapse space-y-1",
                 head_row: "flex",
                 head_cell:
-                  "text-muted-foreground rounded-md w-10 font-normal text-[0.8rem]",
+                  "text-muted-foreground rounded-md w-10 font-normal text-caption",
                 row: "flex w-full mt-2",
                 cell: "h-10 w-10 text-center text-sm p-0 relative [&:has([aria-selected])]:bg-transparent first:[&:has([aria-selected])]:rounded-l-md last:[&:has([aria-selected])]:rounded-r-md",
                 day: cn(

@@ -1,8 +1,11 @@
-// Admin "Sign out of all phones" (/api/admin/POST/sign-out-phones) with a
-// stand-in database: only admins can use it, it raises the account's token
-// version so the account's phone session tokens stop working, and it leaves a
-// log row naming the admin and the account by id only.
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Admin "End sessions" (/api/admin/POST/sign-out-phones) with a stand-in
+// database: only admins can use it; it ends the account's phone sessions, its
+// browser sessions or both (lib/sessions/), so their tokens stop working at the
+// next request; and it leaves a log row naming the admin and the account by id
+// only.
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId, testSessionStore } from "@/lib/testing/sessionTokens";
 import { getTableName } from "drizzle-orm";
 import { CLINICIAN } from "@firstline/shared/user";
 
@@ -79,7 +82,7 @@ mock.module("next-auth/next", () => ({ getServerSession: async () => null }));
 mock.module("@/lib/auth", () => ({ authOptions: {} }));
 
 let signOutPhones: (req: Request) => Promise<Response>;
-let tokenFor: (id: string) => string;
+let tokenFor: (id: string, kind?: "web" | "phone") => string;
 let accountFromSessionToken: (t: string) => Promise<unknown>;
 
 beforeAll(async () => {
@@ -87,14 +90,15 @@ beforeAll(async () => {
   const route = await import("./route");
   signOutPhones = (req) => route.POST(new NextRequest(req));
   const { signSessionToken } = await import("@/lib/sessionToken");
-  tokenFor = (id) => {
+  tokenFor = (id, kind = "phone") => {
     const u = state.users.find((x) => x.id === id)!;
-    return signSessionToken({ id, email: u.email }, u.tokenVersion);
+    return signSessionToken({ id, email: u.email, sessionId: testSessionId(id, kind) }, u.tokenVersion);
   };
   accountFromSessionToken = (await import("@/lib/sessionTokenAccount")).accountFromSessionToken;
 });
 
 beforeEach(() => {
+  testSessionStore().rows.clear();
   const common = { authorized: true, tokenVersion: 0, accountType: CLINICIAN, doctorSpecialty: [] };
   state.users = [
     { ...common, id: ADMIN, email: "hala@example.test", firstName: "Hala", lastName: "Test", admin: { id: "adm-1" } },
@@ -127,6 +131,7 @@ describe("sign a user out of all phones", () => {
 
   test("an admin ends the account's phone sessions and leaves a log row", async () => {
     const phoneToken = tokenFor(DOCTOR);
+    const browserToken = tokenFor(DOCTOR, "web");
     expect(await accountFromSessionToken(phoneToken)).not.toBeNull();
 
     const lines: string[] = [];
@@ -140,9 +145,13 @@ describe("sign a user out of all phones", () => {
     }
 
     expect(res.status).toBe(200);
-    expect(state.users[1].tokenVersion).toBe(1);
-    expect(state.users[0].tokenVersion).toBe(0);
+    expect(await res.json()).toEqual({ ok: true, ended: { phone: 1 } });
+    // The sessions end; the version numbers stay, so the browser's API token keeps working.
+    expect(state.users[1].tokenVersion).toBe(0);
     expect(await accountFromSessionToken(phoneToken)).toBeNull();
+    expect(await accountFromSessionToken(browserToken)).not.toBeNull();
+    const rows = [...testSessionStore().rows.values()].filter((r) => r.userId === DOCTOR);
+    expect(rows.find((r) => r.kind === "phone")).toMatchObject({ endReason: "ended_by_admin" });
 
     expect(state.logs).toHaveLength(1);
     expect(state.logs[0]).toMatchObject({
@@ -150,6 +159,7 @@ describe("sign a user out of all phones", () => {
       userId: DOCTOR,
       changedBy: ADMIN,
       isAdminAction: true,
+      changes: [{ field: "phoneSessions", oldValue: null, newValue: "signed out by an admin" }],
     });
 
     const logged = lines.join("\n");
@@ -170,4 +180,50 @@ describe("sign a user out of all phones", () => {
     expect((await signOutPhones(post({}, tokenFor(ADMIN)))).status).toBe(400);
     expect((await signOutPhones(post({ userId: "not-an-id" }, tokenFor(ADMIN)))).status).toBe(400);
   });
+
+  test("web: the account's browsers end, its phones stay", async () => {
+    const phoneToken = tokenFor(DOCTOR);
+    const browserToken = tokenFor(DOCTOR, "web");
+    const res = await signOutPhones(post({ userId: DOCTOR, kind: "web" }, tokenFor(ADMIN)));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, ended: { web: 1 } });
+    expect(await accountFromSessionToken(browserToken)).toBeNull();
+    expect(await accountFromSessionToken(phoneToken)).not.toBeNull();
+    expect(state.logs[0]).toMatchObject({
+      changes: [{ field: "webSessions", oldValue: null, newValue: "signed out by an admin" }],
+    });
+  });
+
+  test("both: every session of the account ends; the admin's own stay", async () => {
+    const tokens = [tokenFor(DOCTOR), tokenFor(DOCTOR), tokenFor(DOCTOR, "web")];
+    const adminToken = tokenFor(ADMIN);
+    const res = await signOutPhones(post({ userId: DOCTOR, kind: "both" }, adminToken));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual({ ok: true, ended: { web: 1, phone: 2 } });
+    for (const token of tokens) expect(await accountFromSessionToken(token)).toBeNull();
+    expect(await accountFromSessionToken(adminToken)).not.toBeNull();
+    expect((state.logs[0] as { changes: { field: string }[] }).changes.map((c) => c.field)).toEqual([
+      "webSessions",
+      "phoneSessions",
+    ]);
+  });
+
+  test("an admin may end their own sessions (they sign in again)", async () => {
+    const adminToken = tokenFor(ADMIN);
+    const res = await signOutPhones(post({ userId: ADMIN, kind: "both" }, adminToken));
+    expect(res.status).toBe(200);
+    expect(await accountFromSessionToken(adminToken)).toBeNull();
+  });
+
+  test("any other kind: 400, nothing ends", async () => {
+    const phoneToken = tokenFor(DOCTOR);
+    for (const kind of ["all", "", null, 1, "cli", "toString"]) {
+      const res = await signOutPhones(post({ userId: DOCTOR, kind }, tokenFor(ADMIN)));
+      expect(res.status).toBe(400);
+    }
+    expect(await accountFromSessionToken(phoneToken)).not.toBeNull();
+    expect(state.logs).toHaveLength(0);
+  });
 });
+
+afterAll(() => stopTestSessions());

@@ -3,12 +3,14 @@
 // Public: the organization logo at one of the generated sizes. Only ever
 // streams the key stored in the profile, so it can't be used to read other
 // objects. URLs carry ?v={hash}; a matching hash is cached for a year.
+// Besides the square sizes (512, 192, 180, 64): `wide` and `dark-512` … `dark-64` for the
+// extra logos (design-system Phase 9, Q8); those fall back to the square logo's route.
 
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { LOGO_SIZES } from "@firstline/shared/org";
 import { getOrgProfile } from "@/lib/org/profile";
-import { MAX_SERVED_BYTES } from "@/lib/org/logo";
+import { MAX_SERVED_BYTES, logoFileFor } from "@/lib/org/logo";
 import { storageService } from "@/lib/storage";
 import { storedFileResponse } from "@/lib/storage/fileResponse";
 
@@ -19,19 +21,32 @@ function fallback(request: NextRequest) {
   return res;
 }
 
+/** `wide` or `dark-<size>`: the extra logos. */
+const VARIANT_NAME = new RegExp(`^(wide|dark-(${LOGO_SIZES.join("|")}))$`);
+
 export async function GET(request: NextRequest, context: { params: Promise<{ size: string }> }) {
   const { size } = await context.params;
-  if (!(LOGO_SIZES as readonly number[]).includes(Number(size))) {
+  const isSquare = (LOGO_SIZES as readonly number[]).includes(Number(size));
+  if (!isSquare && !VARIANT_NAME.test(size)) {
     return NextResponse.json({ message: "Unknown size" }, { status: 404 });
   }
   const profile = await getOrgProfile();
-  const key = profile.logoKeys?.[size as keyof NonNullable<typeof profile.logoKeys>];
-  if (!profile.logoHash || !key) return fallback(request);
+  let key: string | undefined;
+  let hash: string | null;
+  if (isSquare) {
+    key = profile.logoKeys?.[size as `${(typeof LOGO_SIZES)[number]}`];
+    hash = profile.logoHash;
+  } else {
+    const file = logoFileFor(profile.logoKeys, size);
+    key = file?.key;
+    hash = file?.hash ?? null;
+  }
+  if (!hash || !key) return fallback(request);
 
   const object = await storageService.getSmallObject(key, MAX_SERVED_BYTES);
   if (!object) return fallback(request);
 
-  const current = request.nextUrl.searchParams.get("v") === profile.logoHash;
+  const current = request.nextUrl.searchParams.get("v") === hash;
   return storedFileResponse(new Uint8Array(object.body), {
     fileName: `logo-${size}.png`,
     file: { made: "logo" },

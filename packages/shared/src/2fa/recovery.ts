@@ -121,6 +121,13 @@ export interface AdminTwoFactorSummary {
   pendingReset: { expiresAt: string; createdAt: string } | null;
   /** The account is the administrator's own (they can't reset it here). */
   isSelf: boolean;
+  /**
+   * Wrong passwords and codes in a row since the last sign-in, and whether
+   * password and code tries wait (until `waitUntil`) or are locked until an
+   * administrator clears them (POST /api/admin/POST/clear-sign-in-limit).
+   * Absent from servers without the limit on tries.
+   */
+  signInLimit?: { failures: number; waitUntil: string | null; locked: boolean };
 }
 
 /** POST /api/admin/POST/reset-two-factor, body `{ userId }` */

@@ -10,7 +10,9 @@
 // - Status and test answer only for the signed-in account.
 // - Removal needs the session plus a current code or the password, and keeps
 //   the last second step when the server requires one.
-import { afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId } from "@/lib/testing/sessionTokens";
 import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -164,6 +166,7 @@ let bearerFor: (userId: string) => string;
 let setupTokenFor: (userId: string) => string;
 let encrypt: (raw: string) => { encrypted: string; iv: string; tag: string };
 let resetCodeLimit: () => void;
+let freeTries = 0;
 let PASSWORD_HASH = "";
 
 beforeAll(async () => {
@@ -179,15 +182,21 @@ beforeAll(async () => {
   remove = (req) => d.DELETE(new NextRequest(req));
   status = (req) => st.GET(new NextRequest(req));
   const { signSessionToken } = await import("@/lib/sessionToken");
-  bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test` }, 0);
+  bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test`, sessionId: testSessionId(id) }, 0);
   const { signSecondStepSetupToken } = await import("@/lib/secondStepSetup");
   setupTokenFor = (id) => signSecondStepSetupToken(id, SECRET)!;
   const totp = await import("@/lib/totp");
   encrypt = totp.encryptSecret;
-  const attempts = await import("@/lib/totpAttempts");
-  resetCodeLimit = attempts._resetTotpFailures;
+  // Tries and used codes are counted in memory here (lib/signInLimits.ts).
+  const signInLimits = await import("@/lib/signInLimits");
+  const limits = signInLimits.memorySignInLimitStore();
+  signInLimits._useSignInLimitStore(limits);
+  resetCodeLimit = () => limits.rows.clear();
+  freeTries = signInLimits.SIGN_IN_LIMIT_DEFAULTS.freeTries;
   PASSWORD_HASH = await bcrypt.hash("correct horse battery", 4);
 });
+
+afterAll(async () => (await import("@/lib/signInLimits"))._useSignInLimitStore(null));
 
 const savedEnv = { ...process.env };
 beforeEach(() => {
@@ -546,7 +555,7 @@ describe("removing the authenticator", () => {
 
   test("wrong codes stop after the sign-in limit", async () => {
     const raw = giveAuthenticator(RAMI);
-    for (let i = 0; i < 5; i++) await del({ code: wrongCodeFor(raw) }, bearerFor(RAMI));
+    for (let i = 0; i < freeTries; i++) await del({ code: wrongCodeFor(raw) }, bearerFor(RAMI));
     const res = await del({ code: codeFor(raw) }, bearerFor(RAMI));
     expect(res.status).toBe(429);
     expect(activeTotpOf(RAMI)).toBeDefined();
@@ -600,3 +609,5 @@ describe("removing the authenticator", () => {
     expect(demoDecision("POST", "/api/auth/totp/verify-setup")).toBe("block");
   });
 });
+
+afterAll(() => stopTestSessions());

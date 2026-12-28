@@ -86,25 +86,25 @@ function RolesCard({ demo, onEntering }: { demo: DemoInfo; onEntering?: () => vo
           No account needed. You come in as an admin of a made-up clinic and can open
           everything.
         </p>
-        <Button
+        <Button intent="primary"
           type="button"
           onClick={() => enter(defaultRole)}
           disabled={entering !== null}
           className="w-full"
         >
-          {entering === defaultRole && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+          {entering === defaultRole && <Loader2 className="h-4 w-4 animate-spin" />}
           {entering === defaultRole ? "Opening the demo" : "Enter the demo"}
         </Button>
         {offersDoctor && defaultRole !== "doctor" && (
           <div className="flex flex-col gap-2 border-t border-border pt-3">
             <Button
               type="button"
-              variant="outline"
+              intent="outline"
               onClick={() => enter("doctor")}
               disabled={entering !== null}
               className="w-full"
             >
-              {entering === "doctor" && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {entering === "doctor" && <Loader2 className="h-4 w-4 animate-spin" />}
               {entering === "doctor" ? "Opening the demo" : "Enter as a doctor"}
             </Button>
             <p className="text-xs text-muted-foreground">{DEMO_DOCTOR_ENTRY_NOTE}</p>

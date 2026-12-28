@@ -5,7 +5,7 @@ import type React from "react"
 import { useState, useRef, useEffect } from "react"
 import Link from "next/link"
 import { Menu } from 'lucide-react'
-import { OrgLogo } from "@/components/org/OrgLogo"
+import { OrgLogo, OrgWideLogo } from "@/components/org/OrgLogo"
 import { useOrg } from "@/components/org/OrgProvider"
 import { usePathname } from "next/navigation"
 import { motion, AnimatePresence, useMotionValue, useTransform } from "framer-motion"
@@ -84,6 +84,13 @@ const LoggedOutNav: React.FC<LoggedOutNavProps> = ({ className }) => {
                     <div className="flex flex-col gap-0 items-center">
                     <div className="flex gap-2 items-center">
                         <Link href="/" className="flex gap-2 items-center">
+                            {/* The organization's wide logo (it carries the name) when uploaded. */}
+                            {org.logoVariants?.wide ? (
+                                <div onClick={handleLogoClick} className="cursor-pointer">
+                                    <OrgWideLogo height={30} fallback={null} />
+                                </div>
+                            ) : (
+                            <>
                             <div
                                 onClick={handleLogoClick}
                                 className={`cursor-pointer transition-transform duration-300 ease-in-out ${isPulsing ? 'pulse-on-click' : 'hover:scale-150'}`}
@@ -96,6 +103,8 @@ const LoggedOutNav: React.FC<LoggedOutNavProps> = ({ className }) => {
                             >
                                 <bdi>{org.shortName}</bdi>
                             </motion.p>
+                            </>
+                            )}
                         </Link>
                     </div>
                     {pathname === '/new-patient' && (

@@ -2,10 +2,10 @@
 
 // components/verify-auth/VerifyAuthPanel.tsx
 // The interactive post-migration verification tool. Three self-contained checks
-// that each prove a different piece of auth survived a server move — with no
-// login required, so it works from a fresh browser (incl. the mobile app's
-// "open in browser" card). Reused by app/verify-auth/page.tsx and the admin
-// dashboard section.
+// that each prove a different piece of auth survived a server move. For
+// administrators: the page and its routes need an admin session (the mobile
+// app's "open in browser" card leads through web sign-in first). Reused by
+// app/verify-auth/page.tsx and the admin dashboard section.
 
 import { useState } from "react";
 import {
@@ -163,7 +163,7 @@ export default function VerifyAuthPanel() {
   return (
     <div className="space-y-4 max-w-2xl">
       <div className="flex items-start gap-2">
-        <ShieldCheck className="h-6 w-6 text-teal-600 dark:text-teal-400 flex-shrink-0" />
+        <ShieldCheck className="h-6 w-6 text-success flex-shrink-0" />
         <div>
           <h2 className="text-lg font-semibold text-foreground">
             Verify Auth Migration
@@ -191,11 +191,11 @@ export default function VerifyAuthPanel() {
           Authenticates with a real passkey against this server&apos;s database —
           proving the credential migrated and the WebAuthn domain is preserved.
         </p>
-        <Button size="sm" onClick={testPasskey} disabled={pkStatus === "running"}>
+        <Button intent="primary" size="sm" onClick={testPasskey} disabled={pkStatus === "running"}>
           {pkStatus === "running" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <Fingerprint className="h-3.5 w-3.5 mr-1.5" />
+            <Fingerprint className="h-3.5 w-3.5" />
           )}
           Test my passkey
         </Button>
@@ -225,14 +225,14 @@ export default function VerifyAuthPanel() {
         </p>
         <Button
           size="sm"
-          variant="outline"
+          intent="outline"
           onClick={testZitadel}
           disabled={zStatus === "running"}
         >
           {zStatus === "running" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
           ) : (
-            <Globe className="h-3.5 w-3.5 mr-1.5" />
+            <Globe className="h-3.5 w-3.5" />
           )}
           Check Zitadel
         </Button>
@@ -257,8 +257,10 @@ export default function VerifyAuthPanel() {
           <StatusIcon status={tStatus} />
         </div>
         <p className="text-xs text-muted-foreground">
-          Enter your email and a current 6-digit code. Proves the TOTP secret
-          decrypts on this server (TOTP_ENCRYPTION_KEY matches).
+          Enter the account&apos;s email and a current 6-digit code from its
+          authenticator app. Proves the TOTP secret decrypts on this server
+          (TOTP_ENCRYPTION_KEY matches). Wrong codes count toward that
+          account&apos;s sign-in limit (5 per 15 minutes).
         </p>
         <div className="flex flex-wrap gap-2">
           <input
@@ -278,14 +280,14 @@ export default function VerifyAuthPanel() {
           />
           <Button
             size="sm"
-            variant="outline"
+            intent="outline"
             onClick={testTotp}
             disabled={tStatus === "running" || !tEmail || tCode.length !== 6}
           >
             {tStatus === "running" ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
             ) : (
-              <KeyRound className="h-3.5 w-3.5 mr-1.5" />
+              <KeyRound className="h-3.5 w-3.5" />
             )}
             Verify
           </Button>

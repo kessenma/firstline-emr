@@ -5,12 +5,17 @@ import { newPasswordProblem } from "@firstline/shared/user";
 import { findUserByEmail, resetPasswordWithCode } from "@/lib/auth-db-helpers";
 import {
   RESET_CODE_REFUSED,
-  recordWrongCode,
   resetAllowed,
   resetDone,
   standInResetCode,
-  tooManyWrongCodes,
 } from "@/lib/passwordResetProof";
+import {
+  clearSignInLimit,
+  noteSignIn,
+  signInAddress,
+  startSignInTry,
+  tooManyTriesMessage,
+} from "@/lib/signInLimits";
 import { errorSummary } from "@/lib/errorSummary";
 
 export async function POST(request: NextRequest) {
@@ -38,10 +43,15 @@ export async function POST(request: NextRequest) {
 
     // The code from the email must have been entered: the reset token from
     // verify-code, the code itself, or (older phone builds) a code entered on
-    // this server in the last 15 minutes (lib/passwordResetProof.ts).
-    if (tooManyWrongCodes(email)) {
+    // this server in the last 15 minutes (lib/passwordResetProof.ts). Refused
+    // tries count per email address, known or not (lib/signInLimits.ts).
+    const attempt = await startSignInTry({
+      emailedCode: { kind: "reset-code", email: String(email) },
+      address: signInAddress(request.headers),
+    });
+    if (!attempt.allowed) {
       return NextResponse.json(
-        { message: "Too many wrong codes. Wait 15 minutes, then try again." },
+        { message: tooManyTriesMessage(attempt, "codes") },
         { status: 429 },
       );
     }
@@ -61,8 +71,8 @@ export async function POST(request: NextRequest) {
       resetToken,
       code: tempCode,
     });
-    if (!storedCode || !proven) {
-      if (typeof tempCode === "string" && tempCode) recordWrongCode(email);
+    if (!user || !storedCode || !proven) {
+      await noteSignIn(attempt, "failure", { path: "password-reset", factor: "emailed-code" });
       return NextResponse.json({ message: RESET_CODE_REFUSED }, { status: 400 });
     }
 
@@ -73,6 +83,7 @@ export async function POST(request: NextRequest) {
     const success = await resetPasswordWithCode(email, hashedPassword);
 
     if (!success) {
+      await noteSignIn(attempt, "not-checked", { path: "password-reset", factor: "emailed-code" });
       return NextResponse.json(
         { message: "Failed to reset password" },
         { status: 500 },
@@ -80,6 +91,9 @@ export async function POST(request: NextRequest) {
     }
 
     resetDone(email);
+    // A new password is the way back in: it also clears the account's lock.
+    await noteSignIn(attempt, "success", { path: "password-reset", factor: "emailed-code" });
+    await clearSignInLimit(user.id);
     return NextResponse.json(
       { message: "Password reset successfully" },
       { status: 200 },

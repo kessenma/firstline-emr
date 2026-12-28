@@ -1,6 +1,6 @@
 // scripts/test-signup.ts
 import { db } from "../db/connection";
-import { users, admins, securityQuestions, userSettings } from "../db/schema";
+import { users, admins, userSettings } from "../db/schema";
 import { count } from "drizzle-orm";
 
 async function testSignupFlow() {
@@ -60,7 +60,7 @@ async function testSignupFlow() {
 
     // 5. Check database schema
     console.log("\n\n📋 Database Tables:");
-    const tables = ["users", "admins", "security_questions", "user_settings"];
+    const tables = ["users", "admins", "user_settings"];
     for (const table of tables) {
       let tableCount = 0;
       switch (table) {
@@ -69,9 +69,6 @@ async function testSignupFlow() {
           break;
         case "admins":
           [{ count: tableCount }] = await db.select({ count: count() }).from(admins);
-          break;
-        case "security_questions":
-          [{ count: tableCount }] = await db.select({ count: count() }).from(securityQuestions);
           break;
         case "user_settings":
           [{ count: tableCount }] = await db.select({ count: count() }).from(userSettings);

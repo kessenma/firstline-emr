@@ -31,6 +31,8 @@ import {
 import { db } from "@/db";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import { PROFILE_ID, writeOrgProfile, type OrgProfilePatch } from "./profileWrite";
+import { servedAddress } from "./serviceAddress";
+import { logoVariantUrls, themeVersionOf } from "./theme";
 
 export { PROFILE_ID };
 export type { OrgProfilePatch };
@@ -162,6 +164,8 @@ export function toPublicProfile(
     secondaryColor: profile.secondaryColor,
     brandPatientPages: profile.brandPatientPages,
     showPoweredBy: profile.showPoweredBy,
+    themeVersion: themeVersionOf(profile),
+    ...(logoVariantUrls(profile) ? { logoVariants: logoVariantUrls(profile) } : {}),
     staffDocumentVersions,
     services: publicServiceUrls(),
     phoneCodeList: profile.phoneCodeList,
@@ -185,11 +189,14 @@ function envUrl(name: string): string | null {
   return v.replace(/\/+$/, "");
 }
 
-/** Where the app finds offline sync and video calls for this server. */
+/**
+ * Where the app finds offline sync and video calls for this server. A production server
+ * leaves out a plain http:// or ws:// address (lib/org/serviceAddress.ts).
+ */
 export function publicServiceUrls(): NonNullable<PublicOrgProfile["services"]> {
   return {
-    powersync: envUrl("PUBLIC_POWERSYNC_URL"),
-    livekit: envUrl("NEXT_PUBLIC_LIVEKIT_URL"),
+    powersync: servedAddress("PUBLIC_POWERSYNC_URL", envUrl("PUBLIC_POWERSYNC_URL")),
+    livekit: servedAddress("NEXT_PUBLIC_LIVEKIT_URL", envUrl("NEXT_PUBLIC_LIVEKIT_URL")),
   };
 }
 

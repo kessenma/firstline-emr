@@ -24,8 +24,8 @@ export function FeatureItem({
         <Icon className="w-6 h-6 text-primary drop-shadow-sm" />
       </div>
       <div className="pt-1">
-        <h3 className="text-lg font-bold text-foreground font-aleo group-hover:text-primary transition-colors duration-300">{title}</h3>
-        <p className="mt-2 text-sm text-muted-foreground font-figtree leading-relaxed">{description}</p>
+        <h3 className="text-lg font-bold text-foreground group-hover:text-primary transition-colors duration-300">{title}</h3>
+        <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{description}</p>
       </div>
     </div>
   );

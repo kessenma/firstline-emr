@@ -7,6 +7,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { notifications, notificationRecipients } from "@/db/schema";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { enumValueProblem } from "@/lib/enumField";
 
 interface CreateNotificationRequest {
   message: string;
@@ -44,6 +45,13 @@ export async function POST(request: NextRequest) {
         { error: "Message is required" },
         { status: 400 },
       );
+    }
+
+    // type goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500.
+    const typeProblem = enumValueProblem("type", type, notifications.type);
+    if (typeProblem) {
+      return NextResponse.json({ error: typeProblem, field: "type" }, { status: 400 });
     }
 
     // Use a transaction for multi-table insert

@@ -13,7 +13,6 @@ export const NO_AUTHENTICATOR_TO_REMOVE = "No authenticator app is set up for th
 export const WRONG_REMOVAL_CODE =
   "That code is not right. Check your authenticator app and try again.";
 export const WRONG_REMOVAL_PASSWORD = "Your password is not right.";
-export const REMOVAL_TOO_MANY_CODES = "Too many wrong codes. Wait 15 minutes, then try again.";
 export const NO_PASSWORD_FOR_REMOVAL =
   "This account has no password. Confirm with a code from your authenticator app.";
 export const LAST_SECOND_STEP =

@@ -3,7 +3,9 @@
 // Mirrors /api/auth/webauthn/authenticate/verify but creates NO session/token
 // and mutates NOTHING — it just proves a migrated passkey still authenticates
 // against this server's passkey_credentials and WebAuthn RP-ID/origin.
+// Administrators only (403 otherwise).
 import { NextRequest, NextResponse } from "next/server";
+import { requireAdmin } from "@/lib/org/http";
 import { verifyAuthenticationResponse } from "@simplewebauthn/server";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/types";
 import { db } from "@/db/connection";
@@ -19,6 +21,9 @@ const webOrigin =
 const androidOrigin = process.env.WEBAUTHN_ANDROID_ORIGIN;
 
 export async function POST(request: NextRequest) {
+  const admin = await requireAdmin(request);
+  if (admin instanceof NextResponse) return admin;
+
   try {
     const { credential, challengeToken } = (await request.json()) as {
       credential: AuthenticationResponseJSON;

@@ -11,6 +11,8 @@
 # Settings (environment, all optional):
 #   RIG_STACK      stack number 1..9: Postgres 5610+n, PowerSync 6610+n, web 3610+n,
 #                  container fl-syncrig-<n>, database syncrig_<n>          default 1
+#   RIG_PG_PORT_BASE, RIG_SYNC_PORT_BASE, RIG_WEB_PORT_BASE, RIG_CONTAINER_PREFIX
+#                  other port bases / container prefix (src/stack.ts reads the same)
 #   RIG_STATE_DIR  where the stack and the runs live                       default ${TMPDIR:-/tmp}/fl-sync-rig
 #   RIG_FRESH=1    rebuild the stack's database first
 #
@@ -25,14 +27,14 @@ export RIG_STACK="$N"
 export RIG_STATE_DIR="${RIG_STATE_DIR:-${TMPDIR:-/tmp}/fl-sync-rig}"
 RIG_STATE_DIR="${RIG_STATE_DIR%/}"
 STATE="$RIG_STATE_DIR/stack$N"
-WEB_PORT=$((3610 + N))
+WEB_PORT=$((${RIG_WEB_PORT_BASE:-3610} + N))
 
 export PS_STATE_DIR="$STATE"
-export PS_PG_PORT=$((5610 + N))
+export PS_PG_PORT=$((${RIG_PG_PORT_BASE:-5610} + N))
 export PS_DB="syncrig_$N"
-export PS_PORT=$((6610 + N))
+export PS_PORT=$((${RIG_SYNC_PORT_BASE:-6610} + N))
 export PS_WEB_PORT="$WEB_PORT"
-export PS_CONTAINER="fl-syncrig-$N"
+export PS_CONTAINER="${RIG_CONTAINER_PREFIX:-fl-syncrig-}$N"
 unset NODE_ENV
 
 web_pid() {
@@ -52,12 +54,15 @@ if [[ "${1:-}" == "down" ]]; then
 fi
 
 mkdir -p "$RIG_STATE_DIR"
+# The rig is a pnpm workspace package (its @powersync/node is in pnpm-lock.yaml).
+INSTALL="pnpm install --frozen-lockfile --filter web... --filter mobile... --filter firstline-sync-rig"
 if [[ ! -d "$ROOT/apps/web/node_modules" || ! -d "$ROOT/apps/mobile/node_modules" ]]; then
-  echo "Install the app dependencies first: pnpm install --frozen-lockfile --filter web... --filter mobile..." >&2
+  echo "Install the app dependencies first: $INSTALL" >&2
   exit 1
 fi
 if [[ ! -d "$HERE/node_modules/@powersync/node" ]]; then
-  (cd "$HERE" && bun install --frozen-lockfile)
+  echo "Install the rig's dependency first: $INSTALL" >&2
+  exit 1
 fi
 
 # 1. The stack: Postgres, the database, the PowerSync container.

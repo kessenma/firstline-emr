@@ -119,9 +119,10 @@ describe.skipIf(!url)("the demo and the kinds of care provider, on a scratch dat
 
     const { NextRequest } = await import("next/server");
     const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
     const headers = async (as: string) => {
       const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [as]);
-      return { "content-type": "application/json", authorization: `Bearer ${signSessionToken({ id: as, email: row.email }, row.token_version)}` };
+      return { "content-type": "application/json", authorization: `Bearer ${signSessionToken({ id: as, email: row.email, sessionId: await startedSessionId(as) }, row.token_version)}` };
     };
     const answer = async (response: Response) => ({ status: response.status, body: (await response.json()) as Record<string, unknown> });
     const userRoute = await import("@/app/api/user/[id]/route");

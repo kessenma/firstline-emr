@@ -9,6 +9,9 @@ code:
   - apps/web/lib/browserProtection/responseHeaders.ts
   - apps/web/lib/browserProtection/requestOrigin.ts
   - apps/web/lib/fhir/secrets.ts
+  - apps/web/lib/storage/storageKey.ts
+  - apps/web/lib/storage/fileCrypto.ts
+  - scripts/install/install.sh
   - apps/web/app/api/admin/data-exchange/connection/_lib/guard.ts
   - apps/web/app/api/fhir/[[...path]]/route.ts
   - apps/web/lib/fhir/api/
@@ -47,10 +50,39 @@ it only in Coolify's environment variables and your organization's password mana
 | `OBJECT_STORAGE_KEY`, `OBJECT_STORAGE_SECRET` | Object storage and every service that uses it | `openssl rand -hex 16`, `openssl rand -base64 32` |
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | LiveKit and web app (same values in both) | `openssl rand -hex 8`, `openssl rand -base64 32` |
 | `FHIR_CONNECTION_KEY` | Web app (encrypts the [OpenEMR connection](/openemr/connect/)'s key and sign-in) | `openssl rand -hex 32` |
+| `FIRSTLINE_STORAGE_KEY` | Web app and notifications server, same value in both (encrypts every stored file) | `openssl rand -hex 32` |
 
 **Rotating:** changing `NEXTAUTH_SECRET` or `JWT_SECRET` signs everyone out, which is what you want
 after a possible leak. Changing `TOTP_ENCRYPTION_KEY` makes staff set up their authenticator app again.
-Changing `FHIR_CONNECTION_KEY` means disconnecting and connecting OpenEMR again.
+Changing `FHIR_CONNECTION_KEY` means disconnecting and connecting OpenEMR again. Change
+`FIRSTLINE_STORAGE_KEY` only by the steps in
+[Rotating the file encryption key](/self-hosting/running-your-server/#rotating-the-file-encryption-key):
+the old key stays set as `FIRSTLINE_STORAGE_KEY_PREVIOUS` until every file has moved to the new one.
+
+### The file encryption key
+
+Every file the server stores (photos, documents, voice notes, videos, stored backups) is encrypted
+at rest with a key your server holds, `FIRSTLINE_STORAGE_KEY`, so a copy of the file storage alone
+shows no file's contents. The quick install has Coolify make it and prints its fingerprint.
+
+- **Keep a copy offline.** Without the key, stored files can't be opened, by you or by us. Print it
+  (the quick install's summary file, `/root/firstline-install.txt`, holds it) and keep the paper with
+  your other recovery papers. **Server Setup → File encryption key** shows the fingerprint, never the
+  key: check that the printed copy's fingerprint matches.
+- **Same value in the notifications server.** It stores the photos, videos and voice messages
+  patients send on Telegram. Server Setup's notifications check says when its key differs or is
+  missing.
+- **A key file instead.** To keep the key out of the server's settings, set
+  `FIRSTLINE_STORAGE_KEY_FILE` to the path of a file that holds it (a Docker secret, a separate
+  volume) and leave `FIRSTLINE_STORAGE_KEY` empty. Set one of the two, not both.
+- **Without a key** the server stores no new file: uploads answer "Files can't be stored yet" and
+  the deploy log says why. Files stored before still open.
+- **Files from before encryption** are encrypted by a background job once the key is set; **Server
+  Setup → Stored file encryption** shows when none is left (see
+  [Files stored before encryption](/self-hosting/running-your-server/#files-stored-before-encryption)).
+- **Old copies keep the old state.** Backups or copies of the file storage made before the job
+  finished still hold files as they were then: plain files, or files on a key you rotated away
+  from. Keep the old key as long as you keep those copies, and delete old copies you no longer need.
 
 ## Sign-in settings
 
@@ -61,10 +93,27 @@ Set these on the web app resource:
 | `REQUIRE_2FA_LOGIN` | `true` | Password sign-ins also need the account's passkey or Telegram approval, and staff without a second step must set one up. Off unless you set it. Staff with an authenticator app are asked for its code either way |
 | `TWO_FA_GRACE_PERIOD_DAYS` | `14` (default) or less | How long staff without two-factor have to set it up once `REQUIRE_2FA_LOGIN` is on |
 | `SKIP_2FA_IN_DEV` | `false` (the compose default) | Leave it off on a real server |
+| `SIGN_IN_FREE_TRIES` | `10` (default) | Wrong passwords or codes in a row an account gets before every further try waits: 30 seconds, then twice as long each time |
+| `SIGN_IN_MAX_WAIT_MINUTES` | `60` (default) | The longest of those waits |
+| `SIGN_IN_LOCK_AFTER` | `100` (default, also the most) | After this many wrong tries in a row the account is locked until an admin clears it or the password is reset |
+| `SIGN_IN_ADDRESS_TRIES` | leave unset, or e.g. `50` behind one proxy | Wrong tries from one client address in an hour before that address waits. The address is the last `X-Forwarded-For` entry, so set it only when the web app sits behind exactly one proxy of your own that adds the address it saw. Behind a CDN, or with no proxy, addresses can be made up or many people share one: leave it unset and only accounts are counted |
 | `NODE_ENV` | `production` | Production behavior throughout the web app |
 | `WEBAUTHN_RP_ID`, `WEBAUTHN_ORIGIN` | Your app domain | Lets staff use passkeys (see [Domains](/self-hosting/domains/#settings-you-must-point-at-your-own-domain)) |
 
 Encourage staff to add a passkey or authenticator app in their profile even before then.
+
+### Limits on tries
+
+Every check of a password or a code counts on one limit per account, kept in the database, so a
+restart doesn't reset it: web, phone and admin sign-in, the authenticator code, backup codes and an
+admin's temporary code, the profile's password checks, and the emailed reset and invitation codes
+(those per email address). The defaults follow NIST SP 800-63B: no more than 100 wrong tries in a
+row, with waits that grow before that. While an account waits, sign-in answers exactly like a wrong
+password, so the answer doesn't tell that the account is waiting or locked. Passkeys are not
+counted: they can't be guessed, so staff with a passkey still sign in while someone else tries
+passwords. An admin sees the count and clears it in **Password & 2FA Reset** (**Clear sign-in
+lock**); a password reset clears it too. An authenticator code and the proof of a finished second
+step each work once.
 
 ## Accounts
 

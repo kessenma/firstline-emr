@@ -79,7 +79,7 @@ export function StartHereProfile({
         </div>
         <Button
           type="button"
-          variant="outline"
+          intent="outline"
           size="sm"
           id={`${id}-toggle`}
           aria-expanded={open}

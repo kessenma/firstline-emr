@@ -283,7 +283,7 @@ export default function AdminManagementView() {
           style={[styles.retryButton, { backgroundColor: colors.primary }]}
           onPress={refreshAdmins}
         >
-          <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
+          <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
         </TouchableOpacity>
       </View>
     );

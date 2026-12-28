@@ -8,7 +8,7 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import type { LegalDocument, ContentBlock } from '@firstline/shared/legal-content';
-import { palette } from '../../utils/colors';
+import { signInGround as ground } from '../../theme/signInGround';
 
 const Section: React.FC<{ title: string; children: React.ReactNode; initiallyOpen?: boolean }> = ({
   title,
@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
   documentTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: palette.teal[400],
+    color: ground.accent,
     marginTop: 20,
     marginBottom: 4,
   },

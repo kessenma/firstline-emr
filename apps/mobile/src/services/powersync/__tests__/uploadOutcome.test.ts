@@ -8,7 +8,7 @@ import {
   type ServerErrorClock,
 } from '../uploadOutcome';
 import { UploadRetryError } from '../uploadRoutes';
-import { createUploadRefusalStore, refusalSummary } from '../uploadRefusals';
+import { createUploadRefusalStore, refusalSummary, refusedEntryLabel } from '../uploadRefusals';
 
 const answer = (status: number, body = '') => ({ status, text: async () => body });
 
@@ -121,5 +121,37 @@ describe('upload refusal store', () => {
     expect(refusalSummary([refusal('notes', 'a'), refusal('patients', 'Invalid gender')])).toBe(
       "A patient change wasn't saved on the server: Invalid gender (and 1 more)",
     );
+  });
+
+  it('names the kind of entry and the chart when the refusal carries them', () => {
+    const entry = { ...refusal('patient_list_items', 'Patient Not Found'), entry: 'An allergy', patientName: 'Amal Testrow' };
+    expect(refusalSummary([entry])).toBe("An allergy for Amal Testrow wasn't saved on the server: Patient Not Found");
+    // Without them the table's own words are used, as before.
+    expect(refusalSummary([refusal('patient_list_items', 'x')])).toBe("A list entry wasn't saved on the server: x");
+    expect(refusalSummary([refusal('patient_encounters', 'x')])).toBe("A visit wasn't saved on the server: x");
+    expect(refusalSummary([refusal('patient_observations', 'x')])).toBe("A vital or lab result wasn't saved on the server: x");
+  });
+
+  it('says what kind of chart entry a refused change was', () => {
+    expect(refusedEntryLabel('patient_list_items', 'PUT', { kind: 'allergy' })).toBe('An allergy');
+    expect(refusedEntryLabel('patient_list_items', 'PUT', { kind: 'medication' })).toBe('A medicine');
+    // An edit's own columns don't say the kind: it comes from the local row.
+    expect(refusedEntryLabel('patient_list_items', 'PATCH', { note: 'x' }, { kind: 'problem' })).toBe('A change to a problem');
+    expect(refusedEntryLabel('patient_list_items', 'PATCH', { status: 'entered_in_error' }, { kind: 'surgery' })).toBe(
+      'The removal of a surgery',
+    );
+    // An edit queued before the removal is still an edit, whatever the local row says by now.
+    expect(
+      refusedEntryLabel('patient_list_items', 'PATCH', { note: 'x' }, { kind: 'surgery', status: 'entered_in_error' }),
+    ).toBe('A change to a surgery');
+    expect(refusedEntryLabel('patient_encounters', 'PUT', {})).toBe('A visit');
+    expect(refusedEntryLabel('patient_encounters', 'PATCH', { status: 'entered_in_error' }, null)).toBe('The removal of a visit');
+    expect(refusedEntryLabel('patient_observations', 'PUT', { category: 'vital_signs' })).toBe('A vital sign');
+    expect(refusedEntryLabel('patient_observations', 'PATCH', { value_num: 5 }, { category: 'laboratory' })).toBe(
+      'A change to a lab result',
+    );
+    // A kind this build doesn't know, or another table: the table's own words are used.
+    expect(refusedEntryLabel('patient_list_items', 'PUT', { kind: 'new_kind' })).toBeUndefined();
+    expect(refusedEntryLabel('notes', 'PATCH', {})).toBeUndefined();
   });
 });

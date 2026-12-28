@@ -5,7 +5,7 @@ import { useForm, FormProvider } from "react-hook-form";
 import { useState, useEffect } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod/v3";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { useRouter } from "next/navigation";
 import { getProviders } from "next-auth/react";
 import { BarLoader } from "react-spinners";
@@ -41,13 +41,14 @@ interface LoginFormProps {
 
 /**
  * Where to go after signing in. Normally /home; a Telegram notice's /go/<id>
- * link sends people here with ?next=/go/<id> so they land where they meant to.
- * Only that exact shape is accepted, so this can't become an open redirect.
+ * link sends people here with ?next=/go/<id> so they land where they meant to,
+ * and the Verify-Auth tool with ?next=/verify-auth. Only those exact shapes are
+ * accepted, so this can't become an open redirect.
  */
 function postLoginPath(): string {
   if (typeof window === "undefined") return "/home";
   const next = new URLSearchParams(window.location.search).get("next");
-  return next && /^\/go\/[0-9a-f-]{36}$/.test(next) ? next : "/home";
+  return next && (/^\/go\/[0-9a-f-]{36}$/.test(next) || next === "/verify-auth") ? next : "/home";
 }
 
 export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
@@ -427,14 +428,15 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
           borderSize={1}
         >
           <div className="space-y-4">
-            <button
+            <Button
               type="button"
+              intent="ghost"
+              size="sm"
+              leftIcon={<ArrowLeft />}
               onClick={() => { setTwoFAState(null); setTotpCode(""); setUseCode(false); setRecoveryChosen(false); setRecoveryCode(""); }}
-              className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             >
-              <ArrowLeft className="h-4 w-4" />
               Back
-            </button>
+            </Button>
 
             <div className="text-center">
               <ShieldCheck className="h-10 w-10 text-primary mx-auto mb-2" />
@@ -455,7 +457,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
               <>
                 <TelegramApproval loginToken={twoFAState.loginToken} onToken={finishWithToken} />
                 {twoFAState.methods.includes("totp") && (
-                  <Button type="button" variant="link" className="w-full" onClick={() => setUseCode(true)}>
+                  <Button type="button" intent="link" className="w-full" onClick={() => setUseCode(true)}>
                     Use authenticator code instead
                   </Button>
                 )}
@@ -463,7 +465,7 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
             )}
 
             {!showTelegram && !showRecovery && twoFAState.methods.includes("telegram") && (
-              <Button type="button" variant="link" className="w-full" onClick={() => setUseCode(false)}>
+              <Button type="button" intent="link" className="w-full" onClick={() => setUseCode(false)}>
                 Approve in Telegram instead
               </Button>
             )}
@@ -494,16 +496,16 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
                   type="button"
                   onClick={handleRecoveryVerify}
                   disabled={!looksLikeRecoveryCode(recoveryCode) || twoFASubmitting}
-                  variant="default"
+                  intent="primary"
                   className="w-full mt-3"
                 >
-                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  <ShieldCheck className="h-4 w-4" />
                   {twoFASubmitting ? "Checking..." : "Use Code"}
                 </Button>
                 {!recoveryOnly && (
                   <Button
                     type="button"
-                    variant="link"
+                    intent="link"
                     className="w-full"
                     onClick={() => { setRecoveryChosen(false); setRecoveryCode(""); }}
                   >
@@ -538,10 +540,10 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
                   type="button"
                   onClick={handleTotpVerify}
                   disabled={totpCode.length !== 6 || twoFASubmitting}
-                  variant="default"
+                  intent="primary"
                   className="w-full mt-3"
                 >
-                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  <ShieldCheck className="h-4 w-4" />
                   {twoFASubmitting ? "Verifying..." : "Verify Code"}
                 </Button>
               </div>
@@ -562,10 +564,10 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
                   type="button"
                   onClick={handle2FAPasskey}
                   disabled={twoFASubmitting}
-                  variant="outline"
+                  intent="outline"
                   className="w-full"
                 >
-                  <Fingerprint className="mr-2 h-4 w-4" />
+                  <Fingerprint className="h-4 w-4" />
                   {twoFASubmitting ? "Authenticating..." : "Use Passkey Instead"}
                 </Button>
               </>
@@ -574,8 +576,8 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
             {!showRecovery && recoveryOffered && (
               <Button
                 type="button"
-                variant="link"
-                className="w-full text-sm"
+                intent="link"
+                className="w-full"
                 onClick={() => setRecoveryChosen(true)}
               >
                 Use a backup or temporary code
@@ -642,29 +644,31 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
               >
                 Password
               </label>
-              <input
-                id="password"
-                type={showPassword ? "text" : "password"}
-                {...form.register("password")}
-                className="mt-1 block w-full px-3 py-2 pr-16 rounded-md shadow-xs border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-ring focus:border-primary sm:text-sm"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 text-muted-foreground text-sm"
-                style={{ top: "50%", transform: "translateY(3%)" }}
-              >
-                {showPassword ? <EyeOff size={"24"} /> : <Eye size={"24"} />}
-              </button>
+              <div className="relative mt-1">
+                <input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  {...form.register("password")}
+                  className="block w-full px-3 py-2 pr-16 rounded-md shadow-xs border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-ring focus:border-primary sm:text-sm"
+                />
+                <IconButton
+                  type="button"
+                  size="icon-sm"
+                  label={showPassword ? "Hide password" : "Show password"}
+                  icon={showPassword ? <EyeOff /> : <Eye />}
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
+                />
+              </div>
             </div>
             <div className="flex flex-col gap-3 mt-6">
               <Button
                 type="submit"
                 disabled={submitting || passkeyLoading}
-                variant="default"
-                className="w-full hover:shadow-2xl"
+                intent="primary"
+                className="w-full"
               >
-                <KeyRound className="mr-2 h-4 w-4" />
+                <KeyRound className="h-4 w-4" />
                 Login with Password
               </Button>
 
@@ -683,10 +687,10 @@ export function LoginForm({ onSuccessfulLogin }: LoginFormProps) {
                     type="button"
                     onClick={handlePasskeyLogin}
                     disabled={submitting || passkeyLoading}
-                    variant="outline"
-                    className="w-full hover:shadow-2xl"
+                    intent="outline"
+                    className="w-full"
                   >
-                    <Fingerprint className="mr-2 h-4 w-4" />
+                    <Fingerprint className="h-4 w-4" />
                     {passkeyLoading ? "Authenticating..." : "Login with Passkey"}
                   </Button>
                 </>

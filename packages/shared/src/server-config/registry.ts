@@ -71,6 +71,13 @@ export interface ConfigVar {
   example?: string;
   /** What the app does when the variable is empty. */
   fallback?: string;
+  /**
+   * Shown only as set or not, never as a hint of its value (a key whose fingerprint
+   * Server Setup shows among its checks instead).
+   */
+  noHint?: boolean;
+  /** Another variable that stands in for this one when set (a key file instead of the key). */
+  orSetting?: string;
 }
 
 export const CONFIG_FEATURES: readonly ConfigFeature[] = [
@@ -121,7 +128,7 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     label: "iPhone push notifications",
     level: "optional",
     summary:
-      "Push to the App Store app goes through Firstline's central push server. Apple accepts pushes only from the app's publisher, so the central server serves organizations Firstline hosts, not self-hosted servers.",
+      "Apple accepts pushes to the App Store app only when signed with the publisher's key, which stays on Firstline's own servers, so a self-hosted server can't push to it.",
     whenOff: "Use the staff Telegram bot instead.",
     docs: "/services/telegram-bot/#push-notifications",
   },
@@ -233,6 +240,10 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "OBJECT_STORAGE_SECRET", feature: "storage", need: "required", source: "generated", secret: true, services: WN, description: "Storage secret key (same value in the storage service)." },
   { name: "OBJECT_STORAGE_BUCKET", feature: "storage", need: "required", source: "fixed", secret: false, services: WN, description: "Bucket name.", example: "firstline-media" },
   { name: "OBJECT_STORAGE_REGION", feature: "storage", need: "optional", source: "fixed", secret: false, services: WN, description: "Storage region.", example: "us-east-1", fallback: "us-east-1." },
+  { name: "FIRSTLINE_STORAGE_KEY", feature: "storage", need: "required", source: "generated", secret: true, noHint: true, orSetting: "FIRSTLINE_STORAGE_KEY_FILE", services: WN, description: "Encrypts every file the server stores (each file's own key is locked with it). 64 hex characters, or any random string of 32+ characters. The same value in the web app and the notifications server. Keep a copy offline: stored files can't be opened without it. Server Setup shows its fingerprint.", fallback: "New files are refused; files stored before still open." },
+  { name: "FIRSTLINE_STORAGE_KEY_FILE", feature: "storage", need: "optional", source: "you", secret: false, services: WN, description: "Instead of FIRSTLINE_STORAGE_KEY: the path of a file that holds the key (a Docker secret or a separate volume). Set one of the two, not both.", example: "/run/secrets/firstline_storage_key", fallback: "FIRSTLINE_STORAGE_KEY." },
+  { name: "FIRSTLINE_STORAGE_KEY_PREVIOUS", feature: "storage", need: "optional", source: "you", secret: true, noHint: true, services: W, description: "Only while rotating the file encryption key: the key used before. Files on it still open while a background job moves each of them to FIRSTLINE_STORAGE_KEY. Remove it when Server Setup says no file is left on it.", fallback: "Files open only with FIRSTLINE_STORAGE_KEY." },
+  { name: "FIRSTLINE_STORAGE_JOB_MB_PER_SECOND", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "How fast the background job that encrypts stored files may read from storage, in megabytes a second. 0 means no limit.", example: "8", fallback: "8 megabytes a second." },
   { name: "OBJECT_STORAGE_QUOTA_BYTES", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Storage budget for the admin usage bar, in bytes.", example: "53687091200" },
   { name: "BACKUP_UPLOAD_MAX_GB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup the admin dashboard accepts, in gigabytes. It is sent in parts, so no request holds the whole file.", example: "50", fallback: "50." },
   { name: "BACKUP_SINGLE_UPLOAD_MAX_MB", feature: "storage", need: "optional", source: "you", secret: false, services: W, description: "Largest backup accepted in one request (the Setup page, the iPhone app), in megabytes. The server holds such a file in memory while it reads it.", example: "500", fallback: "500." },
@@ -305,6 +316,10 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "WEBAUTHN_ANDROID_ORIGIN", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Android app signature for passkeys." },
   { name: "WEBAUTHN_RP_NAME", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Name shown in passkey prompts.", fallback: "Firstline." },
   { name: "SKIP_2FA_IN_DEV", feature: "sign-in-policy", need: "optional", source: "fixed", secret: false, services: W, description: "Development only. Leave false on a server.", example: "false" },
+  { name: "SIGN_IN_FREE_TRIES", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Wrong passwords or codes in a row an account gets before every further try waits (30 seconds, then doubling).", example: "10", fallback: "10." },
+  { name: "SIGN_IN_MAX_WAIT_MINUTES", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Longest wait between two sign-in tries once waits have started.", example: "60", fallback: "60." },
+  { name: "SIGN_IN_LOCK_AFTER", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Wrong passwords or codes in a row after which the account is locked until an admin clears it or the password is reset (at most 100).", example: "100", fallback: "100." },
+  { name: "SIGN_IN_ADDRESS_TRIES", feature: "sign-in-policy", need: "optional", source: "you", secret: false, services: W, description: "Wrong sign-in tries per client address and hour before that address waits. The address is the last X-Forwarded-For entry: set it only behind exactly one proxy of your own.", example: "50", fallback: "Addresses are not counted (0)." },
 
   // app links
   { name: "NEXT_PUBLIC_SITE_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address used by a few links.", fallback: "NEXTAUTH_URL (some older links use firstline.care)." },

@@ -8,6 +8,7 @@ import {
   resetPasswordWithLink,
 } from "@/lib/auth-db-helpers";
 import { errorSummary } from "@/lib/errorSummary";
+import { clearSignInLimit } from "@/lib/signInLimits";
 
 const BASE_URL = process.env.NEXTAUTH_URL || "http://localhost:3000";
 
@@ -59,6 +60,9 @@ export async function POST(request: NextRequest) {
     }
 
     console.log("Password reset by link for user:", user.id);
+    // A new password is the way back in: it also clears the account's lock on
+    // sign-in tries (lib/signInLimits.ts).
+    await clearSignInLimit(user.id);
 
     return NextResponse.json(
       { message: "Password reset successfully" },

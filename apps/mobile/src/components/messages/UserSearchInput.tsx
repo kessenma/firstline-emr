@@ -156,7 +156,7 @@ export function UserSearchInput({
       style={[styles.chip, { backgroundColor: colors.primary + '20' }]}
     >
       <View style={[styles.chipAvatar, { backgroundColor: colors.primary }]}>
-        <Text style={[styles.chipAvatarText, { color: colors.textInverse }]}>
+        <Text style={[styles.chipAvatarText, { color: colors.primaryForeground }]}>
           {getInitials(user)}
         </Text>
       </View>
@@ -182,7 +182,7 @@ export function UserSearchInput({
       activeOpacity={0.7}
     >
       <View style={[styles.resultAvatar, { backgroundColor: colors.secondary }]}>
-        <Text style={[styles.resultAvatarText, { color: colors.textInverse }]}>
+        <Text style={[styles.resultAvatarText, { color: colors.secondaryForeground }]}>
           {getInitials(item)}
         </Text>
       </View>

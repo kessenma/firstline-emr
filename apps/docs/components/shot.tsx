@@ -157,7 +157,7 @@ export function Shot({
         <span
           key={marks!.indexOf(m)}
           aria-hidden
-          className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-fd-primary text-xs font-semibold text-white shadow"
+          className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-white bg-fd-primary text-xs font-semibold text-fd-primary-foreground shadow"
           style={{
             left: `${(m.x! / f.w) * 100}%`,
             top: `${(m.y! / f.h) * 100}%`,
@@ -178,14 +178,14 @@ export function Shot({
       <div className="text-sm text-fd-muted-foreground [overflow-wrap:anywhere] [&>p]:m-0">
         {children ?? alt}
       </div>
-      <code className="mt-auto self-start rounded bg-fd-background px-1.5 py-0.5 text-[0.7rem] opacity-70">
+      <code className="mt-auto self-start rounded bg-fd-background px-1.5 py-0.5 text-xs opacity-70">
         {id}
       </code>
     </div>
   );
 
   const cap = caption && (
-    <figcaption className="mt-2 text-center text-sm text-fd-muted-foreground">
+    <figcaption className="fl-caption mt-2">
       {caption}
     </figcaption>
   );
@@ -205,7 +205,7 @@ export function Shot({
         >
           {marks.map((m, i) => (
             <li key={i} className="flex gap-3">
-              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-fd-primary text-xs font-semibold text-white">
+              <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-fd-primary text-xs font-semibold text-fd-primary-foreground">
                 {i + 1}
               </span>
               <span className="pt-0.5">

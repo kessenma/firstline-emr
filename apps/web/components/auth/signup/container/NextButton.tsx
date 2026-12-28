@@ -126,7 +126,7 @@ export default function NextButton() {
         <Button
             onClick={handleNextStep}
             disabled={!canProceed || loading}
-            variant="default"
+            intent="primary"
             size="icon"
             className="group"
             aria-label="Next"

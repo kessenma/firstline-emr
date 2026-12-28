@@ -1,10 +1,10 @@
 // lib/auth-db-helpers.ts
 import { db } from '@/db';
-import { users, securityQuestions, admins, type User, type SecurityQuestion, type Admin } from '@/db/schema';
+import { users, admins, type User, type Admin } from '@/db/schema';
 import { eq, and, gt } from 'drizzle-orm';
-import bcrypt from 'bcryptjs';
 import { nextTokenVersion } from '@/lib/sessionTokenAccount';
 import { nextWebSessionVersion } from '@/lib/webSessions';
+import { endStaffSessionsAfter } from '@/lib/sessions';
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 /**
@@ -33,6 +33,19 @@ export async function updateUserPassword(userId: string, hashedPassword: string)
       updatedAt: new Date(),
     })
     .where(eq(users.id, userId));
+  await endSessionsAfterReset([{ id: userId }]);
+}
+
+/**
+ * A reset password also ends the account's staff sessions (lib/sessions/,
+ * sessions plan D10), after the update. The version numbers above already
+ * refuse every older token, so a failure here is logged and the reset stands.
+ */
+async function endSessionsAfterReset(rows: unknown): Promise<void> {
+  const ids = (Array.isArray(rows) ? rows : [])
+    .map((row) => (row as { id?: unknown }).id)
+    .filter((id): id is string => typeof id === 'string');
+  if (ids.length) await endStaffSessionsAfter(ids, { reason: 'ended_by_you' });
 }
 
 /**
@@ -105,6 +118,7 @@ export async function resetPasswordWithCode(
     .where(eq(users.email, email))
     .returning();
 
+  await endSessionsAfterReset(result);
   return result.length > 0;
 }
 
@@ -175,77 +189,13 @@ export async function resetPasswordWithLink(
     )
     .returning();
 
+  await endSessionsAfterReset(result);
   return result.length > 0;
 }
 
 export async function validateResetLink(resetLink: string): Promise<boolean> {
   const user = await findUserByResetLink(resetLink);
   return !!user;
-}
-
-/**
- * Security Questions
- */
-
-export async function getUserSecurityQuestions(
-  userId: string
-): Promise<SecurityQuestion[]> {
-  return await db
-    .select()
-    .from(securityQuestions)
-    .where(eq(securityQuestions.userId, userId));
-}
-
-export async function getRandomSecurityQuestion(
-  email: string
-): Promise<{ question: string; questionId: string } | null> {
-  const user = await findUserByEmail(email);
-  if (!user) return null;
-
-  const questions = await getUserSecurityQuestions(user.id);
-  if (!questions || questions.length === 0) return null;
-
-  const randomIndex = Math.floor(Math.random() * questions.length);
-  const selectedQuestion = questions[randomIndex];
-
-  return {
-    question: selectedQuestion.question,
-    questionId: selectedQuestion.id,
-  };
-}
-
-export async function verifySecurityAnswer(
-  email: string,
-  question: string,
-  answer: string
-): Promise<boolean> {
-  const user = await findUserByEmail(email);
-  if (!user) return false;
-
-  const questions = await getUserSecurityQuestions(user.id);
-  const matchingQuestion = questions.find((q) => q.question === question);
-
-  if (!matchingQuestion) return false;
-
-  const isValid = await bcrypt.compare(answer, matchingQuestion.answer);
-  return isValid;
-}
-
-export async function addSecurityQuestion(
-  userId: string,
-  question: string,
-  answerHash: string
-): Promise<SecurityQuestion> {
-  const [newQuestion] = await db
-    .insert(securityQuestions)
-    .values({
-      userId,
-      question,
-      answer: answerHash,
-    })
-    .returning();
-
-  return newQuestion;
 }
 
 /**

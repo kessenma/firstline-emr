@@ -43,12 +43,15 @@
   },
   "pnpm": {
     "overrides": {
-      "zod": "^4.6.7"
+      "zod": "^4.6.7",
+      "form-data@<2.5.6": "^2.5.6",
+      "fast-xml-parser@>=4 <4.5.7": "^4.5.7"
     },
     "patchedDependencies": {
       "buffer-equal-constant-time@1.0.1": "patches/buffer-equal-constant-time@1.0.1.patch",
       "@callstack/repack@5.2.3": "patches/@callstack__repack@5.2.3.patch",
-      "react-native-audio-api@0.8.4": "patches/react-native-audio-api@0.8.4.patch"
+      "react-native-audio-api@0.8.4": "patches/react-native-audio-api@0.8.4.patch",
+      "react-native-image-picker@7.2.3": "patches/react-native-image-picker@7.2.3.patch"
     }
   },
   "turbo": {

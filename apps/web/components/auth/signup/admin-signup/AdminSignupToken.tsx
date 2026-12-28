@@ -4,11 +4,10 @@ import { accountTypeWord } from "@firstline/shared/patient";
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { HTMLAttributes, InputHTMLAttributes } from "react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarWithControls } from "@/components/ui/calendar-with-controls";
 import { RadioCard } from "@/components/ui/radio-card";
@@ -16,7 +15,6 @@ import { CalendarIcon, User, Mail, Shield, Calendar as CalendarLucide, CheckCirc
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 import { Loader2 } from "lucide-react";
-import { securityQuestions } from "@/data/securityQuestions.enum";
 import { DoctorSpecialties } from "@/data/doctorSpecialty.enum";
 import { motion } from "framer-motion";
 import Tooltip from "@/components/form/Tooltip";
@@ -33,12 +31,6 @@ interface UserData {
   doctorSpecialty?: string[];
   dob?: string;
   gender?: string;
-  question1?: string;
-  answer1?: string;
-  question2?: string;
-  answer2?: string;
-  question3?: string;
-  answer3?: string;
   medicalLicenses?: {
     specialty: string;
     file?: File;
@@ -64,11 +56,6 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
   const [error, setError] = useState("");
   const [success, setSuccess] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState<Date | undefined>(undefined);
-  const [filteredQuestions, setFilteredQuestions] = useState({
-    question1: securityQuestions,
-    question2: securityQuestions,
-    question3: securityQuestions,
-  });
 
   // Medical license state
   const [medicalLicenses, setMedicalLicenses] = useState<Map<string, File>>(new Map());
@@ -196,11 +183,6 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
       return;
     }
 
-    if (!userData?.question1 || !userData?.answer1 || !userData?.question2 || !userData?.answer2 || !userData?.question3 || !userData?.answer3) {
-      setError("All security questions and answers are required");
-      return;
-    }
-
     // Validate medical licenses for doctors
     if (userData?.accountType === 'doctor' && userData?.doctorSpecialty && userData.doctorSpecialty.length > 0) {
       const missingLicenses = userData.doctorSpecialty.filter(specialty => !medicalLicenses.has(specialty));
@@ -295,26 +277,7 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
   const handleUserDataChange = (field: keyof UserData, value: string) => {
     if (userData) {
       setUserData({ ...userData, [field]: value });
-      
-      // Update filtered questions when a security question is selected
-      if (field === 'question1' || field === 'question2' || field === 'question3') {
-        updateFilteredQuestions({ ...userData, [field]: value });
-      }
     }
-  };
-
-  const updateFilteredQuestions = (currentUserData: UserData) => {
-    const selectedQuestions = [
-      currentUserData.question1,
-      currentUserData.question2,
-      currentUserData.question3,
-    ].filter(Boolean);
-
-    setFilteredQuestions({
-      question1: securityQuestions,
-      question2: securityQuestions.filter(q => q !== currentUserData.question1),
-      question3: securityQuestions.filter(q => q !== currentUserData.question1 && q !== currentUserData.question2),
-    });
   };
 
   // Medical license helper functions
@@ -578,13 +541,13 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
-                    variant={"outline"}
+                    intent="outline"
                     className={cn(
-                      "w-full justify-start text-left font-normal",
+                      "w-full justify-start text-left",
                       !dateOfBirth && "text-muted-foreground"
                     )}
                   >
-                    <CalendarIcon className="mr-2 w-4 h-4" />
+                    <CalendarIcon className="w-4 h-4" />
                     {dateOfBirth ? format(dateOfBirth, "PPP") : <span>Pick a date</span>}
                   </Button>
                 </PopoverTrigger>
@@ -623,100 +586,6 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
                 </RadioCard.Item>
               </RadioCard.Root>
             </motion.div>
-
-            {/* Security Questions */}
-            <motion.div 
-              className="space-y-4"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.7 }}
-            >
-              <h3 className="flex gap-2 items-center text-lg font-semibold">
-                <Shield className="w-5 h-5" />
-                Security Questions *
-              </h3>
-              
-              <div className="space-y-2">
-                <Label htmlFor="question1">Security Question 1</Label>
-                <Select
-                  value={userData?.question1 || ""}
-                  onValueChange={(value) => handleUserDataChange("question1", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a security question" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {filteredQuestions.question1.map((question) => (
-                      <SelectItem key={question} value={question}>
-                        {question}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {userData?.question1 && (
-                  <Input
-                    type="text"
-                    placeholder="Your answer"
-                    value={userData?.answer1 || ""}
-                    onChange={(e) => handleUserDataChange("answer1", e.target.value)}
-                  />
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="question2">Security Question 2</Label>
-                <Select
-                  value={userData?.question2 || ""}
-                  onValueChange={(value) => handleUserDataChange("question2", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a security question" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {filteredQuestions.question2.map((question) => (
-                      <SelectItem key={question} value={question}>
-                        {question}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {userData?.question2 && (
-                  <Input
-                    type="text"
-                    placeholder="Your answer"
-                    value={userData?.answer2 || ""}
-                    onChange={(e) => handleUserDataChange("answer2", e.target.value)}
-                  />
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="question3">Security Question 3</Label>
-                <Select
-                  value={userData?.question3 || ""}
-                  onValueChange={(value) => handleUserDataChange("question3", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a security question" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {filteredQuestions.question3.map((question) => (
-                      <SelectItem key={question} value={question}>
-                        {question}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                {userData?.question3 && (
-                  <Input
-                    type="text"
-                    placeholder="Your answer"
-                    value={userData?.answer3 || ""}
-                    onChange={(e) => handleUserDataChange("answer3", e.target.value)}
-                  />
-                )}
-              </div>
-             </motion.div>
 
             {/* Medical License Upload for Doctors */}
             {userData?.accountType === 'doctor' && userData?.doctorSpecialty && userData.doctorSpecialty.length > 0 && (
@@ -770,17 +639,14 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
                   required
                   minLength={8}
                 />
-                <button
+                <IconButton
                   type="button"
+                  size="icon-sm"
+                  label={showPassword ? "Hide password" : "Show password"}
+                  icon={showPassword ? <EyeOff /> : <Eye />}
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2 top-1/2 text-muted-foreground transform -translate-y-1/2 hover:text-foreground"
-                >
-                  {showPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
+                />
               </div>
             </motion.div>
 
@@ -813,17 +679,14 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
                     minLength={8}
                   />
                 </Tooltip>
-                <button
+                <IconButton
                   type="button"
+                  size="icon-sm"
+                  label={showConfirmPassword ? "Hide password" : "Show password"}
+                  icon={showConfirmPassword ? <EyeOff /> : <Eye />}
                   onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-2 top-1/2 text-muted-foreground transform -translate-y-1/2 hover:text-foreground"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
+                  className="absolute right-1 top-1/2 -translate-y-1/2"
+                />
               </div>
             </motion.div>
 
@@ -832,20 +695,20 @@ export default function AdminSignupToken({ token }: AdminSignupTokenProps) {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 1.0 }}
             >
-              <Button type="submit" className="w-full" disabled={submitting || uploadingLicenses}>
+              <Button intent="primary" type="submit" className="w-full" disabled={submitting || uploadingLicenses}>
                 {uploadingLicenses ? (
                   <>
-                    <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Uploading Licenses...
                   </>
                 ) : submitting ? (
                   <>
-                    <Loader2 className="mr-2 w-4 h-4 animate-spin" />
+                    <Loader2 className="w-4 h-4 animate-spin" />
                     Confirming Account...
                   </>
                 ) : (
                   <>
-                    <CheckCircle className="mr-2 w-4 h-4" />
+                    <CheckCircle className="w-4 h-4" />
                     Confirm Account
                   </>
                 )}
@@ -940,23 +803,18 @@ const MedicalLicenseUploadField: React.FC<MedicalLicenseUploadFieldProps> = ({
               <p className="text-sm font-medium text-success">
                 License Selected
               </p>
-              <p className="text-xs text-success/80 mt-1">
+              <p className="text-xs text-success mt-1">
                 {existingLicense.type === 'application/pdf' ? 'PDF Document' : 'Image File'}
               </p>
               <p className="text-xs text-muted-foreground mt-1">
                 {existingLicense.name}
               </p>
             </div>
-            <Button
+            <IconButton label="Remove license file" icon={<AlertTriangle className="h-4 w-4" />}
               type="button"
-              variant="ghost"
-              size="sm"
-              onClick={onRemove}
-              className="text-destructive hover:text-destructive/80"
-              title="Remove license file"
-            >
-              <AlertTriangle className="h-4 w-4" />
-            </Button>
+              intent="destructive-quiet"
+              size="icon-sm"
+              onClick={onRemove} />
           </div>
         </div>
       ) : (

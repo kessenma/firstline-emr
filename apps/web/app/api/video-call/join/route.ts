@@ -14,6 +14,7 @@ import { videoCallSessions, userSettings } from "@/db/schema";
 import { isInviteExpired, staffDisplayName } from "@firstline/shared/video-call";
 import { normalizeLanguage } from "@firstline/shared/constants/languages";
 import { getLiveKitConfig, mintPatientToken } from "@/lib/server/videoCall";
+import { callAddressProblem } from "@/lib/org/serviceAddress";
 import { syncVisitWithCall } from "@/lib/visits/service";
 
 export async function POST(request: NextRequest) {
@@ -79,6 +80,9 @@ export async function POST(request: NextRequest) {
         !!settings?.callTranscriptionMode &&
         settings.callTranscriptionMode !== "off";
     }
+
+    const callAddressRefused = callAddressProblem();
+    if (callAddressRefused) return NextResponse.json({ error: callAddressRefused }, { status: 503 });
 
     const config = getLiveKitConfig();
 

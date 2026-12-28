@@ -1,0 +1,13 @@
+diff --git a/android/src/main/java/com/imagepicker/Utils.java b/android/src/main/java/com/imagepicker/Utils.java
+index 1e9078d3f3a96b815ad1b524e605f59926d635b2..5df72859026b637026603e62ad6ac77707c7f1f8 100644
+--- a/android/src/main/java/com/imagepicker/Utils.java
++++ b/android/src/main/java/com/imagepicker/Utils.java
+@@ -437,7 +437,7 @@ public class Utils {
+         String originPath;
+         if (uri.getScheme().contains("content")) {
+             originPath = getFilePathFromContent(uri, context);
+-            uri = getAppSpecificStorageUri(uri, context);
++            // Firstline patch: the copy this line made was never used and stayed in the cache.
+         } else {
+             originPath = uri.toString();
+         }

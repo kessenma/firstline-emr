@@ -20,8 +20,6 @@ describe("public pages, signed out", () => {
     "/oidc/login?interaction=madeup-interaction-1",
     // Without one the page itself explains how to start; it must still open.
     "/oidc/login",
-    // Opened from the phone in the system browser, with no web session.
-    "/verify-auth",
     // Patient portal: pages and APIs check the portal cookie or the service key themselves.
     "/portal",
     "/portal/sign-in",
@@ -37,6 +35,8 @@ describe("public pages, signed out", () => {
     "/oidc/login/x",
     "/oidc/loginx",
     "/oidc/other",
+    // The Verify-Auth tool is for administrators: sign in first.
+    "/verify-auth",
     "/verify-auth/x",
     "/verify-authx",
     // Only /portal and /portal/… are the portal's.
@@ -48,4 +48,14 @@ describe("public pages, signed out", () => {
       expect(await signedOut(path)).toEqual({ passes: false, to: "/auth/login" });
     },
   );
+
+  test("/verify-auth comes back to the tool after sign-in, and only that exact address", async () => {
+    const back = async (path: string) => {
+      const res = await proxy(new NextRequest(new URL(path, "http://localhost:3000")));
+      return new URL(res.headers.get("location")!).searchParams.get("next");
+    };
+    expect(await back("/verify-auth")).toBe("/verify-auth");
+    expect(await back("/verify-auth/x")).toBeNull();
+    expect(await back("/verify-authx")).toBeNull();
+  });
 });

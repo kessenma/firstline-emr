@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { TouchableOpacity, StyleSheet, ViewStyle } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
+import { copySensitive } from '../../services/sensitiveClipboard';
 import { Copy, Check } from 'lucide-react-native';
 import Animated, { 
   ZoomIn,
@@ -9,7 +10,6 @@ import Animated, {
 import { useToast } from '../../hooks/useToast';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../utils/theme';
-import { palette } from '../../utils/colors';
 
 interface CopyButtonProps {
   textToCopy: string;
@@ -17,6 +17,8 @@ interface CopyButtonProps {
   style?: ViewStyle;
   iconSize?: number;
   variant?: 'default' | 'ghost' | 'outline';
+  /** A secret or code: marked sensitive and taken off the clipboard after a minute. */
+  sensitive?: boolean;
 }
 
 export const CopyButton: React.FC<CopyButtonProps> = ({
@@ -25,13 +27,15 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
   style,
   iconSize = 16,
   variant = 'ghost',
+  sensitive = false,
 }) => {
   const [isCopied, setIsCopied] = useState(false);
   const { toast } = useToast();
   const colors = useThemeColors();
 
   const handleCopy = () => {
-    Clipboard.setString(textToCopy);
+    if (sensitive) copySensitive(textToCopy);
+    else Clipboard.setString(textToCopy);
     setIsCopied(true);
     
     toast({
@@ -79,7 +83,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
     >
       {isCopied ? (
         <Animated.View entering={ZoomIn} exiting={ZoomOut}>
-          <Check size={iconSize} color={palette.teal[500]} /> 
+          <Check size={iconSize} color={colors.success} /> 
         </Animated.View>
       ) : (
         <Animated.View entering={ZoomIn} exiting={ZoomOut}>

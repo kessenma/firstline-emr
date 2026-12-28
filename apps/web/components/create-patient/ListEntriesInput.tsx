@@ -6,7 +6,7 @@
 
 import { useEffect, useRef } from "react";
 import { Plus, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 
@@ -133,27 +133,21 @@ export function ListEntriesInput({
             </div>
           )}
           {(rows.length > 1 || value !== "" || detailAt(index) !== "") && (
-            <Button
+            <IconButton label={`${removeLabel} ${index + 1}`} icon={<X className="h-4 w-4" />}
               type="button"
-              variant="ghost"
               size="icon"
-              aria-label={`${removeLabel} ${index + 1}`}
-              title={removeLabel}
               onClick={() => removeAt(index)}
-              className="shrink-0 text-muted-foreground hover:text-foreground"
-            >
-              <X className="h-4 w-4" />
-            </Button>
+              className="shrink-0" />
           )}
         </div>
       ))}
       <Button
         type="button"
-        variant="outline"
+        intent="outline"
         size="sm"
         onClick={add}
         disabled={!canAdd}
-        className="self-start flex items-center gap-1.5"
+        className="self-start"
       >
         <Plus className="h-4 w-4" />
         {addLabel}

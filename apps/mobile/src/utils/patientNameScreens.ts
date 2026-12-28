@@ -9,8 +9,8 @@
 //   (screens/messages/MessagesScreenView.tsx; an open thread holds it itself)
 // - Notifications tab: notifications name patients ("New patient registration: ..."), and its
 //   patient sheet opens over it (screens/NotificationsScreen.tsx)
-// - Profile's sync status sheet while it lists call notes by patient
-//   (screens/user-profile/components/SyncStatusSheet.tsx)
+// - Profile's sync status sheet while it lists call notes by patient, or names the patient of
+//   a chart entry the server refused (screens/user-profile/components/SyncStatusSheet.tsx)
 // - Create Patient's CSV upload once it lists the rows read (components/create-patient/BulkPatientUpload.tsx)
 // - the admin sections below while one is open (components/admin/AdminDashboardView.tsx)
 // - a patient's anesthesia case list (initials and operation per case) and the "Start a case"

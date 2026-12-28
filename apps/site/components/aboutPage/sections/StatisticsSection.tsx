@@ -47,8 +47,8 @@ export function CapabilitiesSection({ capabilities, className = '' }: Capabiliti
             <div className="relative p-4 mb-5 bg-gradient-to-br from-background to-muted rounded-2xl shadow-inner border border-border/50 group-hover:scale-110 transition-transform duration-300">
               <Icon className="w-8 h-8 text-primary drop-shadow-sm" />
             </div>
-            <h3 className="relative text-xl font-bold text-foreground font-aleo">{capability.label}</h3>
-            <p className="relative mt-3 text-sm text-center text-muted-foreground font-figtree leading-relaxed">{capability.description}</p>
+            <h3 className="relative text-xl font-bold text-foreground">{capability.label}</h3>
+            <p className="relative mt-3 text-sm text-center text-muted-foreground leading-relaxed">{capability.description}</p>
           </motion.div>
         );
       })}

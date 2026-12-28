@@ -37,6 +37,12 @@ export interface HttpLog {
 
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
+/** Requests the phone tried to send somewhere other than the rig's own stack (refused). */
+export interface StrayRequest {
+  at: number;
+  url: string;
+}
+
 export const net = {
   api: 'up' as NetState,
   sync: 'up' as NetState,
@@ -44,9 +50,35 @@ export const net = {
   syncBase: '',
   faults: [] as Fault[],
   log: [] as HttpLog[],
+  strays: [] as StrayRequest[],
   sockets: new Set<{ close?: () => void; terminate?: () => void }>(),
   seq: 0,
 };
+
+/** host:port of an http(s)/ws(s) address, or null. */
+function hostPort(url: string): string | null {
+  try {
+    return new URL(url).host;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The phone may talk to the rig's own stack only. Anything else (another program's PowerSync
+ * on this machine, a built-in production address) is refused and remembered, so a wrong
+ * address is a loud error instead of a quiet fallback.
+ */
+export function refuseStray(url: string): Error {
+  net.strays.push({ at: Date.now(), url: url.replace(/[?#].*$/, '') });
+  return new Error(`sync rig: this phone tried to reach ${url.replace(/[?#].*$/, '')}, which is not the rig's own stack (${net.apiBase} / ${net.syncBase})`);
+}
+
+/** True when a sync stream address points at the rig's own sync service. */
+export function isRigSyncAddress(url: string): boolean {
+  const h = hostPort(url);
+  return !!h && !!net.syncBase && h === hostPort(net.syncBase);
+}
 
 function networkError(): TypeError {
   // What React Native's fetch throws without a connection.
@@ -86,7 +118,7 @@ const realFetch = globalThis.fetch.bind(globalThis);
 async function riggedFetch(input: any, init?: any): Promise<Response> {
   const url = typeof input === 'string' ? input : input instanceof URL ? input.href : String(input?.url ?? input);
   const kind = target(url);
-  if (kind === 'other') return realFetch(input, init);
+  if (kind === 'other') throw refuseStray(url);
   if (kind === 'sync') {
     if (net.sync === 'down') throw networkError();
     return realFetch(input, init);

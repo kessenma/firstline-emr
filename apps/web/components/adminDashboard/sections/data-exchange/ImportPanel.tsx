@@ -56,7 +56,7 @@ export function ImportPanel({ vm }: { vm: DataExchangeViewModel }) {
       }
       actions={
         job && !isSteppable(job) && job.status !== "awaiting_confirmation" ? (
-          <Button type="button" variant="outline" size="sm" onClick={vm.newImport}>
+          <Button type="button" intent="outline" size="sm" onClick={vm.newImport}>
             {job.kind === "pull" ? "Import a file" : "Import another file"}
           </Button>
         ) : null
@@ -109,7 +109,7 @@ function ChooseFile({ vm }: { vm: DataExchangeViewModel }) {
       />
 
       <div>
-        <Button
+        <Button intent="primary"
           type="button"
           disabled={!file || !!problem || vm.startImport.isPending}
           onClick={() => file && vm.startImport.mutate(file)}
@@ -147,7 +147,7 @@ function RunHeader({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
       )}
       {status.paused && status.tone === "bad" && (
         <div>
-          <Button type="button" variant="outline" size="sm" onClick={() => vm.resume(job.id)}>
+          <Button type="button" intent="outline" size="sm" onClick={() => vm.resume(job.id)}>
             Try again
           </Button>
         </div>
@@ -178,7 +178,7 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
           <div>
             <Button
               type="button"
-              variant="outline"
+              intent="outline"
               size="sm"
               onClick={() => vm.cancelJob.mutate(job.id)}
               disabled={vm.cancelJob.isPending}
@@ -206,7 +206,7 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
         <ReportTable report={job.report} mode="result" />
         {!importAddedNothing(job.report) && (
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" onClick={() => setUndoOpen(true)} disabled={vm.undoImport.isPending}>
+            <Button type="button" intent="outline" onClick={() => setUndoOpen(true)} disabled={vm.undoImport.isPending}>
               {vm.undoImport.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
               Undo this import
             </Button>
@@ -222,12 +222,12 @@ function ImportRun({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
               </DialogDescription>
             </DialogHeader>
             <DialogFooter className="gap-2">
-              <Button type="button" variant="outline" onClick={() => setUndoOpen(false)}>
+              <Button type="button" intent="outline" onClick={() => setUndoOpen(false)}>
                 Cancel
               </Button>
               <Button
                 type="button"
-                variant="destructive"
+                intent="destructive"
                 onClick={() => {
                   setUndoOpen(false);
                   vm.undoImport.mutate(job.id);
@@ -352,7 +352,7 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button
+        <Button intent="primary"
           type="button"
           onClick={() => vm.confirmImport.mutate(job)}
           disabled={vm.confirmImport.isPending}
@@ -362,7 +362,7 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
         </Button>
         <Button
           type="button"
-          variant="outline"
+          intent="outline"
           onClick={() => vm.cancelJob.mutate(job.id)}
           disabled={vm.cancelJob.isPending}
         >
@@ -371,7 +371,7 @@ function Preview({ vm, job }: { vm: DataExchangeViewModel; job: JobView }) {
         {!job.handedOver && (
           <Button
             type="button"
-            variant="ghost"
+            intent="ghost"
             onClick={() => vm.handOver.mutate(job.id)}
             disabled={vm.handOver.isPending}
             title="Keeps this run waiting and sends the other admins a notice to decide it"

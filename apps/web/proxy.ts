@@ -177,9 +177,6 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
     // Admin sign-in for outside services such as Zitadel. The page reads
     // ?interaction= and its API (/api/oidc/interaction) checks the sign-in.
     pathname === "/oidc/login" ||
-    // Sign-in check opened from the phone in the system browser, which has no
-    // web session; each check on the page proves itself (passkey, code, ...).
-    pathname === "/verify-auth" ||
     // Health check for installers and uptime monitors (no details returned).
     pathname === "/api/health" ||
     // The `firstline` command line (OpenEMR plan, Phase 8 → CD1, CF12): the bundled file built into
@@ -254,7 +251,9 @@ async function authProxy(req: NextRequest): Promise<NextResponse> {
   ) {
     return NextResponse.next();
   }
-  if (!token && /^\/go\/[0-9a-f-]{36}$/.test(pathname)) {
+  // The Verify-Auth tool (administrators only), opened from the phone's admin
+  // card in a browser that may not be signed in yet, comes back there too.
+  if (!token && (/^\/go\/[0-9a-f-]{36}$/.test(pathname) || pathname === "/verify-auth")) {
     const login = new URL("/auth/login", req.url);
     login.searchParams.set("next", pathname);
     return NextResponse.redirect(login);

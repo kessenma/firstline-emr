@@ -54,7 +54,7 @@ export function AdminStackNavigator({}: AdminStackNavigatorProps) {
         >
           You don't have permission to access the admin dashboard.
         </Text>
-        <Text style={[styles.accessDeniedHelp, { color: colors.textTertiary }]}>
+        <Text style={[styles.accessDeniedHelp, { color: colors.textSecondary }]}>
           Contact an administrator if you believe this is an error.
         </Text>
       </View>

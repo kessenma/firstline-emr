@@ -3,7 +3,8 @@
 // An account's second sign-in step as an administrator sees it, for the
 // password and sign-in reset section: whether it has an authenticator app,
 // passkeys, Telegram sign-in approval, backup codes left, and a temporary
-// code waiting. Nothing secret is in the answer. Also the organization's
+// code waiting, and its wrong sign-in tries (lib/signInLimits.ts). Nothing
+// secret is in the answer. Also the organization's
 // setting for who may reset it, and under "two_admins" the person's request.
 
 export const dynamic = "force-dynamic";
@@ -16,6 +17,7 @@ import { verifySessionFromRequest } from "@/lib/dal";
 import { loadAdminResetFacts } from "@/lib/recoveryCodes";
 import { getTwoFactorResetPolicy, latestRequestView } from "@/lib/twoFactorResetPolicy";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
+import { signInLimitOf } from "@/lib/signInLimits";
 import type { AdminTwoFactorPolicySummary, AdminTwoFactorSummary } from "@firstline/shared/2fa";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -44,6 +46,8 @@ export async function GET(request: NextRequest) {
       ...facts,
       telegramSignIn: await telegramSignInAvailable(userId),
       isSelf: session.userId === userId,
+      // Wrong tries in a row and any wait or lock (lib/signInLimits.ts).
+      signInLimit: await signInLimitOf(userId),
       // Who may reset it (organization setting) and a request waiting for a
       // second administrator, if any.
       policy,

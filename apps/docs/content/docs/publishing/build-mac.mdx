@@ -120,8 +120,10 @@ pnpm deploy:ios:rock-beta      # build, sign and upload to TestFlight
 pnpm deploy:ios:rock-release   # build, sign and upload for App Store review
 ```
 
-The build number goes up automatically. Under the hood these run the `rock_beta` and `rock_release`
-lanes in the <Source path="apps/mobile/ios/fastlane/Fastfile">Fastfile</Source>.
+Under the hood these run the `rock_beta` and `rock_release` lanes in the
+<Source path="apps/mobile/ios/fastlane/Fastfile">Fastfile</Source>. The build number goes up
+automatically with every upload; the version people see (for example 1.0.141) stays the same
+until a release moves it with `pnpm version:ios:bump:patch`, `:minor` or `:major`.
 
 ## After you upload
 

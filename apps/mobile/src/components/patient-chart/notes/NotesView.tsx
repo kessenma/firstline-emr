@@ -40,6 +40,13 @@ import { FeatureFlags } from '../../../config/featureFlags';
 import { NOTE_TYPE_LABELS, formatDate, getNotePreview } from './noteUtils';
 import type { Note } from '../../../types/notes';
 import type { DictationResult } from './voice-dictation/useVoiceDictation';
+import { typeStyles, tabularNums } from '../../../theme/typography';
+import { Heading } from '../../ui/Heading';
+import { Button } from '../../ui/Button';
+import { useChartScrollHandlers } from '../chart-header/chartScroll';
+
+/** Room the tab title leaves for the padding and the buttons beside it. */
+const TITLE_INSET = 170;
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -72,6 +79,7 @@ const HighlightPulseWrapper: React.FC<{ style?: any; children: React.ReactNode }
 
 export const NotesView: React.FC = () => {
   const colors = useThemeColors();
+  const chartScroll = useChartScrollHandlers();
   const {
     notes,
     draftNotes,
@@ -426,7 +434,7 @@ export const NotesView: React.FC = () => {
 
         {/* Footer */}
         <View style={[styles.noteFooter, { borderTopColor: colors.border }]}>
-          <Text style={[styles.noteDate, { color: colors.textTertiary }]}>
+          <Text style={[styles.noteDate, { color: colors.textSecondary }]}>
             {formatDate(item.date || item.createdAt)}
           </Text>
           {item.authorName && (
@@ -451,7 +459,7 @@ export const NotesView: React.FC = () => {
       <Text style={[styles.emptyTitle, { color: colors.textSecondary }]}>
         {selectedTab === 'published' ? 'No published notes' : 'No draft notes'}
       </Text>
-      <Text style={[styles.emptySubtitle, { color: colors.textTertiary }]}>
+      <Text style={[styles.emptySubtitle, { color: colors.textSecondary }]}>
         {selectedTab === 'published'
           ? 'Tap "Add Note" to create a clinical note'
           : 'Save notes as drafts to review them later'}
@@ -468,12 +476,7 @@ export const NotesView: React.FC = () => {
           <Text style={[styles.errorText, { color: colors.error }]}>
             {notesError}
           </Text>
-          <TouchableOpacity
-            style={[styles.retryButton, { backgroundColor: colors.primary }]}
-            onPress={() => {}}
-          >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
-          </TouchableOpacity>
+          <Button onPress={() => {}}>Retry</Button>
         </View>
       </View>
     );
@@ -485,25 +488,21 @@ export const NotesView: React.FC = () => {
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={[styles.title, { color: colors.text }]}>
+        <Heading level={2} horizontalInset={TITLE_INSET} style={styles.title}>
           Clinical Notes
-        </Text>
+        </Heading>
         <View style={styles.headerActions}>
           {FeatureFlags.VOICE_DICTATION && (
-            <TouchableOpacity
-              style={[styles.micButton, { backgroundColor: colors.primary }]}
+            <Button
+              size="icon"
+              icon={Mic}
               onPress={() => setShowVoiceDictation(true)}
-            >
-              <Mic size={18} color={colors.textInverse} />
-            </TouchableOpacity>
+              accessibilityLabel="Dictate a note"
+            />
           )}
-          <TouchableOpacity
-            style={[styles.addButton, { backgroundColor: colors.primary }]}
-            onPress={handleAddNote}
-          >
-            <Plus size={18} color={colors.textInverse} />
-            <Text style={[styles.addButtonText, { color: colors.textInverse }]}>Add Note</Text>
-          </TouchableOpacity>
+          <Button leftIcon={Plus} onPress={handleAddNote}>
+            Add Note
+          </Button>
         </View>
       </View>
 
@@ -527,7 +526,7 @@ export const NotesView: React.FC = () => {
               {
                 color:
                   selectedTab === 'published'
-                    ? colors.white
+                    ? colors.primaryForeground
                     : colors.textSecondary,
               },
             ]}
@@ -553,7 +552,7 @@ export const NotesView: React.FC = () => {
               {
                 color:
                   selectedTab === 'drafts'
-                    ? colors.white
+                    ? colors.primaryForeground
                     : colors.textSecondary,
               },
             ]}
@@ -588,6 +587,7 @@ export const NotesView: React.FC = () => {
         </View>
       ) : (
         <FlashList
+          {...chartScroll}
           ref={flashListRef}
           data={displayNotes}
           extraData={highlightNoteId}
@@ -664,29 +664,12 @@ const styles = StyleSheet.create({
     paddingBottom: 12,
   },
   title: {
-    fontSize: 22,
-    fontWeight: '600',
+    flexShrink: 1,
   },
   headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-  },
-  micButton: {
-    padding: 8,
-    borderRadius: 8,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 8,
-    gap: 6,
-  },
-  addButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
   },
   tabSelector: {
     flexDirection: 'row',
@@ -754,10 +737,11 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   noteDate: {
-    fontSize: 12,
+    ...typeStyles.caption,
+    ...tabularNums,
   },
   noteAuthor: {
-    fontSize: 12,
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   emptyContainer: {
@@ -797,15 +781,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
     marginBottom: 16,
-  },
-  retryButton: {
-    paddingVertical: 12,
-    paddingHorizontal: 24,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
   },
   triageCard: {
     marginHorizontal: 16,

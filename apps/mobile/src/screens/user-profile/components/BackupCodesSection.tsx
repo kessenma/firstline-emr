@@ -14,7 +14,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import Clipboard from '@react-native-clipboard/clipboard';
+import { copySensitive } from '../../../services/sensitiveClipboard';
 import { TemporaryDirectoryPath, unlink, writeFile } from '@dr.pogodin/react-native-fs';
 import ReactNativeBlobUtil from 'react-native-blob-util';
 import { KeyRound } from 'lucide-react-native';
@@ -34,9 +34,9 @@ import {
   makeBackupCodes,
 } from '../../../utils/backupCodes';
 import { SAVED_TO_DOWNLOADS, saveBackupCodesFile } from '../../../utils/backupCodesFile';
+import { fontForWeight } from '../../../theme/typography';
 
 const SIGNED_OUT = 'Your session has ended. Sign in again, then try once more.';
-const MONO = Platform.OS === 'ios' ? 'Courier' : 'monospace';
 
 interface BackupCodesSectionProps {
   /** The sheet is open: load the count. Closing forgets codes and password. */
@@ -125,7 +125,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
   };
 
   const copyAll = () => {
-    Clipboard.setString(backupCodesText(codes, userEmail));
+    copySensitive(backupCodesText(codes, userEmail));
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -191,7 +191,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
             {exists ? 'Make a new set' : 'Make backup codes'}
           </Button>
           {exists && (
-            <Text style={[styles.note, { color: colors.textTertiary }]}>{BACKUP_CODES_REPLACE_NOTE}</Text>
+            <Text style={[styles.note, { color: colors.textSecondary }]}>{BACKUP_CODES_REPLACE_NOTE}</Text>
           )}
           {offer && (
             <Button variant="ghost" onPress={onDismissOffer} style={styles.button}>
@@ -214,7 +214,7 @@ export const BackupCodesSection: React.FC<BackupCodesSectionProps> = ({
               { borderColor: colors.border, backgroundColor: colors.background, color: colors.text },
             ]}
             placeholder="Password"
-            placeholderTextColor={colors.textTertiary}
+            placeholderTextColor={colors.placeholder}
             value={password}
             onChangeText={(text) => {
               setPassword(text);
@@ -350,7 +350,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   code: {
-    fontFamily: MONO,
+    ...fontForWeight('mono', 400),
     fontSize: 17,
     lineHeight: 28,
     letterSpacing: 1,

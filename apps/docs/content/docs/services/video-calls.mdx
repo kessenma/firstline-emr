@@ -59,6 +59,11 @@ block UDP fall back to TCP `7881`. The relay range allows up to 20 relayed parti
 | `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET` | The same values as above |
 | `NEXT_PUBLIC_LIVEKIT_URL`, `LIVEKIT_URL` | `wss://livekit.example.org` (`NEXT_PUBLIC_*` is build-time: redeploy after setting it) |
 
+The call address must start with `wss://` (or `https://`). With a `ws://` or `http://` address a
+production server starts no calls (they answer that the address isn't encrypted), **Server Setup**
+fails its **Sync and call addresses** check, and the web app's log says why when it starts. Only a
+development server (`next dev`) accepts a plain address, for LiveKit on your own machine.
+
 **In your fork:** change the `caddy:` label in <Source path="docker-compose.livekit.yml" /> from
 `livekit.firstline.care` to your hostname (see [Domains](/self-hosting/domains/#labels-in-the-compose-files-edit-them-in-your-fork)).
 

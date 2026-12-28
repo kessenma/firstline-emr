@@ -3,6 +3,7 @@
 
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import { Heading } from "@/components/ui/text";
 import { ToastProvider } from "@/components/ui/toast";
 import { PatientTable } from "./PatientTable";
 import * as Toast from "@radix-ui/react-toast";
@@ -212,9 +213,9 @@ const DashboardView: React.FC<Props> = ({
 
             {/* Center: Title + Info */}
             <div className="flex items-center">
-              <h1 className="text-center font-bold text-[22px]">
-                <span className="text-foreground">{getPageTitle()}</span>
-              </h1>
+              <Heading level={1} className="text-center">
+                {getPageTitle()}
+              </Heading>
               <DashboardHelpDialog
                 className="ml-2"
                 accountType={session?.user?.accountType}
@@ -228,6 +229,7 @@ const DashboardView: React.FC<Props> = ({
               <Button
                 onClick={() => router.replace("/create-patient")}
                 variant="default"
+                aria-label="Create patient"
               >
                 <Plus size={16} />
               </Button>
@@ -242,11 +244,13 @@ const DashboardView: React.FC<Props> = ({
               <ViewModeTabs />
             </div>
 
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <CareTeamScopeToggle
-                  accountType={session?.user?.accountType}
-                />
+            {/* Wraps below ~400 px: the scope toggle on one line, tools and "+" on the next
+                (the row used to run 25 px past a 390 px screen and widen the whole page). */}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <CareTeamScopeToggle
+                accountType={session?.user?.accountType}
+              />
+              <div className="flex items-center gap-2 ml-auto">
                 <FilterSheetTrigger
                   allPatients={patients as PatientWithMessages[]}
                   accountType={session?.user?.accountType}
@@ -270,17 +274,17 @@ const DashboardView: React.FC<Props> = ({
                   />
                   <span className="sr-only">Refresh</span>
                 </Button>
+                {!showAlternativeView &&
+                  isKnownAccountType(session?.user?.accountType) && (
+                    <Button
+                      onClick={() => router.push("/create-patient")}
+                      variant="default"
+                      aria-label="Create patient"
+                    >
+                      <Plus />
+                    </Button>
+                  )}
               </div>
-
-              {!showAlternativeView &&
-                isKnownAccountType(session?.user?.accountType) && (
-                  <Button
-                    onClick={() => router.push("/create-patient")}
-                    variant="default"
-                  >
-                    <Plus />
-                  </Button>
-                )}
             </div>
           </div>
         </div>

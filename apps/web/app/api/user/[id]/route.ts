@@ -10,11 +10,10 @@ import { Languages } from "@/data/languages.enum";
 import { storageService } from "@/lib/storage";
 import {
   ADMIN_APPROVAL_REQUIRED,
-  APP_TOO_OLD_CODE,
   DOCTOR_NEEDS_A_SPECIALTY,
   LAST_SPECIALTY_MESSAGE,
   PROVIDER_KIND_NEEDS_ADMIN,
-  SESSION_END_CODES,
+  sessionEndCode,
   closedAsAsked,
   providerKindFieldsAsked,
   providerKindRequestMet,
@@ -109,7 +108,9 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       reason
         ? {
             error: "Unauthorized",
-            code: reason === "too_old" ? APP_TOO_OLD_CODE : SESSION_END_CODES[reason],
+            // APP_TOO_OLD for too_old; a staff session's own code (SIGNED_OUT,
+            // ENDED_BY_ADMIN, ...) when its session ended.
+            code: sessionEndCode(reason),
           }
         : { error: "Unauthorized" },
       { status: 401 },

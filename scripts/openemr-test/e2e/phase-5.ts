@@ -20,8 +20,8 @@ import {
   uploadListItemChange,
   type ListItemChange,
   type ListItemUploadDeps,
-  type UploadOutcome,
 } from "../../../apps/mobile/src/services/powersync/listItemUpload";
+import { UploadRefusedError } from "../../../apps/mobile/src/services/powersync/uploadOutcome";
 import { groupChangesByTable, UploadRetryError } from "../../../apps/mobile/src/services/powersync/uploadRoutes";
 import {
   listItemFromSyncRow,
@@ -138,8 +138,14 @@ function localUpdate(id: string, update: UpdateListItemRequest): ListItemChange 
   return { op: "PATCH", id, opData: cols };
 }
 
-async function upload(change: ListItemChange, over?: Partial<ListItemUploadDeps>): Promise<UploadOutcome | "skip"> {
-  return uploadListItemChange(change, deps(over));
+/** "refused": the server refused the change for good (the phone drops it and lists it). */
+async function upload(change: ListItemChange, over?: Partial<ListItemUploadDeps>): Promise<"done" | "skip" | "refused"> {
+  try {
+    return await uploadListItemChange(change, deps(over));
+  } catch (err) {
+    if (err instanceof UploadRefusedError) return "refused";
+    throw err;
+  }
 }
 
 /** The connector's request for a patients PUT: snake_case → camelCase, plus the id. */
@@ -379,13 +385,13 @@ await step("no known allergies; a real allergy retires it; making it active agai
   eq((await dbRow(nka.id))?.status, "inactive", "nka retired by the server");
   eq((await summaries(patientId)).allergies, "Penicillin", "allergies summary");
   // A stale phone making "no known allergies" active again beside it: refused for good, dropped.
-  eq(await upload(localUpdate(nka.id, { status: "active" })), "drop", "nka active beside a real allergy");
+  eq(await upload(localUpdate(nka.id, { status: "active" })), "refused", "nka active beside a real allergy");
   eq((await dbRow(nka.id))?.status, "inactive", "still inactive");
 });
 
 await step("refused (400) is dropped; 401 and network errors are retried", async () => {
   const bad = localUpdate(metforminId, { relation: "mother" } as UpdateListItemRequest);
-  eq(await upload(bad), "drop", "relation on a medicine");
+  eq(await upload(bad), "refused", "relation on a medicine");
   let retried = false;
   try {
     await upload(localUpdate(metforminId, { note: "x" }), { headers: { "Content-Type": "application/json" } });

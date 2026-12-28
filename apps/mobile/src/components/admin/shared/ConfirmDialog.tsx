@@ -6,13 +6,13 @@ import {
   Modal,
   View,
   Text,
-  TouchableOpacity,
   StyleSheet,
   TouchableWithoutFeedback,
 } from 'react-native';
 import { AlertTriangle, Info, CheckCircle } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { spacing, typography, borderRadius, shadows } from '../../../utils/theme';
+import { Button } from '../../ui/Button';
 
 interface ConfirmDialogProps {
   visible: boolean;
@@ -107,39 +107,18 @@ export const ConfirmDialog: React.FC<ConfirmDialogProps> = ({
 
               {/* Actions */}
               <View style={styles.actions}>
-                <TouchableOpacity
-                  onPress={onCancel}
-                  disabled={loading}
-                  style={[
-                    styles.button,
-                    styles.cancelButton,
-                    {
-                      backgroundColor: colors.backgroundSecondary,
-                      opacity: loading ? 0.5 : 1,
-                    },
-                  ]}
-                >
-                  <Text style={[styles.buttonText, { color: colors.text }]}>
-                    {cancelLabel}
-                  </Text>
-                </TouchableOpacity>
+                <Button variant="outline" onPress={onCancel} disabled={loading} style={styles.button}>
+                  {cancelLabel}
+                </Button>
 
-                <TouchableOpacity
+                <Button
+                  variant={variant === 'danger' ? 'destructive' : 'primary'}
                   onPress={onConfirm}
-                  disabled={loading}
-                  style={[
-                    styles.button,
-                    styles.confirmButton,
-                    {
-                      backgroundColor: variant === 'danger' ? colors.error : colors.primary,
-                      opacity: loading ? 0.5 : 1,
-                    },
-                  ]}
+                  loading={loading}
+                  style={styles.button}
                 >
-                  <Text style={[styles.buttonText, styles.confirmButtonText, { color: colors.textInverse }]}>
-                    {loading ? 'Processing...' : confirmLabel}
-                  </Text>
-                </TouchableOpacity>
+                  {loading ? 'Processing...' : confirmLabel}
+                </Button>
               </View>
             </View>
           </TouchableWithoutFeedback>
@@ -191,21 +170,5 @@ const styles = StyleSheet.create({
   },
   button: {
     flex: 1,
-    paddingVertical: spacing.md,
-    borderRadius: borderRadius.md,
-    alignItems: 'center',
-  },
-  cancelButton: {
-    // Styles applied inline
-  },
-  confirmButton: {
-    // Styles applied inline
-  },
-  buttonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
-  },
-  confirmButtonText: {
-    // color set inline via colors.textInverse
   },
 });

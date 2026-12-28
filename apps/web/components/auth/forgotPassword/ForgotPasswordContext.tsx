@@ -2,7 +2,7 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 import { UseFormReturn, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { ForgotPasswordFormValues, forgotPasswordSchema, SecurityQuestionData } from './forgotPasswordSchema';
+import { ForgotPasswordFormValues, forgotPasswordSchema } from './forgotPasswordSchema';
 import { useToast, ToastProps } from '../../hooks/useToast';
 import bcrypt from "bcryptjs";
 
@@ -46,7 +46,6 @@ export const ForgotPasswordProvider: React.FC<{ children: ReactNode }> = ({ chil
         defaultValues: {
             email: '',
             tempCode: '',
-            securityAnswer: '',
             newPassword: '',
             confirmNewPassword: '',
         },

@@ -5,7 +5,7 @@
 // useCodeListNoticesReminder).
 "use client";
 import { Check, Copy, Info, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { sections } from "../sectionRegistry";
 import { useAdminSectionNav } from "../context/AdminSectionNavContext";
 import { useCodeListNoticesReminder } from "./useCodeListNoticesReminder";
@@ -40,14 +40,14 @@ export default function CodeListNoticesReminderView() {
             terms don&apos;t include it yet. When you next edit them, you may want to add it.
           </p>
           <div className="flex flex-wrap items-center gap-2">
-            <Button type="button" variant="outline" size="sm" onClick={vm.toggleText} aria-expanded={vm.showText}>
+            <Button type="button" intent="outline" size="sm" onClick={vm.toggleText} aria-expanded={vm.showText}>
               {vm.showText ? "Hide the text" : "Show the text"}
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={vm.copy}>
+            <Button type="button" intent="outline" size="sm" onClick={vm.copy}>
               {vm.copied ? <Check className="mr-1.5 h-3.5 w-3.5" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
               {vm.copied ? "Copied" : "Copy the section"}
             </Button>
-            <Button type="button" variant="ghost" size="sm" onClick={openLegal}>
+            <Button type="button" intent="ghost" size="sm" onClick={openLegal}>
               Open Legal Documents
             </Button>
             <a
@@ -65,16 +65,12 @@ export default function CodeListNoticesReminderView() {
             </pre>
           )}
         </div>
-        <Button
+        <IconButton
           type="button"
-          variant="ghost"
-          size="icon"
           onClick={vm.dismiss}
-          aria-label="Don't show this again"
-          title="Don't show this again"
-        >
-          <X className="h-4 w-4" />
-        </Button>
+          label="Don't show this again"
+          icon={<X />}
+        />
       </div>
     </section>
   );
