@@ -116,7 +116,8 @@ Statuses:
 <RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" quiet />
 
 A patient moves to **Peri-Op / In Surgery** when their case starts on the Theatre list or in the
-anesthesia record, or when someone sets it here; joining a care team no longer moves them.
+anesthesia record. A clinician choosing it here starts the patient's nearest planned case; with no
+case planned, nothing changes. Joining a care team no longer moves them.
 **Post-Op / Discharged** patients move to the **Discharged** view.
 
 ## What picking a specialty does

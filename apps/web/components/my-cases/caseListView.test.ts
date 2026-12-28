@@ -4,6 +4,7 @@ import { emptyDraft, type DraftData } from "@firstline/shared/my-cases";
 import {
   NO_FILTERS,
   NO_ROOM,
+  caseToStart,
   daysToPublish,
   emptyMyCasesText,
   filterCases,
@@ -252,5 +253,20 @@ describe("moved lines", () => {
     // The first sighting stays what a move is measured from.
     const later = rememberPlaces(seen, [{ ...c, room: "Room 2" }]);
     expect(later[c.id].room).toBe("Room 1");
+  });
+});
+
+describe("the case the dashboard starts", () => {
+  test("today's planned case first, then the nearest day, earlier first", () => {
+    const pid = nextId();
+    const yesterday = aCase({ patientId: pid, plannedOn: "2026-12-27" });
+    const tomorrow = aCase({ patientId: pid, plannedOn: "2026-12-29" });
+    const today = aCase({ patientId: pid, plannedOn: "2026-12-28" });
+    const cancelled = aCase({ patientId: pid, plannedOn: "2026-12-28", cancelledAt: "2026-12-27T09:00:00.000Z" });
+    const running = aCase({ patientId: pid, plannedOn: "2026-12-28", status: "running" });
+    const someoneElse = aCase({ plannedOn: "2026-12-28" });
+    expect(caseToStart([cancelled, running, someoneElse, tomorrow, yesterday, today], pid, "2026-12-28")?.id).toBe(today.id);
+    expect(caseToStart([tomorrow, yesterday], pid, "2026-12-28")?.id).toBe(yesterday.id);
+    expect(caseToStart([cancelled, running, someoneElse], pid, "2026-12-28")).toBeNull();
   });
 });

@@ -513,6 +513,23 @@ export function overlayDrafts(
   return { cases, changed, skipped };
 }
 
+// ─── Starting from the dashboard ─────────────────────────────────────────────────────────────
+
+/**
+ * The case the dashboard's "Peri-Op / In Surgery" starts (D7: only a start moves the patient):
+ * the patient's planned, not cancelled case on `today`, else the nearest day, earlier first.
+ */
+export function caseToStart<T extends Pick<CaseListItem, "patientId" | "status" | "cancelledAt" | "plannedOn" | "createdAt">>(
+  cases: readonly T[],
+  patientId: string,
+  today: string,
+): T | null {
+  const open = cases.filter((c) => c.patientId === patientId && c.status === "planned" && !c.cancelledAt && c.plannedOn);
+  const gap = (d: string) => Math.abs(Date.parse(`${d}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`));
+  open.sort((a, b) => gap(a.plannedOn!) - gap(b.plannedOn!) || a.plannedOn!.localeCompare(b.plannedOn!) || a.createdAt.localeCompare(b.createdAt));
+  return open[0] ?? null;
+}
+
 // ─── Publish bar ────────────────────────────────────────────────────────────────────────────
 
 /**
