@@ -400,7 +400,7 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 | Research and proposal | Done, 27 Dec 2026 |
 | Round 1 answers | Done, 27 Dec 2026 |
 | Round 2 answers | Done, 27 Dec 2026 |
-| S Server | Not started |
+| S Server | Built, 28 Dec 2026 (branch feat/my-cases-server; contract.md) |
 | W Web | Not started |
 | P Phone | Not started |
 | C CLI | Not started |

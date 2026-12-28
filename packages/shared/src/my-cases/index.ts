@@ -1,0 +1,9 @@
+// packages/shared/src/my-cases/index.ts
+// My cases: the case list, its planning rules, drafts and day list
+// (docs/features/my-cases/contract.md). Pure: no React, no database, no device storage.
+export * from './api';
+export * from './rules';
+export * from './draft';
+export * from './days';
+export * from './dayList';
+export * from './importRows';

@@ -41,6 +41,7 @@
     "./anesthesia/testing": "./src/anesthesia/testing/index.ts",
     "./api-scan": "./src/api-scan/index.ts",
     "./patient-portal": "./src/patient-portal/index.ts",
+    "./my-cases": "./src/my-cases/index.ts",
     "./version": "./src/version/index.ts"
   },
   "devDependencies": {

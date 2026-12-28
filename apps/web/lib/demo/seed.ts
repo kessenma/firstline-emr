@@ -22,6 +22,10 @@
  * The anesthesia record is a beta feature, off by default. A demo server has it on
  * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch and one signed, made-up
  * case (lib/demo/anesthesiaSample.ts). The local script's seed leaves both out, as before.
+ *
+ * My cases (SeedDemoOptions.myCases, on for a demo server): both missions get a case list
+ * (lib/demo/myCasesSample.ts): today's list published and tomorrow in draft at Amman (the
+ * seeded doctor is its planner), five planned days at Irbid.
  */
 import bcrypt from "bcryptjs";
 import { and, eq } from "drizzle-orm";
@@ -31,6 +35,7 @@ import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
 import { anesthesiaSampleCase } from "./anesthesiaSample";
+import { myCasesSample } from "./myCasesSample";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
@@ -86,7 +91,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-22.1";
+export const SEED_VERSION = "2026-12-28.1";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -118,6 +123,12 @@ export interface SeedDemoOptions {
    * leaves the feature off, as on any organization's server.
    */
   anesthesiaRecord?: boolean;
+  /**
+   * Also write the two missions' case lists (lib/demo/myCasesSample.ts). The reset of a demo
+   * server sets this; the local script only with --my-cases, so its seed holds no case unless
+   * asked (the anesthesia record's planned cases live in the same table).
+   */
+  myCases?: boolean;
   /**
    * When set, also create one admin account, DEMO_REVIEWER_EMAIL, with this
    * password (hashed like any other). The same row with the same id on every
@@ -1263,6 +1274,60 @@ export async function seedDemo(
       await db.insert(t.caseReadings).values(sample.readings);
       await db.insert(t.caseDoses).values(sample.doses);
       await db.insert(t.caseFluids).values(sample.fluids);
+    }
+
+    // ── My cases: the two missions' case lists (lib/demo/myCasesSample.ts) ──────
+    if (options.myCases) {
+      const person = (key: "amira" | "sara" | "omar" | "james" | "youssef" | "lina" | "huda") => ({
+        id: staff[key].id,
+        name: name(key),
+      });
+      const mc = myCasesSample({
+        id,
+        now: new Date(),
+        missions: {
+          amman: { id: mission.id },
+          irbid: { id: seedId("missions", "irbid"), startDate: daysFromNow(30) },
+        },
+        staff: {
+          amira: person("amira"),
+          sara: person("sara"),
+          omar: person("omar"),
+          james: person("james"),
+          youssef: person("youssef"),
+          lina: person("lina"),
+          huda: person("huda"),
+        },
+        patients: {
+          rania: byName("Rania"),
+          daniel: byName("Daniel"),
+          mahmoud: byName("Mahmoud"),
+          hassan: byName("Hassan"),
+          yusuf: byName("Yusuf"),
+          mariam: byName("Mariam"),
+          fatima: byName("Fatima"),
+          omid: byName("Omid"),
+          ahmad: byName("Ahmad"),
+        },
+      });
+      await db.insert(t.missionCaseSettings).values(mc.settings);
+      await db.insert(t.missionRoles).values(mc.roles);
+      await db.insert(t.missionLocalStaff).values(mc.localStaff);
+      await db.insert(t.surgicalCases).values(mc.cases);
+      await db.insert(t.caseAssignments).values(mc.assignments);
+      await db.insert(t.caseListPublications).values(mc.publications);
+      await db.insert(t.caseListDrafts).values(mc.drafts);
+      // Mission members (users.missions): who a call for someone to take a case can reach.
+      const irbidId = seedId("missions", "irbid");
+      for (const [key, missionIds] of [
+        ["omar", [mission.id, irbidId]],
+        ["sara", [mission.id, irbidId]],
+        ["james", [mission.id, irbidId]],
+        ["youssef", [mission.id]],
+        ["lina", [mission.id, irbidId]],
+      ] as const) {
+        await db.update(t.users).set({ missions: [...missionIds] }).where(eq(t.users.id, staff[key].id));
+      }
     }
 
     // ── Medications ──────────────────────────────────────────────────────────

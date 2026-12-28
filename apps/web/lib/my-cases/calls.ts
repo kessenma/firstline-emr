@@ -1,0 +1,221 @@
+// lib/my-cases/calls.ts
+// "Ask who can take this" (D16; contract: Calls): send, answer, close. Recipients are approved
+// clinicians on the mission, not already on the case, holding a specialty of the patient
+// (surgeon, assistant) or Anesthesia (anesthesia). Under Pick your own the first answer takes the
+// place; under the planner styles an answer is an ask.
+import { and, eq, isNull, sql } from "drizzle-orm";
+import {
+  callRecipients,
+  gapsOf,
+  MY_CASES_LIMITS,
+  roleForGap,
+  type CallGap,
+} from "@firstline/shared/my-cases";
+import { isClinician } from "@firstline/shared/user";
+import { db } from "@/db";
+import { caseAssignments, caseCalls, patients, users } from "@/db/schema";
+import type { UserSession } from "@/lib/dal";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { patientSpecialtyNames, personSpecialtyNames } from "@/lib/specialties/read";
+import { MyCasesError, invalid, notFound, sessionName } from "./http";
+import { assertPlanned, closeFilledCalls, lockCase, plannersOrAdmins, rule, type LockedCase } from "./cases";
+import { isLive } from "./list";
+import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
+import { noticeText, sendCaseNotice } from "./notices";
+import type { MyCasesTx } from "./scope";
+
+/** The specialty an anesthesia call goes to (lib/specialties/builtin.ts). */
+export const ANESTHESIA_SPECIALTY = "Anesthesia";
+
+export function readGap(body: unknown): CallGap {
+  const g = body && typeof body === "object" ? (body as Record<string, unknown>).gap : undefined;
+  if (g !== "surgeon" && g !== "assistant" && g !== "anesthesia") throw invalid(["gap must be surgeon, assistant or anesthesia"]);
+  return g;
+}
+
+interface Candidate {
+  userId: string;
+  isClinician: boolean;
+  approved: boolean;
+  specialties: string[];
+}
+
+/** Approved clinicians of the mission (every approved clinician for the organization). */
+async function candidatesOf(tx: MyCasesTx, missionId: string | null, session: UserSession): Promise<Candidate[]> {
+  const rows = await tx
+    .select({ id: users.id, accountType: users.accountType, specialties: personSpecialtyNames("users") })
+    .from(users)
+    .where(
+      and(
+        eq(users.authorized, true),
+        demoSpaceFilter(users.demoSpace, session),
+        missionId ? sql`${missionId} = ANY(${users.missions})` : undefined,
+      ),
+    );
+  return rows.map((r) => ({
+    userId: r.id,
+    isClinician: isClinician(r.accountType),
+    approved: true,
+    specialties: r.specialties ?? [],
+  }));
+}
+
+async function patientSpecialties(tx: MyCasesTx, patientId: string): Promise<string[]> {
+  const [p] = await tx.select({ s: patientSpecialtyNames("patients") }).from(patients).where(eq(patients.id, patientId)).limit(1);
+  return p?.s ?? [];
+}
+
+async function recipientsFor(tx: MyCasesTx, locked: LockedCase, gap: CallGap, session: UserSession) {
+  const onCase = locked.people.filter((a) => a.userId && a.removedAt == null).map((a) => a.userId!);
+  return callRecipients(
+    await candidatesOf(tx, locked.c.missionId, session),
+    gap,
+    await patientSpecialties(tx, locked.c.patientId),
+    onCase,
+    ANESTHESIA_SPECIALTY,
+  );
+}
+
+const gapFilled = (locked: LockedCase, gap: CallGap) =>
+  !gapsOf(locked.people.filter(isLive).map((a) => a.role), { wantsAssistant: true }).includes(gap);
+
+export async function sendCall(caseId: string, gap: CallGap, session: UserSession) {
+  const name = sessionName(session);
+  const out = await db.transaction(async (tx) => {
+    const locked = await lockCase(tx, caseId, session);
+    assertPlanned(locked.c);
+    rule("call", session, locked, { gap });
+    if (gapFilled(locked, gap)) throw new MyCasesError("gap_filled", "This case already has that person.");
+    const now = new Date();
+    const [open] = await tx
+      .select()
+      .from(caseCalls)
+      .where(and(eq(caseCalls.caseId, caseId), eq(caseCalls.gap, gap), isNull(caseCalls.closedAt)))
+      .limit(1);
+    if (open) {
+      if (now.getTime() - open.sentAt.getTime() < MY_CASES_LIMITS.callBlockMinutes * 60_000) {
+        throw new MyCasesError("call_open", "A call for this place is already open.");
+      }
+      await tx.update(caseCalls).set({ closedAt: now, closeReason: "expired" }).where(eq(caseCalls.id, open.id));
+    }
+    const recipients = (await recipientsFor(tx, locked, gap, session)).filter((id) => id !== session.userId);
+    if (recipients.length === 0) {
+      const what = gap === "anesthesia" ? ANESTHESIA_SPECIALTY : "the patient's specialty";
+      throw new MyCasesError("nobody_to_call", `Nobody on this mission holds ${what}.`);
+    }
+    const [call] = await tx
+      .insert(caseCalls)
+      .values({
+        caseId,
+        patientId: locked.c.patientId,
+        missionId: locked.c.missionId,
+        scopeKey: locked.scope.scopeKey,
+        gap,
+        sentById: session.userId,
+        sentByName: name,
+        sentAt: now,
+        recipientCount: recipients.length,
+      })
+      .returning();
+    return { locked, call: call!, recipients };
+  });
+  const { c, patient } = out.locked;
+  await sendCaseNotice({
+    kind: "call",
+    to: out.recipients,
+    actorId: session.userId,
+    message: noticeText.call(gap, c.plannedOn, c.room, c.operation, patient.initials),
+    missionId: c.missionId,
+    day: c.plannedOn,
+    patientId: c.patientId,
+  });
+  return { call: out.call, recipients: out.recipients.length };
+}
+
+async function lockCall(tx: MyCasesTx, callId: string, session: UserSession) {
+  const [call] = await tx.select().from(caseCalls).where(eq(caseCalls.id, callId)).limit(1);
+  if (!call) throw notFound("Call Not Found");
+  const locked = await lockCase(tx, call.caseId, session);
+  const [fresh] = await tx.select().from(caseCalls).where(eq(caseCalls.id, callId)).for("update").limit(1);
+  return { call: fresh!, locked };
+}
+
+export async function answerCall(callId: string, session: UserSession) {
+  const name = sessionName(session);
+  const adds: (CareTeamAdd | null)[] = [];
+  const out = await db.transaction(async (tx) => {
+    const { call, locked } = await lockCall(tx, callId, session);
+    if (call.closedAt) throw new MyCasesError("taken", "Taken");
+    assertPlanned(locked.c);
+    const eligible = (await recipientsFor(tx, locked, call.gap, session)).includes(session.userId);
+    const d = rule("answer_call", session, locked, { gap: call.gap, eligible });
+    if (locked.people.some((a) => a.userId === session.userId && a.removedAt == null)) {
+      throw new MyCasesError("already_on", "You are already on this case.");
+    }
+    if (gapFilled(locked, call.gap)) throw new MyCasesError("taken", "Taken");
+    const now = new Date();
+    const state = d.state === "asked" ? "asked" : "on";
+    const role = roleForGap(call.gap);
+    const [row] = await tx
+      .insert(caseAssignments)
+      .values({
+        caseId: locked.c.id,
+        patientId: locked.c.patientId,
+        missionId: locked.c.missionId,
+        scopeKey: locked.scope.scopeKey,
+        userId: session.userId,
+        name,
+        role,
+        state,
+        via: "call",
+        addedById: session.userId,
+        addedByName: name,
+        publishedAt: state === "on" ? now : null,
+      })
+      .returning();
+    if (state === "on") {
+      adds.push(await addCareTeamPlace(tx, locked.c.patientId, session.userId, role, session.userId));
+      await closeFilledCalls(tx, locked.c.id, session);
+    }
+    return { call, locked, row: row! };
+  });
+  await afterCareTeamAdds(adds);
+  const { c, patient, scope } = out.locked;
+  if (out.row.state === "on") {
+    await sendCaseNotice({
+      kind: "call_taken",
+      to: [out.call.sentById],
+      actorId: session.userId,
+      message: noticeText.callTaken(name, out.call.gap, c.operation, patient.initials),
+      missionId: c.missionId,
+      day: c.plannedOn,
+      patientId: c.patientId,
+    });
+  } else {
+    await sendCaseNotice({
+      kind: "asked",
+      to: plannersOrAdmins(scope),
+      actorId: session.userId,
+      message: noticeText.asked(name, c.operation, patient.initials, c.plannedOn),
+      missionId: c.missionId,
+      day: c.plannedOn,
+      patientId: c.patientId,
+    });
+  }
+  return { outcome: out.row.state === "on" ? ("on" as const) : ("offered" as const), row: out.row };
+}
+
+export async function closeCall(callId: string, session: UserSession) {
+  return db.transaction(async (tx) => {
+    const { call, locked } = await lockCall(tx, callId, session);
+    rule("close_call", session, locked, { gap: call.gap }, call.sentById === session.userId);
+    if (call.closedAt) return call;
+    const [closed] = await tx
+      .update(caseCalls)
+      .set({ closedAt: new Date(), closedById: session.userId, closedByName: sessionName(session), closeReason: "withdrawn" })
+      .where(eq(caseCalls.id, callId))
+      .returning();
+    return closed!;
+  });
+}
+

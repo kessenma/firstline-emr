@@ -35,6 +35,7 @@ const anesthesiaEntry = (...extra: string[]): UploadRoute => ({
   uploadsAfter: ['patients', 'patient_encounters', 'surgical_cases', 'case_staff', ...extra],
 });
 const ANESTHESIA_LIST = 'admins change it through /api/anesthesia; the phone reads the synced rows';
+const MY_CASES = 'changed through the My cases routes; the phone reads the synced rows';
 
 /**
  * Every synced (not localOnly) table in powerSyncSchema, and only those.
@@ -101,6 +102,16 @@ export const UPLOAD_ROUTES = {
   case_templates: readOnly(ANESTHESIA_LIST),
   drug_list: readOnly(ANESTHESIA_LIST),
   la_limit_tables: readOnly('an admin picks the limit table with POST /api/anesthesia/limit-table'),
+  // My cases (docs/features/my-cases/contract.md): changes go through /api/my-cases and sync
+  // back. case_list_drafts is edited offline by planners; its upload (PUT /api/my-cases/drafts)
+  // is the phone package's to wire, and until then it is read-only here.
+  case_list: readOnly(MY_CASES),
+  case_assignments: readOnly(MY_CASES),
+  case_calls: readOnly(MY_CASES),
+  case_list_drafts: readOnly('the phone upload is not wired yet: planners save drafts with PUT /api/my-cases/drafts'),
+  mission_case_settings: readOnly('admins change them with PUT /api/my-cases/settings'),
+  mission_roles: readOnly('admins mark planners and anesthesia leads with POST /api/my-cases/roles'),
+  mission_local_staff: readOnly('planners and admins change the list with POST /api/my-cases/local-staff'),
   care_team_conflicts: readOnly('written by the server on care-team changes; admins resolve them through the API'),
   user_profile_update_requests: readOnly('approve, deny and delete go through /api/admin/profile-update-requests/{id}'),
   note_edits: readOnly('audit trail the server writes on each note save'),

@@ -199,10 +199,15 @@ export interface SurgicalCaseRow {
   missionId: string | null;
   hospital: string | null;
   operation: string;
-  staffingMode: StaffingMode;
+  /**
+   * Null on a case planned on the case list (docs/features/my-cases/contract.md) until it
+   * starts. POST /cases still requires it.
+   */
+  staffingMode: StaffingMode | null;
   technique: string;
   templateKey: string;
-  monitors: Monitors;
+  /** Null like staffingMode on a planned case. */
+  monitors: Monitors | null;
   skippedSteps: StepKind[];
   noSeparateWatcher: boolean;
   status: SurgicalCaseStatus;

@@ -1,0 +1,147 @@
+// lib/my-cases/scope.ts
+// A mission's case-list context: its settings (or the defaults), planner and anesthesia-lead
+// markers, local staff, and the caller as the planning rule sees them (contract: Settings, Who
+// may do what). Mission-keyed rows are read and written in the caller's demo space only.
+import { and, asc, eq, sql } from "drizzle-orm";
+import {
+  DEFAULT_CASE_SETTINGS,
+  scopeKeyOf,
+  type CaseActor,
+  type CaseSettings,
+  type LocalStaffRow,
+  type MissionRoleRow,
+} from "@firstline/shared/my-cases";
+import { isClinician } from "@firstline/shared/user";
+import { db as appDb } from "@/db";
+import { missionCaseSettings, missionLocalStaff, missionRoles, missions, users } from "@/db/schema";
+import type { UserSession } from "@/lib/dal";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { notFound } from "./http";
+
+type AppDb = typeof appDb;
+export type MyCasesTx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
+export type DbOrTx = AppDb | MyCasesTx;
+
+export interface MissionScope {
+  missionId: string | null;
+  scopeKey: string;
+  missionName: string;
+  mission: typeof missions.$inferSelect | null;
+  settings: CaseSettings;
+  timeZoneSet: boolean;
+  settingsId: string | null;
+  roles: MissionRoleRow[];
+  localStaff: LocalStaffRow[];
+  hasPlanner: boolean;
+  /** The caller's demo space (null off a demo). Every mission-keyed write stores it. */
+  space: string | null;
+}
+
+export const iso = (d: Date | string | null | undefined): string | null =>
+  d == null ? null : typeof d === "string" ? d : d.toISOString();
+
+export function settingsOf(row: typeof missionCaseSettings.$inferSelect | undefined): CaseSettings {
+  if (!row) return { ...DEFAULT_CASE_SETTINGS, rooms: [] };
+  return {
+    style: row.style,
+    itinerary: row.itinerary,
+    dayArrangedBy: row.dayArrangedBy,
+    anesthesiaSource: row.anesthesiaSource,
+    timeZone: row.timeZone,
+    rooms: Array.isArray(row.rooms) ? row.rooms : [],
+    reminderTime: row.reminderTime,
+    reminderPush: row.reminderPush,
+  };
+}
+
+/** The mission (404 when it doesn't exist) and its case-list context, in the caller's space. */
+export async function loadScope(
+  handle: DbOrTx,
+  missionId: string | null,
+  session: Pick<UserSession, "demoSpace">,
+): Promise<MissionScope> {
+  let mission: typeof missions.$inferSelect | null = null;
+  if (missionId) {
+    const [m] = await handle.select().from(missions).where(eq(missions.id, missionId)).limit(1);
+    if (!m) throw notFound("Mission Not Found");
+    mission = m;
+  }
+  const scopeKey = scopeKeyOf(missionId);
+  const space = session.demoSpace ?? null;
+  const [settingsRow] = await handle
+    .select()
+    .from(missionCaseSettings)
+    .where(and(eq(missionCaseSettings.scopeKey, scopeKey), demoSpaceFilter(missionCaseSettings.demoSpace, session)))
+    .limit(1);
+  const roleRows = await handle
+    .select({
+      id: missionRoles.id,
+      missionId: missionRoles.missionId,
+      userId: missionRoles.userId,
+      role: missionRoles.role,
+      createdAt: missionRoles.createdAt,
+      firstName: users.firstName,
+      lastName: users.lastName,
+    })
+    .from(missionRoles)
+    .innerJoin(users, eq(users.id, missionRoles.userId))
+    .where(and(eq(missionRoles.scopeKey, scopeKey), demoSpaceFilter(missionRoles.demoSpace, session)))
+    .orderBy(asc(missionRoles.createdAt));
+  const staffRows = await handle
+    .select()
+    .from(missionLocalStaff)
+    .where(and(eq(missionLocalStaff.scopeKey, scopeKey), demoSpaceFilter(missionLocalStaff.demoSpace, session)))
+    .orderBy(asc(sql`lower(${missionLocalStaff.name})`));
+  const roles: MissionRoleRow[] = roleRows.map((r) => ({
+    id: r.id,
+    missionId: r.missionId,
+    userId: r.userId,
+    userName: [r.firstName, r.lastName].filter(Boolean).join(" "),
+    role: r.role,
+    createdAt: iso(r.createdAt)!,
+  }));
+  return {
+    missionId,
+    scopeKey,
+    missionName: mission?.name ?? "Organization",
+    mission,
+    settings: settingsOf(settingsRow),
+    timeZoneSet: !!settingsRow?.timeZone,
+    settingsId: settingsRow?.id ?? null,
+    roles,
+    localStaff: staffRows.map((s) => ({
+      id: s.id,
+      missionId: s.missionId,
+      name: s.name,
+      role: s.role,
+      active: s.active,
+    })),
+    hasPlanner: roles.some((r) => r.role === "planner"),
+    space,
+  };
+}
+
+export interface CaseOnContext {
+  onCase: boolean;
+  onCaseRoles: CaseActor["onCaseRoles"];
+  sentCall?: boolean;
+}
+
+/** The caller as the planning rule sees them on this mission (and case, when given). */
+export function actorOf(session: UserSession, scope: MissionScope, onCase: CaseOnContext = { onCase: false, onCaseRoles: [] }): CaseActor {
+  const mine = scope.roles.filter((r) => r.userId === session.userId);
+  return {
+    userId: session.userId,
+    isAdmin: session.isAdmin === true,
+    isClinician: isClinician(session.accountType),
+    isPlanner: mine.some((r) => r.role === "planner"),
+    isAnesthesiaLead: mine.some((r) => r.role === "anesthesia_lead"),
+    onCase: onCase.onCase,
+    onCaseRoles: onCase.onCaseRoles,
+    sentCall: onCase.sentCall,
+  };
+}
+
+/** The mission's planners (user ids), for notices. */
+export const plannersOf = (scope: MissionScope) =>
+  [...new Set(scope.roles.filter((r) => r.role === "planner").map((r) => r.userId))];
