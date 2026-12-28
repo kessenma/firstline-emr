@@ -44,6 +44,7 @@ import { typeStyles, tabularNums } from '../../../theme/typography';
 import { Heading } from '../../ui/Heading';
 import { Button } from '../../ui/Button';
 import { useChartScrollHandlers } from '../chart-header/chartScroll';
+import { SHADOW_COLOR } from '../../../utils/theme';
 
 /** Room the tab title leaves for the padding and the buttons beside it. */
 const TITLE_INSET = 170;
@@ -685,8 +686,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
   listContent: {
     padding: 16,
@@ -696,7 +696,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
@@ -719,12 +719,10 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   noteType: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
   },
   notePreview: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
     marginBottom: 8,
   },
   noteFooter: {
@@ -751,15 +749,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    ...typeStyles.sectionTitle,
     marginTop: 16,
     marginBottom: 8,
   },
   emptySubtitle: {
-    fontSize: 14,
+    ...typeStyles.body,
     textAlign: 'center',
-    lineHeight: 20,
   },
   loadingContainer: {
     flex: 1,
@@ -768,8 +764,8 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   loadingText: {
+    ...typeStyles.body,
     marginTop: 16,
-    fontSize: 14,
   },
   errorContainer: {
     flex: 1,
@@ -778,7 +774,7 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   errorText: {
-    fontSize: 16,
+    ...typeStyles.reading,
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -787,7 +783,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     borderRadius: 12,
     padding: 14,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.06,
     shadowRadius: 3,
@@ -800,12 +796,10 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   triageLabel: {
-    fontSize: 13,
-    fontWeight: '700',
+    ...typeStyles.label,
     letterSpacing: 0.3,
   },
   triageText: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
 });

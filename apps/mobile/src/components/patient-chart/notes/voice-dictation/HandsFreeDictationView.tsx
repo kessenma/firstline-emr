@@ -17,7 +17,7 @@ import { useLLM } from 'react-native-executorch';
 import { Button } from '../../../ui/Button';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { isVoiceLLMModelDownloaded } from '../../../../hooks/useVoiceDictationModels';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius } from '../../../../utils/theme';
 import {
   useHandsFreeDictation,
   FIELD_ORDER,
@@ -29,6 +29,7 @@ import { useProofreadingSuggestions } from './useProofreadingSuggestions';
 import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
 import type { DictationResult } from './useVoiceDictation';
+import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 const NUM_LEVEL_BARS = 5;
 
@@ -295,7 +296,7 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
             <Text style={[styles.triggerHintText, { color: colors.textSecondary }]}>
               Say{' '}
               {TRIGGER_WORDS.slice(0, 3).map((w, i) => (
-                <Text key={w} style={{ fontWeight: '700', color: colors.text }}>
+                <Text key={w} style={[styles.command, { color: colors.text }]}>
                   {i > 0 ? ', ' : ''}"{w}"
                 </Text>
               ))}
@@ -409,6 +410,7 @@ export const HandsFreeDictationView: React.FC<HandsFreeDictationViewProps> = ({
 };
 
 const styles = StyleSheet.create({
+  command: fontForWeight('sans', 700),
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -416,8 +418,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   loadingText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.body,
   },
   // Idle
   idleContainer: {
@@ -431,13 +432,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
   },
   idleTitle: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
   },
   idleDesc: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.body,
     textAlign: 'center',
-    lineHeight: 20,
   },
   startButton: {
     flexDirection: 'row',
@@ -449,8 +448,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   startButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   // Error
   errorBanner: {
@@ -459,7 +457,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
   // Active flow
@@ -483,18 +481,15 @@ const styles = StyleSheet.create({
     borderRadius: 5,
   },
   statusText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   durationText: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
     fontVariant: ['tabular-nums'],
     marginLeft: spacing.sm,
   },
   currentFieldLabel: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
     textAlign: 'center',
   },
   progressRow: {
@@ -510,8 +505,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   progressLabel: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.caption,
   },
   levelBarsRow: {
     flexDirection: 'row',
@@ -531,13 +525,11 @@ const styles = StyleSheet.create({
     marginHorizontal: spacing.sm,
   },
   capturedLabel: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
     marginBottom: 4,
   },
   capturedText: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   triggerHint: {
     marginHorizontal: spacing.sm,
@@ -546,9 +538,8 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   triggerHintText: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     textAlign: 'center',
-    lineHeight: 18,
   },
   cancelContainer: {
     alignItems: 'center',
@@ -565,20 +556,18 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   cancelText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
   },
   // Review
   reviewContainer: {
     flex: 1,
   },
   reviewTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
     marginBottom: 4,
   },
   reviewDesc: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginBottom: spacing.md,
   },
   reviewScroll: {
@@ -592,12 +581,10 @@ const styles = StyleSheet.create({
     gap: 4,
   },
   reviewFieldLabel: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   reviewInput: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
     minHeight: 48,
     borderWidth: 1,
     borderRadius: borderRadius.md,
@@ -617,7 +604,6 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   buttonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
 });

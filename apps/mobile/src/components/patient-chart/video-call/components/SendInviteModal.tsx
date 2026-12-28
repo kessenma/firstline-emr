@@ -21,8 +21,9 @@ import {
 } from 'react-native';
 import { Send, MessageCircle } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius } from '../../../../utils/theme';
 import type { InviteSendState } from '../hooks/useVideoCallViewModel';
+import { typeStyles } from '../../../../theme/typography';
 
 interface SendInviteModalProps {
   visible: boolean;
@@ -143,12 +144,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
   },
   subtitle: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 19,
+    ...typeStyles.body,
   },
   previewHeading: {
     flexDirection: 'row',
@@ -157,8 +156,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   previewLabel: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   preview: {
     maxHeight: 140,
@@ -167,11 +165,10 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   previewText: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   failed: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   actions: {
     flexDirection: 'row',
@@ -187,8 +184,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   secondaryText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   primary: {
     flex: 1,
@@ -200,8 +196,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   primaryText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
 });
 

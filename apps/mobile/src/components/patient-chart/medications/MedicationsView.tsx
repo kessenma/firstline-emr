@@ -28,6 +28,7 @@ import { isClinician, isTriage as isTriageAccount } from '@firstline/shared/user
 import { Heading } from '../../ui/Heading';
 import { Button } from '../../ui/Button';
 import { useChartScrollHandlers } from '../chart-header/chartScroll';
+import { typeStyles } from '../../../theme/typography';
 
 /** Room the tab title leaves for the padding and the Add button beside it. */
 const TITLE_INSET = 140;
@@ -57,15 +58,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 40,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    ...typeStyles.sectionTitle,
     marginTop: 16,
     marginBottom: 8,
   },
   emptySubtitle: {
-    fontSize: 14,
+    ...typeStyles.body,
     textAlign: 'center',
-    lineHeight: 20,
   },
   loadingContainer: {
     flex: 1,
@@ -74,8 +73,8 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   loadingText: {
+    ...typeStyles.body,
     marginTop: 16,
-    fontSize: 14,
   },
   errorContainer: {
     flex: 1,
@@ -84,7 +83,7 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   errorText: {
-    fontSize: 16,
+    ...typeStyles.reading,
     textAlign: 'center',
     marginBottom: 16,
   },
@@ -95,10 +94,9 @@ const styles = StyleSheet.create({
     padding: 40,
   },
   permissionText: {
-    fontSize: 14,
+    ...typeStyles.body,
     textAlign: 'center',
     marginTop: 16,
-    lineHeight: 20,
   },
 });
 

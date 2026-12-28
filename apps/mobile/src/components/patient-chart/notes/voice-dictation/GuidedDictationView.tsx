@@ -17,7 +17,7 @@ import { useLLM } from 'react-native-executorch';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { isVoiceLLMModelDownloaded } from '../../../../hooks/useVoiceDictationModels';
 import { Tooltip } from '../../../ui/Tooltip';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius } from '../../../../utils/theme';
 import {
   useFieldDictation,
   DICTATION_FIELDS,
@@ -28,6 +28,7 @@ import { useProofreadingSuggestions } from './useProofreadingSuggestions';
 import { ProofreadingSuggestionCard } from './ProofreadingSuggestionCard';
 import { TriggerWordIndicator } from './TriggerWordIndicator';
 import type { DictationResult } from './useVoiceDictation';
+import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 const NUM_LEVEL_BARS = 5;
 
@@ -208,7 +209,7 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
                     styles.fieldLabel,
                     {
                       color: isActive ? colors.text : colors.textSecondary,
-                      fontWeight: isActive ? '700' : '600',
+                      ...fontForWeight('sans', isActive ? 700 : 600),
                     },
                   ]}
                 >
@@ -332,10 +333,10 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
       {fd.isListening && (
         <View style={[styles.triggerHint, { backgroundColor: colors.surfaceSecondary }]}>
           <Text style={[styles.triggerHintText, { color: colors.textSecondary }]}>
-            <Text style={{ fontWeight: '700', color: colors.text }}>"next"</Text> advance{'  '}
-            <Text style={{ fontWeight: '700', color: colors.text }}>"stop"</Text> pause{'  '}
-            <Text style={{ fontWeight: '700', color: colors.text }}>"redo"</Text> restart field{'  '}
-            <Text style={{ fontWeight: '700', color: colors.text }}>"save draft"</Text> save
+            <Text style={[styles.command, { color: colors.text }]}>"next"</Text> advance{'  '}
+            <Text style={[styles.command, { color: colors.text }]}>"stop"</Text> pause{'  '}
+            <Text style={[styles.command, { color: colors.text }]}>"redo"</Text> restart field{'  '}
+            <Text style={[styles.command, { color: colors.text }]}>"save draft"</Text> save
           </Text>
         </View>
       )}
@@ -454,6 +455,7 @@ export const GuidedDictationView: React.FC<GuidedDictationViewProps> = ({
 };
 
 const styles = StyleSheet.create({
+  command: fontForWeight('sans', 700),
   container: {
     flex: 1,
   },
@@ -464,8 +466,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   loadingText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.body,
   },
   errorBanner: {
     padding: spacing.sm,
@@ -473,7 +474,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
   fieldModeBar: {
@@ -493,8 +494,7 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   modeChipText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   recordingBar: {
     flexDirection: 'row',
@@ -513,12 +513,10 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   recordToggleText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   durationBadge: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.label,
     fontVariant: ['tabular-nums'],
   },
   levelBarsRow: {
@@ -550,7 +548,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   fieldLabel: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.label,
   },
   liveBadge: {
     paddingHorizontal: 6,
@@ -558,19 +556,15 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   liveBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    ...typeStyles.overline,
   },
   liveTranscript: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.body,
     fontStyle: 'italic',
-    lineHeight: 20,
     marginBottom: spacing.sm,
   },
   fieldInput: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
     minHeight: 48,
     borderWidth: 1,
     borderRadius: borderRadius.md,
@@ -583,9 +577,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   triggerHintText: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     textAlign: 'center',
-    lineHeight: 18,
   },
   stickyBar: {
     borderTopWidth: 1,
@@ -616,8 +609,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.lg,
   },
   publishButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   navRow: {
     flexDirection: 'row',
@@ -636,13 +628,11 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   navButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   fieldIndicatorCenter: {
+    ...typeStyles.label,
     flex: 1,
     textAlign: 'center',
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
   },
 });

@@ -22,9 +22,10 @@ import {
 } from 'react-native';
 import { Ban } from 'lucide-react-native';
 import { useThemeColors } from '../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
 import { isCancellationReasonRequired } from '@firstline/shared/medications';
 import { Button } from '../../ui/Button';
+import { typeStyles, fontForWeight } from '../../../theme/typography';
 
 interface CancelPrescriptionModalProps {
   visible: boolean;
@@ -165,13 +166,11 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   title: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
     flex: 1,
   },
   subtitle: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 19,
+    ...typeStyles.body,
   },
   warning: {
     borderRadius: borderRadius.md,
@@ -179,26 +178,24 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   warningText: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 19,
+    ...typeStyles.body,
   },
   bold: {
-    fontWeight: typography.fontWeight.bold,
+    ...fontForWeight('sans', 700),
   },
   label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
     marginTop: spacing.xs,
   },
   input: {
+    ...typeStyles.body,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     padding: spacing.sm,
     minHeight: 72,
-    fontSize: typography.fontSize.sm,
   },
   error: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   actions: {
     flexDirection: 'row',
