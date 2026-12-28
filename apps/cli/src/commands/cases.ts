@@ -469,21 +469,24 @@ async function publishCases(ctx: CommandContext): Promise<ExitCodeValue> {
   const s = await openSession(ctx);
   const mission = await whichList(s, text(ctx.options.mission));
   const where = mission.name ? `"${mission.name}"` : "the organization's list";
-  let days: string[];
-  if (all) {
-    const first = await call<CliCasesResponse>(s, listQuery(mission.id, {}, true));
-    if (!first.draftDays) throw new CliError(ExitCode.NotSetUp, "This server can't list the days that have a draft. Update it, or give --day.");
-    days = first.draftDays;
-  } else days = [day!];
   const nothing = (why: string) => {
     ctx.out.line(why);
     return ctx.out.finish(ExitCode.Ok, { data: { mission, days: [], dryRun, preview: { changes: 0, told: [], days: [] }, published: null } });
   };
+  const livePlanning = `${where} plans live (Pick your own, no planner): changes go on the list at once, so there is nothing to publish.`;
+  let days: string[];
+  if (all) {
+    const first = await call<CliCasesResponse>(s, listQuery(mission.id, {}, true));
+    if (first.planning === "live") return nothing(livePlanning);
+    if (!first.draftDays) throw new CliError(ExitCode.NotSetUp, "This server can't list the days that have a draft. Update it, or give --day.");
+    days = first.draftDays;
+  } else days = [day!];
   if (!days.length) return nothing(`Nothing to publish: no day of ${where} has a draft with changes.`);
   if (days.length > MY_CASES_LIMITS.rangeDaysMax) {
     throw new CliError(ExitCode.Usage, `${days.length} days have drafts; one publish takes ${MY_CASES_LIMITS.rangeDaysMax} at most. Publish them with --day.`);
   }
   const answer = await listWithDrafts(s, mission.id, days);
+  if (answer.planning === "live") return nothing(livePlanning);
   const preview = publishPreview(answer.list, answer.drafts ?? [], answer.roomTeams ?? [], days, ctx.rt.now().toISOString(), answer.you?.userId ?? null);
   const previewData = { changes: preview.changes, told: preview.told, days: preview.days.map((d) => ({ ...d, lines: withoutNames(d.lines) })) };
   if (!preview.days.length) return nothing(`Nothing to publish: ${days.length === 1 ? `${days[0]} of ${where} has` : `the days of ${where} have`} no draft with changes.`);

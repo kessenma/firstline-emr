@@ -14,6 +14,7 @@ import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   draftChangeCount,
   importClashes,
+  planningMode,
   scopeKeyOf,
   type CliCasesResponse,
   type CliImportResponse,
@@ -30,6 +31,7 @@ import { getDrafts } from "./drafts";
 import { importList } from "./importList";
 import { defaultRange } from "./list";
 import { getRoomTeams } from "./roomTeams";
+import { loadScope } from "./scope";
 
 /**
  * The key's admin as a session, read fresh (the key check already found an approved admin).
@@ -73,19 +75,22 @@ export async function cliCaseList(q: CliListQuery, session: UserSession, server:
   let drafts: CliCasesResponse["drafts"] = null;
   let draftDays: string[] | undefined;
   let roomTeams: CliCasesResponse["roomTeams"];
+  const scope = await loadScope(db, q.missionId, session);
+  const planning = planningMode(scope.settings, scope.hasPlanner);
   if (q.draft) {
     // The same days the list covers (listCases' own default when none were given).
     const range = defaultRange(list.timeZone);
     const from = q.from ?? range.from;
     const to = q.to ?? (q.from ? q.from : range.to);
-    drafts = (await getDrafts(q.missionId, from, to, session)).drafts;
+    // A list that plans live has no drafts (the drafts routes refuse it): none, not a refusal.
+    drafts = planning === "draft" ? (await getDrafts(q.missionId, from, to, session)).drafts : [];
     // Round 2 (`cases publish`): every day of the list with a draft to publish, and the
     // published room teams of the range, so the command can say whom a publish will tell.
-    draftDays = await daysWithDrafts(q.missionId, session);
+    draftDays = planning === "draft" ? await daysWithDrafts(q.missionId, session) : [];
     roomTeams = (await getRoomTeams(q.missionId, from, to, session)).teams;
   }
   const you = { userId: session.userId, name: [session.firstName, session.lastName].filter(Boolean).join(" ") };
-  return { server, mission, list, drafts, ...(draftDays ? { draftDays } : {}), ...(roomTeams ? { roomTeams } : {}), you };
+  return { server, mission, list, drafts, ...(draftDays ? { draftDays } : {}), ...(roomTeams ? { roomTeams } : {}), you, planning };
 }
 
 /** Days (any date) of a list whose draft has at least one change, in the key admin's space. */

@@ -18,6 +18,7 @@ import {
 import { initialsOf } from './dayList';
 import { csvText } from './importCsv';
 import { teamFillFor } from './roomTeams';
+import type { PlanningMode } from './rules';
 import {
   ROOM_TEAM_ROLES,
   type AssignmentRow,
@@ -54,6 +55,8 @@ export interface CliCasesResponse {
   roomTeams?: DayRoomTeam[];
   /** Round 2: the key's admin, whom a publish never tells about their own changes. */
   you?: { userId: string; name: string };
+  /** Round 2: `live` when the list has no drafts (Pick your own, no planner): nothing to publish. */
+  planning?: PlanningMode;
 }
 
 /** Something in the file that may not be what the planner wants. Never a refusal. */

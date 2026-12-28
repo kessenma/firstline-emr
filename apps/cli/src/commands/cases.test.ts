@@ -418,12 +418,12 @@ describe("cases publish", () => {
     chat: null,
   });
 
-  function servePublish(opts: { drafts?: DraftRow[]; draftDays?: string[]; answer?: (input: PublishInput, n: number) => Response } = {}) {
+  function servePublish(opts: { drafts?: DraftRow[]; draftDays?: string[]; planning?: "live" | "draft"; answer?: (input: PublishInput, n: number) => Response } = {}) {
     serve();
     fl.fake.on(`GET ${CLI_CASES_PATH}`, (req, url) => {
       if (!fl.bearerOk(req)) return json({ error: "Sign in first" }, 401);
       const a = listAnswer({}, url.searchParams.get("draft") === "1" ? (opts.drafts ?? [draft]) : null);
-      return json({ ...a, draftDays: opts.draftDays ?? ["2027-01-04"], roomTeams: [team], you: { userId: "u-0", name: "Test Admin 1" } });
+      return json({ ...a, draftDays: opts.draftDays ?? ["2027-01-04"], roomTeams: [team], you: { userId: "u-0", name: "Test Admin 1" }, planning: opts.planning ?? "draft" });
     });
     let n = 0;
     fl.fake.on(`POST ${CLI_CASES_PUBLISH_PATH}`, (req, _url, body) => {
@@ -501,6 +501,14 @@ describe("cases publish", () => {
     expect(t.stdout()).toContain("Nothing to publish");
     expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-06", "--yes"], newIo().io)).toBe(ExitCode.Ok);
     expect(t.stdout()).toContain("Nothing to publish: 2027-01-06");
+    expect(calls("POST", CLI_CASES_PUBLISH_PATH)).toHaveLength(0);
+  });
+
+  test("a list that plans live has nothing to publish, and says why (exit 0)", async () => {
+    servePublish({ planning: "live", drafts: [], draftDays: [] });
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--day", "2027-01-04", "--yes"], newIo().io)).toBe(ExitCode.Ok);
+    expect(t.stdout()).toContain("plans live (Pick your own, no planner)");
+    expect(await run(["cases", "publish", "--mission", MISSION.name, "--all", "--yes"], newIo().io)).toBe(ExitCode.Ok);
     expect(calls("POST", CLI_CASES_PUBLISH_PATH)).toHaveLength(0);
   });
 
