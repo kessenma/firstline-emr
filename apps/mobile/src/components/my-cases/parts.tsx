@@ -3,12 +3,15 @@
 // card, banners. Greyscale by default; status colours are the conventional ones (green go,
 // amber caution, red stop) and always come with words.
 import React from 'react';
-import { StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
-import { ChevronLeft } from 'lucide-react-native';
+import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View, type StyleProp, type ViewStyle } from 'react-native';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { ChevronLeft, Info, X } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { ROLE_WORDS, STATUS_WORDS } from '../../utils/myCases/rows';
 import { peopleLine, placeOf, type CaseItem } from '../../utils/myCases/list';
+import { caseStack, type ImageOf } from '../../utils/myCases/faces';
+import { FaceStack } from './Faces';
 
 const lh = (size: number) => Math.round(size * 1.25);
 
@@ -106,13 +109,22 @@ export const Mark: React.FC<{ tone: 'neutral' | 'go' | 'caution' | 'stop'; label
 export const CaseCard: React.FC<{
   item: CaseItem;
   userId: string;
+  /** "about 09:30" (round 2: from the day's start, in the person's time display). */
   time?: string | null;
   onPress?: () => void;
   showDay?: boolean;
   dayWord?: string;
   children?: React.ReactNode;
   testID?: string;
-}> = ({ item, userId, time, onPress, children, dayWord, testID }) => {
+  /** Round 2 (Q31): photos for the face stack; without it the stack shows initials. */
+  imageOf?: ImageOf;
+  /** Round 2 (Q42): why Suggest a plan put a new case here. */
+  reasons?: readonly string[];
+  /** Round 2 (Q37): who the room's team adds on Publish ("From the room team: …"). */
+  fromTeam?: string | null;
+  /** Planners picking a person in the people sheet: the card is the target. */
+  highlight?: boolean;
+}> = ({ item, userId, time, onPress, children, dayWord, testID, imageOf, reasons, fromTeam, highlight }) => {
   const colors = useThemeColors();
   const place = placeOf(item, userId);
   const cancelled = !!item.cancelledAt;
@@ -131,12 +143,19 @@ export const CaseCard: React.FC<{
           label={status}
         />
       </View>
-      <Text style={[styles.cardLine, { color: colors.textSecondary }]}>
-        {[dayWord, item.room ?? 'No room yet', order, time ? `about ${time}` : null, item.plannedMinutes ? `${item.plannedMinutes} min` : null]
-          .filter(Boolean)
-          .join(' · ')}
-      </Text>
+      <View style={styles.cardMid}>
+        <Text style={[styles.cardLine, styles.cardMidText, { color: colors.textSecondary }]}>
+          {[dayWord, item.room ?? 'No room yet', order, time ? (time.startsWith('about') ? time : `about ${time}`) : null, item.plannedMinutes ? `${item.plannedMinutes} min` : null]
+            .filter(Boolean)
+            .join(' · ')}
+        </Text>
+        {cancelled ? null : <FaceStack slots={caseStack(item, imageOf)} testID={testID ? `${testID}-faces` : undefined} />}
+      </View>
       {people ? <Text style={[styles.cardLine, { color: colors.textSecondary }]}>{people}</Text> : null}
+      {fromTeam ? <Text style={[styles.cardLine, { color: colors.textSecondary }]}>{`From the room team: ${fromTeam}`}</Text> : null}
+      {reasons && reasons.length ? (
+        <Text style={[styles.cardLine, { color: colors.textSecondary }]} testID={testID ? `${testID}-reasons` : undefined}>{`Why here: ${reasons.join(' · ')}`}</Text>
+      ) : null}
       <View style={styles.marks}>
         {place.roles.length ? <Mark tone="neutral" label={`You: ${place.roles.map((r) => ROLE_WORDS[r]).join(', ')}`} /> : null}
         {place.asked ? <Mark tone="caution" label="You asked to be on it" /> : null}
@@ -154,7 +173,7 @@ export const CaseCard: React.FC<{
       {children}
     </>
   );
-  const style = [styles.card, { backgroundColor: colors.surface, borderColor: colors.border }];
+  const style = [styles.card, { backgroundColor: colors.surface, borderColor: highlight ? colors.text : colors.border }, highlight && styles.cardHighlight];
   return onPress ? (
     <TouchableOpacity testID={testID} style={style} onPress={onPress} accessibilityRole="button" accessibilityLabel={`${item.initials}, ${item.operation}`}>
       {body}
@@ -207,6 +226,67 @@ export const EmptyLine: React.FC<{ children: string }> = ({ children }) => {
   return <Text style={[styles.empty, { color: colors.textSecondary }]}>{children}</Text>;
 };
 
+/** The round (i) button by a screen's title (Q26): opens the order of steps. */
+export const InfoButton: React.FC<{ onPress: () => void; label: string; testID?: string }> = ({ onPress, label, testID }) => {
+  const colors = useThemeColors();
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      testID={testID}
+      style={[styles.info, { borderColor: colors.borderStrong, backgroundColor: colors.surface }]}
+    >
+      <Info size={20} color={colors.text} />
+    </TouchableOpacity>
+  );
+};
+
+/** A full-height panel (React Native Modal: its own window, so its own SafeAreaProvider). */
+export const PanelModal: React.FC<{ visible: boolean; title: string; subtitle?: string; onClose: () => void; children: React.ReactNode; footer?: React.ReactNode; testID?: string }> = ({
+  visible,
+  title,
+  subtitle,
+  onClose,
+  children,
+  footer,
+  testID,
+}) => {
+  const colors = useThemeColors();
+  if (!visible) return null;
+  return (
+    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      <SafeAreaProvider>
+        <SafeAreaView style={[styles.panel, { backgroundColor: colors.background }]} edges={['top', 'bottom', 'left', 'right']} testID={testID}>
+          <ScreenHeader
+            title={title}
+            subtitle={subtitle}
+            right={
+              <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" style={styles.back} testID={testID ? `${testID}-close` : undefined}>
+                <X size={26} color={colors.text} />
+              </TouchableOpacity>
+            }
+          />
+          <ScrollView contentContainerStyle={styles.panelContent} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+          {footer ? <View style={[styles.panelFooter, { borderTopColor: colors.border, backgroundColor: colors.surface }]}>{footer}</View> : null}
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </Modal>
+  );
+};
+
+/** Body text for panels and banners (whole-point line height). */
+export const BodyText: React.FC<{ children: React.ReactNode; muted?: boolean; bold?: boolean; testID?: string }> = ({ children, muted, bold, testID }) => {
+  const colors = useThemeColors();
+  return (
+    <Text testID={testID} style={[styles.body, { color: muted ? colors.textSecondary : colors.text }, bold && styles.bodyBold]}>
+      {children}
+    </Text>
+  );
+};
+
 const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.sm, borderBottomWidth: 1 },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
@@ -229,6 +309,15 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   card: { borderWidth: 1, borderRadius: borderRadius.lg, padding: spacing.md, gap: 4 },
+  cardHighlight: { borderWidth: 2, borderStyle: 'dashed' },
+  cardMid: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
+  cardMidText: { flex: 1 },
+  info: { width: 40, height: 40, borderRadius: 20, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  panel: { flex: 1 },
+  panelContent: { padding: spacing.md, gap: spacing.md, paddingBottom: spacing.xl * 2 },
+  panelFooter: { borderTopWidth: 1, padding: spacing.md, gap: spacing.sm },
+  body: { fontSize: typography.fontSize.base, lineHeight: lh(typography.fontSize.base) },
+  bodyBold: { fontWeight: typography.fontWeight.semibold },
   cardTop: { flexDirection: 'row', alignItems: 'flex-start', justifyContent: 'space-between', gap: spacing.sm },
   cardTitle: { flex: 1, fontSize: typography.fontSize.lg, lineHeight: lh(typography.fontSize.lg), fontWeight: typography.fontWeight.semibold },
   struck: { textDecorationLine: 'line-through' },

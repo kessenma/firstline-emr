@@ -45,6 +45,7 @@ import {
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { useNotificationPreferences } from '../../hooks/useNotificationPreferences';
 import { useServerInfo } from '../../hooks/useServerInfo';
+import { TimeDisplaySetting } from '../../components/my-cases/TimeDisplaySetting';
 import { spacing, borderRadius, typography } from '../../utils/theme';
 import { Button } from '../../components/ui/Button';
 
@@ -411,6 +412,7 @@ export const SettingsSheet: React.FC<SettingsSheetProps> = ({
                 },
               ]}
             />
+            <TimeDisplaySetting userId={user?.id ? String(user.id) : null} />
           </View>
         </View>
 

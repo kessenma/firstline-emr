@@ -45,6 +45,8 @@ import { useSyncStatus } from '../../hooks/powersync';
 import { useChartAccess } from '../../hooks/useChartAccess';
 import { RequestChartAccessSheet } from '../../components/patient-chart/RequestChartAccessSheet';
 import { DashboardHelpSheet } from './DashboardHelpSheet';
+import { CLEARED_STATUS, ClearingPlanSheet, canClear, type ClearingTarget } from '../../components/my-cases/ClearingPlanSheet';
+import { initialsOf } from '@firstline/shared/my-cases';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { typeStyles, tabularNums } from '../../theme/typography';
 
@@ -97,6 +99,17 @@ export const PatientDashboardScreenView: React.FC = () => {
   // Only triage, coordinators and admins get the specialty picker; for
   // everyone else no handler is passed and the button stays hidden.
   const canChangeSpecialty = canChangePatientSpecialties(user);
+
+  // My cases Q41: a triage account marking a patient Pre-Op / Cleared is asked for the planned
+  // operation and minutes (both optional), as on the web dashboard.
+  const [clearing, setClearing] = useState<ClearingTarget | null>(null);
+  const changeStatus = async (patientId: string, status: string) => {
+    const before = patients.find((p) => String(p.id) === String(patientId));
+    await updatePatientStatus(patientId, status);
+    if (status === CLEARED_STATUS && before?.status !== CLEARED_STATUS && canClear(user?.accountType)) {
+      setClearing({ patientId: String(patientId), label: initialsOf(before?.firstName ?? '', before?.lastName ?? '') });
+    }
+  };
 
   // Opening a chart is gated by specialty and care-team membership — the same
   // shared rule the web app uses. Mobile previously had no check at all.
@@ -395,7 +408,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             renderActions={patient => (
               <PatientMobileActions
                 patient={patient}
-                onStatusChange={updatePatientStatus}
+                onStatusChange={changeStatus}
                 onHospitalChange={updatePatientHospital}
                 onPriorityChange={updatePatientPriority}
                 onNotesChange={updatePatientNotes}
@@ -418,7 +431,7 @@ export const PatientDashboardScreenView: React.FC = () => {
             hideButtons
             onSheetClose={() => { setShowActions(false); setInitialSheet(null); }}
             onStatusChange={async (id, status) => {
-              await updatePatientStatus(id, status);
+              await changeStatus(id, status);
               setShowActions(false); setInitialSheet(null);
             }}
             onHospitalChange={async (id, hospital) => {
@@ -466,6 +479,8 @@ export const PatientDashboardScreenView: React.FC = () => {
           allPatients={patients}
           conflictCount={conflictCount}
         />
+
+        <ClearingPlanSheet target={clearing} onClose={() => setClearing(null)} />
 
         <DashboardHelpSheet
           visible={helpSheetVisible}

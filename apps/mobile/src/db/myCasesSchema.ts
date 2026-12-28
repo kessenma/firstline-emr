@@ -1,7 +1,8 @@
 // apps/mobile/src/db/myCasesSchema.ts
 /**
- * My cases (docs/features/my-cases/contract.md, Sync). Seven synced tables, filled by the
- * `case_list`, `case_drafts`, `case_drafts_admin` and `demo_case_list` buckets; the names and
+ * My cases (docs/features/my-cases/contract.md, Sync). Nine synced tables, filled by the
+ * `case_list`, `case_list_mission`, `case_list_admin`, `case_drafts`, `case_drafts_admin` and
+ * `demo_case_list` buckets (round 2 adds `case_room_teams` and `team_members`); the names and
  * columns are the server's. No `id` column: PowerSync adds it. jsonb columns are text (JSON),
  * booleans 0/1, dates (YYYY-MM-DD) and times text.
  *
@@ -34,6 +35,9 @@ const case_list = new Table(
     created_by_id: column.text,
     created_at: column.text,
     updated_at: column.text,
+    // Round 2 (Q38): set once by the server when the case starts and ends.
+    started_at: column.text,
+    ended_at: column.text,
   },
   { indexes: { mission_day_idx: ['mission_id', 'planned_on'], patient_idx: ['patient_id'] } },
 );
@@ -111,6 +115,15 @@ const mission_case_settings = new Table(
     reminder_push: column.integer, // boolean as 0/1
     no_list_reminded_on: column.text,
     pre_arrival_reminded_at: column.text,
+    // Round 2 (Q33, Q35, Q36, Q40, Q41): day start and end, the scheduling assistant.
+    day_start: column.text, // HH:MM, mission time
+    day_end: column.text, // HH:MM
+    assistant_rules: column.text, // JSON: { <rule>: { on, weight } }
+    people_mode: column.text, // 'room_teams' | 'by_load'
+    packing: column.text, // 'spread' | 'fill'
+    fill_target_percent: column.integer,
+    use_clearing_plan: column.integer, // boolean as 0/1
+    specialty_minutes: column.text, // JSON: { <specialty>: minutes }
     updated_by_id: column.text,
     updated_at: column.text,
     created_at: column.text,
@@ -144,6 +157,44 @@ const mission_local_staff = new Table(
   { indexes: { scope_idx: ['scope_key'] } },
 );
 
+// Round 2 (Q37): one row per mission key, day, room and role of a published room team.
+const case_room_teams = new Table(
+  {
+    mission_id: column.text,
+    scope_key: column.text,
+    day: column.text, // YYYY-MM-DD
+    room: column.text,
+    role: column.text, // 'surgeon' | 'anesthesia' | 'assistant'
+    user_id: column.text,
+    local_staff_id: column.text,
+    name: column.text,
+    published_at: column.text,
+    published_by_id: column.text,
+    published_by_name: column.text,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { indexes: { scope_day_idx: ['scope_key', 'day'] } },
+);
+
+// Round 2 (Q24): mission membership. `left_at` null while a member.
+const team_members = new Table(
+  {
+    kind: column.text, // 'mission'
+    mission_id: column.text,
+    user_id: column.text,
+    joined_at: column.text,
+    left_at: column.text,
+    added_by_id: column.text,
+    added_by_name: column.text,
+    left_by_id: column.text,
+    how: column.text,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { indexes: { mission_idx: ['mission_id'], user_idx: ['user_id'] } },
+);
+
 export const myCasesSyncedTables = {
   case_list,
   case_assignments,
@@ -152,6 +203,8 @@ export const myCasesSyncedTables = {
   mission_case_settings,
   mission_roles,
   mission_local_staff,
+  case_room_teams,
+  team_members,
 };
 
 // Local only (services/powersync/draftUpload.ts): one row per draft this phone edited, keyed by
