@@ -152,8 +152,22 @@ The specialties today are all orthopedic:
 
 Cleared patients with no case wait in **Needs a surgeon** on the [Theatre list](/clinicians/my-cases/).
 An admin can mark a triage account as a mission's **planner**: planners build the day's list in a
-draft, put clinicians and local staff on cases, and publish it. Without that marker, triage sees the
-list but doesn't change it.
+draft, put clinicians and local staff on cases, and publish it. Without that marker, triage
+members of the mission see the list but don't change it.
+
+### The plan at clearing
+
+When you set a patient to **Pre-Op / Cleared** on the dashboard, a short dialog asks for the
+**Planned operation** and **Minutes** (about how long). Both are optional; **Skip** leaves them
+empty. [Suggest a plan](/clinicians/planner-tools/#suggest-a-plan) uses them when the mission's
+scheduling assistant says so, and a case that **Peri-Op / In Surgery** makes for the patient
+takes them. The greyed **Suggest operation** button needs
+[MedGemma](/admin/medgemma/), which isn't built yet.
+
+<Shot id="triage-06-clearing-plan" where="web" alt="The Cleared dialog: Planned operation, Minutes, the greyed Suggest operation button, Skip and Save plan">
+  Local demo seeded with --my-cases, signed in as huda@demo.firstline.local. Dashboard, set a
+  Pre-Op / Not Cleared patient to Pre-Op / Cleared. Type a made-up operation and minutes.
+</Shot>
 
 <Shot id="triage-05-theatre-list" where="web" alt="The Theatre list for a planner with the Needs a surgeon queue of cleared patients">
   Local demo seeded with --my-cases, signed in as huda@demo.firstline.local, who plans Irbid
