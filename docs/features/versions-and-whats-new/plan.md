@@ -307,7 +307,7 @@ Order: server and docs first, the phone release once the window code is ready, a
 
 ### Phase 0: version numbers (no behaviour change)
 
-Built on `feat/versions-p0` (27 Dec 2026), not merged.
+Built on `feat/versions-p0` (27 Dec 2026), on `main` since pull request 93.
 
 - [x] `FIRSTLINE_VERSION` from the nearest tag at build; shown in Server Setup and in
       `/api/org/profile` (D12). `scripts/release/version.sh` writes it, `apps/web/Dockerfile`
@@ -465,7 +465,7 @@ drafts). Q20's answer was cut off; the default was used until Q23 (27 Dec 2026) 
 
 | Phase | Status |
 | --- | --- |
-| 0 Version numbers | Built on `feat/versions-p0`, not merged |
+| 0 Version numbers | On `main` (pull request 93) |
 | Turning on releases (first tag, `stable`) | `v1.0.0` (Q32), when Kyle releases the new phone app |
 | 0B Installs follow `stable` | Not started; after the first tag |
 | 1 Compatibility window | Not started |
@@ -473,8 +473,10 @@ drafts). Q20's answer was cut off; the default was used until Q23 (27 Dec 2026) 
 | 3 What's new in the apps | Not started |
 | 4 Release automation | Not started |
 
-Next task: Phase 2 (changelog) can start now; the first tag (`v1.0.0`, Q32) waits for the new
-phone app's release, then Phase 0B.
+Next task: merge Phase 2 (`feat/versions-p2`; no behaviour change for running servers or
+phones). The first tag (`v1.0.0`, Q32) waits for the new phone app's release: then
+`changelog.ts stamp 1.0.0 --phone 1.0.0`, the steps in "Turning on releases", and Phase 0B.
+Phase 1 and Phase 3 can start beside it.
 
 First numbers (Q32, decided 28 Dec 2026): **1.0.0 for both the server (`v1.0.0`) and the
 phone**, tagged when Kyle releases the new phone app. Until then nothing is tagged, servers show
