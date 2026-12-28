@@ -38,7 +38,7 @@ import { allowed, howToGetOn, type MissionContext } from '../../utils/myCases/ac
 import { dayWord, inRangeOf, monthCells, rangeFor, type CalendarView } from '../../utils/myCases/calendar';
 import { aboutTimes } from '../../utils/myCases/dayTimes';
 import { answeredFaces, caseStack, personKeyOf, roomFaces, teamFaces, todayWith } from '../../utils/myCases/faces';
-import { isLive } from '../../utils/myCases/list';
+import { isLive, viewMission } from '../../utils/myCases/list';
 import { CALL_ANSWER_OPERATION } from '../../utils/offlineClaims';
 import { answerCallOrQueue } from '../../services/offlineClaims';
 import * as api from '../../services/myCasesApi';
@@ -80,9 +80,9 @@ export default function MyCasesScreen() {
   const time = useTimePrefs(userId || null);
   const person = { id: userId, accountType: user?.accountType ?? null, isAdmin: !!user?.isAdmin };
 
-  const today = data.todayOf(null);
   const [view, setView] = useState<CalendarView>('day');
-  const [day, setDay] = useState<string>(() => route.params?.day ?? today);
+  // The day picked, or null for the mission's today (it follows once the cases have synced).
+  const [pickedDay, setDay] = useState<string | null>(() => route.params?.day ?? null);
   const [filters, setFilters] = useState<CaseFilters>(NO_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
   const [doneOpen, setDoneOpen] = useState(false);
@@ -94,13 +94,10 @@ export default function MyCasesScreen() {
   const queuedCalls = useMemo(() => new Set((queuedQ.data ?? []).map((r) => r.record_id)), [queuedQ.data]);
 
   const mine = useMemo(() => data.items.filter((i) => isMine(i, userId)), [data.items, userId]);
-  const missionOfView =
-    mine.find((i) => i.plannedOn === data.todayOf(i.missionId))?.missionId ??
-    mine[0]?.missionId ??
-    data.missions.find((m) => m.status === 'active')?.id ??
-    data.missions[0]?.id ??
-    null;
+  const missionOfView = viewMission(mine, data.missions, data.todayOf);
   const mission = data.missions.find((m) => m.id === missionOfView) ?? null;
+  const today = data.todayOf(missionOfView);
+  const day = pickedDay ?? today;
   const range = rangeFor(view, day, today, mission);
   const shown = useMemo(() => applyFilters(mine.filter((i) => inRangeOf(i.plannedOn, range)), filters, userId), [mine, range.from, range.to, filters, userId]);
   const { open, done } = splitDone(shown);
