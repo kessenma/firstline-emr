@@ -160,10 +160,18 @@ export function missionLines(mission: TestMissionView, csvFile: string | null): 
   const lines = [
     `Mission "${mission.name}" (${how}): ${mission.startDate} to ${mission.endDate}, days in ${mission.timeZone}.`,
     `  ${mission.patients} made-up patients, ${planned}${mission.waiting} waiting for a case.`,
-    `  See the list: firstline cases list --mission ${mission.id} --from ${mission.startDate} --to ${mission.endDate}`,
   ];
+  // Round 2 (older servers leave these out).
+  const more: string[] = [];
+  if (mission.members !== undefined) more.push(`${mission.members} member${mission.members === 1 ? "" : "s"}`);
+  if (mission.dayStart && mission.dayEnd) more.push(`days ${mission.dayStart} to ${mission.dayEnd}`);
+  if (mission.finishedCases) more.push(`${mission.finishedCases} finished cases with times (for learned minutes)`);
+  if (more.length) lines.push(`  ${more.join(", ")}.`);
+  if (mission.roomTeam) lines.push(`  ${mission.roomTeam.room} team on ${mission.roomTeam.day}: ${mission.roomTeam.people.join(", ")}.`);
+  lines.push(`  See the list: firstline cases list --mission ${mission.id} --from ${mission.startDate} --to ${mission.endDate}`);
   if (csvFile) lines.push(`  Rows to import are in ${csvFile}: firstline cases import --mission ${mission.id} ${csvFile}`);
   else if (mission.importRows.length) lines.push("  Add --cases-csv <file> to get rows to import for the waiting patients.");
+  if (mission.shape === "before_arrival") lines.push(`  After an import with --apply: firstline cases publish --mission ${mission.id} --all --dry-run`);
   return lines;
 }
 

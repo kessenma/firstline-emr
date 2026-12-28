@@ -1,3 +1,4 @@
+- 2026-12-28: `create --mission-shape` makes every account of the set a member of the mission, and adds a room team on one day, a day start, clearing plans and three finished cases with times; `remove` takes them away too. (dafed5b6)
 - 2026-12-28: `create --mission-shape` (`before-arrival` or `on-ground`) also makes a made-up My cases mission with its own patients, removed with the set. (fab37667)
 - 2026-12-23: The admin dashboard has a Testing section where test accounts are on, admins see a line saying so on every page, and `firstline test-accounts status` says whether they are on. (61c77acb)
 - 2026-12-23: Kept sets (`--keep`) have no end of their own, and `rotate` gives a set new passwords. (882daa37)

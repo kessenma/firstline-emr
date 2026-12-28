@@ -144,6 +144,17 @@ export interface TestMissionView {
    * number or by name and date of birth, and one row that matches nobody). Empty on the ground.
    */
   importRows: ImportRow[];
+  /** Round 2 (absent from older servers): accounts of the set made members (all of them). */
+  members?: number;
+  /** Round 2: the mission's day, HH:MM in mission time. */
+  dayStart?: string;
+  dayEnd?: string;
+  /** Round 2: made-up patients with a finished case that has start and end times. */
+  finishedCases?: number;
+  /** Round 2: the one room with a published team, its day and its people by name. */
+  roomTeam?: { day: string; room: string; people: string[] } | null;
+  /** Round 2: cleared patients with an operation and minutes planned at clearing. */
+  clearingPlans?: number;
 }
 
 /** Why a kept admin needs its own word. One sentence, shown by the server and the CLI's help. */

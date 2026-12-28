@@ -436,8 +436,11 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
       cases: await count("select count(*) n from surgical_cases where mission_id = $1", [id]),
       assignments: await count("select count(*) n from case_assignments where mission_id = $1", [id]),
       publications: await count("select count(*) n from case_list_publications where mission_id = $1", [id]),
+      members: await count("select count(*) n from team_members where mission_id = $1", [id]),
+      roomTeams: await count("select count(*) n from case_room_teams where mission_id = $1", [id]),
       missions: await count("select count(*) n from missions where id = $1", [id]),
     });
+    const gone = { settings: 0, roles: 0, patients: 0, cases: 0, assignments: 0, publications: 0, members: 0, roomTeams: 0, missions: 0 };
 
     test("before arrival: the mission, its planner, twelve patients, eight published cases; all gone with the set", async () => {
       await wipe();
@@ -445,23 +448,32 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
       const m = made.mission!;
       expect(m.shape).toBe("before_arrival");
       expect(m.startDate).toBe("2026-12-30");
-      expect([m.patients, m.plannedCases, m.waiting]).toEqual([12, 8, 4]);
+      // Twelve cleared, three with a finished case (round 2).
+      expect([m.patients, m.plannedCases, m.waiting, m.finishedCases]).toEqual([15, 8, 4, 3]);
       const rows = await ofMission(m.id);
-      expect(rows).toMatchObject({ missions: 1, settings: 1, roles: 1, patients: 12, cases: 8, publications: 5 });
-      expect(rows.assignments).toBeGreaterThanOrEqual(8);
-      const [settings] = await q<{ style: string; itinerary: string; time_zone: string }>("select style, itinerary, time_zone from mission_case_settings where mission_id = $1", [m.id]);
-      expect(settings).toEqual({ style: "planner_assigns", itinerary: "before_arrival", time_zone: "UTC" });
-      // None confirmed yet; the clinicians are members, so calls reach them.
-      expect(await count("select count(*) n from surgical_cases where mission_id = $1 and confirmed_at is not null", [m.id])).toBe(0);
-      expect(await count("select count(*) n from users where $1 = any(missions) and email like 'ms-before.%'", [m.id])).toBe(2);
+      // Eight planned cases and three finished ones; every approved account a member.
+      expect(rows).toMatchObject({ missions: 1, settings: 1, roles: 1, patients: 15, cases: 11, publications: 5, members: 3 });
+      expect(rows.roomTeams).toBe(m.roomTeam!.people.length);
+      expect(rows.assignments).toBeGreaterThanOrEqual(11);
+      const [settings] = await q<{ style: string; itinerary: string; time_zone: string; day_start: string }>(
+        "select style, itinerary, time_zone, day_start from mission_case_settings where mission_id = $1",
+        [m.id],
+      );
+      expect(settings).toEqual({ style: "planner_assigns", itinerary: "before_arrival", time_zone: "UTC", day_start: "07:30" });
+      // None of the planned ones confirmed yet; the accounts are members (the trigger copies it).
+      expect(await count("select count(*) n from surgical_cases where mission_id = $1 and status = 'planned' and confirmed_at is not null", [m.id])).toBe(0);
+      expect(await count("select count(*) n from users where $1 = any(missions) and email like 'ms-before.%'", [m.id])).toBe(3);
+      // Finished cases carry both times; cleared patients carry their clearing plan.
+      expect(await count("select count(*) n from surgical_cases where mission_id = $1 and started_at is not null and ended_at > started_at", [m.id])).toBe(3);
+      expect(await count("select count(*) n from patients where mission_id = $1 and planned_operation is not null and planned_minutes > 0", [m.id])).toBe(12);
       // Import rows carry the waiting patients' record numbers (two of them) and names (two).
       const mrns = (await q<{ mrn: number }>("select mrn from patients where mission_id = $1", [m.id])).map((r) => String(r.mrn));
       expect(m.importRows.filter((r) => r.mrn && mrns.includes(r.mrn))).toHaveLength(3);
       expect(m.importRows.filter((r) => r.dob)).toHaveLength(3);
 
       const out = await remove.removeTestAccounts(db, asAmira(), { label: "ms-before" }, { now: NOW });
-      expect(out.patients).toBe(12 + made.patients.length);
-      expect(await ofMission(m.id)).toEqual({ settings: 0, roles: 0, patients: 0, cases: 0, assignments: 0, publications: 0, missions: 0 });
+      expect(out.patients).toBe(15 + made.patients.length);
+      expect(await ofMission(m.id)).toEqual(gone);
     });
 
     test("on the ground: patients arriving each day so far, nothing planned, no planner", async () => {
@@ -469,11 +481,11 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
       const made = await make(asAmira(), "ms-ground", { accounts: clinicians(1), missionShape: "on_ground" });
       const m = made.mission!;
       expect([m.startDate, m.endDate]).toEqual(["2026-12-21", "2026-12-25"]);
-      expect([m.patients, m.plannedCases, m.waiting, m.importRows.length]).toEqual([6, 0, 4, 0]);
-      expect(await ofMission(m.id)).toMatchObject({ missions: 1, settings: 1, roles: 0, patients: 6, cases: 0 });
+      expect([m.patients, m.plannedCases, m.waiting, m.importRows.length]).toEqual([9, 0, 4, 0]);
+      // Three finished cases, a Room 1 team today (surgeon and the typed anesthetist), two members.
+      expect(await ofMission(m.id)).toMatchObject({ missions: 1, settings: 1, roles: 0, patients: 9, cases: 3, members: 2, roomTeams: 2 });
       await remove.removeTestAccounts(db, asAmira(), { label: "ms-ground" }, { now: NOW });
-      expect((await ofMission(m.id)).missions).toBe(0);
-      expect((await ofMission(m.id)).patients).toBe(0);
+      expect(await ofMission(m.id)).toEqual(gone);
     });
   });
 });

@@ -488,6 +488,8 @@ export const COMMANDS: readonly CommandSpec[] = [
       ...KEPT_NOTES,
       "--mission-shape before-arrival: a mission starting in a week, five days of cases planned, four patients waiting.",
       "--mission-shape on-ground: a mission that started two days ago, patients arriving each day, nothing planned.",
+      "Both shapes: every account of the set a member, a room team on one day, a day start, operations and minutes",
+      "planned at clearing, and three finished cases with times. `remove` takes all of it away again.",
     ],
   },
   {
@@ -600,7 +602,29 @@ export const COMMANDS: readonly CommandSpec[] = [
     notes: [
       "Rows match patients by record number, else by first name, last name and date of birth.",
       "The import never makes patients: rows that match nobody are listed and left out.",
-      "--apply never publishes: a planner publishes the drafts in the app.",
+      "--apply never publishes: a planner publishes the drafts in the app, or `firstline cases publish` does.",
+    ],
+  },
+  {
+    path: ["cases", "publish"],
+    summary: "Publish the planners' drafts (test servers): shows what changes and who is told, then asks",
+    args: [],
+    options: [
+      caseList,
+      { name: "day", value: "YYYY-MM-DD", description: "Publish this day's draft" },
+      { name: "all", description: "Publish every day of the list that has a draft (62 days at most)" },
+      { name: "dry-run", description: "Show what would be published and who would be told; publish nothing" },
+      { name: "yes", description: "Publish without asking (needed when there is no terminal)" },
+      { name: "override", description: "If a case changed since the draft was started, publish anyway: the draft wins" },
+      { name: "chat", description: "Also post each day's list to the mission's group chat, as Publish in the app can" },
+    ],
+    oneOf: [["mission"], ["day", "all"]],
+    scope: "import",
+    notes: [
+      "Meant for test servers: it sends the same notices as Publish in the app (in the app, by push and",
+      "by the staff bot, as each person chose), so notification checks can run from a script.",
+      "Reading the drafts first needs the export scope too.",
+      "You, the key's admin, are never told about your own publish.",
     ],
   },
 ];
