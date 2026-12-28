@@ -11,6 +11,7 @@ export * from './durations';
 export * from './roomTeams';
 // Suggest a plan and Order this day (round 2, package W2b).
 export * from './suggest';
+export * from './explainPlan';
 // Spreadsheet files and the command line's routes (package C).
 export * from './importCsv';
 export * from './cliCases';

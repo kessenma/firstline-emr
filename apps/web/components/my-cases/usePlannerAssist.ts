@@ -12,6 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   addDays,
   dayLabel,
+  explainPlan,
   minutesFor,
   operationFor,
   orderRoomDay,
@@ -49,6 +50,8 @@ type Editor = {
 export interface LastSuggestion {
   caseIds: Array<{ id: string; day: string }>;
   left: number;
+  /** The plan in one sentence, from its reasons (explainPlan). */
+  explain: string;
   at: string;
 }
 
@@ -165,7 +168,8 @@ export function usePlannerAssist(o: {
       caseIds.push({ id, day: p.day });
     }
     setWaitingReasons(Object.fromEntries(out.misses.map((x) => [x.patientId, x.reason])));
-    setLast(caseIds.length ? { caseIds, left: out.misses.length, at: new Date().toISOString() } : null);
+    const explain = explainPlan({ placements: out.placements, misses: out.misses, patients: input.pool, packing: resolveSuggestSettings(input.settings).packing });
+    setLast(caseIds.length ? { caseIds, left: out.misses.length, explain, at: new Date().toISOString() } : null);
     if (out.placements.length === 0) setToast({ title: "Nothing to suggest", description: out.misses[0]?.reason ?? "Nobody is waiting." });
   }, [o.viewer, o.waiting, o.editor, o.today, settings, missionListQ.data?.waiting, missionDrafted, missionDays, missionStart, byDay, specialtiesOf, missionClinicians, durationsQ.data, stamp, setToast]);
 

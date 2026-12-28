@@ -2,7 +2,8 @@
 // apps/web/components/my-cases/PlannerAssistUI.tsx
 //
 // What the planner tools of round 2 look like on the Theatre list (the logic is
-// usePlannerAssist.ts): the tool buttons, the "N cases suggested · Undo" banner, a case's reasons and what it takes from its room team, the room
+// usePlannerAssist.ts): the tool buttons, the "N cases suggested · Undo" banner with its
+// one-sentence explanation, a case's reasons and what it takes from its room team, the room
 // team control, "Same team as yesterday" and Move what didn't happen by each day, and Select
 // several in the Waiting pool. TheatreListView mounts these through the boards' slots.
 
@@ -87,6 +88,14 @@ export function SuggestBanner({ assist }: { assist: PlannerAssist }) {
       <span className="text-muted-foreground">
         {`In the draft, nothing published. Each case says why it is there. ${left > 0 ? `${left} left waiting, with the reason on each.` : "Nobody left waiting."}`}
       </span>
+      {assist.last.explain && (
+        // The plan in one sentence, built from the reasons (no model needed; MedGemma's
+        // "Explain this plan" stays for the richer version).
+        <p className="basis-full text-sm text-foreground" data-plan-explain>
+          <span className="font-medium">This plan: </span>
+          {assist.last.explain}
+        </p>
+      )}
     </div>
   );
 }
@@ -116,14 +125,32 @@ export function CaseNotes({ c, assist, drafts }: { c: CaseListItem; assist: Plan
 }
 
 /** On a small card (Week, Day blocks): an (i) that opens the same notes. */
-export function CaseWhy({ c, assist, drafts }: { c: CaseListItem; assist: PlannerAssist; drafts: ReadonlyArray<{ day: string; data: DraftData }> }) {
+export function CaseWhy({
+  c,
+  assist,
+  drafts,
+  line,
+}: {
+  c: CaseListItem;
+  assist: PlannerAssist;
+  drafts: ReadonlyArray<{ day: string; data: DraftData }>;
+  /** Under a compact row: a "Why here" line instead of the bare (i). */
+  line?: boolean;
+}) {
   const reasons = draftReasonsOf(drafts, c.id);
   const fill = teamFillOf(c, assist.byDay);
   if (reasons.length === 0 && fill.length === 0) return null;
+  const label = reasons.length > 0 ? "Why here" : "From the room team";
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <IconButton type="button" size="icon-sm" label={`Why ${c.patient.initials} is here`} icon={<Info />} data-case-why={c.id} />
+        {line ? (
+          <Button type="button" intent="link" size="sm" className="h-auto self-end px-1 text-caption" leftIcon={<Info className="h-3.5 w-3.5" />} data-case-why={c.id}>
+            {label}
+          </Button>
+        ) : (
+          <IconButton type="button" size="icon-sm" label={`${label}: ${c.patient.initials}`} icon={<Info />} data-case-why={c.id} />
+        )}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-72 text-sm">
         {reasons.length > 0 && (
