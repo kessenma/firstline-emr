@@ -402,12 +402,20 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 | Phase | Status |
 | --- | --- |
 | Research and proposal | Done, 27 Dec 2026 |
-| Round 1 answers | Done, 27 Dec 2026 |
-| Round 2 answers | Done, 27 Dec 2026 |
-| S Server | Built, 28 Dec 2026 (branch feat/my-cases-server; contract.md) |
-| W Web | Built, 28 Dec 2026, on `feat/my-cases-web` (browser pass on a local stack); not merged |
-| P Phone | Built, 28 Dec 2026, on `feat/my-cases-phone` (tests and route checks on a local stack; simulator pass still to do); not merged |
-| C CLI | Built, 28 Dec 2026 (branch feat/my-cases-cli: `firstline cases list/export/import`, `test-accounts create --mission-shape`; docs `command-line/cases`) |
-| D Docs | Built, 28 Dec 2026, on `feat/my-cases-docs`: shared pages, sidebar entries, the 8 web shots of both itinerary ways, the Mission view overlap fix; 3 phone shots still to take (simulator); not merged |
+| Round 1 and 2 answers | Done, 27 Dec 2026 |
+| S Server | Merged into `feat/my-cases`, 28 Dec 2026 (with `feat/my-cases-server-fixes`); contract.md |
+| W Web | Merged, 28 Dec 2026 (browser pass on a local stack; polish on `feat/my-cases-polish`) |
+| P Phone | Merged, 28 Dec 2026 (unit tests and route checks on a local stack); **simulator pass still to do** (Xcode first launch waits for an admin password) |
+| C CLI | Merged, 28 Dec 2026 (`firstline cases list/export/import`, `test-accounts create --mission-shape`) |
+| D Docs | Merged, 28 Dec 2026 (shared pages, 8 web shots; 3 phone shots owed) |
+| On `main` | Not yet: waits for Kyle |
 
-Next task: package S.
+Checks on `feat/my-cases` at 36ed2dc0 (main a6d935cc merged in), 28 Dec 2026: web 4509 pass / 0 fail,
+shared 1679 / 0, cli 343 / 0, web types only the known `migrate-license-keys` error, mobile types 0,
+mobile jest 2436 pass / 3 fail (the known App and SharedComponents suites), baseline current, docs
+code refs resolve; upgrade rehearsal from main's seeded database: 1 migration, no risky statements,
+users and patients rows identical, every new table with a primary key and in the publication,
+access snapshot differs only by the new `case_list` and `case_drafts_admin` buckets; web production
+build passes; the CLI end-to-end kit 28/28 on the merged tree.
+
+Next task: Kyle's go to merge into `main` (see "Going live" in [log.md](log.md)); the simulator pass.
