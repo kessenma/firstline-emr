@@ -41,7 +41,7 @@ import { useTimePrefs } from '../../hooks/useTimePrefs';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { groupByDay, groupByRoom, isLive, itemsWithDrafts, type CaseItem } from '../../utils/myCases/list';
 import { allowed, editsDraft, hasPlannerOn, type MissionContext } from '../../utils/myCases/actor';
-import { acceptAsk, addNewCase, addPerson, cancelCase, moveInRoom, nextPosition, removePerson, setCaseField } from '../../utils/myCases/draftEdit';
+import { acceptAsk, addNewCase, addPerson, cancelCase, moveInRoom, nextPosition, placeInNewRoom, removePerson, setCaseField } from '../../utils/myCases/draftEdit';
 import { daysOf, dayWord, inRangeOf, monthCells, rangeFor, type CalendarView } from '../../utils/myCases/calendar';
 import { aboutTimes } from '../../utils/myCases/dayTimes';
 import { alreadyOn, missionPeople, personKeyOf, roleForPick, roomFaces, sheetPeople, teamFaces, type SheetPerson } from '../../utils/myCases/faces';
@@ -723,7 +723,10 @@ export default function TheatreListScreen() {
         onDetails={(item, c) =>
           void edit((d) => {
             let next = d;
-            if (c.room !== item.room) next = setCaseField(next, item.id, 'room', c.room, stamp());
+            if (c.room !== item.room) {
+              next = setCaseField(next, item.id, 'room', c.room, stamp());
+              next = setCaseField(next, item.id, 'listPosition', placeInNewRoom(shownAll, item.id, item.plannedOn, c.room), stamp());
+            }
             if (c.plannedMinutes !== item.plannedMinutes) next = setCaseField(next, item.id, 'plannedMinutes', c.plannedMinutes, stamp());
             if (c.standby !== item.standby) next = setCaseField(next, item.id, 'standby', c.standby, stamp());
             if (c.operation !== item.operation) next = setCaseField(next, item.id, 'operation', c.operation, stamp());

@@ -4,6 +4,7 @@
 import { todayIn } from '@firstline/shared/my-cases';
 import { DEFAULT_TIME_PREFS, hourColumnWidth, prefsWords } from '../myCases/dayTimes';
 import { viewMission } from '../myCases/list';
+import { placeInNewRoom } from '../myCases/draftEdit';
 
 describe('hourColumnWidth', () => {
   it('fits a 12-hour label with AM/PM, wider than the old fixed 52', () => {
@@ -62,5 +63,37 @@ describe('prefsWords (mid-sentence)', () => {
       'automatic clock, home time (Europe/Berlin)',
     );
     expect(prefsWords({ ...DEFAULT_TIME_PREFS, timeFormat: '24h', timeZoneMode: 'mission' })).toBe('24-hour clock, mission time');
+  });
+});
+
+describe('placeInNewRoom', () => {
+  const c = (id: string, room: string | null, listPosition: number | null, extra: Partial<{ standby: boolean; cancelledAt: string | null; plannedOn: string }> = {}) => ({
+    id,
+    room,
+    listPosition,
+    plannedOn: extra.plannedOn ?? '2026-12-30',
+    standby: extra.standby ?? false,
+    cancelledAt: extra.cancelledAt ?? null,
+  });
+
+  it('puts a case moved to another room after the cases there, not on its old number', () => {
+    const items = [c('a', 'OR 1', 1), c('b', 'OR 2', 1)];
+    expect(placeInNewRoom(items, 'b', '2026-12-30', 'OR 1')).toBe(2);
+  });
+
+  it('skips standby, cancelled, other days and the case itself', () => {
+    const items = [
+      c('a', 'OR 1', 1),
+      c('s', 'OR 1', 5, { standby: true }),
+      c('x', 'OR 1', 6, { cancelledAt: '2026-12-29T10:00:00Z' }),
+      c('y', 'OR 1', 7, { plannedOn: '2026-12-31' }),
+      c('m', 'OR 2', 3),
+    ];
+    expect(placeInNewRoom(items, 'm', '2026-12-30', 'OR 1')).toBe(2);
+    expect(placeInNewRoom(items, 'm', '2026-12-30', 'OR 3')).toBe(1);
+  });
+
+  it('treats a blank room as no room', () => {
+    expect(placeInNewRoom([c('a', ' ', 2)], 'b', '2026-12-30', null)).toBe(3);
   });
 });
