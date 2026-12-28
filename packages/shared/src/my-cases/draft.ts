@@ -155,13 +155,20 @@ export function mergeDrafts(
   return out;
 }
 
-/** How many changes the Publish bar shows. */
+/**
+ * How many changes the Publish bar shows, counted as publish counts them: a new case is one,
+ * an existing case one per field set and one for a cancel, each person change one.
+ */
 export function draftChangeCount(draft: DraftData | null | undefined): number {
   if (!draft) return 0;
   let n = 0;
   for (const c of Object.values(draft.cases)) {
-    if (c.new) n += 1;
-    n += Object.keys(c.fields).filter((f) => !c.new || f !== 'operation').length;
+    // A new case is one change, its fields and a cancel included: publish counts it once too.
+    if (c.new) {
+      n += 1;
+      continue;
+    }
+    n += Object.keys(c.fields).length;
     if (c.cancel) n += 1;
   }
   return n + Object.keys(draft.assignments).length;

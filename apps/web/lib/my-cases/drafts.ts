@@ -9,6 +9,7 @@ import {
   ANESTHESIA_ROLES,
   applyDraft,
   decide,
+  dayLabel,
   draftChangeCount,
   draftTouchedCases,
   mergeDrafts,
@@ -324,8 +325,12 @@ export async function publish(input: PublishInput, session: UserSession): Promis
           changes += 1;
         } else {
           const patch: Partial<typeof surgicalCases.$inferInsert> = {};
+          let fieldChanges = 0;
           for (const f of ["operation", "hospital", "plannedOn", "room", "listPosition", "plannedMinutes", "standby"] as const) {
-            if (c[f] !== before[f]) (patch as Record<string, unknown>)[f] = c[f];
+            if (c[f] !== before[f]) {
+              (patch as Record<string, unknown>)[f] = c[f];
+              fieldChanges += 1;
+            }
           }
           const cancelledNow = !!c.cancelledAt && !before.cancelledAt;
           if (cancelledNow) Object.assign(patch, { cancelledAt: nowDate, cancelledById: session.userId, cancelledByName: name, cancelReason: c.cancelReason });
@@ -334,7 +339,8 @@ export async function publish(input: PublishInput, session: UserSession): Promis
             .update(surgicalCases)
             .set({ ...patch, planChangedAt: nowDate, planChangedByName: name, updatedAt: nowDate })
             .where(eq(surgicalCases.id, c.id));
-          changes += Object.keys(patch).length;
+          // One per field, one for a cancel (draftChangeCount counts the same way).
+          changes += fieldChanges + (cancelledNow ? 1 : 0);
           const moved = c.plannedOn !== before.plannedOn || c.room !== before.room || c.listPosition !== before.listPosition;
           const initials = okPatient.get(c.patientId) ?? "?";
           const onIt = [...liveAssignments.values()].filter((a) => a.caseId === c.id && a.state === "on" && a.publishedAt && !a.removedAt);
@@ -343,7 +349,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
             for (const a of onIt) tell(a.userId, `cancelled ${c.operation} (${initials})`);
           } else if (moved) {
             summary.moved += 1;
-            for (const a of onIt) tell(a.userId, `${c.operation} (${initials}) moved to ${c.plannedOn ?? "no day"}, ${c.room ?? "no room yet"}`);
+            for (const a of onIt) tell(a.userId, `${c.operation} (${initials}) moved to ${c.plannedOn ? dayLabel(c.plannedOn) : "no day"}, ${c.room ?? "no room yet"}`);
           }
         }
         caseInfo.set(c.id, { operation: c.operation, initials: okPatient.get(c.patientId) ?? "?", plannedOn: c.plannedOn, room: c.room });
@@ -390,7 +396,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
           changes += 1;
           if (userId) {
             adds.push(await addCareTeamPlace(tx, patientId, userId, a.role, session.userId));
-            tell(userId, `put on ${info.operation} (${info.initials}), ${info.plannedOn ?? day}, ${info.room ?? "no room yet"}`);
+            tell(userId, `put on ${info.operation} (${info.initials}), ${dayLabel(info.plannedOn ?? day)}, ${info.room ?? "no room yet"}`);
           }
           userId = null;
         } else if (a.removedAt && !before.removedAt) {
@@ -413,7 +419,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
             summary.putOn += 1;
             if (before.userId) {
               adds.push(await addCareTeamPlace(tx, patientId, before.userId, a.role, session.userId));
-              tell(before.userId, `put on ${info.operation} (${info.initials}), ${info.plannedOn ?? day}, ${info.room ?? "no room yet"}`);
+              tell(before.userId, `put on ${info.operation} (${info.initials}), ${dayLabel(info.plannedOn ?? day)}, ${info.room ?? "no room yet"}`);
             }
           }
         }

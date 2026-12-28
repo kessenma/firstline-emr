@@ -546,6 +546,8 @@ export interface DayListRow {
   mrn: string;
   operation: string;
   surgeons: string[];
+  /** Assistants by name, apart from the surgeons (text: "Assistant: …", left out when none). */
+  assistants: string[];
   anesthesia: string[];
   standby: boolean;
 }
