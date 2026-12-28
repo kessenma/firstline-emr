@@ -59,6 +59,7 @@ import { StepsInfoSheet } from "./StepsInfoSheet";
 import { DRAG_PATIENT } from "./WaitingList";
 import { WeekBoard, type BoardSlots } from "./WeekBoard";
 import { openCasesOf } from "./draftEdits";
+import { teamFillOf } from "./teamEdits";
 import { movedInto, withMovedIn } from "./movedIn";
 import { useCaseActions, type PersonChoice } from "./useCaseActions";
 import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, usePatientSummaries, useRefreshCases, useViewer } from "./useCaseData";
@@ -275,8 +276,13 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
     [peopleQ.data, s?.localStaff],
   );
 
-  const missingSurgeon = casesWithGap(inRange, "surgeon");
-  const missingAnesthesia = casesWithGap(inRange, "anesthesia");
+  // A role the room's team fills (draft or published) is not a gap (package W2c).
+  const teamFills = (c: CaseListItem, role: "surgeon" | "anesthesia") => teamFillOf(c, assist.byDay).some((a) => a.teamRole === role);
+  const surgeonGaps = casesWithGap(inRange, "surgeon");
+  const anesthesiaGaps = casesWithGap(inRange, "anesthesia");
+  const missingSurgeon = surgeonGaps.filter((c) => !teamFills(c, "surgeon"));
+  const missingAnesthesia = anesthesiaGaps.filter((c) => !teamFills(c, "anesthesia"));
+  const teamFilled = surgeonGaps.length - missingSurgeon.length + anesthesiaGaps.length - missingAnesthesia.length;
   const canPlanFromQueue = !!s && actions.can("plan_case", null);
   const { rail, canPut: canPutPeople } = people;
   const rangeWord = shownView === "day" ? `on ${dayLabel(shownDay)}` : shownView === "month" ? `in ${monthWord(shownDay)}` : shownView === "week" ? "this week" : "on this mission";
@@ -304,12 +310,8 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
     roomExtra: (d, room) => <RoomTeamControl assist={assist} day={d} room={room} people={peopleQ.data ?? []} localStaff={s?.localStaff ?? []} drafts={editor.drafts} />,
     dayExtra: (d, dayCases) => <DayTools assist={assist} day={d} today={today} dayCases={dayCases} canArrange={canArrangeDay} />,
     headerExtra: picking ? <SelectAllLink sel={waitingSel} total={waiting.length} /> : undefined,
-    itemExtra: (w) => (
-      <>
-        {picking && <WaitingCheck sel={waitingSel} w={w} />}
-        <WaitingReason assist={assist} patientId={w.id} />
-      </>
-    ),
+    itemLead: picking ? (w) => <WaitingCheck sel={waitingSel} w={w} /> : undefined,
+    itemExtra: (w) => <WaitingReason assist={assist} patientId={w.id} />,
   };
 
   return (
@@ -394,6 +396,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
               showWaiting={shownView === "day"}
               missingSurgeon={missingSurgeon}
               missingAnesthesia={missingAnesthesia}
+              teamFilled={teamFilled}
               anesthesiaSource={s.settings.anesthesiaSource}
               canPlan={canPlanFromQueue}
               onPlan={(w) => setPlanFor({ patient: w, day: shownDay })}

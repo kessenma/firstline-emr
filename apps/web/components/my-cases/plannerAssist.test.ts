@@ -4,6 +4,7 @@ import { emptyDraft, type CaseListItem, type DayRoomTeam, type WaitingPatient } 
 import { setTeamSlot, teamFillOf, teamOf, teamsByDay, teamDrafted } from "./teamEdits";
 import { addNewCase, revertCase, setFields } from "./draftEdits";
 import { movedInto, withMovedIn } from "./movedIn";
+import { GAP_LINE_MAX, gapOrder, shortDay } from "./DayQueues";
 import { draftReasonsOf, learnedMinutes, suggestExisting, suggestPatients, suggestTeams, SUGGESTED_OPERATION } from "./suggestInput";
 
 const D = "2027-01-25";
@@ -133,5 +134,27 @@ describe("cases a draft moves into the range", () => {
     const c1 = caseOn();
     expect(withMovedIn([c1], [c1, caseOn({ id: "c3" })], new Set(["c1", "c3"])).map((c) => c.id)).toEqual(["c1", "c3"]);
     expect(withMovedIn([c1], undefined, new Set(["c3"])).map((c) => c.id)).toEqual(["c1"]);
+  });
+});
+
+describe("gaps in view", () => {
+  test("ordered by day, room and place, the day said short", () => {
+    const g = gapOrder([
+      caseOn({ id: "b", plannedOn: T, room: "OR 2", listPosition: 1 }),
+      caseOn({ id: "s", plannedOn: D, room: null, standby: true, listPosition: null }),
+      caseOn({ id: "a2", plannedOn: D, room: "OR 1", listPosition: 2 }),
+      caseOn({ id: "a1", plannedOn: D, room: "OR 1", listPosition: 1 }),
+      caseOn({ id: "n", plannedOn: null, room: null, listPosition: null }),
+    ]);
+    expect(g.map((c) => c.id)).toEqual(["a1", "a2", "s", "b", "n"]);
+    expect(shortDay("2026-12-29")).toBe("Tue 29");
+    expect(GAP_LINE_MAX).toBe(4);
+  });
+
+  test("a role the room team fills is no gap", () => {
+    const byDay = teamsByDay(published, [], [D]);
+    const fills = (c: ReturnType<typeof caseOn>, role: string) => teamFillOf(c, byDay).some((a) => a.teamRole === role);
+    expect(fills(caseOn(), "surgeon")).toBe(true);
+    expect(fills(caseOn(), "anesthesia")).toBe(false);
   });
 });
