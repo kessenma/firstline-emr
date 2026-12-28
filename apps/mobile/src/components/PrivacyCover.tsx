@@ -20,6 +20,7 @@ import {
 import { FirstlineMark } from './icons/FirstlineMark';
 import { TokenStorage } from '../services/TokenStorage';
 import { COVER_FADE_OUT_MS, shouldCover } from '../utils/privacyCover';
+import { darkColors, lightColors } from '../utils/colors';
 
 function coverNow(appState: AppStateStatus): boolean {
   return shouldCover({
@@ -66,7 +67,7 @@ export function PrivacyCover() {
       style={[
         StyleSheet.absoluteFill,
         styles.cover,
-        { backgroundColor: isDark ? '#0A0A0A' : '#F8F9FA', opacity },
+        { backgroundColor: (isDark ? darkColors : lightColors).background, opacity },
       ]}
     >
       <FirstlineMark size={88} />

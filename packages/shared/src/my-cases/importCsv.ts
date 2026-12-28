@@ -82,6 +82,8 @@ export interface ParsedImport {
   rows: ImportRow[];
   /** Spreadsheet line of each row (for the unmatched list). */
   lines: number[];
+  /** Each row's cells as typed (trimmed), for the fix-the-rows step. */
+  cells: ImportCells[];
   /** Header cells nobody reads (shown, so a typo is seen). */
   ignored: string[];
   problems: string[];
@@ -106,8 +108,41 @@ export function normaliseImportDay(s: string): string {
 
 const STANDBY_YES = ['yes', 'y', 'true', '1', 'x'];
 
+/** One row's cells as typed, by column (trimmed; a missing column is absent). */
+export type ImportCells = Partial<Record<ImportColumn, string>>;
+
+/**
+ * One row's cells into an import row, with what is wrong in it (a value that isn't a whole
+ * number is left out of the row). The reader and the web's fix-the-rows step both use it.
+ */
+export function importRowFromCells(cells: ImportCells): { row: ImportRow; problems: string[] } {
+  const get = (c: ImportColumn) => (cells[c] ?? '').trim();
+  const problems: string[] = [];
+  const row: ImportRow = {
+    plannedOn: normaliseImportDay(get('plannedOn')),
+    operation: get('operation'),
+  };
+  const text = (c: ImportColumn) => get(c) || null;
+  row.mrn = text('mrn');
+  row.firstName = text('firstName');
+  row.lastName = text('lastName');
+  row.dob = get('dob') ? normaliseImportDay(get('dob')) : null;
+  row.room = text('room');
+  const lp = toInt(get('listPosition'));
+  if (lp !== null && Number.isNaN(lp)) problems.push('the order is not a whole number.');
+  else if (lp !== null) row.listPosition = lp;
+  const pm = toInt(get('plannedMinutes'));
+  if (pm !== null && Number.isNaN(pm)) problems.push('the minutes are not a whole number.');
+  else if (pm !== null) row.plannedMinutes = pm;
+  const sb = get('standby').toLowerCase();
+  if (sb) row.standby = STANDBY_YES.includes(sb);
+  row.surgeonEmail = text('surgeonEmail');
+  row.anesthesiaName = text('anesthesiaName');
+  return { row, problems };
+}
+
 export function parseImportCsv(text: string): ParsedImport {
-  const out: ParsedImport = { rows: [], lines: [], ignored: [], problems: [] };
+  const out: ParsedImport = { rows: [], lines: [], cells: [], ignored: [], problems: [] };
   let records;
   try {
     records = parseCsvRecords(text);
@@ -132,33 +167,17 @@ export function parseImportCsv(text: string): ParsedImport {
     return out;
   }
   for (const rec of body) {
-    const get = (c: ImportColumn) => {
-      const i = columns.indexOf(c);
-      return i === -1 ? '' : (rec.cells[i] ?? '').trim();
-    };
     if (rec.cells.every((c) => c.trim() === '')) continue;
-    const row: ImportRow = {
-      plannedOn: normaliseImportDay(get('plannedOn')),
-      operation: get('operation'),
-    };
-    const text = (c: ImportColumn) => get(c) || null;
-    row.mrn = text('mrn');
-    row.firstName = text('firstName');
-    row.lastName = text('lastName');
-    row.dob = get('dob') ? normaliseImportDay(get('dob')) : null;
-    row.room = text('room');
-    const lp = toInt(get('listPosition'));
-    if (lp !== null && Number.isNaN(lp)) out.problems.push(`Line ${rec.line}: the order is not a whole number.`);
-    else if (lp !== null) row.listPosition = lp;
-    const pm = toInt(get('plannedMinutes'));
-    if (pm !== null && Number.isNaN(pm)) out.problems.push(`Line ${rec.line}: the minutes are not a whole number.`);
-    else if (pm !== null) row.plannedMinutes = pm;
-    const sb = get('standby').toLowerCase();
-    if (sb) row.standby = STANDBY_YES.includes(sb);
-    row.surgeonEmail = text('surgeonEmail');
-    row.anesthesiaName = text('anesthesiaName');
+    const cells: ImportCells = {};
+    columns.forEach((c, i) => {
+      // The first column of a name wins, as before.
+      if (c && cells[c] === undefined) cells[c] = (rec.cells[i] ?? '').trim();
+    });
+    const { row, problems } = importRowFromCells(cells);
+    for (const p of problems) out.problems.push(`Line ${rec.line}: ${p}`);
     out.rows.push(row);
     out.lines.push(rec.line);
+    out.cells.push(cells);
   }
   if (out.rows.length === 0) out.problems.push('The file has a header but no rows.');
   return out;

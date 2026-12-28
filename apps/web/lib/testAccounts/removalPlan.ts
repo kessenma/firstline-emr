@@ -153,6 +153,12 @@ export const REMOVAL_STEPS: readonly RemovalStep[] = [
   // ta_patients holds exactly the patients these accounts created; both are said so the link
   // from a patient to its creator is plainly dealt with here.
   del("patients", `id IN ${P} OR created_by_id IN ${U}`),
+  // Notices whose every recipient is one of the accounts: nobody would read them after this.
+  // (Notices that also reached someone else stay; their rows for the accounts cascade.)
+  del(
+    "notifications",
+    `id IN (SELECT notification_id FROM user_notifications WHERE user_id IN ${U} UNION SELECT notification_id FROM notification_recipients WHERE user_id IN ${U}) AND NOT EXISTS (SELECT 1 FROM user_notifications o WHERE o.notification_id = notifications.id AND o.user_id NOT IN ${U}) AND NOT EXISTS (SELECT 1 FROM notification_recipients o WHERE o.notification_id = notifications.id AND o.user_id NOT IN ${U})`,
+  ),
   del("users", `id IN ${U}`),
 ];
 
@@ -208,6 +214,8 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   case_calls: { ...patient, note: "calls on other charts keep their sender's name; the link is cleared" },
   case_list_drafts: setting("a mission's draft for a day; who saved it last is cleared"),
   case_list_publications: setting("the record of a publish; the name stays as text"),
+  case_room_teams: setting("a mission's room team for a day; the account is cleared, the name stays as text"),
+  team_members: { how: "with-account", note: "memberships go with the account; those of a removed mission go with it" },
   mission_case_settings: setting(),
   mission_local_staff: setting("a mission's local staff list; who added a name is cleared"),
   mission_roles: account,
@@ -251,7 +259,7 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   notes: { ...patient, note: "and notes the accounts wrote on other charts (steps)" },
   notification_deliveries: account,
   notification_recipients: account,
-  notifications: steps("those about removed patients"),
+  notifications: steps("those about removed patients, and those whose every recipient is removed"),
   oidc_access_tokens: steps("the accounts' sign-ins to outside services"),
   oidc_authorization_codes: steps("the accounts' sign-ins to outside services"),
   oidc_backchannel_auth_requests: noLink("not used for accounts"),

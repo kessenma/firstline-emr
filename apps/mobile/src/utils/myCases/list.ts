@@ -211,13 +211,29 @@ export function itemsWithDraft(
       cancelledAt: c.cancelledAt,
       cancelReason: c.cancelReason,
       assignments: rows,
-      inDraft: touched.has(c.id),
+      // A case an earlier day's draft changed stays marked (itemsWithDrafts lays several).
+      inDraft: touched.has(c.id) || base.inDraft,
     };
     const liveRoles = rows.filter(isLive).map((a) => a.role);
     merged.gaps = merged.cancelledAt || merged.status !== 'planned' ? [] : gapsOf(liveRoles);
     merged.toConfirm = !merged.newInDraft && !merged.confirmedAt && !!plannedOn && plannedOn <= ctx.today && merged.status === 'planned';
     return merged;
   });
+}
+
+/**
+ * Every day's draft laid over the list in day order (round 2: Suggest a plan and "move what
+ * didn't happen to tomorrow" write into several days' drafts; a case moved by one day's draft
+ * shows on the day it moves to). `items` should hold every case the drafts may touch.
+ */
+export function itemsWithDrafts(
+  items: readonly CaseItem[],
+  drafts: ReadonlyArray<{ day: string; data: DraftData }>,
+  ctx: Omit<Parameters<typeof itemsWithDraft>[2], 'day'>,
+): CaseItem[] {
+  let out: CaseItem[] = [...items];
+  for (const d of [...drafts].sort((a, b) => a.day.localeCompare(b.day))) out = itemsWithDraft(out, d.data, { ...ctx, day: d.day });
+  return out;
 }
 
 /** Room order: named rooms A→Z, then cases without a room. */

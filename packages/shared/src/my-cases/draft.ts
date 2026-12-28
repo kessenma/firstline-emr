@@ -4,7 +4,14 @@
 // later stamp wins), Publish applies the changes in one transaction, and the same `applyDraft`
 // shows the day as it will look while the planner edits (web and phone, offline included).
 
-import { ASSIGNMENT_ROLES, isUuid, MY_CASES_LIMITS, type AssignmentRole } from './api';
+import {
+  ASSIGNMENT_ROLES,
+  isUuid,
+  MY_CASES_LIMITS,
+  ROOM_TEAM_ROLES,
+  type AssignmentRole,
+  type RoomTeamRole,
+} from './api';
 import { isValidDay } from './days';
 
 export interface DraftStamp {
@@ -35,11 +42,30 @@ export const DRAFT_CASE_FIELDS: readonly DraftCaseField[] = [
 ];
 
 export interface DraftCaseChange {
-  /** Only for a case made in the draft: it is created on Publish with this id. */
-  new?: { patientId: string; operation: string; hospital?: string | null; stamp: DraftStamp };
+  /**
+   * Only for a case made in the draft: it is created on Publish with this id. `reasons` (round
+   * 2, Q42): short lines saying why a suggestion put it here; Publish drops them.
+   */
+  new?: { patientId: string; operation: string; hospital?: string | null; reasons?: string[]; stamp: DraftStamp };
   fields: DraftCaseFields;
   stamps: Partial<Record<DraftCaseField, DraftStamp>>;
   cancel?: { reason: string; stamp: DraftStamp } | null;
+}
+
+/** Q42: at most this many reasons per new case, each at most this long. */
+export const DRAFT_REASONS_LIMITS = { count: 5, length: 120 } as const;
+
+/** One person in a drafted room team (round 2, Q37). */
+export interface DraftTeamSlot {
+  userId?: string | null;
+  localStaffId?: string | null;
+  name: string;
+}
+
+/** A room's team changes in the draft, by role; `null` clears the role on Publish. */
+export interface DraftRoomTeamChange {
+  slots: Partial<Record<RoomTeamRole, DraftTeamSlot | null>>;
+  stamps: Partial<Record<RoomTeamRole, DraftStamp>>;
 }
 
 export type DraftAssignmentOp = 'add' | 'accept' | 'remove';
@@ -60,6 +86,8 @@ export interface DraftData {
   baseAt: string;
   cases: Record<string, DraftCaseChange>;
   assignments: Record<string, DraftAssignmentChange>;
+  /** Round 2 (Q37): room team changes by room name. Absent in drafts saved before round 2. */
+  roomTeams?: Record<string, DraftRoomTeamChange>;
 }
 
 export function emptyDraft(baseAt: string): DraftData {
@@ -152,6 +180,33 @@ export function mergeDrafts(
     else if (i) out.assignments[id] = i;
     else if (s && stampAfter(s.stamp, seen)) out.assignments[id] = s;
   }
+
+  // Room teams (round 2): per room and role, as per case field.
+  const sTeams = stored.roomTeams ?? {};
+  const iTeams = incoming.roomTeams ?? {};
+  const rooms = new Set([...Object.keys(sTeams), ...Object.keys(iTeams)]);
+  const teams: Record<string, DraftRoomTeamChange> = {};
+  for (const room of rooms) {
+    const s = sTeams[room] ?? { slots: {}, stamps: {} };
+    const i = iTeams[room] ?? { slots: {}, stamps: {} };
+    const merged: DraftRoomTeamChange = { slots: {}, stamps: {} };
+    for (const role of ROOM_TEAM_ROLES) {
+      const sHas = role in s.slots;
+      const iHas = role in i.slots;
+      let pick: 's' | 'i' | null = null;
+      if (sHas && iHas) pick = laterOf(s.stamps[role], i.stamps[role]) === 'b' ? 'i' : 's';
+      else if (iHas) pick = 'i';
+      else if (sHas) pick = stampAfter(s.stamps[role], seen) ? 's' : null;
+      if (pick) {
+        const src = pick === 's' ? s : i;
+        merged.slots[role] = src.slots[role] ?? null;
+        const st = src.stamps[role];
+        if (st) merged.stamps[role] = st;
+      }
+    }
+    if (Object.keys(merged.slots).length) teams[room] = merged;
+  }
+  if (Object.keys(teams).length) out.roomTeams = teams;
   return out;
 }
 
@@ -171,6 +226,8 @@ export function draftChangeCount(draft: DraftData | null | undefined): number {
     n += Object.keys(c.fields).length;
     if (c.cancel) n += 1;
   }
+  // Room teams (round 2): each role set or cleared is one change.
+  for (const t of Object.values(draft.roomTeams ?? {})) n += Object.keys(t.slots).length;
   return n + Object.keys(draft.assignments).length;
 }
 
@@ -319,6 +376,33 @@ export function applyDraft(
   return { cases: [...cases.values()], assignments: [...assignments.values()], skipped };
 }
 
+/** A room team slot as live (published) or after a draft (round 2). */
+export interface PlanTeamSlot {
+  room: string;
+  role: RoomTeamRole;
+  userId: string | null;
+  localStaffId: string | null;
+  name: string;
+}
+
+/**
+ * The day's room teams after the draft: live slots, with each drafted role set or cleared.
+ * Pure; answers one entry per room and role that has a person.
+ */
+export function applyDraftTeams(live: readonly PlanTeamSlot[], draft: DraftData | null | undefined): PlanTeamSlot[] {
+  const out = new Map(live.map((s) => [`${s.room}\u0000${s.role}`, { ...s }]));
+  for (const [room, change] of Object.entries(draft?.roomTeams ?? {})) {
+    for (const role of ROOM_TEAM_ROLES) {
+      if (!(role in change.slots)) continue;
+      const slot = change.slots[role];
+      const key = `${room}\u0000${role}`;
+      if (!slot) out.delete(key);
+      else out.set(key, { room, role, userId: slot.userId ?? null, localStaffId: slot.localStaffId ?? null, name: slot.name });
+    }
+  }
+  return [...out.values()];
+}
+
 // ── Reading a draft sent by a client ───────────────────────────────────────────────────────
 
 const isObj = (v: unknown): v is Record<string, unknown> =>
@@ -357,10 +441,18 @@ export function readDraftData(value: unknown): { ok: true; draft: DraftData } | 
       if (!isObj(n) || !isUuid(n.patientId) || !op || op.length > MY_CASES_LIMITS.operationLength || !stamp) {
         details.push(`data.cases.${id}.new needs patientId, operation and stamp`);
       } else {
+        const reasons = Array.isArray(n.reasons)
+          ? (n.reasons as unknown[])
+              .filter((r): r is string => typeof r === 'string' && r.trim() !== '')
+              .map((r) => r.trim().slice(0, DRAFT_REASONS_LIMITS.length))
+              .slice(0, DRAFT_REASONS_LIMITS.count)
+          : [];
+        if (n.reasons !== undefined && !Array.isArray(n.reasons)) details.push(`data.cases.${id}.new.reasons must be a list`);
         change.new = {
           patientId: n.patientId as string,
           operation: op,
           hospital: typeof n.hospital === 'string' ? n.hospital.slice(0, 255) : null,
+          ...(reasons.length ? { reasons } : {}),
           stamp,
         };
       }
@@ -436,6 +528,59 @@ export function readDraftData(value: unknown): { ok: true; draft: DraftData } | 
         stamp,
       };
     }
+  }
+
+  // Room teams (round 2).
+  if (value.roomTeams !== undefined) {
+    const teams = isObj(value.roomTeams) ? value.roomTeams : null;
+    if (!teams) details.push('data.roomTeams must be an object of rooms');
+    const outTeams: Record<string, DraftRoomTeamChange> = {};
+    for (const [room, raw] of Object.entries(teams ?? {})) {
+      const name = room.trim();
+      if (!name || name.length > MY_CASES_LIMITS.roomLength || !isObj(raw)) {
+        details.push(`data.roomTeams.${room} is not a room team change`);
+        continue;
+      }
+      const slots = isObj(raw.slots) ? raw.slots : {};
+      const stamps = isObj(raw.stamps) ? raw.stamps : {};
+      const change: DraftRoomTeamChange = { slots: {}, stamps: {} };
+      for (const key of Object.keys(slots)) {
+        if (!(ROOM_TEAM_ROLES as readonly string[]).includes(key)) {
+          details.push(`data.roomTeams.${room}.slots.${key} is not a team role`);
+          continue;
+        }
+        const role = key as RoomTeamRole;
+        const stamp = readStamp(stamps[role]);
+        if (!stamp) {
+          details.push(`data.roomTeams.${room}.stamps.${role} is missing`);
+          continue;
+        }
+        const v = slots[role];
+        if (v === null) {
+          change.slots[role] = null;
+          change.stamps[role] = stamp;
+          continue;
+        }
+        const s = isObj(v) ? v : null;
+        const person =
+          s &&
+          (isUuid(s.userId) || isUuid(s.localStaffId) || (typeof s.name === 'string' && s.name.trim() !== '')) &&
+          (s.userId == null || isUuid(s.userId)) &&
+          (s.localStaffId == null || isUuid(s.localStaffId));
+        if (!s || !person) {
+          details.push(`data.roomTeams.${room}.slots.${role} needs a person`);
+          continue;
+        }
+        change.slots[role] = {
+          ...(isUuid(s.userId) ? { userId: s.userId } : {}),
+          ...(isUuid(s.localStaffId) ? { localStaffId: s.localStaffId } : {}),
+          name: typeof s.name === 'string' ? s.name.trim().slice(0, MY_CASES_LIMITS.nameLength) : '',
+        };
+        change.stamps[role] = stamp;
+      }
+      if (Object.keys(change.slots).length) outTeams[name] = change;
+    }
+    if (Object.keys(outTeams).length) out.roomTeams = outTeams;
   }
   return details.length ? { ok: false, details } : { ok: true, draft: out };
 }

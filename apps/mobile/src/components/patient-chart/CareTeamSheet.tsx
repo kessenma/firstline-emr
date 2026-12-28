@@ -27,6 +27,7 @@ import {
 } from '@firstline/shared/care-team';
 import type { CareTeamRole } from '@firstline/shared/care-team';
 import { Button } from '../ui/Button';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 interface CareTeamSheetProps {
   visible: boolean;
@@ -232,11 +233,11 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   loadingText: {
-    fontSize: 14,
+    ...typeStyles.body,
   },
   emptyText: {
+    ...typeStyles.body,
     textAlign: 'center',
-    fontSize: 14,
     fontStyle: 'italic',
     paddingVertical: 24,
   },
@@ -260,10 +261,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   memberName: {
-    fontSize: 14,
+    ...typeStyles.body,
   },
   memberNameLead: {
-    fontWeight: '600',
+    ...fontForWeight('sans', 600),
   },
   roleBadge: {
     borderRadius: 10,
@@ -271,9 +272,7 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
   },
   roleBadgeText: {
-    fontSize: 11,
-    fontWeight: '600',
-    textTransform: 'capitalize',
+    ...typeStyles.overline,
   },
   actionsContainer: {
     borderTopWidth: 1,
@@ -281,8 +280,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   actionLabel: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typeStyles.label,
     marginBottom: 8,
   },
   roleButtons: {

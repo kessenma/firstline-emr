@@ -5,8 +5,8 @@
 
 import { useState, useCallback, useMemo } from 'react';
 import { Alert } from 'react-native';
-import { startNearestCase } from '../../services/myCasesStart';
-import { IN_SURGERY } from '../../utils/myCases/startChoice';
+import { startTodaysCase } from '../../services/myCasesStart';
+import { IN_SURGERY, startedWords } from '../../utils/myCases/startChoice';
 import { usePatientsWithMessages } from '../../hooks/usePatients';
 import { useMissions } from '../../hooks/useMissions';
 import { useFollowUpPatientIds } from '../../hooks/useFollowUpPatientIds';
@@ -31,6 +31,7 @@ import {
   clearDashboardFilters,
 } from './dashboardFilterTypes';
 import { errorForLog } from '../../utils/logSafe';
+import { refusalTitle } from '../../utils/myCases/notOnMission';
 
 export interface UsePatientDashboardViewModelReturn {
   // Data
@@ -171,16 +172,16 @@ export function usePatientDashboardViewModel(): UsePatientDashboardViewModelRetu
 
   const updatePatientStatus = useCallback(
     async (patientId: string, status: string) => {
-      // D7 (docs/features/my-cases): only starting a case moves a patient to Peri-Op / In
-      // Surgery. Picking it here starts the patient's nearest planned case on the server; with
-      // no case or no connection nothing changes, and the person is told why.
+      // D7, Q26 (docs/features/my-cases): only starting a case moves a patient to Peri-Op / In
+      // Surgery. Picking it here starts the patient's case of today on the server, or makes one
+      // and starts it; without a connection nothing changes, and the person is told why.
       if (status === IN_SURGERY) {
-        const outcome = await startNearestCase(patientId);
+        const outcome = await startTodaysCase(patientId);
         if (outcome.kind === 'started') {
-          Alert.alert('Case started', 'The patient is now Peri-Op / In Surgery. The list updates when the phone syncs.');
+          Alert.alert(...startedWords(outcome));
           await powerSyncRefresh();
         } else {
-          Alert.alert('No case started', outcome.message);
+          Alert.alert(refusalTitle(outcome.message, 'No case started'), outcome.message);
         }
         return;
       }

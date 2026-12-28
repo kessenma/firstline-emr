@@ -155,9 +155,11 @@ export default function NotificationsScreen() {
       if (!route) return;
       switch (route.tab) {
         case 'Dashboard':
+          // initial: false keeps the dashboard under the opened screen when the tab wasn't open yet.
           (navigation as any).navigate('Dashboard', {
             screen: route.screen,
             params: route.params,
+            initial: false,
           });
           break;
         case 'Admin':

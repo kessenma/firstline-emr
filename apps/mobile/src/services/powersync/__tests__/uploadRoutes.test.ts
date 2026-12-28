@@ -236,6 +236,8 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
         'clinical_lists', 'anesthesia_record', 'org_reference', 'chart',
         // My cases (docs/features/my-cases/contract.md, Sync).
         'case_list', 'case_drafts', 'case_drafts_admin',
+        // Round 2: a mission's list to its members, planners and leads; every mission to admins.
+        'case_list_mission', 'case_list_admin',
         // Demo servers only: a visitor's own space (docs/features/demo-per-visitor.md).
         'demo_case_list', 'demo_space', 'demo_space_admin', 'demo_admin', 'demo_org']),
     );

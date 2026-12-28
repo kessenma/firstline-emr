@@ -150,16 +150,31 @@ The specialties today are all orthopedic:
 
 ## Planning the day
 
-Cleared patients with no case wait in **Needs a surgeon** on the [Theatre list](/clinicians/my-cases/).
+Cleared patients with no case wait in **Waiting** on the [Theatre list](/clinicians/my-cases/).
 An admin can mark a triage account as a mission's **planner**: planners build the day's list in a
-draft, put clinicians and local staff on cases, and publish it. Without that marker, triage sees the
-list but doesn't change it.
+draft, put clinicians and local staff on cases, and publish it
+([Building the list](/clinicians/building-the-list/)). Without that marker, triage
+members of the mission see the list but don't change it.
 
-<Shot id="triage-05-theatre-list" where="web" alt="The Theatre list for a planner with the Needs a surgeon queue of cleared patients">
+### The plan at clearing
+
+When you set a patient to **Pre-Op / Cleared** on the dashboard, a short dialog asks for the
+**Planned operation** and **Minutes** (about how long). Both are optional; **Skip** leaves them
+empty. [Suggest a plan](/clinicians/planner-tools/#suggest-a-plan) uses them when the mission's
+scheduling assistant says so, and a case that **Peri-Op / In Surgery** makes for the patient
+takes them. The greyed **Suggest operation** button needs
+[MedGemma](/admin/medgemma/), which isn't built yet.
+
+<Shot id="triage-06-clearing-plan" where="web" alt="The Cleared dialog: Planned operation, Minutes, the greyed Suggest operation button, Skip and Save plan">
+  Local demo seeded with --my-cases, signed in as huda@demo.firstline.local. Patient dashboard,
+  set O.K. from Pre-Op / Not Cleared to Pre-Op / Cleared. Type a made-up operation and minutes.
+</Shot>
+
+<Shot id="triage-05-theatre-list" where="web" alt="The Theatre list for a planner: the planner tools, People, and the Waiting pool of cleared patients with Plan a case">
   Local demo seeded with --my-cases, signed in as huda@demo.firstline.local, who plans Irbid
   Follow-up Clinic in the seed (an admin marks planners in Admin Dashboard → Missions Management →
-  Cases). Theatre list, Irbid, Day view of its first day. The Needs a surgeon queue should list a
-  cleared patient.
+  Cases). Theatre list, Irbid, Day view of its first day. Four made-up patients were cleared and
+  moved to Irbid first, so Waiting lists them.
 </Shot>
 
 ## Notifications

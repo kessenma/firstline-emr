@@ -3,11 +3,10 @@
 // cancel, confirm, start, put on, take off. Each write runs the planning rule first, in one
 // transaction with the case row locked; notices and care-team follow-ups run after it commits.
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   decide,
   MY_CASES_LIMITS,
-  rolesForGap,
   startStaffRole,
   todayIn,
   zoneOrUtc,
@@ -48,8 +47,10 @@ import {
   waitingPatients,
 } from "./list";
 import { sendCaseNotice, noticeText } from "./notices";
-import { actorOf, loadScope, plannersOf, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, assertCanWrite, loadReadableScope, loadScope, loadWritableScope, plannersOf, privateViewer, type MissionScope, type MyCasesTx } from "./scope";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
+import { afterFill, emptyFill, fillFromTeams } from "./roomTeams";
+import { closeFilledCalls, tellCallers, type FilledCall } from "./filledCalls";
 import { initialsOf } from "@firstline/shared/my-cases";
 
 type CaseDb = typeof surgicalCases.$inferSelect;
@@ -62,8 +63,20 @@ export interface LockedCase {
   people: AssignmentDb[];
 }
 
+/**
+ * Who may get past lockCase (S2c): `member` (the default) the mission's members, planners,
+ * anesthesia leads and admins; `member_or_on_case` also someone on the case (starting your own
+ * case); `checked_by_caller` lets the caller decide (taking yourself off, answering a call).
+ */
+export type CaseAccess = "member" | "member_or_on_case" | "checked_by_caller";
+
 /** The case, locked, with its patient in the caller's space (404 otherwise) and its mission. */
-export async function lockCase(tx: MyCasesTx, caseId: string, session: UserSession): Promise<LockedCase> {
+export async function lockCase(
+  tx: MyCasesTx,
+  caseId: string,
+  session: UserSession,
+  access: CaseAccess = "member",
+): Promise<LockedCase> {
   const [row] = await tx
     .select({ c: surgicalCases, p: { id: patients.id, firstName: patients.firstName, lastName: patients.lastName } })
     .from(surgicalCases)
@@ -74,6 +87,10 @@ export async function lockCase(tx: MyCasesTx, caseId: string, session: UserSessi
   if (!row) throw notFound("Case Not Found");
   const scope = await loadScope(tx, row.c.missionId, session);
   const people = await tx.select().from(caseAssignments).where(eq(caseAssignments.caseId, caseId));
+  if (access !== "checked_by_caller") {
+    const onCase = access === "member_or_on_case" && onCaseOf(people, session.userId).onCase;
+    if (!onCase) await assertCanWrite(tx, scope, session);
+  }
   return {
     c: row.c,
     patient: { ...row.p, initials: initialsOf(row.p.firstName, row.p.lastName) },
@@ -110,23 +127,16 @@ export function assertPlanned(c: CaseDb) {
 const today = (scope: MissionScope) => todayIn(scope.settings.timeZone);
 
 async function itemOrThrow(tx: MyCasesTx | typeof db, caseId: string, session: UserSession, scope: MissionScope) {
-  const item = await caseItem(tx, caseId, session, today(scope));
+  const item = await caseItem(tx, caseId, session, today(scope), {
+    seesPrivate: await privateViewer(tx, session),
+    specialtyMinutes: scope.settings.specialtyMinutes,
+  });
   if (!item) throw notFound("Case Not Found");
   return item;
 }
 
 /** Closes open calls of the case whose gap the live roles now fill. */
-export async function closeFilledCalls(tx: MyCasesTx, caseId: string, session: UserSession) {
-  const people = await tx.select().from(caseAssignments).where(eq(caseAssignments.caseId, caseId));
-  const liveRoles = new Set(people.filter(isLive).map((a) => a.role));
-  const open = await tx.select().from(caseCalls).where(and(eq(caseCalls.caseId, caseId), isNull(caseCalls.closedAt)));
-  const filled = open.filter((k) => rolesForGap(k.gap).some((r) => liveRoles.has(r)));
-  if (filled.length === 0) return;
-  await tx
-    .update(caseCalls)
-    .set({ closedAt: new Date(), closedById: session.userId, closedByName: sessionName(session), closeReason: "filled" })
-    .where(inArray(caseCalls.id, filled.map((k) => k.id)));
-}
+export { closeFilledCalls };
 
 // ── List ───────────────────────────────────────────────────────────────────────────────────
 
@@ -138,7 +148,10 @@ export interface ListQuery {
 }
 
 export async function listCases(q: ListQuery, session: UserSession): Promise<CaseListResponse> {
-  const scope = await loadScope(db, q.missionId, session);
+  // Q24: a mission's list for its members, planners, anesthesia leads and admins; anyone else
+  // gets the unknown-mission 404. My cases (mine=1) lists the caller's own cases only, so it
+  // stays open (the reminder and the waiting queue are left out there anyway).
+  const scope = q.mine ? await loadScope(db, q.missionId, session) : await loadReadableScope(db, q.missionId, session);
   const range = defaultRange(scope.settings.timeZone);
   const from = q.from ?? range.from;
   const to = q.to ?? (q.from ? q.from : range.to);
@@ -148,8 +161,12 @@ export async function listCases(q: ListQuery, session: UserSession): Promise<Cas
   const where = q.mine
     ? and(mineFilter(session.userId), rangeFilter(from, to), q.missionId ? missionFilter(q.missionId) : undefined)
     : and(missionFilter(q.missionId), rangeFilter(from, to));
-  const cases = await caseItems(db, where, session, range.today);
-  const waiting = q.mine ? [] : await waitingPatients(db, q.missionId, session);
+  const seesPrivate = await privateViewer(db, session);
+  const cases = await caseItems(db, where, session, range.today, {
+    seesPrivate,
+    specialtyMinutes: scope.settings.specialtyMinutes,
+  });
+  const waiting = q.mine ? [] : await waitingPatients(db, q.missionId, session, seesPrivate(q.missionId));
   const me = actorOf(session, scope);
   // D10: missions in draft mode with a planner marked; shown to planners and admins.
   const wantsReminder = !q.mine && scope.hasPlanner && (me.isAdmin || me.isPlanner);
@@ -180,8 +197,9 @@ async function accountName(tx: MyCasesTx, userId: string, session: UserSession):
 export async function planCase(input: PlanCaseInput, session: UserSession) {
   const name = sessionName(session);
   const adds: (CareTeamAdd | null)[] = [];
+  const fill = emptyFill();
   const result = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     const [patient] = await tx
       .select({ id: patients.id, firstName: patients.firstName, lastName: patients.lastName })
       .from(patients)
@@ -251,9 +269,12 @@ export async function planCase(input: PlanCaseInput, session: UserSession) {
       if (d.state === "on") adds.push(await addCareTeamPlace(tx, input.patientId, session.userId, myRole, session.userId));
       asked = d.state === "asked";
     }
+    // Round 2 (Q37): a case planned into a room takes the room's team for empty roles.
+    if (input.room) await fillFromTeams(tx, scope, input.plannedOn, input.room, session, fill, now);
     return { id, created: true, scope, asked };
   });
   await afterCareTeamAdds(adds);
+  await afterFill(fill, result.scope, session);
   const item = await itemOrThrow(db, result.id, session, result.scope);
   if (result.asked) {
     await sendCaseNotice({
@@ -278,6 +299,7 @@ const liveUserIds = (people: readonly AssignmentDb[]) => people.filter(isLive).m
 
 export async function patchCase(caseId: string, patch: CasePlanPatch, session: UserSession) {
   const name = sessionName(session);
+  const fill = emptyFill();
   const out = await db.transaction(async (tx) => {
     const locked = await lockCase(tx, caseId, session);
     assertPlanned(locked.c);
@@ -291,8 +313,14 @@ export async function patchCase(caseId: string, patch: CasePlanPatch, session: U
       (patch.plannedOn !== undefined && patch.plannedOn !== locked.c.plannedOn) ||
       (patch.room !== undefined && patch.room !== locked.c.room) ||
       (patch.listPosition !== undefined && patch.listPosition !== locked.c.listPosition);
+    // Round 2 (Q37): a case given a day or room takes the room's team for empty roles.
+    const day = patch.plannedOn !== undefined ? patch.plannedOn : locked.c.plannedOn;
+    const room = patch.room !== undefined ? patch.room : locked.c.room;
+    const placed = (patch.plannedOn !== undefined && patch.plannedOn !== locked.c.plannedOn) || (patch.room !== undefined && patch.room !== locked.c.room);
+    if (placed && day && room) await fillFromTeams(tx, locked.scope, day, room, session, fill, now);
     return { locked, moved };
   });
+  await afterFill(fill, out.locked.scope, session);
   const item = await itemOrThrow(db, caseId, session, out.locked.scope);
   if (out.moved) {
     await sendCaseNotice({
@@ -378,7 +406,7 @@ export async function confirmCase(caseId: string, session: UserSession) {
 export async function startCase(caseId: string, input: StartCaseInput, session: UserSession) {
   const name = sessionName(session);
   const out = await db.transaction(async (tx) => {
-    const locked = await lockCase(tx, caseId, session);
+    const locked = await lockCase(tx, caseId, session, "member_or_on_case");
     if (locked.c.cancelledAt) throw new MyCasesError("case_cancelled", "This case is cancelled.");
     // Already started: 200, unchanged.
     if (locked.c.status !== "planned") return { locked, staffAdded: 0 };
@@ -390,6 +418,8 @@ export async function startCase(caseId: string, input: StartCaseInput, session: 
       .update(surgicalCases)
       .set({
         status: "running",
+        // Q38: set once, never moved.
+        ...(locked.c.startedAt ? {} : { startedAt }),
         chartingUserId: session.userId,
         chartingUserName: name,
         chartingDeviceId: deviceId,
@@ -433,6 +463,7 @@ export async function startCase(caseId: string, input: StartCaseInput, session: 
 export async function assign(caseId: string, input: AssignInput, session: UserSession) {
   const name = sessionName(session);
   const adds: (CareTeamAdd | null)[] = [];
+  const filled: FilledCall[] = [];
   const out = await db.transaction(async (tx) => {
     const locked = await lockCase(tx, caseId, session);
     if (input.id) {
@@ -509,11 +540,12 @@ export async function assign(caseId: string, input: AssignInput, session: UserSe
         .set({ planChangedAt: now, planChangedByName: name, updatedAt: now })
         .where(eq(surgicalCases.id, caseId));
       if (userId) adds.push(await addCareTeamPlace(tx, locked.c.patientId, userId, input.role, session.userId));
-      await closeFilledCalls(tx, caseId, session);
+      filled.push(...(await closeFilledCalls(tx, caseId, session)));
     }
     return { locked, row: row!, created: true, other: !self };
   });
   await afterCareTeamAdds(adds);
+  await tellCallers(filled, session);
   if (out.created) {
     const { c, patient, scope } = out.locked;
     if (out.row.state === "asked") {
@@ -546,8 +578,10 @@ export async function removeAssignment(assignmentId: string, session: UserSessio
   const out = await db.transaction(async (tx) => {
     const [a] = await tx.select().from(caseAssignments).where(eq(caseAssignments.id, assignmentId)).limit(1);
     if (!a) throw notFound("Assignment Not Found");
-    const locked = await lockCase(tx, a.caseId, session);
+    const locked = await lockCase(tx, a.caseId, session, "checked_by_caller");
     const row = locked.people.find((x) => x.id === assignmentId)!;
+    // S2c: anyone may take themselves off; anything else needs the mission (members and up).
+    if (row.userId !== session.userId) await assertCanWrite(tx, locked.scope, session);
     if (row.removedAt) return { locked, row, changed: false, wasLive: false, self: false };
     assertPlanned(locked.c);
     const self = row.userId === session.userId;

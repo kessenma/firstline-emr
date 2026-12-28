@@ -18,9 +18,11 @@ export async function GET(req: NextRequest) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    // Get query parameters
+    // Get query parameters. The list is always the caller's own, like
+    // /api/user-notifications/[userId]; a `userId` in the query is not read.
+    // (Admins see other accounts' notices at /api/admin/GET/user-notifications.)
     const url = new URL(req.url);
-    const userId = url.searchParams.get("userId") || session.userId;
+    const userId = session.userId;
     const skip = parseInt(url.searchParams.get("skip") || "0", 10);
     const limit = parseInt(url.searchParams.get("limit") || "20", 10);
     const type = url.searchParams.get("type");
@@ -128,6 +130,12 @@ export async function POST(req: NextRequest) {
 
     if (!session) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
+    // Linking a notice to an account is an admin's job (nothing in the apps
+    // calls this); everyone else gets 403.
+    if (!session.isAdmin) {
+      return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 
     const body = await req.json();

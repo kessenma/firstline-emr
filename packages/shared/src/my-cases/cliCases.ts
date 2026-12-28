@@ -5,23 +5,37 @@
 // /api/cli/cases and take a command-line key (contract.md, "Command line"); they answer with the
 // same rows as the app's own routes and run the same rules, as the key's admin.
 
-import { isValidDay } from './days';
-import { applyDraft, draftChangeCount, type PlanAssignment, type PlanCase } from './draft';
+import { dayLabel, isValidDay } from './days';
+import {
+  applyDraft,
+  applyDraftTeams,
+  draftChangeCount,
+  type AppliedDay,
+  type PlanAssignment,
+  type PlanCase,
+  type PlanTeamSlot,
+} from './draft';
 import { initialsOf } from './dayList';
 import { csvText } from './importCsv';
-import type {
-  AssignmentRow,
-  CaseListItem,
-  CaseListResponse,
-  DraftRow,
-  ImportMatch,
-  ImportResponse,
-  ImportRow,
-  WaitingPatient,
+import { teamFillFor } from './roomTeams';
+import type { PlanningMode } from './rules';
+import {
+  ROOM_TEAM_ROLES,
+  type AssignmentRow,
+  type CaseListItem,
+  type CaseListResponse,
+  type DayRoomTeam,
+  type DraftRow,
+  type ImportMatch,
+  type ImportResponse,
+  type ImportRow,
+  type WaitingPatient,
 } from './api';
 
 export const CLI_CASES_PATH = '/api/cli/cases';
 export const CLI_CASES_IMPORT_PATH = `${CLI_CASES_PATH}/import`;
+/** Round 2 (Q30): publish days with a key that holds the import scope. */
+export const CLI_CASES_PUBLISH_PATH = `${CLI_CASES_PATH}/publish`;
 
 /** GET /api/cli/cases?missionId=&from=&to=&draft=1 (scope `export`). */
 export interface CliCasesResponse {
@@ -32,6 +46,17 @@ export interface CliCasesResponse {
   list: CaseListResponse;
   /** With `draft=1`: the drafts of the days asked for. Null when not asked. */
   drafts: DraftRow[] | null;
+  /**
+   * Round 2, with `draft=1`: every day of this list (any date) whose draft has changes, for
+   * `cases publish --all`. Absent from older servers.
+   */
+  draftDays?: string[];
+  /** Round 2, with `draft=1`: the published room teams of the days asked for. */
+  roomTeams?: DayRoomTeam[];
+  /** Round 2: the key's admin, whom a publish never tells about their own changes. */
+  you?: { userId: string; name: string };
+  /** Round 2: `live` when the list has no drafts (Pick your own, no planner): nothing to publish. */
+  planning?: PlanningMode;
 }
 
 /** Something in the file that may not be what the planner wants. Never a refusal. */
@@ -199,43 +224,60 @@ export interface DraftDayView {
   skipped: string[];
 }
 
+/** One draft applied to the published list: the live rows it starts from and the result. */
+interface AppliedDraftDay {
+  touched: Set<string>;
+  liveCases: PlanCase[];
+  liveAssignments: PlanAssignment[];
+  applied: AppliedDay;
+}
+
+function applyDayOf(list: CaseListResponse, d: DraftRow, now: string): AppliedDraftDay {
+  const touched = new Set([...Object.keys(d.data.cases), ...Object.values(d.data.assignments).map((a) => a.caseId)]);
+  // Live cases of that day, and live cases of other days the draft moves here.
+  const liveCases: PlanCase[] = list.cases
+    .filter((c) => c.plannedOn === d.day || touched.has(c.id))
+    .map((c) => ({
+      id: c.id,
+      patientId: c.patientId,
+      operation: c.operation,
+      hospital: c.hospital,
+      plannedOn: c.plannedOn,
+      room: c.room,
+      listPosition: c.listPosition,
+      plannedMinutes: c.plannedMinutes,
+      standby: c.standby,
+      cancelledAt: c.cancelledAt,
+      cancelReason: c.cancelReason,
+      status: c.status,
+    }));
+  const liveIds = new Set(liveCases.map((c) => c.id));
+  const liveAssignments: PlanAssignment[] = list.cases
+    .filter((c) => liveIds.has(c.id))
+    .flatMap((c) => c.assignments.map((a) => ({ id: a.id, caseId: a.caseId, userId: a.userId, name: a.name, localStaffId: a.localStaffId, role: a.role, state: a.state, publishedAt: a.publishedAt, removedAt: a.removedAt })));
+  return { touched, liveCases, liveAssignments, applied: applyDraft(liveCases, liveAssignments, d.data, now) };
+}
+
+function patientsOf(list: CaseListResponse): Map<string, Pick<WaitingPatient, 'firstName' | 'lastName' | 'mrn'>> {
+  const patients = new Map<string, Pick<WaitingPatient, 'firstName' | 'lastName' | 'mrn'>>();
+  for (const w of list.waiting) patients.set(w.id, w);
+  for (const c of list.cases) patients.set(c.patientId, c.patient);
+  return patients;
+}
+
 /**
  * Each draft applied to the published list (the same applyDraft the server publishes with).
  * New cases name their patient from the list or the waiting patients; one neither knows shows
  * as "?".
  */
 export function draftDays(list: CaseListResponse, drafts: readonly DraftRow[], now: string): DraftDayView[] {
-  const patients = new Map<string, Pick<WaitingPatient, 'firstName' | 'lastName' | 'mrn'>>();
-  for (const w of list.waiting) patients.set(w.id, w);
-  for (const c of list.cases) patients.set(c.patientId, c.patient);
+  const patients = patientsOf(list);
   const byId = new Map(list.cases.map((c) => [c.id, c]));
   const out: DraftDayView[] = [];
   for (const d of [...drafts].sort((a, b) => a.day.localeCompare(b.day))) {
     const changes = draftChangeCount(d.data);
     if (!changes) continue;
-    const touched = new Set([...Object.keys(d.data.cases), ...Object.values(d.data.assignments).map((a) => a.caseId)]);
-    // Live cases of that day, and live cases of other days the draft moves here.
-    const liveCases: PlanCase[] = list.cases
-      .filter((c) => c.plannedOn === d.day || touched.has(c.id))
-      .map((c) => ({
-        id: c.id,
-        patientId: c.patientId,
-        operation: c.operation,
-        hospital: c.hospital,
-        plannedOn: c.plannedOn,
-        room: c.room,
-        listPosition: c.listPosition,
-        plannedMinutes: c.plannedMinutes,
-        standby: c.standby,
-        cancelledAt: c.cancelledAt,
-        cancelReason: c.cancelReason,
-        status: c.status,
-      }));
-    const liveIds = new Set(liveCases.map((c) => c.id));
-    const liveAssignments: PlanAssignment[] = list.cases
-      .filter((c) => liveIds.has(c.id))
-      .flatMap((c) => c.assignments.map((a) => ({ id: a.id, caseId: a.caseId, userId: a.userId, name: a.name, localStaffId: a.localStaffId, role: a.role, state: a.state, publishedAt: a.publishedAt, removedAt: a.removedAt })));
-    const applied = applyDraft(liveCases, liveAssignments, d.data, now);
+    const { touched, applied } = applyDayOf(list, d, now);
     const lines: CaseLine[] = applied.cases
       .filter((c) => c.plannedOn === d.day && !c.cancelledAt)
       .map((c) => {
@@ -264,6 +306,121 @@ export function draftDays(list: CaseListResponse, drafts: readonly DraftRow[], n
     out.push({ day: d.day, changes, editedByName: d.editedByName, editedAt: d.editedAt, lines: sortCaseLines(lines), skipped: applied.skipped.map((s) => s.why) });
   }
   return out;
+}
+
+// ── `firstline cases publish` (round 2, Q30) ──
+
+/** Someone a publish will tell, with the lines of their `published` notice. */
+export interface ToldPerson {
+  userId: string;
+  name: string;
+  lines: string[];
+}
+
+export interface PublishPreview {
+  /** The days that have something to publish, as they will look after Publish. */
+  days: DraftDayView[];
+  /** As `PublishResponse.changes` will count them. */
+  changes: number;
+  /** One entry per person, sorted by name; never the key's admin. */
+  told: ToldPerson[];
+}
+
+/** The published room teams of one day as the fill reads them. */
+function teamSlotsOf(teams: readonly DayRoomTeam[], day: string): PlanTeamSlot[] {
+  const out: PlanTeamSlot[] = [];
+  for (const t of teams) {
+    if (t.day !== day) continue;
+    for (const role of ROOM_TEAM_ROLES) {
+      const m = t[role];
+      if (m) out.push({ room: t.room, role, userId: m.userId, localStaffId: m.localStaffId, name: m.name });
+    }
+  }
+  return out;
+}
+
+/**
+ * What publishing `days` will do and whom it will tell, worked out the way the server's publish
+ * does (`publish` in apps/web/lib/my-cases/drafts.ts): per day with a draft, the draft applied to
+ * the published list; people put on, taken off, on a moved or cancelled case; then each planned
+ * case of the day takes its room's team (as after the draft) for the roles it has empty. The
+ * server checks a few things this can't see (an account no longer approved, a case moved in from
+ * a day outside the list), so its `told` is the count to trust.
+ */
+export function publishPreview(
+  list: CaseListResponse,
+  drafts: readonly DraftRow[],
+  teams: readonly DayRoomTeam[],
+  days: readonly string[],
+  now: string,
+  youId: string | null,
+): PublishPreview {
+  const wanted = drafts.filter((d) => days.includes(d.day) && draftChangeCount(d.data) > 0);
+  const patients = patientsOf(list);
+  const initials = (patientId: string) => {
+    const p = patients.get(patientId);
+    return p ? initialsOf(p.firstName, p.lastName) : '?';
+  };
+  const people = new Map<string, ToldPerson>();
+  const tell = (userId: string | null, name: string, line: string) => {
+    if (!userId || userId === youId) return;
+    const p = people.get(userId) ?? { userId, name, lines: [] };
+    if (!p.lines.includes(line)) p.lines.push(line);
+    people.set(userId, p);
+  };
+  let changes = 0;
+  for (const d of [...wanted].sort((a, b) => a.day.localeCompare(b.day))) {
+    changes += draftChangeCount(d.data);
+    const { liveCases, liveAssignments, applied } = applyDayOf(list, d, now);
+    const liveCase = new Map(liveCases.map((c) => [c.id, c]));
+    const liveRow = new Map(liveAssignments.map((a) => [a.id, a]));
+    const isOn = (a: PlanAssignment) => a.state === 'on' && !!a.publishedAt && !a.removedAt;
+    for (const c of applied.cases) {
+      const before = liveCase.get(c.id);
+      if (!before) continue;
+      const onIt = liveAssignments.filter((a) => a.caseId === c.id && isOn(a));
+      if (c.cancelledAt && !before.cancelledAt) {
+        for (const a of onIt) tell(a.userId, a.name, `cancelled ${c.operation} (${initials(c.patientId)})`);
+      } else if (c.plannedOn !== before.plannedOn || c.room !== before.room || c.listPosition !== before.listPosition) {
+        const where = `${c.plannedOn ? dayLabel(c.plannedOn) : 'no day'}, ${c.room ?? 'no room yet'}`;
+        for (const a of onIt) tell(a.userId, a.name, `${c.operation} (${initials(c.patientId)}) moved to ${where}`);
+      }
+    }
+    const caseOf = new Map(applied.cases.map((c) => [c.id, c]));
+    for (const a of applied.assignments) {
+      const c = caseOf.get(a.caseId);
+      if (!c) continue;
+      const before = liveRow.get(a.id);
+      const putOn = `put on ${c.operation} (${initials(c.patientId)}), ${dayLabel(c.plannedOn ?? d.day)}, ${c.room ?? 'no room yet'}`;
+      if (!before) {
+        if (!a.removedAt) tell(a.userId, a.name, putOn);
+      } else if (a.removedAt && !before.removedAt) {
+        if (isOn(before)) tell(before.userId, before.name, `taken off ${c.operation} (${initials(c.patientId)})`);
+      } else if (a.state === 'on' && (before.state !== 'on' || !before.publishedAt)) {
+        tell(before.userId, before.name, putOn);
+      }
+    }
+    // Room teams: each planned, not cancelled case of the day takes its room's team.
+    const team = applyDraftTeams(teamSlotsOf(teams, d.day), d.data);
+    const filled = new Map<string, { name: string; room: string; n: number }>();
+    for (const c of applied.cases) {
+      if (c.plannedOn !== d.day || c.status !== 'planned' || c.cancelledAt || !c.room) continue;
+      const slots = team.filter((s) => s.room === c.room);
+      if (!slots.length) continue;
+      const onCase = applied.assignments.filter((a) => a.caseId === c.id && isOn(a));
+      for (const add of teamFillFor(onCase, slots)) {
+        if (!add.userId) continue;
+        const f = filled.get(add.userId) ?? { name: add.name, room: c.room, n: 0 };
+        f.n += 1;
+        filled.set(add.userId, f);
+      }
+    }
+    for (const [userId, f] of filled) {
+      tell(userId, f.name, `put on the ${f.room} team for ${dayLabel(d.day)}: ${f.n} ${f.n === 1 ? 'case' : 'cases'}`);
+    }
+  }
+  const told = [...people.values()].sort((a, b) => a.name.localeCompare(b.name) || a.userId.localeCompare(b.userId));
+  return { days: draftDays(list, wanted, now), changes, told };
 }
 
 /** The CSV columns of `cases export`. Names only with `names`. */

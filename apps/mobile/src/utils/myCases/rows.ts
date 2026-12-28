@@ -6,6 +6,11 @@
 import {
   ASSIGNMENT_ROLES,
   CALL_GAPS,
+  PACKING_MODES,
+  PEOPLE_MODES,
+  ROOM_TEAM_ROLES,
+  assistantRulesOf,
+  specialtyMinutesOf,
   CASE_STYLES,
   DAY_ARRANGED_BY,
   ANESTHESIA_SOURCES,
@@ -21,6 +26,7 @@ import {
   type DraftData,
   type LocalStaffRow,
   type MissionRole,
+  type PlanTeamSlot,
 } from '@firstline/shared/my-cases';
 
 type Raw = Record<string, unknown>;
@@ -66,6 +72,9 @@ export interface PhoneCase {
   cancelReason: string | null;
   createdById: string | null;
   createdAt: string;
+  /** Round 2 (Q38): set by the server when the case starts and ends. */
+  startedAt?: string | null;
+  endedAt?: string | null;
 }
 
 const CASE_STATUSES: readonly CaseStatus[] = ['planned', 'running', 'recovery', 'signed'];
@@ -93,6 +102,8 @@ export function caseFromRow(r: Raw): PhoneCase | null {
     cancelReason: text(r.cancel_reason),
     createdById: text(r.created_by_id),
     createdAt: isoTime(r.created_at) ?? new Date(0).toISOString(),
+    startedAt: isoTime(r.started_at),
+    endedAt: isoTime(r.ended_at),
   };
 }
 
@@ -142,6 +153,20 @@ export function callFromRow(r: Raw): CallRow | null {
   };
 }
 
+function jsonValue(v: unknown): unknown {
+  if (typeof v !== 'string' || v === '') return v ?? null;
+  try {
+    return JSON.parse(v);
+  } catch {
+    return null;
+  }
+}
+
+const clock = (v: unknown, fallback: string): string => {
+  const s = text(v);
+  return s && /^\d{2}:\d{2}$/.test(s) ? s : fallback;
+};
+
 function jsonList(v: unknown): string[] {
   if (Array.isArray(v)) return v.filter((x): x is string => typeof x === 'string');
   if (typeof v !== 'string' || v === '') return [];
@@ -156,7 +181,9 @@ function jsonList(v: unknown): string[] {
 /** A mission's case settings; no row = the defaults (contract: mission_case_settings). */
 export function settingsFromRow(r: Raw | null | undefined): CaseSettings {
   if (!r) return { ...DEFAULT_CASE_SETTINGS, rooms: [] };
+  const fill = int(r.fill_target_percent);
   return {
+    ...DEFAULT_CASE_SETTINGS,
     style: oneOf(CASE_STYLES, r.style, DEFAULT_CASE_SETTINGS.style),
     itinerary: oneOf(ITINERARIES, r.itinerary, DEFAULT_CASE_SETTINGS.itinerary),
     dayArrangedBy: oneOf(DAY_ARRANGED_BY, r.day_arranged_by, DEFAULT_CASE_SETTINGS.dayArrangedBy),
@@ -165,7 +192,46 @@ export function settingsFromRow(r: Raw | null | undefined): CaseSettings {
     rooms: jsonList(r.rooms),
     reminderTime: text(r.reminder_time) ?? DEFAULT_CASE_SETTINGS.reminderTime,
     reminderPush: r.reminder_push == null ? DEFAULT_CASE_SETTINGS.reminderPush : bool(r.reminder_push),
+    // Round 2 (contract: Round 2, Settings).
+    dayStart: clock(r.day_start, DEFAULT_CASE_SETTINGS.dayStart),
+    dayEnd: clock(r.day_end, DEFAULT_CASE_SETTINGS.dayEnd),
+    assistantRules: assistantRulesOf(jsonValue(r.assistant_rules)),
+    peopleMode: oneOf(PEOPLE_MODES, r.people_mode, DEFAULT_CASE_SETTINGS.peopleMode),
+    packing: oneOf(PACKING_MODES, r.packing, DEFAULT_CASE_SETTINGS.packing),
+    fillTargetPercent: fill !== null && fill >= 50 && fill <= 100 ? fill : DEFAULT_CASE_SETTINGS.fillTargetPercent,
+    useClearingPlan: r.use_clearing_plan == null ? DEFAULT_CASE_SETTINGS.useClearingPlan : bool(r.use_clearing_plan),
+    specialtyMinutes: specialtyMinutesOf(jsonValue(r.specialty_minutes)),
   };
+}
+
+/** A published room team slot (round 2, Q37) with its mission key and day. */
+export interface PhoneTeamSlot extends PlanTeamSlot {
+  scopeKey: string;
+  day: string;
+}
+
+export function teamSlotFromRow(r: Raw): PhoneTeamSlot | null {
+  const day = text(r.day)?.slice(0, 10);
+  const room = text(r.room);
+  const role = oneOf(ROOM_TEAM_ROLES, r.role, 'surgeon');
+  if (!day || !room || !text(r.role)) return null;
+  return {
+    scopeKey: text(r.scope_key) ?? scopeOfRow(r.mission_id),
+    day,
+    room,
+    role,
+    userId: text(r.user_id),
+    localStaffId: text(r.local_staff_id),
+    name: text(r.name) ?? '',
+  };
+}
+
+/** A current mission membership (round 2, Q24); left members are dropped. */
+export function memberFromRow(r: Raw): { missionId: string; userId: string } | null {
+  const missionId = text(r.mission_id);
+  const userId = text(r.user_id);
+  if (!missionId || !userId || text(r.left_at)) return null;
+  return { missionId, userId };
 }
 
 export function localStaffFromRow(r: Raw): LocalStaffRow | null {
@@ -213,12 +279,15 @@ export function draftDataOf(v: unknown, fallbackBaseAt: string): DraftData {
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return emptyDraft(fallbackBaseAt);
   const o = parsed as Record<string, unknown>;
   const isRecord = (x: unknown): x is Record<string, never> => !!x && typeof x === 'object' && !Array.isArray(x);
-  return {
+  const out: DraftData = {
     version: 1,
     baseAt: typeof o.baseAt === 'string' ? o.baseAt : fallbackBaseAt,
     cases: isRecord(o.cases) ? (o.cases as DraftData['cases']) : {},
     assignments: isRecord(o.assignments) ? (o.assignments as DraftData['assignments']) : {},
   };
+  // Round 2 (Q37): room team changes; drafts saved before round 2 have none.
+  if (isRecord(o.roomTeams) && Object.keys(o.roomTeams).length) out.roomTeams = o.roomTeams as NonNullable<DraftData['roomTeams']>;
+  return out;
 }
 
 export function draftFromRow(r: Raw): PhoneDraft | null {

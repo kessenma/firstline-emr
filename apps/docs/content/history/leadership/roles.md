@@ -1,3 +1,4 @@
+- 2026-12-28: A mission's case list is open to its members, planners, anesthesia lead and admins. (33ed4699)
 - 2026-12-28: Admins can mark planners and an anesthesia lead for each mission, and being on a planned case puts a person on the care team. (1b074b0d)
 - 2026-12-22: Staff accounts read "Clinician" where they read "Doctor". (b87adac2)
 - 2026-12-21: Approving a denied account again within 7 days puts back its care teams and conversations. (5d6815ed)

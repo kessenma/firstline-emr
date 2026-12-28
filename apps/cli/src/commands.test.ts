@@ -47,6 +47,7 @@ const PLAN_COMMANDS = [
   "cases list",
   "cases export",
   "cases import",
+  "cases publish",
 ];
 
 /** argv that sets one option on a command, with a value the parser accepts. */

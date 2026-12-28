@@ -27,18 +27,20 @@ import {
   type PublishInput,
   type PublishResponse,
   type SaveDraftInput,
+  type RoomTeamRole,
 } from "@firstline/shared/my-cases";
 import { db } from "@/db";
 import { caseAssignments, caseListDrafts, caseListPublications, patients, surgicalCases, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, sessionName } from "./http";
-import { actorOf, iso, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
-import { closeFilledCalls } from "./cases";
+import { actorOf, iso, loadReadableScope, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
+import { closeFilledCalls, tellCallers, type FilledCall } from "./filledCalls";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { initialsOf } from "@firstline/shared/my-cases";
 import { sendCaseNotice, noticeText } from "./notices";
 import { postDayLists } from "./chat";
+import { emptyFill, fillFromTeams, writeSlots } from "./roomTeams";
 
 type DraftDb = typeof caseListDrafts.$inferSelect;
 
@@ -64,7 +66,7 @@ const draftWhere = (scope: MissionScope, day: string, session: UserSession) =>
   and(eq(caseListDrafts.scopeKey, scope.scopeKey), eq(caseListDrafts.day, day), demoSpaceFilter(caseListDrafts.demoSpace, session));
 
 export async function getDrafts(missionId: string | null, from: string, to: string, session: UserSession) {
-  const scope = await loadScope(db, missionId, session);
+  const scope = await loadReadableScope(db, missionId, session);
   allowDraft(session, scope);
   const rows = await db
     .select()
@@ -100,7 +102,23 @@ async function leadProblems(handle: DbOrTx, data: DraftData, userId: string): Pr
     const role = (a.role ?? known.find((k) => k.id === id)?.role) as AssignmentRole | undefined;
     if (!role || !ANESTHESIA_ROLES.includes(role)) out.push(`assignment ${id}: the anesthesia lead plans anesthesia only`);
   }
+  // Round 2: room team roles other than anesthesia.
+  for (const [room, t] of Object.entries(data.roomTeams ?? {})) {
+    for (const [role, s] of Object.entries(t.stamps)) {
+      if (s?.by === userId && role !== "anesthesia") out.push(`room ${room}: the anesthesia lead plans anesthesia only`);
+    }
+  }
   return out;
+}
+
+/** An approved account in the caller's space (a drafted team slot naming someone gone is skipped). */
+async function approvedInSpace(tx: MyCasesTx, userId: string, session: UserSession): Promise<boolean> {
+  const [u] = await tx
+    .select({ id: users.id })
+    .from(users)
+    .where(and(eq(users.id, userId), eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)))
+    .limit(1);
+  return !!u;
 }
 
 export async function saveInTx(tx: MyCasesTx, scope: MissionScope, input: SaveDraftInput, session: UserSession) {
@@ -140,7 +158,7 @@ export async function saveInTx(tx: MyCasesTx, scope: MissionScope, input: SaveDr
 
 export async function saveDraft(input: SaveDraftInput, session: UserSession): Promise<DraftWriteResponse> {
   const out = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     allowDraft(session, scope);
     return saveInTx(tx, scope, input, session);
   });
@@ -148,7 +166,7 @@ export async function saveDraft(input: SaveDraftInput, session: UserSession): Pr
 }
 
 export async function discardDraft(missionId: string | null, day: string, session: UserSession) {
-  const scope = await loadScope(db, missionId, session);
+  const scope = await loadWritableScope(db, missionId, session);
   allowDraft(session, scope);
   const gone = await db.delete(caseListDrafts).where(draftWhere(scope, day, session)).returning({ id: caseListDrafts.id });
   return { discarded: gone.length > 0 };
@@ -198,6 +216,8 @@ export async function publish(input: PublishInput, session: UserSession): Promis
   }
   const adds: (CareTeamAdd | null)[] = [];
   const people = new Map<string, PersonLines>();
+  // Open calls the publish filled (its drafted people or the room team): their senders are told.
+  const filledCalls: FilledCall[] = [];
   const tell = (userId: string | null, line: string) => {
     if (!userId) return;
     const p = people.get(userId) ?? { lines: [] };
@@ -205,7 +225,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
     people.set(userId, p);
   };
   const out = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     const d = decide("publish", actorOf(session, scope), { settings: scope.settings, hasPlanner: scope.hasPlanner });
     if (!d.allowed) throw new MyCasesError(d.code === "use_draft" ? "not_allowed" : d.code, d.reason);
     const nowDate = new Date();
@@ -424,7 +444,27 @@ export async function publish(input: PublishInput, session: UserSession): Promis
           }
         }
       }
-      for (const caseId of new Set([...liveCases.keys(), ...madeCases])) await closeFilledCalls(tx, caseId, session);
+      for (const caseId of new Set([...liveCases.keys(), ...madeCases])) filledCalls.push(...(await closeFilledCalls(tx, caseId, session)));
+      // Round 2 (Q37): the day's drafted team changes go live, then the day's planned cases
+      // take the team for the roles they have empty (one line per person in the notice).
+      for (const [room, change] of Object.entries(draft.data.roomTeams ?? {})) {
+        const slots: Parameters<typeof writeSlots>[4] = {};
+        for (const [role, slot] of Object.entries(change.slots) as [RoomTeamRole, (typeof change.slots)[RoomTeamRole]][]) {
+          if (slot === undefined) continue;
+          if (slot === null) slots[role] = null;
+          else if (slot.userId && !(await approvedInSpace(tx, slot.userId, session))) continue;
+          else slots[role] = { userId: slot.userId ?? null, localStaffId: slot.localStaffId ?? null, name: slot.name };
+        }
+        changes += await writeSlots(tx, scope, day, room, slots, session, nowDate);
+      }
+      const fill = emptyFill();
+      await fillFromTeams(tx, scope, day, null, session, fill, nowDate);
+      adds.push(...fill.adds);
+      filledCalls.push(...fill.calls);
+      summary.putOn += fill.filled;
+      for (const [userId, t] of fill.told) {
+        tell(userId, `put on the ${t.room} team for ${dayLabel(t.day)}: ${t.n} ${t.n === 1 ? "case" : "cases"}`);
+      }
       const [pub] = await tx
         .insert(caseListPublications)
         .values({
@@ -456,6 +496,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
   });
 
   await afterCareTeamAdds(adds);
+  await tellCallers(filledCalls, session);
   people.delete(session.userId);
   let told = 0;
   const days = out.publications.map((p) => p.day);

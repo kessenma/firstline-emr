@@ -14,8 +14,9 @@ import { FlaskConical } from 'lucide-react-native';
 import { DEMO_MARK_TEXT } from '@firstline/shared/demo';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useIsDemo } from '../../hooks/useOrgProfile';
-import { spacing, typography } from '../../utils/theme';
+import { spacing } from '../../utils/theme';
 import { useDemoBannerClosed } from './useDemoBannerClosed';
+import { typeStyles } from '../../theme/typography';
 
 /** Large text grows the word a little, never enough to crowd the header's title. */
 const MAX_FONT_SCALE = 1.3;
@@ -72,9 +73,7 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   word: {
-    fontSize: typography.fontSize.xs,
-    lineHeight: 16,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
 });
 

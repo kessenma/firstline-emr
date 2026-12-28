@@ -1,0 +1,86 @@
+diff --git a/dist/index.js b/dist/index.js
+index dc37ac4..c202e13 100644
+--- a/dist/index.js
++++ b/dist/index.js
+@@ -366,7 +366,7 @@ var SelectContentImpl = React.forwardRef(
+     const context = useSelectContext(CONTENT_NAME, __scopeSelect);
+     const [content, setContent] = React.useState(null);
+     const [viewport, setViewport] = React.useState(null);
+-    const composedRefs = (0, import_react_compose_refs.useComposedRefs)(forwardedRef, (node) => setContent(node));
++    const composedRefs = (0, import_react_compose_refs.useComposedRefs)(forwardedRef, setContent);
+     const [selectedItem, setSelectedItem] = React.useState(null);
+     const [selectedItemText, setSelectedItemText] = React.useState(
+       null
+@@ -580,7 +580,7 @@ var SelectItemAlignedPosition = React.forwardRef((props, forwardedRef) => {
+   const contentContext = useSelectContentContext(CONTENT_NAME, __scopeSelect);
+   const [contentWrapper, setContentWrapper] = React.useState(null);
+   const [content, setContent] = React.useState(null);
+-  const composedRefs = (0, import_react_compose_refs.useComposedRefs)(forwardedRef, (node) => setContent(node));
++  const composedRefs = (0, import_react_compose_refs.useComposedRefs)(forwardedRef, setContent);
+   const getItems = useCollection(__scopeSelect);
+   const shouldExpandOnScrollRef = React.useRef(false);
+   const shouldRepositionRef = React.useRef(true);
+@@ -877,7 +877,7 @@ var SelectItem = React.forwardRef(
+     const [isFocused, setIsFocused] = React.useState(false);
+     const composedRefs = (0, import_react_compose_refs.useComposedRefs)(
+       forwardedRef,
+-      (node) => contentContext.itemRefCallback?.(node, value, disabled)
++      (0, import_react_use_callback_ref.useCallbackRef)((node) => contentContext.itemRefCallback?.(node, value, disabled))
+     );
+     const textId = (0, import_react_id.useId)();
+     const pointerTypeRef = React.useRef("touch");
+@@ -973,9 +973,9 @@ var SelectItemText = React.forwardRef(
+     const [itemTextNode, setItemTextNode] = React.useState(null);
+     const composedRefs = (0, import_react_compose_refs.useComposedRefs)(
+       forwardedRef,
+-      (node) => setItemTextNode(node),
++      setItemTextNode,
+       itemContext.onItemTextChange,
+-      (node) => contentContext.itemTextRefCallback?.(node, itemContext.value, itemContext.disabled)
++      (0, import_react_use_callback_ref.useCallbackRef)((node) => contentContext.itemTextRefCallback?.(node, itemContext.value, itemContext.disabled))
+     );
+     const textContent = itemTextNode?.textContent;
+     const nativeOption = React.useMemo(
+diff --git a/dist/index.mjs b/dist/index.mjs
+index f9b94f3..801145a 100644
+--- a/dist/index.mjs
++++ b/dist/index.mjs
+@@ -299,7 +299,7 @@ var SelectContentImpl = React.forwardRef(
+     const context = useSelectContext(CONTENT_NAME, __scopeSelect);
+     const [content, setContent] = React.useState(null);
+     const [viewport, setViewport] = React.useState(null);
+-    const composedRefs = useComposedRefs(forwardedRef, (node) => setContent(node));
++    const composedRefs = useComposedRefs(forwardedRef, setContent);
+     const [selectedItem, setSelectedItem] = React.useState(null);
+     const [selectedItemText, setSelectedItemText] = React.useState(
+       null
+@@ -513,7 +513,7 @@ var SelectItemAlignedPosition = React.forwardRef((props, forwardedRef) => {
+   const contentContext = useSelectContentContext(CONTENT_NAME, __scopeSelect);
+   const [contentWrapper, setContentWrapper] = React.useState(null);
+   const [content, setContent] = React.useState(null);
+-  const composedRefs = useComposedRefs(forwardedRef, (node) => setContent(node));
++  const composedRefs = useComposedRefs(forwardedRef, setContent);
+   const getItems = useCollection(__scopeSelect);
+   const shouldExpandOnScrollRef = React.useRef(false);
+   const shouldRepositionRef = React.useRef(true);
+@@ -810,7 +810,7 @@ var SelectItem = React.forwardRef(
+     const [isFocused, setIsFocused] = React.useState(false);
+     const composedRefs = useComposedRefs(
+       forwardedRef,
+-      (node) => contentContext.itemRefCallback?.(node, value, disabled)
++      useCallbackRef((node) => contentContext.itemRefCallback?.(node, value, disabled))
+     );
+     const textId = useId();
+     const pointerTypeRef = React.useRef("touch");
+@@ -906,9 +906,9 @@ var SelectItemText = React.forwardRef(
+     const [itemTextNode, setItemTextNode] = React.useState(null);
+     const composedRefs = useComposedRefs(
+       forwardedRef,
+-      (node) => setItemTextNode(node),
++      setItemTextNode,
+       itemContext.onItemTextChange,
+-      (node) => contentContext.itemTextRefCallback?.(node, itemContext.value, itemContext.disabled)
++      useCallbackRef((node) => contentContext.itemTextRefCallback?.(node, itemContext.value, itemContext.disabled))
+     );
+     const textContent = itemTextNode?.textContent;
+     const nativeOption = React.useMemo(

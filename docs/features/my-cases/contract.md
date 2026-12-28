@@ -330,6 +330,7 @@ can read.
 | 409 | `local_staff` | Anesthesia calls are off: this mission's anesthesia is given by local staff |
 | 409 | `no_chat` | The mission has no group chat |
 | 409 | `already_on` | The account is already on this case |
+| 409 | `two_roles` | A room team would name one person in two roles that day (S2d) |
 
 ### Settings, roles, local staff, copy (D2, D5, D11, D13)
 
@@ -452,7 +453,10 @@ unconfirmed case, sets `staffing_mode`/`monitors` when sent, and sets the patien
 - Under **Pick your own** the first answer takes the place (`on`) and closes the call
   (`filled`); a later answer gets 409 `taken`. Under the planner styles each answer is an
   *asked* row; the call closes when a planner's publish fills the gap.
-- A gap filled any other way (a put-on, a publish) closes the open call as `filled`.
+- A gap filled any other way (a put-on, a publish, the room team filling an empty place on a
+  publish, a live team set or copy, a live import or a case put in a room) closes the open call
+  as `filled`, and its sender is told who took the place (`call_taken`), unless the sender made
+  the fill themselves (S2d).
 
 ### Import, day list, chat (D12, D17)
 
@@ -517,7 +521,7 @@ the staff bot by the person's settings. The person who made the change is never 
 | `asked` | The mission's planners | A clinician asked, or answered a call as an offer | "{actor} asked to be on {operation} ({initials}), {day}." |
 | `left` | The mission's planners | Someone took themselves off in draft mode | "{actor} took themselves off {operation} ({initials}), {day}." |
 | `call` | Call recipients | A call is sent | "Can you take this? {gap} needed: {day}, {room}, {operation} ({initials})." |
-| `call_taken` | The call's sender | An answer filled the gap | "{actor} took the {gap} place on {operation} ({initials})." |
+| `call_taken` | The call's sender | An answer, or any other fill (S2d), filled the gap | "{actor} took the {gap} place on {operation} ({initials})." |
 | `care_team_added` | The person | Someone else added them to a care team (`/api/patient/care-team`, F2) | "{actor} added you to the care team of {initials} as {role}." |
 | `draft_unpublished` | The planner who last saved on the web | 5 minutes after a web save, once per editing session | "Your list for {day} isn't published yet." |
 | `no_list_tomorrow` | The mission's planners | The mission's reminder time, at most once per mission day, when `reminder_push` | "Tomorrow ({day}) has no published list yet for {mission}." |
@@ -633,7 +637,329 @@ On any other server every `demo_space` is null and nothing here applies.
 | `dayList.ts` | `dayListRows`, `dayListText`, `initialsOf` |
 | `importRows.ts` | `matchImportRow`, `ImportCandidate` |
 | `importCsv.ts` | `IMPORT_COLUMNS`, `IMPORT_COLUMN_ALIASES`, `IMPORT_TEMPLATE_HEADER`, `parseImportCsv`, `importRowsCsv`, `csvCell`, `csvText` |
-| `cliCases.ts` | `CLI_CASES_PATH`, `CLI_CASES_IMPORT_PATH`, `CliCasesResponse`, `CliImportResponse`, `ImportClash`, `importClashes`, `CaseLine`, `caseLineOf`, `publishedLines`, `draftDays`, `casesCsv`, `dayRange` |
+| `cliCases.ts` | `CLI_CASES_PATH`, `CLI_CASES_IMPORT_PATH`, `CliCasesResponse`, `CliImportResponse`, `ImportClash`, `importClashes`, `CaseLine`, `caseLineOf`, `publishedLines`, `draftDays`, `casesCsv`, `dayRange`; round 2: `CLI_CASES_PUBLISH_PATH`, `publishPreview`, `PublishPreview`, `ToldPerson` |
+| `durations.ts` (round 2) | `normaliseOperation`, `medianMinutes`, `finishedCaseMinutes`, `durationStats`, `expectedMinutes`, `DURATION_MIN_CASES`, `DURATION_SAMPLE`, `DURATION_FALLBACK_MINUTES` |
+| `roomTeams.ts` (round 2) | `teamFillFor`, `teamsFromSlots`, `TeamFillAdd` |
+
+Round 2 in `api.ts`: `ASSISTANT_RULES`, `ASSISTANT_RULE_WEIGHT`, `DEFAULT_ASSISTANT_RULES`,
+`PEOPLE_MODES`, `PACKING_MODES`, `assistantRulesOf`, `specialtyMinutesOf`, `mergeCaseSettings`,
+`ROOM_TEAM_ROLES`, `ROOM_TEAM_ASSIGNMENT_ROLE`, `DayRoomTeam`, `RoomTeamMember`, every room team
+input and response, `DurationStat`, `DurationsResponse`, `ExpectedMinutes`, `ClearingPlanInput`,
+`StartTodayInput`, `StartTodayResponse`, `CallAnswerInput`, `MEMBER_HOW`, `MissionMemberRow`,
+`TIME_FORMATS`, `TIME_ZONE_MODES`, `DEFAULT_TIME_DISPLAY`, `displayTimeZone`, and the validators
+`validateRoomTeamInput`, `validateRoomTeamCopyInput`, `validateClearingPlanInput`,
+`validateStartTodayInput`, `validateCallAnswerInput`, `validateTimeDisplayPatch`. In `draft.ts`:
+`DraftRoomTeamChange`, `DraftTeamSlot`, `DRAFT_REASONS_LIMITS`, `PlanTeamSlot`, `applyDraftTeams`.
+In `rules.ts`: actions `set_room_team`, `start_new`. (`DayRoomTeam`, not `RoomTeam`: the spike's
+`suggest.ts` already exports a `RoomTeam`.)
+
+## Round 2
+
+Added 28 Dec 2026 (package S2, branch `feat/my-cases-s2`) for [next.md](./next.md) and Kyle's
+answers Q24 to Q43. Everything above still holds unless a line here changes it. One migration,
+`0103_my_cases_round2` (or the next free number at merge), plus `my_cases_round2.sql` (functions
+and triggers, appended to it). Types are in `api.ts` unless named otherwise; `durations.ts` and
+`roomTeams.ts` are new files, and `draft.ts` gains room teams and reasons.
+
+### Mission membership (Q24)
+
+Membership moves out of the `users.missions` array into its own table. Readers and writers go
+through one module, `apps/web/lib/missions/membership.ts`; `users.missions` stays, written by a
+trigger as a copy of the current rows, so older code, phones and backups keep working. A guard
+test (`lib/missions/membership.guard.test.ts`) fails on a new read or write of `users.missions`
+outside that module.
+
+`team_members` (new). Named for a team of people in a parent, so a later "programs" plan
+(`docs/features/programs/`) adds a `program_id` and a kind instead of a second table.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid, primary key, default random | |
+| `demo_space` | uuid | The member's space (demo servers only) |
+| `kind` | varchar(16), not null, default `mission` | Only `mission` today |
+| `mission_id` | uuid → `missions`, cascade | Set when `kind = 'mission'` (check) |
+| `user_id` | uuid, not null → `users`, cascade | |
+| `joined_at` | timestamptz, not null, default now | |
+| `left_at` | timestamptz | Null while a member. Leaving keeps the row. Not filled when a mission ends or completes |
+| `added_by_id` | uuid → `users`, set null | |
+| `added_by_name` | text | |
+| `left_by_id` | uuid → `users`, set null | |
+| `how` | varchar(16), not null, default `admin` | `MEMBER_HOW`: `backfill`, `admin`, `approval`, `request`, `self`, `seed`, `test_accounts`, `call` |
+| `created_at`, `updated_at` | timestamptz, not null, default now | |
+
+Unique (`kind`, `mission_id`, `user_id`) where `left_at` is null: one open membership per
+person and mission; leaving and joining again adds a row, so history stays (membership on a
+day X: `joined_at <= X and (left_at is null or left_at > X)`). Nothing reads the mission's dates. Index (`user_id`, `left_at`). The migration fills it from `users.missions`
+(`how = 'backfill'`, ids that name no mission are left out). Trigger
+`team_members_users_missions` sets `users.missions` to the person's current mission ids (by
+`joined_at`) after every change. The profile's mission sheet ("Team Members") and
+`GET /api/missions/{id}/members` read the table.
+
+### Settings (Q33, Q35, Q36, Q40, Q41)
+
+`mission_case_settings` new columns; `GET`/`PUT /settings` and `CaseSettings` carry them,
+**Copy settings from** copies them all. `PUT` takes any of them (`CaseSettingsInput`);
+`assistantRules` may name only some rules, and only `on` or `weight` of a rule: the rest stays.
+
+| Column | `CaseSettings` field | Type | Default | Values |
+| --- | --- | --- | --- | --- |
+| `day_start` | `dayStart` | varchar(5), not null | `08:00` | `HH:MM`, mission time, before `dayEnd` |
+| `day_end` | `dayEnd` | varchar(5), not null | `16:00` | `HH:MM` |
+| `assistant_rules` | `assistantRules` | jsonb, not null | all five on, weight 3 | `{ complexEarly, keepStandby, day1OlderFirst, youngestFirst, balanceSurgeons }`, each `{ on, weight }`, weight 1 to 5 (`ASSISTANT_RULE_WEIGHT`) |
+| `people_mode` | `peopleMode` | varchar(16), not null | `room_teams` | `room_teams`, `by_load` (`PEOPLE_MODES`) |
+| `packing` | `packing` | varchar(8), not null | `spread` | `spread`, `fill` (`PACKING_MODES`) |
+| `fill_target_percent` | `fillTargetPercent` | integer, not null | 80 | 50 to 100 |
+| `use_clearing_plan` | `useClearingPlan` | boolean, not null | true | Suggestions use the operation and minutes set at clearing |
+| `specialty_minutes` | `specialtyMinutes` | jsonb, not null | `{}` | Specialty name → minutes (1 to 1440), at most 100 |
+
+Read stored jsonb with `assistantRulesOf` and `specialtyMinutesOf` (unknown keys dropped,
+missing rules defaulted). `mergeCaseSettings(stored, input)` is the route's merge.
+
+### Room teams (Q37)
+
+`case_room_teams` (new): one row per mission key, day, room and role.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid, primary key, default random | |
+| `demo_space` | uuid | From the caller's session, or the visitor's copy |
+| `mission_id` | uuid → `missions`, cascade | |
+| `scope_key` | varchar(40), not null | |
+| `day` | date, not null | |
+| `room` | varchar(64), not null | |
+| `role` | varchar(16), not null | `surgeon`, `anesthesia`, `assistant` (`ROOM_TEAM_ROLES`; assignment roles `ROOM_TEAM_ASSIGNMENT_ROLE`: `surgeon`, `anesthesia_provider`, `assistant`) |
+| `user_id` | uuid → `users`, set null | |
+| `local_staff_id` | uuid → `mission_local_staff`, set null | |
+| `name` | text, not null | The person's name then, or the typed name |
+| `published_at` | timestamptz, not null, default now | When it went live |
+| `published_by_id` | uuid → `users`, set null | |
+| `published_by_name` | text | |
+| `created_at`, `updated_at` | timestamptz, not null, default now | |
+
+Unique (`scope_key`, `day`, `room`, `role`, `demo_space`), nulls not distinct. Only published
+teams are rows; a draft's team changes live in the draft (below). Clearing a role removes its row.
+
+| Route | Who (`decide('set_room_team')`, `role` = the slot's assignment role) | Body | Answer |
+| --- | --- | --- | --- |
+| `GET /room-teams?missionId=&from=&to=` | Approved | | `RoomTeamsResponse`: `{ missionId, from, to, teams: DayRoomTeam[] }` (default today and tomorrow; at most 62 days) |
+| `PUT /room-teams` | Live mode: admins, clinicians, any approved account when **Who arranges the day** = anyone, the anesthesia lead for anesthesia. Draft mode: 409 `use_draft` for planners, admins (the lead for anesthesia); others 403 | `RoomTeamInput`: `{ missionId, day, room, surgeon?, anesthesia?, assistant? }`, each `RoomTeamMemberInput` (`{ userId?, localStaffId?, name? }`) or `null` to clear; left out = unchanged | `RoomTeamWriteResponse`: `{ team, filled }` |
+| `POST /room-teams/copy-previous` | As `PUT`, except draft mode writes the draft (planners, admins; the lead copies anesthesia only) | `RoomTeamCopyInput`: `{ missionId, day, rooms? }` | `RoomTeamCopyResponse`: `{ via, copiedFrom, teams, filled, draft }` |
+
+- **A case put in a room takes the room's team for empty roles** (`teamFillFor` in
+  `roomTeams.ts`): when a planned case gets a day and room (`POST /cases`, `PATCH /cases/{id}`
+  changing `plannedOn` or `room`, an import, a publish), and when a team is set or copied live,
+  every planned, not cancelled case of that room and day gets one assignment per team role it
+  has nobody in (anesthesia counts `anesthesia_provider` and `supervisor`), never a person twice.
+  Rows are `state: on`, `via: planner`, published now, added by the caller, with care-team rows
+  (D8). Each person added is told once per request (`put_on`, "{actor} put you on the {room}
+  team for {day}: {n} cases."). Started and cancelled cases never change.
+- `copy-previous` copies from the nearest earlier day with a published team for the mission
+  (any distance), the rooms asked or all of them. Nothing to copy: `copiedFrom: null`, nothing
+  written. In draft mode it writes each copied role into the day's draft as the caller (stamp
+  now) and answers the draft.
+- **One person, one role** (S2d; `teamDuplicates`, `applyTeamChanges` in `roomTeams.ts`): a
+  room's team names a person (the same account, the same local staff, or the same written name
+  when neither) in one role per day. `PUT /room-teams` and Publish refuse a change that would
+  name someone twice with 409 `two_roles` (nothing written); a team that already named someone
+  twice can still be put right. `copy-previous` copies onto the day's team as it stands (live,
+  plus the draft in draft mode) and skips a role whose person already holds another role of
+  that room: `RoomTeamCopyResponse.skipped: RoomTeamSkip[]` (`{ room, role, heldAs, name }`);
+  clients say "Omar is already the surgeon of OR 1: not copied as assistant."
+- Publish applies the drafted team changes of each day (rows upserted or removed), then fills
+  the day's cases from the team as published. `PublicationSummary` is unchanged; team changes
+  count in `PublishResponse.changes` (one per role).
+- The draft (`draft.ts`): `DraftData.roomTeams?: Record<room, DraftRoomTeamChange>`, each
+  `{ slots: { surgeon?, anesthesia?, assistant? }, stamps }`, a slot `DraftTeamSlot`
+  (`{ userId?, localStaffId?, name }`) or `null` (clear). Merged per room and role by stamp like
+  case fields; `draftChangeCount` counts one per role; `applyDraftTeams(live, draft)` gives the
+  day's teams after the draft. Drafts saved before round 2 have no `roomTeams` and stay valid.
+
+### Case times and durations (Q38)
+
+`surgical_cases` new columns: `started_at`, `ended_at` (timestamptz). Set once, never moved:
+`started_at` by `POST /cases/{id}/start` (`startedAt` or now), `POST /patients/{id}/start`, and
+the anesthesia record when a case is created running or moves `planned` → `running`;
+`ended_at` when the case moves to `recovery` or is signed, whichever comes first (the time of
+that change; `signedAt` for a signature).
+
+| Route | Who | Answer |
+| --- | --- | --- |
+| `GET /durations?missionId=` | Approved | `DurationsResponse`: `{ missionId, minCases: 3, fallbackMinutes: 60, specialtyMinutes, operationSurgeon: DurationStat[], operation: DurationStat[] }` |
+
+- From every finished case of the organization (in the caller's space) with both times, 1 to
+  1440 minutes long, cancelled ones left out; per normalised operation (`normaliseOperation`:
+  trimmed, inner spaces single, lower case) the latest 20; per operation and surgeon (live
+  `surgeon` assignments) the latest 20, listed from 3 cases. `specialtyMinutes` is the
+  mission's setting.
+- `expectedMinutes({ plannedMinutes, operation, surgeonId, specialties }, table)`
+  (`durations.ts`): planned minutes when set; else operation and surgeon (3 or more); else
+  operation (1 or more); else the first of the patient's specialties with a default; else 60.
+  Answers `{ minutes, source, basedOn }`.
+- `CaseListItem` gains `startedAt`, `endedAt` and `expected` (`ExpectedMinutes`, worked out with
+  the case's live surgeon). Optional in the type (rows built from sync), always sent.
+
+### Clearing plan (Q41)
+
+`patients` new columns `planned_operation` (text, at most 500) and `planned_minutes` (integer, 1
+to 1440). Not synced to phones in this round (they come with the list API).
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `PATCH /patients/{patientId}/clearing-plan` | Approved, with the chart rule (`denyUnlessChartAccess`), in the caller's space | `ClearingPlanInput`: `{ plannedOperation?, plannedMinutes? }` (`null` clears) | `ClearingPlanResponse` |
+
+The web calls it where a patient is marked **Pre-Op / Cleared**. `WaitingPatient` gains
+`plannedOperation`, `plannedMinutes` and `priority`.
+
+### Reasons in the draft (Q42)
+
+`DraftCaseChange.new.reasons?: string[]`: at most 5 lines of at most 120 characters
+(`DRAFT_REASONS_LIMITS`), trimmed, blanks dropped (`readDraftData`). Merged with `new`, shown by
+clients, dropped by Publish (the case row has no place for them).
+
+### Date of birth and weight (Q43)
+
+`CasePatientSummary.dob` (`YYYY-MM-DD`) and `weightKg` (pounds converted, other units left out),
+and the same two on `WaitingPatient`, are sent only to admins and to the mission's planners
+(for `mine=1`: per case, the planners of its mission). Everyone else gets neither key.
+
+### Faces (Q31)
+
+`AssignmentRow.image` and `RoomTeamMember.image`: the account's picture as a URL a browser or
+phone can load (`lib/profile/imageUrl.ts`: the app's own `/assets/` files as they are, stored
+uploads as signed URLs for a day, anything else null), or null. Staff only; patients never get
+one. `GET /api/users/directory` answers `image` the same way.
+
+### Who reads a mission's list (Q24)
+
+Every read of a mission's case list answers only to the mission's current members
+(`team_members`), its planners and anesthesia leads (`mission_roles`), and admins: `GET /cases`,
+`GET /drafts`, `GET /room-teams`, `GET /durations`, `GET /day-list` and the command line's
+`GET /api/cli/cases` (which runs as the key's admin). Anyone else gets 404 `not_found` "Mission
+Not Found", the answer for a mission that doesn't exist. `GET /cases?mine=1` stays open: it lists
+the caller's own cases only. The organization's own list (no mission) is open to every approved
+account. `GET /settings` stays open (no patient in it; phones get the same rows).
+
+### Who changes a mission's list (Q24)
+
+Every write on a mission's list needs the same people: a current member, a planner or
+anesthesia lead of that mission, or an admin. Anyone else gets the same 404 `not_found` "Mission
+Not Found". The planning rule (`decide`) then says what each of them may do, as before. Covered:
+planning a case, putting yourself or someone on (and asking), moving, confirming, cancelling,
+starting, sending and closing calls, drafts (save, discard), publish, import, room teams (set,
+same team as yesterday), local staff, roles, settings, the chat post, and "In Surgery" making a
+case. The organization's own list (no mission) is open to every approved account.
+
+Two exceptions:
+
+- **Your own case**: someone on a case (a live assignment) may start it and take themselves off
+  it without being a member (`POST /cases/{id}/start`, `POST /assignments/{id}/remove` for their
+  own row, and `POST /patients/{id}/start` for a case they are on).
+- **A call that reached you**: a call's notice names the call as its source
+  (`notifications.source_id` = `case_calls.id`). Someone it reached may answer it, also when the
+  mission had no members and the call went to everyone with the specialty. When the answer goes
+  through (`on` or `offered`), they become a member: a `team_members` row with `how = 'call'`,
+  `added_by_id` / `added_by_name` the call's sender. A late answer that finds the place taken
+  adds no row. Anyone the call didn't reach gets the 404.
+
+### Start or make today's case (Q26)
+
+| Route | Who | Body | Answer |
+| --- | --- | --- | --- |
+| `POST /patients/{patientId}/start` | Existing case: `decide('start')`. New case: `decide('start_new')` (clinicians, admins) | `StartTodayInput`: `StartCaseInput` plus `{ missionId?, operation?, caseId?, myRole? }` | `StartTodayResponse`: `CaseWriteResponse` plus `made`, `laterCase` |
+
+- Today is the mission's day (its time zone). The patient's planned, not cancelled cases of
+  today on that mission (default: the patient's mission, else `org`): the one the caller is on,
+  else the first by room and position, is started exactly as `POST /cases/{id}/start`. A case
+  already running today answers 200 unchanged (`made: false`).
+- None: a case is made live in every style (today, `operation` or the clearing plan's
+  operation, else the patient's first specialty, else "Surgery"; `planned_minutes` from the
+  clearing plan; the caller on it as `myRole`, default `surgeon`, when a clinician), then started.
+  Room teams are not applied (no room). `made: true`, 201. A later planned case for the patient
+  (same mission) stays as it is; `laterCase: { plannedOn }` names the nearest (S2d), so clients
+  can say "Also planned Tue 29 Dec". `laterCase` is null otherwise.
+- The status menu's **In Surgery** calls this route.
+
+### Late call answers (Q28)
+
+`POST /calls/{callId}/answer` takes `CallAnswerInput`: `{ answeredAt? }` (the time "I can take
+it" was tapped, for an answer the phone queued offline). When the gap was filled meanwhile (the
+call is closed, or the case has someone in that role) and `answeredAt` is sent, the answer is
+200 `{ outcome: 'taken', assignment: null, takenByName }` and the person gets a
+`call_already_taken` notice: "Someone else took the {gap} place on {operation} ({initials}),
+{day}, before your answer arrived." Without `answeredAt`, 409 `taken` as before. A call answer
+that is in time behaves as before whatever `answeredAt` says.
+
+### Command line publish (Q30)
+
+| Route | Key scope | Body | Answer |
+| --- | --- | --- | --- |
+| `POST /api/cli/cases/publish` (`CLI_CASES_PUBLISH_PATH`) | `import` | `PublishInput` | `PublishResponse` or 409 `publish_conflict` |
+
+The same publish code as `POST /publish`, run as the key's admin: same drafts, conflict check,
+notices and chat post. Demo policy: blocked like the other CLI routes.
+
+`firstline cases publish` (package C2) reads the drafts first through `GET /api/cli/cases` with
+`draft=1`, which in round 2 also answers `draftDays` (every day of the list, any date, whose draft
+has changes, for `--all`), `roomTeams` (the published teams of the days asked for) and `you` (the
+key's admin), all optional for older servers. It always answers `planning` (`live` or `draft`,
+`planningMode`); a list that plans live answers no drafts instead of the drafts routes' refusal.
+`publishPreview` in `cliCases.ts` works out from them who the publish will tell, the way
+`publish` does; the route's `told` is the count that went out.
+
+### How times show (Q33)
+
+`user_settings` new columns, through `PATCH /api/user-settings/{id}` like every listed field
+(checked with `validateTimeDisplayPatch`):
+
+| Column | Field | Type | Default | Values |
+| --- | --- | --- | --- | --- |
+| `time_format` | `timeFormat` | varchar(8), not null | `auto` | `auto`, `12h`, `24h` (`TIME_FORMATS`) |
+| `time_zone_mode` | `timeZoneMode` | varchar(8), not null | `mission` | `mission`, `device`, `home` (`TIME_ZONE_MODES`) |
+| `home_time_zone` | `homeTimeZone` | varchar(64) | null | IANA name |
+
+`displayTimeZone(prefs, missionZone, deviceZone)` picks the zone; `timeFormatOf`,
+`timeZoneModeOf` read stored values.
+
+### Sync (round 2)
+
+| Bucket | To whom | What |
+| --- | --- | --- |
+| `case_list` (changed) | Every approved account without a demo space | Only the organization's own list now (`mission_id IS NULL` cases, assignments, calls and settings), plus every `mission_case_settings`, `mission_roles`, `mission_local_staff` and `team_members` row without a demo space |
+| `case_list_mission` (new) | Per mission: its current members (`team_members`, `left_at IS NULL`) and its planners and anesthesia leads (`mission_roles`) | That mission's `case_list` rows, `case_assignments`, `case_calls` and `case_room_teams` |
+| `case_list_admin` (new) | Admins without a demo space | Every mission's rows of the same four tables |
+| `demo_case_list` | As before | Also `case_room_teams` and `team_members` of the space |
+
+- New columns in the existing buckets: `case_list` gains `started_at`, `ended_at`;
+  `mission_case_settings` gains the eight settings columns; `user_settings` gains the three time
+  columns; `surgical_cases` in `anesthesia_record` and `chart` gains `started_at`, `ended_at`.
+- A person who leaves a mission (or stops being its planner) loses its case rows from the phone
+  at the next sync; the read routes answer them 404 from then on
+  ([Who reads a mission's list](#who-reads-a-missions-list-q24)).
+- Phone schema names (package P2, `apps/mobile/src/db/powerSyncSchema.ts`): new tables
+  `case_room_teams` (all columns above but `demo_space`) and `team_members` (all but
+  `demo_space`); new columns `case_list.started_at`, `case_list.ended_at`;
+  `mission_case_settings.day_start`, `day_end`, `assistant_rules` (text, JSON),
+  `people_mode`, `packing`, `fill_target_percent` (integer), `use_clearing_plan` (integer 0/1),
+  `specialty_minutes` (text, JSON); `user_settings.time_format`, `time_zone_mode`,
+  `home_time_zone`; `surgical_cases.started_at`, `ended_at`. All read-only on the phone (writes
+  go through the routes).
+- Sync service: redeploy by hand after the web deploy (new buckets; phones download again).
+
+### Backup, delete, demo (round 2)
+
+| Where | What happens |
+| --- | --- |
+| Server backup and restore | `team_members` and `case_room_teams` are server-only backup tables (column maps, restore order after `users`, `missions`, `mission_local_staff`). A backup without `team_members` restores `users.missions` as before and the restore fills `team_members` from it (`team_members_backfill()`) |
+| New columns | In the column maps of `surgical_cases`, `mission_case_settings`, `user_settings`, `patients` |
+| Patient delete, Clear Test Data | Nothing new (no new patient-keyed table) |
+| Account removed | Its `team_members` rows go (cascade); room team rows keep the name (`set null`) |
+| Mission deleted | Its `team_members` and `case_room_teams` rows go (cascade) |
+| Demo reset | Both tables in `WIPE_TABLES` |
+| Demo spaces | Both in `SPACE_TABLES`: `team_members` picked by its member (the visitor's copies of seeded accounts), `case_room_teams` by `demo_space IS NULL` with accounts swapped like `mission_roles` |
+| Demo seed (`myCases`) | Membership rows for the seeded clinicians (from `users.missions`), a room team for Amman today and tomorrow, day start 08:00, planned operation and minutes on cleared patients, four finished cases with times so durations show |
+
+`check-migrations` refuses nothing new: the backfill is an `INSERT ... SELECT` and the
+migration carries the gate note for its one trigger-driven copy.
 
 ## Changes
 
@@ -665,3 +991,24 @@ On any other server every `demo_space` is null and nothing here applies.
 - 28 Dec 2026 (package C): the command line's two routes (`/api/cli/cases`, `/api/cli/cases/import`),
   `importCsv.ts` and `cliCases.ts` in the shared package. `test-accounts create` takes
   `missionShape` (`before_arrival`, `on_ground`) and answers `mission` (`TestMissionView`).
+- 28 Dec 2026 (package S2): [Round 2](#round-2): membership table, scheduling assistant
+  settings, room teams, case times and durations, clearing plan, reasons in the draft, DOB and
+  weight for planners only, faces, start or make today's case, late call answers, CLI publish,
+  time display settings, sync by membership. `CallAnswerResponse` becomes a union (`taken`).
+- 28 Dec 2026 (package S2b): [who reads a mission's list](#who-reads-a-missions-list-q24):
+  members, planners, anesthesia leads and admins; others 404. Pictures: only `/assets/` files go
+  out as they are; the directory signs uploads.
+- 28 Dec 2026 (package S2c): [who changes a mission's list](#who-changes-a-missions-list-q24):
+  members, planners, anesthesia leads and admins; others 404. A call that reached someone lets
+  them answer and makes them a member (`how = 'call'`). `MEMBER_HOW` gains `call`.
+- 28 Dec 2026 (package C2): `CliCasesResponse` gains optional `draftDays`, `roomTeams`, `you`
+  and `planning` (a live list answers no drafts, not a refusal); `cliCases.ts` gains
+  `publishPreview`, `ToldPerson`, `PublishPreview`.
+  `TestMissionView` gains optional `members`, `dayStart`, `dayEnd`, `finishedCases`, `roomTeam`,
+  `clearingPlans`: both mission shapes add every account of the set as a member, a room team on one
+  day, a day start, clearing plans and three finished cases with times.
+- 28 Dec 2026 (package S2d): any fill closes the call for that place and tells its sender
+  (`call_taken`); a live import takes the room's team; [one person, one role](#room-teams-q37)
+  of a room's team (409 `two_roles`, `RoomTeamCopyResponse.skipped`, `RoomTeamSkip`);
+  `StartTodayResponse.laterCase`. Removing a test-account set also removes notices left with
+  no recipient.

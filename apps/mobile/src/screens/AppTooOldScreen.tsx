@@ -16,6 +16,7 @@ import { useAppVersion } from '../hooks/useAppVersion';
 import { getActiveBaseUrl } from '../config';
 import { hostLabel } from '../utils/serverAddress';
 import { APP_TOO_OLD_SENTENCE } from '../utils/dataShape';
+import { typeStyles, fontForWeight } from '../theme/typography';
 
 /** The sentence in its two parts, as the screen sets them: what is wrong, and what to do. */
 export function tooOldParts(sentence: string = APP_TOO_OLD_SENTENCE): { what: string; todo: string } {
@@ -94,30 +95,25 @@ const styles = StyleSheet.create({
     height: 72,
   },
   what: {
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '700',
+    ...typeStyles.pageTitle,
     color: ground.text,
     textAlign: 'center',
   },
   todo: {
+    ...typeStyles.sectionTitle,
     marginTop: 12,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '600',
     color: ground.accent,
     textAlign: 'center',
   },
   server: {
+    ...typeStyles.body,
     marginTop: 28,
-    fontSize: 14,
-    lineHeight: 18,
     color: 'rgba(255,255,255,0.7)',
     textAlign: 'center',
   },
   serverHost: {
+    ...fontForWeight('sans', 600),
     color: ground.text,
-    fontWeight: '600',
   },
   change: {
     marginTop: 8,
@@ -125,15 +121,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   changeText: {
+    ...typeStyles.bodyStrong,
     color: ground.accent,
-    fontSize: 15,
-    lineHeight: 19,
-    fontWeight: '600',
     textDecorationLine: 'underline',
   },
   version: {
+    ...typeStyles.caption,
     marginTop: 24,
-    fontSize: 11,
     color: 'rgba(255,255,255,0.3)',
     textAlign: 'center',
   },

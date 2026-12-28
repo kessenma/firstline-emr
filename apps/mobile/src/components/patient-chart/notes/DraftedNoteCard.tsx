@@ -11,6 +11,7 @@ import { EditHistoryAccordion } from './EditHistoryAccordion';
 import { NOTE_TYPE_LABELS, isNotePublishable, formatDate, getNotePreview } from './noteUtils';
 import type { Note } from '../../../types/notes';
 import { typeStyles, tabularNums } from '../../../theme/typography';
+import { SHADOW_COLOR } from '../../../utils/theme';
 
 interface DraftedNoteCardProps {
   note: Note;
@@ -154,7 +155,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 12,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
     shadowRadius: 4,
@@ -177,8 +178,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   noteType: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
   },
   draftBadge: {
     paddingVertical: 3,
@@ -186,13 +186,10 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   draftBadgeText: {
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
+    ...typeStyles.overline,
   },
   notePreview: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
     marginBottom: 8,
   },
   noteFooter: {
@@ -228,7 +225,6 @@ const styles = StyleSheet.create({
     gap: 5,
   },
   actionChipText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...typeStyles.label,
   },
 });

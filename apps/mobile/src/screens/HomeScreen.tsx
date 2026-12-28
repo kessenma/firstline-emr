@@ -165,7 +165,9 @@ export default function HomeScreen() {
         title: 'My cases',
         description: "Today's operations you are on, and the Theatre list",
         screen: 'Dashboard',
-        params: { screen: 'MyCases' },
+        // initial: false keeps the patient dashboard under My cases when the tab wasn't open yet,
+        // so Back and the tab lead to it (without it My cases became the tab's only screen).
+        params: { screen: 'MyCases', initial: false },
         fill: colors.secondary,
         iconColor: colors.secondaryForeground,
       });

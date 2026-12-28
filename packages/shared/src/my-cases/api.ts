@@ -80,6 +80,8 @@ export const CASE_NOTICE_KINDS = [
   'draft_unpublished',
   'no_list_tomorrow',
   'before_arrival',
+  // Round 2 (Q28): an answer queued offline arrived after the place was filled.
+  'call_already_taken',
 ] as const;
 export type CaseNoticeKind = (typeof CASE_NOTICE_KINDS)[number];
 
@@ -109,6 +111,46 @@ export const MY_CASES_LIMITS = {
   alsoEditingMinutes: 15,
 } as const;
 
+// ── Scheduling assistant (round 2: Q35, Q36, Q40, Q41; Q33 day times) ────────────────────
+
+/** The five rules of next.md §4, by the names `suggest.ts` uses. All on by default (Q35). */
+export const ASSISTANT_RULES = [
+  'complexEarly',
+  'keepStandby',
+  'day1OlderFirst',
+  'youngestFirst',
+  'balanceSurgeons',
+] as const;
+export type AssistantRuleId = (typeof ASSISTANT_RULES)[number];
+
+/** How much a rule counts: a whole number from `min` to `max` (Q35 "and how much"). */
+export const ASSISTANT_RULE_WEIGHT = { min: 1, max: 5, default: 3 } as const;
+
+export interface AssistantRuleSetting {
+  on: boolean;
+  weight: number;
+}
+export type AssistantRules = Record<AssistantRuleId, AssistantRuleSetting>;
+
+export const DEFAULT_ASSISTANT_RULES: Readonly<AssistantRules> = Object.freeze({
+  complexEarly: { on: true, weight: ASSISTANT_RULE_WEIGHT.default },
+  keepStandby: { on: true, weight: ASSISTANT_RULE_WEIGHT.default },
+  day1OlderFirst: { on: true, weight: ASSISTANT_RULE_WEIGHT.default },
+  youngestFirst: { on: true, weight: ASSISTANT_RULE_WEIGHT.default },
+  balanceSurgeons: { on: true, weight: ASSISTANT_RULE_WEIGHT.default },
+});
+
+/** Q36: people come from the room teams, or a surgeon is picked per case by specialty and load. */
+export const PEOPLE_MODES = ['room_teams', 'by_load'] as const;
+export type PeopleMode = (typeof PEOPLE_MODES)[number];
+
+/** Q40: spread each room-day to about the fill target, or fill the first days first. */
+export const PACKING_MODES = ['spread', 'fill'] as const;
+export type PackingMode = (typeof PACKING_MODES)[number];
+
+/** Minutes per specialty name (as the patient's specialties are named), for durations. */
+export type SpecialtyMinutes = Record<string, number>;
+
 // ── Settings ───────────────────────────────────────────────────────────────────────────────
 
 export interface CaseSettings {
@@ -122,6 +164,22 @@ export interface CaseSettings {
   /** HH:MM in mission time. */
   reminderTime: string;
   reminderPush: boolean;
+  // Round 2.
+  /** Q33: when a theatre day starts and ends, HH:MM in mission time (start before end). */
+  dayStart: string;
+  dayEnd: string;
+  /** Q35: which rules the scheduling assistant follows and how much each counts. */
+  assistantRules: AssistantRules;
+  /** Q36. */
+  peopleMode: PeopleMode;
+  /** Q40. */
+  packing: PackingMode;
+  /** Q40: how full `spread` fills a room-day, in percent (50 to 100). */
+  fillTargetPercent: number;
+  /** Q41: suggestions use the operation and minutes recorded when a patient was cleared. */
+  useClearingPlan: boolean;
+  /** Q38: the specialty default minutes (durations fall back to it, then to 60). */
+  specialtyMinutes: SpecialtyMinutes;
 }
 
 export const DEFAULT_CASE_SETTINGS: Readonly<CaseSettings> = Object.freeze({
@@ -133,7 +191,45 @@ export const DEFAULT_CASE_SETTINGS: Readonly<CaseSettings> = Object.freeze({
   rooms: [],
   reminderTime: '17:00',
   reminderPush: true,
+  dayStart: '08:00',
+  dayEnd: '16:00',
+  assistantRules: DEFAULT_ASSISTANT_RULES,
+  peopleMode: 'room_teams',
+  packing: 'spread',
+  fillTargetPercent: 80,
+  useClearingPlan: true,
+  specialtyMinutes: {},
 });
+
+/** The assistant rules as stored, read safely: unknown keys dropped, missing rules defaulted. */
+export function assistantRulesOf(value: unknown): AssistantRules {
+  const src = isObj(value) ? value : {};
+  const out = {} as AssistantRules;
+  for (const id of ASSISTANT_RULES) {
+    const raw = isObj(src[id]) ? (src[id] as Record<string, unknown>) : {};
+    const w = raw.weight;
+    out[id] = {
+      on: typeof raw.on === 'boolean' ? raw.on : DEFAULT_ASSISTANT_RULES[id].on,
+      weight:
+        typeof w === 'number' && Number.isInteger(w) && w >= ASSISTANT_RULE_WEIGHT.min && w <= ASSISTANT_RULE_WEIGHT.max
+          ? w
+          : DEFAULT_ASSISTANT_RULES[id].weight,
+    };
+  }
+  return out;
+}
+
+/** The specialty minutes as stored, read safely (whole minutes from 1 to the day's maximum). */
+export function specialtyMinutesOf(value: unknown): SpecialtyMinutes {
+  const out: SpecialtyMinutes = {};
+  if (!isObj(value)) return out;
+  for (const [k, v] of Object.entries(value)) {
+    const name = k.trim();
+    if (!name || name.length > 120) continue;
+    if (typeof v === 'number' && Number.isInteger(v) && v >= 1 && v <= MY_CASES_LIMITS.plannedMinutesMax) out[name] = v;
+  }
+  return out;
+}
 
 /** The scope key a mission id is stored under: the id, or `org`. */
 export function scopeKeyOf(missionId: string | null | undefined): string {
@@ -183,6 +279,12 @@ export interface AssignmentRow {
   removedByName: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * Round 2 (Q31): the account's photo as a URL a browser or phone can load (a signed URL for an
+   * uploaded picture), or null. Staff only: patients never get one here. Absent on rows read
+   * from sync (the phone takes `users.image`).
+   */
+  image?: string | null;
 }
 
 export interface CallRow {
@@ -207,10 +309,27 @@ export interface CasePatientSummary {
   initials: string;
   mrn: string | null;
   status: string | null;
+  /**
+   * Round 2 (Q43): date of birth (YYYY-MM-DD) and weight in kg, for Order this day and Suggest
+   * a plan. Sent only to the mission's planners and to admins; absent for everyone else.
+   */
+  dob?: string | null;
+  weightKg?: number | null;
 }
 
 /** The case statuses of the anesthesia record (planned → running → recovery → signed). */
 export type CaseStatus = 'planned' | 'running' | 'recovery' | 'signed';
+
+/** Where a case's expected minutes came from (Q38; `expectedMinutes` in `durations.ts`). */
+export const EXPECTED_MINUTES_SOURCES = ['planned', 'operation_surgeon', 'operation', 'specialty', 'default'] as const;
+export type ExpectedMinutesSource = (typeof EXPECTED_MINUTES_SOURCES)[number];
+
+export interface ExpectedMinutes {
+  minutes: number;
+  source: ExpectedMinutesSource;
+  /** Finished cases the median was taken over (0 for specialty, default and planned). */
+  basedOn: number;
+}
 
 export interface CaseListItem {
   id: string;
@@ -237,6 +356,14 @@ export interface CaseListItem {
   gaps: CallGap[];
   /** Unconfirmed and its day is today or past (D17). */
   toConfirm: boolean;
+  /**
+   * Round 2 (Q38): when the case started (Start) and ended (moved to recovery or signed), and
+   * the planned minutes when set, else what finished cases suggest. The server always sends
+   * all three; optional so rows a phone builds from sync still type-check.
+   */
+  startedAt?: string | null;
+  endedAt?: string | null;
+  expected?: ExpectedMinutes;
 }
 
 export interface WaitingPatient {
@@ -246,6 +373,14 @@ export interface WaitingPatient {
   initials: string;
   mrn: string | null;
   specialties: string[];
+  /** Round 2 (Q41): what was planned when the patient was cleared. Always sent by the server. */
+  plannedOperation?: string | null;
+  plannedMinutes?: number | null;
+  /** The patient's priority as stored (Emergency, Urgent, Moderate, Routine), or null. */
+  priority?: string | null;
+  /** Round 2 (Q43): planners and admins only, as on `CasePatientSummary`. */
+  dob?: string | null;
+  weightKg?: number | null;
 }
 
 export type CaseWarningKind = 'two_surgeons_same_patient_day' | 'person_double_booked';
@@ -307,6 +442,7 @@ export const MY_CASES_ERROR_CODES = [
   'local_staff',
   'no_chat',
   'already_on',
+  'two_roles',
 ] as const;
 export type MyCasesErrorCode = (typeof MY_CASES_ERROR_CODES)[number];
 
@@ -325,6 +461,7 @@ export const MY_CASES_ERROR_STATUS: Record<MyCasesErrorCode, number> = {
   local_staff: 409,
   no_chat: 409,
   already_on: 409,
+  two_roles: 409,
 };
 
 export interface PublishConflict {
@@ -357,7 +494,25 @@ export interface CaseSettingsResponse {
   copied?: { settings: boolean; localStaff: number; portal: boolean };
 }
 
-export type CaseSettingsInput = { missionId: string | null } & Partial<CaseSettings>;
+export type CaseSettingsInput = { missionId: string | null } & Partial<Omit<CaseSettings, 'assistantRules'>> & {
+  /** Rules left out keep their stored setting; a rule's missing `on` or `weight` too. */
+  assistantRules?: Partial<Record<AssistantRuleId, Partial<AssistantRuleSetting>>>;
+};
+
+/** Settings after a `PUT /settings` body is put over the stored ones (the route's merge). */
+export function mergeCaseSettings(stored: CaseSettings, input: CaseSettingsInput): CaseSettings {
+  const { missionId: _m, assistantRules, ...rest } = input;
+  const out: CaseSettings = { ...stored, ...(rest as Partial<CaseSettings>) };
+  if (assistantRules) {
+    const rules = assistantRulesOf(stored.assistantRules);
+    for (const id of ASSISTANT_RULES) {
+      const r = assistantRules[id];
+      if (r) rules[id] = { on: r.on ?? rules[id].on, weight: r.weight ?? rules[id].weight };
+    }
+    out.assistantRules = rules;
+  }
+  return out;
+}
 
 export interface MissionRoleInput {
   missionId: string | null;
@@ -486,9 +641,19 @@ export interface CallWriteResponse {
   recipients: number;
 }
 
-export interface CallAnswerResponse {
-  outcome: 'on' | 'offered';
-  assignment: AssignmentRow;
+export type CallAnswerResponse =
+  | { outcome: 'on' | 'offered'; assignment: AssignmentRow }
+  /**
+   * Round 2 (Q28): only for an answer that carries `answeredAt` (queued offline) and arrived
+   * after the place was filled. 200, not an error; the person also gets a `call_already_taken`
+   * notice. Without `answeredAt` the same case stays 409 `taken`.
+   */
+  | { outcome: 'taken'; assignment: null; takenByName: string | null };
+
+/** Round 2 (Q28): `POST /calls/{callId}/answer` body. `{}` as before is still fine. */
+export interface CallAnswerInput {
+  /** When the person tapped "I can take it" (ISO), if the phone queued it offline. */
+  answeredAt?: string;
 }
 
 export interface ImportRow {
@@ -557,6 +722,239 @@ export interface DayListResponse {
   title: string;
   rows: DayListRow[];
   text: string;
+}
+
+// ── Round 2: room teams (Q37) ──────────────────────────────────────────────────────────────
+
+/** A room's people for a day. Each maps to an assignment role (`ROOM_TEAM_ASSIGNMENT_ROLE`). */
+export const ROOM_TEAM_ROLES = ['surgeon', 'anesthesia', 'assistant'] as const;
+export type RoomTeamRole = (typeof ROOM_TEAM_ROLES)[number];
+
+export const ROOM_TEAM_ASSIGNMENT_ROLE: Readonly<Record<RoomTeamRole, AssignmentRole>> = Object.freeze({
+  surgeon: 'surgeon',
+  anesthesia: 'anesthesia_provider',
+  assistant: 'assistant',
+});
+
+/** One person in a room team: an account, a local staff name, or a typed name. */
+export interface RoomTeamMember {
+  userId: string | null;
+  localStaffId: string | null;
+  name: string;
+  /** The account's photo URL, as on `AssignmentRow.image`. */
+  image?: string | null;
+}
+
+export interface DayRoomTeam {
+  missionId: string | null;
+  day: string;
+  room: string;
+  surgeon: RoomTeamMember | null;
+  anesthesia: RoomTeamMember | null;
+  assistant: RoomTeamMember | null;
+  /** When the team (any role) last went live, and by whom. */
+  publishedAt: string | null;
+  publishedByName: string | null;
+}
+
+/** `PUT /room-teams` slot: an account, a local staff entry or a typed name; null clears it. */
+export interface RoomTeamMemberInput {
+  userId?: string | null;
+  localStaffId?: string | null;
+  name?: string;
+}
+
+/** `PUT /room-teams`. Roles left out stay as they are; `null` clears a role. */
+export interface RoomTeamInput {
+  missionId: string | null;
+  day: string;
+  room: string;
+  surgeon?: RoomTeamMemberInput | null;
+  anesthesia?: RoomTeamMemberInput | null;
+  assistant?: RoomTeamMemberInput | null;
+}
+
+export interface RoomTeamsResponse {
+  missionId: string | null;
+  from: string;
+  to: string;
+  /** Published teams only; the draft's team changes are in the day's draft (`roomTeams`). */
+  teams: DayRoomTeam[];
+}
+
+export interface RoomTeamWriteResponse {
+  team: DayRoomTeam;
+  /** Assignments added to that room-day's planned cases for roles they had empty. */
+  filled: number;
+}
+
+/** `POST /room-teams/copy-previous` ("Same team as yesterday"). */
+export interface RoomTeamCopyInput {
+  missionId: string | null;
+  day: string;
+  /** Only these rooms (default: every room the earlier day had a team for). */
+  rooms?: string[];
+}
+
+/** A role "Same team as yesterday" didn't copy (S2d). */
+export interface RoomTeamSkip {
+  room: string;
+  role: RoomTeamRole;
+  /** The role of that room's team the person already holds. */
+  heldAs: RoomTeamRole;
+  name: string;
+}
+
+export interface RoomTeamCopyResponse {
+  /** `live`: written and published now. `draft`: written into the day's draft. */
+  via: 'live' | 'draft';
+  /** The nearest earlier day with a published team (null: nothing to copy, nothing written). */
+  copiedFrom: string | null;
+  teams: DayRoomTeam[];
+  filled: number;
+  /** The day's draft after the copy (draft mode only). */
+  draft: DraftRow | null;
+  /**
+   * S2d: roles not copied because the person already holds another role of that room's team that
+   * day (one person, one role). Clients say so: "Omar is already the surgeon of OR 1: not copied as
+   * assistant."
+   */
+  skipped: RoomTeamSkip[];
+}
+
+// ── Round 2: durations (Q38) ───────────────────────────────────────────────────────────────
+
+export interface DurationStat {
+  /** `normaliseOperation(operation)`. */
+  operationKey: string;
+  /** Null: every surgeon (the operation-only median). */
+  surgeonId: string | null;
+  /** Median minutes from start to end of the last finished cases (at most `DURATION_SAMPLE`). */
+  minutes: number;
+  count: number;
+}
+
+export interface DurationsResponse {
+  missionId: string | null;
+  /** Rows for an operation and surgeon appear once there are `minCases` finished cases. */
+  minCases: number;
+  fallbackMinutes: number;
+  specialtyMinutes: SpecialtyMinutes;
+  operationSurgeon: DurationStat[];
+  operation: DurationStat[];
+}
+
+// ── Round 2: clearing plan (Q41), start or make today's case (Q26) ─────────────────────────
+
+/** `PATCH /patients/{patientId}/clearing-plan`: set where a patient is marked cleared. */
+export interface ClearingPlanInput {
+  plannedOperation?: string | null;
+  plannedMinutes?: number | null;
+}
+
+export interface ClearingPlanResponse {
+  patientId: string;
+  plannedOperation: string | null;
+  plannedMinutes: number | null;
+}
+
+/** `POST /patients/{patientId}/start`: start today's case, or make one and start it (Q26). */
+export interface StartTodayInput extends StartCaseInput {
+  /** The mission of the case to make; default: the patient's mission. */
+  missionId?: string | null;
+  /** Operation of a case made here; default: the clearing plan, else the first specialty. */
+  operation?: string;
+  /** Id for a case made here (a phone may send its own). */
+  caseId?: string;
+  /** The caller's role on a case made here (default `surgeon`). */
+  myRole?: AssignmentRole;
+}
+
+export interface StartTodayResponse extends CaseWriteResponse {
+  /** True when no planned case today existed and one was made. */
+  made: boolean;
+  /**
+   * S2d: when a case was made, the patient's next planned case after today (same mission), left
+   * as it is; clients say "Also planned Tue 29 Dec". Null otherwise.
+   */
+  laterCase: { plannedOn: string } | null;
+}
+
+// ── Round 2: mission membership (Q24) ──────────────────────────────────────────────────────
+
+/** How a person became a member (`team_members.how`). */
+export const MEMBER_HOW = ['backfill', 'admin', 'approval', 'request', 'self', 'seed', 'test_accounts', 'call'] as const;
+export type MemberHow = (typeof MEMBER_HOW)[number];
+
+export interface MissionMemberRow {
+  id: string;
+  missionId: string;
+  userId: string;
+  joinedAt: string;
+  leftAt: string | null;
+  addedByName: string | null;
+  how: MemberHow;
+}
+
+// ── Round 2: how times show (Q33), stored in user settings ─────────────────────────────────
+
+export const TIME_FORMATS = ['auto', '12h', '24h'] as const;
+export type TimeFormat = (typeof TIME_FORMATS)[number];
+
+export const TIME_ZONE_MODES = ['mission', 'device', 'home'] as const;
+export type TimeZoneMode = (typeof TIME_ZONE_MODES)[number];
+
+export interface TimeDisplaySettings {
+  timeFormat: TimeFormat;
+  timeZoneMode: TimeZoneMode;
+  /** IANA name, used when `timeZoneMode` is `home` (falls back to the device zone when null). */
+  homeTimeZone: string | null;
+}
+
+export const DEFAULT_TIME_DISPLAY: Readonly<TimeDisplaySettings> = Object.freeze({
+  timeFormat: 'auto',
+  timeZoneMode: 'mission',
+  homeTimeZone: null,
+});
+
+export const timeFormatOf = (v: unknown): TimeFormat =>
+  v === '12h' || v === '24h' ? v : 'auto';
+export const timeZoneModeOf = (v: unknown): TimeZoneMode =>
+  v === 'device' || v === 'home' ? v : 'mission';
+
+/**
+ * The zone times show in: the mission's for `mission` (the device's when the mission has none
+ * yet), the device's for `device`, the home zone for `home` (the device's when none is set).
+ */
+export function displayTimeZone(
+  prefs: Pick<TimeDisplaySettings, 'timeZoneMode' | 'homeTimeZone'>,
+  missionZone: string | null,
+  deviceZone: string,
+): string {
+  if (prefs.timeZoneMode === 'device') return deviceZone;
+  if (prefs.timeZoneMode === 'home') return prefs.homeTimeZone && isValidTimeZone(prefs.homeTimeZone) ? prefs.homeTimeZone : deviceZone;
+  return missionZone && isValidTimeZone(missionZone) ? missionZone : deviceZone;
+}
+
+/** Reads the three user-settings fields from a PATCH body; unknown values give `details`. */
+export function validateTimeDisplayPatch(body: Record<string, unknown>): Result<Partial<TimeDisplaySettings>> {
+  const details: string[] = [];
+  const out: Partial<TimeDisplaySettings> = {};
+  if (has(body, 'timeFormat')) {
+    if (oneOf(TIME_FORMATS, body.timeFormat)) out.timeFormat = body.timeFormat;
+    else details.push(`timeFormat must be one of ${TIME_FORMATS.join(', ')}`);
+  }
+  if (has(body, 'timeZoneMode')) {
+    if (oneOf(TIME_ZONE_MODES, body.timeZoneMode)) out.timeZoneMode = body.timeZoneMode;
+    else details.push(`timeZoneMode must be one of ${TIME_ZONE_MODES.join(', ')}`);
+  }
+  if (has(body, 'homeTimeZone')) {
+    const z = body.homeTimeZone;
+    if (z === null || z === '') out.homeTimeZone = null;
+    else if (typeof z === 'string' && isValidTimeZone(z)) out.homeTimeZone = z;
+    else details.push('homeTimeZone must be a time zone name such as Africa/Nairobi');
+  }
+  return details.length ? { ok: false, details } : { ok: true, value: out };
 }
 
 // ── Validators ─────────────────────────────────────────────────────────────────────────────
@@ -664,6 +1062,61 @@ export function validateSettingsInput(body: unknown): Result<CaseSettingsInput> 
   if (has(body, 'reminderPush')) {
     if (typeof body.reminderPush === 'boolean') out.reminderPush = body.reminderPush;
     else details.push('reminderPush must be true or false');
+  }
+  // Round 2.
+  if (has(body, 'dayStart')) {
+    if (isReminderTime(body.dayStart)) out.dayStart = body.dayStart;
+    else details.push('dayStart must be HH:MM');
+  }
+  if (has(body, 'dayEnd')) {
+    if (isReminderTime(body.dayEnd)) out.dayEnd = body.dayEnd;
+    else details.push('dayEnd must be HH:MM');
+  }
+  if (out.dayStart && out.dayEnd && out.dayStart >= out.dayEnd) details.push('dayStart must be before dayEnd');
+  if (has(body, 'assistantRules')) {
+    const r = body.assistantRules;
+    const okRule = (v: unknown) =>
+      isObj(v) &&
+      (!has(v, 'on') || typeof v.on === 'boolean') &&
+      (!has(v, 'weight') ||
+        (typeof v.weight === 'number' &&
+          Number.isInteger(v.weight) &&
+          v.weight >= ASSISTANT_RULE_WEIGHT.min &&
+          v.weight <= ASSISTANT_RULE_WEIGHT.max));
+    if (isObj(r) && Object.keys(r).every((k) => oneOf(ASSISTANT_RULES, k) && okRule(r[k]))) {
+      // A partial list keeps the rules it leaves out as they are (the route merges).
+      out.assistantRules = r as CaseSettingsInput['assistantRules'];
+    } else {
+      details.push(
+        `assistantRules must map ${ASSISTANT_RULES.join(', ')} to { on, weight } (weight ${ASSISTANT_RULE_WEIGHT.min} to ${ASSISTANT_RULE_WEIGHT.max})`,
+      );
+    }
+  }
+  if (has(body, 'peopleMode')) {
+    if (oneOf(PEOPLE_MODES, body.peopleMode)) out.peopleMode = body.peopleMode;
+    else details.push(`peopleMode must be one of ${PEOPLE_MODES.join(', ')}`);
+  }
+  if (has(body, 'packing')) {
+    if (oneOf(PACKING_MODES, body.packing)) out.packing = body.packing;
+    else details.push(`packing must be one of ${PACKING_MODES.join(', ')}`);
+  }
+  if (has(body, 'fillTargetPercent')) {
+    const v = body.fillTargetPercent;
+    if (typeof v === 'number' && Number.isInteger(v) && v >= 50 && v <= 100) out.fillTargetPercent = v;
+    else details.push('fillTargetPercent must be a whole number from 50 to 100');
+  }
+  if (has(body, 'useClearingPlan')) {
+    if (typeof body.useClearingPlan === 'boolean') out.useClearingPlan = body.useClearingPlan;
+    else details.push('useClearingPlan must be true or false');
+  }
+  if (has(body, 'specialtyMinutes')) {
+    const m = body.specialtyMinutes;
+    const clean = specialtyMinutesOf(m);
+    if (isObj(m) && Object.keys(m).length <= 100 && Object.keys(clean).length === Object.keys(m).length) {
+      out.specialtyMinutes = clean;
+    } else {
+      details.push(`specialtyMinutes must map specialty names to minutes from 1 to ${MY_CASES_LIMITS.plannedMinutesMax}`);
+    }
   }
   return details.length ? { ok: false, details } : { ok: true, value: out };
 }
@@ -868,4 +1321,110 @@ export function importRowProblems(row: ImportRow): string[] {
     out.push('plannedMinutes must be a whole number from 1');
   }
   return out;
+}
+
+// ── Round 2 validators ─────────────────────────────────────────────────────────────────────
+
+function memberInput(v: unknown, key: string, details: string[]): RoomTeamMemberInput | null | undefined {
+  if (v === undefined) return undefined;
+  if (v === null) return null;
+  if (!isObj(v)) {
+    details.push(`${key} must be a person or null`);
+    return undefined;
+  }
+  if (v.userId != null && !isUuid(v.userId)) details.push(`${key}.userId must be an account id`);
+  if (v.localStaffId != null && !isUuid(v.localStaffId)) details.push(`${key}.localStaffId must be an id`);
+  const name = optText(v, 'name', MY_CASES_LIMITS.nameLength, details);
+  if (!isUuid(v.userId) && !isUuid(v.localStaffId) && !name) details.push(`${key} needs userId, localStaffId or name`);
+  return {
+    userId: isUuid(v.userId) ? v.userId : null,
+    localStaffId: isUuid(v.localStaffId) ? v.localStaffId : null,
+    ...(name ? { name } : {}),
+  };
+}
+
+export function validateRoomTeamInput(body: unknown): Result<RoomTeamInput> {
+  if (!isObj(body)) return { ok: false, details: ['The body must be an object'] };
+  const details: string[] = [];
+  const missionId = missionField(body, details);
+  if (!isValidDay(body.day)) details.push('day must be a day (YYYY-MM-DD)');
+  const room = typeof body.room === 'string' ? body.room.trim() : '';
+  if (!room || room.length > MY_CASES_LIMITS.roomLength) details.push(`room must be a name up to ${MY_CASES_LIMITS.roomLength} characters`);
+  const out: RoomTeamInput = { missionId, day: body.day as string, room };
+  let any = false;
+  for (const role of ROOM_TEAM_ROLES) {
+    if (!has(body, role)) continue;
+    const m = memberInput(body[role], role, details);
+    if (m !== undefined) {
+      out[role] = m;
+      any = true;
+    }
+  }
+  if (!any && !details.length) details.push('Name at least one of surgeon, anesthesia, assistant');
+  return details.length ? { ok: false, details } : { ok: true, value: out };
+}
+
+export function validateRoomTeamCopyInput(body: unknown): Result<RoomTeamCopyInput> {
+  if (!isObj(body)) return { ok: false, details: ['The body must be an object'] };
+  const details: string[] = [];
+  const missionId = missionField(body, details);
+  if (!isValidDay(body.day)) details.push('day must be a day (YYYY-MM-DD)');
+  let rooms: string[] | undefined;
+  if (body.rooms !== undefined) {
+    const r = body.rooms;
+    if (Array.isArray(r) && r.length <= MY_CASES_LIMITS.roomsMax && r.every((x) => typeof x === 'string' && x.trim() !== '')) {
+      rooms = [...new Set((r as string[]).map((x) => x.trim()))];
+    } else details.push('rooms must be a list of room names');
+  }
+  if (details.length) return { ok: false, details };
+  return { ok: true, value: { missionId, day: body.day as string, ...(rooms ? { rooms } : {}) } };
+}
+
+export function validateClearingPlanInput(body: unknown): Result<ClearingPlanInput> {
+  if (!isObj(body)) return { ok: false, details: ['The body must be an object'] };
+  const details: string[] = [];
+  for (const k of Object.keys(body)) {
+    if (k !== 'plannedOperation' && k !== 'plannedMinutes') details.push(`${k} can't be changed here`);
+  }
+  const out: ClearingPlanInput = {};
+  const op = optText(body, 'plannedOperation', MY_CASES_LIMITS.operationLength, details);
+  if (op !== undefined) out.plannedOperation = op;
+  const pm = optInt(body, 'plannedMinutes', 1, MY_CASES_LIMITS.plannedMinutesMax, details);
+  if (pm !== undefined) out.plannedMinutes = pm;
+  if (!details.length && Object.keys(out).length === 0) details.push('Nothing to change');
+  return details.length ? { ok: false, details } : { ok: true, value: out };
+}
+
+export function validateStartTodayInput(body: unknown): Result<StartTodayInput> {
+  const o = isObj(body) ? body : {};
+  const base = validateStartInput(o);
+  const details: string[] = base.ok ? [] : [...base.details];
+  const out: StartTodayInput = base.ok ? { ...base.value } : {};
+  if (has(o, 'missionId') && o.missionId !== undefined) {
+    const m = missionField(o, details);
+    out.missionId = m;
+  }
+  if (has(o, 'operation') && o.operation !== undefined) {
+    const op = typeof o.operation === 'string' ? o.operation.trim() : '';
+    if (!op || op.length > MY_CASES_LIMITS.operationLength) details.push('operation must be text');
+    else out.operation = op;
+  }
+  if (has(o, 'caseId') && o.caseId !== undefined) {
+    if (isUuid(o.caseId)) out.caseId = o.caseId;
+    else details.push('caseId must be a uuid');
+  }
+  if (has(o, 'myRole') && o.myRole !== undefined) {
+    if (oneOf(ASSIGNMENT_ROLES, o.myRole)) out.myRole = o.myRole;
+    else details.push(`myRole must be one of ${ASSIGNMENT_ROLES.join(', ')}`);
+  }
+  return details.length ? { ok: false, details } : { ok: true, value: out };
+}
+
+export function validateCallAnswerInput(body: unknown): Result<CallAnswerInput> {
+  const o = isObj(body) ? body : {};
+  if (!has(o, 'answeredAt') || o.answeredAt === undefined || o.answeredAt === null) return { ok: true, value: {} };
+  if (typeof o.answeredAt !== 'string' || Number.isNaN(Date.parse(o.answeredAt))) {
+    return { ok: false, details: ['answeredAt must be a time'] };
+  }
+  return { ok: true, value: { answeredAt: o.answeredAt } };
 }

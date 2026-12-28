@@ -254,6 +254,9 @@ export async function seedDemo(
       admin?: boolean;
       authorized: boolean | null;
       approvedDaysAgo?: number;
+      // A made-up picture (abstract colour art under public/assets/demo/staff, nothing of a
+      // real person), so lists show photos and initials side by side. Patients never get one.
+      image?: string;
     };
     const staffSeed: StaffSeed[] = [
       {
@@ -269,6 +272,7 @@ export async function seedDemo(
       },
       {
         key: "omar",
+        image: "/assets/demo/staff/omar.png",
         firstName: "Omar",
         lastName: "Khalil",
         accountType: CLINICIAN,
@@ -282,6 +286,7 @@ export async function seedDemo(
       },
       {
         key: "sara",
+        image: "/assets/demo/staff/sara.png",
         firstName: "Sara",
         lastName: "Nasser",
         accountType: CLINICIAN,
@@ -306,6 +311,7 @@ export async function seedDemo(
       },
       {
         key: "lina",
+        image: "/assets/demo/staff/lina.png",
         firstName: "Lina",
         lastName: "Mansour",
         accountType: CLINICIAN,
@@ -318,6 +324,7 @@ export async function seedDemo(
       },
       {
         key: "james",
+        image: "/assets/demo/staff/james.png",
         firstName: "James",
         lastName: "Whitfield",
         accountType: CLINICIAN,
@@ -385,6 +392,7 @@ export async function seedDemo(
           accountType: s.accountType,
           password: await passwordHash(),
           doctorSpecialty: s.specialties ?? [],
+          image: s.image ?? null,
           providerKindId: s.kind ? builtinProviderKindId(s.kind[0]) : null,
           trainingStage: s.kind ? s.kind[1] : null,
           languages: s.languages,
@@ -1317,8 +1325,18 @@ export async function seedDemo(
       await db.insert(t.caseAssignments).values(mc.assignments);
       await db.insert(t.caseListPublications).values(mc.publications);
       await db.insert(t.caseListDrafts).values(mc.drafts);
-      // Mission members (users.missions): who a call for someone to take a case can reach.
+      await db.insert(t.caseRoomTeams).values(mc.roomTeams);
+      for (const plan of mc.clearingPlans) {
+        await db
+          .update(t.patients)
+          .set({ plannedOperation: plan.plannedOperation, plannedMinutes: plan.plannedMinutes })
+          .where(eq(t.patients.id, plan.patientId));
+      }
+      // Mission members (team_members; a trigger keeps users.missions as their copy): who a
+      // call for someone to take a case can reach.
       const irbidId = seedId("missions", "irbid");
+      const joinedFrom = Date.now() - 7 * 86_400_000;
+      let joinedN = 0;
       for (const [key, missionIds] of [
         ["omar", [mission.id, irbidId]],
         ["sara", [mission.id, irbidId]],
@@ -1326,7 +1344,16 @@ export async function seedDemo(
         ["youssef", [mission.id]],
         ["lina", [mission.id, irbidId]],
       ] as const) {
-        await db.update(t.users).set({ missions: [...missionIds] }).where(eq(t.users.id, staff[key].id));
+        for (const missionId of missionIds) {
+          await db.insert(t.teamMembers).values({
+            id: id("team_members", `${key}:${missionId === mission.id ? "amman" : "irbid"}`),
+            kind: "mission",
+            missionId,
+            userId: staff[key].id,
+            joinedAt: new Date(joinedFrom + joinedN++ * 1000),
+            how: "seed",
+          });
+        }
       }
     }
 

@@ -23,7 +23,7 @@ import { Button, buttonContentColor } from '../../../components/ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
 import {
   BACKUP_CODES_KEEP_SAFE,
   BACKUP_CODES_REPLACE_NOTE,
@@ -34,7 +34,7 @@ import {
   makeBackupCodes,
 } from '../../../utils/backupCodes';
 import { SAVED_TO_DOWNLOADS, saveBackupCodesFile } from '../../../utils/backupCodesFile';
-import { fontForWeight } from '../../../theme/typography';
+import { fontForWeight, typeStyles } from '../../../theme/typography';
 
 const SIGNED_OUT = 'Your session has ended. Sign in again, then try once more.';
 
@@ -297,42 +297,39 @@ const styles = StyleSheet.create({
     marginBottom: spacing.xs,
   },
   title: {
+    ...typeStyles.bodyStrong,
     flex: 1,
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
   },
   count: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   text: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
     marginTop: spacing.xs,
     marginBottom: spacing.sm,
   },
   note: {
-    fontSize: 12,
+    ...typeStyles.caption,
     marginTop: spacing.xs,
   },
   // lineHeight in points: fontSize 13 x 1.4.
   hint: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.caption,
     marginTop: spacing.sm,
   },
   error: {
-    fontSize: 12,
+    ...typeStyles.caption,
     marginBottom: spacing.sm,
   },
   button: {
     marginTop: spacing.sm,
   },
   input: {
+    ...typeStyles.body,
     height: 48,
     borderRadius: borderRadius.md,
     borderWidth: 1,
     paddingHorizontal: 14,
-    fontSize: typography.fontSize.base,
     marginBottom: spacing.sm,
   },
   row: {
@@ -350,9 +347,8 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   code: {
+    ...typeStyles.value,
     ...fontForWeight('mono', 400),
-    fontSize: 17,
-    lineHeight: 28,
     letterSpacing: 1,
   },
 });

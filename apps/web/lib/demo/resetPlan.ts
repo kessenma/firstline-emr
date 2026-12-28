@@ -147,6 +147,9 @@ export const WIPE_TABLES = [
   "mission_case_settings",
   "mission_roles",
   "mission_local_staff",
+  // My cases round 2: room teams and mission membership.
+  "case_room_teams",
+  "team_members",
   // Patient messaging (Telegram) and intake links
   "telegram_threads",
   "telegram_thread_participants",

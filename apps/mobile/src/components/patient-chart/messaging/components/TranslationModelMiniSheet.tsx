@@ -21,8 +21,9 @@ import {
 } from 'lucide-react-native';
 import { BottomSheet } from '../../../BottomSheet';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius } from '../../../../utils/theme';
 import { useTranslationModels } from '../../../../screens/user-profile/hooks/useTranslationModels';
+import { typeStyles } from '../../../../theme/typography';
 
 interface TranslationModelMiniSheetProps {
   visible: boolean;
@@ -234,11 +235,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modeTitle: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   modeDescription: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   infoBox: {
@@ -249,9 +249,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   infoText: {
+    ...typeStyles.body,
     flex: 1,
-    fontSize: typography.fontSize.sm,
-    lineHeight: 18,
   },
   modelCard: {
     padding: spacing.md,
@@ -267,11 +266,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modelName: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   modelSize: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   progressSection: {
@@ -287,11 +285,11 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   progressText: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginTop: spacing.xs,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: spacing.xs,
   },
   modelCardActions: {
@@ -320,8 +318,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   buttonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
 });
 

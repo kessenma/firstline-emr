@@ -65,7 +65,7 @@ export function CentralNotificationsView() {
         <Card className="w-full">
             <CardHeader>
                 <div className="flex justify-between items-center">
-                    <CardTitle className="text-xl">Central Notifications</CardTitle>
+                    <CardTitle>Central Notifications</CardTitle>
                     <div className="flex space-x-2">
                         {/* Filter toggle button */}
                         <Button

@@ -28,7 +28,8 @@ import {
   initialsOf,
 } from '@firstline/shared/calls';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
+import { typeStyles } from '../../theme/typography';
 
 interface AudioCallModalProps {
   call: ActiveCall;
@@ -148,12 +149,12 @@ export function AudioCallModal({
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.controlButton, { backgroundColor: colors.error }]}
+            style={[styles.controlButton, { backgroundColor: colors.destructive }]}
             onPress={onHangUp}
             activeOpacity={0.7}
             accessibilityLabel="Hang up"
           >
-            <PhoneOff size={24} color="#FFFFFF" />
+            <PhoneOff size={24} color={colors.destructiveForeground} />
           </TouchableOpacity>
         </View>
       </SafeAreaView>
@@ -178,17 +179,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   avatarText: {
-    fontSize: 40,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.display,
   },
   name: {
-    fontSize: typography.fontSize.xxl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.pageTitle,
     marginTop: spacing.md,
     textAlign: 'center',
   },
   status: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     fontVariant: ['tabular-nums'],
   },
   warning: {
@@ -201,9 +200,8 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   warningText: {
+    ...typeStyles.caption,
     flex: 1,
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.fontSize.sm * 1.4,
   },
   controls: {
     flexDirection: 'row',

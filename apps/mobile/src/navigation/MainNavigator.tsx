@@ -28,6 +28,7 @@ import NotificationsScreen from '../screens/NotificationsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import { AdminStackNavigator } from './AdminStackNavigator';
 import { usePatientPhotoQueueDrain } from '../hooks/usePatientPhotoQueueDrain';
+import { useOfflineClaims } from '../hooks/useOfflineClaims';
 import { useChartLookRefresh, useChartOpenQueueDrain } from '../hooks/useChartOpenRecord';
 import { PatientStackNavigator } from './PatientStackNavigator';
 import { setNavigationRef } from '../services/PushNotificationService';
@@ -43,6 +44,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { isClinician } from '@firstline/shared/user';
 import { draftReminder } from '../services/myCasesReminder';
 import { useOpenStartScreen } from '../hooks/useStartScreen';
+import { useThemeColors } from '../contexts/ThemeContext';
 
 const Tab = createBottomTabNavigator();
 
@@ -70,6 +72,7 @@ function AdminTab() {
  */
 export const MainNavigator: React.FC = () => {
   const { user } = useAuth();
+  const colors = useThemeColors();
   const [isReady, setIsReady] = useState(false);
   const navigationRef = useRef(createNavigationContainerRef());
 
@@ -82,6 +85,8 @@ export const MainNavigator: React.FC = () => {
 
   // Patient photos taken offline go out once the phone is online (ST-9).
   usePatientPhotoQueueDrain(!!user);
+  // Claims made offline ("I can take it" on a case call) go out once online; a lost one is told.
+  useOfflineClaims(!!user);
   // Chart opens recorded while offline (record of chart access).
   useChartOpenQueueDrain(!!user);
   // The person's running 24-hour looks at charts outside their care team.
@@ -123,7 +128,7 @@ export const MainNavigator: React.FC = () => {
   const [navReady, setNavReady] = useState(false);
   const openMyCases = useCallback(() => {
     const nav = navigationRef.current as unknown as { navigate: (name: string, params?: object) => void } | null;
-    nav?.navigate('Dashboard', { screen: 'MyCases' });
+    nav?.navigate('Dashboard', { screen: 'MyCases', initial: false });
   }, []);
   useOpenStartScreen(user?.id ? String(user.id) : null, navReady, openMyCases);
 
@@ -136,11 +141,11 @@ export const MainNavigator: React.FC = () => {
   // Show loading while initializing
   if (!isReady) {
     return (
-      <View style={styles.loadingContainer}>
+      <View style={[styles.loadingContainer, { backgroundColor: colors.background }]}>
         <OrgLogo style={styles.logoImage} />
         <ActivityIndicator
           size="large"
-          color="#007AFF"
+          color={colors.primary}
           style={styles.spinner}
         />
       </View>
@@ -277,7 +282,6 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#F8F9FA',
   },
   logoImage: {
     width: 80,

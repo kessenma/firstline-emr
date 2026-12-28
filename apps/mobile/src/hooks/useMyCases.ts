@@ -1,23 +1,28 @@
 // apps/mobile/src/hooks/useMyCases.ts
 // Everything My cases and the Theatre list read, from the synced tables (contract: Sync), so
 // both screens work offline: cases, their people and calls, each mission's settings, markers
-// and local staff, the planner's drafts, patient names and the accounts a planner can pick.
+// and local staff, the planner's drafts, patient names and the accounts a planner can pick;
+// round 2 adds room teams, mission members and the accounts' photos (faces, Q31).
 import { useMemo } from 'react';
 import { usePowerSyncQuery } from './powersync';
-import { todayIn, scopeKeyOf, type AssignmentRow, type CallRow, type CaseSettings, type LocalStaffRow } from '@firstline/shared/my-cases';
+import { todayIn, scopeKeyOf, type AssignmentRow, type CallRow, type CaseSettings, type LocalStaffRow, type PlanTeamSlot } from '@firstline/shared/my-cases';
 import {
   assignmentFromRow,
   callFromRow,
   caseFromRow,
   draftFromRow,
   localStaffFromRow,
+  memberFromRow,
   missionRoleFromRow,
+  teamSlotFromRow,
   settingsFromRow,
   scopeOfRow,
   type PhoneCase,
   type PhoneDraft,
   type PhoneMissionRole,
+  type PhoneTeamSlot,
 } from '../utils/myCases/rows';
+import { useFacePhotos } from './useFacePhotos';
 import { buildItems, type CaseItem, type PatientNames } from '../utils/myCases/list';
 import { PATIENT_SPECIALTIES_KEY, USER_SPECIALTIES_KEY, patientSpecialtiesColumn, userSpecialtiesColumn } from '../db/specialtySql';
 
@@ -34,7 +39,10 @@ export interface PersonInfo {
   name: string;
   accountType: string | null;
   specialties: string[];
+  /** Current missions: `team_members` rows (round 2), else the `users.missions` copy. */
   missions: string[];
+  /** A photo address the phone can load, or null (initials then). */
+  image: string | null;
 }
 
 export interface MyCasesData {
@@ -53,7 +61,15 @@ export interface MyCasesData {
   /** All cases as list items, `today` per case from its mission's time zone. */
   items: CaseItem[];
   draftOf: (missionId: string | null, day: string) => PhoneDraft | null;
+  /** Every draft of one mission key (newest per day). */
+  draftsOf: (missionId: string | null) => PhoneDraft[];
   nameOf: (userId: string) => string | null;
+  /** The account's photo address the phone can load (staff only), or null. */
+  imageOf: (userId: string | null | undefined) => string | null;
+  /** Published room team slots of a mission key and day (round 2, Q37). */
+  teamSlotsOf: (missionId: string | null, day: string) => PlanTeamSlot[];
+  /** Every published team slot of a mission key, by day. */
+  teamDaysOf: (missionId: string | null) => Map<string, PlanTeamSlot[]>;
 }
 
 const jsonList = (v: unknown): string[] => {
@@ -75,6 +91,8 @@ export function useMyCases(enabled = true): MyCasesData {
   const rolesQ = usePowerSyncQuery<Record<string, unknown>>('SELECT * FROM mission_roles', [], opts);
   const staffQ = usePowerSyncQuery<Record<string, unknown>>('SELECT * FROM mission_local_staff', [], opts);
   const draftsQ = usePowerSyncQuery<Record<string, unknown>>('SELECT * FROM case_list_drafts', [], opts);
+  const teamsQ = usePowerSyncQuery<Record<string, unknown>>('SELECT * FROM case_room_teams', [], opts);
+  const membersQ = usePowerSyncQuery<Record<string, unknown>>('SELECT mission_id, user_id, left_at FROM team_members WHERE left_at IS NULL', [], opts);
   const missionsQ = usePowerSyncQuery<Record<string, unknown>>(
     'SELECT id, name, status, start_date, end_date FROM missions ORDER BY start_date DESC',
     [],
@@ -97,6 +115,9 @@ export function useMyCases(enabled = true): MyCasesData {
     [],
     opts,
   );
+
+  const missionIds = useMemo(() => (missionsQ.data ?? []).map((r) => String(r.id)), [missionsQ.data]);
+  const photoOf = useFacePhotos(missionIds, enabled);
 
   return useMemo(() => {
     const cases = (casesQ.data ?? []).map(caseFromRow).filter((c): c is PhoneCase => !!c);
@@ -140,6 +161,12 @@ export function useMyCases(enabled = true): MyCasesData {
       startDate: typeof r.start_date === 'string' ? r.start_date.slice(0, 10) : null,
       endDate: typeof r.end_date === 'string' ? r.end_date.slice(0, 10) : null,
     }));
+    const memberOf = new Map<string, string[]>();
+    for (const r of membersQ.data ?? []) {
+      const m = memberFromRow(r);
+      if (m) memberOf.set(m.userId, [...(memberOf.get(m.userId) ?? []), m.missionId]);
+    }
+    const hasMembers = memberOf.size > 0;
     const people: PersonInfo[] = (usersQ.data ?? [])
       .filter((r) => r.authorized === 1 || r.authorized === true || r.authorized === '1')
       .map((r) => ({
@@ -147,9 +174,13 @@ export function useMyCases(enabled = true): MyCasesData {
         name: [r.first_name, r.last_name].filter((x) => typeof x === 'string' && x).join(' ') || 'Unnamed',
         accountType: null,
         specialties: jsonList(r[USER_SPECIALTIES_KEY]),
-        missions: jsonList(r.missions),
+        missions: hasMembers ? memberOf.get(String(r.id)) ?? [] : jsonList(r.missions),
+        // Photos come as URLs from the server (useFacePhotos), never from the synced key.
+        image: photoOf(String(r.id)),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
+    const slots = (teamsQ.data ?? []).map(teamSlotFromRow).filter((t): t is PhoneTeamSlot => !!t);
+    const plain = ({ scopeKey: _s, day: _d, ...slot }: PhoneTeamSlot): PlanTeamSlot => slot;
     const settingsOf = (missionId: string | null) => settingsByScope.get(scopeKeyOf(missionId)) ?? settingsFromRow(null);
     const todayOf = (missionId: string | null) => todayIn(settingsOf(missionId).timeZone);
     const byMissionToday = new Map<string, string>();
@@ -162,6 +193,15 @@ export function useMyCases(enabled = true): MyCasesData {
       items.push(...buildItems({ cases: list, assignments, calls, patients, today }));
     }
     const nameById = new Map(people.map((p) => [p.id, p.name]));
+    const newestPerDay = (scope: string) => {
+      const byDay = new Map<string, PhoneDraft>();
+      for (const d of drafts) {
+        if (d.scopeKey !== scope) continue;
+        const cur = byDay.get(d.day);
+        if (!cur || (d.editedAt ?? '') > (cur.editedAt ?? '')) byDay.set(d.day, d);
+      }
+      return [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day));
+    };
     return {
       loading: casesQ.data === undefined && enabled,
       cases,
@@ -182,7 +222,15 @@ export function useMyCases(enabled = true): MyCasesData {
         list.sort((a, b) => (b.editedAt ?? '').localeCompare(a.editedAt ?? ''));
         return list[0] ?? null;
       },
+      draftsOf: (missionId) => newestPerDay(scopeKeyOf(missionId)),
       nameOf: (userId) => nameById.get(userId) ?? null,
+      imageOf: photoOf,
+      teamSlotsOf: (missionId, day) => slots.filter((t) => t.scopeKey === scopeKeyOf(missionId) && t.day === day).map(plain),
+      teamDaysOf: (missionId) => {
+        const out = new Map<string, PlanTeamSlot[]>();
+        for (const t of slots) if (t.scopeKey === scopeKeyOf(missionId)) out.set(t.day, [...(out.get(t.day) ?? []), plain(t)]);
+        return out;
+      },
     };
   }, [
     enabled,
@@ -193,9 +241,12 @@ export function useMyCases(enabled = true): MyCasesData {
     rolesQ.data,
     staffQ.data,
     draftsQ.data,
+    teamsQ.data,
+    membersQ.data,
     missionsQ.data,
     listQ.data,
     chartsQ.data,
     usersQ.data,
+    photoOf,
   ]);
 }

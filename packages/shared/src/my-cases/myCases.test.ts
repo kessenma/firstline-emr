@@ -251,6 +251,31 @@ describe('the day list', () => {
     expect(text).not.toContain('Asked One');
   });
 
+  test('a room team fills the empty roles of planned cases, marked as the board marks them', () => {
+    const teams = [
+      { room: 'Room 1', role: 'surgeon' as const, userId: S1, localStaffId: null, name: 'Dr Team' },
+      { room: 'Room 1', role: 'anesthesia' as const, userId: S2, localStaffId: null, name: 'Nurse Team' },
+    ];
+    const rows = dayListRows(
+      [
+        kase({ id: '1', room: 'Room 1', listPosition: 1, assignments: [] }),
+        kase({ id: '2', room: 'Room 1', listPosition: 2 }),
+        kase({ id: '3', room: 'Room 1', listPosition: 3, assignments: [], status: 'running' }),
+        kase({ id: '4', room: 'Room 2', listPosition: 1, assignments: [] }),
+        kase({ id: '5', standby: true, assignments: [] }),
+      ],
+      { roomOrder: ['Room 1', 'Room 2'], teams },
+    );
+    expect(rows.map((r) => [r.surgeons, r.anesthesia])).toEqual([
+      [['Dr Team (room team)'], ['Nurse Team (room team)']],
+      [['Dr Omar'], ['Nurse K']],
+      [[], []],
+      [[], []],
+      [[], []],
+    ]);
+    expect(dayListText('2026-12-29', 'T', rows)).toContain('Surgeon: Dr Team (room team) · Anesthesia: Nurse Team (room team)');
+  });
+
   test('assistants have their own label, never under Surgeon', () => {
     const rows = dayListRows([
       kase({

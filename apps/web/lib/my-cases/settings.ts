@@ -5,6 +5,7 @@
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import {
   decide,
+  mergeCaseSettings,
   MY_CASES_LIMITS,
   type CaseSettings,
   type CaseSettingsInput,
@@ -27,7 +28,7 @@ import {
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
-import { actorOf, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { afterCareTeamAdds, addCareTeamPlace, type CareTeamAdd } from "./careTeam";
 import { noticeText, sendCaseNotice } from "./notices";
 import { initialsOf } from "@firstline/shared/my-cases";
@@ -80,12 +81,19 @@ export async function getSettings(missionId: string | null, session: UserSession
 }
 
 export async function putSettings(input: CaseSettingsInput, session: UserSession): Promise<CaseSettingsResponse> {
-  const { missionId, ...values } = input;
+  const { missionId } = input;
   const adds: (CareTeamAdd | null)[] = [];
   const turned: { caseId: string; userId: string | null }[] = [];
   const scope = await db.transaction(async (tx) => {
-    const before = await loadScope(tx, missionId, session);
+    const before = await loadWritableScope(tx, missionId, session);
     allow("edit_settings", session, before);
+    // Round 2: the body's fields over the stored ones (partial assistant rules merge).
+    const merged = mergeCaseSettings(before.settings, input);
+    if (merged.dayStart >= merged.dayEnd) throw new MyCasesError("invalid", "The day must start before it ends.", ["dayStart must be before dayEnd"]);
+    const values: Partial<CaseSettings> = {};
+    for (const k of Object.keys(input) as (keyof CaseSettingsInput)[]) {
+      if (k !== "missionId") (values as Record<string, unknown>)[k] = merged[k as keyof CaseSettings];
+    }
     await upsertSettings(tx, before, values, session.userId);
     // A style change to Pick your own turns every asked row of the mission into a live one.
     if (values.style === "pick_own" && before.settings.style !== "pick_own") {
@@ -150,7 +158,7 @@ export async function markPlanChanged(tx: DbOrTx, caseIds: string[], byName: str
 
 export async function setRole(input: MissionRoleInput, session: UserSession): Promise<CaseSettingsResponse> {
   const scope = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     allow("edit_roles", session, scope);
     const [person] = await tx
       .select({ id: users.id })
@@ -221,7 +229,7 @@ export function validateLocalStaffInput(body: unknown): LocalStaffInput {
 
 export async function saveLocalStaff(input: LocalStaffInput, session: UserSession): Promise<CaseSettingsResponse> {
   const scope = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     allow("edit_local_staff", session, scope);
     const now = new Date();
     if (input.id) {
@@ -267,6 +275,15 @@ const COPIED_FIELDS: (keyof CaseSettings)[] = [
   "rooms",
   "reminderTime",
   "reminderPush",
+  // Round 2: the day's hours and the scheduling assistant.
+  "dayStart",
+  "dayEnd",
+  "assistantRules",
+  "peopleMode",
+  "packing",
+  "fillTargetPercent",
+  "useClearingPlan",
+  "specialtyMinutes",
 ];
 
 const portalOf = (row: typeof portalMissionSettings.$inferSelect | undefined) =>

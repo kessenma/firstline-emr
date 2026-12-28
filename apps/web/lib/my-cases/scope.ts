@@ -5,6 +5,8 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
   DEFAULT_CASE_SETTINGS,
+  assistantRulesOf,
+  specialtyMinutesOf,
   scopeKeyOf,
   type CaseActor,
   type CaseSettings,
@@ -16,6 +18,7 @@ import { db as appDb } from "@/db";
 import { missionCaseSettings, missionLocalStaff, missionRoles, missions, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { isMissionMember } from "@/lib/missions/membership";
 import { notFound } from "./http";
 
 type AppDb = typeof appDb;
@@ -41,7 +44,7 @@ export const iso = (d: Date | string | null | undefined): string | null =>
   d == null ? null : typeof d === "string" ? d : d.toISOString();
 
 export function settingsOf(row: typeof missionCaseSettings.$inferSelect | undefined): CaseSettings {
-  if (!row) return { ...DEFAULT_CASE_SETTINGS, rooms: [] };
+  if (!row) return { ...DEFAULT_CASE_SETTINGS, rooms: [], assistantRules: assistantRulesOf(null), specialtyMinutes: {} };
   return {
     style: row.style,
     itinerary: row.itinerary,
@@ -51,6 +54,15 @@ export function settingsOf(row: typeof missionCaseSettings.$inferSelect | undefi
     rooms: Array.isArray(row.rooms) ? row.rooms : [],
     reminderTime: row.reminderTime,
     reminderPush: row.reminderPush,
+    // Round 2 (contract: Round 2, Settings).
+    dayStart: row.dayStart,
+    dayEnd: row.dayEnd,
+    assistantRules: assistantRulesOf(row.assistantRules),
+    peopleMode: row.peopleMode,
+    packing: row.packing,
+    fillTargetPercent: row.fillTargetPercent,
+    useClearingPlan: row.useClearingPlan,
+    specialtyMinutes: specialtyMinutesOf(row.specialtyMinutes),
   };
 }
 
@@ -145,3 +157,83 @@ export function actorOf(session: UserSession, scope: MissionScope, onCase: CaseO
 /** The mission's planners (user ids), for notices. */
 export const plannersOf = (scope: MissionScope) =>
   [...new Set(scope.roles.filter((r) => r.role === "planner").map((r) => r.userId))];
+
+/**
+ * Who may read a mission's case list (Q24; contract: Round 2, Who reads a mission's list): its
+ * current members (team_members), its planners and anesthesia leads, and admins. The
+ * organization's own list (no mission) is open to every approved account, as on phones.
+ */
+export async function canReadMission(
+  handle: DbOrTx,
+  scope: MissionScope,
+  session: Pick<UserSession, "userId" | "isAdmin">,
+): Promise<boolean> {
+  if (scope.missionId === null || session.isAdmin === true) return true;
+  if (scope.roles.some((r) => r.userId === session.userId)) return true;
+  return isMissionMember(handle, session.userId, scope.missionId);
+}
+
+/**
+ * loadScope for a read route: someone who may not read the mission gets the same 404 as for a
+ * mission that doesn't exist.
+ */
+export async function loadReadableScope(
+  handle: DbOrTx,
+  missionId: string | null,
+  session: Pick<UserSession, "userId" | "isAdmin" | "demoSpace">,
+): Promise<MissionScope> {
+  const scope = await loadScope(handle, missionId, session);
+  if (!(await canReadMission(handle, scope, session))) throw notFound("Mission Not Found");
+  return scope;
+}
+
+/**
+ * Who may change a mission's list (Q24, S2c; contract: Round 2, Who reads and changes a
+ * mission's list): the same people who may read it. The planning rule (`decide`) then says what
+ * each of them may do.
+ */
+export const canWriteMission = canReadMission;
+
+/** The unknown-mission 404 for someone who may not change this mission's list. */
+export async function assertCanWrite(
+  handle: DbOrTx,
+  scope: MissionScope,
+  session: Pick<UserSession, "userId" | "isAdmin">,
+): Promise<void> {
+  if (!(await canWriteMission(handle, scope, session))) throw notFound("Mission Not Found");
+}
+
+/** loadScope for a write: the unknown-mission 404 for someone who may not change the list. */
+export async function loadWritableScope(
+  handle: DbOrTx,
+  missionId: string | null,
+  session: Pick<UserSession, "userId" | "isAdmin" | "demoSpace">,
+): Promise<MissionScope> {
+  const scope = await loadScope(handle, missionId, session);
+  await assertCanWrite(handle, scope, session);
+  return scope;
+}
+
+/**
+ * Q43 (contract: Round 2, Date of birth and weight): who sees a patient's date of birth and
+ * weight in a list. Admins everywhere, planners on their own missions (and the organization's
+ * list when they plan it). Read once per request.
+ */
+export async function privateViewer(
+  handle: DbOrTx,
+  session: Pick<UserSession, "userId" | "isAdmin" | "demoSpace">,
+): Promise<(missionId: string | null) => boolean> {
+  if (session.isAdmin === true) return () => true;
+  const rows = await handle
+    .select({ scopeKey: missionRoles.scopeKey })
+    .from(missionRoles)
+    .where(
+      and(
+        eq(missionRoles.userId, session.userId),
+        eq(missionRoles.role, "planner"),
+        demoSpaceFilter(missionRoles.demoSpace, session),
+      ),
+    );
+  const keys = new Set(rows.map((r) => r.scopeKey));
+  return (missionId) => keys.has(scopeKeyOf(missionId));
+}

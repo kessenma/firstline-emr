@@ -26,6 +26,8 @@ import {
 } from './uploadOutcome';
 import { refusedEntryLabel, uploadRefusalStore, type UploadRefusal } from './uploadRefusals';
 import { sessionEvents } from '../sessionEvents';
+import { claimEvents } from '../offlineClaimEvents';
+import { lostClaimText, readClaimAnswer } from '../../utils/offlineClaims';
 import { LIST_ITEMS_TABLE, uploadListItemChange } from './listItemUpload';
 import { ENCOUNTERS_TABLE, OBSERVATIONS_TABLE, uploadVisitChange, type VisitTable } from './visitUpload';
 import { isAnesthesiaUploadTable, uploadAnesthesiaChange } from './anesthesiaUpload';
@@ -1222,8 +1224,13 @@ export class PowerSyncService {
         });
         if (!response.ok) await fail(response);
         const result = await response.json().catch(() => ({}));
-        if (result?.conflict) {
-          console.warn(`⚠️ Care team conflict detected for patient ${opData?.patient_id}`);
+        // Taking the lead is a claim (utils/offlineClaims.ts): the same answer reader and notice
+        // as "I can take it" on a case call. Lost = another clinician took the lead meanwhile;
+        // the server keeps the care team conflict and the person is told.
+        const answer = readClaimAnswer('lead', response.status, result);
+        if (answer.kind === 'lost' && opData?.patient_id) {
+          console.warn('⚠️ Care team conflict detected for a patient');
+          claimEvents.notice({ recordId: String(opData.patient_id), ...lostClaimText('lead', '', null) });
         }
         console.log(`✅ Care team synced successfully: ${recordId}`);
         break;

@@ -19,6 +19,7 @@
 // Logs carry the operation, the row id and the HTTP status only (no draft content).
 import { UploadRetryError } from './uploadRoutes';
 import { UploadRefusedError, serverMessageFrom, classifyUploadStatus } from './uploadOutcome';
+import { missionAnswerText } from '../../utils/myCases/notOnMission';
 
 export const DRAFTS_TABLE = 'case_list_drafts';
 export const DRAFT_SEEN_TABLE = 'case_draft_seen';
@@ -108,5 +109,8 @@ export async function sendDraftRequest(what: string, plan: DraftUploadPlan, deps
   if (kind === 'done') return 'done';
   if (kind === 'retry' || kind === 'serverError') throw new UploadRetryError(`${what}: ${res.status}, will retry`, res.status);
   const body = await res.text().catch(() => '');
-  throw new UploadRefusedError(`${what}: refused (${res.status})`, res.status, serverMessageFrom(body, res.status));
+  // Not a member of the mission any more (404 Mission Not Found): dropped like any refusal, with
+  // the plain sentence in the sync sheet's list.
+  const message = serverMessageFrom(body, res.status);
+  throw new UploadRefusedError(`${what}: refused (${res.status})`, res.status, missionAnswerText(res.status, message) ?? message);
 }

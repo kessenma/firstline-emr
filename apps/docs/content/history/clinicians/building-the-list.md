@@ -1,0 +1,2 @@
+- 2026-12-28: The planner half of My cases moved to its own page: the draft and Publish, the two ways to set up a mission, handing over cases.
+- 2026-12-28: My cases and the Theatre list came to the web: drafts and Publish, calls, printing and the spreadsheet import. (bc0df738)

@@ -1,15 +1,15 @@
 // app/api/missions/[missionId]/leave/route.ts
-// Self-serve mission leave — removes the caller from users.missions,
+// Self-serve mission leave — ends the caller's membership (lib/missions/membership.ts),
 // logs the change, and removes them from the mission group chat.
 export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { users } from "@/db/schema/users";
 import { missions } from "@/db/schema/missions";
 import { userProfileLogs } from "@/db/schema/userProfileLogs";
 import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { isMissionMember, removeMember } from "@/lib/missions/membership";
 import { leaveThread } from "@/lib/internal-messages-helpers";
 
 export async function POST(
@@ -30,26 +30,17 @@ export async function POST(
       );
     }
 
-    const currentUser = await db
-      .select({ missions: users.missions })
-      .from(users)
-      .where(eq(users.id, session.userId))
-      .then((rows) => rows[0]);
-
-    const currentMissions = currentUser?.missions || [];
-    if (!currentMissions.includes(missionId)) {
+    // Membership goes through its one module (lib/missions/membership.ts); users.missions
+    // follows by trigger.
+    if (!(await isMissionMember(db, session.userId, missionId))) {
       return NextResponse.json(
         { message: "You are not a member of this mission" },
         { status: 400 },
       );
     }
-
-    const newMissions = currentMissions.filter((id: string) => id !== missionId);
-
-    await db
-      .update(users)
-      .set({ missions: newMissions, updatedAt: new Date() })
-      .where(eq(users.id, session.userId));
+    const change = await removeMember(db, { userId: session.userId, missionId, byId: session.userId });
+    const currentMissions = change.before;
+    const newMissions = change.after;
 
     await db.insert(userProfileLogs).values({
       userId: session.userId,

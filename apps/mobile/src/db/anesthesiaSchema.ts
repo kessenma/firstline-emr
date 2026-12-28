@@ -64,6 +64,9 @@ const surgical_cases = new Table(
     signed_at: column.text, // ISO timestamp
     signed_by_id: column.text,
     signed_by_name: column.text,
+    // Set once by the server when the case starts and ends (My cases round 2, Q38).
+    started_at: column.text,
+    ended_at: column.text,
     received_at: column.text, // set by the server
     updated_at: column.text, // ISO timestamp
     // The plan (My cases, docs/features/my-cases/contract.md); read-only on the phone, changed

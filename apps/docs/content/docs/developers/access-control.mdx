@@ -26,6 +26,7 @@ code:
   - packages/shared/src/my-cases/rules.ts
   - apps/web/lib/my-cases/http.ts
   - apps/web/lib/my-cases/scope.ts
+  - apps/web/lib/missions/membership.ts
   - apps/web/db/migrations/my_cases.sql
 ---
 
@@ -117,6 +118,16 @@ and by the web and phone screens to show or hide buttons. It reads three things:
 | Anesthesia lead | The same, for anesthesia places only |
 | Clinicians | Plan a case or put themselves on one (an ask under *Picks need the planner's OK*; neither under *Planner assigns*), answer calls, take themselves off; under *Pick your own* without a planner, arrange the cases they are on |
 | Triage | Read the list; take themselves off |
+
+Before `decide`, every read and write of a mission's list checks who the caller is to that
+mission (`canReadMission` and `canWriteMission` in <Source path="apps/web/lib/my-cases/scope.ts" />):
+a current member (`team_members`, read through <Source path="apps/web/lib/missions/membership.ts" />),
+one of its planners or its anesthesia lead, or an admin. Anyone else gets 404 "Mission Not Found",
+the same answer as for a mission that doesn't exist. The organization's own list (no mission) is
+open to every approved account, and `mine=1` lists only the caller's own cases. Two exceptions:
+someone on a case may start it and take themselves off it, and someone a call reached may answer
+it, which adds them as a member. Phones get a mission's rows on the same terms (sync buckets per
+mission for members, planners and anesthesia leads).
 
 When a mission has a planner, or its style is not *Pick your own*, planning goes through a draft
 per day that planners publish; a live change from a planner then answers 409 `use_draft`. Every

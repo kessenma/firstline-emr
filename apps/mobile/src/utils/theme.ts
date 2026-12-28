@@ -10,6 +10,7 @@ import {
   borderRadius as sharedBorderRadius,
   typographyScale,
 } from '@firstline/shared/theme';
+import { typeStyles, fontForWeight } from '../theme/typography';
 
 // Re-export shared spacing and borderRadius
 export const spacing = sharedSpacing;
@@ -33,6 +34,9 @@ export const typography = {
   },
 } as const;
 
+// Shadows are black in both modes (the theme's `black` never flips).
+export const SHADOW_COLOR = lightColors.black;
+
 // Shadow presets
 export const shadows = {
   none: {
@@ -43,35 +47,35 @@ export const shadows = {
     elevation: 0,
   },
   sm: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 1 },
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 2,
   },
   md: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
   },
   lg: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 8,
     elevation: 5,
   },
   xl: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 6 },
     shadowOpacity: 0.2,
     shadowRadius: 12,
     elevation: 8,
   },
   tabBar: {
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.15,
     shadowRadius: 12,
@@ -96,9 +100,10 @@ export const sizes = {
     xl: { height: 56, paddingHorizontal: 24 },
   },
   input: {
-    sm: { height: 36, paddingHorizontal: 12, fontSize: 14 },
-    md: { height: 44, paddingHorizontal: 16, fontSize: 16 },
-    lg: { height: 52, paddingHorizontal: 20, fontSize: 18 },
+    // Text size comes from typeStyles.body (theme/typography.ts), not from here.
+    sm: { height: 36, paddingHorizontal: 12 },
+    md: { height: 44, paddingHorizontal: 16 },
+    lg: { height: 52, paddingHorizontal: 20 },
   },
   icon: {
     xs: 16,
@@ -202,13 +207,9 @@ export const helpers = {
     textAlign: 'center' as const,
   },
 
-  textBold: {
-    fontWeight: typography.fontWeight.bold,
-  },
+  textBold: fontForWeight('sans', 700),
 
-  textMedium: {
-    fontWeight: typography.fontWeight.medium,
-  },
+  textMedium: fontForWeight('sans', 500),
 
   // Create a card style
   card: (theme: Theme) => ({
@@ -261,7 +262,7 @@ export const helpers = {
     borderColor: theme.colors.border,
     borderRadius: borderRadius.md,
     color: theme.colors.text,
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
   }),
 
   // Create divider style

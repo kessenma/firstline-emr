@@ -1,50 +1,39 @@
-import { caseToStart, outcomeOfStart, NO_CASE_TO_START, START_NEEDS_CONNECTION } from '../myCases/startChoice';
+import { outcomeOfStart, startedWords, START_NEEDS_CONNECTION } from '../myCases/startChoice';
 import { caseNoticeTarget } from '../myCases/noticeTarget';
 
-const P = 'p1';
-const base = { patientId: P, missionId: 'm1', status: 'planned' as const, cancelledAt: null, listPosition: null, createdAt: '2026-12-01T00:00:00.000Z' };
-const today = () => '2026-12-28';
-
-describe('caseToStart (D7: In Surgery starts the nearest planned case)', () => {
-  it("picks today's case first, by list position", () => {
-    const cases = [
-      { ...base, id: 'b', plannedOn: '2026-12-28', listPosition: 2 },
-      { ...base, id: 'a', plannedOn: '2026-12-28', listPosition: 1 },
-      { ...base, id: 'c', plannedOn: '2026-12-27' },
-    ];
-    expect(caseToStart(cases, P, today)).toBe('a');
+describe('outcomeOfStart (Q26: In Surgery starts today\'s case, or makes one)', () => {
+  it("started today's case: 200, made false", () => {
+    const out = outcomeOfStart({ status: 200, data: { made: false, case: { id: 'c1' } } });
+    expect(out).toEqual({ kind: 'started', caseId: 'c1', made: false, laterOn: null });
+    if (out.kind === 'started') expect(startedWords(out)[0]).toBe('Case started');
   });
 
-  it('else the nearest day within 7 days, earlier first on a tie', () => {
-    const cases = [
-      { ...base, id: 'later', plannedOn: '2026-12-30' },
-      { ...base, id: 'earlier', plannedOn: '2026-12-26' },
-      { ...base, id: 'next', plannedOn: '2026-12-29' },
-    ];
-    expect(caseToStart(cases, P, today)).toBe('next');
-    expect(caseToStart(cases.slice(0, 2), P, today)).toBe('earlier');
+  it('made one and started it: 201, made true', () => {
+    const out = outcomeOfStart({ status: 201, data: { made: true, case: { id: 'new' } } });
+    expect(out).toEqual({ kind: 'started', caseId: 'new', made: true, laterOn: null });
+    if (out.kind === 'started') expect(startedWords(out)[1]).toMatch(/no case today, so one was made/);
   });
 
-  it('ignores cases outside the window, started, cancelled, or of another patient', () => {
-    const cases = [
-      { ...base, id: 'far', plannedOn: '2027-01-05' },
-      { ...base, id: 'old', plannedOn: '2026-12-20' },
-      { ...base, id: 'run', plannedOn: '2026-12-28', status: 'running' as const },
-      { ...base, id: 'off', plannedOn: '2026-12-28', cancelledAt: '2026-12-27T10:00:00.000Z' },
-      { ...base, id: 'other', plannedOn: '2026-12-28', patientId: 'p2' },
-      { ...base, id: 'noday', plannedOn: null },
-    ];
-    expect(caseToStart(cases, P, today)).toBeNull();
+  it('made one while a later case is planned: "Also planned <day>" (S2d laterCase)', () => {
+    // Stub of the start route's answer per the contract line `laterCase: {plannedOn}`.
+    const out = outcomeOfStart({ status: 201, data: { made: true, case: { id: 'new' }, laterCase: { plannedOn: '2026-12-29' } } });
+    expect(out).toMatchObject({ kind: 'started', made: true, laterOn: '2026-12-29' });
+    if (out.kind === 'started') expect(startedWords(out)[1]).toMatch(/Also planned Tue 29 Dec: that case stays on the list\.$/);
+    // Absent, null or not a day: nothing more is said.
+    for (const laterCase of [undefined, null, { plannedOn: 'soon' }]) {
+      const o = outcomeOfStart({ status: 201, data: { made: true, laterCase } });
+      expect(o).toMatchObject({ laterOn: null });
+      if (o.kind === 'started') expect(startedWords(o)[1]).not.toMatch(/Also planned/);
+    }
   });
 
   it('says why nothing changed', () => {
-    expect(outcomeOfStart('c1', { status: 200 })).toEqual({ kind: 'started', caseId: 'c1' });
-    expect(outcomeOfStart('c1', { status: 0 })).toEqual({ kind: 'not_started', message: START_NEEDS_CONNECTION });
-    expect(outcomeOfStart('c1', { status: 403, error: 'Only people on this case, planners and admins can start it.' })).toEqual({
+    expect(outcomeOfStart({ status: 0 })).toEqual({ kind: 'not_started', message: START_NEEDS_CONNECTION });
+    expect(outcomeOfStart({ status: 403, error: 'Only people on this case, planners and admins can start it.' })).toEqual({
       kind: 'not_started',
       message: 'Only people on this case, planners and admins can start it.',
     });
-    expect(NO_CASE_TO_START).toMatch(/no planned case/);
+    expect(outcomeOfStart({ status: 500 })).toEqual({ kind: 'not_started', message: "The case couldn't be started." });
   });
 });
 

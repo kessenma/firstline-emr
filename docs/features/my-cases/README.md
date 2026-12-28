@@ -401,21 +401,23 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 
 | Phase | Status |
 | --- | --- |
-| Research and proposal | Done, 27 Dec 2026 |
-| Round 1 and 2 answers | Done, 27 Dec 2026 |
-| S Server | Merged into `feat/my-cases`, 28 Dec 2026 (with `feat/my-cases-server-fixes`); contract.md |
-| W Web | Merged, 28 Dec 2026 (browser pass on a local stack; polish on `feat/my-cases-polish`) |
-| P Phone | Merged, 28 Dec 2026 (unit tests and route checks on a local stack); **simulator pass still to do** (Xcode first launch waits for an admin password) |
-| C CLI | Merged, 28 Dec 2026 (`firstline cases list/export/import`, `test-accounts create --mission-shape`) |
-| D Docs | Merged, 28 Dec 2026 (shared pages, 8 web shots; 3 phone shots owed) |
+| Research, proposal, answers (rounds 1-4) | Done, 27-28 Dec 2026 |
+| Round 1: S, W, P, C, D | Merged into `feat/my-cases`, 28 Dec 2026 |
+| Round 2 server: S2, S2b (reads by membership, pictures), S2c (writes by membership, call exception), S2d (fills close calls, import takes room teams, one role per person, `laterCase`) | Merged, 28 Dec 2026; migration `0103_my_cases_round2` |
+| Round 2 web: W2a (faces, Month · Week · Day, times, (i) sheet), W2b (scheduling assistant, Suggest a plan, room teams, click savers, import row fixing, clearing plan), W2c and W2d (polish; Theatre list URL as the one source of mission/day/view) | Merged, 28 Dec 2026 (browser passes on local stacks) |
+| Round 2 phone: P2, P2b, P2c | Merged, 28 Dec 2026, checked on the Android emulator; **iOS simulator pass still to do** (Xcode first launch) |
+| Round 2 CLI: C2 (`cases publish`, richer mission shapes) | Merged, 28 Dec 2026 |
+| Round 2 docs: D2, D2b (Planner tools, Building the list, MedGemma planned page) | Merged, 28 Dec 2026; phone shots owed (iOS only tool) |
+| Follow-up plans: programs, availability, mission-stats, medgemma | Plans merged; questions on their own boards |
 | On `main` | Not yet: waits for Kyle |
 
-Checks on `feat/my-cases` at 36ed2dc0 (main a6d935cc merged in), 28 Dec 2026: web 4509 pass / 0 fail,
-shared 1679 / 0, cli 343 / 0, web types only the known `migrate-license-keys` error, mobile types 0,
-mobile jest 2436 pass / 3 fail (the known App and SharedComponents suites), baseline current, docs
-code refs resolve; upgrade rehearsal from main's seeded database: 1 migration, no risky statements,
-users and patients rows identical, every new table with a primary key and in the publication,
-access snapshot differs only by the new `case_list` and `case_drafts_admin` buckets; web production
-build passes; the CLI end-to-end kit 28/28 on the merged tree.
+Checks on `feat/my-cases` at 836d8e90 (main d22d72d8 merged in), 28 Dec 2026: web 4589 pass / 0 fail,
+shared 1754 / 0, cli 353 / 0, web types only the known `migrate-license-keys` error, mobile types 0,
+mobile jest 2476 pass / 3 fail (the known App and SharedComponents suites), baseline current, docs
+code refs resolve; upgrade rehearsal from main's seeded database: 2 migrations, no risky statements,
+users rows identical, patients rows not rewritten (same xmin; new columns only), every new table with
+a primary key and in the publication, access snapshot differs only by the new `case_list` and
+`case_drafts_admin` buckets; web production build passes.
 
-Next task: Kyle's go to merge into `main` (see "Going live" in [log.md](log.md)); the simulator pass.
+Next task: Kyle's go to merge into `main` (see "Going live" in [log.md](log.md)); the iOS simulator
+pass when Xcode is set up.

@@ -449,7 +449,7 @@ class PushNotificationService {
         // Theatre list on that day, everyone else's My cases (utils/myCases/noticeTarget.ts).
         case 'case_list': {
           const target = caseNoticeTarget(data);
-          nav.navigate('Dashboard', { screen: target.screen, params: target.params });
+          nav.navigate('Dashboard', { screen: target.screen, params: target.params, initial: false });
           return;
         }
 

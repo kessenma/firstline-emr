@@ -12,7 +12,7 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/components/hooks/useToast";
 import type { ThemeMode } from '@firstline/shared/user';
 import type { UnitSystem } from '@firstline/shared/visits';
-import type { StartScreen } from '@firstline/shared/my-cases';
+import type { StartScreen, TimeFormat, TimeZoneMode } from '@firstline/shared/my-cases';
 
 // Default settings for new users - all notification settings default to false
 const DEFAULT_SETTINGS: UserSettings = {
@@ -43,6 +43,10 @@ interface UserSettings {
   startScreen?: StartScreen;
   /** D6: the "Case list" notification switch. */
   notifyCaseList?: boolean | null;
+  /** Q33: how times show (contract round 2, "How times show"). */
+  timeFormat?: TimeFormat;
+  timeZoneMode?: TimeZoneMode;
+  homeTimeZone?: string | null;
 }
 
 // Using API wrapper in the hook below for auth-expiry handling and headers

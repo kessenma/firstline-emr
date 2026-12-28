@@ -14,10 +14,18 @@
 //                   made-up patients arrived on each day so far: those of earlier days cleared and
 //                   waiting for a case, today's not cleared yet. Nothing is planned.
 //
+// Round 2 (docs/features/my-cases/next.md), in both shapes: every account of the set (a
+// pending one too) is a member (`team_members`); the mission's day runs 07:30 to 16:30; cleared patients carry
+// the operation and minutes planned at clearing; one room has a published team on one day
+// (before arrival: the first day's Room 1, the people of its first case; on the ground: today's
+// Room 1); and three more made-up patients have a finished, signed case each with start and end
+// times (the same operation by the same surgeon), so learned durations show.
+//
 // Everything is made by an account of the set (the mission, its patients, its cases), which is
 // how `firstline test-accounts remove` takes it all away again (removalPlan.ts: missions,
-// patients and cases made by the set's accounts; the mission's settings, roles and publications
-// go with the mission). Patients carry the set's made-up family name, "Testpatient (<label>)".
+// patients and cases made by the set's accounts; the mission's settings, roles, publications,
+// members and room teams go with the mission). Patients carry the set's made-up family name,
+// "Testpatient (<label>)".
 //
 // planMissionShape is pure (tests fix the clock and the ids); writeMissionShape writes the plan
 // inside the create transaction.
@@ -40,11 +48,13 @@ import { TEST_PATIENT_LAST_NAME, type TestMissionShape, type TestMissionView } f
 import {
   caseAssignments,
   caseListPublications,
+  caseRoomTeams,
   missionCaseSettings,
   missionRoles,
   missions,
   patients,
   surgicalCases,
+  teamMembers,
   users,
 } from "@/db/schema";
 import { assignPatientSpecialties } from "@/lib/specialties/assign";
@@ -68,9 +78,12 @@ export interface ShapePatient {
   firstName: string;
   lastName: string;
   dob: string;
-  status: "Pre-Op / Cleared" | "Pre-Op / Not Cleared";
+  status: "Pre-Op / Cleared" | "Pre-Op / Not Cleared" | "Post-Op / Discharged";
   createdAt: Date;
   specialties: string[];
+  /** What was planned when the patient was cleared (round 2, Q41); cleared patients only. */
+  plannedOperation: string | null;
+  plannedMinutes: number | null;
 }
 
 export interface ShapeCase {
@@ -84,6 +97,25 @@ export interface ShapeCase {
   people: Array<{ role: "surgeon" | "assistant" | "anesthesia_provider"; account?: ShapeAccount; name?: string }>;
 }
 
+/** A case done before, with its times (round 2, Q38), so learned durations have something to show. */
+export interface ShapeFinishedCase {
+  id: string;
+  patientKey: number;
+  day: string;
+  room: string;
+  operation: string;
+  startedAt: Date;
+  endedAt: Date;
+  surgeon: ShapeAccount;
+}
+
+/** One room's published team on one day (round 2, Q37). */
+export interface ShapeRoomTeam {
+  day: string;
+  room: string;
+  slots: Array<{ role: "surgeon" | "anesthesia" | "assistant"; account?: ShapeAccount; name?: string }>;
+}
+
 export interface MissionShapePlan {
   shape: TestMissionShape;
   missionId: string;
@@ -93,16 +125,25 @@ export interface MissionShapePlan {
   endDay: string;
   days: string[];
   rooms: string[];
+  /** The day's start and end in mission time (round 2, Q33). */
+  dayStart: string;
+  dayEnd: string;
   creator: ShapeAccount;
   planner: ShapeAccount | null;
+  /** Every account of the set, pending ones too: `team_members` rows (round 2, Q24). */
   members: ShapeAccount[];
   patients: ShapePatient[];
   cases: ShapeCase[];
+  finished: ShapeFinishedCase[];
+  roomTeam: ShapeRoomTeam | null;
   /** Import rows; `mrnOf` fills record numbers once the patients exist. */
   importRows: (mrnOf: (key: number) => string | null) => ImportRow[];
 }
 
 export const SHAPE_TIME_ZONE = "UTC";
+/** Not the defaults (08:00 to 16:00), so a Day view shows the mission's own setting. */
+export const SHAPE_DAY_START = "07:30";
+export const SHAPE_DAY_END = "16:30";
 const ROOMS = ["Room 1", "Room 2"];
 const FIRST_NAMES = ["Amal", "Bilal", "Carmen", "Dina", "Emil", "Fadi", "Gita", "Hana", "Idris", "Jana", "Karim", "Lena"];
 const OPERATIONS = [
@@ -129,6 +170,7 @@ const dayOf = (d: Date) => d.toISOString().slice(0, 10);
 const atUtc = (day: string, hour: number) => new Date(`${day}T${String(hour).padStart(2, "0")}:00:00Z`);
 
 function patientOf(i: number, label: string, status: ShapePatient["status"], createdAt: Date, specialties: string[]): ShapePatient {
+  const cleared = status === "Pre-Op / Cleared";
   return {
     key: i,
     firstName: FIRST_NAMES[i % FIRST_NAMES.length]!,
@@ -138,7 +180,45 @@ function patientOf(i: number, label: string, status: ShapePatient["status"], cre
     status,
     createdAt,
     specialties,
+    plannedOperation: cleared ? OPERATIONS[i % OPERATIONS.length]! : null,
+    plannedMinutes: cleared ? MINUTES[i % MINUTES.length]! : null,
   };
+}
+
+/** Durations of the three finished cases: one operation by one surgeon, so its median shows. */
+const FINISHED_MINUTES = [55, 65, 60];
+
+/**
+ * Three made-up patients whose operations are done (keys after the others), each with a signed
+ * case that has a start and an end time, all the same operation by the same surgeon (three is
+ * what the operation-and-surgeon median needs).
+ */
+function finishedOf(
+  first: number,
+  days: readonly string[],
+  label: string,
+  surgeon: ShapeAccount,
+  specialtyFor: (i: number) => string[],
+  newId: () => string,
+): { patients: ShapePatient[]; finished: ShapeFinishedCase[] } {
+  const patients: ShapePatient[] = [];
+  const finished: ShapeFinishedCase[] = [];
+  FINISHED_MINUTES.forEach((minutes, k) => {
+    const key = first + k;
+    const day = days[k]!;
+    const startedAt = atUtc(day, 9 + 2 * k);
+    patients.push(patientOf(key, label, "Post-Op / Discharged", atUtc(day, 7), specialtyFor(key)));
+    finished.push({ id: newId(), patientKey: key, day, room: ROOMS[1]!, operation: OPERATIONS[0]!, startedAt, endedAt: new Date(startedAt.getTime() + minutes * 60_000), surgeon });
+  });
+  return { patients, finished };
+}
+
+/** A room's team: surgeon, an assistant when there is one, and the typed anesthetist. */
+function teamOf(day: string, surgeon: ShapeAccount | null, assistant: ShapeAccount | null): ShapeRoomTeam | null {
+  if (!surgeon) return null;
+  const slots: ShapeRoomTeam["slots"] = [{ role: "surgeon", account: surgeon }, { role: "anesthesia", name: SHAPE_ANESTHETIST }];
+  if (assistant) slots.push({ role: "assistant", account: assistant });
+  return { day, room: ROOMS[0]!, slots };
 }
 
 export function planMissionShape(
@@ -158,6 +238,7 @@ export function planMissionShape(
   const missionId = newId();
   const name = `Test mission (${label})`;
   const earlier = new Date(now.getTime() - 3_600_000);
+  const common = { missionId, name, rooms: ROOMS, dayStart: SHAPE_DAY_START, dayEnd: SHAPE_DAY_END, creator, members: [...accounts] };
 
   if (shape === "on_ground") {
     const startDay = addDays(today, -2);
@@ -171,20 +252,21 @@ export function planMissionShape(
         made.push(patientOf(i, label, day === today ? "Pre-Op / Not Cleared" : "Pre-Op / Cleared", createdAt, specialtyFor(i)));
       }
     });
+    // Done on the first two days of the mission.
+    const done = finishedOf(made.length, [days[0]!, days[1]!, days[1]!], label, clinicians[0] ?? creator, specialtyFor, newId);
     return {
+      ...common,
       shape,
-      missionId,
-      name,
       status: "active",
       startDay,
       endDay: days[4]!,
       days,
-      rooms: ROOMS,
-      creator,
       planner: null,
-      members: clinicians,
-      patients: made,
+      patients: [...made, ...done.patients],
       cases: [],
+      finished: done.finished,
+      // Today's Room 1 team: a case put there today (by hand or by import) takes it.
+      roomTeam: teamOf(today, clinicians[0] ?? null, clinicians[1] ?? null),
       importRows: () => [],
     };
   }
@@ -214,6 +296,12 @@ export function planMissionShape(
     return { id: newId(), patientKey: i, day, room, position, minutes: MINUTES[i % MINUTES.length]!, operation: OPERATIONS[i]!, people };
   });
   const nextPlace = (day: string, room: string) => (positions.get(`${day}|${room}`) ?? 0) + 1;
+  // Done three, two and one day ago, before this trip starts: history for the learned minutes.
+  const done = finishedOf(made.length, [addDays(today, -3), addDays(today, -2), addDays(today, -1)], label, clinicians[0] ?? creator, specialtyFor, newId);
+  // The first day's Room 1 team is the people of its first case, so the published list and the
+  // team agree; a case put in that room that day (an import, a publish) takes the team.
+  const firstCase = cases[0];
+  const firstAssistant = firstCase?.people.find((p) => p.role === "assistant")?.account ?? null;
   const surgeonEmail = clinicians[0]?.email ?? null;
   const importRows = (mrnOf: (key: number) => string | null): ImportRow[] => [
     { mrn: mrnOf(8), plannedOn: days[0]!, operation: OPERATIONS[8]!, room: ROOMS[0], listPosition: nextPlace(days[0]!, ROOMS[0]!), plannedMinutes: 60, surgeonEmail },
@@ -226,19 +314,17 @@ export function planMissionShape(
     { mrn: mrnOf(0), plannedOn: days[0]!, operation: "Second look", room: ROOMS[0], listPosition: 1 },
   ];
   return {
+    ...common,
     shape,
-    missionId,
-    name,
     status: "planned",
     startDay,
     endDay: days[4]!,
     days,
-    rooms: ROOMS,
-    creator,
     planner,
-    members: clinicians,
-    patients: made,
+    patients: [...made, ...done.patients],
     cases,
+    finished: done.finished,
+    roomTeam: teamOf(days[0]!, surgeonOf(0), firstAssistant),
     importRows,
   };
 }
@@ -277,6 +363,8 @@ export async function writeMissionShape(tx: Tx, plan: MissionShapePlan, now: Dat
     rooms: plan.rooms,
     reminderTime: "17:00",
     reminderPush: true,
+    dayStart: plan.dayStart,
+    dayEnd: plan.dayEnd,
     updatedById: by.id,
     createdAt: earlier,
     updatedAt: earlier,
@@ -284,9 +372,21 @@ export async function writeMissionShape(tx: Tx, plan: MissionShapePlan, now: Dat
   if (plan.planner) {
     await tx.insert(missionRoles).values({ missionId: plan.missionId, scopeKey: plan.missionId, userId: plan.planner.id, role: "planner", addedById: by.id, createdAt: earlier });
   }
-  // Members of the mission (users.missions), so calls for a place reach the set's clinicians.
+  // Every account of the set (pending ones too) is a member of the mission (team_members; a trigger keeps
+  // users.missions as their copy): calls for a place reach the set's clinicians, and the
+  // mission's case rows sync to each member's phone.
   for (const m of plan.members) {
-    await tx.update(users).set({ missions: [plan.missionId] }).where(eq(users.id, m.id));
+    await tx.insert(teamMembers).values({
+      kind: "mission",
+      missionId: plan.missionId,
+      userId: m.id,
+      how: "test_accounts",
+      addedById: by.id,
+      addedByName: byName,
+      joinedAt: earlier,
+      createdAt: earlier,
+      updatedAt: earlier,
+    });
   }
 
   const ids = new Map<number, { id: string; mrn: string | null }>();
@@ -305,6 +405,8 @@ export async function writeMissionShape(tx: Tx, plan: MissionShapePlan, now: Dat
         isPatient: true,
         careTeam: [],
         missionId: plan.missionId,
+        plannedOperation: p.plannedOperation,
+        plannedMinutes: p.plannedMinutes,
         createdById: by.id,
         createdAt: p.createdAt,
         updatedAt: p.createdAt,
@@ -368,6 +470,75 @@ export async function writeMissionShape(tx: Tx, plan: MissionShapePlan, now: Dat
     });
   }
 
+  // Finished cases, signed, with their start and end times (the durations route reads them).
+  for (const f of plan.finished) {
+    const patientId = ids.get(f.patientKey)!.id;
+    const surgeonName = personName(f.surgeon);
+    await tx.insert(surgicalCases).values({
+      id: f.id,
+      patientId,
+      missionId: plan.missionId,
+      operation: f.operation,
+      status: "signed",
+      createdAt: f.startedAt,
+      createdById: f.surgeon.id,
+      createdByName: surgeonName,
+      deviceId: "web",
+      receivedAt: f.startedAt,
+      updatedAt: f.endedAt,
+      plannedOn: f.day,
+      room: f.room,
+      listPosition: 1,
+      confirmedAt: f.startedAt,
+      confirmedById: f.surgeon.id,
+      confirmedByName: surgeonName,
+      startedAt: f.startedAt,
+      endedAt: f.endedAt,
+      signedAt: f.endedAt,
+      signedById: f.surgeon.id,
+      signedByName: surgeonName,
+      planChangedAt: f.startedAt,
+      planChangedByName: surgeonName,
+    });
+    await tx.insert(caseAssignments).values({
+      caseId: f.id,
+      patientId,
+      missionId: plan.missionId,
+      scopeKey: plan.missionId,
+      userId: f.surgeon.id,
+      name: surgeonName,
+      role: "surgeon",
+      state: "on",
+      via: "self",
+      addedById: f.surgeon.id,
+      addedByName: surgeonName,
+      publishedAt: f.startedAt,
+      createdAt: f.startedAt,
+      updatedAt: f.startedAt,
+    });
+  }
+
+  // One room's published team for one day (a case put in that room that day takes it).
+  if (plan.roomTeam) {
+    const publisher = plan.planner ?? by;
+    for (const s of plan.roomTeam.slots) {
+      await tx.insert(caseRoomTeams).values({
+        missionId: plan.missionId,
+        scopeKey: plan.missionId,
+        day: plan.roomTeam.day,
+        room: plan.roomTeam.room,
+        role: s.role,
+        userId: s.account?.id ?? null,
+        name: s.account ? personName(s.account) : s.name!,
+        publishedAt: earlier,
+        publishedById: publisher.id,
+        publishedByName: personName(publisher),
+        createdAt: earlier,
+        updatedAt: earlier,
+      });
+    }
+  }
+
   const planned = new Set(plan.cases.map((c) => c.patientKey));
   return {
     id: plan.missionId,
@@ -380,5 +551,13 @@ export async function writeMissionShape(tx: Tx, plan: MissionShapePlan, now: Dat
     patients: plan.patients.length,
     waiting: plan.patients.filter((p) => p.status === "Pre-Op / Cleared" && !planned.has(p.key)).length,
     importRows: plan.importRows((key) => ids.get(key)?.mrn ?? null),
+    members: plan.members.length,
+    dayStart: plan.dayStart,
+    dayEnd: plan.dayEnd,
+    finishedCases: plan.finished.length,
+    roomTeam: plan.roomTeam
+      ? { day: plan.roomTeam.day, room: plan.roomTeam.room, people: plan.roomTeam.slots.map((s) => (s.account ? personName(s.account) : s.name!)) }
+      : null,
+    clearingPlans: plan.patients.filter((p) => p.plannedOperation).length,
   };
 }
