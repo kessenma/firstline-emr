@@ -14,6 +14,7 @@ import { useDemo } from "@/components/demo/useDemo";
 import { useDemoMedia } from "@/components/demo/demoMedia";
 import { demoChatScope } from "@/lib/demo/tryMedia";
 import { withDemoMessages } from "./view-model/demoChatMessages";
+import { translationsToSave as pickTranslationsToSave } from "./view-model/translationSaves";
 
 export type { TelegramMessage } from "./view-model/types";
 
@@ -242,17 +243,12 @@ const useTelegramMessagesViewModel = (
 
       setMessages(updatedMessages);
 
-      // Save translations to database if any messages were translated
+      // Save translations to database if any messages were translated: only the ones this
+      // click made or changed. Re-sending the others would rewrite their rows, which every
+      // phone then downloads again.
       if (translatedCount > 0) {
         try {
-          const translationsToSave = updatedMessages
-            .filter((msg) => msg.isTranslated && msg.translatedText)
-            .map((msg) => ({
-              id: msg._id,
-              translatedText: msg.translatedText,
-              isTranslated: msg.isTranslated,
-              showTranslated: msg.showTranslated,
-            }));
+          const translationsToSave = pickTranslationsToSave(messages, updatedMessages);
 
           if (translationsToSave.length > 0) {
             const saveResponse = await fetch(
