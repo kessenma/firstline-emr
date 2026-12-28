@@ -40,6 +40,10 @@ No rankings anywhere.
 | ST3 | Small groups in the team view? | Groups under 5 fold into "Other" | D3, unchanged; also applies to exports |
 | ST4 | Who sees each surgeon's own times? | The surgeon and admins; "whatever you think is best to not make it into a competition" | D4, and the no-competition rules in D9 |
 | ST5 | A patient target per mission? | **Now, in the first phase** | `missions.patient_target` in Phase 1; shown as a team progress bar |
+| ST6 | Who sees how many cases each person took? | Only that person, in My mission; admins in Statistics. "we can add that research in the sources section of the docs too, to explain the design." | D7, D9; the research goes on `about/sources-and-credits.mdx` (Phase 3 docs) |
+| ST7 | What goes in My mission? | All the cards | D7 as written |
+| ST8 | Who may export? | Summary for admins and planners; Case list for admins only | D8 as written |
+| ST9 | A share button on My mission? | Not in the first version; maybe later an image with totals only | Non-goal for now |
 
 ## Why this is needed
 
@@ -278,7 +282,9 @@ record numbers, and another mission's planner gets 403.
 - [ ] Recap function and a route that only ever answers for the caller
 - [ ] Cards on both mission sheets; highlighted after the mission ends
 - [ ] Test: the response holds no other person's counts beyond the shared-cases line
-- [ ] Docs: a short "My mission" section
+- [ ] Docs: a short "My mission" section, and the research behind the no-competition design
+  (Wrapped, Viva Insights, GitHub streaks, surgeon report cards) cited on
+  `apps/docs/content/docs/about/sources-and-credits.mdx` with a line linking to it (ST6)
 
 **Done when:** a surgeon and an anesthetist on the seeded mission each see their own cards, and
 asking for someone else's recap is impossible by design (no user id in the route).
@@ -296,15 +302,7 @@ asking for someone else's recap is impossible by design (no user id in the route
 
 ## Open questions
 
-For the board **mission-stats** (https://questions.testing.firstline.care/b/mission-stats), each
-with the recommended answer first.
-
-| # | Question | Recommended |
-| --- | --- | --- |
-| ST6 | "How many cases individuals took": who sees a person's case count? | Only that person (in My mission); admins in Statistics |
-| ST7 | What goes in My mission? | Your cases, time in theatre, top operations or drugs, diagnoses by code, the 3 people you shared most cases with, first case and longest day (D7) |
-| ST8 | Who may export? | Summary: admins and the mission's planners; Case list (no names or record numbers): admins only (D8) |
-| ST9 | A share button on My mission? | Not in the first version; maybe later an image with your totals only |
+None open: ST1-ST9 are answered (Decisions from Kyle above).
 
 ## Rules for agents working on this
 
