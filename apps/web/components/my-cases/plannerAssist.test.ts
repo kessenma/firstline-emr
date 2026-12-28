@@ -2,6 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import { emptyDraft, type CaseListItem, type DayRoomTeam, type WaitingPatient } from "@firstline/shared/my-cases";
 import { setTeamSlot, teamFillOf, teamOf, teamsByDay, teamDrafted } from "./teamEdits";
+import { addNewCase, revertCase, setFields } from "./draftEdits";
 import { draftReasonsOf, learnedMinutes, suggestExisting, suggestPatients, suggestTeams, SUGGESTED_OPERATION } from "./suggestInput";
 
 const D = "2027-01-25";
@@ -53,6 +54,14 @@ describe("room teams in the draft", () => {
     expect(byDay.get(T)).toEqual([]);
     expect(teamDrafted([{ day: D, data: d }], D, "OR 1")).toBe(true);
     expect(teamDrafted([{ day: D, data: d }], D, "OR 2")).toBe(false);
+  });
+
+  test("other draft edits keep the day's team changes (they once dropped them)", () => {
+    let d = setTeamSlot(emptyDraft(stamp.at), "OR 1", "surgeon", { userId: OMAR, name: "Omar Test" }, stamp);
+    d = addNewCase(d, "n1", { patientId: "p1", operation: "Hip", plannedOn: D }, stamp);
+    d = setFields(d, null, "n1", { room: "OR 1" }, stamp);
+    d = revertCase(d, "n1", d.baseAt);
+    expect(d.roomTeams?.["OR 1"]?.slots.surgeon?.name).toBe("Omar Test");
   });
 
   test("a planned case takes the team for its empty roles; started, cancelled or roomless ones don't", () => {

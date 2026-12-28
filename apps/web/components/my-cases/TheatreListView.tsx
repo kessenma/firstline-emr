@@ -113,7 +113,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const namesQ = usePatientSummaries(unknownPatients);
   const patients = useMemo(() => {
     const map = new Map<string, CasePatientSummary>(namesQ.data ?? []);
-    for (const w of list?.waiting ?? []) map.set(w.id, { id: w.id, firstName: w.firstName, lastName: w.lastName, initials: w.initials, mrn: w.mrn, status: "Pre-Op / Cleared" });
+    for (const w of list?.waiting ?? []) map.set(w.id, { id: w.id, firstName: w.firstName, lastName: w.lastName, initials: w.initials, mrn: w.mrn, status: "Pre-Op / Cleared", dob: w.dob ?? null, weightKg: w.weightKg ?? null });
     return map;
   }, [list?.waiting, namesQ.data]);
 

@@ -31,7 +31,7 @@ export const FIX_COLUMNS: ReadonlyArray<{ key: ImportColumn; label: string; widt
   { key: "mrn", label: "Record", width: "w-24" },
   { key: "firstName", label: "First name", width: "w-28" },
   { key: "lastName", label: "Last name", width: "w-28" },
-  { key: "dob", label: "Born", width: "w-28" },
+  { key: "dob", label: "Born", width: "w-32" },
   { key: "plannedOn", label: "Day", width: "w-28" },
   { key: "operation", label: "Operation", width: "w-40" },
   { key: "room", label: "Room", width: "w-24" },

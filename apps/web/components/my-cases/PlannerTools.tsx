@@ -418,14 +418,15 @@ export function ImportDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
+      {/* Not the scroll area: its content grows to the widest row, so the fix table scrolls itself. */}
+      <DialogContent scrollable={false} style={{ maxWidth: "min(1000px, 95vw)" }}>
         <DialogHeader>
           <DialogTitle>Import from a spreadsheet</DialogTitle>
           <DialogDescription>
             A CSV file with one case per row. Patients are matched by record number, else by name and date of birth. Fix rows in the table before planning them; rows that match nobody are marked, and the import never creates patients.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex min-w-0 flex-col gap-3">
+        <div className="flex max-h-[60vh] min-w-0 flex-col gap-3 overflow-y-auto py-3">
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
               <FileUp className="h-4 w-4" aria-hidden />
@@ -482,7 +483,7 @@ export function ImportDialog({
             </div>
           )}
         </div>
-        <DialogFooter className="gap-2">
+        <DialogFooter className="gap-2" style={{ position: "static" }}>
           <Button type="button" intent="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>

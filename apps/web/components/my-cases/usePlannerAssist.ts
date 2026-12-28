@@ -213,6 +213,12 @@ export function usePlannerAssist(o: {
         cases.filter((c) => c.plannedOn === day),
         { missionRooms: settings?.rooms ?? [] },
       );
+      const planned = g.rooms.flatMap((r) => r.cases).filter((c) => c.status === "planned");
+      if (planned.length > 1 && !planned.some((c) => c.patient.dob)) {
+        // Dates of birth reach planners and admins only (Q43); without them the rules can't order.
+        setToast({ title: "Order kept", description: "No dates of birth in this list, so the age rules can't order it." });
+        return;
+      }
       const changes: PlaceChange[] = [];
       const why = new Map<string, number>();
       for (const room of g.rooms) {

@@ -140,6 +140,18 @@ describe('suggestPlan: order of a day', () => {
     expect(order).toEqual(['baby', 'four', 'ten']);
   });
 
+  test('orderRoomDay keeps the order of cases whose ages it does not know', () => {
+    const out = orderRoomDay(
+      [
+        { id: 'z', status: 'planned', listPosition: 1 },
+        { id: 'a', status: 'planned', listPosition: 2 },
+        { id: 'young', status: 'planned', listPosition: 3, dob: '2024-01-01' },
+      ],
+      { firstOfMission: false },
+    );
+    expect(out.map((o) => o.id)).toEqual(['young', 'z', 'a']);
+  });
+
   test('orderRoomDay keeps started cases on top and orders the rest', () => {
     const out = orderRoomDay(
       [

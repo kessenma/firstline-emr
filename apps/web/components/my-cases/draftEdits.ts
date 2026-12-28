@@ -36,6 +36,8 @@ function copy(draft: DraftData | null | undefined, baseAt: string): DraftData {
     baseAt: d.baseAt,
     cases: Object.fromEntries(Object.entries(d.cases).map(([k, v]) => [k, { ...v, fields: { ...v.fields }, stamps: { ...v.stamps } }])),
     assignments: { ...d.assignments },
+    // Round 2: room team changes ride along untouched (dropping them lost a planner's teams).
+    ...(d.roomTeams ? { roomTeams: { ...d.roomTeams } } : {}),
   };
 }
 

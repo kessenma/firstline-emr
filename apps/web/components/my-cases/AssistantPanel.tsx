@@ -24,6 +24,7 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { Switch } from "@/components/ui/switch";
 import { ToggleGroup } from "@/components/ui/toggle-group";
 import { useToast } from "@/components/hooks/useToast";
+import { cn } from "@/lib/utils";
 import { MedGemmaButton } from "../medgemma/MedGemmaButton";
 import * as api from "./casesApi";
 
@@ -50,11 +51,11 @@ const formOf = (s: CaseSettings): Form => ({
 
 const WEIGHTS = Array.from({ length: ASSISTANT_RULE_WEIGHT.max - ASSISTANT_RULE_WEIGHT.min + 1 }, (_, i) => String(ASSISTANT_RULE_WEIGHT.min + i));
 
-function Row({ label, help, htmlFor, children }: { label: string; help: string; htmlFor?: string; children: React.ReactNode }) {
+function Row({ label, help, htmlFor, stacked, children }: { label: string; help: string; htmlFor?: string; stacked?: boolean; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5 border-b border-border py-3 last:border-0">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Label htmlFor={htmlFor} className="text-sm font-medium">
+        <Label htmlFor={htmlFor} className={cn("text-sm font-medium", stacked && "basis-full")}>
           {label}
         </Label>
         {children}
@@ -127,7 +128,7 @@ export function AssistantPanel({
         <section aria-label="Rules" className="flex flex-col">
           <h3 className="text-sm font-semibold">Rules</h3>
           {ASSISTANT_RULES.map((id) => (
-            <Row key={id} label={RULE_WORDS[id].label} help={RULE_WORDS[id].help} htmlFor={`rule-${id}`}>
+            <Row key={id} label={RULE_WORDS[id].label} help={RULE_WORDS[id].help} htmlFor={`rule-${id}`} stacked>
               <div className="flex items-center gap-3">
                 <ToggleGroup
                   label={`${RULE_WORDS[id].label}: weight`}

@@ -162,6 +162,8 @@ export interface RowIssuesPanelProps {
   /** Shown after the error count ("upload blocked"). */
   blockedWord?: string;
   errorHint?: string;
+  /** The line above the corrected values. */
+  correctedHint?: string;
   onShowAllowed?: () => void;
 }
 
@@ -172,6 +174,7 @@ export function RowIssuesPanel({
   onApplyAll,
   blockedWord = "upload blocked",
   errorHint = "The following values don't match any allowed options. Fix them before uploading.",
+  correctedHint = "Case mismatches were automatically fixed:",
   onShowAllowed,
 }: RowIssuesPanelProps) {
   if (issues.length === 0) return null;
@@ -187,7 +190,7 @@ export function RowIssuesPanel({
             </span>
           </div>
           <p className="text-sm text-blue-700 dark:text-blue-300">
-            Case mismatches were automatically fixed:
+            {correctedHint}
           </p>
           <ul className="text-sm text-blue-700 dark:text-blue-300 space-y-1 max-h-24 overflow-y-auto">
             {issues

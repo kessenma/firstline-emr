@@ -276,7 +276,8 @@ interface OrderPatient {
 
 /**
  * Younger first: a later date of birth is younger; unknown last. Weight breaks ties (lighter
- * first), then the id, so the order never depends on input order.
+ * first); full ties keep the order given (Order this day keeps a room's order where it knows
+ * nothing; Suggest a plan hands its cases over in a fixed order).
  */
 function youngerFirst(a: OrderPatient, b: OrderPatient): number {
   const da = a.dob ?? '';
@@ -289,7 +290,8 @@ function youngerFirst(a: OrderPatient, b: OrderPatient): number {
   const wa = a.weightKg ?? Number.POSITIVE_INFINITY;
   const wb = b.weightKg ?? Number.POSITIVE_INFINITY;
   if (wa !== wb) return wa - wb;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  // Same age and weight (or neither known): keep the order given (sort is stable).
+  return 0;
 }
 
 /** Older and larger first (unknown last). */
@@ -304,7 +306,7 @@ function olderFirst(a: OrderPatient, b: OrderPatient): number {
   const wa = a.weightKg ?? Number.NEGATIVE_INFINITY;
   const wb = b.weightKg ?? Number.NEGATIVE_INFINITY;
   if (wa !== wb) return wb - wa;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return 0;
 }
 
 /**

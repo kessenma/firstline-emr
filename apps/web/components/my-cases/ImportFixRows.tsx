@@ -43,6 +43,7 @@ export function ImportFixRows({
         onApplyAll={onApplyAll}
         blockedWord="fix them to plan these rows"
         errorHint="Edit the cell in the table, take a fix, or leave the row out."
+        correctedHint="Fixed on reading:"
       />
       <div className="max-h-72 overflow-auto rounded-md border border-border">
         <table className="w-max min-w-full border-collapse text-sm">
