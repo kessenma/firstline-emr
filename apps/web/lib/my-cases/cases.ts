@@ -3,11 +3,10 @@
 // cancel, confirm, start, put on, take off. Each write runs the planning rule first, in one
 // transaction with the case row locked; notices and care-team follow-ups run after it commits.
 import { randomUUID } from "node:crypto";
-import { and, eq, inArray, isNull } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   decide,
   MY_CASES_LIMITS,
-  rolesForGap,
   startStaffRole,
   todayIn,
   zoneOrUtc,
@@ -51,6 +50,7 @@ import { sendCaseNotice, noticeText } from "./notices";
 import { actorOf, assertCanWrite, loadReadableScope, loadScope, loadWritableScope, plannersOf, privateViewer, type MissionScope, type MyCasesTx } from "./scope";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { afterFill, emptyFill, fillFromTeams } from "./roomTeams";
+import { closeFilledCalls, tellCallers, type FilledCall } from "./filledCalls";
 import { initialsOf } from "@firstline/shared/my-cases";
 
 type CaseDb = typeof surgicalCases.$inferSelect;
@@ -136,17 +136,7 @@ async function itemOrThrow(tx: MyCasesTx | typeof db, caseId: string, session: U
 }
 
 /** Closes open calls of the case whose gap the live roles now fill. */
-export async function closeFilledCalls(tx: MyCasesTx, caseId: string, session: UserSession) {
-  const people = await tx.select().from(caseAssignments).where(eq(caseAssignments.caseId, caseId));
-  const liveRoles = new Set(people.filter(isLive).map((a) => a.role));
-  const open = await tx.select().from(caseCalls).where(and(eq(caseCalls.caseId, caseId), isNull(caseCalls.closedAt)));
-  const filled = open.filter((k) => rolesForGap(k.gap).some((r) => liveRoles.has(r)));
-  if (filled.length === 0) return;
-  await tx
-    .update(caseCalls)
-    .set({ closedAt: new Date(), closedById: session.userId, closedByName: sessionName(session), closeReason: "filled" })
-    .where(inArray(caseCalls.id, filled.map((k) => k.id)));
-}
+export { closeFilledCalls };
 
 // ── List ───────────────────────────────────────────────────────────────────────────────────
 
@@ -473,6 +463,7 @@ export async function startCase(caseId: string, input: StartCaseInput, session: 
 export async function assign(caseId: string, input: AssignInput, session: UserSession) {
   const name = sessionName(session);
   const adds: (CareTeamAdd | null)[] = [];
+  const filled: FilledCall[] = [];
   const out = await db.transaction(async (tx) => {
     const locked = await lockCase(tx, caseId, session);
     if (input.id) {
@@ -549,11 +540,12 @@ export async function assign(caseId: string, input: AssignInput, session: UserSe
         .set({ planChangedAt: now, planChangedByName: name, updatedAt: now })
         .where(eq(surgicalCases.id, caseId));
       if (userId) adds.push(await addCareTeamPlace(tx, locked.c.patientId, userId, input.role, session.userId));
-      await closeFilledCalls(tx, caseId, session);
+      filled.push(...(await closeFilledCalls(tx, caseId, session)));
     }
     return { locked, row: row!, created: true, other: !self };
   });
   await afterCareTeamAdds(adds);
+  await tellCallers(filled, session);
   if (out.created) {
     const { c, patient, scope } = out.locked;
     if (out.row.state === "asked") {

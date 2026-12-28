@@ -27,6 +27,7 @@ import { MyCasesError, sessionName } from "./http";
 import { actorOf, loadScope, loadWritableScope, type MissionScope, type MyCasesTx } from "./scope";
 import { saveInTx } from "./drafts";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
+import { afterFill, emptyFill, fillFromTeams, type TeamFillResult } from "./roomTeams";
 
 async function candidatesOf(missionId: string | null, session: UserSession): Promise<(ImportCandidate & { initials: string })[]> {
   const rows = await db
@@ -106,15 +107,18 @@ export async function importList(input: ImportInput, session: UserSession): Prom
   if (input.dryRun || planned.length === 0) return { dryRun: input.dryRun, matched, unmatched, written: 0, via };
 
   const adds: (CareTeamAdd | null)[] = [];
+  const fill = emptyFill();
   await db.transaction(async (tx) => {
     if (via === "draft") await writeDrafts(tx, scope, planned, session);
-    else adds.push(...(await writeLive(tx, scope, planned, session)));
+    else adds.push(...(await writeLive(tx, scope, planned, session, fill)));
   });
   await afterCareTeamAdds(adds);
+  await afterFill(fill, scope, session);
   return { dryRun: false, matched, unmatched, written: planned.length, via };
 }
 
-async function writeLive(tx: MyCasesTx, scope: MissionScope, planned: Planned[], session: UserSession) {
+/** Writes the cases live, then (as planning one does) fills them from the day's room teams. */
+async function writeLive(tx: MyCasesTx, scope: MissionScope, planned: Planned[], session: UserSession, fill: TeamFillResult) {
   const name = sessionName(session);
   const now = new Date();
   const adds: (CareTeamAdd | null)[] = [];
@@ -148,6 +152,13 @@ async function writeLive(tx: MyCasesTx, scope: MissionScope, planned: Planned[],
       await tx.insert(caseAssignments).values({ ...base, name: p.anesthesia.name, localStaffId: p.anesthesia.localStaffId, role: "anesthesia_provider" });
     }
   }
+  // The contract (room teams): a live import takes the team for the roles a case has empty.
+  const rooms = new Map<string, { day: string; room: string }>();
+  for (const p of planned) {
+    const room = p.row.room?.trim();
+    if (room) rooms.set(JSON.stringify([p.row.plannedOn, room]), { day: p.row.plannedOn, room });
+  }
+  for (const { day, room } of rooms.values()) await fillFromTeams(tx, scope, day, room, session, fill, now);
   return adds;
 }
 
