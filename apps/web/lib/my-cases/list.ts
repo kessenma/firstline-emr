@@ -23,11 +23,12 @@ import {
   type CaseWarning,
   type DayListResponse,
   type DurationsTable,
+  type PlanTeamSlot,
   type SpecialtyMinutes,
   type WaitingPatient,
 } from "@firstline/shared/my-cases";
 import { dobToDateOnly } from "@firstline/shared/patient-utils";
-import { caseAssignments, caseCalls, caseListDrafts, patients, surgicalCases, users } from "@/db/schema";
+import { caseAssignments, caseCalls, caseListDrafts, caseRoomTeams, patients, surgicalCases, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { profileImageUrl } from "@/lib/profile/imageUrl";
@@ -422,6 +423,15 @@ export function mineFilter(userId: string): SQL {
   return sql`EXISTS (SELECT 1 FROM case_assignments a WHERE a.case_id = ${surgicalCases.id} AND a.user_id = ${userId} AND a.removed_at IS NULL)`;
 }
 
+/** The day's published room team slots (roomTeams.ts reads the same rows; it imports this file). */
+async function dayTeamSlots(handle: DbOrTx, scope: MissionScope, day: string, session: Pick<UserSession, "demoSpace">): Promise<PlanTeamSlot[]> {
+  const rows = await handle
+    .select({ room: caseRoomTeams.room, role: caseRoomTeams.role, userId: caseRoomTeams.userId, localStaffId: caseRoomTeams.localStaffId, name: caseRoomTeams.name })
+    .from(caseRoomTeams)
+    .where(and(eq(caseRoomTeams.scopeKey, scope.scopeKey), eq(caseRoomTeams.day, day), demoSpaceFilter(caseRoomTeams.demoSpace, session)));
+  return rows;
+}
+
 export async function dayList(
   handle: DbOrTx,
   scope: MissionScope,
@@ -444,8 +454,10 @@ export async function dayList(
       createdAt: c.createdAt,
       patient: { firstName: c.patient.firstName, lastName: c.patient.lastName, mrn: c.patient.mrn },
       assignments: c.assignments,
+      status: c.status,
     })),
-    { roomOrder: scope.settings.rooms },
+    // The day's published room teams: the people they fill print as on the board.
+    { roomOrder: scope.settings.rooms, teams: await dayTeamSlots(handle, scope, day, session) },
   );
   return { day, title: scope.missionName, rows, text: dayListText(day, scope.missionName, rows) };
 }
