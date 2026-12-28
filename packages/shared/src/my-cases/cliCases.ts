@@ -22,6 +22,8 @@ import type {
 
 export const CLI_CASES_PATH = '/api/cli/cases';
 export const CLI_CASES_IMPORT_PATH = `${CLI_CASES_PATH}/import`;
+/** Round 2 (Q30): publish days with a key that holds the import scope. */
+export const CLI_CASES_PUBLISH_PATH = `${CLI_CASES_PATH}/publish`;
 
 /** GET /api/cli/cases?missionId=&from=&to=&draft=1 (scope `export`). */
 export interface CliCasesResponse {

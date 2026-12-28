@@ -52,6 +52,14 @@ const FIELD_WORDS: Record<keyof CaseSettings, string> = {
   rooms: "Rooms",
   reminderTime: "Reminder time",
   reminderPush: "Reminder push",
+  dayStart: "Day starts",
+  dayEnd: "Day ends",
+  assistantRules: "Scheduling assistant rules",
+  peopleMode: "Who goes on suggested cases",
+  packing: "How suggestions fill the days",
+  fillTargetPercent: "Fill each room-day to",
+  useClearingPlan: "Use the plan made at clearing",
+  specialtyMinutes: "Minutes per specialty",
 };
 
 const browserZone = () => {
