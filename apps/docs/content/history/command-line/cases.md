@@ -1,0 +1,1 @@
+- 2026-12-28: `firstline cases list`, `export` and `import` show a mission's case list, write it as a spreadsheet, and plan cases from one; `test-accounts create --mission-shape` makes made-up missions to try them on. (fab37667)

@@ -12,10 +12,12 @@ import {
   TEST_ACCOUNT_FIRST_NAME,
   TEST_ACCOUNT_KINDS,
   TEST_ACCOUNT_LIMITS,
+  TEST_MISSION_SHAPES,
   isTestAccountLabel,
   ttlProblem,
   type TestAccountKind,
   type TestAccountState,
+  type TestMissionShape,
 } from "@firstline/shared/test-accounts";
 
 export interface PlannedAccount {
@@ -39,12 +41,14 @@ export interface CreatePlan {
   keep: boolean;
   accounts: Omit<PlannedAccount, "email" | "lastName">[];
   patients: boolean;
+  /** A made-up My cases mission with its own patients (missionShape.ts); null for none. */
+  missionShape?: TestMissionShape | null;
 }
 
 export type PlanResult = { ok: true; plan: CreatePlan } | { ok: false; error: string };
 
 const refuse = (error: string): PlanResult => ({ ok: false, error });
-const KEYS = new Set(["label", "ttlSeconds", "accounts", "patients", "keep", "keepAdmin"]);
+const KEYS = new Set(["label", "ttlSeconds", "accounts", "patients", "keep", "keepAdmin", "missionShape"]);
 const ACCOUNT_KEYS = new Set(["kind", "admin", "state", "specialties", "specialtySlot"]);
 
 /** Longest specialty name and most names on one account that a request may carry. */
@@ -68,6 +72,12 @@ export function planFromRequest(body: unknown): PlanResult {
   const ttl = ttlProblem(ttlSeconds);
   if (ttl) return refuse(ttl);
   if (b.patients !== undefined && typeof b.patients !== "boolean") return refuse("patients is true or false.");
+  if (b.missionShape !== undefined && !(TEST_MISSION_SHAPES as readonly unknown[]).includes(b.missionShape)) {
+    return refuse(`missionShape is one of: ${TEST_MISSION_SHAPES.join(", ")}.`);
+  }
+  const missionShape = (b.missionShape as TestMissionShape | undefined) ?? null;
+  // A mission's patients are made-up patients of the set: asking for one asks for them.
+  const patients = b.patients === true || missionShape !== null;
 
   if (!Array.isArray(b.accounts) || b.accounts.length === 0) return refuse("Ask for at least one account.");
   if (b.accounts.length > TEST_ACCOUNT_LIMITS.perSet) {
@@ -118,7 +128,7 @@ export function planFromRequest(body: unknown): PlanResult {
     accounts.push({ kind, admin: a.admin === true, state, specialties, specialtySlot, firstName: TEST_ACCOUNT_FIRST_NAME });
   }
 
-  if (b.patients === true && !accounts.some((a) => a.state === "approved")) {
+  if (patients && !accounts.some((a) => a.state === "approved")) {
     return refuse("Patients need at least one approved account in the set.");
   }
   // A kept admin is made only when the request says so by name; the word alone means nothing.
@@ -127,7 +137,7 @@ export function planFromRequest(body: unknown): PlanResult {
   if (b.keepAdmin === true && !keptAdmin) return refuse("keepAdmin goes with keep and an admin account.");
   return {
     ok: true,
-    plan: { label: (b.label as string | undefined) ?? null, ttlSeconds: ttlSeconds as number, keep, accounts, patients: b.patients === true },
+    plan: { label: (b.label as string | undefined) ?? null, ttlSeconds: ttlSeconds as number, keep, accounts, patients, missionShape },
   };
 }
 

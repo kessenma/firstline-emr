@@ -1,0 +1,121 @@
+---
+title: Case lists
+description: A mission's case list in a terminal or as a spreadsheet, and planning cases before the team arrives from a spreadsheet, with firstline cases.
+keyFiles:
+  - apps/cli/src/commands/cases.ts
+  - packages/shared/src/my-cases/importCsv.ts
+code:
+  - packages/shared/src/my-cases/cliCases.ts
+  - packages/shared/src/my-cases/importRows.ts
+  - apps/web/app/api/cli/cases/
+  - apps/web/lib/my-cases/cliCases.ts
+  - apps/web/lib/my-cases/importList.ts
+  - apps/web/lib/testAccounts/missionShape.ts
+  - apps/cli/src/commands.ts
+  - docs/features/my-cases/
+---
+
+The same lists as **My cases** and the **Theatre list** in the app
+([My cases](/clinicians/my-cases/)), from a terminal. Useful when a mission plans its cases
+before the team arrives and the plan lives in a spreadsheet.
+
+| Command | Does | Key needs |
+| --- | --- | --- |
+| `cases list` | A mission's list for some days, in the terminal | **Export** |
+| `cases export` | The same list as a spreadsheet (CSV) | **Export** |
+| `cases import <file>` | Plans cases from a spreadsheet: a dry run, then `--apply` | **Import** |
+
+`--mission` takes the mission's id or exact name, or `org` on a server without missions. Days
+are the mission's own days (its time zone): `--day 2027-01-04`, or `--from` and `--to` (62 days
+at most). Without them: today and tomorrow.
+
+## See a list
+
+```sh
+firstline cases list --mission "Clinic A" --from 2027-01-04 --to 2027-01-08
+firstline cases list --mission "Clinic A" --day 2027-01-04 --draft
+```
+
+```text
+Mon 4 Jan
+    Room 1        1    60 min    1046  A.T.  Inguinal hernia repair  · Surgeon: … · not confirmed yet
+    Room 2        1    90 min    1047  B.T.  Cleft lip repair  · Surgeon: … · not confirmed yet
+```
+
+- Each case shows room, place in the day, planned minutes, record number, initials, the
+  operation and who is on it, like the printed day list. Cancelled cases are left out.
+- `--draft` adds each day's draft as it will look after **Publish**, changed cases marked `*`.
+  Nothing is published from the command line.
+- `--names` shows full names. On a terminal it needs `--force`, as every patient record does.
+
+## Write it as a spreadsheet
+
+```sh
+firstline cases export --mission "Clinic A" --from 2027-01-04 --to 2027-01-08 --out week.csv
+```
+
+The file is readable by you only and is never written over without `--force`. `--out -`
+writes to a pipe. Its day, room, order, minutes and record number columns are the import's own,
+so the file can be edited and imported again.
+
+## Plan from a spreadsheet
+
+```sh
+firstline cases import --template --out plan.csv
+firstline cases import --mission "Clinic A" plan.csv
+firstline cases import --mission "Clinic A" plan.csv --apply
+```
+
+One row per case. The header row names the columns; other spellings in brackets work too.
+
+| Column | Meaning |
+| --- | --- |
+| `mrn` (Record number) | The patient's record number |
+| `firstName`, `lastName`, `dob` | Instead of a record number: name and date of birth together |
+| `plannedOn` (Date, Day) | The day: `2027-01-04` or `4/1/2027` (day first). Needed |
+| `operation` (Procedure) | As it should read on the list. Needed |
+| `room` (Theatre), `listPosition` (Order) | Where in the day |
+| `plannedMinutes` (Minutes) | Planned length |
+| `standby` | `yes` for a case done if time allows |
+| `surgeonEmail` (Surgeon) | The surgeon's account e-mail |
+| `anesthesiaName` (Anesthesia) | A name from the mission's local staff, or typed |
+
+```text
+mrn,firstName,lastName,dob,plannedOn,operation,room,listPosition,plannedMinutes,standby,surgeonEmail,anesthesiaName
+1050,,,,2027-01-04,"Tendon transfer, hand",Room 1,2,60,,surgeon@example.org,
+,Dina,Example,1959-04-13,2027-01-07,Hip arthroplasty,Room 1,,120,,,
+```
+
+Without `--apply` the import is a dry run: nothing is written. It lists:
+
+- **Matched** rows, and whether by record number or by name and date of birth.
+- **Not matched** rows: no patient, or more than one. Nothing is made for them. The import never
+  makes patients; intake does.
+- **Clashes**: a patient who already has a case that day, the same patient twice, a place in a
+  room already taken. Warnings only.
+
+With `--apply` the matched rows go into each day's **draft** when the mission plans through a
+planner (a planner publishes in the app), or straight onto the list when it has none. Exit code
+7 means some rows matched nobody.
+
+## Made-up missions for tests
+
+On a test server with [test accounts](/command-line/test-accounts/) switched on, one command
+makes a set with a made-up mission for each way of building the list:
+
+```sh
+firstline test-accounts create --set sync-rig --label run-42 \
+  --mission-shape before-arrival --cases-csv run-42.csv --out run-42.json
+firstline test-accounts create --set sync-rig --label run-43 \
+  --mission-shape on-ground --out run-43.json
+```
+
+| Shape | What it makes |
+| --- | --- |
+| `before-arrival` | Starts in a week, five days. Planner assigns. Twelve cleared patients: eight with cases published across the days, none confirmed, four waiting. `--cases-csv` writes rows to import for the four, plus one row that matches nobody and one that clashes |
+| `on-ground` | Started two days ago. Pick your own. Two patients arrived each day so far: earlier ones cleared, today's not yet. Nothing planned |
+
+The answer prints the mission's id and the `cases list` and `cases import` lines to run next.
+Days are UTC. `test-accounts remove` takes the mission, its patients and cases away with the
+set. The key needs **API clients** for the set, and **Export** and **Import** for the cases
+commands.

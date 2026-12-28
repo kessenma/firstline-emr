@@ -39,7 +39,9 @@ import {
   type TestAccountsRotateRequest,
   type TestAccountsRotateResponse,
   type TestAccountsStatusResponse,
+  type TestMissionView,
 } from "@firstline/shared/test-accounts";
+import { importRowsCsv } from "@firstline/shared/my-cases";
 import { chmodSync, closeSync, existsSync, openSync, writeSync } from "node:fs";
 import { openSession, type Session } from "../auth";
 import { exitCodeForStatus, messageFrom, type RequestOptions } from "../http";
@@ -82,6 +84,15 @@ export function createRequest(options: CommandContext["options"]): TestAccountsC
     accounts: set ? [...set.accounts] : typed.map(parseAccountSpec),
   };
   if (options["with-patients"] === true || set?.patients) body.patients = true;
+  const shape = typeof options["mission-shape"] === "string" ? options["mission-shape"] : null;
+  if (shape !== null) {
+    if (shape !== "before-arrival" && shape !== "on-ground") throw new CliError(ExitCode.Usage, "--mission-shape is before-arrival or on-ground.");
+    body.missionShape = shape === "before-arrival" ? "before_arrival" : "on_ground";
+    body.patients = true;
+  }
+  if (typeof options["cases-csv"] === "string" && body.missionShape !== "before_arrival") {
+    throw new CliError(ExitCode.Usage, "--cases-csv goes with --mission-shape before-arrival (the only shape with rows to import).");
+  }
   if (typeof options.label === "string") {
     if (!isTestAccountLabel(options.label)) {
       throw new CliError(ExitCode.Usage, `--label is up to ${TEST_ACCOUNT_LIMITS.labelMax} lower-case letters, digits and dashes.`);
@@ -140,6 +151,20 @@ export function setLines(set: TestAccountSetView): string[] {
     `  ${used.charAt(0).toUpperCase()}${used.slice(1)} · ${set.accounts.length} accounts · ${set.patientCount} patients`,
     ...accountLines(set.accounts, false, true),
   ];
+}
+
+/** What `create` says about the made-up mission of a set (`--mission-shape`). */
+export function missionLines(mission: TestMissionView, csvFile: string | null): string[] {
+  const how = mission.shape === "before_arrival" ? "before the team arrives" : "on the ground";
+  const planned = mission.plannedCases ? `${mission.plannedCases} cases planned, ` : "nothing planned, ";
+  const lines = [
+    `Mission "${mission.name}" (${how}): ${mission.startDate} to ${mission.endDate}, days in ${mission.timeZone}.`,
+    `  ${mission.patients} made-up patients, ${planned}${mission.waiting} waiting for a case.`,
+    `  See the list: firstline cases list --mission ${mission.id} --from ${mission.startDate} --to ${mission.endDate}`,
+  ];
+  if (csvFile) lines.push(`  Rows to import are in ${csvFile}: firstline cases import --mission ${mission.id} ${csvFile}`);
+  else if (mission.importRows.length) lines.push("  Add --cases-csv <file> to get rows to import for the waiting patients.");
+  return lines;
 }
 
 /** The answer without its passwords: what is shown when they went to a file. */
@@ -206,12 +231,27 @@ async function create(ctx: CommandContext): Promise<ExitCodeValue> {
   const body = createRequest(ctx.options);
   const outFile = typeof ctx.options.out === "string" ? ctx.options.out : null;
   const force = ctx.options.force === true;
+  const csvFile = typeof ctx.options["cases-csv"] === "string" ? ctx.options["cases-csv"] : null;
   // Before anything is made: a file that can't be written would lose the only copy of the passwords.
-  if (outFile && existsSync(outFile) && !force) {
-    throw new CliError(ExitCode.Usage, `${outFile} exists. Choose another file, or add --force to overwrite it.`);
+  for (const file of [outFile, csvFile]) {
+    if (file && existsSync(file) && !force) throw new CliError(ExitCode.Usage, `${file} exists. Choose another file, or add --force to overwrite it.`);
   }
   const s = await openSession(ctx);
   const answer = await call<TestAccountsCreateResponse>(s, TEST_ACCOUNTS_PATH, { method: "POST", json: body });
+  if (body.missionShape && !answer.mission) {
+    ctx.out.error("This server made the set but no mission: it is older than --mission-shape.");
+  }
+  let csvWritten: string | null = null;
+  if (csvFile && answer.mission) {
+    try {
+      writeOwnerOnlyFile(csvFile, importRowsCsv(answer.mission.importRows), force);
+      ctx.out.addFile(csvFile);
+      csvWritten = csvFile;
+    } catch (err) {
+      // Made-up rows only: the set is fine, the file can be made again from --out's answer.
+      ctx.out.error(`${(err as Error).message} The rows to import were not written.`);
+    }
+  }
 
   if (outFile) {
     try {
@@ -237,6 +277,10 @@ async function create(ctx: CommandContext): Promise<ExitCodeValue> {
   for (const l of accountLines(answer.accounts, !outFile)) ctx.out.line(l);
   ctx.out.line("");
   ctx.out.line(outFile ? `Passwords are in ${outFile} (readable by you only).` : "The passwords are shown this once. Use --out <file> to keep them off the screen.");
+  if (answer.mission) {
+    ctx.out.line("");
+    for (const l of missionLines(answer.mission, csvWritten)) ctx.out.line(l);
+  }
   if (answer.kept) ctx.out.line(`Change the passwords with: firstline test-accounts rotate --label ${answer.label} --out <file>`);
   ctx.out.line(`Remove the set with: firstline test-accounts remove --label ${answer.label}`);
   return ctx.out.finish(ExitCode.Ok, { data: outFile ? withoutPasswords(answer) : answer });

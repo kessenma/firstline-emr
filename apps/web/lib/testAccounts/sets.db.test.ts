@@ -423,4 +423,57 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
       expect((await remove.removeTestAccounts(db, asAmira(), { label: "st-pat" }, { now: NOW })).patients).toBe(made.patients.length);
     });
   });
+
+  describe("a made-up My cases mission (--mission-shape)", () => {
+    const clinicians = (n: number): CreatePlan["accounts"] => [
+      { kind: "triage", admin: true, state: "approved", specialties: [], specialtySlot: null, firstName: "Test" },
+      ...Array.from({ length: n }, () => ({ kind: "clinician" as const, admin: false, state: "approved" as const, specialties: [], specialtySlot: 1, firstName: "Test" })),
+    ];
+    const ofMission = async (id: string) => ({
+      settings: await count("select count(*) n from mission_case_settings where mission_id = $1", [id]),
+      roles: await count("select count(*) n from mission_roles where mission_id = $1", [id]),
+      patients: await count("select count(*) n from patients where mission_id = $1", [id]),
+      cases: await count("select count(*) n from surgical_cases where mission_id = $1", [id]),
+      assignments: await count("select count(*) n from case_assignments where mission_id = $1", [id]),
+      publications: await count("select count(*) n from case_list_publications where mission_id = $1", [id]),
+      missions: await count("select count(*) n from missions where id = $1", [id]),
+    });
+
+    test("before arrival: the mission, its planner, twelve patients, eight published cases; all gone with the set", async () => {
+      await wipe();
+      const made = await make(asAmira(), "ms-before", { accounts: clinicians(2), patients: true, missionShape: "before_arrival" });
+      const m = made.mission!;
+      expect(m.shape).toBe("before_arrival");
+      expect(m.startDate).toBe("2026-12-30");
+      expect([m.patients, m.plannedCases, m.waiting]).toEqual([12, 8, 4]);
+      const rows = await ofMission(m.id);
+      expect(rows).toMatchObject({ missions: 1, settings: 1, roles: 1, patients: 12, cases: 8, publications: 5 });
+      expect(rows.assignments).toBeGreaterThanOrEqual(8);
+      const [settings] = await q<{ style: string; itinerary: string; time_zone: string }>("select style, itinerary, time_zone from mission_case_settings where mission_id = $1", [m.id]);
+      expect(settings).toEqual({ style: "planner_assigns", itinerary: "before_arrival", time_zone: "UTC" });
+      // None confirmed yet; the clinicians are members, so calls reach them.
+      expect(await count("select count(*) n from surgical_cases where mission_id = $1 and confirmed_at is not null", [m.id])).toBe(0);
+      expect(await count("select count(*) n from users where $1 = any(missions) and email like 'ms-before.%'", [m.id])).toBe(2);
+      // Import rows carry the waiting patients' record numbers (two of them) and names (two).
+      const mrns = (await q<{ mrn: number }>("select mrn from patients where mission_id = $1", [m.id])).map((r) => String(r.mrn));
+      expect(m.importRows.filter((r) => r.mrn && mrns.includes(r.mrn))).toHaveLength(3);
+      expect(m.importRows.filter((r) => r.dob)).toHaveLength(3);
+
+      const out = await remove.removeTestAccounts(db, asAmira(), { label: "ms-before" }, { now: NOW });
+      expect(out.patients).toBe(12 + made.patients.length);
+      expect(await ofMission(m.id)).toEqual({ settings: 0, roles: 0, patients: 0, cases: 0, assignments: 0, publications: 0, missions: 0 });
+    });
+
+    test("on the ground: patients arriving each day so far, nothing planned, no planner", async () => {
+      await wipe();
+      const made = await make(asAmira(), "ms-ground", { accounts: clinicians(1), missionShape: "on_ground" });
+      const m = made.mission!;
+      expect([m.startDate, m.endDate]).toEqual(["2026-12-21", "2026-12-25"]);
+      expect([m.patients, m.plannedCases, m.waiting, m.importRows.length]).toEqual([6, 0, 4, 0]);
+      expect(await ofMission(m.id)).toMatchObject({ missions: 1, settings: 1, roles: 0, patients: 6, cases: 0 });
+      await remove.removeTestAccounts(db, asAmira(), { label: "ms-ground" }, { now: NOW });
+      expect((await ofMission(m.id)).missions).toBe(0);
+      expect((await ofMission(m.id)).patients).toBe(0);
+    });
+  });
 });

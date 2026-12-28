@@ -18,6 +18,7 @@ const GROUP_TITLES: Record<string, string> = {
   openemr: "OpenEMR",
   "api-clients": "API clients (FHIR API)",
   "test-accounts": "Test accounts (test servers only)",
+  cases: "Case lists (My cases)",
 };
 
 function pad(rows: Array<[string, string]>, indent = "  "): string[] {

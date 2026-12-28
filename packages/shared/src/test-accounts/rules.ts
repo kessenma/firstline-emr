@@ -5,6 +5,8 @@
 //
 // Docs: https://docs.firstline.care/command-line/test-accounts/
 
+import type { ImportRow } from '../my-cases/api';
+
 /** The routes. With the feature off they answer like any address that has no route. */
 export const TEST_ACCOUNTS_PATH = "/api/cli/test-accounts";
 export const TEST_ACCOUNTS_REMOVE_PATH = `${TEST_ACCOUNTS_PATH}/remove`;
@@ -111,6 +113,37 @@ export interface TestAccountsCreateRequest {
   keep?: boolean;
   /** Needed when a kept set holds an admin account: said on purpose, never by default. */
   keepAdmin?: boolean;
+  /**
+   * Also make a made-up mission for My cases, with made-up cleared patients in it (patients is
+   * then true). `before_arrival`: cases planned across its five days and rows to import for the
+   * patients still waiting. `on_ground`: patients arriving each day so far, nothing planned.
+   */
+  missionShape?: TestMissionShape;
+}
+
+/** The two ways a mission's list is built (D17 of the My cases plan), as made-up missions. */
+export const TEST_MISSION_SHAPES = ['before_arrival', 'on_ground'] as const;
+export type TestMissionShape = (typeof TEST_MISSION_SHAPES)[number];
+
+/** The made-up mission of a set (`missionShape`), in the create answer. */
+export interface TestMissionView {
+  id: string;
+  name: string;
+  shape: TestMissionShape;
+  /** First and last mission day, YYYY-MM-DD (UTC). */
+  startDate: string;
+  endDate: string;
+  timeZone: string;
+  /** Cases planned and published (before arrival only). */
+  plannedCases: number;
+  /** Made-up patients of the mission, and how many of them wait for a case. */
+  patients: number;
+  waiting: number;
+  /**
+   * Before arrival: spreadsheet rows for `firstline cases import` (the waiting patients by record
+   * number or by name and date of birth, and one row that matches nobody). Empty on the ground.
+   */
+  importRows: ImportRow[];
 }
 
 /** Why a kept admin needs its own word. One sentence, shown by the server and the CLI's help. */
@@ -237,6 +270,8 @@ export interface TestAccountsCreateResponse {
   kept: boolean;
   accounts: TestAccountView[];
   patients: TestPatientView[];
+  /** With `missionShape`: the made-up mission. */
+  mission?: TestMissionView;
 }
 
 /** GET /api/cli/test-accounts. */

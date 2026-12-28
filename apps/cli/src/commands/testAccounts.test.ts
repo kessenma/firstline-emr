@@ -109,8 +109,8 @@ describe("the options, without a server", () => {
   test("no option takes a password, a token or an e-mail address", () => {
     const options = COMMANDS.filter((c) => c.path[0] === "test-accounts").flatMap((c) => c.options.map((o) => o.name));
     expect(options.sort()).toEqual([
-      "account", "all", "expired", "force", "force", "keep", "keep-admin", "label", "label", "label", "mine", "only", "others", "others", "out", "out",
-      "set", "stale", "ttl", "with-patients", "yes", "yes",
+      "account", "all", "cases-csv", "expired", "force", "force", "keep", "keep-admin", "label", "label", "label", "mine", "mission-shape", "only", "others",
+      "others", "out", "out", "set", "stale", "ttl", "with-patients", "yes", "yes",
     ]);
   });
 
@@ -166,6 +166,37 @@ describe("firstline test-accounts create", () => {
       expect(out).toContain(s);
     }
     expect(io.stderr()).not.toContain(PW1);
+  });
+
+  test("--mission-shape: asks for the mission and its patients; says where the list is; writes the rows to import", async () => {
+    const posts: unknown[] = [];
+    const mission = {
+      id: "22222222-2222-4222-8222-222222222222",
+      name: "Test mission (run-1)",
+      shape: "before_arrival" as const,
+      startDate: "2026-12-21",
+      endDate: "2026-12-25",
+      timeZone: "UTC",
+      plannedCases: 8,
+      patients: 12,
+      waiting: 4,
+      importRows: [{ mrn: "1050", plannedOn: "2026-12-21", operation: "Tendon transfer, hand", room: "Room 1", listPosition: 2 }],
+    };
+    fl.fake.on(`POST ${TEST_ACCOUNTS_PATH}`, authed((_r, _u, body) => (posts.push(JSON.parse(body)), json(created({ mission }), 201))));
+    const csv = join(outDir, "rows.csv");
+    const io = newIo();
+    expect(await run(["test-accounts", "create", "--set", "basic", "--label", "run-1", "--mission-shape", "before-arrival", "--cases-csv", csv], io.io)).toBe(ExitCode.Ok);
+    expect(posts).toEqual([{ accounts: [...TEST_ACCOUNT_SETS.basic.accounts], label: "run-1", patients: true, missionShape: "before_arrival" }]);
+    const out = io.stdout();
+    expect(out).toContain('Mission "Test mission (run-1)" (before the team arrives): 2026-12-21 to 2026-12-25');
+    expect(out).toContain("12 made-up patients, 8 cases planned, 4 waiting for a case.");
+    expect(out).toContain(`firstline cases import --mission ${mission.id} ${csv}`);
+    expect(readFileSync(csv, "utf8").split("\r\n")[1]).toBe("1050,,,,2026-12-21,\"Tendon transfer, hand\",Room 1,2,,,,");
+    expect(statSync(csv).mode & 0o777).toBe(0o600);
+    // --cases-csv only goes with the shape that has rows to import.
+    expect(await run(["test-accounts", "create", "--set", "basic", "--mission-shape", "on-ground", "--cases-csv", csv], newIo().io)).toBe(ExitCode.Usage);
+    expect(await run(["test-accounts", "create", "--set", "basic", "--mission-shape", "sideways"], newIo().io)).toBe(ExitCode.Usage);
+    expect(posts).toHaveLength(1);
   });
 
   test("--json: the server's answer under data, passwords included", async () => {

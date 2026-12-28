@@ -478,6 +478,28 @@ unconfirmed case, sets `staffing_mode`/`monitors` when sent, and sets the patien
   cancelled cases left out. The chat post is the same text in the mission's group chat
   (`missions.group_chat_thread_id`), sent as the caller.
 
+### Command line (package C)
+
+`firstline cases list | export | import` take a command-line key, not a session, so they use two
+routes of their own under `/api/cli` (the only paths a key reaches besides data exchange). Each
+runs the functions above as the key's admin (`lib/my-cases/cliCases.ts`): the same rules decide
+and the same rows come back. No new key scope.
+
+| Route | Key scope | Query or body | Answer |
+| --- | --- | --- | --- |
+| `GET /api/cli/cases?missionId=&from=&to=&draft=1` | `export` | As `GET /cases`; `draft=1` adds the drafts (`GET /drafts`) of the same days | `CliCasesResponse`: `{ server, mission: { id, name } or null, list: CaseListResponse, drafts: DraftRow[] or null }` |
+| `POST /api/cli/cases/import` | `import` | `ImportInput` (1 MB at most) | `CliImportResponse`: `ImportResponse` plus `clashes: ImportClash[]` |
+
+- `ImportClash` (`importClashes` in `cliCases.ts`): `{ index, kind, text }` with `kind`
+  `patient_has_case` (a live case of that patient that day, on any list), `same_patient_twice`
+  (in the file) or `place_taken` (room and order already used that day, on the list or by an
+  earlier row). Worked out before the import writes. Warnings, never refusals.
+- Errors as `MyCasesErrorBody`; a missing or refused key as every `/api/cli` route (401, 403).
+- Demo policy: both blocked (no key can be paired on a demo).
+- Spreadsheets: `importCsv.ts` reads and writes the import's columns with the spellings the web's
+  import dialog accepts; `cases export` writes the day, room, order, minutes, standby and record
+  number columns under the import's own names, so an exported file imports again.
+
 ## Notices (D6, D10, D16, D17)
 
 Through `notificationService.send` with `type: 'patient_update'`, `category: 'case_list'` (a new
@@ -610,6 +632,8 @@ On any other server every `demo_space` is null and nothing here applies.
 | `days.ts` | `dayInZone`, `addDays`, `todayIn`, `tomorrowIn`, `minutesOfDayIn`, `isValidTimeZone`, `isValidDay`, `dayLabel` |
 | `dayList.ts` | `dayListRows`, `dayListText`, `initialsOf` |
 | `importRows.ts` | `matchImportRow`, `ImportCandidate` |
+| `importCsv.ts` | `IMPORT_COLUMNS`, `IMPORT_COLUMN_ALIASES`, `IMPORT_TEMPLATE_HEADER`, `parseImportCsv`, `importRowsCsv`, `csvCell`, `csvText` |
+| `cliCases.ts` | `CLI_CASES_PATH`, `CLI_CASES_IMPORT_PATH`, `CliCasesResponse`, `CliImportResponse`, `ImportClash`, `importClashes`, `CaseLine`, `caseLineOf`, `publishedLines`, `draftDays`, `casesCsv`, `dayRange` |
 
 ## Changes
 
@@ -638,3 +662,6 @@ On any other server every `demo_space` is null and nothing here applies.
   "2026-12-29".
 - 28 Dec 2026 (fixes): `DayListRow.assistants` added; the day list text writes "Assistant: …"
   apart from "Surgeon: …" (assistants were listed as surgeons).
+- 28 Dec 2026 (package C): the command line's two routes (`/api/cli/cases`, `/api/cli/cases/import`),
+  `importCsv.ts` and `cliCases.ts` in the shared package. `test-accounts create` takes
+  `missionShape` (`before_arrival`, `on_ground`) and answers `mission` (`TestMissionView`).

@@ -6,4 +6,8 @@ export * from './rules';
 export * from './draft';
 export * from './days';
 export * from './dayList';
+// Spreadsheet files and the command line's routes (package C).
+export * from './importCsv';
+export * from './cliCases';
+
 export * from './importRows';
