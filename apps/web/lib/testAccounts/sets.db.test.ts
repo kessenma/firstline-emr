@@ -488,4 +488,26 @@ describe.skipIf(!url)("sets of test accounts, on a scratch database", () => {
       expect(await ofMission(m.id)).toEqual(gone);
     });
   });
+
+  describe("notices", () => {
+    test("a notice only the set's accounts received goes with them; one someone else got stays", async () => {
+      await wipe();
+      const made = await make(asAmira(), "notices-1");
+      const id = made.accounts[0]!.id;
+      const notice = async (to: string[]) => {
+        const [n] = await q<{ id: string }>("insert into notifications (message) values ('Made-up notice') returning id");
+        for (const userId of to) await pool.query("insert into user_notifications (user_id, notification_id) values ($1, $2)", [userId, n!.id]);
+        return n!.id;
+      };
+      const onlyTheirs = await notice([id]);
+      const shared = await notice([id, amira]);
+      const viaRecipients = (await q<{ id: string }>("insert into notifications (message) values ('Made-up notice') returning id"))[0]!.id;
+      await pool.query("insert into notification_recipients (notification_id, user_id) values ($1, $2)", [viaRecipients, id]);
+      await remove.removeTestAccounts(db, asAmira(), { label: "notices-1" }, { now: NOW });
+      const left = (await q<{ id: string }>("select id from notifications where id = any($1::uuid[])", [[onlyTheirs, shared, viaRecipients]])).map((r) => r.id);
+      expect(left).toEqual([shared]);
+      expect(await count("select count(*) as n from user_notifications where notification_id = $1", [shared])).toBe(1);
+      await pool.query("delete from notifications where id = $1", [shared]);
+    });
+  });
 });

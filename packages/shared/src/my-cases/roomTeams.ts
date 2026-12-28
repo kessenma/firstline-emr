@@ -69,3 +69,90 @@ export function teamsFromSlots(
   }
   return [...byRoom.values()];
 }
+
+// ── One person, one role (S2d) ─────────────────────────────────────────────────────────────
+
+/** A person as a room team names them. */
+export interface TeamPersonRef {
+  userId?: string | null;
+  localStaffId?: string | null;
+  name: string;
+}
+
+/** The same person: the same account, the same local staff, or (neither) the same written name. */
+export function samePerson(a: TeamPersonRef, b: TeamPersonRef): boolean {
+  if (a.userId || b.userId) return !!a.userId && a.userId === b.userId;
+  if (a.localStaffId || b.localStaffId) return !!a.localStaffId && a.localStaffId === b.localStaffId;
+  return a.name.trim().toLowerCase() === b.name.trim().toLowerCase();
+}
+
+/** One room's team on one day, by role (a role left out or null is empty). */
+export type TeamByRole = Partial<Record<RoomTeamRole, TeamPersonRef | null>>;
+
+/** A person in a second role of one room's team: `role` names someone `heldAs` already holds. */
+export interface TeamDuplicate {
+  role: RoomTeamRole;
+  heldAs: RoomTeamRole;
+  name: string;
+}
+
+/** Everyone a room's team names twice (in role order: surgeon, anesthesia, assistant). */
+export function teamDuplicates(team: TeamByRole): TeamDuplicate[] {
+  const out: TeamDuplicate[] = [];
+  ROOM_TEAM_ROLES.forEach((role, i) => {
+    const p = team[role];
+    if (!p) return;
+    const heldAs = ROOM_TEAM_ROLES.slice(0, i).find((r) => {
+      const q = team[r];
+      return !!q && samePerson(p, q);
+    });
+    if (heldAs) out.push({ role, heldAs, name: p.name });
+  });
+  return out;
+}
+
+/**
+ * Applies changes to a room's team, skipping each change that would put someone in a second role
+ * ("Same team as yesterday" copies onto a team that already has them). The team keeps the person
+ * where they already are; `skipped` says who and where.
+ */
+export function applyTeamChanges<P extends TeamPersonRef>(
+  current: TeamByRole,
+  changes: Partial<Record<RoomTeamRole, P | null>>,
+): { kept: Partial<Record<RoomTeamRole, P | null>>; team: TeamByRole; skipped: TeamDuplicate[] } {
+  const team: TeamByRole = { ...current };
+  const kept: Partial<Record<RoomTeamRole, P | null>> = {};
+  // Clearing first: a person moved between roles in one change isn't held twice.
+  for (const role of ROOM_TEAM_ROLES) {
+    if (role in changes && changes[role] === null) {
+      team[role] = null;
+      kept[role] = null;
+    }
+  }
+  const skipped: TeamDuplicate[] = [];
+  for (const role of ROOM_TEAM_ROLES) {
+    const p = changes[role];
+    if (!p) continue;
+    // Held elsewhere: by someone this change keeps, or by someone it doesn't replace.
+    const heldAs = ROOM_TEAM_ROLES.find((r) => {
+      if (r === role) return false;
+      const q = r in kept ? kept[r] : changes[r] ? undefined : team[r];
+      return !!q && samePerson(p, q);
+    });
+    if (heldAs) {
+      skipped.push({ role, heldAs, name: p.name });
+      continue;
+    }
+    team[role] = p;
+    kept[role] = p;
+  }
+  // A replacement that was itself skipped can leave someone twice: undo the change that did it.
+  // (A team that already named someone twice before the change is left to the caller.)
+  for (let dup = teamDuplicates(team).find((d) => kept[d.role] || kept[d.heldAs]); dup; dup = teamDuplicates(team).find((d) => kept[d.role] || kept[d.heldAs])) {
+    const undo = kept[dup.role] ? dup.role : dup.heldAs;
+    skipped.push({ role: undo, heldAs: undo === dup.role ? dup.heldAs : dup.role, name: dup.name });
+    delete kept[undo];
+    team[undo] = current[undo] ?? null;
+  }
+  return { kept, team, skipped };
+}

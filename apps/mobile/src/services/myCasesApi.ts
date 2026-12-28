@@ -6,6 +6,7 @@
 import { apiClient } from './api';
 import { TokenStorage } from './TokenStorage';
 import { sessionEvents } from './sessionEvents';
+import { rememberCaseListPhotos } from './facePhotos';
 import { missionAnswerText } from '../utils/myCases/notOnMission';
 import type {
   AssignmentRole,
@@ -80,6 +81,7 @@ export async function getPlannerFacts(missionId: string | null, from: string, to
     `/api/my-cases/cases?missionId=${encodeURIComponent(mission)}&from=${from}&to=${to}`,
   );
   if (list.status < 200 || list.status >= 300) return null;
+  rememberCaseListPhotos(list.data);
   const ages: PlannerFacts['ages'] = {};
   for (const w of list.data?.waiting ?? []) ages[w.id] = { dob: w.dob ?? null, weightKg: w.weightKg ?? null };
   for (const c of list.data?.cases ?? []) if (c.patient?.id) ages[c.patient.id] = { dob: c.patient.dob ?? null, weightKg: c.patient.weightKg ?? null };

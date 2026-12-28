@@ -442,6 +442,7 @@ export const MY_CASES_ERROR_CODES = [
   'local_staff',
   'no_chat',
   'already_on',
+  'two_roles',
 ] as const;
 export type MyCasesErrorCode = (typeof MY_CASES_ERROR_CODES)[number];
 
@@ -460,6 +461,7 @@ export const MY_CASES_ERROR_STATUS: Record<MyCasesErrorCode, number> = {
   local_staff: 409,
   no_chat: 409,
   already_on: 409,
+  two_roles: 409,
 };
 
 export interface PublishConflict {
@@ -794,6 +796,15 @@ export interface RoomTeamCopyInput {
   rooms?: string[];
 }
 
+/** A role "Same team as yesterday" didn't copy (S2d). */
+export interface RoomTeamSkip {
+  room: string;
+  role: RoomTeamRole;
+  /** The role of that room's team the person already holds. */
+  heldAs: RoomTeamRole;
+  name: string;
+}
+
 export interface RoomTeamCopyResponse {
   /** `live`: written and published now. `draft`: written into the day's draft. */
   via: 'live' | 'draft';
@@ -803,6 +814,12 @@ export interface RoomTeamCopyResponse {
   filled: number;
   /** The day's draft after the copy (draft mode only). */
   draft: DraftRow | null;
+  /**
+   * S2d: roles not copied because the person already holds another role of that room's team that
+   * day (one person, one role). Clients say so: "Omar is already the surgeon of OR 1: not copied as
+   * assistant."
+   */
+  skipped: RoomTeamSkip[];
 }
 
 // ── Round 2: durations (Q38) ───────────────────────────────────────────────────────────────
@@ -856,6 +873,11 @@ export interface StartTodayInput extends StartCaseInput {
 export interface StartTodayResponse extends CaseWriteResponse {
   /** True when no planned case today existed and one was made. */
   made: boolean;
+  /**
+   * S2d: when a case was made, the patient's next planned case after today (same mission), left
+   * as it is; clients say "Also planned Tue 29 Dec". Null otherwise.
+   */
+  laterCase: { plannedOn: string } | null;
 }
 
 // ── Round 2: mission membership (Q24) ──────────────────────────────────────────────────────

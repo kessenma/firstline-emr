@@ -6,14 +6,19 @@
 // Publish.
 import { and, asc, desc, eq, gte, inArray, isNull, lt, lte } from "drizzle-orm";
 import {
+  applyDraftTeams,
+  applyTeamChanges,
   decide,
   emptyDraft,
   MY_CASES_LIMITS,
   ROOM_TEAM_ASSIGNMENT_ROLE,
   ROOM_TEAM_ROLES,
+  teamDuplicates,
   teamFillFor,
   teamsFromSlots,
   type DraftData,
+  type TeamByRole,
+  type RoomTeamSkip,
   type PlanTeamSlot,
   type RoomTeamCopyInput,
   type RoomTeamCopyResponse,
@@ -24,7 +29,7 @@ import {
   type RoomTeamWriteResponse,
 } from "@firstline/shared/my-cases";
 import { db } from "@/db";
-import { caseAssignments, caseRoomTeams, missionLocalStaff, surgicalCases, users } from "@/db/schema";
+import { caseAssignments, caseListDrafts, caseRoomTeams, missionLocalStaff, surgicalCases, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
@@ -33,6 +38,7 @@ import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTea
 import { draftRow, saveInTx } from "./drafts";
 import { sendCaseNotice, noticeText } from "./notices";
 import { defaultRange, isLive as isLiveRow, staffImages } from "./list";
+import { closeFilledCalls, tellCallers, type FilledCall } from "./filledCalls";
 
 type TeamRow = typeof caseRoomTeams.$inferSelect;
 
@@ -186,7 +192,23 @@ export async function writeSlots(
     }
     n += 1;
   }
+  // S2d: one person, one role of a room's team on a day. A change that names someone another
+  // role of the room already holds is refused (the transaction rolls back). A team that named
+  // someone twice before isn't blocked from being put right.
+  const after = (await liveSlots(tx, scope, day, session)).filter((s) => s.room === room);
+  const dup = teamDuplicates(byRole(after)).find((d) => changes[d.role] || changes[d.heldAs]);
+  if (dup) {
+    const [named, held] = changes[dup.role] ? [dup.role, dup.heldAs] : [dup.heldAs, dup.role];
+    throw new MyCasesError("two_roles", `${dup.name} is already the ${held} of ${room} that day, so not the ${named} too.`);
+  }
   return n;
+}
+
+/** One room's slots by role. */
+export function byRole(slots: readonly PlanTeamSlot[]): TeamByRole {
+  const out: TeamByRole = {};
+  for (const s of slots) out[s.role] = { userId: s.userId, localStaffId: s.localStaffId, name: s.name };
+  return out;
 }
 
 export interface TeamFillResult {
@@ -194,9 +216,11 @@ export interface TeamFillResult {
   adds: (CareTeamAdd | null)[];
   /** Per account: the room and how many cases it was put on (for one notice per request). */
   told: Map<string, { room: string; day: string; n: number }>;
+  /** Open calls the fill closed (S2d), for telling their senders after the transaction. */
+  calls: FilledCall[];
 }
 
-export const emptyFill = (): TeamFillResult => ({ filled: 0, adds: [], told: new Map() });
+export const emptyFill = (): TeamFillResult => ({ filled: 0, adds: [], told: new Map(), calls: [] });
 
 /**
  * Fills the planned, not cancelled cases of the scope's day (one room, or all rooms) from the
@@ -259,12 +283,15 @@ export async function fillFromTeams(
         into.told.set(add.userId, t);
       }
     }
+    // S2d: a place the team filled closes its open call, as any fill does.
+    if (adds.length > 0) into.calls.push(...(await closeFilledCalls(tx, c.id, session)));
   }
 }
 
 /** After the transaction: care-team copies and one notice per person put on. */
 export async function afterFill(fill: TeamFillResult, scope: MissionScope, session: UserSession): Promise<void> {
   await afterCareTeamAdds(fill.adds);
+  await tellCallers(fill.calls, session);
   const name = sessionName(session);
   for (const [userId, t] of fill.told) {
     await sendCaseNotice({
@@ -348,36 +375,54 @@ export async function copyPreviousTeams(input: RoomTeamCopyInput, session: UserS
       .where(and(eq(caseRoomTeams.scopeKey, scope.scopeKey), lt(caseRoomTeams.day, input.day), demoSpaceFilter(caseRoomTeams.demoSpace, session)))
       .orderBy(desc(caseRoomTeams.day))
       .limit(1);
-    if (!prev) return { scope, via: (draftMode ? "draft" : "live") as "live" | "draft", copiedFrom: null, draft: null };
+    if (!prev) return { scope, via: (draftMode ? "draft" : "live") as "live" | "draft", copiedFrom: null, draft: null, skipped: [] };
     const source = (await liveSlots(tx, scope, prev.day, session)).filter(
       (s) => roles.includes(s.role) && (!input.rooms || input.rooms.includes(s.room)),
     );
-    if (draftMode) {
-      const now = new Date().toISOString();
-      const stamp = { by: session.userId, byName: sessionName(session), at: now };
-      const data: DraftData = { ...emptyDraft(now), roomTeams: {} };
-      for (const s of source) {
-        const t = (data.roomTeams![s.room] ??= { slots: {}, stamps: {} });
-        t.slots[s.role] = { userId: s.userId, localStaffId: s.localStaffId, name: s.name };
-        t.stamps[s.role] = stamp;
-      }
-      const saved = await saveInTx(tx, scope, { missionId: scope.missionId, day: input.day, data, editedOn: "web" }, session);
-      return { scope, via: "draft" as const, copiedFrom: prev.day, draft: draftRow(saved.row) };
-    }
-    const at = new Date();
+    // S2d: each room's copy goes onto the day's team as it stands (live, and in draft mode the
+    // draft too), skipping a role whose person already holds another role of that room.
+    const [stored] = draftMode
+      ? await tx
+          .select({ data: caseListDrafts.data })
+          .from(caseListDrafts)
+          .where(and(eq(caseListDrafts.scopeKey, scope.scopeKey), eq(caseListDrafts.day, input.day), demoSpaceFilter(caseListDrafts.demoSpace, session)))
+          .limit(1)
+      : [];
+    const today = applyDraftTeams(await liveSlots(tx, scope, input.day, session), stored?.data ?? null);
     const byRoom = new Map<string, Partial<Record<RoomTeamRole, Omit<PlanTeamSlot, "room" | "role">>>>();
     for (const s of source) {
       const m = byRoom.get(s.room) ?? {};
       m[s.role] = { userId: s.userId, localStaffId: s.localStaffId, name: s.name };
       byRoom.set(s.room, m);
     }
+    const skipped: RoomTeamSkip[] = [];
+    for (const [room, changes] of byRoom) {
+      const applied = applyTeamChanges(byRole(today.filter((s) => s.room === room)), changes);
+      byRoom.set(room, applied.kept as typeof changes);
+      skipped.push(...applied.skipped.map((d) => ({ room, ...d })));
+    }
+    if (draftMode) {
+      const now = new Date().toISOString();
+      const stamp = { by: session.userId, byName: sessionName(session), at: now };
+      const data: DraftData = { ...emptyDraft(now), roomTeams: {} };
+      for (const [room, changes] of byRoom) {
+        for (const [role, p] of Object.entries(changes) as [RoomTeamRole, Omit<PlanTeamSlot, "room" | "role">][]) {
+          const t = (data.roomTeams![room] ??= { slots: {}, stamps: {} });
+          t.slots[role] = { userId: p.userId, localStaffId: p.localStaffId, name: p.name };
+          t.stamps[role] = stamp;
+        }
+      }
+      const saved = await saveInTx(tx, scope, { missionId: scope.missionId, day: input.day, data, editedOn: "web" }, session);
+      return { scope, via: "draft" as const, copiedFrom: prev.day, draft: draftRow(saved.row), skipped };
+    }
+    const at = new Date();
     for (const [room, changes] of byRoom) await writeSlots(tx, scope, input.day, room, changes, session, at);
     await fillFromTeams(tx, scope, input.day, null, session, fill, at);
-    return { scope, via: "live" as const, copiedFrom: prev.day, draft: null };
+    return { scope, via: "live" as const, copiedFrom: prev.day, draft: null, skipped };
   });
   await afterFill(fill, out.scope, session);
   const teams = (await asTeams(db, out.scope, await teamRows(db, out.scope, input.day, input.day, session))).filter(
     (t) => !input.rooms || input.rooms.includes(t.room),
   );
-  return { via: out.via, copiedFrom: out.copiedFrom, teams, filled: fill.filled, draft: out.draft };
+  return { via: out.via, copiedFrom: out.copiedFrom, teams, filled: fill.filled, draft: out.draft, skipped: out.skipped };
 }

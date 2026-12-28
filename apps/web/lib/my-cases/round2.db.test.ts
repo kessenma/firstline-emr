@@ -355,4 +355,98 @@ describe.skipIf(!url)("my cases round 2 on a scratch database", () => {
       await pool.query("update team_members set left_at = null, left_by_id = null where id = any($1::uuid[])", [left.map((r) => r.id)]);
     }
   });
+
+  // ── S2d: gaps from the phone and command-line passes ──
+  const openCall = async (caseId: string, gap: string, by: UserSession) =>
+    (
+      await one<{ id: string }>(
+        `insert into case_calls (case_id, patient_id, mission_id, scope_key, gap, sent_by_id, sent_by_name, recipient_count)
+         select id, patient_id, mission_id, coalesce(mission_id::text, 'org'), $2, $3, 'Made-up sender', 1 from surgical_cases where id = $1
+         returning id`,
+        [caseId, gap, by.userId],
+      )
+    ).id;
+  const toldTaken = async (userId: string, caseId: string) =>
+    (
+      await one<{ n: number }>(
+        `select count(*)::int as n from user_notifications un join notifications n on n.id = un.notification_id
+          where un.user_id = $1 and n.category = 'case_list' and n.message like '% took the % place on %'
+            and n.patient_id = (select patient_id from surgical_cases where id = $2)`,
+        [userId, caseId],
+      )
+    ).n;
+
+  test("a live room-team set fills an empty place: its open call closes as filled, the caller is told", async () => {
+    const pid = await patient("Mariam");
+    const planned = await cases.planCase({ patientId: pid, missionId: null, operation: "Made-up S2d review", plannedOn: day(20), room: "Room S2d" }, admin);
+    madeCases.push(planned.case.id);
+    const callId = await openCall(planned.case.id, "assistant", sara);
+    const before = await toldTaken(sara.userId, planned.case.id);
+    const out = await teams.putRoomTeam({ missionId: null, day: day(20), room: "Room S2d", assistant: { name: "Made-up Helper" } }, admin);
+    expect(out.filled).toBe(1);
+    const call = await one<{ close_reason: string | null; closed_by_id: string | null }>("select close_reason, closed_by_id from case_calls where id = $1", [callId]);
+    expect(call).toEqual({ close_reason: "filled", closed_by_id: admin.userId });
+    expect((await toldTaken(sara.userId, planned.case.id)) - before).toBe(1);
+  });
+
+  test("a live import takes the room's team for the roles its cases have empty", async () => {
+    // The organization's list imports patients of no mission: one is lent for the test.
+    const p = await one<{ id: string; mrn: number; mission_id: string | null }>(
+      `select id, mrn, mission_id from patients p where demo_space is null and mrn is not null
+         and not exists (select 1 from surgical_cases s where s.patient_id = p.id) order by mrn limit 1`,
+    );
+    await pool.query("update patients set mission_id = null where id = $1", [p.id]);
+    try {
+      await teams.putRoomTeam({ missionId: null, day: day(21), room: "Room S2d", surgeon: { userId: james.userId } }, admin);
+      const imports = await import("./importList");
+      const out = await imports.importList({ missionId: null, dryRun: false, rows: [{ mrn: String(p.mrn), plannedOn: day(21), operation: "Made-up S2d import", room: "Room S2d" }] }, admin);
+      expect(out).toMatchObject({ via: "live", written: 1 });
+      const made = await one<{ id: string }>("select id from surgical_cases where patient_id = $1 and planned_on = $2 and room = 'Room S2d'", [p.id, day(21)]);
+      madeCases.push(made.id);
+      const people = await q<{ role: string; user_id: string | null }>("select role, user_id from case_assignments where case_id = $1 and removed_at is null", [made.id]);
+      expect(people).toEqual([{ role: "surgeon", user_id: james.userId }]);
+    } finally {
+      await pool.query("update patients set mission_id = $2 where id = $1", [p.id, p.mission_id]);
+    }
+  });
+
+  test("one person, one role of a room's team on a day; Same team as yesterday skips the second and says so", async () => {
+    const room = "Room S2d two";
+    await expect(
+      teams.putRoomTeam({ missionId: null, day: day(22), room, surgeon: { userId: james.userId }, assistant: { userId: james.userId } }, admin),
+    ).rejects.toMatchObject({ code: "two_roles" });
+    expect((await q("select 1 from case_room_teams where scope_key = 'org' and day = $1 and room = $2", [day(22), room])).length).toBe(0);
+    await teams.putRoomTeam({ missionId: null, day: day(22), room, surgeon: { userId: james.userId }, anesthesia: { name: "Made-up Anaesthetist" } }, admin);
+    await expect(teams.putRoomTeam({ missionId: null, day: day(22), room, assistant: { userId: james.userId } }, admin)).rejects.toMatchObject({
+      code: "two_roles",
+    });
+    // Moving him from surgeon to assistant in one write is fine, and back again.
+    await teams.putRoomTeam({ missionId: null, day: day(22), room, surgeon: null, assistant: { userId: james.userId } }, admin);
+    await teams.putRoomTeam({ missionId: null, day: day(22), room, surgeon: { userId: james.userId }, assistant: null }, admin);
+    // The next day already has James as assistant: the copy brings the anaesthetist, not James twice.
+    await teams.putRoomTeam({ missionId: null, day: day(23), room, assistant: { userId: james.userId } }, admin);
+    const copy = await teams.copyPreviousTeams({ missionId: null, day: day(23), rooms: [room] }, admin);
+    expect(copy.copiedFrom).toBe(day(22));
+    const team = copy.teams.find((t) => t.room === room)!;
+    expect([team.surgeon?.userId ?? null, team.anesthesia?.name ?? null, team.assistant?.userId ?? null]).toEqual([null, "Made-up Anaesthetist", james.userId]);
+    expect(copy.skipped).toEqual([{ room, role: "surgeon", heldAs: "assistant", name: team.assistant!.name }]);
+  });
+
+  test("In Surgery making today's case leaves a later planned case as it is and answers its day", async () => {
+    const p = await one<{ id: string; status: string | null }>(
+      `select id, status from patients p where demo_space is null and mrn is not null
+         and not exists (select 1 from surgical_cases s where s.patient_id = p.id) order by mrn desc limit 1`,
+    );
+    if (!patientStatus.has(p.id)) patientStatus.set(p.id, p.status);
+    const later = await cases.planCase({ patientId: p.id, missionId: null, operation: "Made-up S2d later", plannedOn: day(9) }, admin);
+    madeCases.push(later.case.id);
+    const made = await start.startToday(p.id, { missionId: null }, james);
+    madeCases.push(made.body.case.id);
+    expect(made.status).toBe(201);
+    expect(made.body.laterCase).toEqual({ plannedOn: day(9) });
+    const left = await one<{ status: string; planned_on: string }>("select status, planned_on::text from surgical_cases where id = $1", [later.case.id]);
+    expect(left).toEqual({ status: "planned", planned_on: day(9) });
+    const again = await start.startToday(p.id, { missionId: null }, james);
+    expect(again.body.laterCase).toBeNull();
+  });
 });

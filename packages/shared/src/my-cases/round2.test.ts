@@ -18,7 +18,7 @@ import {
 } from './api';
 import { applyDraftTeams, draftChangeCount, mergeDrafts, readDraftData, type DraftData } from './draft';
 import { DURATION_FALLBACK_MINUTES, durationStats, expectedMinutes, medianMinutes, normaliseOperation } from './durations';
-import { teamFillFor, teamsFromSlots } from './roomTeams';
+import { applyTeamChanges, samePerson, teamDuplicates, teamFillFor, teamsFromSlots, type TeamPersonRef } from './roomTeams';
 import { decide, type CaseActor } from './rules';
 
 const U1 = '11111111-1111-4111-8111-111111111111';
@@ -121,6 +121,53 @@ describe('room teams', () => {
     const [t] = teamsFromSlots(null, '2026-12-29', team);
     expect(t.surgeon?.name).toBe('Dr A');
     expect(t.assistant).toBeNull();
+  });
+});
+
+describe('one person, one role of a room team (S2d)', () => {
+  const omar: TeamPersonRef = { userId: 'u-omar', localStaffId: null, name: 'Omar' };
+  const sara: TeamPersonRef = { userId: 'u-sara', localStaffId: null, name: 'Sara' };
+  const nurse: TeamPersonRef = { userId: null, localStaffId: 'ls-1', name: 'Rana' };
+
+  test('the same person: account, local staff, or the same written name when neither', () => {
+    expect(samePerson(omar, { userId: 'u-omar', name: 'Dr Omar' })).toBe(true);
+    expect(samePerson(omar, sara)).toBe(false);
+    expect(samePerson(nurse, { localStaffId: 'ls-1', name: 'R.' })).toBe(true);
+    expect(samePerson({ name: 'Made-up Helper ' }, { name: 'made-up helper' })).toBe(true);
+    // A written name is not an account of the same name.
+    expect(samePerson({ name: 'Omar' }, omar)).toBe(false);
+  });
+
+  test('duplicates: each later role naming someone an earlier role holds', () => {
+    expect(teamDuplicates({ surgeon: omar, anesthesia: nurse, assistant: omar })).toEqual([{ role: 'assistant', heldAs: 'surgeon', name: 'Omar' }]);
+    expect(teamDuplicates({ surgeon: omar, assistant: sara })).toEqual([]);
+  });
+
+  test('Same team as yesterday onto a team that already has him: the second role is skipped', () => {
+    const out = applyTeamChanges({ assistant: omar }, { surgeon: omar, anesthesia: nurse });
+    expect(out.kept).toEqual({ anesthesia: nurse });
+    expect(out.skipped).toEqual([{ role: 'surgeon', heldAs: 'assistant', name: 'Omar' }]);
+    expect(out.team).toEqual({ assistant: omar, anesthesia: nurse });
+  });
+
+  test('a source day that named him twice copies him once', () => {
+    const out = applyTeamChanges({}, { surgeon: omar, assistant: omar });
+    expect(out.kept).toEqual({ surgeon: omar });
+    expect(out.skipped).toEqual([{ role: 'assistant', heldAs: 'surgeon', name: 'Omar' }]);
+  });
+
+  test('replacing someone, or moving them between roles in one change, is not a duplicate', () => {
+    expect(applyTeamChanges({ surgeon: omar, assistant: sara }, { surgeon: sara, assistant: omar }).skipped).toEqual([]);
+    expect(applyTeamChanges({ surgeon: omar }, { surgeon: null, assistant: omar }).kept).toEqual({ surgeon: null, assistant: omar });
+  });
+
+  test('a replacement that is itself skipped undoes the change that would leave someone twice', () => {
+    // Omar would replace Sara as surgeon, leaving assistant (Omar now) to the nurse; but the nurse
+    // already holds anesthesia, so she is skipped, and Omar can't be surgeon while still assistant.
+    const out = applyTeamChanges({ surgeon: sara, anesthesia: nurse, assistant: omar }, { surgeon: omar, assistant: nurse });
+    expect(teamDuplicates(out.team)).toEqual([]);
+    expect(out.skipped.map((s) => s.role).sort()).toEqual(['assistant', 'surgeon']);
+    expect(out.team).toEqual({ surgeon: sara, anesthesia: nurse, assistant: omar });
   });
 });
 

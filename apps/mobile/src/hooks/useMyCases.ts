@@ -22,7 +22,7 @@ import {
   type PhoneMissionRole,
   type PhoneTeamSlot,
 } from '../utils/myCases/rows';
-import { faceSrc } from '../utils/myCases/faces';
+import { useFacePhotos } from './useFacePhotos';
 import { buildItems, type CaseItem, type PatientNames } from '../utils/myCases/list';
 import { PATIENT_SPECIALTIES_KEY, USER_SPECIALTIES_KEY, patientSpecialtiesColumn, userSpecialtiesColumn } from '../db/specialtySql';
 
@@ -111,10 +111,13 @@ export function useMyCases(enabled = true): MyCasesData {
   // The people a planner can put on a case. Rights are decided by the server: the account word
   // isn't read here (db/accountTypeSql.ts holds the one place that compares it).
   const usersQ = usePowerSyncQuery<Record<string, unknown>>(
-    `SELECT id, first_name, last_name, image, ${userSpecialtiesColumn()}, missions, authorized FROM users`,
+    `SELECT id, first_name, last_name, ${userSpecialtiesColumn()}, missions, authorized FROM users`,
     [],
     opts,
   );
+
+  const missionIds = useMemo(() => (missionsQ.data ?? []).map((r) => String(r.id)), [missionsQ.data]);
+  const photoOf = useFacePhotos(missionIds, enabled);
 
   return useMemo(() => {
     const cases = (casesQ.data ?? []).map(caseFromRow).filter((c): c is PhoneCase => !!c);
@@ -172,7 +175,8 @@ export function useMyCases(enabled = true): MyCasesData {
         accountType: null,
         specialties: jsonList(r[USER_SPECIALTIES_KEY]),
         missions: hasMembers ? memberOf.get(String(r.id)) ?? [] : jsonList(r.missions),
-        image: faceSrc(typeof r.image === 'string' ? r.image : null),
+        // Photos come as URLs from the server (useFacePhotos), never from the synced key.
+        image: photoOf(String(r.id)),
       }))
       .sort((a, b) => a.name.localeCompare(b.name));
     const slots = (teamsQ.data ?? []).map(teamSlotFromRow).filter((t): t is PhoneTeamSlot => !!t);
@@ -189,7 +193,6 @@ export function useMyCases(enabled = true): MyCasesData {
       items.push(...buildItems({ cases: list, assignments, calls, patients, today }));
     }
     const nameById = new Map(people.map((p) => [p.id, p.name]));
-    const imageById = new Map(people.map((p) => [p.id, p.image]));
     const newestPerDay = (scope: string) => {
       const byDay = new Map<string, PhoneDraft>();
       for (const d of drafts) {
@@ -221,7 +224,7 @@ export function useMyCases(enabled = true): MyCasesData {
       },
       draftsOf: (missionId) => newestPerDay(scopeKeyOf(missionId)),
       nameOf: (userId) => nameById.get(userId) ?? null,
-      imageOf: (userId) => (userId ? imageById.get(userId) ?? null : null),
+      imageOf: photoOf,
       teamSlotsOf: (missionId, day) => slots.filter((t) => t.scopeKey === scopeKeyOf(missionId) && t.day === day).map(plain),
       teamDaysOf: (missionId) => {
         const out = new Map<string, PlanTeamSlot[]>();
@@ -244,5 +247,6 @@ export function useMyCases(enabled = true): MyCasesData {
     listQ.data,
     chartsQ.data,
     usersQ.data,
+    photoOf,
   ]);
 }

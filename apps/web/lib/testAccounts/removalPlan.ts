@@ -153,6 +153,12 @@ export const REMOVAL_STEPS: readonly RemovalStep[] = [
   // ta_patients holds exactly the patients these accounts created; both are said so the link
   // from a patient to its creator is plainly dealt with here.
   del("patients", `id IN ${P} OR created_by_id IN ${U}`),
+  // Notices whose every recipient is one of the accounts: nobody would read them after this.
+  // (Notices that also reached someone else stay; their rows for the accounts cascade.)
+  del(
+    "notifications",
+    `id IN (SELECT notification_id FROM user_notifications WHERE user_id IN ${U} UNION SELECT notification_id FROM notification_recipients WHERE user_id IN ${U}) AND NOT EXISTS (SELECT 1 FROM user_notifications o WHERE o.notification_id = notifications.id AND o.user_id NOT IN ${U}) AND NOT EXISTS (SELECT 1 FROM notification_recipients o WHERE o.notification_id = notifications.id AND o.user_id NOT IN ${U})`,
+  ),
   del("users", `id IN ${U}`),
 ];
 
@@ -253,7 +259,7 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   notes: { ...patient, note: "and notes the accounts wrote on other charts (steps)" },
   notification_deliveries: account,
   notification_recipients: account,
-  notifications: steps("those about removed patients"),
+  notifications: steps("those about removed patients, and those whose every recipient is removed"),
   oidc_access_tokens: steps("the accounts' sign-ins to outside services"),
   oidc_authorization_codes: steps("the accounts' sign-ins to outside services"),
   oidc_backchannel_auth_requests: noLink("not used for accounts"),
