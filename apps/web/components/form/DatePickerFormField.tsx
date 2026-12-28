@@ -9,7 +9,7 @@ import { useFormContext, useWatch } from "react-hook-form";
 import { motion, AnimatePresence } from "framer-motion";
 
 import { cn } from "@/utils/classNames";
-import { Button } from "./../ui/button";
+import { Button, IconButton } from "./../ui/button";
 import { Input } from "./../ui/input";
 import {
   FormControl,
@@ -620,15 +620,12 @@ export function DatePickerFormField({
             {showCalendar && (
               <Popover open={isOpen} onOpenChange={setIsOpen}>
                 <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="icon"
+                  <IconButton
+                    intent="outline"
                     type="button"
-                    aria-label="Open calendar"
-                    className="h-9 w-9 shrink-0"
-                  >
-                    <CalendarIcon className="w-5 h-5" />
-                  </Button>
+                    label="Open calendar"
+                    icon={<CalendarIcon className="size-5" />}
+                  />
                 </PopoverTrigger>
                 <PopoverContent className="p-0 w-auto" align="end">
                   <Calendar
