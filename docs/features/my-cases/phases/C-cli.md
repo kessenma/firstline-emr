@@ -15,13 +15,16 @@ commands; any new key scope goes in the contract first.
   spreadsheet (D17). Dry run by default: matched rows, unmatched rows, clashes. `--apply` writes
   into the mission's draft (never publishes); the planner publishes in the app. Columns documented
   on the docs page; a template with `firstline cases import --template`.
-- A made-up test mission generator for development: a script under `scripts/` (not a shipped
-  command) that creates a mission with made-up patients through the existing import path, in
-  either shape: **before arrival** (patients cleared, cases planned across five days, a CSV for the
-  import) or **on the ground** (patients arriving each day, nothing planned). It refuses to run
-  against a server whose address is not local or a test install named in its arguments, and marks
-  every patient "(made-up)". Its README says how to use it with the test-accounts work when that
-  lands (branch `feat/test-accounts`, not on main; do not merge or copy it).
+- A made-up test mission generator for development. **Test accounts are on `main` now** (the lead
+  merged `feat/test-accounts` after Kyle cleared it): build on `firstline test-accounts create
+  --with-patients` instead of a separate script where you can, by extending that command (or adding
+  a `--mission-shape before-arrival|on-ground` option) so one command makes a set with a mission,
+  made-up cleared patients and, for **before arrival**, cases planned across five days plus a CSV for
+  the import; for **on the ground**, patients arriving each day and nothing planned. Same rules as
+  test accounts: only where the server's testing switch is on, everything marked and removed with
+  the set. If test accounts are not on `main` when you start (check `git log origin/main` for the
+  test-accounts migration), write a script under `scripts/` instead that refuses to run against a
+  server whose address is not local and marks every patient "(made-up)".
 
 ## Docs
 

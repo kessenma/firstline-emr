@@ -21,6 +21,7 @@ import { eq } from 'drizzle-orm';
 import bcrypt from 'bcryptjs';
 import { type SignInTry, noteSignIn, startSignInTry } from '@/lib/signInLimits';
 import { checkPasswordWithoutAccount } from '@/lib/signInAnswers';
+import { TEST_ACCOUNT_GATE, testAccountEnded } from '@/lib/testAccounts/gate';
 
 // Types
 export interface OidcAccount {
@@ -53,10 +54,12 @@ const findAccount: FindAccount = async (
       where: eq(users.id, id),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       console.log('OIDC: account not found, denying access');
       return undefined;
     }
@@ -111,12 +114,16 @@ export async function verifyOidcLogin(
 
   try {
     // Look up user by email (case-insensitive)
-    const user = await db.query.users.findFirst({
+    const found = await db.query.users.findFirst({
       where: eq(users.email, email.toLowerCase()),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
+    // A temporary test account past its time is answered like an address with no account,
+    // with the same work (lib/testAccounts/gate.ts).
+    const user = found && !testAccountEnded(found) ? found : undefined;
 
     // No account, or no password: the work of a wrong password, and the same
     // answer (lib/signInAnswers.ts).
@@ -172,10 +179,12 @@ export async function verifyOidcPasskeyLogin(
       where: eq(users.id, userId),
       with: {
         admin: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       return null;
     }
 

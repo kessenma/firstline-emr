@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 import jwt from "jsonwebtoken";
 import { JWT_CONFIG } from "@/lib/jwt-config";
 import { checkSessionToken } from "@/lib/sessionTokenAccount";
+import { syncTokenLifetime } from "@/lib/testAccounts/gate";
 import { sessionEndCode } from "@firstline/shared/user";
 
 // JWT_SECRET is not base64-encoded
@@ -65,7 +66,8 @@ export async function POST(request: NextRequest) {
       },
       JWT_SECRET,
       {
-        expiresIn: JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY,
+        // The usual 24 hours; a temporary test account's token ends with the account.
+        expiresIn: syncTokenLifetime(found.account, JWT_CONFIG.POWERSYNC_TOKEN_EXPIRY),
         issuer: JWT_CONFIG.ISSUER, // PowerSync requires 'iss' claim
         header: {
           kid: JWT_CONFIG.KID,

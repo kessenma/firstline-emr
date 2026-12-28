@@ -21,6 +21,7 @@ import {
 import { passwordSignInSecondStep } from "@/lib/signInSecondStep";
 import { WRONG_EMAIL_OR_PASSWORD, checkPasswordWithoutAccount } from "@/lib/signInAnswers";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -51,13 +52,15 @@ export async function POST(request: NextRequest) {
       with: {
         admin: true,
         settings: true,
+        testAccount: TEST_ACCOUNT_GATE,
       },
       extras: personSpecialtiesExtra(),
     });
 
     // Until the password (or second-step proof) is right, the answer and the
-    // work are the same for every address (lib/signInAnswers.ts).
-    if (!user) {
+    // work are the same for every address (lib/signInAnswers.ts). A temporary
+    // test account past its time is answered like an address with no account.
+    if (!user || testAccountEnded(user)) {
       console.log("❌ [Mobile Auth] Sign-in refused");
       if (passkeyToken) {
         await noteSignIn(uncountedTry(null), "failure", { path: "phone", factor: "passkey-or-proof" });

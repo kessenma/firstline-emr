@@ -13,9 +13,19 @@ import { totpKeyFormat } from "@/lib/totp";
 import { demoEnvOn, isDemo } from "@/lib/demo/config";
 import { demoSwitchCheck } from "@/lib/demo/switchCheck";
 import { plainAddressMessage, plainServiceSettings } from "@/lib/org/serviceAddress";
+import { testAccountsSwitchCheck } from "@/lib/testAccounts/switchCheck";
 
 export interface ServerCheck {
-  id: "database" | "storage" | "storage-key" | "notifications" | "address" | "totp" | "service-addresses" | "demo";
+  id:
+    | "database"
+    | "storage"
+    | "storage-key"
+    | "notifications"
+    | "address"
+    | "totp"
+    | "service-addresses"
+    | "demo"
+    | "test-accounts";
   label: string;
   /** null: not applicable / not configured. */
   ok: boolean | null;
@@ -158,6 +168,10 @@ export async function runServerChecks(requestHost: string | null): Promise<Serve
     checkTotp(),
     checkServiceAddresses(),
   ];
+  // ALLOW_TEST_ACCOUNTS_ON set: say whether it is in effect (lib/testAccounts/switchCheck.ts).
+  // Not set: no line.
+  const testAccounts = testAccountsSwitchCheck(process.env);
+  if (testAccounts) checks.push(testAccounts);
   // DEMO_MODE set on a server that is not a demo: say so (lib/demo/switchCheck.ts).
   if (!demoEnvOn()) return checks;
   const demo = demoSwitchCheck(true, await isDemo());
