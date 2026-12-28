@@ -17,12 +17,13 @@ import {
   isVoiceLLMModelDownloaded,
 } from '../../../../hooks/useVoiceDictationModels';
 import { FeatureFlags } from '../../../../config/featureFlags';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius } from '../../../../utils/theme';
 import { GuidedDictationView } from './GuidedDictationView';
 import { HandsFreeDictationView } from './HandsFreeDictationView';
 import { SmartDictationView } from './SmartDictationView';
 import type { DictationResult } from './useVoiceDictation';
 import { DICTATION_PRIVACY_TIP } from './dictationPrivacy';
+import { typeStyles, fontForWeight } from '../../../../theme/typography';
 
 type TabKey = 'guided' | 'handsfree' | 'smart';
 
@@ -113,7 +114,7 @@ export const VoiceDictationSheet: React.FC<VoiceDictationSheetProps> = ({
                     styles.tabText,
                     {
                       color:
-                        activeTab === tab.key ? '#fff' : colors.text,
+                        activeTab === tab.key ? colors.primaryForeground : colors.text,
                       opacity: tab.available ? 1 : 0.4,
                     },
                   ]}
@@ -265,8 +266,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   tabText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   infoButton: {
     padding: 4,
@@ -286,12 +286,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.md,
   },
   infoText: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   infoCommand: {
-    fontWeight: '700' as const,
-    fontSize: typography.fontSize.sm,
+    ...fontForWeight('sans', 700),
   },
   tabContent: {
     flex: 1,

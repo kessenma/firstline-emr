@@ -11,8 +11,9 @@ import {
 import { Eye, EyeOff, Lock, X } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { useKeyboardOverlap } from '../../../form/keyboard';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius } from '../../../../utils/theme';
 import { BACKUP_MIN_PASSPHRASE_LENGTH } from '@firstline/shared/backup';
+import { typeStyles } from '../../../../theme/typography';
 
 interface PassphraseModalProps {
   visible: boolean;
@@ -203,7 +204,7 @@ export default function PassphraseModal({
               onPress={handleSubmit}
               disabled={!isValid || isLoading}
             >
-              <Text style={[styles.submitButtonText, { color: colors.textInverse }]}>
+              <Text style={[styles.submitButtonText, { color: colors.primaryForeground }]}>
                 {isLoading
                   ? 'Processing...'
                   : requireConfirmation
@@ -245,12 +246,10 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   title: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: '700',
+    ...typeStyles.sectionTitle,
   },
   description: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
     marginBottom: spacing.md,
   },
   inputContainer: {
@@ -262,16 +261,16 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   input: {
+    ...typeStyles.reading,
     flex: 1,
     paddingVertical: spacing.md,
-    fontSize: typography.fontSize.md,
   },
   hint: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginBottom: spacing.xs,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginBottom: spacing.sm,
   },
   actions: {
@@ -287,8 +286,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '600',
+    ...typeStyles.label,
   },
   submitButton: {
     flex: 1,
@@ -297,8 +295,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   submitButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '600',
+    ...typeStyles.label,
   },
   disabledButton: {
     opacity: 0.5,

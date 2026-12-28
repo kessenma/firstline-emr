@@ -3,6 +3,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { X, ChevronLeft, ChevronRight, Download, ZoomIn, ZoomOut, RotateCw } from 'lucide-react';
+import { IconButton } from '@/components/ui/button';
 import { motion, AnimatePresence } from "framer-motion";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import PdfViewer from "@/components/ui/pdfViewer";
@@ -104,34 +105,43 @@ const FullScreenMediaView: React.FC<FullScreenMediaViewProps> = ({
                 onTouchEnd={onTouchEnd}
             >
                 {/* Close button */}
-                <button
-                    className="absolute top-4 right-4 text-foreground p-2 rounded-full bg-muted/20 hover:bg-accent/40 transition-colors z-10"
+                <IconButton
+                    label="Close"
+                    icon={<X />}
+                    intent="secondary"
+                    size="icon-lg"
+                    shape="round"
+                    className="absolute top-4 right-4 z-10"
                     onClick={onClose}
-                >
-                    <X size={24} />
-                </button>
+                />
 
                 {/* Navigation buttons */}
                 {hasMultiple && (
                     <>
-                        <button
-                            className="absolute left-4 top-1/2 -translate-y-1/2 text-foreground p-2 rounded-full bg-muted/20 hover:bg-accent/40 transition-colors z-10"
+                        <IconButton
+                            label="Previous"
+                            icon={<ChevronLeft />}
+                            intent="secondary"
+                            size="icon-lg"
+                            shape="round"
+                            className="absolute left-4 top-1/2 -translate-y-1/2 z-10"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onPrev();
                             }}
-                        >
-                            <ChevronLeft size={24} />
-                        </button>
-                        <button
-                            className="absolute right-4 top-1/2 -translate-y-1/2 text-foreground p-2 rounded-full bg-muted/20 hover:bg-accent/40 transition-colors z-10"
+                        />
+                        <IconButton
+                            label="Next"
+                            icon={<ChevronRight />}
+                            intent="secondary"
+                            size="icon-lg"
+                            shape="round"
+                            className="absolute right-4 top-1/2 -translate-y-1/2 z-10"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onNext();
                             }}
-                        >
-                            <ChevronRight size={24} />
-                        </button>
+                        />
                     </>
                 )}
 
@@ -161,15 +171,9 @@ const FullScreenMediaView: React.FC<FullScreenMediaViewProps> = ({
                                 <>
                                     {/* Zoom controls */}
                                     <div className="absolute top-4 left-1/2 -translate-x-1/2 z-10 flex items-center gap-1 bg-muted/60 backdrop-blur rounded-full px-2 py-1">
-                                        <button className="p-1.5 hover:bg-accent/30 rounded-full transition-colors" onClick={() => zoomOut()}>
-                                            <ZoomOut size={16} />
-                                        </button>
-                                        <button className="p-1.5 hover:bg-accent/30 rounded-full transition-colors" onClick={() => resetTransform()}>
-                                            <RotateCw size={16} />
-                                        </button>
-                                        <button className="p-1.5 hover:bg-accent/30 rounded-full transition-colors" onClick={() => zoomIn()}>
-                                            <ZoomIn size={16} />
-                                        </button>
+                                        <IconButton label="Zoom out" icon={<ZoomOut />} size="icon-sm" shape="round" onClick={() => zoomOut()} />
+                                        <IconButton label="Reset zoom" icon={<RotateCw />} size="icon-sm" shape="round" onClick={() => resetTransform()} />
+                                        <IconButton label="Zoom in" icon={<ZoomIn />} size="icon-sm" shape="round" onClick={() => zoomIn()} />
                                     </div>
                                     <TransformComponent>
                                         <Image
@@ -193,15 +197,15 @@ const FullScreenMediaView: React.FC<FullScreenMediaViewProps> = ({
                             {currentIndex} / {totalItems}
                         </span>
                     )}
-                    <button
-                        className="p-2 hover:bg-accent/30 rounded-full transition-colors"
+                    <IconButton
+                        label="Download"
+                        icon={<Download />}
+                        shape="round"
                         onClick={(e) => {
                             e.stopPropagation();
                             handleDownload();
                         }}
-                    >
-                        <Download size={18} />
-                    </button>
+                    />
                 </div>
             </motion.div>
         </AnimatePresence>

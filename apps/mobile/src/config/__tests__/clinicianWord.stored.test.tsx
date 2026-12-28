@@ -176,11 +176,13 @@ describe('stored and sent values stay as they were', () => {
       'Home',
       'HomeMain',
       'Messages',
+      'MyCases',
       'Notifications',
       'PatientChart',
       'PatientDashboard',
       'PowerSyncTest',
       'Profile',
+      'TheatreList',
     ]);
   });
 });

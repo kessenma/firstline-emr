@@ -1,3 +1,4 @@
+- 2026-12-28: My cases lists the operations you are on; joining as lead no longer moves the patient to In Surgery. (bc0df738)
 - 2026-12-22: Staff screens say "clinician" where they said "doctor". (b87adac2)
 - 2026-12-21: One server rule decides who opens a chart: clinicians see their care team's patients and the patients in their specialties. (273e19cd)
 - 2026-12-21: A clinician can look at another chart for 24 hours after giving a reason. (d6a99776)

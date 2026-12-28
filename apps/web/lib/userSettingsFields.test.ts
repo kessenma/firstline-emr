@@ -130,11 +130,19 @@ describe("PATCH /api/user-settings/{id}", () => {
 
   test("every key that reaches the row is on the list, for a body naming every column", async () => {
     const everything = Object.fromEntries(Object.keys(getTableColumns(schemaModule.userSettings)).map((c) => [c, "x"]));
-    expect(await patch({ settings: { ...everything, unitSystem: "metric" } })).toBe(200);
+    // The checked fields need values they accept (validateTimeDisplayPatch, My cases round 2).
+    const checked = { unitSystem: "metric", timeFormat: "24h", timeZoneMode: "home", homeTimeZone: "Asia/Amman" };
+    expect(await patch({ settings: { ...everything, ...checked } })).toBe(200);
     const [row] = written("user_settings");
     const allowed = new Set<string>([...USER_SETTINGS_FIELDS, "updatedAt"]);
     expect(Object.keys(row).filter((k) => !allowed.has(k))).toEqual([]);
     expect(Object.keys(row)).toHaveLength(USER_SETTINGS_FIELDS.length + 1);
+  });
+
+  test("bad time display values are refused, and nothing is written", async () => {
+    expect(await patch({ settings: { timeFormat: "13h" } })).toBe(400);
+    expect(await patch({ settings: { timeZoneMode: "home", homeTimeZone: "Mars/Olympus" } })).toBe(400);
+    expect(written("user_settings")).toEqual([]);
   });
 
   test("countries and languages still go to the person's own row", async () => {

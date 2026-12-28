@@ -5,10 +5,10 @@
   "scripts": {
     "dev": "node ./node_modules/next/dist/bin/next dev --webpack",
     "dev:turbo": "node ./node_modules/next/dist/bin/next dev",
-    "build": "NODE_ENV=production ~/.bun/bin/bun --bun next build",
-    "build:strict": "NODE_ENV=production ~/.bun/bin/bun --bun next build",
-    "build:turbopack": "NODE_ENV=production ~/.bun/bin/bun --bun next build --turbopack",
-    "build:standalone": "next build && cp -r public .next/standalone/apps/web/ && cp -r .next/static .next/standalone/apps/web/.next/",
+    "build": "~/.bun/bin/bun ../../scripts/release/changelog.ts build && NODE_ENV=production ~/.bun/bin/bun --bun next build",
+    "build:strict": "~/.bun/bin/bun ../../scripts/release/changelog.ts build && NODE_ENV=production ~/.bun/bin/bun --bun next build",
+    "build:turbopack": "~/.bun/bin/bun ../../scripts/release/changelog.ts build && NODE_ENV=production ~/.bun/bin/bun --bun next build --turbopack",
+    "build:standalone": "~/.bun/bin/bun ../../scripts/release/changelog.ts build && next build && cp -r public .next/standalone/apps/web/ && cp -r .next/static .next/standalone/apps/web/.next/",
     "docker:build": "next build",
     "start": "~/.bun/bin/bun --bun next start",
     "start:standalone": "~/.bun/bin/bun .next/standalone/apps/web/server.js",
@@ -70,7 +70,8 @@
     "react": "18.3.1",
     "react-dom": "18.3.1",
     "zod": "4.6.7",
-    "lowlight": "^2.0.0"
+    "lowlight": "^2.0.0",
+    "form-data@<2.5.6": "^2.5.6"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1192.0",

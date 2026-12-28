@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { useThemeColors } from '../contexts/ThemeContext';
+import { fontForWeight, typeStyles } from '../theme/typography';
+import { SHADOW_COLOR } from '../utils/theme';
 
 interface ErrorCardProps {
   error: Error | string;
@@ -82,7 +84,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 12,
     borderWidth: 1,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.1,
     shadowRadius: 4,
@@ -97,18 +99,16 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   errorIcon: {
-    fontSize: 24,
+    ...typeStyles.pageTitle,
   },
   errorTitle: {
-    fontSize: 18,
-    fontWeight: '700',
+    ...typeStyles.sectionTitle,
   },
   errorContent: {
     marginBottom: 16,
   },
   errorText: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
     marginBottom: 8,
   },
   stackContainer: {
@@ -117,14 +117,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   stackLabel: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...typeStyles.label,
     marginBottom: 4,
   },
   stackText: {
-    fontSize: 11,
-    fontFamily: 'monospace',
-    lineHeight: 16,
+    ...typeStyles.caption,
+    ...fontForWeight('mono', 400),
   },
   buttonContainer: {
     flexDirection: 'row',
@@ -137,8 +135,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   copyButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
   retryButton: {
     paddingHorizontal: 16,
@@ -146,8 +143,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   retryButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
   dismissButton: {
     paddingHorizontal: 16,
@@ -155,7 +151,6 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   dismissButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
 });

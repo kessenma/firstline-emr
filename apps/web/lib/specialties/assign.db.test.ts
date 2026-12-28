@@ -127,10 +127,11 @@ describe.skipIf(!url)("writing specialties, on a scratch database", () => {
     assign = await import("./assign");
     orm = await import("drizzle-orm");
     const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
     const { NextRequest } = await import("next/server");
     tokenFor = async (id) => {
       const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [id]);
-      return signSessionToken({ id, email: row.email }, row.token_version ?? 0);
+      return signSessionToken({ id, email: row.email, sessionId: await startedSessionId(id) }, row.token_version ?? 0);
     };
     call = async (handler, method, path, token, body, params) => {
       const response = await handler(
@@ -585,8 +586,9 @@ describe.skipIf(!url)("writing specialties, on a scratch database", () => {
       const clinician = await person([HAND]);
       const pid = await patient([SPINE]);
       // The list is written first, then the row's other fields: a value the database refuses
-      // for one of them fails the request, and the list with it.
-      const failed = await call(PATCH, "PATCH", `/api/patient/${pid}`, triage, { specialties: [HAND], status: "Not a status" }, { id: pid });
+      // for one of them fails the request, and the list with it. (Not a status outside the
+      // list: the route refuses that itself, with a 400, before it writes anything.)
+      const failed = await call(PATCH, "PATCH", `/api/patient/${pid}`, triage, { specialties: [HAND], hospital: "x".repeat(5000) }, { id: pid });
       expect(failed.status).toBe(500);
       const failedTriage = await call(triageForm, "PATCH", `/api/patient/${pid}/triage`, triage, { specialty: HAND, hospital: "x".repeat(5000) });
       expect(failedTriage.status).toBe(500);

@@ -285,6 +285,8 @@ export async function createCase(
         skippedSteps: input.skippedSteps,
         noSeparateWatcher: input.noSeparateWatcher,
         status: input.status,
+        // My cases round 2 (Q38): a case made running started then.
+        ...(input.status === "running" ? { startedAt: createdAt } : {}),
         createdAt,
         createdById: actor.id,
         createdByName: name,
@@ -366,6 +368,13 @@ export async function updateCase(
         set.signedAt = new Date(patch.signedAt as string);
         set.signedById = actor.id;
         set.signedByName = patch.signedByName ?? name;
+      }
+      // My cases round 2 (Q38): when the case ran, set once and never moved. A case that skips
+      // `running` (planned straight to recovery) gets no start; durations leave it out.
+      const now = new Date();
+      if (patch.status === "running" && !c.startedAt) set.startedAt = now;
+      if ((patch.status === "recovery" || patch.status === "signed") && !c.endedAt && c.startedAt) {
+        set.endedAt = patch.status === "signed" && c.status === "running" ? set.signedAt! : now;
       }
     }
     if (Object.keys(set).length > 0) {

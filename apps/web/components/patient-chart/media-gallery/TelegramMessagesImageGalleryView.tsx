@@ -2,8 +2,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/iconButton";
+import { Button, IconButton } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Maximize2, Minus, Plus } from "lucide-react";
 import { ClipLoader } from "react-spinners";
 import Image from "next/image";
@@ -66,27 +65,12 @@ const TelegramMessagesImageGalleryView: React.FC<TelegramMessagesImageGalleryVie
                                                             />
                                                         </TransformComponent>
                                                         <div className="absolute bottom-3 left-5 flex gap-5 text-lg rounded-md border border-border bg-muted p-2">
-                                                            <Button
-                                                                variant="ghost"
-                                                                className="border-none bg-transparent text-foreground p-0"
-                                                                onClick={() => zoomOut(0.8)}
-                                                            >
-                                                                <Minus />
-                                                            </Button>
-                                                            <Button
-                                                                variant="ghost"
-                                                                className="border-none bg-transparent text-foreground p-0"
-                                                                onClick={() => zoomIn(1.2)}
-                                                            >
-                                                                <Plus />
-                                                            </Button>
-                                                            <Button
-                                                                variant="ghost"
-                                                                className="border-none bg-transparent text-foreground p-0"
-                                                                onClick={() => openFullScreen(currentPhotoIndex)}
-                                                            >
-                                                                <Maximize2 />
-                                                            </Button>
+                                                            <IconButton label="Zoom out" icon={<Minus />} size="icon"
+                                                                onClick={() => zoomOut(0.8)} />
+                                                            <IconButton label="Zoom in" icon={<Plus />} size="icon"
+                                                                onClick={() => zoomIn(1.2)} />
+                                                            <IconButton label="Full screen" icon={<Maximize2 />} size="icon"
+                                                                onClick={() => openFullScreen(currentPhotoIndex)} />
                                                         </div>
                                                     </div>
                                                 )}
@@ -95,12 +79,12 @@ const TelegramMessagesImageGalleryView: React.FC<TelegramMessagesImageGalleryVie
 
                                         {photos.length > 1 && (
                                             <div className="flex items-center mt-2">
-                                                <IconButton icon={<ChevronLeft />} onClick={handlePrevClick} />
+                                                <IconButton label="Previous" icon={<ChevronLeft />} onClick={handlePrevClick} />
                                                 <div ref={carouselRef} className="flex overflow-x-auto max-w-[300px] flex-1">
                                                     {photos.map((photo, index) => (
                                                         <Button
                                                             key={index}
-                                                            variant="ghost"
+                                                            intent="ghost"
                                                             className="min-w-[75px] min-h-[75px] p-[10px]"
                                                             onClick={() => handleThumbnailClick(index)}
                                                         >
@@ -114,7 +98,7 @@ const TelegramMessagesImageGalleryView: React.FC<TelegramMessagesImageGalleryVie
                                                         </Button>
                                                     ))}
                                                 </div>
-                                                <IconButton icon={<ChevronRight />} onClick={handleNextClick} />
+                                                <IconButton label="Next" icon={<ChevronRight />} onClick={handleNextClick} />
                                             </div>
                                         )}
                                     </div>
@@ -131,7 +115,7 @@ const TelegramMessagesImageGalleryView: React.FC<TelegramMessagesImageGalleryVie
                         <h1 className="text-2xl font-bold mb-4 mt-4">Upload Files</h1>
                         <form onSubmit={handleFormSubmit} className="flex flex-col">
                             <input type="file" multiple onChange={handleFileChange} ref={fileInputRef} />
-                            <Button type="submit" variant="submit" className="w-[110px] mt-[5px]">
+                            <Button type="submit" intent="primary" className="w-[110px] mt-[5px]">
                                 Submit
                             </Button>
                         </form>

@@ -7,6 +7,7 @@
 // runs here. Where the write lives inside a React hook, the statement is copied from the hook
 // and the comment names it; those copies are the stand-ins listed in README.md.
 import type { WriteOp } from '../scenario';
+import { applyAnesthesiaWrite } from './anesthesia';
 
 export interface LocalWrite {
   table: string;
@@ -47,6 +48,9 @@ export async function applyWrite(op: WriteOp, deps: WriteDeps): Promise<WriteRes
     ((await service.query(sql, params)) as Row[])[0] ?? null;
   const nowIso = new Date().toISOString();
   const fullName = `${user.firstName ?? ''} ${user.lastName ?? ''}`.trim();
+
+  // The anesthesia record has its own file (the app's own builders, its own screen rules).
+  if (op.kind.startsWith('anes.')) return applyAnesthesiaWrite(op as Parameters<typeof applyAnesthesiaWrite>[0], deps);
 
   switch (op.kind) {
     // hooks/usePatientDraftViewModel.ts, publish(): the patient row, then its list rows, in
@@ -293,20 +297,12 @@ export async function applyWrite(op: WriteOp, deps: WriteDeps): Promise<WriteRes
       return done({ table: 'patient_care_team', id: mine.id, kind: 'delete', cols: {}, patientId: op.patientId });
     }
 
-    // components/patient-chart/messaging/TelegramLinkCode.tsx, the offline branch.
-    case 'linkcode.create': {
-      const listed =
-        (await one('SELECT id FROM patients WHERE id = ?', [op.patientId])) ??
-        (await one('SELECT id FROM patient_list WHERE id = ?', [op.patientId]));
-      if (!listed) return skip('this patient is not on this phone');
-      const expires = new Date(Date.now() + 7 * 86_400_000).toISOString();
-      await service.execute(
-        `INSERT INTO telegram_link_codes (id, code, patient_id, created_by_id, is_used, expires_at, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [op.id, op.code, op.patientId, '', 0, expires, nowIso],
-      );
-      return done({ table: 'telegram_link_codes', id: op.id, kind: 'insert', cols: { code: op.code }, patientId: op.patientId });
-    }
+    // components/patient-chart/messaging/TelegramLinkCode.tsx: since PR #57 the app makes a
+    // link code online only (POST .../generate-telegram-link-code, the server makes the code)
+    // and writes nothing locally; offline the button is disabled. So there is no local write.
+    // The step stays in the generator so every seed keeps its scenario.
+    case 'linkcode.create':
+      return skip('the app makes link codes online only, with no local write (TelegramLinkCode.tsx)');
   }
   return skip(`the rig has no local write for ${(op as { kind: string }).kind}`);
 }

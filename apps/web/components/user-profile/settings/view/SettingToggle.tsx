@@ -1,6 +1,6 @@
 // apps/web/components/user-profile/settings/view/SettingToggle.tsx
 "use client"
-import { Button } from "@/components/ui/button"
+import { IconButton } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
 import { Info } from "lucide-react"
 import type { ReactNode } from "react"
@@ -32,9 +32,7 @@ export default function SettingToggle({
                 <div className="flex items-center gap-2">
                     {icon}
                     <span>{title}</span>
-                    <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onToggleDescription}>
-                        <Info className="h-4 w-4 text-muted-foreground" />
-                    </Button>
+                    <IconButton label="About this setting" icon={<Info className="h-4 w-4 text-muted-foreground" />} size="icon-sm" onClick={onToggleDescription} />
                 </div>
                 <div className="flex items-center gap-2">
                     {!isChecked && offIcon}

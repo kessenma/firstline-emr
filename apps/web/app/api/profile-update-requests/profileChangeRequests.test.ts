@@ -5,7 +5,9 @@
 // Routes: PATCH /api/user/[id], POST/GET /api/profile-update-requests,
 // PATCH /api/admin/profile-update-requests/[requestId]. Real session checks (Bearer tokens),
 // a fake database that answers by table name and rolls a transaction back when it throws.
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId } from "@/lib/testing/sessionTokens";
 import { randomUUID } from "node:crypto";
 import { getTableName } from "drizzle-orm";
 import {
@@ -220,7 +222,7 @@ let withdraw: (requestId: string, body: unknown, as: string | null) => Promise<R
 beforeAll(async () => {
   const { NextRequest } = await import("next/server");
   const { signSessionToken } = await import("@/lib/sessionToken");
-  const bearer = (id: string) => signSessionToken({ id, email: `${id}@example.test` }, 3);
+  const bearer = (id: string) => signSessionToken({ id, email: `${id}@example.test`, sessionId: testSessionId(id) }, 3);
   const headers = (as: string | null) => ({
     "content-type": "application/json",
     ...(as ? { authorization: `Bearer ${bearer(as)}` } : {}),
@@ -758,3 +760,5 @@ describe("request statuses", () => {
     expect((await res.json()).requests).toHaveLength(1);
   });
 });
+
+afterAll(() => stopTestSessions());

@@ -26,7 +26,7 @@ import {
 } from 'lucide-react-native';
 import { NetworkModeSwitch } from '../../../components/ui/NetworkModeSwitch';
 import { useThemeColors } from '../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
 import {
   useVoiceDictationModels,
   type VoiceDictationModelStatus,
@@ -39,6 +39,7 @@ import {
 } from '../../../components/patient-chart/notes/voice-dictation/constants';
 import { VoiceDictationSheet } from '../../../components/patient-chart/notes/voice-dictation/VoiceDictationSheet';
 import type { DictationResult } from '../../../components/patient-chart/notes/voice-dictation/useVoiceDictation';
+import { typeStyles } from '../../../theme/typography';
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return '0 B';
@@ -400,8 +401,8 @@ export const VoiceDictationSection: React.FC = () => {
             ]}
             onPress={() => setIsTestOpen(true)}
           >
-            <Mic size={16} color={colors.textInverse} />
-            <Text style={[styles.tryItButtonText, { color: colors.textInverse }]}>Test</Text>
+            <Mic size={16} color={colors.primaryForeground} />
+            <Text style={[styles.tryItButtonText, { color: colors.primaryForeground }]}>Test</Text>
           </TouchableOpacity>
         </View>
     </View>
@@ -427,9 +428,8 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   infoText: {
+    ...typeStyles.body,
     flex: 1,
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
   },
   networkCard: {
     borderWidth: 1,
@@ -451,20 +451,18 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   networkTitle: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   networkDesc: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   networkWarning: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginBottom: spacing.md,
   },
   sectionTitle: {
-    fontSize: typography.fontSize.md,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.cardTitle,
     marginBottom: spacing.md,
   },
   modelCard: {
@@ -488,11 +486,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   modelName: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   modelSize: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   progressSection: {
@@ -508,11 +505,11 @@ const styles = StyleSheet.create({
     borderRadius: 3,
   },
   progressText: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginTop: spacing.xs,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: spacing.xs,
   },
   modelCardActions: {
@@ -533,8 +530,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   downloadButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   deleteButton: {
     flexDirection: 'row',
@@ -545,8 +541,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   deleteButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
   },
   downloadAllButton: {
     flexDirection: 'row',
@@ -558,8 +553,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.lg,
   },
   downloadAllText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   sensitivityCard: {
     borderWidth: 1,
@@ -569,8 +563,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   sensitivityDesc: {
-    fontSize: typography.fontSize.xs,
-    lineHeight: 18,
+    ...typeStyles.caption,
   },
   sensitivityRow: {
     flexDirection: 'row',
@@ -584,11 +577,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   sensitivityLabel: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   sensitivityHint: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
   storageSummary: {
@@ -600,7 +592,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   storageText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   tryItCard: {
     flexDirection: 'row',
@@ -614,11 +606,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   tryItTitle: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   tryItDesc: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   tryItButton: {
@@ -630,8 +621,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   tryItButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
 });
 

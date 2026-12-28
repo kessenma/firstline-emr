@@ -39,7 +39,7 @@ import { personSpecialtyNames } from "@/lib/specialties/read";
  * Response:
  * {
  *   "filePath": "dev/medical_license/{userId}/cardiology/2024-01-15T10-30-00-license.pdf",
- *   "signedUrl": "https://storage.example.com/...",
+ *   "signedUrl": "https://emr.example.org/api/media/file/<ticket>/<name>",
  *   "fileName": "license.pdf",
  *   "fileSize": 12345,
  *   "contentType": "application/pdf",
@@ -178,7 +178,7 @@ export async function POST(req: NextRequest) {
         lastName,
         uploadedAt: new Date().toISOString(),
       },
-      signedUrlExpiry: 604800, // 7 days (maximum allowed by AWS S3)
+      signedUrlExpiry: 604800, // 7 days (the longest a file link lives)
     });
 
     console.log(

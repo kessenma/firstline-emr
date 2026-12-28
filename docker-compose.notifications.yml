@@ -146,6 +146,9 @@ services:
       OBJECT_STORAGE_KEY: ${OBJECT_STORAGE_KEY}
       OBJECT_STORAGE_REGION: ${OBJECT_STORAGE_REGION}
       OBJECT_STORAGE_SECRET: ${OBJECT_STORAGE_SECRET}
+      # Same value as the web app's: Telegram media is stored encrypted with it.
+      FIRSTLINE_STORAGE_KEY: ${FIRSTLINE_STORAGE_KEY:-}
+      FIRSTLINE_STORAGE_KEY_FILE: ${FIRSTLINE_STORAGE_KEY_FILE:-}
       GORUSH_URL: http://gorush:8088
       # Sandbox APNs gateway for tokens registered by Debug builds.
       GORUSH_SANDBOX_URL: http://gorush-sandbox:8088

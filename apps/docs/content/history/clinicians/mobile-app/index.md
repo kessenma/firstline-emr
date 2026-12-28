@@ -1,3 +1,4 @@
+- 2026-12-28: My cases on the phone gains faces, Month, Week and Day, the planner tools, and an offline I can take it. (766926e0)
 - 2026-12-22: A clinician's phone holds only the charts they may open; other patients come from a slim patient list. (93cdefc9)
 - 2026-12-22: The phone says when it or the server needs an update before they can sync. (8e981930)
 - 2026-12-21: A 24-hour look at a chart shows as a banner on the phone. (d6a99776)

@@ -50,7 +50,7 @@ export default function ResetPasswordView({ code, onSuccess }: ResetPasswordView
                         {errorMessage}
                     </p>
                 ) : null}
-                <Button type="submit" className="self-start" disabled={submitting}>
+                <Button intent="primary" type="submit" className="self-start" disabled={submitting}>
                     {submitting ? 'Resetting...' : 'Reset Password'}
                 </Button>
             </form>

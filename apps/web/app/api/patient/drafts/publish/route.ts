@@ -10,6 +10,7 @@ import { pickLegacyFields, type LegacyFields } from "@/lib/clinical/bridge";
 import { createListItems } from "@/lib/clinical/listItems";
 import { listItemUser } from "@/lib/clinical/access";
 import { checkCreateGender, requiresGender } from "@/lib/patient/createGender";
+import { enumValueProblem } from "@/lib/enumField";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { patientRowWithSpecialties } from "@/lib/specialties/read";
 import { checkPatientSpecialties, writePatientSpecialties } from "@/lib/specialties/assign";
@@ -95,6 +96,14 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: genderCheck.error, field: "gender" }, { status: 400 });
     }
     if (genderCheck.gender) patientData.gender = genderCheck.gender;
+
+    // status and priority go into enum columns: a value outside the database's list is a 400
+    // that names the field (lib/enumField.ts), not a 500. Empty takes the default, as before.
+    for (const field of ["status", "priority"] as const) {
+      if (!overrideFields[field]) continue;
+      const problem = enumValueProblem(field, overrideFields[field], patients[field]);
+      if (problem) return NextResponse.json({ error: problem, field }, { status: 400 });
+    }
 
     // A new patient has no clearance yet: where the organization asks for the anesthesia
     // assessment first (plan D16), it starts as not cleared. Nothing changes by default.

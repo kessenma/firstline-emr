@@ -1,6 +1,7 @@
 // utils/emails/forgot-password.ts
 import { sendEmail } from './resend-config';
 import { emailHtml } from './escape';
+import { EMAIL_COLORS as C, emailBodyStyle, emailStyle, font } from './emailStyle';
 
 const getEnvironmentLabel = () => {
     const env = process.env.NODE_ENV || 'production';
@@ -40,13 +41,13 @@ export const sendVerificationEmail = async (
             to: email,
             subject,
             html: emailHtml`
-        <div style="font-family: Arial, sans-serif;">
-          <h3>Password Reset Request</h3>
-          <p>You have requested to reset your password. Please use the following verification code:</p>
-          <h2 style="color: #ff5722;">${verificationCode}</h2>
-          <p>This code will expire in 30 minutes. If you did not request this, please ignore this email.</p>
-          ${telegramAccount ? emailHtml`<p>Notices for this account are also sent to the Telegram account <strong>${telegramAccount}</strong>. If that isn't yours, disconnect it in your notification settings after signing in, or ask an admin.</p>` : ''}
-          ${environmentLabel ? emailHtml`<p style="color: gray; font-size: 0.9em;">This email was sent from the ${environmentLabel}.</p>` : ''}
+        <div style="${emailBodyStyle()}">
+          <h3 style="${emailStyle(font('heading'), 'margin: 0 0 12px')}">Password Reset Request</h3>
+          <p style="${emailStyle('margin: 0 0 12px')}">You have requested to reset your password. Please use the following verification code:</p>
+          <h2 style="${emailStyle(font('code'), `color: ${C.accent}`, 'margin: 16px 0')}">${verificationCode}</h2>
+          <p style="${emailStyle('margin: 0 0 12px')}">This code will expire in 30 minutes. If you did not request this, please ignore this email.</p>
+          ${telegramAccount ? emailHtml`<p style="${emailStyle('margin: 0 0 12px')}">Notices for this account are also sent to the Telegram account <strong>${telegramAccount}</strong>. If that isn't yours, disconnect it in your notification settings after signing in, or ask an admin.</p>` : ''}
+          ${environmentLabel ? emailHtml`<p style="${emailStyle(font('fine'), `color: ${C.muted}`, 'margin: 0')}">This email was sent from the ${environmentLabel}.</p>` : ''}
         </div>
       `,
         });

@@ -427,8 +427,8 @@ export function MissionsView() {
         style={[styles.createButton, { backgroundColor: colors.primary }]}
         onPress={() => { resetCreateForm(); setShowCreate(true); }}
       >
-        <Plus size={18} color={colors.textInverse} />
-        <Text style={[styles.createButtonText, { color: colors.textInverse }]}>Create Mission</Text>
+        <Plus size={18} color={colors.primaryForeground} />
+        <Text style={[styles.createButtonText, { color: colors.primaryForeground }]}>Create Mission</Text>
       </TouchableOpacity>
 
       {/* Mission List */}

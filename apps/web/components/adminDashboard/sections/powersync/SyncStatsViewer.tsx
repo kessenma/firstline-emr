@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Heading } from "@/components/ui/text";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -82,7 +83,7 @@ const SyncStatsViewer: React.FC = () => {
           Per-table sync statistics from PostgreSQL
         </h3>
         <Button
-          variant="outline"
+          intent="outline"
           size="sm"
           onClick={fetchStats}
           disabled={loading}
@@ -109,10 +110,10 @@ const SyncStatsViewer: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
                 <Database className="h-4 w-4" />
                 Synced Tables
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-bold">{stats.tableCount}</p>
@@ -121,10 +122,10 @@ const SyncStatsViewer: React.FC = () => {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
                 <Rows3 className="h-4 w-4" />
                 Total Rows
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-bold">
@@ -135,10 +136,10 @@ const SyncStatsViewer: React.FC = () => {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+              <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
                 <HardDrive className="h-4 w-4" />
                 Total Disk Size
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <p className="text-2xl font-bold">
@@ -153,7 +154,7 @@ const SyncStatsViewer: React.FC = () => {
       {stats && stats.tables.length > 0 && (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">
+            <CardTitle>
               Per-Table Breakdown
             </CardTitle>
           </CardHeader>

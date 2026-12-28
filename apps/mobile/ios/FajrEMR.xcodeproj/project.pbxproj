@@ -7,24 +7,30 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		0B7887F7459BFA75EA1F40E7 /* Inter-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 6729FE48AB5F04975A2D6E56 /* Inter-SemiBold.ttf */; };
 		13B07FBC1A68108700A75B9A /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13B07FB01A68108700A75B9A /* AppDelegate.swift */; };
 		13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB51A68108700A75B9A /* Images.xcassets */; };
 		4AF774FE9C2D7D75CF56E52C /* StaffCallKit.m in Sources */ = {isa = PBXBuildFile; fileRef = 20DA40BE777FB0CF82C7587C /* StaffCallKit.m */; };
 		4D2FA84BD924F04BD794C187 /* SecureScreen.m in Sources */ = {isa = PBXBuildFile; fileRef = BAAB4CD4635FFA22AABDC1A5 /* SecureScreen.m */; };
+		5B242558CCC3172807855D86 /* GeistMono-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B651E804A46A34C47CBDEED3 /* GeistMono-SemiBold.ttf */; };
+		7A426238DE31F18E610D27D9 /* Inter-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 46DCA85C66DBD13E5391CE21 /* Inter-Bold.ttf */; };
 		81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */; };
 		8AC821CC2F590EBA0067E22C /* NativeSpeechRecognitionModule.m in Sources */ = {isa = PBXBuildFile; fileRef = 8AC821CA2F590EBA0067E22C /* NativeSpeechRecognitionModule.m */; };
 		8AC821CD2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AC821CB2F590EBA0067E22C /* NativeSpeechRecognitionModule.swift */; };
+		8C6543547A6D7AE991E483F1 /* Inter-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = CEA29851AF5C36EECD22A194 /* Inter-Medium.ttf */; };
 		AAE815D45F28266FF87DDDD0 /* CTranslate2Bridge.mm in Sources */ = {isa = PBXBuildFile; fileRef = 4CCEA61F83C9A33EC8099425 /* CTranslate2Bridge.mm */; };
 		APNS00030000000000000001 /* APNsDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = APNS00010000000000000001 /* APNsDiagnostics.swift */; };
 		APNS00040000000000000001 /* APNsDiagnostics.m in Sources */ = {isa = PBXBuildFile; fileRef = APNS00020000000000000001 /* APNsDiagnostics.m */; };
 		B4FF8558E633A302CFC22588 /* StaffCallKit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 04CF3F58569883A097D9FC4C /* StaffCallKit.swift */; };
 		C025B0F06FDF074F5EAB25F6 /* libPods-FajrEMR.a in Frameworks */ = {isa = PBXBuildFile; fileRef = CCF98A2A0B19B2A08C4B6651 /* libPods-FajrEMR.a */; };
+		C939B652AA34ECA63303D80F /* Inter-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 288A49410EC059654F9041C9 /* Inter-Regular.ttf */; };
 		CAP000210000000000000001 /* CallAudioCapture.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAP000110000000000000001 /* CallAudioCapture.swift */; };
 		CAP000220000000000000001 /* CallAudioRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAP000120000000000000001 /* CallAudioRecorder.swift */; };
 		CAP000230000000000000001 /* CallTranscriptionEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAP000130000000000000001 /* CallTranscriptionEngine.swift */; };
 		CAP000240000000000000001 /* NativeCallTranscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAP000140000000000000001 /* NativeCallTranscription.swift */; };
 		CAP000250000000000000001 /* NativeCallTranscription.m in Sources */ = {isa = PBXBuildFile; fileRef = CAP000150000000000000001 /* NativeCallTranscription.m */; };
 		CAP000260000000000000001 /* CallLiveTranscription.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAP000160000000000000001 /* CallLiveTranscription.swift */; };
+		CC8FC49F6C8C05F33B81FC62 /* GeistMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B48DC3538D7C7E5D9233F886 /* GeistMono-Regular.ttf */; };
 		CE34B84A90542CD4785E8FD7 /* SecureScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 179C87541769055F28452571 /* SecureScreen.swift */; };
 		FF57C1E3CFF186E4024F8970 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
@@ -39,7 +45,10 @@
 		13B07FB81A68108700A75B9A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; name = PrivacyInfo.xcprivacy; path = FajrEMR/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		179C87541769055F28452571 /* SecureScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = SecureScreen.swift; path = FajrEMR/SecureScreen.swift; sourceTree = "<group>"; };
 		20DA40BE777FB0CF82C7587C /* StaffCallKit.m */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.c.objc; path = FajrEMR/StaffCallKit.m; sourceTree = "<group>"; };
+		288A49410EC059654F9041C9 /* Inter-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Regular.ttf"; sourceTree = "<group>"; };
+		46DCA85C66DBD13E5391CE21 /* Inter-Bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Bold.ttf"; sourceTree = "<group>"; };
 		4CCEA61F83C9A33EC8099425 /* CTranslate2Bridge.mm */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.cpp.objcpp; name = CTranslate2Bridge.mm; path = FajrEMR/CTranslate2Bridge.mm; sourceTree = "<group>"; };
+		6729FE48AB5F04975A2D6E56 /* Inter-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-SemiBold.ttf"; sourceTree = "<group>"; };
 		81AB9BB72411601600AC10FF /* LaunchScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = LaunchScreen.storyboard; path = FajrEMR/LaunchScreen.storyboard; sourceTree = "<group>"; };
 		8A321AB42F157A6600B06323 /* FajrEMR.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; name = FajrEMR.entitlements; path = FajrEMR/FajrEMR.entitlements; sourceTree = "<group>"; };
 		8AC821CA2F590EBA0067E22C /* NativeSpeechRecognitionModule.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = NativeSpeechRecognitionModule.m; path = FajrEMR/NativeSpeechRecognitionModule.m; sourceTree = "<group>"; };
@@ -48,6 +57,8 @@
 		APNS00010000000000000001 /* APNsDiagnostics.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = APNsDiagnostics.swift; path = FajrEMR/APNsDiagnostics.swift; sourceTree = "<group>"; };
 		APNS00020000000000000001 /* APNsDiagnostics.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = APNsDiagnostics.m; path = FajrEMR/APNsDiagnostics.m; sourceTree = "<group>"; };
 		APNS00050000000000000001 /* FajrEMR-Bridging-Header.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; name = "FajrEMR-Bridging-Header.h"; path = "FajrEMR/FajrEMR-Bridging-Header.h"; sourceTree = "<group>"; };
+		B48DC3538D7C7E5D9233F886 /* GeistMono-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GeistMono-Regular.ttf"; sourceTree = "<group>"; };
+		B651E804A46A34C47CBDEED3 /* GeistMono-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "GeistMono-SemiBold.ttf"; sourceTree = "<group>"; };
 		BAAB4CD4635FFA22AABDC1A5 /* SecureScreen.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; name = SecureScreen.m; path = FajrEMR/SecureScreen.m; sourceTree = "<group>"; };
 		CAP000110000000000000001 /* CallAudioCapture.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = CallAudioCapture.swift; path = FajrEMR/CallAudioCapture.swift; sourceTree = "<group>"; };
 		CAP000120000000000000001 /* CallAudioRecorder.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = CallAudioRecorder.swift; path = FajrEMR/CallAudioRecorder.swift; sourceTree = "<group>"; };
@@ -56,6 +67,7 @@
 		CAP000150000000000000001 /* NativeCallTranscription.m */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.objc; name = NativeCallTranscription.m; path = FajrEMR/NativeCallTranscription.m; sourceTree = "<group>"; };
 		CAP000160000000000000001 /* CallLiveTranscription.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; name = CallLiveTranscription.swift; path = FajrEMR/CallLiveTranscription.swift; sourceTree = "<group>"; };
 		CCF98A2A0B19B2A08C4B6651 /* libPods-FajrEMR.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-FajrEMR.a"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CEA29851AF5C36EECD22A194 /* Inter-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inter-Medium.ttf"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
 /* End PBXFileReference section */
 
@@ -92,6 +104,7 @@
 				4CCEA61F83C9A33EC8099425 /* CTranslate2Bridge.mm */,
 				04CF3F58569883A097D9FC4C /* StaffCallKit.swift */,
 				20DA40BE777FB0CF82C7587C /* StaffCallKit.m */,
+				8BAB06FBCB709857F65D57A9 /* Fonts */,
 			);
 			name = FajrEMR;
 			sourceTree = "<group>";
@@ -136,6 +149,20 @@
 				13B07F961A680F5B00A75B9A /* FajrEMR.app */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		8BAB06FBCB709857F65D57A9 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				288A49410EC059654F9041C9 /* Inter-Regular.ttf */,
+				CEA29851AF5C36EECD22A194 /* Inter-Medium.ttf */,
+				6729FE48AB5F04975A2D6E56 /* Inter-SemiBold.ttf */,
+				46DCA85C66DBD13E5391CE21 /* Inter-Bold.ttf */,
+				B48DC3538D7C7E5D9233F886 /* GeistMono-Regular.ttf */,
+				B651E804A46A34C47CBDEED3 /* GeistMono-SemiBold.ttf */,
+			);
+			name = Fonts;
+			path = FajrEMR/Fonts;
 			sourceTree = "<group>";
 		};
 		BBD78D7AC51CEA395F1C20DB /* Pods */ = {
@@ -210,6 +237,12 @@
 				81AB9BB82411601600AC10FF /* LaunchScreen.storyboard in Resources */,
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				FF57C1E3CFF186E4024F8970 /* PrivacyInfo.xcprivacy in Resources */,
+				C939B652AA34ECA63303D80F /* Inter-Regular.ttf in Resources */,
+				8C6543547A6D7AE991E483F1 /* Inter-Medium.ttf in Resources */,
+				0B7887F7459BFA75EA1F40E7 /* Inter-SemiBold.ttf in Resources */,
+				7A426238DE31F18E610D27D9 /* Inter-Bold.ttf in Resources */,
+				CC8FC49F6C8C05F33B81FC62 /* GeistMono-Regular.ttf in Resources */,
+				5B242558CCC3172807855D86 /* GeistMono-SemiBold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

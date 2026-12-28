@@ -37,7 +37,9 @@ import {
   MapPin,
   Eye,
   EyeOff,
+  CalendarClock,
 } from "lucide-react";
+import { MissionCasesDialog } from "./cases/MissionCasesDialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -92,6 +94,7 @@ export default function MissionsManagementView() {
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [editingMission, setEditingMission] = useState<MissionWithCount | null>(null);
   const [deletingMission, setDeletingMission] = useState<MissionWithCount | null>(null);
+  const [casesMission, setCasesMission] = useState<MissionWithCount | null>(null);
   const [archiveChat, setArchiveChat] = useState(true);
   const [editConfirmChanges, setEditConfirmChanges] = useState<string[] | null>(null);
   const [selectedUsersToAdd, setSelectedUsersToAdd] = useState<Array<{ id: string; firstName: string | null; lastName: string | null; email: string; accountType: string | null }>>([]);
@@ -429,6 +432,9 @@ export default function MissionsManagementView() {
           <Button size="sm" variant="outline" onClick={() => openMembers(mission.id)}>
             <Users className="w-4 h-4" />
           </Button>
+          <Button intent="outline" size="sm" onClick={() => setCasesMission(mission)} aria-label={`Cases settings for ${mission.name}`} title="Cases">
+            <CalendarClock className="w-4 h-4" />
+          </Button>
           <Button
             size="sm"
             variant="outline"
@@ -452,8 +458,8 @@ export default function MissionsManagementView() {
 
   return (
     <div className="container mx-auto px-4 py-8">
-      <div className="mb-4 flex justify-between items-center">
-        <h1 className="text-2xl font-bold text-foreground">Missions Management</h1>
+      {/* The section title above (admin page h1) already names the page (W9). */}
+      <div className="mb-4 flex justify-end items-center">
         <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
           <DialogTrigger asChild>
             <Button>
@@ -511,7 +517,7 @@ export default function MissionsManagementView() {
                                   <Hospital className="w-4 h-4 text-muted-foreground" />
                                   <span className="text-sm font-medium">{hospital.name || "Unnamed Hospital"}</span>
                                   {hospital.visibility === "private" && (
-                                    <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200">Private</span>
+                                    <span className="px-1.5 py-0.5 rounded text-caption font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200">Private</span>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1">
@@ -854,10 +860,10 @@ export default function MissionsManagementView() {
                                 <Hospital className="w-4 h-4 text-muted-foreground" />
                                 <span className="text-sm font-medium">{hospital.name || "Unnamed Hospital"}</span>
                                 {hospital.visibility === "private" && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200">Private</span>
+                                  <span className="px-1.5 py-0.5 rounded text-caption font-medium bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-200">Private</span>
                                 )}
                                 {(hospital.images?.length ?? 0) > 0 && (
-                                  <span className="px-1.5 py-0.5 rounded text-[10px] font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200">
+                                  <span className="px-1.5 py-0.5 rounded text-caption font-medium bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200">
                                     {hospital.images!.length} img
                                   </span>
                                 )}
@@ -963,7 +969,7 @@ export default function MissionsManagementView() {
                                     {(hospital.images || []).map((img, imgIdx) => (
                                       <div key={imgIdx} className="relative group w-16 h-16 rounded border border-border overflow-hidden bg-muted">
                                         <ImageIcon className="w-6 h-6 text-muted-foreground absolute inset-0 m-auto" />
-                                        <p className="absolute bottom-0 left-0 right-0 text-[8px] text-center bg-black/50 text-white truncate px-0.5">
+                                        <p className="absolute bottom-0 left-0 right-0 text-caption text-center bg-black/50 text-white truncate px-0.5">
                                           {img.fileName}
                                         </p>
                                         <button
@@ -1192,6 +1198,13 @@ export default function MissionsManagementView() {
         </DialogContent>
       </Dialog>
 
+      {/* Cases settings (docs/features/my-cases: D2, D5, D9-D13, D17) */}
+      <MissionCasesDialog
+        mission={casesMission}
+        missions={missionsData.map((m) => ({ id: m.id, name: m.name, startDate: m.startDate }))}
+        onOpenChange={(open) => !open && setCasesMission(null)}
+      />
+
       {/* Mission Members Dialog */}
       <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>
         <DialogContent className="shadow-sm max-w-lg">
@@ -1378,7 +1391,7 @@ export default function MissionsManagementView() {
               ))}
             </ul>
             {editingMission && (editingMission.memberCount ?? 0) > 0 && (
-              <p className="text-sm text-amber-600 dark:text-amber-400 font-medium">
+              <p className="text-sm text-warning-text font-medium">
                 A notification about these changes will be sent to {editingMission.memberCount} mission member(s).
               </p>
             )}

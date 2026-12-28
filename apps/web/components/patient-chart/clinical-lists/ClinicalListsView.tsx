@@ -15,7 +15,7 @@ export function ClinicalListsView() {
     return (
       <div className="flex flex-wrap items-center gap-2 p-4 text-sm text-destructive">
         <span>{loadError}</span>
-        <Button type="button" variant="outline" size="sm" onClick={() => void refresh()}>
+        <Button type="button" intent="outline" size="sm" onClick={() => void refresh()}>
           Try again
         </Button>
       </div>

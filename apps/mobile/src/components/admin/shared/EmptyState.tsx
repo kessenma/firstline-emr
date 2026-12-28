@@ -56,7 +56,7 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
             style={[styles.actionButton, { backgroundColor: colors.primary }]}
             onPress={action.onPress}
           >
-            <Text style={[styles.actionButtonText, { color: colors.textInverse }]}>{action.label}</Text>
+            <Text style={[styles.actionButtonText, { color: colors.primaryForeground }]}>{action.label}</Text>
           </TouchableOpacity>
         </View>
       )}

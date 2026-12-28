@@ -12,6 +12,8 @@
 //  6 parents-first      no child reached the server before its parent; no orphans
 //  7 no-server-errors   the server never answered 5xx
 //  8 queue-drains       an online phone with a session does not keep unsent changes
+//  9 anesthesia         the record's own rules: a signed case takes addenda only, and a change
+//                       of who is charting is recorded by an event
 import type { PhoneDriver, PhoneRead, QueueEntry, Told } from './driver';
 import type { HttpLog } from './phone/net';
 import type { LocalWrite } from './phone/writes';
@@ -36,7 +38,12 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 const CHART_TABLES = [
   'notes', 'note_edits', 'patient_media', 'patient_list_items', 'patient_encounters', 'patient_observations',
   'med_orders', 'rx_orders', 'rx_order_items', 'video_call_sessions', 'surgical_cases',
+  'case_staff', 'case_events', 'case_doses', 'case_fluids', 'case_readings', 'case_checklist',
+  'case_controlled_drugs', 'anesthesia_assessments',
 ];
+
+/** The anesthesia record's entry tables (each row belongs to one case). */
+const ANES_ENTRY_TABLES = ['case_events', 'case_doses', 'case_fluids', 'case_readings', 'case_checklist', 'case_controlled_drugs'];
 
 function canon(value: unknown): string {
   if (value === null || value === undefined) return '∅';
@@ -235,6 +242,9 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
         else if (told.some((t) => t.kind === 'alert' && t.pressed === 'Discard' && t.at >= j.at)) fate = 'told';
         // A child of a refused row (its patient was refused): the refusal of the parent says so.
         else if (w.patientId && told.some((t) => t.kind === 'refusal' && t.recordId === w.patientId)) fate = 'told';
+        // The anesthesia record keeps a change the server refused for good in anesthesia_unsent;
+        // the case shows it as "Not on the server" (anesthesiaUpload.ts `hold`).
+        else if ((end.read.unsent ?? []).some((u) => u.row_id === w.id)) fate = 'told';
       }
       out.push({ j, w, why, fate });
     }
@@ -374,7 +384,18 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
         if (status === 200 && !held.has(id) && !pending.has(`patients:${id}`)) {
           v.push({ invariant: '4 access', what: `the server opens chart ${id} for ${role}, but phone${slot.i} does not hold it` });
         } else if ((status === 403 || status === 404) && held.has(id) && !pending.has(`patients:${id}`)) {
-          v.push({ invariant: '4 access', what: `the server refuses chart ${id} to ${role} (${status}), but phone${slot.i} holds it` });
+          // Named on an anesthesia case of this patient (it started it, charts it, or has a staff
+          // row): the sync rules give such a person the chart (chart_sync_scope.sql), the chart
+          // rule of the routes does not. Said apart, so findings.json can name exactly this.
+          const named = await pg(stack,
+            `select 1 from surgical_cases where patient_id = $1::uuid and (created_by_id = $2::uuid or charting_user_id = $2::uuid)
+             union all select 1 from case_staff where patient_id = $1::uuid and user_id = $2::uuid and status <> 'entered_in_error' limit 1`,
+            [id, userId]);
+          v.push({
+            invariant: '4 access',
+            what: `the server refuses chart ${id} to ${role} (${status}), but phone${slot.i} holds it${named.length ? ' (the account is named on an anesthesia case of this patient)' : ''}`,
+            cause: named.length ? '4 access | named on an anesthesia case: the phone holds the chart, the routes refuse it' : undefined,
+          });
         }
       }
     }
@@ -434,6 +455,10 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
     ['note history without its note', `select x.id::text from note_edits x left join notes n on n.id = x.note_id where n.id is null`],
     ['list rows without their patient', `select i.id::text from patient_list_items i left join patients p on p.id = i.patient_id where p.id is null`],
     ['care team rows without their patient', `select t.id::text from patient_care_team t left join patients p on p.id = t.patient_id where p.id is null`],
+    ...ANES_ENTRY_TABLES.concat('case_staff').map((t): [string, string] => [
+      `${t} rows without their case`,
+      `select x.id::text from ${t} x left join surgical_cases c on c.id = x.case_id where c.id is null`,
+    ]),
   ];
   for (const [what, sql] of orphanChecks) {
     const rows = await pg<{ id: string }>(stack, `${sql} limit 5`).catch(() => []);
@@ -459,6 +484,53 @@ export async function checkInvariants(ctx: RunContext): Promise<Violation[]> {
   }
   for (const [key, e] of errors) {
     v.push({ invariant: '7 no-server-errors', what: `${key} (${e.n} time(s), from ${[...e.who].join(', ')})`, cause: `7 no-server-errors | ${key}` });
+  }
+
+  // --- 9. The anesthesia record's own rules (docs/features/anesthesia/contract.md) -------------
+  const ourCases = [...ctx.ids].filter(([s]) => s.startsWith('$c')).map(([, id]) => id);
+  if (ourCases.length) {
+    const cases = await pg<Record<string, any>>(stack,
+      `select id::text, status, signed_at, created_by_id::text as created_by, device_id, charting_user_id::text as charting_user,
+              charting_device_id from surgical_cases where id = any($1::uuid[])`, [ourCases]);
+    for (const c of cases) {
+      // "A signed case": after the signature only addenda, no new staff rows. An entry typed at
+      // or before the signature may arrive later without the flag. The server's own charting
+      // events are not entries.
+      if (c.status === 'signed' && c.signed_at) {
+        for (const t of ANES_ENTRY_TABLES) {
+          const late = await pg<{ id: string }>(stack,
+            `select id::text from ${t} where case_id = $1::uuid and not coalesce(addendum, false) and entered_at > $2
+             ${t === 'case_events' ? "and kind not like 'charting\\_%'" : ''} limit 5`, [c.id, c.signed_at]);
+          if (late.length) {
+            v.push({
+              invariant: '9 anesthesia',
+              what: `a signed case holds ${late.length} ${t} row(s) entered after the signature that are not addenda`,
+              cause: `9 anesthesia | ${t} after the signature, not an addendum`,
+              detail: { case: c.id, rows: late.map((r) => r.id) },
+            });
+          }
+        }
+        const staffAfter = await pg<{ id: string }>(stack, 'select id::text from case_staff where case_id = $1::uuid and created_at > $2 limit 5', [c.id, c.signed_at]);
+        if (staffAfter.length) {
+          v.push({ invariant: '9 anesthesia', what: `a signed case got ${staffAfter.length} staff row(s) made after the signature`, cause: '9 anesthesia | staff row after the signature', detail: { case: c.id } });
+        }
+      }
+      // "Who is charting": a change of who charts is never silent. When the case is charted by
+      // another account or device than the one that made it, the server wrote the event.
+      const moved = (c.charting_user ?? null) !== (c.created_by ?? null) || (c.charting_device_id ?? null) !== (c.device_id ?? null);
+      if (moved && (c.charting_user || c.charting_device_id)) {
+        const recorded = await pg<{ n: number }>(stack,
+          `select count(*)::int as n from case_events where case_id = $1::uuid and kind in ('charting_taken_over', 'charting_handover')`, [c.id]);
+        if ((recorded[0]?.n ?? 0) === 0) {
+          v.push({
+            invariant: '9 anesthesia',
+            what: 'a case is charted by another account or device than the one that started it, and no event records the change',
+            cause: '9 anesthesia | charting changed without an event',
+            detail: { case: c.id, status: c.status },
+          });
+        }
+      }
+    }
   }
 
   return v;

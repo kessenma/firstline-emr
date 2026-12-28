@@ -2,7 +2,7 @@
 import * as React from "react"
 import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react'
 import { cn } from "@/lib/utils"
-import { ButtonProps, Button } from "@/components/ui/button"
+import { Button } from "@/components/ui/button"
 
 const Pagination = React.forwardRef<
     HTMLDivElement,
@@ -56,7 +56,7 @@ const Pagination = React.forwardRef<
             {...props}
         >
             <Button
-                variant="outline"
+                intent="outline"
                 size="icon"
                 onClick={() => onPageChange(Math.max(1, currentPage - 1))}
                 disabled={currentPage === 1}
@@ -79,7 +79,7 @@ const Pagination = React.forwardRef<
                 return (
                     <Button
                         key={`page-${pageNumber}`}
-                        variant={pageNumber === currentPage ? "default" : "outline"}
+                        intent={pageNumber === currentPage ? "primary" : "outline"}
                         size="icon"
                         onClick={() => onPageChange(pageNumber)}
                         aria-label={`Go to page ${pageNumber}`}
@@ -91,7 +91,7 @@ const Pagination = React.forwardRef<
             })}
 
             <Button
-                variant="outline"
+                intent="outline"
                 size="icon"
                 onClick={() => onPageChange(Math.min(totalPages, currentPage + 1))}
                 disabled={currentPage === totalPages || totalPages === 0}

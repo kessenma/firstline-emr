@@ -16,6 +16,7 @@ import { checkPkceRequest, pkceVerifierMatches } from '@/lib/oidc-pkce';
 import { hashAccessToken } from '@/lib/oidc-tokens';
 import { getOidcSigningKey } from '@/lib/oidc-signing-key';
 import { eq } from 'drizzle-orm';
+import { testAccountOver } from '@/lib/testAccounts/gateLookup';
 
 // ID tokens are signed with one persistent RSA key (lib/oidc-signing-key.ts):
 // OIDC_SIGNING_KEY, or a key generated once and stored in the database.
@@ -328,7 +329,8 @@ async function handleOidcRequest(req: NextRequest): Promise<Response> {
         .where(eq(users.id, payload.accountId))
         .limit(1);
 
-      if (!userResult.length) {
+      // A temporary test account past its time is answered like an account that isn't there.
+      if (!userResult.length || (await testAccountOver(userResult[0]))) {
         return NextResponse.json(
           { error: 'invalid_token', error_description: 'User not found' },
           { status: 401 }
@@ -389,7 +391,8 @@ async function generateIdToken(
     .where(eq(users.id, accountId))
     .limit(1);
 
-  if (!userResult.length) {
+  // A temporary test account past its time is answered like an account that isn't there.
+  if (!userResult.length || (await testAccountOver(userResult[0]))) {
     throw new Error('User not found');
   }
 

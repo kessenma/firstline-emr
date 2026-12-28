@@ -5,6 +5,10 @@
 // Printing goes through react-to-print, as the chart's export does. The sheet is its own
 // element that holds only what belongs on paper; it sits in a wrapper that is not shown on
 // screen, and the wrapper is not part of what is copied to the printer.
+//
+// The element that is copied carries the font classes (`fontVariables`, `print-fonts`): the
+// print frame has none of the page's <html> classes, and without the font variables the frame
+// falls back to the system face instead of Inter (design-system Phase 10).
 "use client";
 
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -20,6 +24,8 @@ import {
   type DrugListRow,
 } from "@firstline/shared/anesthesia";
 import { Button } from "@/components/ui/button";
+import { fontVariables } from "@/app/fonts";
+import { printWithFonts } from "@/lib/print/printWithFonts";
 import { fetchCaseRecord } from "./anesthesiaApi";
 import { CaseRecordView } from "./CaseRecordView";
 import { AnesthesiaPrintSheet, type PrintPatient } from "./AnesthesiaPrintSheet";
@@ -40,7 +46,7 @@ export interface AnesthesiaCaseViewProps {
 
 /** One sheet of A4 on its side. */
 export const CASE_PRINT_PAGE_STYLE =
-  "@page { size: A4 landscape; margin: 9mm; }\n* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }\nbody { margin: 0; }";
+  "@page { size: A4 landscape; margin: 9mm; }\n* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }\nbody { margin: 0; background: #fff; }";
 
 export function AnesthesiaCaseView(props: AnesthesiaCaseViewProps) {
   const { caseId, templates, drugs, patientAssessments, weightKg, weightLine, allergyLine, patient, organization, onBack } = props;
@@ -81,6 +87,8 @@ export function AnesthesiaCaseView(props: AnesthesiaCaseViewProps) {
     contentRef: sheetRef,
     documentTitle: record ? `anesthesia_${record.case.operation.replace(/[^a-z0-9]+/gi, "_").slice(0, 40)}` : "anesthesia",
     pageStyle: CASE_PRINT_PAGE_STYLE,
+    // Prints once the frame has loaded Inter (lib/print/printWithFonts.ts).
+    print: (frame) => printWithFonts(frame),
   });
 
   return (
@@ -105,7 +113,7 @@ export function AnesthesiaCaseView(props: AnesthesiaCaseViewProps) {
       {view && (
         // Not shown on screen. Only the sheet inside is handed to the printer.
         <div style={{ position: "fixed", left: -20000, top: 0, visibility: "hidden", pointerEvents: "none" }} aria-hidden>
-          <div ref={sheetRef} style={{ width: SHEET_WIDTH }}>
+          <div ref={sheetRef} className={`${fontVariables} print-fonts`} style={{ width: SHEET_WIDTH }}>
             <AnesthesiaPrintSheet
               view={view}
               patient={patient}

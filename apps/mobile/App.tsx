@@ -51,6 +51,7 @@ import { ToastProvider } from './src/hooks/useToast';
 import { initGoLinks } from './src/services/GoLinkService';
 import { useIsDarkMode } from './src/contexts/ThemeContext';
 import { useOrgProfileSync } from './src/hooks/useOrgProfile';
+import { useOrgTheme } from './src/hooks/useOrgTheme';
 import { useScreenshotBlockingSetting } from './src/hooks/useScreenshotBlockingSetting';
 import { StaffAgreementPrompt } from './src/components/org/StaffAgreementPrompt';
 import { DemoFrame } from './src/components/demo/DemoFrame';
@@ -157,6 +158,8 @@ export default function App() {
   // The organization of the server the app points at (name, logo): fetched on
   // start, refreshed on foreground.
   useOrgProfileSync();
+  // Its colours (design-system Phase 9), from the cached profile: offline too.
+  const orgTheme = useOrgTheme();
   // The organisation's "block screenshots" setting, for chart, message and media screens.
   useScreenshotBlockingSetting();
 
@@ -202,7 +205,7 @@ export default function App() {
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView style={[styles.container, { backgroundColor: rootBg }]}>
           <SafeAreaProvider>
-            <ThemeProvider>
+            <ThemeProvider brand={orgTheme}>
               <ToastProvider>
                 <AuthProvider>
                   <DatabaseProvider>

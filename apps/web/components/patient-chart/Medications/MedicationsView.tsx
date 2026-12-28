@@ -266,7 +266,7 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
                                   <strong>Medication:</strong>{" "}
                                   {med.medication || "N/A"}
                                 </p>
-                                <p>
+                                <p className="tabular-nums">
                                   <strong>Dosage:</strong> {med.dosage || "N/A"}
                                 </p>
                                 <p>
@@ -300,7 +300,7 @@ export default function MedicationsView({ patientId }: MedicationsViewProps) {
                                 <strong>Medication:</strong>{" "}
                                 {med.medication || "N/A"}
                               </p>
-                              <p>
+                              <p className="tabular-nums">
                                 <strong>Dosage:</strong> {med.dosage || "N/A"}
                               </p>
                               <p>

@@ -118,14 +118,17 @@ export function ChangePasswordForm({ done, onDone }: ChangePasswordFormProps) {
       {field("new-password", "New password", "newPassword", "new-password", NEW_PASSWORD_RULE)}
       {field("confirm-password", "New password again", "confirmPassword", "new-password")}
 
-      <button
+      <Button
         type="button"
+        intent="ghost"
+        size="sm"
+        aria-pressed={show}
+        leftIcon={show ? <EyeOff /> : <Eye />}
         onClick={() => setShow((s) => !s)}
-        className="flex items-center gap-2 self-start text-sm text-muted-foreground hover:text-foreground"
+        className="self-start"
       >
-        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
         {show ? "Hide passwords" : "Show passwords"}
-      </button>
+      </Button>
 
       {error && (
         <p role="alert" className="text-sm text-red-700 dark:text-red-400">
@@ -143,8 +146,8 @@ export function ChangePasswordForm({ done, onDone }: ChangePasswordFormProps) {
         Changing it signs you out of your other browsers and phones. This browser stays signed in.
       </p>
 
-      <Button type="button" onClick={() => void submit()} disabled={busy} className="self-start">
-        {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+      <Button intent="primary" type="button" onClick={() => void submit()} disabled={busy} className="self-start">
+        {busy && <Loader2 className="h-4 w-4 animate-spin" />}
         Change password
       </Button>
     </div>

@@ -8,7 +8,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -255,14 +255,9 @@ export function FeedbackSubmissionModal({
         <DialogHeader>
           <DialogTitle className="flex items-center justify-between">
             <span>Submit Feedback</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={handleClose}
-              className="h-8 w-8 p-0"
-            >
-              <X className="h-4 w-4" />
-            </Button>
+            <IconButton label="Close" icon={<X className="h-4 w-4" />}
+              size="icon-sm"
+              onClick={handleClose} />
           </DialogTitle>
           <DialogDescription>
             Help us improve by reporting bugs, requesting features, or sharing
@@ -278,7 +273,7 @@ export function FeedbackSubmissionModal({
               <p className="text-lg font-medium text-success">
                 Feedback Submitted!
               </p>
-              <p className="text-sm text-success/80 mt-2">
+              <p className="text-sm text-success mt-2">
                 Thank you for your feedback.
               </p>
             </div>
@@ -432,7 +427,7 @@ export function FeedbackSubmissionModal({
                           )}
                           <span className="text-sm flex-1">{group.label}</span>
                           {selectedChildren.length > 0 && (
-                            <span className="text-xs text-primary font-medium">
+                            <span className="text-xs text-foreground font-medium">
                               {selectedChildren.length} selected
                             </span>
                           )}
@@ -497,15 +492,11 @@ export function FeedbackSubmissionModal({
                               {formatFileSize(file.size)}
                             </p>
                           </div>
-                          <Button
+                          <IconButton label="Remove file" icon={<X className="h-3 w-3" />}
                             type="button"
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleRemoveFile(index)}
-                            className="h-6 w-6 p-0 text-muted-foreground hover:text-destructive"
-                          >
-                            <X className="h-3 w-3" />
-                          </Button>
+                            intent="destructive-quiet"
+                            size="icon-sm"
+                            onClick={() => handleRemoveFile(index)} />
                         </div>
                       );
                     })}
@@ -551,13 +542,13 @@ export function FeedbackSubmissionModal({
               <div className="flex justify-end gap-3 pt-2">
                 <Button
                   type="button"
-                  variant="outline"
+                  intent="outline"
                   onClick={handleClose}
                   disabled={isSubmitting}
                 >
                   Cancel
                 </Button>
-                <Button
+                <Button intent="primary"
                   type="button"
                   onClick={handleSubmit}
                   disabled={
@@ -571,12 +562,12 @@ export function FeedbackSubmissionModal({
                 >
                   {isSubmitting ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 animate-spin" />
                       Submitting...
                     </>
                   ) : (
                     <>
-                      <Upload className="mr-2 h-4 w-4" />
+                      <Upload className="h-4 w-4" />
                       Submit Feedback
                     </>
                   )}

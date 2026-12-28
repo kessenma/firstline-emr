@@ -106,7 +106,7 @@ function DashboardScreen({ isTapping }: { isTapping: boolean }) {
   return (
     <div className="flex flex-col w-full h-full">
       <div className="bg-card p-4 border-b border-border flex justify-between items-center shadow-sm z-10">
-        <div className="font-bold text-lg font-aleo">Patients</div>
+        <div className="font-bold text-lg">Patients</div>
         <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-bold text-xs shadow-inner">
           JD
         </div>
@@ -126,8 +126,8 @@ function DashboardScreen({ isTapping }: { isTapping: boolean }) {
                 S
               </div>
               <div>
-                <div className="font-bold font-aleo text-sm">Patient Smith</div>
-                <div className="text-[11px] text-muted-foreground font-figtree">
+                <div className="font-bold text-sm">Patient Smith</div>
+                <div className="text-[11px] text-muted-foreground">
                   45 years &bull; Amman
                 </div>
               </div>
@@ -184,8 +184,8 @@ function DashboardScreen({ isTapping }: { isTapping: boolean }) {
                 A
               </div>
               <div>
-                <div className="font-bold font-aleo text-sm">Patient Ali</div>
-                <div className="text-[11px] text-muted-foreground font-figtree">
+                <div className="font-bold text-sm">Patient Ali</div>
+                <div className="text-[11px] text-muted-foreground">
                   32 years &bull; Irbid
                 </div>
               </div>
@@ -211,8 +211,8 @@ function ChartScreen() {
           S
         </div>
         <div>
-          <div className="font-bold font-aleo text-sm leading-tight">Patient Smith</div>
-          <div className="text-[10px] text-muted-foreground font-figtree">45y &bull; Male &bull; PAT-12345</div>
+          <div className="font-bold text-sm leading-tight">Patient Smith</div>
+          <div className="text-[10px] text-muted-foreground">45y &bull; Male &bull; PAT-12345</div>
         </div>
       </div>
 
@@ -258,7 +258,7 @@ function ChartScreen() {
 
         {/* Care Team */}
         <div className="bg-card rounded-xl p-3 shadow-sm border border-border/50">
-          <div className="text-[11px] font-bold font-aleo mb-2 text-foreground">Care Team</div>
+          <div className="text-[11px] font-bold mb-2 text-foreground">Care Team</div>
           <div className="flex items-center gap-2.5 bg-muted/50 p-2 rounded-lg border border-border/50">
             <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[10px] font-bold shadow-inner">
               DR
@@ -272,7 +272,7 @@ function ChartScreen() {
 
         {/* Chief Complaint */}
         <div className="bg-card rounded-xl p-3 shadow-sm border border-border/50">
-          <div className="text-[11px] font-bold font-aleo mb-1.5 text-foreground">Chief Complaint</div>
+          <div className="text-[11px] font-bold mb-1.5 text-foreground">Chief Complaint</div>
           <div className="bg-primary/5 p-2 rounded-lg border border-primary/10">
             <div className="text-[10px] text-primary/80 leading-relaxed">
               Severe abdominal pain, suspected appendicitis. Patient reports onset 6 hours ago with increasing intensity.
@@ -282,7 +282,7 @@ function ChartScreen() {
 
         {/* Recent Notes */}
         <div className="bg-card rounded-xl p-3 shadow-sm border border-border/50">
-          <div className="text-[11px] font-bold font-aleo mb-1.5 text-foreground">Latest Note</div>
+          <div className="text-[11px] font-bold mb-1.5 text-foreground">Latest Note</div>
           <div className="text-[10px] text-muted-foreground leading-relaxed">
             Pre-op assessment complete. Labs within normal limits. Cleared for surgery.
           </div>
@@ -326,7 +326,7 @@ function MessagesScreen() {
     <div className="flex flex-col w-full h-full">
       {/* Header */}
       <div className="bg-card px-4 py-3.5 border-b border-border shadow-sm z-10">
-        <div className="font-bold text-lg font-aleo">Messages</div>
+        <div className="font-bold text-lg">Messages</div>
       </div>
 
       {/* Tab bar */}

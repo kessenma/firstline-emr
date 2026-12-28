@@ -37,8 +37,8 @@ export function TimePickerFormField({ name, label, value, onChange }: TimePicker
                         <PopoverTrigger asChild>
                             <FormControl>
                                 <Button
-                                    variant={"outline"}
-                                    className="w-[240px] pl-3 text-left font-normal"
+                                    intent="outline"
+                                    className="w-[240px] pl-3 text-left"
                                     onClick={() => setIsOpen(!isOpen)}
                                 >
                                     {selectedTime || "Select Time"}

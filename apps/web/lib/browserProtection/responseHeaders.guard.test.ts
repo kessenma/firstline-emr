@@ -47,6 +47,7 @@ const OWN_CACHE_RULES: Record<string, [pathname: string, search: string]> = {
   "app/api/telegram-thread/realtime/route.ts": ["/api/telegram-thread/realtime", "chatId=1"],
   "lib/fhir/api/auth/discovery.ts": ["/api/fhir/.well-known/smart-configuration", ""],
   "lib/storage/mediaRoute.ts": ["/api/media/get-signed-url", "filePath=a.pdf&proxy=true"],
+  "lib/storage/fileLinkRoute.ts": ["/api/media/file/t/a.jpg", ""],
 };
 
 /** The value written next to a cache header name or a `cacheControl` field (either branch of a choice). */
