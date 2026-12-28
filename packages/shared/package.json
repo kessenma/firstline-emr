@@ -39,7 +39,8 @@
     "./anesthesia": "./src/anesthesia/index.ts",
     "./anesthesia/testing": "./src/anesthesia/testing/index.ts",
     "./api-scan": "./src/api-scan/index.ts",
-    "./patient-portal": "./src/patient-portal/index.ts"
+    "./patient-portal": "./src/patient-portal/index.ts",
+    "./version": "./src/version/index.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.0"
