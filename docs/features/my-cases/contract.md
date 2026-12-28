@@ -606,8 +606,8 @@ On any other server every `demo_space` is null and nothing here applies.
   `demo_space IS NULL` (the seeded clinic's rows). A draft's `data` names cases, assignments and
   patients by id: the copy rewrites those ids through `my_cases_copy_draft(space, data)` (in
   `my_cases.sql`), so each visitor's draft points at their own copies and their own new-case ids.
-- **Markers point at the visitor's own accounts.** The seeded doctor is a planner of Riverside
-  Outreach; the copy swaps the marker to the visitor's doctor copy, like every other reference to
+- **Markers point at the visitor's own accounts.** The seeded doctor is a planner of the Amman
+  Orthopedic Mission; the copy swaps the marker to the visitor's doctor copy, like every other reference to
   a role's seeded account. The visitor's admin plans as an admin (D5) and needs no marker.
   Markers on the rest of the seeded clinic's accounts are copied unchanged into the space.
 - **Reads and writes keep to the space.** Every route reads and writes rows with

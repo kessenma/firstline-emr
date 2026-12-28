@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { isClinician } from "@firstline/shared/user";
-import { emptyDraft, type DraftData, type DraftRow } from "@firstline/shared/my-cases";
+import { emptyDraft, initialsOf, type CasePatientSummary, type DraftData, type DraftRow } from "@firstline/shared/my-cases";
 import * as api from "./casesApi";
 
 export interface Viewer {
@@ -109,6 +109,49 @@ export function useCaseSettings(missionId: string | null, enabled = true) {
     enabled,
     staleTime: 30_000,
     refetchOnMount: true,
+  });
+}
+
+/**
+ * Names for patients a draft plans a case for but no loaded list knows (a patient who isn't
+ * cleared has no row in Waiting): read from the shared patient list every staff member has
+ * (/api/patient, active and discharged), page by page until every id is found. The list carries
+ * no record number, so those rows show initials only.
+ */
+export function usePatientSummaries(ids: readonly string[]) {
+  const wanted = [...new Set(ids)].sort();
+  return useQuery({
+    queryKey: ["case-patient-names", wanted.join(",")],
+    enabled: wanted.length > 0,
+    staleTime: 5 * 60 * 1000,
+    queryFn: async (): Promise<Map<string, CasePatientSummary>> => {
+      const out = new Map<string, CasePatientSummary>();
+      let cursor: string | null = null;
+      for (let page = 0; page < 10 && out.size < wanted.length; page++) {
+        const qs = new URLSearchParams({ limit: "500", scope: "all" });
+        if (cursor) qs.set("cursor", cursor);
+        const res = await fetch(`/api/patient?${qs.toString()}`, { credentials: "include" });
+        if (!res.ok) break;
+        const body = (await res.json()) as {
+          data?: Array<{ id: string; firstName: string | null; lastName: string | null; status: string | null }>;
+          pagination?: { nextCursor?: string | null; hasMore?: boolean };
+        };
+        for (const p of body.data ?? []) {
+          if (!wanted.includes(p.id)) continue;
+          out.set(p.id, {
+            id: p.id,
+            firstName: p.firstName ?? "",
+            lastName: p.lastName ?? "",
+            initials: initialsOf(p.firstName, p.lastName),
+            mrn: null,
+            status: p.status ?? null,
+          });
+        }
+        if (!body.pagination?.hasMore || !body.pagination.nextCursor) break;
+        cursor = body.pagination.nextCursor;
+      }
+      return out;
+    },
   });
 }
 

@@ -252,7 +252,8 @@ export function DayListDialog({
                       <th className="py-1 pr-2">Patient</th>
                       <th className="py-1 pr-2">Record</th>
                       <th className="py-1 pr-2">Operation</th>
-                      <th className="py-1 pr-2">Surgeons</th>
+                      <th className="py-1 pr-2">Surgeon</th>
+                      <th className="py-1 pr-2">Assistant</th>
                       <th className="py-1">Anesthesia</th>
                     </tr>
                   </thead>
@@ -265,7 +266,7 @@ export function DayListDialog({
                         place = 0;
                         out.push(
                           <tr key={`h-${i}`}>
-                            <td colSpan={withTimes ? 7 : 6} className="pt-3 pb-1 font-semibold">
+                            <td colSpan={withTimes ? 8 : 7} className="pt-3 pb-1 font-semibold">
                               {head}
                             </td>
                           </tr>,
@@ -279,6 +280,7 @@ export function DayListDialog({
                           <td className="py-1 pr-2 font-mono">{r.mrn}</td>
                           <td className="py-1 pr-2">{r.operation}</td>
                           <td className="py-1 pr-2">{r.surgeons.join(", ") || "Needed"}</td>
+                          <td className="py-1 pr-2">{(r.assistants ?? []).join(", ")}</td>
                           <td className="py-1">{r.anesthesia.join(", ")}</td>
                         </tr>,
                       );

@@ -55,7 +55,7 @@ import { FiltersRow, MissionPicker, ViewAndDay } from "./ListControls";
 import { DayListDialog, DraftBar, HandOverDialog, ImportDialog, PublishDialog } from "./PlannerTools";
 import { openCasesOf } from "./draftEdits";
 import { useCaseActions, type PersonChoice } from "./useCaseActions";
-import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, useRefreshCases, useViewer } from "./useCaseData";
+import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, usePatientSummaries, useRefreshCases, useViewer } from "./useCaseData";
 
 const DRAG_CASE = "application/x-firstline-case";
 const DRAG_PATIENT = "application/x-firstline-patient";
@@ -97,11 +97,21 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const draftRange = { from: addDays(today, -1), to: addDays(today, 60) };
   const editor = useDraftEditor(missionId, draftRange.from, draftRange.to, m.ready && editsDrafts);
 
+  // Patients of the draft's new cases that neither Waiting nor the loaded cases know (not
+  // cleared, or on another day): their names come from the shared patient list.
+  const unknownPatients = useMemo(() => {
+    const known = new Set([...(list?.waiting ?? []).map((w) => w.id), ...(list?.cases ?? []).map((c) => c.patientId)]);
+    const ids: string[] = [];
+    for (const d of editsDrafts ? editor.drafts : [])
+      for (const c of Object.values(d.data.cases)) if (c.new && !known.has(c.new.patientId)) ids.push(c.new.patientId);
+    return ids;
+  }, [editsDrafts, editor.drafts, list?.waiting, list?.cases]);
+  const namesQ = usePatientSummaries(unknownPatients);
   const patients = useMemo(() => {
-    const map = new Map<string, CasePatientSummary>();
+    const map = new Map<string, CasePatientSummary>(namesQ.data ?? []);
     for (const w of list?.waiting ?? []) map.set(w.id, { id: w.id, firstName: w.firstName, lastName: w.lastName, initials: w.initials, mrn: w.mrn, status: "Pre-Op / Cleared" });
     return map;
-  }, [list?.waiting]);
+  }, [list?.waiting, namesQ.data]);
 
   const drafted = useMemo(
     () =>
