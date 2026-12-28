@@ -20,6 +20,7 @@ import { FeedbackAlertSheet } from './FeedbackAlertSheet';
 import { OnboardingSheet } from './OnboardingSheet';
 import { MissionUpdateSheet } from './MissionUpdateSheet';
 import { AdminNotificationSheet } from './AdminNotificationSheet';
+import { typeStyles } from '../../theme/typography';
 
 interface NotificationSheetRouterProps {
   notification: Notification | null;
@@ -179,10 +180,9 @@ const sysStyles = StyleSheet.create({
     gap: 12,
   },
   message: {
-    fontSize: 14,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.8)',
     textAlign: 'center',
-    lineHeight: 20,
   },
   button: {
     paddingHorizontal: 24,
@@ -191,7 +191,6 @@ const sysStyles = StyleSheet.create({
     marginTop: 8,
   },
   buttonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
 });

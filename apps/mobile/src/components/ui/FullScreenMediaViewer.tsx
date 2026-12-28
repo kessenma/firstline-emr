@@ -56,7 +56,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { getFileExtension, type MediaItem } from '@firstline/shared/media';
-import { spacing, typography, borderRadius } from '../../utils/theme';
+import { spacing, borderRadius, lightColors } from '../../utils/theme';
 import { isLocalFileUri } from '../../utils/localFileUri';
 import {
   isDataUri,
@@ -66,6 +66,7 @@ import {
 import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { PrivacyCover } from '../PrivacyCover';
 import { openServerLink } from '../../utils/serverLinks';
+import { typeStyles } from '../../theme/typography';
 
 /**
  * A media item plus the optional metadata the viewer can act on: `fileName` and
@@ -104,6 +105,8 @@ const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get('window');
 const MEDIA_HEIGHT = SCREEN_HEIGHT * 0.75;
 
 const MIN_SCALE = 1;
+// The viewer is black in both modes, so its text and icons use the theme's fixed white.
+const VIEWER_FOREGROUND = lightColors.white;
 const MAX_SCALE = 5;
 const DOUBLE_TAP_SCALE = 2.5;
 
@@ -248,7 +251,7 @@ export const FullScreenMediaViewer: React.FC<FullScreenMediaViewerProps> = ({
             {/* Top bar */}
             <SafeAreaView style={styles.topBar}>
               <TouchableOpacity onPress={onClose} style={styles.iconButton} hitSlop={12}>
-                <X size={24} color="#fff" />
+                <X size={24} color={VIEWER_FOREGROUND} />
               </TouchableOpacity>
 
               <View style={styles.topBarCenter}>
@@ -270,7 +273,7 @@ export const FullScreenMediaViewer: React.FC<FullScreenMediaViewerProps> = ({
                   style={styles.iconButton}
                   hitSlop={12}
                 >
-                  <Share2 size={22} color="#fff" />
+                  <Share2 size={22} color={VIEWER_FOREGROUND} />
                 </TouchableOpacity>
               ) : (
                 <View style={styles.iconButton} />
@@ -286,7 +289,7 @@ export const FullScreenMediaViewer: React.FC<FullScreenMediaViewerProps> = ({
                     onPress={goToPrev}
                     hitSlop={12}
                   >
-                    <ChevronLeft size={28} color="#fff" />
+                    <ChevronLeft size={28} color={VIEWER_FOREGROUND} />
                   </TouchableOpacity>
                 )}
                 {currentIndex < items.length - 1 && (
@@ -295,7 +298,7 @@ export const FullScreenMediaViewer: React.FC<FullScreenMediaViewerProps> = ({
                     onPress={goToNext}
                     hitSlop={12}
                   >
-                    <ChevronRight size={28} color="#fff" />
+                    <ChevronRight size={28} color={VIEWER_FOREGROUND} />
                   </TouchableOpacity>
                 )}
               </>
@@ -324,7 +327,7 @@ export const FullScreenMediaViewer: React.FC<FullScreenMediaViewerProps> = ({
                   style={styles.footerPill}
                   onPress={() => setFooterOpen(true)}
                 >
-                  <Info size={16} color="#fff" />
+                  <Info size={16} color={VIEWER_FOREGROUND} />
                   <Text style={styles.footerPillText}>Details</Text>
                 </TouchableOpacity>
               )
@@ -460,7 +463,7 @@ const MediaPage: React.FC<MediaPageProps> = ({
         return (
           <View style={styles.audioContainer}>
             <View style={styles.playCircle}>
-              <Music size={32} color="#fff" />
+              <Music size={32} color={VIEWER_FOREGROUND} />
             </View>
             <Text style={styles.audioName} numberOfLines={2}>
               {item.fileName ?? 'Audio'}
@@ -549,9 +552,9 @@ const FallbackPanel: React.FC<FallbackPanelProps> = ({
             disabled={isRetrying}
           >
             {isRetrying ? (
-              <ActivityIndicator size="small" color="#fff" />
+              <ActivityIndicator size="small" color={VIEWER_FOREGROUND} />
             ) : (
-              <RefreshCw size={16} color="#fff" />
+              <RefreshCw size={16} color={VIEWER_FOREGROUND} />
             )}
             <Text style={styles.fallbackButtonText}>Try again</Text>
           </TouchableOpacity>
@@ -563,14 +566,14 @@ const FallbackPanel: React.FC<FallbackPanelProps> = ({
               style={styles.fallbackButton}
               onPress={() => openExternally(externalUri)}
             >
-              <ExternalLink size={16} color="#fff" />
+              <ExternalLink size={16} color={VIEWER_FOREGROUND} />
               <Text style={styles.fallbackButtonText}>Open</Text>
             </TouchableOpacity>
             <TouchableOpacity
               style={styles.fallbackButton}
               onPress={() => onShare(item)}
             >
-              <Share2 size={16} color="#fff" />
+              <Share2 size={16} color={VIEWER_FOREGROUND} />
               <Text style={styles.fallbackButtonText}>Share</Text>
             </TouchableOpacity>
           </>
@@ -743,7 +746,7 @@ const ZoomableImage: React.FC<ZoomableImageProps> = ({
       </GestureDetector>
       {isLoading && (
         <View style={styles.loadingOverlay} pointerEvents="none">
-          <ActivityIndicator size="large" color="#fff" />
+          <ActivityIndicator size="large" color={VIEWER_FOREGROUND} />
         </View>
       )}
     </View>
@@ -821,13 +824,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   counter: {
-    color: '#fff',
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.bodyStrong,
+    color: VIEWER_FOREGROUND,
   },
   fileName: {
+    ...typeStyles.caption,
     color: 'rgba(255,255,255,0.7)',
-    fontSize: typography.fontSize.xs,
     marginTop: 2,
   },
   page: {
@@ -863,8 +865,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   audioName: {
-    color: '#fff',
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
+    color: VIEWER_FOREGROUND,
     textAlign: 'center',
     marginTop: spacing.md,
   },
@@ -894,18 +896,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
   },
   fallbackTitle: {
-    color: '#fff',
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
+    color: VIEWER_FOREGROUND,
     textAlign: 'center',
     marginTop: spacing.md,
   },
   fallbackBody: {
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.7)',
-    fontSize: typography.fontSize.sm,
     textAlign: 'center',
     marginTop: spacing.sm,
-    lineHeight: 20,
   },
   fallbackActions: {
     flexDirection: 'row',
@@ -924,9 +924,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.15)',
   },
   fallbackButtonText: {
-    color: '#fff',
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
+    color: VIEWER_FOREGROUND,
   },
   captionContainer: {
     position: 'absolute',
@@ -938,8 +937,8 @@ const styles = StyleSheet.create({
     padding: spacing.sm,
   },
   captionText: {
-    color: '#fff',
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
+    color: VIEWER_FOREGROUND,
     textAlign: 'center',
   },
   navButton: {
@@ -993,9 +992,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0,0,0,0.7)',
   },
   footerPillText: {
-    color: '#fff',
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
+    color: VIEWER_FOREGROUND,
   },
 });
 

@@ -24,7 +24,8 @@ import {
   type VoiceSensitivity,
 } from '../../../components/patient-chart/notes/voice-dictation/constants';
 import { useThemeColors } from '../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
+import { typeStyles } from '../../../theme/typography';
 
 const WAVEFORM_BAR_WIDTH = 3;
 const WAVEFORM_BAR_GAP = 2;
@@ -227,9 +228,9 @@ export const AudioRecorderTestSheet: React.FC<AudioRecorderTestSheetProps> = ({
               disabled={isSaving}
             >
               {isSaving ? (
-                <ActivityIndicator size="small" color="#fff" />
+                <ActivityIndicator size="small" color={colors.destructiveForeground} />
               ) : (
-                <Square size={20} color="#fff" fill="#fff" />
+                <Square size={20} color={colors.destructiveForeground} fill={colors.destructiveForeground} />
               )}
             </TouchableOpacity>
           ) : (
@@ -291,15 +292,14 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   description: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.fontSize.sm * 1.5,
+    ...typeStyles.caption,
   },
   errorBox: {
     padding: spacing.md,
     borderRadius: borderRadius.md,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   waveformContainer: {
     borderRadius: borderRadius.lg,
@@ -322,8 +322,7 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   timerText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.value,
     fontVariant: ['tabular-nums'],
   },
   waveformScroll: {
@@ -352,7 +351,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   hint: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
   resultCard: {
@@ -367,15 +366,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   resultTitle: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   resultMeta: {
     gap: spacing.xs,
     marginTop: spacing.xs,
   },
   metaText: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
   },
   sensitivityCard: {
     borderWidth: 1,
@@ -384,8 +382,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   sensitivityTitle: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   sensitivityRow: {
     flexDirection: 'row',
@@ -399,11 +396,10 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   sensitivityLabel: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   sensitivityHint: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
 });

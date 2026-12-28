@@ -19,8 +19,9 @@ import {
 import { BottomSheet } from '../../components/BottomSheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { authService } from '../../services/AuthService';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { palette } from '../../utils/colors';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 interface ForgotPasswordSheetProps {
   visible: boolean;
@@ -235,11 +236,11 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               activeOpacity={0.7}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={colors.primaryForeground} size="small" />
               ) : (
                 <>
                   <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Send Verification Code</Text>
-                  <ArrowRight size={16} color="#fff" />
+                  <ArrowRight size={16} color={colors.primaryForeground} />
                 </>
               )}
             </TouchableOpacity>
@@ -254,7 +255,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
             </View>
             <Text style={[styles.description, { color: colors.textSecondary }]}>
               We sent a 6-character code to{' '}
-              <Text style={{ color: colors.text, fontWeight: '600' }}>{email}</Text>.
+              <Text style={[styles.strong, { color: colors.text }]}>{email}</Text>.
               Check your email and enter the code below.
             </Text>
 
@@ -284,11 +285,11 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               activeOpacity={0.7}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={colors.primaryForeground} size="small" />
               ) : (
                 <>
                   <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Verify Code</Text>
-                  <ArrowRight size={16} color="#fff" />
+                  <ArrowRight size={16} color={colors.primaryForeground} />
                 </>
               )}
             </TouchableOpacity>
@@ -393,7 +394,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
               activeOpacity={0.7}
             >
               {loading ? (
-                <ActivityIndicator color="#fff" size="small" />
+                <ActivityIndicator color={colors.primaryForeground} size="small" />
               ) : (
                 <Text style={[styles.primaryButtonText, { color: colors.primaryForeground }]}>Reset Password</Text>
               )}
@@ -440,6 +441,7 @@ export const ForgotPasswordSheet: React.FC<ForgotPasswordSheetProps> = ({
 };
 
 const styles = StyleSheet.create({
+  strong: fontForWeight('sans', 600),
   stepContainer: {
     paddingHorizontal: spacing.base,
     paddingTop: spacing.sm,
@@ -449,27 +451,24 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   description: {
-    fontSize: typography.fontSize.base,
-    lineHeight: 22,
+    ...typeStyles.body,
     textAlign: 'center',
     marginBottom: spacing.lg,
   },
   label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '600',
+    ...typeStyles.label,
     marginBottom: spacing.sm,
   },
   input: {
+    ...typeStyles.body,
     height: 48,
     borderWidth: 1,
     borderRadius: borderRadius.lg,
     paddingHorizontal: spacing.base,
-    fontSize: typography.fontSize.base,
   },
   codeInput: {
+    ...typeStyles.sectionTitle,
     textAlign: 'center',
-    fontSize: typography.fontSize.xl,
-    fontWeight: '600',
     letterSpacing: 6,
   },
   passwordContainer: {
@@ -499,14 +498,13 @@ const styles = StyleSheet.create({
     marginTop: spacing.lg,
   },
   primaryButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
   buttonDisabled: {
     opacity: 0.4,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     color: palette.red[400],
     marginTop: spacing.sm,
   },
@@ -519,15 +517,14 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   resendText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '500',
+    ...typeStyles.label,
   },
   validationHints: {
     marginTop: spacing.md,
     gap: 4,
   },
   hint: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     color: palette.grey[400],
   },
   successContainer: {
@@ -535,8 +532,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.xl,
   },
   successTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: '700',
+    ...typeStyles.sectionTitle,
     marginTop: spacing.base,
     marginBottom: spacing.sm,
   },

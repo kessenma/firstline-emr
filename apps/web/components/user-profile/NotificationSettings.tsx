@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Bell,
   MessageSquare,
@@ -160,24 +161,15 @@ export function NotificationSettings() {
             {s.quietHoursStart}–{s.quietHoursEnd} ({s.quietHoursTimezone}).
           </p>
           <div className="flex flex-wrap gap-2">
-            <button
-              onClick={handleKeepSameLocalTimes}
-              className="px-3 py-1.5 text-xs font-medium rounded-md border hover:bg-muted transition-colors"
-            >
+            <Button type="button" intent="outline" size="sm" onClick={handleKeepSameLocalTimes}>
               Keep same local times
-            </button>
-            <button
-              onClick={handleKeepAbsoluteTimes}
-              className="px-3 py-1.5 text-xs font-medium rounded-md border hover:bg-muted transition-colors"
-            >
+            </Button>
+            <Button type="button" intent="outline" size="sm" onClick={handleKeepAbsoluteTimes}>
               Keep same absolute times
-            </button>
-            <button
-              onClick={() => setShowTimezoneDialog(false)}
-              className="px-3 py-1.5 text-xs font-medium rounded-md text-muted-foreground hover:text-foreground transition-colors"
-            >
+            </Button>
+            <Button type="button" intent="ghost" size="sm" onClick={() => setShowTimezoneDialog(false)}>
               Dismiss
-            </button>
+            </Button>
           </div>
         </div>
       )}

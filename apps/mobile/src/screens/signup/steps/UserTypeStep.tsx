@@ -8,6 +8,8 @@ import { palette } from '../../../utils/colors';
 import { RoleIcon } from '../../../components/ui/RoleIcon';
 import { accountTypeWord } from '@firstline/shared/patient';
 import { CLINICIAN, TRIAGE, isClinician, type StoredAccountType } from '@firstline/shared/user';
+import { typeStyles } from '../../../theme/typography';
+import { signInGround as ground } from '../../../theme/signInGround';
 
 type SignupRole = StoredAccountType;
 
@@ -60,7 +62,7 @@ export const UserTypeStep: React.FC = () => {
                 <RoleIcon
                   accountType={type}
                   size={28}
-                  color={isSelected ? '#fff' : 'rgba(255,255,255,0.6)'}
+                  color={isSelected ? ground.text : 'rgba(255,255,255,0.6)'}
                 />
               </View>
               <Text
@@ -98,14 +100,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
-    color: '#fff',
+    ...typeStyles.pageTitle,
+    color: ground.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 14,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.6)',
     marginBottom: 32,
     textAlign: 'center',
@@ -134,13 +135,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   cardTitle: {
-    fontSize: 18,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
     color: 'rgba(255,255,255,0.85)',
     marginBottom: 4,
   },
   cardDescription: {
-    fontSize: 12,
+    ...typeStyles.caption,
     color: 'rgba(255,255,255,0.5)',
     textAlign: 'center',
   },
@@ -156,9 +156,8 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(79,142,201,0.25)',
   },
   licenseBannerText: {
+    ...typeStyles.body,
     flex: 1,
-    fontSize: 13,
     color: 'rgba(255,255,255,0.75)',
-    lineHeight: 18,
   },
 });

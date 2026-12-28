@@ -102,7 +102,7 @@ export function AudioRecorderTest() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2 text-lg">
+        <CardTitle className="flex items-center gap-2">
           <Mic className="h-5 w-5" />
           Audio Recorder Test
         </CardTitle>

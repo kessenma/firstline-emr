@@ -14,9 +14,10 @@ import {
 import { Mic, MicOff, Check, Type } from 'lucide-react-native';
 import { Button } from '../../../ui/Button';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius, SHADOW_COLOR } from '../../../../utils/theme';
 import { useVoiceDictation, type DictationResult } from './useVoiceDictation';
 import { useProcedureExtraction } from './useProcedureExtraction';
+import { typeStyles } from '../../../../theme/typography';
 
 interface SmartDictationViewProps {
   onFieldsReady: (fields: DictationResult) => void;
@@ -214,11 +215,10 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   loadingText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.body,
   },
   loadingSubtext: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
     paddingHorizontal: spacing.xl,
   },
@@ -227,7 +227,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   errorText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
   recordingView: {
@@ -235,13 +235,12 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   phaseLabel: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
     textAlign: 'center',
     marginTop: spacing.lg,
   },
   phaseHint: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
     paddingHorizontal: spacing.lg,
   },
@@ -258,29 +257,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     elevation: 4,
-    shadowColor: '#000',
+    shadowColor: SHADOW_COLOR,
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.25,
     shadowRadius: 4,
   },
   durationText: {
-    fontSize: typography.fontSize.xl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
     fontVariant: ['tabular-nums'],
   },
   micHint: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   reviewView: {
     flex: 1,
     gap: spacing.sm,
   },
   reviewLabel: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
   },
   reviewHint: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   transcriptScroll: {
     flex: 1,
@@ -292,8 +289,7 @@ const styles = StyleSheet.create({
     padding: spacing.md,
   },
   transcriptInput: {
-    fontSize: typography.fontSize.base,
-    lineHeight: 24,
+    ...typeStyles.body,
     minHeight: 150,
   },
   reviewActions: {
@@ -310,11 +306,9 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   buttonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   buttonTextOutline: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.medium,
+    ...typeStyles.label,
   },
 });

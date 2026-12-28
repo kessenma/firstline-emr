@@ -26,6 +26,7 @@ import {
 } from '@firstline/shared/patient-share';
 import { serverAnswerError } from '../../utils/logSafe';
 import { Button } from '../ui/Button';
+import { typeStyles } from '../../theme/typography';
 
 interface InternalThreadRow {
   id: string;
@@ -337,9 +338,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
   },
   subtitle: {
+    ...typeStyles.caption,
     marginTop: 4,
     marginBottom: 12,
-    fontSize: 13,
   },
   loadingRow: {
     flexDirection: 'row',
@@ -348,7 +349,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   loadingText: {
-    fontSize: 13,
+    ...typeStyles.body,
   },
   errorBox: {
     paddingVertical: 10,
@@ -361,8 +362,7 @@ const styles = StyleSheet.create({
     borderRadius: 8,
   },
   retryMiniButtonText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...typeStyles.label,
   },
   threadList: {
     maxHeight: 220,
@@ -378,37 +378,35 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   threadTitle: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
   threadMeta: {
+    ...typeStyles.caption,
     marginTop: 4,
-    fontSize: 12,
   },
   emptyThreadsText: {
+    ...typeStyles.body,
     paddingVertical: 16,
     textAlign: 'center',
-    fontSize: 13,
   },
   messageLabel: {
+    ...typeStyles.label,
     marginTop: 8,
     marginBottom: 6,
-    fontSize: 12,
-    fontWeight: '600',
   },
   attachMessageInput: {
+    ...typeStyles.body,
     minHeight: 74,
     maxHeight: 120,
     borderWidth: 1,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
     textAlignVertical: 'top',
   },
   errorText: {
+    ...typeStyles.body,
     marginTop: 8,
-    fontSize: 13,
   },
   sendActions: {
     marginTop: 12,

@@ -39,6 +39,7 @@ import {
   type StaffDocumentKind,
 } from '../../utils/staffAgreements';
 import { signInGround as ground } from '../../theme/signInGround';
+import { typeStyles } from '../../theme/typography';
 
 interface StaffAgreementPromptProps {
   /** The signed-in user; a new id starts a new session of checks. */
@@ -173,7 +174,7 @@ export const StaffAgreementPrompt: React.FC<StaffAgreementPromptProps> = ({
             accessibilityRole="button"
           >
             {saving ? (
-              <ActivityIndicator color="#fff" />
+              <ActivityIndicator color={ground.fillForeground} />
             ) : (
               <Text style={styles.agreeText}>I agree</Text>
             )}
@@ -205,13 +206,12 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   title: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#fff',
+    ...typeStyles.sectionTitle,
+    color: ground.text,
   },
   description: {
+    ...typeStyles.body,
     marginTop: 4,
-    fontSize: 14,
     color: 'rgba(255,255,255,0.7)',
   },
   scroll: {
@@ -234,8 +234,8 @@ const styles = StyleSheet.create({
     borderTopColor: 'rgba(255,255,255,0.1)',
   },
   error: {
-    color: '#f87171',
-    fontSize: 13,
+    ...typeStyles.body,
+    color: ground.errorText,
     marginBottom: 8,
     textAlign: 'center',
   },
@@ -249,17 +249,16 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   agreeText: {
+    ...typeStyles.cardTitle,
     color: ground.fillForeground,
-    fontSize: 16,
-    fontWeight: '600',
   },
   signOutButton: {
     paddingVertical: 12,
     alignItems: 'center',
   },
   signOutText: {
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.7)',
-    fontSize: 15,
   },
 });
 

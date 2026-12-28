@@ -663,7 +663,7 @@ export default function ProcessedQueueViewer() {
       {showDebug && rawApiData && (
         <Card className="border-yellow-500/20 bg-yellow-500/10">
           <CardHeader>
-            <CardTitle className="text-sm font-medium text-foreground">
+            <CardTitle className="text-foreground">
               🐛 DEBUG: Raw API Response
             </CardTitle>
           </CardHeader>
@@ -789,7 +789,7 @@ export default function ProcessedQueueViewer() {
       {showDebug && (
         <Card className="border-yellow-500/20 bg-yellow-500/10">
           <CardHeader>
-            <CardTitle className="text-sm font-medium text-foreground">
+            <CardTitle className="text-foreground">
               🐛 DEBUG: Items State ({items.length} items)
             </CardTitle>
           </CardHeader>

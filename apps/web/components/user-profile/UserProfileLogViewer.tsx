@@ -99,7 +99,7 @@ export function UserProfileLogViewer({ userId, className, defaultOpen = false }:
                     <AccordionTrigger className="px-6 py-4" data-testid="profile-log-toggle">
                         <div className="flex items-center gap-2 transition-colors border border-border p-2 rounded-2xl hover:bg-accent hover:text-accent-foreground">
                             <History className="h-5 w-5 text-primary"/>
-                            <CardTitle className="text-xl text-foreground">Profile history</CardTitle>
+                            <CardTitle className="text-foreground">Profile history</CardTitle>
                         </div>
                     </AccordionTrigger>
                     <AccordionContent>

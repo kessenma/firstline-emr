@@ -5,8 +5,8 @@ import {
   Card,
   CardContent,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
+import { Heading } from "@/components/ui/text";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/Alert";
 import {
   AlertCircle,
@@ -61,10 +61,10 @@ const PushMonitorOverviewTab: React.FC<PushMonitorOverviewTabProps> = ({
         {/* Notifications Server Status */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Server className="h-4 w-4" />
               Notifications Server
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             {notificationsServerHealth ? (
@@ -104,10 +104,10 @@ const PushMonitorOverviewTab: React.FC<PushMonitorOverviewTabProps> = ({
         {/* Gorush Status */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Smartphone className="h-4 w-4" />
               Gorush Service
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             {gorushHealth ? (
@@ -145,10 +145,10 @@ const PushMonitorOverviewTab: React.FC<PushMonitorOverviewTabProps> = ({
         {/* Uptime */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Clock className="h-4 w-4" />
               Server Uptime
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             {notificationsServerHealth?.uptime !== undefined ? (
@@ -171,10 +171,10 @@ const PushMonitorOverviewTab: React.FC<PushMonitorOverviewTabProps> = ({
         {/* Database Connection */}
         <Card>
           <CardHeader className="pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground flex items-center gap-2">
+            <Heading level={3} role="label" tone="muted" className="flex items-center gap-2">
               <Database className="h-4 w-4" />
               Database
-            </CardTitle>
+            </Heading>
           </CardHeader>
           <CardContent>
             {notificationsServerHealth ? (

@@ -156,7 +156,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
     return (
       <Card className="mt-6">
         <CardHeader>
-          <CardTitle className="text-base font-medium">
+          <CardTitle>
             Search Results ({vm.searchResults.length})
           </CardTitle>
         </CardHeader>
@@ -255,7 +255,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
               <div>
-                <CardTitle className="text-base font-medium">
+                <CardTitle>
                   Recently Created Patients
                 </CardTitle>
                 <CardDescription>
@@ -305,7 +305,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
         <TabsContent value="id" className="space-y-4 mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-medium">
+              <CardTitle>
                 Search by Patient ID
               </CardTitle>
               <CardDescription>
@@ -348,7 +348,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
         <TabsContent value="phone" className="space-y-4 mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-medium">
+              <CardTitle>
                 Search by Phone Number
               </CardTitle>
               <CardDescription>
@@ -390,7 +390,7 @@ const ClearTestDataView = ({ isDialog = false }: ClearTestDataViewProps) => {
         <TabsContent value="name" className="space-y-4 mt-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-medium">
+              <CardTitle>
                 Search by Name
               </CardTitle>
               <CardDescription>
