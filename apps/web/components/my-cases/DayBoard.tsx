@@ -46,6 +46,8 @@ import { useTimePrefs } from "./useTimePrefs";
 const PPM = 2;
 /** The shortest block, so a short case still shows its patient and time. */
 const MIN_BLOCK = 60;
+/** Blocks lower than this (about 30 minutes or less) use the one-line layout. */
+export const TINY_BLOCK = 72;
 
 export interface DayTiming {
   /** The mission's day start and end ("08:00"); unset = 08:00 to 16:00. */
@@ -271,8 +273,42 @@ function TimeCard({
   const source = c.expected?.source;
   const why = !slot.guessed ? "" : source === "operation" || source === "operation_surgeon" ? " (usual)" : source === "specialty" ? " (specialty default)" : " (not set)";
   const minutesText = `${slot.minutes} min${why}`;
-  // A short block (under about 45 minutes) keeps two lines: faces go beside the patient.
+  // A short block (under about 45 minutes) keeps two lines: faces go beside the patient. A
+  // tiny one (about 30 minutes or less) is one line: place, time, patient and operation, with
+  // the minutes in its title (a second line was cut off).
   const short = height < 92;
+  const tiny = height < TINY_BLOCK;
+  if (tiny)
+    return (
+      <div className="absolute inset-x-1" style={{ top: top + 1, height }} {...dropProps}>
+        <div
+          {...drag}
+          {...person}
+          data-case-id={c.id}
+          data-block="tiny"
+          title={`#${place} about ${shown.text}${shown.dayShift ? ` (${shown.dayShift})` : ""} · ${minutesText} · ${c.patient.initials} · ${c.operation}`}
+          className={cn(
+            "flex h-full items-center gap-1.5 overflow-hidden rounded-md border border-border bg-card px-1.5 text-card-foreground shadow-xs transition-shadow",
+            drafted && "border-dashed border-foreground/50",
+            pastEnd && "border-l-4 border-l-amber-600 dark:border-l-amber-400",
+            drag?.draggable && "cursor-grab active:cursor-grabbing",
+          )}
+        >
+          <span className="shrink-0 font-mono text-caption font-semibold tabular-nums">{`#${place}`}</span>
+          <span className="shrink-0 text-caption">{shown.text}</span>
+          <Link href={`/patient/${c.patientId}`} className="shrink-0 text-sm font-semibold hover:underline">
+            {c.patient.initials}
+          </Link>
+          <span className="min-w-0 flex-1 truncate text-sm">{c.operation}</span>
+          <span className="flex shrink-0 items-center gap-0.5">
+            {kit.caseExtra?.(c)}
+            <StatusChip status={status} />
+            {onEditTime && <IconButton type="button" label={`Change the time of ${c.patient.initials}`} icon={<Clock3 />} size="icon-sm" onClick={onEditTime} />}
+            {kit.actionsFor(c)}
+          </span>
+        </div>
+      </div>
+    );
   return (
     <div className="absolute inset-x-1" style={{ top: top + 1, height }} {...dropProps}>
       <div
