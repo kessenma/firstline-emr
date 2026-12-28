@@ -50,6 +50,7 @@ import { FaceRow } from '../../components/my-cases/Faces';
 import { StepsInfoSheet } from '../../components/my-cases/StepsInfoSheet';
 import { TimeControl } from '../../components/my-cases/TimeControl';
 import { bottomTabBarHeight } from '../../utils/tabBarLayout';
+import { refusalTitle } from '../../utils/myCases/notOnMission';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'All' },
@@ -124,7 +125,7 @@ export default function MyCasesScreen() {
     setBusy(key);
     try {
       const res = await action();
-      Alert.alert(res.ok ? doneWord : 'Not done', res.ok ? 'The list updates when the phone syncs.' : res.error ?? 'Try again.');
+      Alert.alert(res.ok ? doneWord : refusalTitle(res.error, 'Not done'), res.ok ? 'The list updates when the phone syncs.' : res.error ?? 'Try again.');
     } finally {
       setBusy(null);
     }
@@ -137,7 +138,7 @@ export default function MyCasesScreen() {
       if (out.kind === 'won') Alert.alert('Answer sent', 'The list updates when the phone syncs.');
       else if (out.kind === 'queued') Alert.alert('Answer queued', "No connection now. It goes out with the time you tapped as soon as you're back online, and you're told if someone else took it first.");
       else if (out.kind === 'lost') Alert.alert('Someone else took it first', `${out.takenByName ? `${out.takenByName} took` : 'Someone took'} this place before your answer.`);
-      else Alert.alert('Not done', out.message);
+      else Alert.alert(refusalTitle(out.message, 'Not done'), out.message);
     } finally {
       setBusy(null);
     }

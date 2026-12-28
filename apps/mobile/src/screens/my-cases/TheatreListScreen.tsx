@@ -53,12 +53,14 @@ import {
   putSeveral,
   reasonsOf,
   setTeamSlot,
+  skipLine,
   suggestIntoDrafts,
   suggestInputFrom,
   suggestTeams,
   suggestedLine,
   suggestedStill,
   teamFillOf,
+  teamRoleRefusal,
   teamsForDay,
   undoSuggestion,
   type WaitingInfo,
@@ -77,6 +79,7 @@ import { FaceRow } from '../../components/my-cases/Faces';
 import { StepsInfoSheet } from '../../components/my-cases/StepsInfoSheet';
 import { TimeControl } from '../../components/my-cases/TimeControl';
 import { AssistantSheet, PeopleSheet, RoomTeamSheet, type TeamChoice } from '../../components/my-cases/PlannerSheets';
+import { refusalTitle } from '../../utils/myCases/notOnMission';
 
 function useHideTabBar(): void {
   const { hideTabBar, showTabBar } = useTabBarVisibility();
@@ -286,10 +289,14 @@ export default function TheatreListScreen() {
   const sameTeamAsYesterday = async () => {
     const byDay = new Map<string, PlanTeamSlot[]>();
     for (const d of new Set([...teamDays.keys(), ...drafts.keys()])) if (d < day) byDay.set(d, teamsOn(d));
-    const out = copyEarlierTeams(day, byDay, dayDraft, stamp());
+    const out = copyEarlierTeams(day, byDay, dayDraft, stamp(), dayTeams);
     if (!out.copiedFrom) return Alert.alert('No earlier team', 'No earlier day of this mission has a room team to copy.');
-    await saveDay(day, out.draft);
-    Alert.alert('Teams copied', `${out.copied} ${out.copied === 1 ? 'place' : 'places'} from ${dayLabel(out.copiedFrom)}. In the draft until you publish.`);
+    if (out.copied > 0) await saveDay(day, out.draft);
+    const skips = out.skipped.length ? `\n\nNot copied (one person, one role):\n${out.skipped.map(skipLine).join('\n')}` : '';
+    Alert.alert(
+      out.copied ? 'Teams copied' : 'Nothing copied',
+      `${out.copied} ${out.copied === 1 ? 'place' : 'places'} from ${dayLabel(out.copiedFrom)}.${out.copied ? ' In the draft until you publish.' : ''}${skips}`,
+    );
   };
 
   const putSelected = async () => {
@@ -300,7 +307,13 @@ export default function TheatreListScreen() {
     setSelected([]);
   };
 
-  const chooseTeam = (room: string, c: TeamChoice) => void edit((d) => setTeamSlot(d, room, c.role as RoomTeamRole, c.slot ? { userId: c.slot.userId ?? null, localStaffId: c.slot.localStaffId ?? null, name: c.slot.name } : null, stamp()));
+  const chooseTeam = (room: string, c: TeamChoice) => {
+    const slot = c.slot ? { userId: c.slot.userId ?? null, localStaffId: c.slot.localStaffId ?? null, name: c.slot.name } : null;
+    // One person, one role of a room's team on a day (S2d): said here, before publish refuses it.
+    const refusal = teamRoleRefusal(dayTeams, room, c.role as RoomTeamRole, slot);
+    if (refusal) return Alert.alert('One person, one role', `${refusal} Choose someone else, or take them out of the other role first.`);
+    void edit((d) => setTeamSlot(d, room, c.role as RoomTeamRole, slot, stamp()));
+  };
 
   const pickOnto = (item: CaseItem) => {
     if (!picking) return;
@@ -343,7 +356,7 @@ export default function TheatreListScreen() {
             : [{ text: 'Keep editing', style: 'cancel' }],
         );
       } else {
-        Alert.alert('Not published', res.message);
+        Alert.alert(res.code === 'two_roles' ? 'One person, one role' : refusalTitle(res.message, 'Not published'), res.code === 'two_roles' ? `${res.message} Change the room team, then publish again. Your draft is kept on this phone.` : res.message);
       }
     } finally {
       setBusy(false);
@@ -388,7 +401,7 @@ export default function TheatreListScreen() {
     setBusy(true);
     try {
       const res = await action();
-      Alert.alert(res.ok ? doneWord : 'Not done', res.ok ? 'The list updates when the phone syncs.' : res.error ?? 'Try again.');
+      Alert.alert(res.ok ? doneWord : refusalTitle(res.error, 'Not done'), res.ok ? 'The list updates when the phone syncs.' : res.error ?? 'Try again.');
     } finally {
       setBusy(false);
     }
@@ -762,7 +775,7 @@ export default function TheatreListScreen() {
         onClose={() => setAssistantOpen(false)}
         onSave={async (form) => {
           const res = await api.saveCaseSettings({ missionId, ...form });
-          if (!res.ok) Alert.alert('Not saved', res.error ?? 'Try again.');
+          if (!res.ok) Alert.alert(refusalTitle(res.error, 'Not saved'), res.error ?? 'Try again.');
           else Alert.alert('Saved', `The scheduling assistant follows these for ${mission?.name ?? 'this mission'}.`);
           return res.ok;
         }}

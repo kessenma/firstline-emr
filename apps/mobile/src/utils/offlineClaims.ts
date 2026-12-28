@@ -20,7 +20,7 @@
 // Pure: the database, the send and the notice come in as deps. Tests: __tests__/offlineClaims.test.ts.
 
 import { drainQueue, queueFailureKind, type QueueDrainSummary, type QueueSendResult } from './telegramQueueDrain';
-import { missionAnswerText } from './myCases/notOnMission';
+import { missionAnswerText, refusalTitle } from './myCases/notOnMission';
 
 export type ClaimKind = 'lead' | 'call_answer';
 
@@ -87,7 +87,7 @@ export function lostClaimText(kind: ClaimKind, what: string, takenByName: string
 export function refusedClaimText(kind: ClaimKind, what: string, message: string): Omit<ClaimNotice, 'recordId'> {
   return {
     kind,
-    title: kind === 'lead' ? 'Lead not taken' : 'Answer not sent',
+    title: refusalTitle(message, kind === 'lead' ? 'Lead not taken' : 'Answer not sent'),
     text: `${what ? `${what}: ` : ''}${message}`,
   };
 }

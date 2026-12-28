@@ -18,6 +18,7 @@ import { saveDraftOnPhone } from '../../../services/myCasesDrafts';
 import * as api from '../../../services/myCasesApi';
 import { CaseCard, SmallButton } from '../../my-cases/parts';
 import { CaseEditModal, type EditPanel } from '../../my-cases/CaseEditModal';
+import { refusalTitle } from '../../../utils/myCases/notOnMission';
 
 export const PatientCasesBlock: React.FC<{ patientId: string; missionId: string | null }> = ({ patientId, missionId }) => {
   const colors = useThemeColors();
@@ -40,7 +41,7 @@ export const PatientCasesBlock: React.FC<{ patientId: string; missionId: string 
     setBusy(true);
     try {
       const res = await action();
-      Alert.alert(res.ok ? doneWord : 'Not done', res.ok ? 'The case list updates when the phone syncs.' : res.error ?? 'Try again.');
+      Alert.alert(res.ok ? doneWord : refusalTitle(res.error, 'Not done'), res.ok ? 'The case list updates when the phone syncs.' : res.error ?? 'Try again.');
     } finally {
       setBusy(false);
     }
