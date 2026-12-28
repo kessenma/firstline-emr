@@ -52,9 +52,10 @@ request; the template stays.
 
 ## Phase
 
-Phase 3 of the folder, after Suggest a plan (W2b) merges. The template sentence can ship with
-Suggest a plan itself; worth naming to W2b's lead.
+Phase 4 of the folder, last. The template sentence already ships with Suggest a plan
+(`apps/web/components/my-cases/PlannerAssistUI.tsx`), so this only rewords it, and only on a
+connection marked fast enough for Suggest now (README R2, R4).
 
 ## Questions
 
-None beyond MG1–MG5 in the README.
+None beyond MG6–MG9 in the README.
