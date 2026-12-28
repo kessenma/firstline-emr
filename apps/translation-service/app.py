@@ -262,6 +262,31 @@ translator_ar_en = None  # Arabic to English
 translator_en_ar = None  # English to Arabic
 
 
+def load_translator(model_name: str):
+    """Return a text -> translated text function for a Marian (opus-mt) model.
+
+    transformers 5 removed the "translation" pipeline, so this does what that
+    pipeline did: tokenize without truncation, generate with the model's own
+    generation config and max_length=512, decode without special tokens.
+    """
+    import torch
+    from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+
+    tokenizer = AutoTokenizer.from_pretrained(model_name)
+    model = AutoModelForSeq2SeqLM.from_pretrained(model_name)
+    model.eval()
+
+    def translate_text(text: str) -> str:
+        inputs = tokenizer([text], return_tensors="pt")
+        with torch.inference_mode():
+            output_ids = model.generate(**inputs, max_length=512)
+        return tokenizer.decode(
+            output_ids[0], skip_special_tokens=True, clean_up_tokenization_spaces=False
+        )
+
+    return translate_text
+
+
 # Function to load models on demand
 def update_download_progress(
     model_key, status, progress=0, downloaded_mb=0, total_mb=0, error=None
@@ -300,14 +325,7 @@ def load_translation_models():
                 "ar_en", "downloading", progress=0, downloaded_mb=0, total_mb=300
             )
 
-            from transformers import pipeline
-
-            translator_ar_en = pipeline(
-                "translation",
-                model="Helsinki-NLP/opus-mt-ar-en",
-                device="cpu",
-                max_length=512,
-            )
+            translator_ar_en = load_translator("Helsinki-NLP/opus-mt-ar-en")
 
             MODEL_STATUS["transformers_ar_en_loaded"] = True
             MODEL_STATUS["model_ar_en"] = "Helsinki-NLP/opus-mt-ar-en"
@@ -334,14 +352,7 @@ def load_translation_models():
                 "en_ar", "downloading", progress=0, downloaded_mb=0, total_mb=300
             )
 
-            from transformers import pipeline
-
-            translator_en_ar = pipeline(
-                "translation",
-                model="Helsinki-NLP/opus-mt-en-ar",
-                device="cpu",
-                max_length=512,
-            )
+            translator_en_ar = load_translator("Helsinki-NLP/opus-mt-en-ar")
 
             MODEL_STATUS["transformers_en_ar_loaded"] = True
             MODEL_STATUS["model_en_ar"] = "Helsinki-NLP/opus-mt-en-ar"
@@ -553,7 +564,7 @@ async def translate(
 
             try:
                 logger.debug(f"🤖 [{request_id}] Calling AR→EN transformer model...")
-                result = translator_ar_en(text)[0]["translation_text"]
+                result = translator_ar_en(text)
                 translation = result
 
                 translation_duration = time.time() - translation_start
@@ -583,7 +594,7 @@ async def translate(
 
             try:
                 logger.debug(f"🤖 [{request_id}] Calling EN→AR transformer model...")
-                result = translator_en_ar(text)[0]["translation_text"]
+                result = translator_en_ar(text)
                 translation = result
 
                 translation_duration = time.time() - translation_start
