@@ -74,6 +74,7 @@ import {
   type WizardTrail,
 } from '../../utils/demoWizard';
 import type { DemoVisitorCheck } from '../../services/demoWizardCalls';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 /** How an entry ended, as the sign-in screen tells the wizard. */
 export type DemoEnterOutcome =
@@ -803,49 +804,39 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
+    ...typeStyles.sectionTitle,
     flexShrink: 1,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '700',
     color: WHITE,
   },
   infoButton: {
     padding: 4,
   },
   step: {
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: '600',
+    ...typeStyles.label,
     color: SOFT,
   },
   notice: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...typeStyles.body,
     color: SOFT,
   },
   body: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.9)',
   },
   strong: {
-    fontWeight: '700',
+    ...fontForWeight('sans', 700),
     color: WHITE,
   },
   small: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.caption,
     color: SOFT,
   },
   note: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     color: WHITE,
   },
   problem: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...typeStyles.body,
     color: palette.orange[300],
   },
   checking: {
@@ -896,14 +887,11 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   choiceTitle: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
     color: WHITE,
   },
   choiceNote: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.caption,
     color: SOFT,
   },
   buttonRow: {
@@ -941,10 +929,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   buttonText: {
+    ...typeStyles.buttonMd,
     flexShrink: 1,
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
     textAlign: 'center',
   },
   link: {
@@ -952,8 +938,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   linkText: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...typeStyles.body,
     color: SOFT,
     textDecorationLine: 'underline',
     textAlign: 'center',
@@ -971,9 +956,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   fastLabel: {
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     color: 'rgba(255,255,255,0.9)',
   },
   segments: {
@@ -996,12 +979,11 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(250, 250, 250, 0.2)',
   },
   segmentText: {
-    fontSize: 15,
-    lineHeight: 20,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.9)',
   },
   segmentTextOn: {
-    fontWeight: '700',
+    ...fontForWeight('sans', 700),
     color: WHITE,
   },
   fieldRow: {
@@ -1021,18 +1003,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   fieldRowLabel: {
-    fontSize: 13,
-    lineHeight: 17,
+    ...typeStyles.label,
     color: SOFT,
   },
   fieldRowValue: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     color: WHITE,
   },
   fieldRowChoose: {
-    fontWeight: '400',
+    ...fontForWeight('sans', 400),
     textDecorationLine: 'underline',
   },
   sheetBackdrop: {
@@ -1057,10 +1036,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   sheetTitle: {
+    ...typeStyles.sectionTitle,
     flex: 1,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '700',
   },
   sheetContent: {
     paddingHorizontal: 20,
@@ -1072,15 +1049,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sheetBackText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     textDecorationLine: 'underline',
   },
   sheetText: {
+    ...typeStyles.body,
     flex: 1,
-    fontSize: 15,
-    lineHeight: 21,
   },
   sheetBefore: {
     flex: 0,
@@ -1096,8 +1070,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   bulletDot: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...typeStyles.body,
   },
   sheetChoice: {
     flexDirection: 'row',
@@ -1111,14 +1084,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   sheetChoiceText: {
+    ...typeStyles.reading,
     flex: 1,
-    fontSize: 16,
-    lineHeight: 21,
   },
   betaMark: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
+    ...typeStyles.label,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,
