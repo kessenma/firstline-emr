@@ -1,0 +1,109 @@
+---
+title: Planner tools
+description: Suggest a plan, order a day, room teams and the other Theatre list tools that save a planner clicks.
+code:
+  - apps/web/components/my-cases/PlannerAssistUI.tsx
+  - apps/web/components/my-cases/usePlannerAssist.ts
+  - apps/web/components/my-cases/AssistantPanel.tsx
+  - apps/web/components/my-cases/PlannerTools.tsx
+  - apps/web/components/my-cases/ImportFixRows.tsx
+  - apps/web/components/my-cases/importFix.ts
+  - apps/web/components/my-cases/suggestInput.ts
+  - apps/web/components/my-cases/teamEdits.ts
+  - packages/shared/src/my-cases/suggest.ts
+  - packages/shared/src/my-cases/explainPlan.ts
+  - packages/shared/src/my-cases/roomTeams.ts
+  - packages/shared/src/my-cases/durations.ts
+  - docs/features/my-cases/next.md
+---
+
+These tools sit on the [Theatre list](/clinicians/my-cases/) for a mission's planners and admins.
+Everything they change goes into the **draft**: nothing is published, and nobody else sees it,
+until you press **Publish**. They follow written rules; no AI model is involved.
+
+## Suggest a plan
+
+**Suggest a plan** places the patients in the **Waiting** pool on the mission's days and rooms. It
+only appears on a list that plans in a draft.
+
+<Shot id="planner-01-suggested" where="web" alt="The Theatre list after Suggest a plan: the banner with the number of cases suggested, Undo and the plan in one line, and cases with Why here">
+  Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list, Irbid
+  Follow-up Clinic (before the team arrives), Week view of its first day, after Suggest a plan, one
+  Why here open. Four made-up patients were cleared and moved to Irbid first (scratch database).
+</Shot>
+
+- A patient only goes to a surgeon of their specialty, a room-day is never filled past its length,
+  nobody is in two rooms at once, and published cases don't move.
+- It uses each patient's age and weight; the list gives those to planners and admins only.
+- The banner says how many cases were suggested, with **Undo**. Under it, **This plan:** says the
+  plan in one line, for example "Youngest first in each room; 1 left waiting: no Spine surgeon on
+  this mission."
+- Each suggested case has a **Why here** note ("Youngest first", "Complex case: early in the
+  trip"). Patients it couldn't place stay in **Waiting** with **Left waiting:** and the reason.
+
+**Order this day** (Day view) sorts each room of that day by the same rules.
+
+## Scheduling assistant
+
+**Scheduling assistant** opens the settings Suggest a plan and Order this day follow. Admins save
+them; planners can read them and still suggest.
+
+<Shot id="planner-02-assistant" where="web" alt="The Scheduling assistant panel: five rules, each with a weight from 1 to 5 and a switch, then People under Placing">
+  Same session. Theatre list, Amman Orthopedic Mission, Scheduling assistant (the top of the panel).
+</Shot>
+
+| Setting | What it does |
+| --- | --- |
+| **Complex cases early** | Cases of 2 hours or more go to the first days, while the whole team is there |
+| **One standby a day** | A patient who doesn't fit waits on a day as standby, done if time allows |
+| **Day 1: older child first** | On day 1 each room starts with an older, larger child |
+| **Youngest first** | Then the youngest first, because of fasting |
+| **Share between surgeons** | Among surgeons of one specialty, the one with the fewest planned minutes |
+| **People** | **Room teams**: empty places take the room's team. **By load**: a surgeon of the patient's specialty with the fewest minutes |
+| **Packing** | **Spread** fills each room-day up to a target (80% by default) first; **Fill** uses the first days first |
+| **Use the plan from clearing** | Uses the operation and minutes written when the patient was cleared ([Triage](/clinicians/triage/#planning-the-day)) |
+| **Theatre day** | When the first case starts and the last one ends, in mission time. The Day view's "about" times start here |
+| **Specialty default minutes** | Minutes for a case with no planned minutes and no finished case of its operation yet; else 60 |
+
+All five rules are on by default. Each has a weight from 1 (counts little) to 5 (counts most), for
+when rules pull against each other. Minutes for a case come from its planned minutes, then from
+finished cases of the same operation on this server, then the specialty default.
+
+## Room teams
+
+Set a surgeon, anesthesia and assistant once per room and day: cases put in that room take that
+team for the places they have empty. The room's header shows the team's faces; click it to see
+who is on it, and **Change team**. **Same team as yesterday** by a day's heading copies the teams
+of the nearest earlier day. One person holds one role of a room's team on a day; a copy that would
+give someone a second role leaves that role out.
+
+<Shot id="planner-03-room-team" where="web" alt="A room header with its team's faces and the team popover: surgeon, anesthesia, assistant and Change team">
+  Same session. Theatre list, Amman Orthopedic Mission, Day view, today, the OR 1 team open.
+</Shot>
+
+## Fewer drags
+
+- **Select several** in **Waiting**: tick patients (or **Select all**), pick a day and room, then
+  **Put on …**.
+- **Drag a face** from **People** (above the days) onto a case to put that person on it.
+- On today or a past day, **Move 2 not done to Tue 29 Dec** moves the cases that didn't start to
+  the top of the next day.
+
+## Fixing an imported spreadsheet
+
+**Import from a spreadsheet** checks the file first (a dry run). Rows that need work show in a
+table: edit the cell, take the offered fix (**Apply All Fixes**, or one at a time), or leave the row
+out with the **×** at its end. Values such as a day written 30/01/2027 or a room in other capitals
+are fixed on reading, and listed. **Check the rows** runs the dry run again, and nothing is saved
+until **Plan the cases**.
+
+<Shot id="planner-04-import-fix" where="web" alt="The import's dry run with the rows to fix: a cell marked with its problem, an offered fix and Leave out">
+  Same session. Theatre list, Irbid Follow-up Clinic, Import from a spreadsheet, a made-up CSV
+  with a day written 30/01/2027, a room in lower case, a day that doesn't exist and "90 min".
+</Shot>
+
+## Related
+
+- [My cases and the Theatre list](/clinicians/my-cases/)
+- [Missions](/admin/missions/#cases)
+- [MedGemma (planned)](/admin/medgemma/)

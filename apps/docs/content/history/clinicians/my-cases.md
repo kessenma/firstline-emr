@@ -1,1 +1,4 @@
+- 2026-12-28: A mission's list is open to its members, planners, anesthesia lead and admins; answering a call adds you as a member. (33ed4699)
+- 2026-12-28: Time display in Settings: 12 or 24 hour, and mission, device or home time. (31249de6)
+- 2026-12-28: Faces on cases, Month, Week and Day views, "about" times and the (i) steps on the web. (0d678f60)
 - 2026-12-28: My cases and the Theatre list came to the web: drafts and Publish, calls, printing and the spreadsheet import. (bc0df738)

@@ -29,6 +29,8 @@ code:
   - apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx
   - apps/web/hooks/useMissions.ts
   - apps/web/components/adminDashboard/sections/missions/cases/
+  - apps/web/lib/missions/membership.ts
+  - apps/web/app/api/missions/[missionId]/leave/route.ts
   - docs/features/mission-scoping-spike.md
 ---
 
@@ -93,8 +95,19 @@ The people button opens **Mission Members**.
   group chat and get a notification.
 - You can remove a member from the same list; they get a notification too.
 - **View Group Chat** opens the mission's chat.
-- You can also add someone from [Existing Clinicians & Triage](/admin/users/#existing-clinicians--triage)
-  or when approving a [new sign-up](/admin/users/#new-signups).
+
+Who is on a mission lives in its own list. Each entry keeps when the person joined and who added
+them; leaving keeps the entry, with the day they left. People join a mission when:
+
+- an admin adds them here, or from [Existing Clinicians & Triage](/admin/users/#existing-clinicians--triage);
+- an admin approves their [sign-up](/admin/users/#new-signups) with the mission chosen;
+- an admin approves their [join request](#mission-join-requests);
+- they answer a call for a missing person on one of its cases
+  ([Calling for someone](/clinicians/my-cases/#calling-for-someone)).
+
+Staff can leave a mission themselves from their profile. Members, with the mission's planners and
+anesthesia lead and admins, are the people who see and change its case list
+([who sees the list](/clinicians/my-cases/#who-sees-and-changes-a-missions-list)).
 
 ### Cases
 
@@ -125,8 +138,12 @@ own** with no planner. See [My cases and the Theatre list](/clinicians/my-cases/
   staff** list holds names without accounts that planners pick from.
 - **Rooms**, **Time zone** (filled from your browser the first time; today and tomorrow follow it
   wherever a phone is), **Reminder time** and its push to planners when tomorrow has no list.
-- **Copy settings from…** takes the settings, the local staff list (optional) and the patient
-  portal's mission settings from an earlier mission. Planners and the anesthesia lead are not
+- **Scheduling assistant**: the rules Suggest a plan follows, where people come from, spread or
+  fill, the theatre day's start and end, and default minutes per specialty. You change them on the
+  Theatre list (**Scheduling assistant**); planners can read them there. See
+  [Planner tools](/clinicians/planner-tools/#scheduling-assistant).
+- **Copy settings from…** takes the settings (the scheduling assistant's too), the local staff
+  list (optional) and the patient portal's mission settings from an earlier mission. Planners and the anesthesia lead are not
   copied; the summary names last time's so you can mark them again.
 
 ### Delete a mission
@@ -162,5 +179,6 @@ Staff can ask to join a mission when they sign up or later with **Request to Joi
 
 - [Users and approvals](/admin/users/)
 - [My cases and the Theatre list](/clinicians/my-cases/)
+- [Planner tools](/clinicians/planner-tools/)
 - [Telegram Bot Settings](/admin/clinical/#telegram-bot-settings)
 - [Danger zone](/admin/danger-zone/)

@@ -11,6 +11,10 @@ code:
   - docs/features/sessions/
   - docs/features/versions-and-whats-new/
   - docs/features/cli-sign-in/
+  - docs/features/programs/
+  - docs/features/availability/
+  - docs/features/mission-stats/
+  - docs/features/medgemma/
 ---
 
 The rest of these docs describe what Firstline does today. This page lists what isn't built yet.
@@ -73,6 +77,17 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | See "Triage: cleared" and "Anesthesia: ready" on the patient list | Being explored |
 | Type less during a case: by voice, by reading the monitor with the camera, or from a Bluetooth device | Being explored |
 
+### My cases follow-ups [#my-cases-follow-ups]
+
+[My cases and the Theatre list](/clinicians/my-cases/) are built. Planned next:
+
+| What it will let you do | Status |
+| --- | --- |
+| Run Firstline all year as an ongoing program, such as a telehealth service, as well as in missions | Planned |
+| Enter your time off and sick days in your settings, so planners see on the calendar who is away and suggestions leave them out | Planned |
+| See statistics per mission down to each case (planned against actual minutes, for example), and a team summary everyone on the mission can see | Planned |
+| Get suggestions from an optional [MedGemma](/admin/medgemma/) model on a computer your organization owns: a specialty at triage, an operation from a diagnosis, a plan explained | Planned |
+
 ## Mobile and offline
 
 | What it will let you do | Status |
@@ -80,6 +95,7 @@ reviewed by an anesthesiologist ([Beta features](/admin/beta-features/)). Not bu
 | Download the current app from the App Store as "Firstline EMR" (today testers use TestFlight, and the App Store lists an older build as "Fajr Mission EMR") | Planned |
 | See the problem, allergy and medicine lists in the iPhone app's chart. Built on `main`; it reaches phones with the next app release | Being built |
 | See [My cases and the Theatre list](/clinicians/my-cases/) in the iPhone app, and edit a planner's draft without a connection. Built on `main`; it reaches phones with the next app release | Being built |
+| Use faces, Month · Week · Day, the [planner tools](/clinicians/planner-tools/) and an offline **I can take it** in the iPhone app. Built on `main`; it reaches phones with the next app release | Being built |
 | Install the app on Android phones from Google Play (today it builds from the code but isn't published). Release-build fixes are on the [`openemr-android-build`](https://github.com/kessenma/firstline-emr/tree/openemr-android-build) branch ([commits](https://github.com/kessenma/firstline-emr/compare/main...openemr-android-build)) | Being explored |
 | Keep working in the web app when the connection drops | Being explored |
 | Reply to patients from the iPhone app's Messages tab (today you reply from the patient's chart) | Being explored |

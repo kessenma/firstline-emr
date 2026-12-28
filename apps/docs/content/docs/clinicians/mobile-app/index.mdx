@@ -29,6 +29,7 @@ code:
   - apps/mobile/src/utils/myCases/
   - apps/mobile/src/services/myCasesReminder.ts
   - apps/mobile/src/services/powersync/draftUpload.ts
+  - apps/mobile/src/utils/offlineClaims.ts
 ---
 
 The iPhone app (it also runs on iPad) keeps a copy of the patient records on your phone, so you can
@@ -156,10 +157,25 @@ phone, so they open without signal.
 - Leave the app with changes unpublished and the phone reminds you once, five minutes later. It
   asks to send notifications the first time you edit a draft; if you say no, the **Draft**
   banner on the Theatre list is the only reminder.
-- **Start case**, **Confirm**, **Put me on** and **I can take it** need a connection.
-- On the dashboard, choosing **Peri-Op / In Surgery** starts the patient's nearest planned case
-  (today's first, within a week). With no planned case, or without a connection, nothing changes
-  and the phone says why.
+- **Start case**, **Confirm** and **Put me on** need a connection. **I can take it** works
+  offline: the answer waits on the phone, goes out with the time you tapped once you're back
+  online, and you're told if someone else took the place first.
+- On the dashboard, choosing **Peri-Op / In Surgery** starts the patient's case of today, or makes
+  one and starts it. Without a connection nothing changes and the phone says why.
+- The rest is on the phone too: faces, **Month · Week · Day** with "about" times, the
+  **(i)** steps, **Time display** in **Settings**, and for planners Suggest a plan, room teams and
+  the scheduling assistant ([Planner tools](/clinicians/planner-tools/)).
+
+<Shots>
+  <Shot id="mobile-19-month" where="ios-sim" alt="The Theatre list in Month view on the iPhone: a calendar grid with case counts and faces">
+    iOS app in the simulator, local stack with the My cases demo seed, signed in as the seeded
+    admin. Theatre list, Amman Orthopedic Mission, Month.
+  </Shot>
+  <Shot id="mobile-20-take-queued" where="ios-sim" alt="The Answer queued message on the iPhone after I can take it without a connection">
+    Same session as a doctor of the mission, airplane mode on. Open a case call and tap I can take
+    it. Capture the Answer queued message.
+  </Shot>
+</Shots>
 
 <Shot id="mobile-18-reminder" where="ios-sim" alt="The List not published reminder on the iPhone lock screen">
   Same session. Edit tomorrow's draft, go to the Home screen and wait five minutes (allow
