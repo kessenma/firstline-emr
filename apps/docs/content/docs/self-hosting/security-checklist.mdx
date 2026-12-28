@@ -54,9 +54,10 @@ it only in Coolify's environment variables and your organization's password mana
 
 **Rotating:** changing `NEXTAUTH_SECRET` or `JWT_SECRET` signs everyone out, which is what you want
 after a possible leak. Changing `TOTP_ENCRYPTION_KEY` makes staff set up their authenticator app again.
-Changing `FHIR_CONNECTION_KEY` means disconnecting and connecting OpenEMR again. Don't change
-`FIRSTLINE_STORAGE_KEY`: files stored with it can't be opened with another key, and the server stops
-storing files when it finds that.
+Changing `FHIR_CONNECTION_KEY` means disconnecting and connecting OpenEMR again. Change
+`FIRSTLINE_STORAGE_KEY` only by the steps in
+[Rotating the file encryption key](/self-hosting/running-your-server/#rotating-the-file-encryption-key):
+the old key stays set as `FIRSTLINE_STORAGE_KEY_PREVIOUS` until every file has moved to the new one.
 
 ### The file encryption key
 
@@ -76,6 +77,12 @@ shows no file's contents. The quick install has Coolify make it and prints its f
   volume) and leave `FIRSTLINE_STORAGE_KEY` empty. Set one of the two, not both.
 - **Without a key** the server stores no new file: uploads answer "Files can't be stored yet" and
   the deploy log says why. Files stored before still open.
+- **Files from before encryption** are encrypted by a background job once the key is set; **Server
+  Setup → Stored file encryption** shows when none is left (see
+  [Files stored before encryption](/self-hosting/running-your-server/#files-stored-before-encryption)).
+- **Old copies keep the old state.** Backups or copies of the file storage made before the job
+  finished still hold files as they were then: plain files, or files on a key you rotated away
+  from. Keep the old key as long as you keep those copies, and delete old copies you no longer need.
 
 ## Sign-in settings
 

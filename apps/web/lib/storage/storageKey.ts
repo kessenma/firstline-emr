@@ -84,10 +84,54 @@ export function storageKeyState(): StorageKeyState {
   return cached.state;
 }
 
-/** The wrapping key a stored file names by `id`, or null when this server doesn't have it. */
+/**
+ * The key files were stored with before a rotation (plan D6): FIRSTLINE_STORAGE_KEY_PREVIOUS,
+ * read like FIRSTLINE_STORAGE_KEY. Files that name it still open, and the background job
+ * (lib/storage/encryption) moves each of them to the current key; once none is left, the
+ * setting can go. New files never use it.
+ */
+export type PreviousStorageKeyState =
+  | { state: "set"; key: WrappingKey; fingerprint: string }
+  | { state: "missing" }
+  /** The same key as FIRSTLINE_STORAGE_KEY: nothing to move. */
+  | { state: "same"; fingerprint: string }
+  | { state: "invalid"; problem: string };
+
+export function readPreviousStorageKey(
+  raw: string | undefined = process.env.FIRSTLINE_STORAGE_KEY_PREVIOUS,
+  current: StorageKeyState = storageKeyState(),
+): PreviousStorageKeyState {
+  const value = (raw ?? "").trim();
+  if (!value) return { state: "missing" };
+  const key = keyFromSetting(value);
+  if (!Buffer.isBuffer(key)) return { state: "invalid", problem: `FIRSTLINE_STORAGE_KEY_PREVIOUS is ${key.problem}` };
+  const id = wrappingKeyId(key);
+  const fingerprint = storageKeyFingerprint(id);
+  if (current.state === "set" && current.key.id.equals(id)) return { state: "same", fingerprint };
+  return { state: "set", key: { id, key }, fingerprint };
+}
+
+let cachedPrevious: { from: string; state: PreviousStorageKeyState } | null = null;
+
+/** The previous key of this process, read once per value of the settings. */
+export function previousStorageKeyState(): PreviousStorageKeyState {
+  const current = storageKeyState();
+  const from = `${process.env.FIRSTLINE_STORAGE_KEY_PREVIOUS ?? ""}\u0000${current.state === "set" ? current.fingerprint : ""}`;
+  if (!cachedPrevious || cachedPrevious.from !== from) {
+    cachedPrevious = { from, state: readPreviousStorageKey(process.env.FIRSTLINE_STORAGE_KEY_PREVIOUS, current) };
+  }
+  return cachedPrevious.state;
+}
+
+/**
+ * The wrapping key a stored file names by `id`, or null when this server doesn't have it.
+ * Readers accept the current key and, during a rotation, the previous one.
+ */
 export function storageKeyFor(id: Buffer): Buffer | null {
   const state = storageKeyState();
-  return state.state === "set" && state.key.id.equals(id) ? state.key.key : null;
+  if (state.state === "set" && state.key.id.equals(id)) return state.key.key;
+  const previous = previousStorageKeyState();
+  return previous.state === "set" && previous.key.id.equals(id) ? previous.key.key : null;
 }
 
 const unknownKeys = new Set<string>();
@@ -153,6 +197,12 @@ export function logStorageKeyState(): void {
   } else {
     const problem = state.state === "missing" ? "FIRSTLINE_STORAGE_KEY is not set" : state.problem;
     console.error(`[storage] New files can't be stored: ${problem}. Files stored before still open. Admin → Server setup says how to add the key.`);
+  }
+  const previous = previousStorageKeyState();
+  if (previous.state === "set") {
+    console.log(`[storage] Files on the previous storage key (fingerprint ${previous.fingerprint}) still open; the background job moves them to the current key.`);
+  } else if (previous.state === "invalid") {
+    console.error(`[storage] ${previous.problem}: files on the previous key can't be opened.`);
   }
 }
 

@@ -38,7 +38,8 @@ outside services listed below, such as Telegram and Apple.
   server or an S3-compatible provider you choose. Files are encrypted at rest with a key your
   server holds, so whoever can open the file storage alone (a provider, a copied disk of storage
   only) sees file names, sizes and dates but not what is in them. Files stored before this
-  encryption arrived stay as they were for now.
+  encryption arrived are encrypted by a background job after the update; Server Setup shows when it
+  is done.
 - **Staff iPhones**: a copy of the records, so the app works offline (see below).
 
 ## What leaves your server
