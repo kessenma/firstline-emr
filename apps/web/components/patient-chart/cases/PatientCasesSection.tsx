@@ -79,7 +79,7 @@ export default function PatientCasesSection({ patientId, patientMissionId, patie
   };
 
   return (
-    <section aria-label="Cases" className="flex flex-col gap-3 p-4">
+    <section aria-label="Cases" className="flex flex-col gap-3 p-4 text-foreground">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">
           {s ? "Planned operations for this patient, with their day, room and people." : "Loading the cases…"}

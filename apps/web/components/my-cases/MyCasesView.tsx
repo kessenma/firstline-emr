@@ -156,7 +156,7 @@ export default function MyCasesView() {
   const anyShown = shown.length > 0;
 
   return (
-    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-24 pb-40">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 px-4 pt-24 pb-40 text-foreground">
       <PageHeader
         title="My cases"
         icon={<ClipboardList className="h-6 w-6 text-primary" aria-hidden />}

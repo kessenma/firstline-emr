@@ -220,7 +220,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const canPlanFromQueue = !!s && actions.can("plan_case", null);
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-24 pb-48">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-24 pb-48 text-foreground">
       <PageHeader
         title="Theatre list"
         icon={<CalendarClock className="h-6 w-6 text-primary" aria-hidden />}
@@ -499,9 +499,9 @@ function MissionBoard({
               {w.mrn && <span className="ml-1 font-mono text-caption text-muted-foreground">{`#${w.mrn}`}</span>}
             </span>
             {canPlan && (
-              <button type="button" className="text-caption underline" onClick={() => onPlan(w, firstOpen)}>
+              <Button type="button" intent="link" size="sm" className="h-auto px-0" onClick={() => onPlan(w, firstOpen)}>
                 Plan
-              </button>
+              </Button>
             )}
           </div>
         ))}

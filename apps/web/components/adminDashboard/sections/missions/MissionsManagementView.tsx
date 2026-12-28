@@ -432,7 +432,7 @@ export default function MissionsManagementView() {
           <Button size="sm" variant="outline" onClick={() => openMembers(mission.id)}>
             <Users className="w-4 h-4" />
           </Button>
-          <Button size="sm" variant="outline" onClick={() => setCasesMission(mission)} aria-label={`Cases settings for ${mission.name}`} title="Cases">
+          <Button intent="outline" size="sm" onClick={() => setCasesMission(mission)} aria-label={`Cases settings for ${mission.name}`} title="Cases">
             <CalendarClock className="w-4 h-4" />
           </Button>
           <Button
