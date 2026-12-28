@@ -44,6 +44,8 @@ export interface CaseRowProps {
   viewerId: string | null;
   /** Planned start time, when the room's first case has one. */
   time?: string | null;
+  /** Place in the room's order as shown (the full room list); else the stored position. */
+  place?: number | null;
   showRoom?: boolean;
   showDay?: string | null;
   /** "Moved to Room 2", "Taken off by Amira". */
@@ -58,7 +60,7 @@ export interface CaseRowProps {
   compact?: boolean;
 }
 
-export function CaseRow({ c, viewerId, time, showRoom, showDay, note, drafted, markToConfirm, actions, dragProps, compact }: CaseRowProps) {
+export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, drafted, markToConfirm, actions, dragProps, compact }: CaseRowProps) {
   const status = rowStatus(c, viewerId);
   const mine = myRoles(c, viewerId);
   const people = liveAssignments(c);
@@ -76,10 +78,12 @@ export function CaseRow({ c, viewerId, time, showRoom, showDay, note, drafted, m
       )}
     >
       {dragProps?.draggable && <GripVertical className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
-      <div className="flex w-14 shrink-0 flex-col items-start font-mono text-sm tabular-nums">
-        <span className="font-semibold">{c.standby ? "SB" : c.listPosition != null ? `#${c.listPosition}` : "–"}</span>
-        {time && <span className="text-caption text-muted-foreground">{time}</span>}
-      </div>
+      {(c.standby || place != null || c.listPosition != null || time) && (
+        <div className={cn("flex shrink-0 flex-col items-start font-mono text-sm tabular-nums", compact ? "w-8" : "w-14")}>
+          <span className="font-semibold">{c.standby ? "SB" : place != null ? `#${place}` : c.listPosition != null ? `#${c.listPosition}` : ""}</span>
+          {time && <span className="text-caption text-muted-foreground">{time}</span>}
+        </div>
+      )}
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <Link href={`/patient/${c.patientId}`} className={cn("text-sm font-semibold hover:underline", struck && "line-through")}>

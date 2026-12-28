@@ -6,7 +6,7 @@
 // local staff list change at once. Nothing here is Beta (D15): a mission without settings
 // behaves as Pick your own with no planner.
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Copy, Plus, X } from "lucide-react";
 import {
@@ -102,14 +102,25 @@ export function MissionCasesDialog({
   const [preview, setPreview] = useState<CopySettingsPreview | null>(null);
   const [includeStaff, setIncludeStaff] = useState(true);
 
-  // Load the stored settings; a mission without a time zone gets the admin's browser zone (D9).
-  useEffect(() => {
-    if (!q.data) return;
-    const st = q.data.settings;
-    const zone = q.data.timeZoneSet ? st.timeZone : browserZone();
+  // Load the stored settings into the form; a mission without a time zone gets the admin's
+  // browser zone (D9). Only on opening a mission and after a copy: marking a planner or saving
+  // local staff also returns the settings, and must not undo the form's unsaved changes.
+  const loadForm = (res: CaseSettingsResponse) => {
+    const st = res.settings;
+    const zone = res.timeZoneSet ? st.timeZone : browserZone();
     setForm({ ...st, timeZone: zone, rooms: [...st.rooms] });
-    setDirty(!q.data.timeZoneSet);
-  }, [q.data]);
+    setDirty(!res.timeZoneSet);
+  };
+  const loadedFor = useRef<string | null | undefined>(undefined);
+  useEffect(() => {
+    if (!mission) {
+      loadedFor.current = undefined;
+      return;
+    }
+    if (!q.data || q.isFetching || loadedFor.current === (missionId ?? "org")) return;
+    loadedFor.current = missionId ?? "org";
+    loadForm(q.data);
+  }, [q.data, q.isFetching, mission, missionId]);
 
   useEffect(() => {
     if (!mission) {
@@ -176,6 +187,7 @@ export function MissionCasesDialog({
     try {
       const res = await api.copySettings({ fromMissionId: copyFrom, toMissionId: missionId, includeLocalStaff: includeStaff });
       apply(res);
+      loadForm(res);
       setPreview(null);
       setCopyFrom("");
       setToast({ title: "Settings copied", description: "Mark this mission's planners and anesthesia lead again.", variant: "success" });
@@ -220,7 +232,7 @@ export function MissionCasesDialog({
         <div className="w-64">
           <Select value={roleUser[role]} onValueChange={(v) => setRoleUser((s) => ({ ...s, [role]: v }))}>
             <SelectTrigger aria-label={`Add ${title.toLowerCase()}`}>
-              <SelectValue placeholder="Pick someone on the mission" />
+              <SelectValue placeholder="Pick someone" />
             </SelectTrigger>
             <SelectContent>
               {candidates(role).map((p) => (

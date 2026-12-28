@@ -133,7 +133,7 @@ export default function MyCasesView() {
     const onIt = roles.length > 0;
     const asked = !!myAsk(c, viewer?.userId);
     return (
-      <DropdownMenu>
+      <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
           <IconButton type="button" label={`Actions for ${c.patient.initials}, ${c.operation}`} icon={<MoreHorizontal />} size="icon-sm" />
         </DropdownMenuTrigger>

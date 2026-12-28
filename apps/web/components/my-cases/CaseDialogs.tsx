@@ -35,22 +35,29 @@ export interface DirectoryPerson {
   email: string;
   accountType: string | null;
   doctorSpecialty?: string[] | null;
+  missions?: string[] | null;
 }
 
 export const personName = (p: Pick<DirectoryPerson, "firstName" | "lastName" | "email">) =>
   `${p.firstName ?? ""} ${p.lastName ?? ""}`.trim() || p.email;
 
-/** Staff a planner can put on cases: the mission's members (everyone, for the organization). */
+/**
+ * Staff a planner can put on cases or an admin can mark: every approved account (the contract
+ * lets any of them be a planner or be on a case), the mission's own members first. Many
+ * installs never fill mission membership, so narrowing to members would often list nobody.
+ */
 export function usePeople(missionId: string | null, enabled = true) {
   return useQuery({
     queryKey: ["case-people", missionId ?? "org"],
     queryFn: async (): Promise<DirectoryPerson[]> => {
       const qs = new URLSearchParams({ limit: "100" });
-      if (missionId) qs.set("missionId", missionId);
       const res = await fetch(`/api/users/directory?${qs.toString()}`, { credentials: "include" });
       if (!res.ok) throw new Error("Couldn't load the staff list.");
       const data = (await res.json()) as { users?: DirectoryPerson[] };
-      return data.users ?? [];
+      const all = data.users ?? [];
+      if (!missionId) return all;
+      const onMission = (p: DirectoryPerson) => (p.missions ?? []).includes(missionId);
+      return [...all.filter(onMission), ...all.filter((p) => !onMission(p))];
     },
     enabled,
     staleTime: 5 * 60 * 1000,

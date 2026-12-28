@@ -48,6 +48,8 @@ const ALIASES: Record<string, ImportColumn> = {
   order: "listPosition",
   listposition: "listPosition",
   position: "listPosition",
+  place: "listPosition",
+  placeintheday: "listPosition",
   plannedminutes: "plannedMinutes",
   minutes: "plannedMinutes",
   duration: "plannedMinutes",

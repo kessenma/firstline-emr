@@ -413,7 +413,13 @@ export interface DraftedList {
 export function overlayDrafts(
   items: readonly CaseListItem[],
   drafts: ReadonlyArray<{ day: string; data: DraftData }>,
-  opts: { now: string; patients?: ReadonlyMap<string, CasePatientSummary>; draftName?: string } = { now: new Date().toISOString() },
+  opts: {
+    now: string;
+    patients?: ReadonlyMap<string, CasePatientSummary>;
+    draftName?: string;
+    /** On-the-ground missions confirm a case when it is made (publish does the same), D17. */
+    onGround?: boolean;
+  } = { now: new Date().toISOString() },
 ): DraftedList {
   const changed = new Set<string>();
   const skipped: DraftedList["skipped"] = [];
@@ -489,8 +495,8 @@ export function overlayDrafts(
       listPosition: pc.listPosition,
       plannedMinutes: pc.plannedMinutes,
       standby: pc.standby,
-      confirmedAt: base?.confirmedAt ?? null,
-      confirmedByName: base?.confirmedByName ?? null,
+      confirmedAt: base?.confirmedAt ?? (!base && opts.onGround ? opts.now : null),
+      confirmedByName: base?.confirmedByName ?? (!base && opts.onGround ? opts.draftName ?? null : null),
       cancelledAt: pc.cancelledAt,
       cancelledByName: base?.cancelledByName ?? (pc.cancelledAt ? opts.draftName ?? null : null),
       cancelReason: pc.cancelReason,
@@ -509,9 +515,23 @@ export function overlayDrafts(
 
 // ─── Publish bar ────────────────────────────────────────────────────────────────────────────
 
-/** Unpublished changes across the loaded drafts (the Publish bar's number). */
+/**
+ * Unpublished changes across the loaded drafts (the Publish bar's number), counted as publish
+ * reports them: a new case is one change whatever fields it was made with, an existing case one
+ * per field changed plus its cancel, and one per person put on, taken off or accepted.
+ */
 export function unpublishedCount(drafts: ReadonlyArray<{ data: DraftData }>): number {
-  return drafts.reduce((n, d) => n + draftChangeCount(d.data), 0);
+  return drafts.reduce((n, d) => n + changesIn(d.data), 0);
+}
+
+function changesIn(draft: DraftData): number {
+  if (draftChangeCount(draft) === 0) return 0;
+  let n = 0;
+  for (const c of Object.values(draft.cases)) {
+    if (c.new) n += 1;
+    else n += Object.keys(c.fields).length + (c.cancel ? 1 : 0);
+  }
+  return n + Object.keys(draft.assignments).length;
 }
 
 /** The days that have something to publish. */

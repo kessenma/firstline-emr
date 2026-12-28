@@ -36,7 +36,7 @@ export default function PatientCasesSection({ patientId, patientMissionId, patie
   const editsDrafts = !!s && (s.settings.style !== "pick_own" || s.hasPlanner) && isPlannerish;
   const editor = useDraftEditor(missionId, addDays(today, -1), addDays(today, 60), ready && editsDrafts);
   const all = useMemo(
-    () => (editsDrafts ? overlayDrafts(listQ.data?.cases ?? [], editor.drafts, { now: new Date().toISOString() }).cases : listQ.data?.cases ?? []),
+    () => (editsDrafts ? overlayDrafts(listQ.data?.cases ?? [], editor.drafts, { now: new Date().toISOString(), onGround: s?.settings.itinerary === "on_ground" }).cases : listQ.data?.cases ?? []),
     [editsDrafts, listQ.data?.cases, editor.drafts],
   );
   const cases = all.filter((c) => c.patientId === patientId).sort((a, b) => (a.plannedOn ?? "").localeCompare(b.plannedOn ?? ""));

@@ -225,6 +225,10 @@ export function DayListDialog({
   };
 
   let room: string | null = null;
+  // Place in each room as printed (stored positions may be blank: "last"); no time column
+  // unless some row has one.
+  let place = 0;
+  const withTimes = !!list?.rows.some((r) => r.time);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-3xl">
@@ -244,11 +248,11 @@ export function DayListDialog({
                   <thead>
                     <tr className="border-b border-black text-left">
                       <th className="py-1 pr-2">#</th>
-                      <th className="py-1 pr-2">Time</th>
+                      {withTimes && <th className="py-1 pr-2">Time</th>}
                       <th className="py-1 pr-2">Patient</th>
                       <th className="py-1 pr-2">Record</th>
                       <th className="py-1 pr-2">Operation</th>
-                      <th className="py-1 pr-2">Surgeon</th>
+                      <th className="py-1 pr-2">Surgeons</th>
                       <th className="py-1">Anesthesia</th>
                     </tr>
                   </thead>
@@ -258,9 +262,10 @@ export function DayListDialog({
                       const out = [];
                       if (head !== room) {
                         room = head;
+                        place = 0;
                         out.push(
                           <tr key={`h-${i}`}>
-                            <td colSpan={7} className="pt-3 pb-1 font-semibold">
+                            <td colSpan={withTimes ? 7 : 6} className="pt-3 pb-1 font-semibold">
                               {head}
                             </td>
                           </tr>,
@@ -268,8 +273,8 @@ export function DayListDialog({
                       }
                       out.push(
                         <tr key={`r-${i}`} className="border-b border-neutral-300 align-top">
-                          <td className="py-1 pr-2 font-mono">{r.position ?? "–"}</td>
-                          <td className="py-1 pr-2 font-mono">{r.time ?? ""}</td>
+                          <td className="py-1 pr-2 font-mono">{r.standby ? "SB" : (place += 1)}</td>
+                          {withTimes && <td className="py-1 pr-2 font-mono">{r.time ?? ""}</td>}
                           <td className="py-1 pr-2">{r.initials}</td>
                           <td className="py-1 pr-2 font-mono">{r.mrn}</td>
                           <td className="py-1 pr-2">{r.operation}</td>

@@ -172,7 +172,9 @@ export function CaseActionsMenu({
   }
   if (items.length === 0) return null;
   return (
-    <DropdownMenu>
+    // Not modal: several items open a dialog, and a modal menu closing under an opening dialog
+    // can leave the page unclickable (pointer-events stuck on the body).
+    <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
         <IconButton type="button" label={`Actions for ${c.patient.initials}, ${c.operation}`} icon={<MoreHorizontal />} size="icon-sm" />
       </DropdownMenuTrigger>

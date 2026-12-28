@@ -226,6 +226,20 @@ describe("drafts over the list and the Publish bar", () => {
     expect(publishLabel("on_ground", ["2026-12-29", "2026-12-30"], "2026-12-28")).toBe("Publish 2 days");
     expect(publishLabel("before_arrival", ["2026-12-29"], "2026-12-28")).toBe("Publish the mission's list");
   });
+
+  test("a new case counts once, as publish counts it", () => {
+    const d: DraftData = {
+      ...emptyDraft("2026-12-28T17:00:00.000Z"),
+      cases: {
+        [nextId()]: {
+          new: { patientId: "p-1", operation: "Lumbar decompression", stamp: stamp() },
+          fields: { plannedOn: "2026-12-29", room: "Room 2", plannedMinutes: 120 },
+          stamps: { plannedOn: stamp(), room: stamp(), plannedMinutes: stamp() },
+        },
+      },
+    };
+    expect(unpublishedCount([{ data: d }])).toBe(1);
+  });
 });
 
 describe("moved lines", () => {

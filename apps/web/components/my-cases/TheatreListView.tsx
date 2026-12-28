@@ -9,7 +9,7 @@
 
 import Link from "next/link";
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CalendarClock, FileUp, Printer, Plus, Users } from "lucide-react";
 import {
   ANESTHESIA_ROLES,
@@ -106,10 +106,16 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const drafted = useMemo(
     () =>
       editsDrafts
-        ? overlayDrafts(list?.cases ?? [], editor.drafts, { now: new Date().toISOString(), patients, draftName: viewer?.name })
+        ? overlayDrafts(list?.cases ?? [], editor.drafts, { now: new Date().toISOString(), patients, draftName: viewer?.name, onGround: s?.settings.itinerary === "on_ground" })
         : { cases: list?.cases ?? [], changed: new Set<string>(), skipped: [] },
-    [editsDrafts, list?.cases, editor.drafts, patients, viewer?.name],
+    [editsDrafts, list?.cases, editor.drafts, patients, viewer?.name, s?.settings.itinerary],
   );
+  // Waiting leaves out patients who already have a case in the draft (the server only knows
+  // live cases).
+  const waiting = useMemo(() => {
+    const planned = new Set(drafted.cases.filter((c) => !c.cancelledAt).map((c) => c.patientId));
+    return (list?.waiting ?? []).filter((w) => !planned.has(w.id));
+  }, [drafted.cases, list?.waiting]);
   const inRange = drafted.cases.filter((c) => !c.plannedOn || (c.plannedOn >= range.from && c.plannedOn <= range.to));
   const shown = filterCases(inRange, filters, viewer?.userId);
   const options = filterOptions(inRange, s?.settings.rooms ?? []);
@@ -177,12 +183,13 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
     },
   });
 
-  const row = (c: CaseListItem, opts: { time?: string | null; index?: number; day?: string | null; room?: string; showDay?: boolean; compact?: boolean } = {}) => (
+  const row = (c: CaseListItem, opts: { time?: string | null; index?: number; place?: boolean; day?: string | null; room?: string; showDay?: boolean; compact?: boolean } = {}) => (
     <div key={c.id} {...(opts.day && opts.index !== undefined ? dropOn(opts.day, opts.room ?? null, opts.index) : {})}>
       <CaseRow
         c={c}
         viewerId={viewer?.userId ?? null}
         time={opts.time}
+        place={opts.place && opts.index !== undefined ? opts.index + 1 : null}
         showDay={opts.showDay && c.plannedOn ? dayLabel(c.plannedOn) : null}
         drafted={drafted.changed.has(c.id)}
         markToConfirm={markToConfirm}
@@ -260,7 +267,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
       {(list?.warnings ?? []).map((w) => (
         <div key={`${w.kind}-${w.day}-${w.subjectId}`} className="flex items-center gap-2 rounded-lg border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
-          {`${dayLabel(w.day)}: ${w.text}`}
+          {w.text.includes(dayLabel(w.day)) ? w.text : `${dayLabel(w.day)}: ${w.text}`}
         </div>
       ))}
       {drafted.skipped.length > 0 && (
@@ -276,10 +283,10 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         <>
           <section aria-label="Queues" className="grid gap-3 md:grid-cols-2">
             <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
-              <h2 className="text-sm font-semibold">{`Needs a surgeon (${list.waiting.length + missingSurgeon.length})`}</h2>
+              <h2 className="text-sm font-semibold">{`Needs a surgeon (${waiting.length + missingSurgeon.length})`}</h2>
               <p className="text-caption text-muted-foreground">Cleared patients with no case, and cases with no surgeon.</p>
-              {list.waiting.length === 0 && missingSurgeon.length === 0 && <p className="text-caption text-muted-foreground">Nobody waiting.</p>}
-              {list.waiting.slice(0, 30).map((w) => (
+              {waiting.length === 0 && missingSurgeon.length === 0 && <p className="text-caption text-muted-foreground">Nobody waiting.</p>}
+              {waiting.slice(0, 30).map((w) => (
                 <div
                   key={w.id}
                   draggable={canPlanFromQueue}
@@ -308,7 +315,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
             <div className="flex flex-col gap-2 rounded-lg border border-border p-3">
               <h2 className="text-sm font-semibold">{`${anesthesiaQueueTitle(s.settings.anesthesiaSource)} (${missingAnesthesia.length})`}</h2>
               <p className="text-caption text-muted-foreground">{anesthesiaQueueHint(s.settings.anesthesiaSource)}</p>
-              {missingAnesthesia.length === 0 && <p className="text-caption text-muted-foreground">Every case has anesthesia.</p>}
+              {missingAnesthesia.length === 0 && <p className="text-caption text-muted-foreground">No case is missing anesthesia.</p>}
               {missingAnesthesia.slice(0, 20).map((c) => row(c, { showDay: true, compact: true }))}
             </div>
           </section>
@@ -332,7 +339,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
               days={daysOf(range.from, range.to)}
               today={today}
               cases={shown}
-              waiting={list.waiting}
+              waiting={waiting}
               canPlan={canPlanFromQueue}
               row={row}
               dropOn={dropOn}
@@ -401,12 +408,13 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   );
 }
 
-type RowFn = (c: CaseListItem, opts?: { time?: string | null; index?: number; day?: string | null; room?: string; showDay?: boolean; compact?: boolean }) => React.ReactNode;
+type RowFn = (c: CaseListItem, opts?: { time?: string | null; index?: number; place?: boolean; day?: string | null; room?: string; showDay?: boolean; compact?: boolean }) => React.ReactNode;
 type DropFn = (day: string, room: string | null, index: number) => React.HTMLAttributes<HTMLElement>;
 
 function DayBlock({ day, today, cases, rooms, row, dropOn, small }: { day: string; today: string; cases: CaseListItem[]; rooms: readonly string[]; row: RowFn; dropOn: DropFn; small?: boolean }) {
   const g = groupDay(cases, { missionRooms: rooms });
-  const times = plannedTimes(g.rooms, "08:00");
+  // No mission has a day start time yet, so rows show their place and planned minutes, no clock.
+  const times = plannedTimes(g.rooms, null);
   const roomNames = g.rooms.map((r) => r.room);
   // Empty mission rooms stay as drop targets.
   const empties = rooms.filter((r) => !roomNames.includes(r));
@@ -418,7 +426,7 @@ function DayBlock({ day, today, cases, rooms, row, dropOn, small }: { day: strin
         {g.rooms.map((r) => (
           <div key={r.room} className="flex flex-col gap-2 rounded-lg border border-border p-2" {...dropOn(day, r.room, r.cases.length)}>
             <h3 className="px-1 text-sm font-semibold">{`${r.room} · ${r.cases.length}`}</h3>
-            {r.cases.map((c, i) => row(c, { time: times.get(c.id), index: i, day, room: r.room }))}
+            {r.cases.map((c, i) => row(c, { time: times.get(c.id), index: i, place: true, day, room: r.room }))}
           </div>
         ))}
         {!small &&
@@ -463,9 +471,17 @@ function MissionBoard({
   dropOn: DropFn;
   onPlan: (w: WaitingPatient, day: string) => void;
 }) {
+  // A mission under way opens on today's column, not its first day; Plan defaults to the
+  // first day not yet past.
+  const strip = useRef<HTMLElement | null>(null);
+  const firstOpen = days.find((d) => d >= today) ?? days[0] ?? today;
+  useEffect(() => {
+    const el = strip.current?.querySelector<HTMLElement>(`[data-day="${firstOpen}"]`);
+    if (strip.current && el) strip.current.scrollLeft = Math.max(0, el.offsetLeft - strip.current.offsetLeft - 236);
+  }, [firstOpen, days.length]);
   return (
-    <section aria-label="Mission" className="flex gap-3 overflow-x-auto pb-2">
-      <div className="flex w-56 shrink-0 flex-col gap-2 rounded-lg border border-border bg-muted/30 p-2">
+    <section ref={strip} aria-label="Mission" className="relative flex gap-3 overflow-x-auto pb-2">
+      <div className="sticky left-0 z-10 flex w-56 shrink-0 flex-col gap-2 rounded-lg border border-border bg-background p-2">
         <h2 className="px-1 text-sm font-semibold">{`Waiting (${waiting.length})`}</h2>
         <p className="px-1 text-caption text-muted-foreground">Cleared patients with no case. Drag one onto a day.</p>
         {waiting.map((w) => (
@@ -483,7 +499,7 @@ function MissionBoard({
               {w.mrn && <span className="ml-1 font-mono text-caption text-muted-foreground">{`#${w.mrn}`}</span>}
             </span>
             {canPlan && (
-              <button type="button" className="text-caption underline" onClick={() => onPlan(w, days[0] ?? today)}>
+              <button type="button" className="text-caption underline" onClick={() => onPlan(w, firstOpen)}>
                 Plan
               </button>
             )}
@@ -494,12 +510,12 @@ function MissionBoard({
         const dayCases = cases.filter((c) => c.plannedOn === d);
         const g = groupDay(dayCases);
         return (
-          <div key={d} className="flex w-72 shrink-0 flex-col gap-2 rounded-lg border border-border p-2" {...dropOn(d, null, 999)}>
+          <div key={d} data-day={d} className="flex w-72 shrink-0 flex-col gap-2 rounded-lg border border-border p-2" {...dropOn(d, null, 999)}>
             <h2 className="px-1 text-sm font-semibold">{`${dayWord(d, today)}${dayWord(d, today) !== dayLabel(d) ? ` · ${dayLabel(d)}` : ""} · ${dayCases.filter((c) => !c.cancelledAt).length}`}</h2>
             {g.rooms.map((r) => (
               <div key={r.room} className="flex flex-col gap-1.5" {...dropOn(d, r.room, r.cases.length)}>
                 <h3 className="px-1 text-caption font-semibold text-muted-foreground">{r.room}</h3>
-                {r.cases.map((c, i) => row(c, { index: i, day: d, room: r.room, compact: true }))}
+                {r.cases.map((c, i) => row(c, { index: i, place: true, day: d, room: r.room, compact: true }))}
               </div>
             ))}
             {g.standby.map((c) => row(c, { compact: true }))}
