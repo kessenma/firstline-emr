@@ -42,7 +42,7 @@ describe('suggestPlan: packing and limits', () => {
 
   test('a patient that fits nowhere is left waiting with "Days full"', () => {
     const pool = Array.from({ length: 6 }, (_, i) => kid(`p${i}`, `201${i}-01-01`, { plannedMinutes: 240 }));
-    const r = suggestPlan({ days: [D1], rooms: ['OR 1'], pool, existing: [], settings: { packing: 'fill', rules: { keepStandby: false } } });
+    const r = suggestPlan({ days: [D1], rooms: ['OR 1'], pool, existing: [], settings: { packing: 'fill', assistantRules: { keepStandby: false } } });
     expect(r.placements).toHaveLength(2);
     expect(r.misses.map((m) => m.reason)).toEqual(['Days full', 'Days full', 'Days full', 'Days full']);
   });
@@ -220,12 +220,12 @@ describe('suggestPlan: people come only from room teams', () => {
 
 describe('settings', () => {
   test('missing or odd values fall back to the defaults', () => {
-    const s = resolveSuggestSettings({ fillTarget: 20, packing: 'odd' as never, rules: { youngestFirst: false, complexEarly: { weight: 9 } }, dayStart: '7:00' });
-    expect(s.fillTarget).toBe(50);
+    const s = resolveSuggestSettings({ fillTargetPercent: 20, packing: 'odd' as never, assistantRules: { youngestFirst: false, complexEarly: { weight: 9 } }, dayStart: '7:00' });
+    expect(s.fillTargetPercent).toBe(50);
     expect(s.packing).toBe('spread');
     expect(s.peopleMode).toBe('room_teams');
-    expect(s.rules.youngestFirst).toEqual({ on: false, weight: 3 });
-    expect(s.rules.complexEarly).toEqual({ on: true, weight: 5 });
+    expect(s.assistantRules.youngestFirst).toEqual({ on: false, weight: 3 });
+    expect(s.assistantRules.complexEarly).toEqual({ on: true, weight: 5 });
     expect(s.dayStart).toBe('08:00');
     expect(resolveSuggestSettings(null)).toEqual(DEFAULT_SUGGEST_SETTINGS as never);
   });
@@ -244,7 +244,7 @@ describe('minutes and operation', () => {
   test('planned, then clearing, then learned, then specialty default, then 60', () => {
     expect(minutesFor({ plannedMinutes: 45, clearingMinutes: 90, learnedMinutes: 70 }, settings)).toEqual({ minutes: 45, reason: '45 min as planned' });
     expect(minutesFor({ clearingMinutes: 90, learnedMinutes: 70 }, settings)).toEqual({ minutes: 90, reason: '90 min from clearing' });
-    expect(minutesFor({ clearingMinutes: 90, learnedMinutes: 70 }, { ...settings, useClearing: false }).minutes).toBe(70);
+    expect(minutesFor({ clearingMinutes: 90, learnedMinutes: 70 }, { ...settings, useClearingPlan: false }).minutes).toBe(70);
     expect(minutesFor({ learnedMinutes: 70, specialties: ['orthopedics'] }, settings).minutes).toBe(70);
     expect(minutesFor({ specialties: ['orthopedics'] }, settings)).toEqual({ minutes: 150, reason: '150 min: Orthopedics default' });
     expect(minutesFor({ specialties: ['Hand'] }, settings)).toEqual({ minutes: 60, reason: '60 min: no minutes known' });
@@ -279,21 +279,25 @@ describe('packing: spread or fill', () => {
   test('spread goes past the target only when every room-day is at it', () => {
     // 100 minutes: three a day stay under 384, the fourth goes past it (400, still under 480).
     const many = Array.from({ length: 8 }, (_, i) => kid(`p${i}`, `201${i}-01-01`, { plannedMinutes: 100 }));
-    const r = suggestPlan({ days: [D1, D2], rooms: ['OR 1'], pool: many, existing: [], settings: { rules: { keepStandby: false } } });
+    const r = suggestPlan({ days: [D1, D2], rooms: ['OR 1'], pool: many, existing: [], settings: { assistantRules: { keepStandby: false } } });
     expect(r.placements).toHaveLength(8);
     expect(r.placements.some((p) => p.reasons[0] === 'Every day past 80%: least full day')).toBe(true);
   });
 });
 
 describe('rule weights', () => {
-  const complexKid = kid('c', '2015-01-01', { plannedMinutes: 60, complex: true });
-  test('first and last days simple: a heavy weight moves a complex case off day 1', () => {
-    const base = { days: [D1, D2, D3], rooms: ['OR 1'], pool: [complexKid], existing: [] };
-    const off = suggestPlan({ ...base, settings: { rules: { simpleEnds: false } } });
-    expect(off.placements[0]!.day).toBe(D1);
-    const on = suggestPlan({ ...base, settings: { rules: { simpleEnds: { weight: 5 }, complexEarly: { weight: 1 } } } });
-    expect(on.placements[0]!.day).toBe(D2);
-    expect(on.placements[0]!.reasons).toContain('Not on the first or last day');
+  test('complex early: on, a complex case takes an early day; off, the least full one', () => {
+    // Day 1 already holds 240 minutes: spread alone would put the case on day 3.
+    const existing: SuggestExistingCase[] = [
+      { id: 'e1', patientId: 'x', day: D1, room: 'OR 1', listPosition: 1, minutes: 240, standby: false, cancelled: false, people: [] },
+      { id: 'e2', patientId: 'y', day: D2, room: 'OR 1', listPosition: 1, minutes: 60, standby: false, cancelled: false, people: [] },
+    ];
+    const base = { days: [D1, D2, D3], rooms: ['OR 1'], pool: [kid('c', '2015-01-01', { plannedMinutes: 60, complex: true })], existing };
+    expect(suggestPlan({ ...base, settings: { assistantRules: { complexEarly: false } } }).placements[0]!.day).toBe(D3);
+    const heavy = suggestPlan({ ...base, settings: { assistantRules: { complexEarly: { weight: 5 } } } }).placements[0]!;
+    expect(heavy.day).toBe(D1);
+    expect(heavy.reasons).toContain('Complex case: early in the trip');
+    expect(suggestPlan({ ...base, settings: { assistantRules: { complexEarly: { weight: 1 } } } }).placements[0]!.day).toBe(D2);
   });
 });
 
@@ -397,9 +401,9 @@ function randomInput(seed: number): SuggestInput {
     settings: {
       packing: r() < 0.5 ? 'spread' : 'fill',
       peopleMode: r() < 0.5 ? 'room_teams' : 'by_load',
-      fillTarget: pick([60, 80, 100]),
+      fillTargetPercent: pick([60, 80, 100]),
       specialtyMinutes: r() < 0.5 ? { Trauma: 150 } : {},
-      rules: { complexEarly: { weight: int(1, 5) }, simpleEnds: { on: r() < 0.7, weight: int(1, 5) }, balanceSurgeons: { weight: int(1, 5) } },
+      assistantRules: { complexEarly: { on: r() < 0.8, weight: int(1, 5) }, balanceSurgeons: { weight: int(1, 5) } },
     },
   };
 }
@@ -536,7 +540,7 @@ describe('suggestPlan: properties over 400 random inputs', () => {
       // No room teams: every room-day can take every patient, so "could have gone there" is plain.
       const input: SuggestInput = { ...base, teams: {}, settings: { ...base.settings, packing: 'spread', peopleMode: 'room_teams' } };
       const out = suggestPlan(input);
-      const target = Math.floor((SUGGEST_DAY_MINUTES * (input.settings!.fillTarget ?? 80)) / 100);
+      const target = Math.floor((SUGGEST_DAY_MINUTES * (input.settings!.fillTargetPercent ?? 80)) / 100);
       const open = input.days.filter((d) => !(input.lockedDays ?? []).includes(d));
       const used = new Map<string, number>();
       for (const d of open) for (const room of input.rooms) used.set(`${d}|${room}`, 0);

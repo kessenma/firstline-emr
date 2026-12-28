@@ -9,9 +9,9 @@
 //
 // Packing (scheduling assistant setting): `spread` fills each room-day up to a target (80% by
 // default) before any room-day goes past it; `fill` fills the first days first.
-// Rules (each on or off with a weight 1-5): complex cases early in the trip; first and last
-// days simple cases only; one standby patient per day; day 1 starts with an older, larger
-// child; then youngest first; surgeons of one specialty balanced by planned minutes. The
+// Rules (the five of the scheduling assistant, each on or off with a weight 1-5): complex cases
+// early in the trip; one standby patient per day; day 1 starts with an older, larger child;
+// then youngest first; surgeons of one specialty balanced by planned minutes. The
 // weight counts where rules pull against each other: which day and room a case goes to.
 // People (setting): `room_teams` fills empty roles from the room's team for that day;
 // `by_load` picks a surgeon of the patient's specialty with the fewest planned minutes in the
@@ -20,7 +20,18 @@
 // else the learned duration of the operation, else the specialty default, else 60.
 
 import { addDays, dayLabel } from './days';
-import type { AssignmentRole } from './api';
+import {
+  ASSISTANT_RULE_WEIGHT,
+  ASSISTANT_RULES,
+  DEFAULT_ASSISTANT_RULES,
+  DEFAULT_CASE_SETTINGS,
+  assistantRulesOf,
+  specialtyMinutesOf,
+  type AssignmentRole,
+  type AssistantRuleId,
+  type AssistantRuleSetting,
+  type CaseSettings,
+} from './api';
 
 export const SUGGEST_DEFAULT_MINUTES = 60;
 /** A day's length when the mission has no day start and end: 08:00 to 16:00. */
@@ -29,70 +40,34 @@ export const SUGGEST_DAY_END = '16:00';
 export const SUGGEST_DAY_MINUTES = 480;
 /** A case planned this long or longer counts as complex when the input doesn't say. */
 export const SUGGEST_COMPLEX_MINUTES = 120;
-export const SUGGEST_FILL_TARGET = 80;
-export const SUGGEST_WEIGHT_MIN = 1;
-export const SUGGEST_WEIGHT_MAX = 5;
-export const SUGGEST_WEIGHT_DEFAULT = 3;
+export const SUGGEST_FILL_TARGET = DEFAULT_CASE_SETTINGS.fillTargetPercent;
+export const SUGGEST_WEIGHT_MIN = ASSISTANT_RULE_WEIGHT.min;
+export const SUGGEST_WEIGHT_MAX = ASSISTANT_RULE_WEIGHT.max;
+export const SUGGEST_WEIGHT_DEFAULT = ASSISTANT_RULE_WEIGHT.default;
 
-export const SUGGEST_RULE_KEYS = [
-  'complexEarly',
-  'simpleEnds',
-  'keepStandby',
-  'day1OlderFirst',
-  'youngestFirst',
-  'balanceSurgeons',
-] as const;
-export type SuggestRuleKey = (typeof SUGGEST_RULE_KEYS)[number];
-
-export const SUGGEST_PACKINGS = ['spread', 'fill'] as const;
-export type SuggestPacking = (typeof SUGGEST_PACKINGS)[number];
-export const SUGGEST_PEOPLE_MODES = ['room_teams', 'by_load'] as const;
-export type SuggestPeopleMode = (typeof SUGGEST_PEOPLE_MODES)[number];
-
-export interface SuggestRuleSetting {
-  on: boolean;
-  /** 1 (counts little) to 5 (counts most). */
-  weight: number;
-}
-
-export interface SuggestSettings {
-  rules: Record<SuggestRuleKey, SuggestRuleSetting>;
-  packing: SuggestPacking;
-  /** Percent of a room-day `spread` fills before any room-day goes past it (50-100). */
-  fillTarget: number;
-  peopleMode: SuggestPeopleMode;
-  /** Use the planned operation and minutes written when the patient was cleared. */
-  useClearing: boolean;
-  /** Default minutes per specialty (as written on the chart, any case). */
-  specialtyMinutes: Record<string, number>;
-  /** HH:MM, mission time. */
-  dayStart: string;
-  dayEnd: string;
-}
-
-const rule = (on = true, weight = SUGGEST_WEIGHT_DEFAULT): SuggestRuleSetting => ({ on, weight });
+/**
+ * The scheduling assistant's settings (mission case settings, contract: Round 2, Settings), by
+ * the same names, so a mission's `CaseSettings` goes in as it is.
+ */
+export type SuggestSettings = Pick<
+  CaseSettings,
+  'dayStart' | 'dayEnd' | 'assistantRules' | 'peopleMode' | 'packing' | 'fillTargetPercent' | 'useClearingPlan' | 'specialtyMinutes'
+>;
 
 export const DEFAULT_SUGGEST_SETTINGS: Readonly<SuggestSettings> = Object.freeze({
-  rules: {
-    complexEarly: rule(),
-    simpleEnds: rule(),
-    keepStandby: rule(),
-    day1OlderFirst: rule(),
-    youngestFirst: rule(),
-    balanceSurgeons: rule(),
-  },
-  packing: 'spread',
-  fillTarget: SUGGEST_FILL_TARGET,
-  peopleMode: 'room_teams',
-  useClearing: true,
+  dayStart: DEFAULT_CASE_SETTINGS.dayStart,
+  dayEnd: DEFAULT_CASE_SETTINGS.dayEnd,
+  assistantRules: DEFAULT_ASSISTANT_RULES,
+  peopleMode: DEFAULT_CASE_SETTINGS.peopleMode,
+  packing: DEFAULT_CASE_SETTINGS.packing,
+  fillTargetPercent: DEFAULT_CASE_SETTINGS.fillTargetPercent,
+  useClearingPlan: DEFAULT_CASE_SETTINGS.useClearingPlan,
   specialtyMinutes: {},
-  dayStart: SUGGEST_DAY_START,
-  dayEnd: SUGGEST_DAY_END,
 });
 
-/** Settings as sent (any part missing or out of range) → complete settings. */
-export type SuggestSettingsInput = Partial<Omit<SuggestSettings, 'rules'>> & {
-  rules?: Partial<Record<SuggestRuleKey, Partial<SuggestRuleSetting> | boolean>>;
+/** Settings as sent (any part missing or out of range); a rule may be given as on/off only. */
+export type SuggestSettingsInput = Partial<Omit<SuggestSettings, 'assistantRules'>> & {
+  assistantRules?: Partial<Record<AssistantRuleId, Partial<AssistantRuleSetting> | boolean>>;
 };
 
 const clampInt = (n: unknown, lo: number, hi: number, dflt: number): number =>
@@ -108,30 +83,20 @@ export function clockMinutes(value: string | null | undefined): number | null {
 
 export function resolveSuggestSettings(input?: SuggestSettingsInput | null): SuggestSettings {
   const d = DEFAULT_SUGGEST_SETTINGS;
-  const rules = {} as Record<SuggestRuleKey, SuggestRuleSetting>;
-  for (const k of SUGGEST_RULE_KEYS) {
-    const given = input?.rules?.[k];
-    const base = d.rules[k];
-    if (typeof given === 'boolean') rules[k] = { on: given, weight: base.weight };
-    else
-      rules[k] = {
-        on: typeof given?.on === 'boolean' ? given.on : base.on,
-        weight: clampInt(given?.weight, SUGGEST_WEIGHT_MIN, SUGGEST_WEIGHT_MAX, base.weight),
-      };
-  }
-  const specialtyMinutes: Record<string, number> = {};
-  for (const [k, v] of Object.entries(input?.specialtyMinutes ?? {})) {
-    if (k.trim() && typeof v === 'number' && Number.isFinite(v) && v > 0) specialtyMinutes[k.trim()] = Math.min(1440, Math.round(v));
+  const given: Record<string, unknown> = {};
+  for (const k of ASSISTANT_RULES) {
+    const r = input?.assistantRules?.[k];
+    if (r !== undefined) given[k] = typeof r === 'boolean' ? { on: r } : { ...r, ...(r.weight !== undefined ? { weight: clampInt(r.weight, SUGGEST_WEIGHT_MIN, SUGGEST_WEIGHT_MAX, SUGGEST_WEIGHT_DEFAULT) } : {}) };
   }
   const dayStart = clockMinutes(input?.dayStart) != null ? input!.dayStart!.trim() : d.dayStart;
   const dayEnd = clockMinutes(input?.dayEnd) != null ? input!.dayEnd!.trim() : d.dayEnd;
   return {
-    rules,
+    assistantRules: assistantRulesOf(given),
     packing: input?.packing === 'fill' ? 'fill' : 'spread',
-    fillTarget: clampInt(input?.fillTarget, 50, 100, d.fillTarget),
+    fillTargetPercent: clampInt(input?.fillTargetPercent, 50, 100, d.fillTargetPercent),
     peopleMode: input?.peopleMode === 'by_load' ? 'by_load' : 'room_teams',
-    useClearing: typeof input?.useClearing === 'boolean' ? input.useClearing : d.useClearing,
-    specialtyMinutes,
+    useClearingPlan: typeof input?.useClearingPlan === 'boolean' ? input.useClearingPlan : d.useClearingPlan,
+    specialtyMinutes: specialtyMinutesOf(input?.specialtyMinutes ?? {}),
     dayStart,
     dayEnd,
   };
@@ -198,8 +163,6 @@ export interface SuggestInput {
   dayMinutes?: number;
   /** Day 1 of the mission (the day-1 rule). */
   firstMissionDay?: string | null;
-  /** The mission's last day (the simple-ends rule); the last open day when not given. */
-  lastMissionDay?: string | null;
   lockedDays?: readonly string[];
   /** Cleared patients with no case (the Waiting pool). */
   pool: readonly SuggestPatient[];
@@ -266,10 +229,10 @@ const norm = (s: string) => s.trim().toLowerCase();
  */
 export function minutesFor(
   p: Pick<SuggestPatient, 'plannedMinutes' | 'clearingMinutes' | 'learnedMinutes' | 'specialties'>,
-  settings: Pick<SuggestSettings, 'useClearing' | 'specialtyMinutes'> = DEFAULT_SUGGEST_SETTINGS,
+  settings: Pick<SuggestSettings, 'useClearingPlan' | 'specialtyMinutes'> = DEFAULT_SUGGEST_SETTINGS,
 ): { minutes: number; reason: string } {
   if (validMinutes(p.plannedMinutes)) return { minutes: Math.round(p.plannedMinutes), reason: `${Math.round(p.plannedMinutes)} min as planned` };
-  if (settings.useClearing && validMinutes(p.clearingMinutes))
+  if (settings.useClearingPlan && validMinutes(p.clearingMinutes))
     return { minutes: Math.round(p.clearingMinutes), reason: `${Math.round(p.clearingMinutes)} min from clearing` };
   if (validMinutes(p.learnedMinutes))
     return { minutes: Math.round(p.learnedMinutes), reason: `${Math.round(p.learnedMinutes)} min: usual for this operation` };
@@ -352,7 +315,7 @@ export function orderByRules(
   items: readonly OrderPatient[],
   opts: { firstOfMission: boolean; roomWasEmpty: boolean; settings?: SuggestSettingsInput | null; day?: string | null },
 ): Array<{ id: string; reason: string }> {
-  const { rules } = resolveSuggestSettings(opts.settings);
+  const rules = resolveSuggestSettings(opts.settings).assistantRules;
   const rest = [...items];
   const out: Array<{ id: string; reason: string }> = [];
   if (opts.firstOfMission && opts.roomWasEmpty && rules.day1OlderFirst.on && rest.length > 0) {
@@ -452,14 +415,14 @@ function shortName(name: string): string {
 }
 
 /** How much a rule counts in the day choice: 0 when off, else weight / max. */
-const pull = (r: SuggestRuleSetting) => (r.on ? r.weight / SUGGEST_WEIGHT_MAX : 0);
+const pull = (r: AssistantRuleSetting) => (r.on ? r.weight / SUGGEST_WEIGHT_MAX : 0);
 
 /** The plan the rules suggest. Adds cases only; `existing` is never changed. */
 export function suggestPlan(input: SuggestInput): SuggestResult {
   const settings = resolveSuggestSettings(input.settings);
-  const { rules } = settings;
+  const rules = settings.assistantRules;
   const dayMinutes = input.dayMinutes && input.dayMinutes > 0 ? input.dayMinutes : dayLengthMinutes(settings.dayStart, settings.dayEnd);
-  const target = Math.floor((dayMinutes * settings.fillTarget) / 100);
+  const target = Math.floor((dayMinutes * settings.fillTargetPercent) / 100);
   const locked = new Set(input.lockedDays ?? []);
   const rangeDays = new Set([...input.days, ...locked]);
   const days = [...new Set(input.days)].filter((d) => !locked.has(d)).sort();
@@ -488,8 +451,6 @@ export function suggestPlan(input: SuggestInput): SuggestResult {
     return { placements, misses: [...misses, ...pool.map((p) => ({ patientId: p.id, reason }))] };
   }
 
-  const firstDay = input.firstMissionDay ?? days[0]!;
-  const lastDay = input.lastMissionDay ?? days[days.length - 1]!;
 
   // Room-days and what they already hold.
   const roomDays = new Map<string, RoomDay>();
@@ -589,11 +550,7 @@ export function suggestPlan(input: SuggestInput): SuggestResult {
       if (urgent) c += frac * 10;
       // Spread: the emptiest room-day first.
       if (settings.packing === 'spread') c += (f.rd.used + m) / dayMinutes;
-      if (complex) {
-        c += pull(rules.complexEarly) * 2 * frac;
-        const end = f.rd.day === firstDay || f.rd.day === lastDay;
-        if (end && days.length > 2) c += pull(rules.simpleEnds) * 2;
-      }
+      if (complex) c += pull(rules.complexEarly) * 2 * frac;
       if (f.surgeon && (p.specialties ?? []).length > 0) c += (pull(rules.balanceSurgeons) * (surgeonLoad.get(personKey(f.surgeon)) ?? 0)) / maxLoad();
       return c + frac * 0.001 + f.rd.roomIndex * 0.0001;
     };
@@ -603,9 +560,8 @@ export function suggestPlan(input: SuggestInput): SuggestResult {
     const reasons: string[] = [];
     if (urgent) reasons.push(`${p.priority}: first day with time`);
     else if (complex && rules.complexEarly.on) reasons.push('Complex case: early in the trip');
-    else if (settings.packing === 'spread') reasons.push(overTarget ? `Every day past ${settings.fillTarget}%: least full day` : 'Spread: least full day');
+    else if (settings.packing === 'spread') reasons.push(overTarget ? `Every day past ${settings.fillTargetPercent}%: least full day` : 'Spread: least full day');
     else reasons.push('First day with time');
-    if (complex && rules.simpleEnds.on && days.length > 2 && chosen.day !== firstDay && chosen.day !== lastDay) reasons.push('Not on the first or last day');
     reasons.push(sized.get(p.id)!.reason);
     if (pick.surgeon) {
       surgeonLoad.set(personKey(pick.surgeon), (surgeonLoad.get(personKey(pick.surgeon)) ?? 0) + m);
@@ -728,7 +684,7 @@ export function suggestPlan(input: SuggestInput): SuggestResult {
       listPosition: o.pos,
       minutes: o.minutes,
       standby: false,
-      operation: operationFor(o.patient, settings.useClearing),
+      operation: operationFor(o.patient, settings.useClearingPlan),
       people,
       reasons: o.reasons,
     });
@@ -741,7 +697,7 @@ export function suggestPlan(input: SuggestInput): SuggestResult {
       listPosition: null,
       minutes: s.minutes,
       standby: true,
-      operation: operationFor(s.patient, settings.useClearing),
+      operation: operationFor(s.patient, settings.useClearingPlan),
       people: [],
       reasons: [`Standby on ${dayLabel(s.day)}: done if time allows`, sized.get(s.patient.id)!.reason, 'Surgeon left open (standby)'],
     });
