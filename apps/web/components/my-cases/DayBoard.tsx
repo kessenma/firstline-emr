@@ -42,10 +42,10 @@ import {
 } from "./dayTimes";
 import { useTimePrefs } from "./useTimePrefs";
 
-/** Pixels per minute down the hour scale (an hour is 96 px). */
-const PPM = 1.6;
+/** Pixels per minute down the hour scale (an hour is 120 px). */
+const PPM = 2;
 /** The shortest block, so a short case still shows its patient and time. */
-const MIN_BLOCK = 52;
+const MIN_BLOCK = 60;
 
 export interface DayTiming {
   /** The mission's day start and end ("08:00"); unset = 08:00 to 16:00. */
@@ -269,6 +269,8 @@ function TimeCard({
   const source = c.expected?.source;
   const why = !slot.guessed ? "" : source === "operation" || source === "operation_surgeon" ? " (usual)" : source === "specialty" ? " (specialty default)" : " (not set)";
   const minutesText = `${slot.minutes} min${why}`;
+  // A short block (under about 45 minutes) keeps two lines: faces go beside the patient.
+  const short = height < 92;
   return (
     <div className="absolute inset-x-1" style={{ top: top + 1, height }} {...dropProps}>
       <div
@@ -282,14 +284,15 @@ function TimeCard({
           drag?.draggable && "cursor-grab active:cursor-grabbing",
         )}
       >
-        <div className="flex items-start justify-between gap-1">
-          <span className="min-w-0 text-caption text-foreground">
+        <div className="flex items-center justify-between gap-1">
+          <span className="min-w-0 truncate text-caption text-foreground">
             <span className="font-mono font-semibold tabular-nums">{`#${place}`}</span>
             <span>{` about ${shown.text}`}</span>
             {shown.dayShift && <span className="text-muted-foreground">{` (${shown.dayShift})`}</span>}
             <span className="text-muted-foreground">{` · ${minutesText}`}</span>
           </span>
-          <span className="flex shrink-0 items-center">
+          <span className="flex shrink-0 items-center gap-0.5">
+            <StatusChip status={status} />
             {onEditTime && <IconButton type="button" label={`Change the time of ${c.patient.initials}`} icon={<Clock3 />} size="icon-sm" onClick={onEditTime} />}
             {kit.actionsFor(c)}
           </span>
@@ -299,23 +302,25 @@ function TimeCard({
             {c.patient.initials}
           </Link>
           {c.patient.mrn && <span className="font-mono text-caption text-muted-foreground">{`#${c.patient.mrn}`}</span>}
-          <span className="truncate text-sm" title={c.operation}>
+          <span className="min-w-0 flex-1 truncate text-sm" title={c.operation}>
             {c.operation}
           </span>
+          {short && <FaceStack c={c} />}
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <FaceStack c={c} />
-          <span className="flex items-center gap-1">
-            {drafted && (
-              <span className="inline-flex items-center gap-0.5 text-caption text-muted-foreground" title="Changed in the draft, not published yet">
-                <PencilLine className="h-3 w-3" aria-hidden />
-                Draft
-              </span>
-            )}
-            {toConfirm && status !== "to_confirm" && <span className="text-caption text-amber-800 dark:text-amber-300">To confirm</span>}
-            <StatusChip status={status} />
-          </span>
-        </div>
+        {!short && (
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <FaceStack c={c} />
+            <span className="flex items-center gap-1">
+              {drafted && (
+                <span className="inline-flex items-center gap-0.5 text-caption text-muted-foreground" title="Changed in the draft, not published yet">
+                  <PencilLine className="h-3 w-3" aria-hidden />
+                  Draft
+                </span>
+              )}
+              {toConfirm && status !== "to_confirm" && <span className="text-caption text-amber-800 dark:text-amber-300">To confirm</span>}
+            </span>
+          </div>
+        )}
       </div>
     </div>
   );

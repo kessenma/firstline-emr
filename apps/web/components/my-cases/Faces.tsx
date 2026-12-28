@@ -26,7 +26,7 @@ export interface FacePerson {
 }
 
 const SIZE = {
-  sm: "!h-6 !w-6 [&>span]:text-overline",
+  sm: "!h-7 !w-7 [&>span]:text-overline",
   md: "!h-8 !w-8 [&>span]:text-caption",
   lg: "!h-10 !w-10 [&>span]:text-label",
 } as const;
@@ -107,7 +107,7 @@ export function FaceStack({ c, size = "sm" }: { c: { assignments: readonly Assig
   const slots = caseSlots(c);
   const label = stackLabel(c);
   return (
-    <span role="img" aria-label={label} title={label} className="inline-flex shrink-0 items-center -space-x-1">
+    <span role="img" aria-label={label} title={label} className="inline-flex shrink-0 items-center -space-x-0.5">
       {slots.map((s) =>
         s.people.length > 0 ? (
           s.people.slice(0, 2).map((p) => <Face key={p.id} person={{ name: p.name, image: imageOf(p) }} size={size} />)
@@ -141,7 +141,7 @@ export function FaceRow({ people, max = 3, size = "sm", label }: { people: reado
   const more = people.length - shown.length;
   const names = people.map((p) => p.name).join(", ");
   return (
-    <span role="img" aria-label={label ? `${label}: ${names}` : names} title={names} className="inline-flex items-center -space-x-1">
+    <span role="img" aria-label={label ? `${label}: ${names}` : names} title={names} className="inline-flex items-center -space-x-0.5">
       {shown.map((p) => (
         <Face key={p.key} person={p} size={size} />
       ))}

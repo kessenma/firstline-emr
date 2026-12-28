@@ -12,7 +12,7 @@ import { useToast } from "@/components/hooks/useToast";
 import { useUserSettings } from "@/components/user-profile/settings/UserSettingsViewModel";
 import { samePrefs, type TimePrefs } from "./dayTimes";
 
-const SESSION_KEY = "fl_time_prefs_view";
+const sessionKey = (userId: string) => `fl_time_prefs_view:${userId}`;
 
 /** Where people change their default (the settings card's anchor). */
 export const TIME_SETTINGS_HREF = "/my-profile#time-display";
@@ -30,19 +30,21 @@ export function prefsFromSettings(settings: { timeFormat?: unknown; timeZoneMode
 /** The PATCH body's `settings` for a choice. */
 export const settingsFromPrefs = (p: TimePrefs): TimePrefs => ({ timeFormat: p.timeFormat, timeZoneMode: p.timeZoneMode, homeTimeZone: p.homeTimeZone });
 
-function readSession(): TimePrefs | null {
+function readSession(userId: string | null): TimePrefs | null {
+  if (!userId || typeof window === "undefined") return null;
   try {
-    const raw = window.sessionStorage.getItem(SESSION_KEY);
+    const raw = window.sessionStorage.getItem(sessionKey(userId));
     return raw ? prefsFromSettings(JSON.parse(raw) as Record<string, unknown>) : null;
   } catch {
     return null;
   }
 }
 
-function writeSession(p: TimePrefs | null) {
+function writeSession(userId: string | null, p: TimePrefs | null) {
+  if (!userId) return;
   try {
-    if (p) window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(settingsFromPrefs(p)));
-    else window.sessionStorage.removeItem(SESSION_KEY);
+    if (p) window.sessionStorage.setItem(sessionKey(userId), JSON.stringify(settingsFromPrefs(p)));
+    else window.sessionStorage.removeItem(sessionKey(userId));
   } catch {
     // Not kept: the choice lasts until the page reloads.
   }
@@ -52,7 +54,12 @@ export function useTimePrefs() {
   const { settings, updateSettings, isLoading } = useUserSettings();
   const { setToast } = useToast();
   const saved = useMemo(() => prefsFromSettings(settings), [settings]);
-  const [override, setOverride] = useState<TimePrefs | null>(() => (typeof window === "undefined" ? null : readSession()));
+  const userId = settings?.userId || null;
+  // The view's choice, kept for this account in this tab (sessionStorage), read once per account.
+  const [choice, setChoice] = useState<{ userId: string | null; prefs: TimePrefs | null }>({ userId: null, prefs: null });
+  const stored = useMemo(() => readSession(userId), [userId]);
+  const override = choice.userId === userId ? choice.prefs : stored;
+  const setOverride = useCallback((prefs: TimePrefs | null) => setChoice({ userId, prefs }), [userId]);
   const [asking, setAsking] = useState<TimePrefs | null>(null);
   const [saving, setSaving] = useState(false);
   const prefs = override ?? saved;
@@ -61,10 +68,10 @@ export function useTimePrefs() {
   const change = useCallback(
     (next: TimePrefs) => {
       setOverride(next);
-      writeSession(next);
+      writeSession(userId, next);
       setAsking(samePrefs(next, saved) ? null : next);
     },
-    [saved],
+    [saved, setOverride, userId],
   );
 
   const saveDefault = useCallback(() => {
@@ -76,7 +83,7 @@ export function useTimePrefs() {
       {
         onSuccess: () => {
           setOverride(null);
-          writeSession(null);
+          writeSession(userId, null);
           setAsking(null);
           setToast({ title: "Saved as your default", description: "Change it any time in Settings, Time display.", variant: "success" });
         },
@@ -84,7 +91,7 @@ export function useTimePrefs() {
         onSettled: () => setSaving(false),
       },
     );
-  }, [asking, override, updateSettings, setToast]);
+  }, [asking, override, updateSettings, setToast, setOverride, userId]);
 
   const keepForNow = useCallback(() => setAsking(null), []);
 

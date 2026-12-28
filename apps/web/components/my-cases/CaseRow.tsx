@@ -168,7 +168,7 @@ export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, dra
           <span className="inline-flex flex-wrap items-center gap-1.5 text-caption text-muted-foreground">
             <Megaphone className="h-3 w-3" aria-hidden />
             <FaceRow people={answered} max={3} label="Answered the call" />
-            {`${answered.map((p) => p.name).join(", ")} answered the call`}
+            {`${answered.map((p) => (viewerId && p.userId === viewerId ? "You" : p.name)).join(", ")} answered the call`}
           </span>
         )}
       </div>

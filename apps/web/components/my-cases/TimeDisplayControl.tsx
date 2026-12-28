@@ -33,7 +33,7 @@ export function TimeDisplayControl({ t, missionZone }: { t: TimePrefsState; miss
         ]}
         onValueChange={(clock) => t.change({ ...prefs, timeFormat: clock })}
       />
-      <div className="w-44">
+      <div className="w-56">
         <Select value={prefs.timeZoneMode === "home" && !homeZone ? "device" : prefs.timeZoneMode} onValueChange={(zone) => t.change({ ...prefs, timeZoneMode: zone as TimeZoneMode, homeTimeZone: homeZone })}>
           <SelectTrigger aria-label="Time zone" className="h-8">
             <SelectValue />
