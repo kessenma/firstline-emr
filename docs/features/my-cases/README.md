@@ -408,6 +408,7 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 | P Phone | Merged, 28 Dec 2026 (unit tests and route checks on a local stack); **simulator pass still to do** (Xcode first launch waits for an admin password) |
 | C CLI | Merged, 28 Dec 2026 (`firstline cases list/export/import`, `test-accounts create --mission-shape`) |
 | D Docs | Merged, 28 Dec 2026 (shared pages, 8 web shots; 3 phone shots owed) |
+| W2a Web views (round 2) | On `feat/my-cases-w2a`, 28 Dec 2026: faces, Month · Week · Day, Day view "about" times with time editing, time display settings, (i) sheet; S2's contract and server merged (browser pass on a local stack) |
 | On `main` | Not yet: waits for Kyle |
 
 Checks on `feat/my-cases` at 36ed2dc0 (main a6d935cc merged in), 28 Dec 2026: web 4509 pass / 0 fail,

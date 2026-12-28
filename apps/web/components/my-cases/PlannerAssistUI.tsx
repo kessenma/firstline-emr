@@ -2,12 +2,12 @@
 // apps/web/components/my-cases/PlannerAssistUI.tsx
 //
 // What the planner tools of round 2 look like on the Theatre list (the logic is
-// usePlannerAssist.ts): the tool buttons, the "N cases suggested · Undo" banner, a case's
-// reasons and what it takes from its room team, the room team control with "Same team as
-// yesterday", and Select several in the Waiting pool. TheatreListView only mounts these.
+// usePlannerAssist.ts): the tool buttons, the "N cases suggested · Undo" banner, a case's reasons and what it takes from its room team, the room
+// team control, "Same team as yesterday" and Move what didn't happen by each day, and Select
+// several in the Waiting pool. TheatreListView mounts these through the boards' slots.
 
 import { useEffect, useMemo, useState } from "react";
-import { ArrowRightToLine, ListOrdered, Settings2, Sparkles, Users } from "lucide-react";
+import { ArrowRightToLine, Info, ListOrdered, Settings2, Sparkles, Users } from "lucide-react";
 import {
   ROOM_TEAM_ROLES,
   addDays,
@@ -19,10 +19,11 @@ import {
   type RoomTeamRole,
   type WaitingPatient,
 } from "@firstline/shared/my-cases";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { NO_ROOM, ROLE_WORDS } from "./caseListView";
@@ -39,7 +40,6 @@ export function PlannerToolbar({
   assist,
   view,
   day,
-  today,
   dayCases,
   onOpenPanel,
   canArrange,
@@ -47,7 +47,6 @@ export function PlannerToolbar({
   assist: PlannerAssist;
   view: string;
   day: string;
-  today: string;
   /** The cases shown on `day` (drafts laid over). */
   dayCases: readonly CaseListItem[];
   onOpenPanel: () => void;
@@ -55,7 +54,6 @@ export function PlannerToolbar({
   canArrange: boolean;
 }) {
   if (!assist.enabled) return null;
-  const unstarted = assist.unstartedOn(day, dayCases);
   return (
     <>
       {assist.canSuggest && (
@@ -66,11 +64,6 @@ export function PlannerToolbar({
       {view === "day" && canArrange && (
         <Button type="button" size="sm" intent="outline" leftIcon={<ListOrdered className="h-4 w-4" />} onClick={() => void assist.orderDay(day, dayCases)}>
           Order this day
-        </Button>
-      )}
-      {view === "day" && canArrange && day <= today && unstarted > 0 && (
-        <Button type="button" size="sm" intent="outline" leftIcon={<ArrowRightToLine className="h-4 w-4" />} onClick={() => void assist.moveToTomorrow(day)}>
-          {`Move ${unstarted} not done to ${dayLabel(addDays(day, 1))}`}
         </Button>
       )}
       <Button type="button" size="sm" intent="outline" leftIcon={<Settings2 className="h-4 w-4" />} onClick={onOpenPanel}>
@@ -122,6 +115,38 @@ export function CaseNotes({ c, assist, drafts }: { c: CaseListItem; assist: Plan
   );
 }
 
+/** On a small card (Week, Day blocks): an (i) that opens the same notes. */
+export function CaseWhy({ c, assist, drafts }: { c: CaseListItem; assist: PlannerAssist; drafts: ReadonlyArray<{ day: string; data: DraftData }> }) {
+  const reasons = draftReasonsOf(drafts, c.id);
+  const fill = teamFillOf(c, assist.byDay);
+  if (reasons.length === 0 && fill.length === 0) return null;
+  return (
+    <Popover>
+      <PopoverTrigger asChild>
+        <IconButton type="button" size="icon-sm" label={`Why ${c.patient.initials} is here`} icon={<Info />} data-case-why={c.id} />
+      </PopoverTrigger>
+      <PopoverContent align="end" className="w-72 text-sm">
+        {reasons.length > 0 && (
+          <div className="flex flex-col gap-1">
+            <p className="font-medium">Why here</p>
+            <ul className="list-disc pl-4 text-caption text-muted-foreground">
+              {reasons.map((r) => (
+                <li key={r}>{r}</li>
+              ))}
+            </ul>
+          </div>
+        )}
+        {fill.length > 0 && (
+          <p className={cn("text-caption text-muted-foreground", reasons.length > 0 && "mt-2")}>
+            <span className="font-medium text-foreground">From the room team: </span>
+            {fill.map((a) => `${a.name} (${ROLE_WORDS[a.role].toLowerCase()})`).join(", ")}
+          </p>
+        )}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
 /** Why a waiting patient was left out of the last suggestion. */
 export function WaitingReason({ assist, patientId }: { assist: PlannerAssist; patientId: string }) {
   const r = assist.waitingReasons[patientId];
@@ -139,7 +164,10 @@ function choicesOf(people: readonly DirectoryPerson[], localStaff: readonly Loca
   ];
 }
 
-/** The room's team in its header: names by role, and Set team for those who may. */
+/**
+ * The room's team in its header (beside W2a's faces): "Team 2" opens who is on it and Change
+ * team; "Set team" when nobody is set and the viewer may set one.
+ */
 export function RoomTeamControl({
   assist,
   day,
@@ -156,32 +184,47 @@ export function RoomTeamControl({
   drafts: ReadonlyArray<{ day: string; data: DraftData }>;
 }) {
   const [open, setOpen] = useState(false);
-  if (room === NO_ROOM) return null;
+  if (!assist.enabled || room === NO_ROOM) return null;
   const team = teamOf(assist.byDay.get(day), room);
   const can = ROOM_TEAM_ROLES.some((r) => assist.canSetTeam(r));
   const named = ROOM_TEAM_ROLES.filter((r) => team[r]);
   if (named.length === 0 && !can) return null;
+  const drafted = teamDrafted(drafts, day, room);
+  const summary = named.length ? named.map((r) => `${TEAM_ROLE_WORDS[r]}: ${team[r]!.name}`).join("; ") : "no room team";
   return (
-    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-caption" data-room-team={room}>
-      <Users className="h-3.5 w-3.5 text-muted-foreground" aria-hidden />
+    <span className="flex items-center" data-room-team={room}>
       {named.length === 0 ? (
-        <span className="text-muted-foreground">No room team</span>
-      ) : (
-        named.map((r) => (
-          <span key={r}>
-            <span className="text-muted-foreground">{`${TEAM_ROLE_WORDS[r]}: `}</span>
-            <span className="font-medium">{team[r]!.name}</span>
-          </span>
-        ))
-      )}
-      {teamDrafted(drafts, day, room) && <span className="rounded border border-border px-1 text-muted-foreground">draft</span>}
-      {can && (
-        <Button type="button" intent="link" size="sm" className="h-auto px-0 text-caption" onClick={() => setOpen(true)}>
-          {named.length ? "Change team" : "Set team"}
+        <Button type="button" intent="ghost" size="sm" className="h-7 px-1.5 text-caption" leftIcon={<Users className="h-3.5 w-3.5" />} onClick={() => setOpen(true)}>
+          Set team
         </Button>
+      ) : (
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button type="button" intent="ghost" size="sm" className="h-7 px-1.5 text-caption" leftIcon={<Users className="h-3.5 w-3.5" />} aria-label={`${room} team: ${summary}`}>
+              {`Team ${named.length}${drafted ? " · draft" : ""}`}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent align="end" className="flex w-64 flex-col gap-2 text-sm">
+            <p className="font-medium">{`${room} team · ${dayLabel(day)}${drafted ? " (draft)" : ""}`}</p>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-caption">
+              {ROOM_TEAM_ROLES.map((r) => (
+                <div key={r} className="contents">
+                  <dt className="text-muted-foreground">{TEAM_ROLE_WORDS[r]}</dt>
+                  <dd className={cn(team[r] ? "font-medium" : "text-muted-foreground")}>{team[r]?.name ?? "Nobody"}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-caption text-muted-foreground">Empty places on this room&apos;s cases take these people.</p>
+            {can && (
+              <Button type="button" intent="outline" size="sm" onClick={() => setOpen(true)}>
+                Change team
+              </Button>
+            )}
+          </PopoverContent>
+        </Popover>
       )}
       <RoomTeamDialog open={open} onOpenChange={setOpen} assist={assist} day={day} room={room} people={people} localStaff={localStaff} />
-    </div>
+    </span>
   );
 }
 
@@ -266,13 +309,40 @@ function RoomTeamDialog({
   );
 }
 
-/** "Same team as yesterday" for a day (copies the nearest earlier day's published teams). */
-export function SameTeamButton({ assist, day }: { assist: PlannerAssist; day: string }) {
-  if (!ROOM_TEAM_ROLES.some((r) => assist.canSetTeam(r))) return null;
+/**
+ * By each day's heading: "Same team as yesterday" (copies the nearest earlier day's teams) and,
+ * on today or a past day, Move what didn't happen to the next day.
+ */
+export function DayTools({
+  assist,
+  day,
+  today,
+  dayCases,
+  canArrange,
+}: {
+  assist: PlannerAssist;
+  day: string;
+  today: string;
+  dayCases: readonly CaseListItem[];
+  canArrange: boolean;
+}) {
+  if (!assist.enabled) return null;
+  const canTeam = ROOM_TEAM_ROLES.some((r) => assist.canSetTeam(r));
+  const unstarted = canArrange && day <= today ? assist.unstartedOn(day, dayCases) : 0;
+  if (!canTeam && unstarted === 0) return null;
   return (
-    <Button type="button" size="sm" intent="ghost" leftIcon={<Users className="h-4 w-4" />} onClick={() => void assist.sameAsYesterday(day)}>
-      Same team as yesterday
-    </Button>
+    <span className="flex flex-wrap items-center gap-1">
+      {unstarted > 0 && (
+        <Button type="button" size="sm" intent="outline" className="h-7 px-2 text-caption" leftIcon={<ArrowRightToLine className="h-3.5 w-3.5" />} onClick={() => void assist.moveToTomorrow(day)}>
+          {`Move ${unstarted} not done to ${dayLabel(addDays(day, 1))}`}
+        </Button>
+      )}
+      {canTeam && (
+        <Button type="button" size="sm" intent="ghost" className="h-7 px-2 text-caption" leftIcon={<Users className="h-3.5 w-3.5" />} onClick={() => void assist.sameAsYesterday(day)}>
+          Same team as yesterday
+        </Button>
+      )}
+    </span>
   );
 }
 
@@ -304,85 +374,83 @@ export function WaitingCheck({ sel, w }: { sel: WaitingSelection; w: WaitingPati
   return <Checkbox checked={sel.picked.has(w.id)} onCheckedChange={() => sel.toggle(w.id)} aria-label={`Select ${w.initials}${w.mrn ? ` #${w.mrn}` : ""}`} />;
 }
 
+/** Beside Waiting's heading: Select all, or how many are ticked and Clear. */
+export function SelectAllLink({ sel, total }: { sel: WaitingSelection; total: number }) {
+  if (total === 0) return null;
+  const n = sel.picked.size;
+  return (
+    <Button type="button" intent="link" size="sm" className="h-auto px-0 text-caption" onClick={n > 0 ? sel.clear : sel.all}>
+      {n > 0 ? `Clear ${n} ticked` : "Select all"}
+    </Button>
+  );
+}
+
+/** Once patients are ticked in Waiting: put them all on one day and room. */
 export function SelectSeveralBar({
   sel,
   assist,
   days,
   rooms,
   defaultDay,
-  total,
 }: {
   sel: WaitingSelection;
   assist: PlannerAssist;
   days: readonly string[];
   rooms: readonly string[];
   defaultDay: string;
-  total: number;
 }) {
   const [day, setDay] = useState(defaultDay);
   const [room, setRoom] = useState<string>(rooms[0] ?? NO_ROOM);
   useEffect(() => setDay(defaultDay), [defaultDay]);
   useEffect(() => setRoom((r) => (r === NO_ROOM || rooms.includes(r) ? r : (rooms[0] ?? NO_ROOM))), [rooms]);
   const n = sel.picked.size;
+  if (n === 0) return null;
   return (
-    <div className={cn("flex flex-wrap items-center gap-2 rounded-md border border-border p-2 text-sm", n > 0 && "border-foreground")} role="group" aria-label="Select several">
-      {n === 0 ? (
-        <>
-          <span className="text-caption text-muted-foreground">Tick patients to put several on one day and room.</span>
-          {total > 1 && (
-            <Button type="button" intent="link" size="sm" className="h-auto px-0 text-caption" onClick={sel.all}>
-              Select all
-            </Button>
-          )}
-        </>
-      ) : (
-        <>
-          <span className="font-medium">{`${n} selected`}</span>
-          <div className="w-40">
-            <Select value={day} onValueChange={setDay}>
-              <SelectTrigger aria-label="Day">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {days.map((d) => (
-                  <SelectItem key={d} value={d}>
-                    {dayLabel(d)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="w-32">
-            <Select value={room} onValueChange={setRoom}>
-              <SelectTrigger aria-label="Room">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {rooms.map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r}
-                  </SelectItem>
-                ))}
-                <SelectItem value={NO_ROOM}>No room yet</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <Button
-            type="button"
-            size="sm"
-            intent="primary"
-            onClick={() => {
-              void assist.putSeveral([...sel.picked], day, room === NO_ROOM ? null : room);
-              sel.clear();
-            }}
-          >
-            {`Put on ${dayLabel(day)}${room === NO_ROOM ? "" : ` · ${room}`}`}
-          </Button>
-          <Button type="button" size="sm" intent="ghost" onClick={sel.clear}>
-            Clear
-          </Button>
-        </>
-      )}
+    <div className="flex flex-wrap items-center gap-2 rounded-lg border-2 border-foreground bg-card p-3 text-sm" role="group" aria-label="Select several">
+      <span className="font-medium">{`${n} ticked in Waiting`}</span>
+      <div className="w-40">
+        <Select value={day} onValueChange={setDay}>
+          <SelectTrigger aria-label="Day">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {days.map((d) => (
+              <SelectItem key={d} value={d}>
+                {dayLabel(d)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <div className="w-32">
+        <Select value={room} onValueChange={setRoom}>
+          <SelectTrigger aria-label="Room">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {rooms.map((r) => (
+              <SelectItem key={r} value={r}>
+                {r}
+              </SelectItem>
+            ))}
+            <SelectItem value={NO_ROOM}>No room yet</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
+      <Button
+        type="button"
+        size="sm"
+        intent="primary"
+        onClick={() => {
+          void assist.putSeveral([...sel.picked], day, room === NO_ROOM ? null : room);
+          sel.clear();
+        }}
+      >
+        {`Put on ${dayLabel(day)}${room === NO_ROOM ? "" : ` · ${room}`}`}
+      </Button>
+      <Button type="button" size="sm" intent="ghost" onClick={sel.clear}>
+        Clear
+      </Button>
     </div>
   );
 }
