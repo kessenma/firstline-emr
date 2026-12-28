@@ -126,7 +126,7 @@ export const MainNavigator: React.FC = () => {
   const [navReady, setNavReady] = useState(false);
   const openMyCases = useCallback(() => {
     const nav = navigationRef.current as unknown as { navigate: (name: string, params?: object) => void } | null;
-    nav?.navigate('Dashboard', { screen: 'MyCases' });
+    nav?.navigate('Dashboard', { screen: 'MyCases', initial: false });
   }, []);
   useOpenStartScreen(user?.id ? String(user.id) : null, navReady, openMyCases);
 

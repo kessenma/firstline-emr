@@ -31,7 +31,8 @@ export const personKeyOf = (p: { userId?: string | null; localStaffId?: string |
 export function initialsForName(name: string | null | undefined): string {
   const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
   if (parts.length === 0) return '?';
-  return initialsOf(parts[0]!, parts.length > 1 ? parts[parts.length - 1]! : '') || '?';
+  // Letters only ("SN", as the web's faces), so two fit a small circle.
+  return initialsOf(parts[0]!, parts.length > 1 ? parts[parts.length - 1]! : '').replace(/[^\p{L}]/gu, '') || '?';
 }
 
 /**

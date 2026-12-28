@@ -4,7 +4,7 @@
 // "about 09:30" in the person's time display. Standby and cancelled cases are left out (the
 // list under it has them). Each room's header shows its team's faces (Q31, Q37).
 import React from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, spacing, typography } from '../../utils/theme';
 import { SYSTEM_MONO_FAMILY } from '../../theme/typography';
@@ -36,6 +36,9 @@ export const DayTimeline: React.FC<{
   highlight?: (item: CaseItem) => boolean;
 }> = ({ day, rooms, dayStart, dayEnd, missionZone, prefs, imageOf, onPressCase, highlight }) => {
   const colors = useThemeColors();
+  const { width } = useWindowDimensions();
+  // One or two rooms fill the screen; more scroll sideways at the narrowest readable width.
+  const col = Math.max(COL, Math.floor((width - spacing.md * 2 - HOURS_W) / Math.max(1, rooms.length)));
   const start = clockToMinutes(dayStart) ?? 480;
   const slotsByRoom = rooms.map((r) => roomSlots(r.items.filter((i) => !i.standby && !i.cancelledAt), dayStart));
   const lastEnd = Math.max(clockToMinutes(dayEnd) ?? start + 480, ...slotsByRoom.flatMap((m) => [...m.values()].map((s) => s.end)));
@@ -50,7 +53,7 @@ export const DayTimeline: React.FC<{
         <View style={[styles.headRow]}>
           <View style={{ width: HOURS_W }} />
           {rooms.map((r) => (
-            <View key={r.room ?? 'none'} style={[styles.head, { width: COL, borderColor: colors.border }]}>
+            <View key={r.room ?? 'none'} style={[styles.head, { width: col, borderColor: colors.border }]}>
               <Text style={[styles.room, { color: colors.text }]} numberOfLines={1}>
                 {r.room ?? 'No room yet'}
               </Text>
@@ -67,7 +70,7 @@ export const DayTimeline: React.FC<{
             ))}
           </View>
           {rooms.map((r, ri) => (
-            <View key={r.room ?? 'none'} style={[styles.col, { width: COL, borderColor: colors.border }]}>
+            <View key={r.room ?? 'none'} style={[styles.col, { width: col, borderColor: colors.border }]}>
               {hours.map((h) => (
                 <View key={h} style={[styles.line, { top: (h - start) * PX_PER_MIN, backgroundColor: colors.border }]} />
               ))}

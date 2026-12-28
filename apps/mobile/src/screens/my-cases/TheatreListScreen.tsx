@@ -89,6 +89,8 @@ function useHideTabBar(): void {
   );
 }
 
+const caseCount = (n: number): string => (n === 1 ? '1 case' : `${n} cases`);
+
 function conflictText(conflicts: PublishConflict[]): string {
   return conflicts.map((c) => `${c.what}${c.changedByName ? ` (${c.changedByName})` : ''}${c.overridable ? '' : ': cannot be published as it is'}`).join('\n');
 }
@@ -513,7 +515,7 @@ export default function TheatreListScreen() {
     return groupByDay(items).map((g) => (
       <View key={g.day ?? 'none'} style={styles.group}>
         <SmallButton
-          label={`${g.day ? dayWord(g.day, today) : 'No day yet'} · ${g.items.filter((i) => !i.cancelledAt).length} cases ›`}
+          label={`${g.day ? dayWord(g.day, today) : 'No day yet'} · ${caseCount(g.items.filter((i) => !i.cancelledAt).length)} ›`}
           onPress={() => {
             if (!g.day) return;
             setView('day');

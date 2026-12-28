@@ -6,12 +6,12 @@
 // case and "Today with" at the top (Q31). The (i) button explains the order of steps (Q26).
 // Reads the synced case list only, so it works offline. Starting and confirming need a
 // connection; "I can take it" is queued offline and sent with its time when back online (Q28).
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native';
 import type { StackNavigationProp } from '@react-navigation/stack';
-import { STEPS_INFO_TITLE, scopeKeyOf, type AssignmentRole, type CallRow } from '@firstline/shared/my-cases';
+import { STEPS_INFO_TITLE, dayLabel, scopeKeyOf, type AssignmentRole, type CallRow } from '@firstline/shared/my-cases';
 import type { PatientStackParamList } from '../../navigation/PatientStackNavigator';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -61,9 +61,10 @@ const STATUS_OPTIONS = [
 
 const GAP_WORD = { surgeon: 'surgeon', assistant: 'assistant', anesthesia: 'anesthesia' } as const;
 
-/** "the anesthesia place on Hip repair (AB), Tue 29 Dec": the words a queued answer keeps. */
-const callWhat = (c: CallRow, item: CaseItem, today: string) =>
-  `the ${GAP_WORD[c.gap]} place on ${item.operation || 'a case'} (${item.initials})${item.plannedOn ? `, ${dayWord(item.plannedOn, today)}` : ''}`;
+/** "the anesthesia place on Hip repair (AB) on Tue 29 Dec": the words a queued answer keeps (a date,
+ * not "today", as the notice can come a day later). */
+const callWhat = (c: CallRow, item: CaseItem) =>
+  `the ${GAP_WORD[c.gap]} place on ${item.operation || 'a case'} (${item.initials})${item.plannedOn ? ` on ${dayLabel(item.plannedOn)}` : ''}`;
 
 export default function MyCasesScreen() {
   // Lists show patient initials and operations: no screenshots where the org blocks them.
@@ -107,13 +108,15 @@ export default function MyCasesScreen() {
   const roles = useMemo(() => [...new Set(mine.flatMap((i) => placeOf(i, userId).roles))], [mine, userId]);
   const withToday = useMemo(() => todayWith(data.items, userId, data.todayOf, data.imageOf), [data.items, userId, data.todayOf, data.imageOf]);
 
-  // Open calls the person might fill: on cases of their missions where they aren't on it.
+  // Open calls the person might fill: on cases of their missions where they aren't on it, and
+  // whose place is still empty (a room team can fill it at publish while the call stays open).
+  const stillOpen = useCallback((i: CaseItem) => i.openCalls.filter((c) => i.gaps.includes(c.gap) || queuedCalls.has(c.id)), [queuedCalls]);
   const calls = useMemo(() => {
     const myMissions = new Set(data.people.find((p) => p.id === userId)?.missions ?? []);
     return data.items.filter(
-      (i) => i.openCalls.length > 0 && !placeOf(i, userId).roles.length && !i.cancelledAt && (i.missionId === null || myMissions.has(i.missionId) || !!user?.isAdmin),
+      (i) => stillOpen(i).length > 0 && !placeOf(i, userId).roles.length && !i.cancelledAt && (i.missionId === null || myMissions.has(i.missionId) || !!user?.isAdmin),
     );
-  }, [data.items, data.people, userId, user?.isAdmin]);
+  }, [data.items, data.people, userId, user?.isAdmin, stillOpen]);
 
   const missionCtx = (missionId: string | null): MissionContext => ({ scopeKey: scopeKeyOf(missionId), settings: data.settingsOf(missionId), roles: data.roles });
 
@@ -130,7 +133,7 @@ export default function MyCasesScreen() {
   const takeIt = async (c: CallRow, item: CaseItem) => {
     setBusy(`call:${c.id}`);
     try {
-      const out = await answerCallOrQueue(service, c.id, callWhat(c, item, data.todayOf(item.missionId)));
+      const out = await answerCallOrQueue(service, c.id, callWhat(c, item));
       if (out.kind === 'won') Alert.alert('Answer sent', 'The list updates when the phone syncs.');
       else if (out.kind === 'queued') Alert.alert('Answer queued', "No connection now. It goes out with the time you tapped as soon as you're back online, and you're told if someone else took it first.");
       else if (out.kind === 'lost') Alert.alert('Someone else took it first', `${out.takenByName ? `${out.takenByName} took` : 'Someone took'} this place before your answer.`);
@@ -359,7 +362,7 @@ export default function MyCasesScreen() {
                     </View>
                   ) : null}
                   <View style={styles.actions}>
-                    {i.openCalls.map((c) =>
+                    {stillOpen(i).map((c) =>
                       queuedCalls.has(c.id) ? (
                         <Text key={c.id} style={[styles.small, { color: colors.text }]} testID={`my-cases-call-queued-${c.id}`}>
                           {`Your answer (${GAP_WORD[c.gap]}) is queued: sent when you're back online.`}

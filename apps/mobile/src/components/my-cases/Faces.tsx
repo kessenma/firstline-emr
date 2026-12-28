@@ -38,7 +38,7 @@ export const Face: React.FC<{ person: { name: string; image?: string | null }; s
         alt={person.name}
         size={size}
         style={{ borderWidth: 1, borderColor: colors.borderStrong }}
-        textStyle={{ color: colors.text, fontWeight: typography.fontWeight.semibold, fontSize: Math.max(typography.fontSize.xs - 1, Math.round(size * 0.4)) }}
+        textStyle={{ color: colors.text, fontWeight: typography.fontWeight.semibold, fontSize: Math.max(typography.fontSize.xs - 2, Math.round(size * 0.38)) }}
       />
     </View>
   );
@@ -60,7 +60,7 @@ export const EmptyFace: React.FC<{ size?: number }> = ({ size = 28 }) => {
 export const FaceStack: React.FC<{ slots: readonly StackSlot[]; size?: number; testID?: string }> = ({ slots, size = 26, testID }) => (
   <View style={styles.stack} accessible accessibilityLabel={stackLabel(slots)} testID={testID}>
     {slots.map((s, i) => (
-      <View key={s.role} style={[styles.stackItem, i > 0 && { marginLeft: -6 }]}>
+      <View key={s.role} style={[styles.stackItem, i > 0 && { marginLeft: -4 }]}>
         {s.people.length ? <Face person={s.people[0]!} size={size} dashed={s.asked} /> : <EmptyFace size={size} />}
       </View>
     ))}
@@ -82,7 +82,7 @@ export const FaceRow: React.FC<{ people: ReadonlyArray<{ key: string; name: stri
   return (
     <View style={styles.row} accessible accessibilityLabel={label ?? people.map((p) => p.name).join(', ')}>
       {shown.map((p, i) => (
-        <View key={p.key} style={i > 0 ? { marginLeft: -6 } : undefined}>
+        <View key={p.key} style={i > 0 ? { marginLeft: -4 } : undefined}>
           <Face person={p} size={size} dim={dim} />
         </View>
       ))}

@@ -112,7 +112,7 @@ export const RoomTeamSheet: React.FC<{
                   testID={`room-team-${role}-${p.id}`}
                 >
                   <Face person={{ name: p.name, image: faceSrc(p.image) }} size={22} />
-                  <Text style={[styles.pickText, { color: colors.text }]}>{p.name}</Text>
+                  <Text style={[styles.pickText, { color: colors.text }]}>{`${cur?.userId === p.id ? '✓ ' : ''}${p.name}`}</Text>
                 </TouchableOpacity>
               ))}
               {role === 'anesthesia'
@@ -122,13 +122,13 @@ export const RoomTeamSheet: React.FC<{
                       <TouchableOpacity
                         key={x.id}
                         onPress={() => onChoose({ role, slot: { localStaffId: x.id, name: x.name } })}
-                        style={[styles.pick, { borderColor: cur?.localStaffId === x.id ? colors.text : colors.borderStrong, backgroundColor: colors.surface }]}
+                        style={[styles.pick, { borderColor: cur?.localStaffId === x.id ? colors.text : colors.borderStrong, backgroundColor: colors.surface }, cur?.localStaffId === x.id && styles.picked]}
                         accessibilityRole="radio"
                         accessibilityState={{ selected: cur?.localStaffId === x.id }}
                         accessibilityLabel={`${x.name}, local staff`}
                       >
                         <Face person={{ name: x.name, image: null }} size={22} />
-                        <Text style={[styles.pickText, { color: colors.text }]}>{`${x.name} (local)`}</Text>
+                        <Text style={[styles.pickText, { color: colors.text }]}>{`${cur?.localStaffId === x.id ? '✓ ' : ''}${x.name} (local)`}</Text>
                       </TouchableOpacity>
                     ))
                 : null}
@@ -215,6 +215,8 @@ export const AssistantSheet: React.FC<{
               <Switch
                 value={r.on}
                 disabled={!canEdit}
+                trackColor={{ true: colors.text, false: colors.border }}
+                thumbColor={colors.surface}
                 onValueChange={(on) => setForm({ ...form, assistantRules: { ...form.assistantRules, [id]: { ...r, on } } })}
                 accessibilityLabel={RULE_WORDS[id].label}
               />
@@ -255,7 +257,7 @@ export const AssistantSheet: React.FC<{
       />
       <View style={styles.ruleTop}>
         <Text style={[styles.name, styles.grow, { color: colors.text }]}>Use the plan from clearing</Text>
-        <Switch value={form.useClearingPlan} disabled={!canEdit} onValueChange={(useClearingPlan) => setForm({ ...form, useClearingPlan })} accessibilityLabel="Use the plan from clearing" />
+        <Switch value={form.useClearingPlan} disabled={!canEdit} trackColor={{ true: colors.text, false: colors.border }} thumbColor={colors.surface} onValueChange={(useClearingPlan) => setForm({ ...form, useClearingPlan })} accessibilityLabel="Use the plan from clearing" />
       </View>
       <SectionTitle>Day</SectionTitle>
       <View style={styles.dayRow}>

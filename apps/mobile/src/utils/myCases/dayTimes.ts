@@ -34,6 +34,9 @@ export const DEFAULT_TIME_PREFS: TimePrefs = { ...DEFAULT_TIME_DISPLAY };
 export const CLOCK_WORDS: Record<TimeFormat, string> = { auto: 'Automatic', '12h': '12-hour', '24h': '24-hour' };
 export const ZONE_WORDS: Record<TimeZoneMode, string> = { mission: 'Mission time', device: 'This phone', home: 'Home time' };
 
+/** The zone as said in a sentence ("24-hour clock, this phone's time"). */
+const ZONE_PHRASE: Record<TimeZoneMode, string> = { mission: 'mission time', device: "this phone's time", home: 'home time' };
+
 /** Where people change their default, said in the save question and the toast. */
 export const TIME_SETTINGS_PLACE = 'Settings, Time display';
 
@@ -223,7 +226,7 @@ export function prefsWords(prefs: TimePrefs): string {
   const zone =
     prefs.timeZoneMode === 'home' && prefs.homeTimeZone
       ? `home time (${prefs.homeTimeZone})`
-      : ZONE_WORDS[prefs.timeZoneMode].toLowerCase();
+      : ZONE_PHRASE[prefs.timeZoneMode];
   return `${CLOCK_WORDS[prefs.timeFormat]} clock, ${zone}`;
 }
 
