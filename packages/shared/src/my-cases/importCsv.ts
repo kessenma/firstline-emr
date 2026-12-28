@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/command-line/cases/
 // packages/shared/src/my-cases/importCsv.ts
 //
 // The spreadsheet (CSV) side of the import (D17; contract: Import): a file into the rows

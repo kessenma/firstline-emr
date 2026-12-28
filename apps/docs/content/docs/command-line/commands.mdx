@@ -13,6 +13,7 @@ code:
   - apps/cli/src/lookup.ts
   - apps/cli/src/running.ts
   - apps/cli/src/config.ts
+  - apps/web/app/api/cli/cases/
   - apps/web/lib/cli/routes.ts
   - apps/web/lib/cli/words.ts
   - apps/web/app/api/admin/data-exchange/jobs/
@@ -103,6 +104,22 @@ firstline api-clients revoke "District lab"
 - `--all-patients` lets it read every patient on the server. It asks first; `--yes` without a
   terminal.
 - A revoked system can't be turned back on; register it again.
+
+## Case lists
+
+A mission's **My cases** list in the terminal or as a spreadsheet, and planning from a
+spreadsheet before the team arrives: [Case lists](/command-line/cases/).
+
+| Command | Does |
+| --- | --- |
+| `cases list` | A mission's list for some days; `--draft` adds the unpublished drafts |
+| `cases export` | The same as a CSV file |
+| `cases import <file>` | A dry run that matches rows to patients; `--apply` writes them into the drafts |
+
+```sh
+firstline cases list --mission "Clinic A" --day 2027-01-04
+firstline cases import --mission "Clinic A" plan.csv --apply
+```
 
 ## Test accounts
 

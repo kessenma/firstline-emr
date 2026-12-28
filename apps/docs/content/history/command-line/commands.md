@@ -1,3 +1,4 @@
+- 2026-12-28: `firstline cases list`, `cases export` and `cases import` work with a mission's My cases list. (fab37667)
 - 2026-12-23: `firstline test-accounts` gains `status` and `rotate`, `create --keep` makes a set with no end, and `remove` takes only the sets you made unless you add `--others`. (56c83f2a)
 - 2026-12-23: `firstline test-accounts` creates, lists and removes sets of test accounts on a test server. (aa287922)
 - 2026-12-15: `firstline jobs cancel` stops a job. (1bfbefab)

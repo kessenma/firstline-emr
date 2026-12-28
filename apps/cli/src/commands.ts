@@ -593,7 +593,7 @@ export const COMMANDS: readonly CommandSpec[] = [
       caseList,
       { name: "apply", description: "Write the matched rows: into each day's draft, or live on a list without a planner" },
       { name: "template", description: "Write an empty spreadsheet with the import's columns instead" },
-      { name: "out", value: "file", requires: "template", description: "With --template: write it to this file instead of stdout" },
+      { name: "out", value: "file", requires: "template", description: "Write the empty spreadsheet to this file instead of stdout" },
       force,
     ],
     scope: "import",

@@ -345,6 +345,8 @@ give local staff accounts.
 | Before-arrival case still **To confirm** on its day | Flagged on the Theatre list and the surgeon's My cases; it can still start (starting confirms it) | S, W |
 | Patient planned before arrival doesn't come | Cancel with the reason "did not come"; the room's later cases move up in the draft | W |
 | Spreadsheet import names a patient the server doesn't have | Matched by record number, else by name and date of birth; unmatched rows are listed and nothing is created for them (intake creates patients, the import plans cases) | S, C |
+| Spreadsheet row for a patient who already has a case that day, or a room and place already taken | Listed as a clash in the dry run; written anyway with `--apply` (a warning, never a refusal) | C |
+| Spreadsheet from another program (other column names, day-first dates, a byte-order mark) | Common spellings of each column are read, `4/1/2027` is day first, a leading byte-order mark is dropped, unread columns are named | C |
 | Itinerary switched from before arrival to on the ground mid-mission | Existing cases keep their confirmation state; new ones start confirmed | S |
 
 Add new cases to this table in the same branch that handles them.
@@ -403,7 +405,7 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 | S Server | Built, 28 Dec 2026 (branch feat/my-cases-server; contract.md) |
 | W Web | Not started |
 | P Phone | Not started |
-| C CLI | Not started |
+| C CLI | Built, 28 Dec 2026 (branch feat/my-cases-cli: `firstline cases list/export/import`, `test-accounts create --mission-shape`; docs `command-line/cases`) |
 | D Docs | Not started |
 
 Next task: package S.
