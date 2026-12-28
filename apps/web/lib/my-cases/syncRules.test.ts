@@ -58,37 +58,68 @@ const FULL: Record<string, PgTable> = {
   mission_roles: schema.missionRoles,
   mission_local_staff: schema.missionLocalStaff,
   case_list_drafts: schema.caseListDrafts,
+  case_room_teams: schema.caseRoomTeams,
+  team_members: schema.teamMembers,
 };
 const SLIM = [
   "id", "patient_id", "mission_id", "operation", "hospital", "status", "planned_on", "room",
   "list_position", "planned_minutes", "standby", "confirmed_at", "confirmed_by_name",
   "cancelled_at", "cancelled_by_name", "cancel_reason", "created_by_id", "created_at", "updated_at",
+  // Round 2 (Q38).
+  "started_at", "ended_at",
 ].sort();
 
 describe("My cases on phones (sync rules)", () => {
   const list = dataQueries(bucket("case_list"));
+  const mission = dataQueries(bucket("case_list_mission"));
+  const admin = dataQueries(bucket("case_list_admin"));
   const demo = dataQueries(bucket("demo_case_list"));
   const drafts = dataQueries(bucket("case_drafts"));
   const draftsAdmin = dataQueries(bucket("case_drafts_admin"));
+  const all = () => [...list, ...mission, ...admin, ...demo, ...drafts, ...draftsAdmin];
 
-  test("case_list: the slim case list and every table of the list, rows without a space", () => {
+  test("case_list: the organization's own list and every mission's small tables, rows without a space", () => {
     expect(list.map((q) => q.client).sort()).toEqual(
-      ["case_list", "case_assignments", "case_calls", "mission_case_settings", "mission_roles", "mission_local_staff"].sort(),
+      ["case_list", "case_assignments", "case_calls", "case_room_teams", "mission_case_settings", "mission_roles", "mission_local_staff", "team_members"].sort(),
     );
-    for (const q of list) expect(q.where).toBe("bucket.cases_id = 'cases' AND demo_space IS NULL");
+    const where = Object.fromEntries(list.map((q) => [q.client, q.where]));
+    // Round 2 (Q24): a mission's cases go only to its members (case_list_mission) and admins.
+    expect(where.case_list).toBe("bucket.cases_id = 'cases' AND mission_id IS NULL AND demo_space IS NULL");
+    for (const c of ["case_assignments", "case_calls", "case_room_teams"]) {
+      expect(where[c]).toBe("bucket.cases_id = 'cases' AND scope_key = 'org' AND demo_space IS NULL");
+    }
+    for (const c of ["mission_case_settings", "mission_roles", "mission_local_staff", "team_members"]) {
+      expect(where[c]).toBe("bucket.cases_id = 'cases' AND demo_space IS NULL");
+    }
     expect(bucket("case_list")).toContain("WHERE id = request.user_id() AND authorized = true AND demo_space IS NULL");
   });
 
+  test("case_list_mission: a mission's cases to its current members, planners and anesthesia leads", () => {
+    const b = bucket("case_list_mission");
+    expect(b).toContain("SELECT mission_id FROM team_members");
+    expect(b).toContain("WHERE user_id = request.user_id() AND kind = 'mission' AND left_at IS NULL");
+    expect(b).toContain("SELECT mission_id FROM mission_roles");
+    expect(mission.map((q) => q.client).sort()).toEqual(["case_assignments", "case_calls", "case_list", "case_room_teams"]);
+    for (const q of mission) expect(q.where).toBe("mission_id = bucket.mission_id AND demo_space IS NULL");
+  });
+
+  test("case_list_admin: every mission's cases to admins", () => {
+    expect(bucket("case_list_admin")).toContain("FROM admins");
+    expect(admin.map((q) => q.client).sort()).toEqual(["case_assignments", "case_calls", "case_list", "case_room_teams"]);
+    for (const q of admin) expect(q.where).toBe("bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL");
+  });
+
   test("the slim list is the contract's columns of surgical_cases, under its own client table", () => {
-    const q = list.find((x) => x.client === "case_list")!;
-    expect(q.table).toBe("surgical_cases");
-    expect(q.columns).toEqual(SLIM);
-    const all = columnsOf(schema.surgicalCases);
-    for (const c of SLIM) expect(all).toContain(c);
+    for (const q of all().filter((x) => x.client === "case_list")) {
+      expect(q.table).toBe("surgical_cases");
+      expect(q.columns).toEqual(SLIM);
+    }
+    const columns = columnsOf(schema.surgicalCases);
+    for (const c of SLIM) expect(columns).toContain(c);
   });
 
   test("every other query lists exactly the columns of its table (demo_space never)", () => {
-    for (const q of [...list, ...demo, ...drafts, ...draftsAdmin]) {
+    for (const q of all()) {
       if (q.client === "case_list") continue;
       expect(`${q.client}: ${q.columns.join(",")}`).toBe(`${q.client}: ${columnsOf(FULL[q.table]!).join(",")}`);
     }
@@ -109,7 +140,7 @@ describe("My cases on phones (sync rules)", () => {
 
   test("the same table sends the same columns in every bucket", () => {
     const byClient = new Map<string, Set<string>>();
-    for (const q of [...list, ...demo, ...drafts, ...draftsAdmin]) {
+    for (const q of all()) {
       const s = byClient.get(q.client) ?? new Set<string>();
       s.add(q.columns.join(","));
       byClient.set(q.client, s);

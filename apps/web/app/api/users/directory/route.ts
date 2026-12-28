@@ -17,6 +17,8 @@ import { users } from "@/db/schema";
 import { and, or, ilike, eq, ne, asc, sql } from "drizzle-orm";
 import { notAnotherVisitor } from "@/lib/demo/visitorLists";
 import { personHoldsSpecialty, personSpecialtyNames } from "@/lib/specialties/read";
+import { memberOfMissionSql, missionIdsSql } from "@/lib/missions/membership";
+import { isUuid } from "@firstline/shared/my-cases";
 
 export const dynamic = "force-dynamic";
 
@@ -80,7 +82,9 @@ export async function GET(req: NextRequest) {
 
     const missionId = searchParams.get("missionId")?.trim();
     if (missionId) {
-      conditions.push(sql`${users.missions} @> ARRAY[${missionId}]::text[]`);
+      // Membership through its one module (lib/missions/membership.ts); a value that is no
+      // mission id matches nobody, as before.
+      conditions.push(isUuid(missionId) ? memberOfMissionSql(users.id, missionId) : sql`false`);
     }
 
     const specialty = searchParams.get("specialty")?.trim();
@@ -100,7 +104,7 @@ export async function GET(req: NextRequest) {
         image: users.image,
         doctorSpecialty: personSpecialtyNames(),
         // Needed by the "Doctors on this mission" tab.
-        missions: users.missions,
+        missions: missionIdsSql(users.id),
       })
       .from(users)
       .where(and(...conditions))

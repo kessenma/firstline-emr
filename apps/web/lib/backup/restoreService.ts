@@ -556,6 +556,17 @@ const ANESTHESIA_LINKS: Record<string, Array<[field: string, table: string]>> = 
     ["missionId", "missions"],
     ["createdById", "users"],
   ],
+  case_room_teams: [
+    ["missionId", "missions"],
+    ["userId", "users"],
+    ["localStaffId", "mission_local_staff"],
+    ["publishedById", "users"],
+  ],
+  team_members: [
+    ["missionId", "missions"],
+    ["addedById", "users"],
+    ["leftById", "users"],
+  ],
 };
 const ANESTHESIA_ENTRY_TABLES = [
   "case_events",
@@ -1138,6 +1149,24 @@ export async function restoreTables(
       failed: 1,
       errors: [`Making specialties again failed: ${error.message?.slice(0, 500)}`],
     });
+  }
+
+  // A backup made before My cases round 2 holds users.missions but no team_members: make the
+  // membership rows from the array for every account that has none (accounts with rows are
+  // left alone; the function keeps users.missions as it is). db/migrations/my_cases_round2.sql.
+  if (selectedTables.includes("users")) {
+    try {
+      await db.execute(sql`select team_members_backfill()`);
+    } catch (error: any) {
+      results.push({
+        tableName: "team_members",
+        inserted: 0,
+        updated: 0,
+        skipped: 0,
+        failed: 1,
+        errors: [`Making mission membership rows failed: ${error.message?.slice(0, 500)}`],
+      });
+    }
   }
 
   await afterRestoreApiExports(restoreStartedAt, apiExportsCancelled);

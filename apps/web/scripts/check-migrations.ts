@@ -80,6 +80,9 @@ const POST_BASELINE_FILES = [
   // and the chart rule with live case assignments (replaces chart_sync_scope.sql's
   // chart_access_wanted with one branch added). After chart_sync_scope.sql and demo_spaces.sql.
   "my_cases.sql",
+  // My cases round 2: mission membership rows (team_members) and the trigger that keeps
+  // users.missions as their copy; the backfill from users.missions. After my_cases.sql.
+  "my_cases_round2.sql",
 ];
 
 const APPLY = process.argv.includes("--apply");

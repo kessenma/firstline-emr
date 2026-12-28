@@ -16,6 +16,7 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   date,
   index,
   integer,
@@ -33,6 +34,7 @@ import type {
   AssignmentRole,
   AssignmentState,
   AssignmentVia,
+  AssistantRules,
   CallCloseReason,
   CallGap,
   CaseStyle,
@@ -40,8 +42,13 @@ import type {
   DraftData,
   DraftEditedOn,
   Itinerary,
+  MemberHow,
   MissionRole,
+  PackingMode,
+  PeopleMode,
   PublicationSummary,
+  RoomTeamRole,
+  SpecialtyMinutes,
 } from "@firstline/shared/my-cases";
 import { demoSpace } from "./demoSpace";
 import { missions } from "./missions";
@@ -176,6 +183,18 @@ export const missionCaseSettings = pgTable(
     rooms: jsonb("rooms").$type<string[]>().default(sql`'[]'::jsonb`).notNull(),
     reminderTime: varchar("reminder_time", { length: 5 }).default("17:00").notNull(),
     reminderPush: boolean("reminder_push").default(true).notNull(),
+    // Round 2 (contract: Round 2, Settings): the day's hours and the scheduling assistant.
+    dayStart: varchar("day_start", { length: 5 }).default("08:00").notNull(),
+    dayEnd: varchar("day_end", { length: 5 }).default("16:00").notNull(),
+    assistantRules: jsonb("assistant_rules")
+      .$type<AssistantRules>()
+      .default(sql`'{"complexEarly":{"on":true,"weight":3},"keepStandby":{"on":true,"weight":3},"day1OlderFirst":{"on":true,"weight":3},"youngestFirst":{"on":true,"weight":3},"balanceSurgeons":{"on":true,"weight":3}}'::jsonb`)
+      .notNull(),
+    peopleMode: varchar("people_mode", { length: 16 }).$type<PeopleMode>().default("room_teams").notNull(),
+    packing: varchar("packing", { length: 8 }).$type<PackingMode>().default("spread").notNull(),
+    fillTargetPercent: integer("fill_target_percent").default(80).notNull(),
+    useClearingPlan: boolean("use_clearing_plan").default(true).notNull(),
+    specialtyMinutes: jsonb("specialty_minutes").$type<SpecialtyMinutes>().default(sql`'{}'::jsonb`).notNull(),
     // Sweep bookkeeping (D10, D17). Never copied between missions.
     noListRemindedOn: date("no_list_reminded_on", { mode: "string" }),
     preArrivalRemindedAt: at("pre_arrival_reminded_at"),
@@ -236,6 +255,71 @@ export const caseCalls = pgTable(
   (t) => [
     index("case_calls_case_idx").on(t.caseId),
     uniqueIndex("case_calls_open_idx").on(t.caseId, t.gap).where(sql`${t.closedAt} is null`),
+  ],
+);
+
+/**
+ * Room teams (round 2, Q37): a surgeon, anesthesia and an assistant per mission key, day and
+ * room. Only published teams are rows (a draft's team changes live in the draft); clearing a
+ * role removes its row. `demo_space` from the caller's session or a visitor's copy.
+ */
+export const caseRoomTeams = pgTable(
+  "case_room_teams",
+  {
+    demoSpace: demoSpace(),
+    id: uuid("id").primaryKey().defaultRandom(),
+    missionId: uuid("mission_id").references(() => missions.id, { onDelete: "cascade" }),
+    scopeKey: varchar("scope_key", { length: 40 }).notNull(),
+    day: date("day", { mode: "string" }).notNull(),
+    room: varchar("room", { length: 64 }).notNull(),
+    role: varchar("role", { length: 16 }).$type<RoomTeamRole>().notNull(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    localStaffId: uuid("local_staff_id").references(() => missionLocalStaff.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    publishedAt: at("published_at").defaultNow().notNull(),
+    publishedById: uuid("published_by_id").references(() => users.id, { onDelete: "set null" }),
+    publishedByName: text("published_by_name"),
+    createdAt: at("created_at").defaultNow().notNull(),
+    updatedAt: at("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    unique("case_room_teams_slot_space").on(t.scopeKey, t.day, t.room, t.role, t.demoSpace).nullsNotDistinct(),
+    index("case_room_teams_mission_day_idx").on(t.missionId, t.day),
+  ],
+);
+
+/**
+ * Who belongs to a mission (round 2, Q24). Read and written only through
+ * lib/missions/membership.ts; a trigger (db/migrations/my_cases_round2.sql) keeps
+ * `users.missions` as a copy of the current rows. `kind` leaves room for a later parent
+ * (programs, docs/features/programs/) without a second table. Leaving keeps the row.
+ */
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    demoSpace: demoSpace(),
+    id: uuid("id").primaryKey().defaultRandom(),
+    kind: varchar("kind", { length: 16 }).default("mission").notNull(),
+    missionId: uuid("mission_id").references(() => missions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .references(() => users.id, { onDelete: "cascade" })
+      .notNull(),
+    joinedAt: at("joined_at").defaultNow().notNull(),
+    leftAt: at("left_at"),
+    addedById: uuid("added_by_id").references(() => users.id, { onDelete: "set null" }),
+    addedByName: text("added_by_name"),
+    leftById: uuid("left_by_id").references(() => users.id, { onDelete: "set null" }),
+    how: varchar("how", { length: 16 }).$type<MemberHow>().default("admin").notNull(),
+    createdAt: at("created_at").defaultNow().notNull(),
+    updatedAt: at("updated_at").defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("team_members_current_idx")
+      .on(t.kind, t.missionId, t.userId)
+      .where(sql`${t.leftAt} is null`),
+    index("team_members_user_idx").on(t.userId, t.leftAt),
+    index("team_members_mission_idx").on(t.missionId, t.leftAt),
+    check("team_members_parent", sql`${t.kind} <> 'mission' OR ${t.missionId} IS NOT NULL`),
   ],
 );
 
