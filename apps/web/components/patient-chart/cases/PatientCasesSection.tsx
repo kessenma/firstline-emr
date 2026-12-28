@@ -15,7 +15,7 @@ import { CaseRow } from "@/components/my-cases/CaseRow";
 import { PlanCaseDialog } from "@/components/my-cases/CaseDialogs";
 import { ROLE_WORDS, dayWord, myAsk, myRoles, overlayDrafts } from "@/components/my-cases/caseListView";
 import { useCaseActions } from "@/components/my-cases/useCaseActions";
-import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, useRefreshCases, useViewer } from "@/components/my-cases/useCaseData";
+import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, usePatientSummaries, useRefreshCases, useViewer } from "@/components/my-cases/useCaseData";
 
 const PICK_ROLES: AssignmentRole[] = ["surgeon", "assistant", "anesthesia_provider", "nurse"];
 
@@ -35,9 +35,19 @@ export default function PatientCasesSection({ patientId, patientMissionId, patie
   const isPlannerish = !!s && (viewer?.isAdmin || s.mine.isPlanner || s.mine.isAnesthesiaLead);
   const editsDrafts = !!s && (s.settings.style !== "pick_own" || s.hasPlanner) && isPlannerish;
   const editor = useDraftEditor(missionId, addDays(today, -1), addDays(today, 60), ready && editsDrafts);
+  // A case drafted for this patient before any of theirs is loaded takes their name from the
+  // shared patient list (else it would show "?").
+  const namesQ = usePatientSummaries(editsDrafts ? [patientId] : []);
   const all = useMemo(
-    () => (editsDrafts ? overlayDrafts(listQ.data?.cases ?? [], editor.drafts, { now: new Date().toISOString(), onGround: s?.settings.itinerary === "on_ground" }).cases : listQ.data?.cases ?? []),
-    [editsDrafts, listQ.data?.cases, editor.drafts],
+    () =>
+      editsDrafts
+        ? overlayDrafts(listQ.data?.cases ?? [], editor.drafts, {
+            now: new Date().toISOString(),
+            onGround: s?.settings.itinerary === "on_ground",
+            patients: namesQ.data,
+          }).cases
+        : listQ.data?.cases ?? [],
+    [editsDrafts, listQ.data?.cases, editor.drafts, s?.settings.itinerary, namesQ.data],
   );
   const cases = all.filter((c) => c.patientId === patientId).sort((a, b) => (a.plannedOn ?? "").localeCompare(b.plannedOn ?? ""));
   const [planning, setPlanning] = useState(false);
