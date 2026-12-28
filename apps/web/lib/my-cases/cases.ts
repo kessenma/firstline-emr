@@ -48,7 +48,7 @@ import {
   waitingPatients,
 } from "./list";
 import { sendCaseNotice, noticeText } from "./notices";
-import { actorOf, loadScope, plannersOf, privateViewer, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, loadReadableScope, loadScope, plannersOf, privateViewer, type MissionScope, type MyCasesTx } from "./scope";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { afterFill, emptyFill, fillFromTeams } from "./roomTeams";
 import { initialsOf } from "@firstline/shared/my-cases";
@@ -142,7 +142,10 @@ export interface ListQuery {
 }
 
 export async function listCases(q: ListQuery, session: UserSession): Promise<CaseListResponse> {
-  const scope = await loadScope(db, q.missionId, session);
+  // Q24: a mission's list for its members, planners, anesthesia leads and admins; anyone else
+  // gets the unknown-mission 404. My cases (mine=1) lists the caller's own cases only, so it
+  // stays open (the reminder and the waiting queue are left out there anyway).
+  const scope = q.mine ? await loadScope(db, q.missionId, session) : await loadReadableScope(db, q.missionId, session);
   const range = defaultRange(scope.settings.timeZone);
   const from = q.from ?? range.from;
   const to = q.to ?? (q.from ? q.from : range.to);
