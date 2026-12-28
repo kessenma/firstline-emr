@@ -447,6 +447,7 @@ drafts). Q20's answer was cut off; the default was used until Q23 (27 Dec 2026) 
 | Q19 | Changelog file format | Changed from the plan's default: `CHANGELOG.md`, converted at build (D7, D8). 24 Dec |
 | Q20 | Do installs keep following `main`? | Answer cut off; default used. His Q22 answer asked how Coolify and others do it, which led to [release-channels-research.md](release-channels-research.md) and Q23. 24 Dec |
 | Q23 | What should installs follow once there are releases? | "A stable branch that moves only to release tags; test servers follow main" (D11). Phase 0 writes the steps only; the lead makes the first tag and `stable` after Kyle sees the version number. 27 Dec |
+| Q32 | What should the first release be called? | "Now that there's going to be a new phone app we can make it 1.0 on both once I release it": `v1.0.0` and phone 1.0.0, tagged at that release |
 
 ## Rules for agents working on this
 
@@ -465,25 +466,20 @@ drafts). Q20's answer was cut off; the default was used until Q23 (27 Dec 2026) 
 | Phase | Status |
 | --- | --- |
 | 0 Version numbers | Built on `feat/versions-p0`, not merged |
-| Turning on releases (first tag, `stable`) | Waits for Kyle to pick the first version number |
+| Turning on releases (first tag, `stable`) | `v1.0.0` (Q32), when Kyle releases the new phone app |
 | 0B Installs follow `stable` | Not started; after the first tag |
 | 1 Compatibility window | Not started |
 | 2 Changelog file and script | Built on `feat/versions-p2`, not merged |
 | 3 What's new in the apps | Not started |
 | 4 Release automation | Not started |
 
-Next task: Kyle picks the first version number (proposed below); the lead merges Phase 0, then
-runs "Turning on releases" and starts Phase 0B. Phase 1 can start beside 0B.
+Next task: Phase 2 (changelog) can start now; the first tag (`v1.0.0`, Q32) waits for the new
+phone app's release, then Phase 0B.
 
-Proposed first numbers (27 Dec 2026, for Kyle): server `v1.0.0`; the phone's first release
-`1.1.0`. Why: D1's rules (MAJOR for a clean break, MINOR for features, PATCH for fixes) only
-hold from 1.0.0 on, since SemVer lets anything change in `0.x`; `apps/web/package.json` already
-says `1.0`; and the server already has a public installer and docs for others. The alternative
-is `v0.1.0`, which says "not ready for others yet" until a later 1.0.0. The phone's TestFlight
-builds already carry `1.0.141`, so its first release needs a number above that; `1.1.0` is the
-next minor. Its App Store version waiting for submission is named `1.0` and would be renamed to
-match (not checked in App Store Connect). The two numbers are tied by `compat.json`, not by
-being equal (Q17).
+First numbers (Q32, decided 28 Dec 2026): **1.0.0 for both the server (`v1.0.0`) and the
+phone**, tagged when Kyle releases the new phone app. Until then nothing is tagged, servers show
+`0.0.0-<commit>` and `stable` does not exist. The two numbers are still tied by `compat.json`,
+not by being equal (Q17); starting both at 1.0.0 is a choice for the first release only.
 
 ## Sources
 
