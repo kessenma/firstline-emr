@@ -1,8 +1,9 @@
 # Sessions and real sign-out: plan
 
-Status: Phase 0 merged into `main` (PR 73). Phase 1 built on branch `feat/sessions-p1`, waiting
-for Kyle's approval before `main` (a sign-in change). Phases 2 to 5 not started. Kyle answered the plan's questions on 24 Dec 2026 and Q24, Q25 on
-27 Dec 2026 (Decisions, below).
+Status: Phase 0 merged into `main` (PR 73). Phase 1 built on branch `feat/sessions-p1` (PR 92);
+Kyle approved its merge once its checks pass (Q30). Phases 2 to 5 not started. Kyle answered the
+plan's questions on 24 Dec 2026, Q24 and Q25 on 27 Dec 2026, and Q30 and Q31 on 28 Dec 2026
+(Decisions, below).
 Code facts were read on `main` at `55398347` (23 Dec 2026); the limits on sign-in tries (F14) at
 `a053e121` (24 Dec 2026). Standards and vendor facts were checked on 23 Dec 2026; sources are at
 the end.
@@ -174,7 +175,9 @@ Each request with a web cookie or a Bearer token:
 
 ```
 token valid (signature, purpose, data shape, token version)   as today
-  -> sid present?            no  -> refused after the rollout (Q6), 401 SESSION_EXPIRED
+  -> sid present?            no  -> a phone's token issued before Phase 0 went live: its row is
+                                    written now, once (Q31), and the checks below go on;
+                                    any other token or cookie: 401 SESSION_EXPIRED (Q6)
   -> row found, not ended?   no  -> 401 with the row's end reason
   -> now > expires_at?       yes -> end(max_age), 401
   -> web and now > last_active_at + min(idle_minutes, setting)?  yes -> end(idle), 401
@@ -251,6 +254,7 @@ offline phone  -> today's steps only; the row ends at its expiry, or from the se
 | Push notifications after the session ends | The push device registration names the session; ending the row deactivates it | 3 |
 | Sync after the session ends | Stops within an hour (D8) | 3 |
 | Builds from before Phase 3 | Get `sid` in their tokens automatically (the server mints them); their sign-out does not call the server; they keep 24-hour sync tokens (D8). The app reads only `exp` and the account id from its token, so the new claim changes nothing for it | 0, 1, 3 |
+| A phone signed in before Phase 0 went live (token without `sid`) | Keeps going (Q31): at its next request the server writes one phone row for the token, with the token's sign-in and end times, and treats the token as that session from then on (sign-out, admin end, password change end it). The row's id is made from a hash of the token, so first requests arriving together write one row. A password change gives a new token naming the row. If the row can't be written the request fails with the generic server error, which released builds show as any server error, without signing out. Only tokens issued before 27 Dec 2026 20:30 UTC (Phase 0 was live on the Firstline servers by 20:24) are adopted; they last 30 days, so none is left after 26 Jan 2027 | 1 |
 | The phone's stated data shape on its row | Kept from mobile-login and its second step; the phone's demo entry stores none (the route hands the body to the demo code whole) | 0 |
 | Two accounts on one phone (account switcher) | Each account has its own token and row | 1 |
 | Sign-out while offline | Tokens leave the phone as today; the row ends at its limit or from the list | 3 |
@@ -259,7 +263,7 @@ offline phone  -> today's steps only; the row ends at its expiry, or from the se
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| Rollout: sessions without `sid` | Refused once the check is on, so everyone signs in once (decided, Q6) | 1 |
+| Rollout: sessions without `sid` | Browser cookies and the browser's API token are refused once the check is on, so browsers sign in once (Q6). Phone tokens from before Phase 0 are adopted (Q31, Phone table); phone tokens without `sid` issued later are refused | 1 |
 | A sign-in whose row cannot be written (database error, table missing) | Decided (Q25): the sign-in fails and no token is signed. The web sign-in form shows "Something went wrong. Try again."; phone sign-in, its second step and the phone's demo entry answer 500 with `success: false` and that sentence, which every released build shows as it shows any server error (the demo entry shows its own "could not open" words for a 500). Only the kind of error is logged | 0 |
 | A second step whose code was right but whose row cannot be written | The code is used up like any right code (a backup code counts as spent); the person signs in again with a new code once the database is back | 0 |
 | Lengths written before Phase 2 | Every row gets `expires_at` = sign-in + 30 days (the session token's own life) and no `idle_minutes`. Phase 2 writes the organization's browser lengths for new rows and applies the shorter ones to these at their next check (D11) | 0, 2 |
@@ -319,11 +323,15 @@ Order: server and web first (0, 1, 2, 4), then the phone release (3), then recor
       code as an ended session and show their plain message.)
 - [x] Docs: `developers/auth-and-sessions` (the "Two version numbers" table gains a sessions
       column), `admin/users`.
-- Built on `feat/sessions-p1` (27 Dec 2026); the daily sweep of rows ended 30 days ago runs
-  from sign-ins, at most once a day per server process.
+- [x] Phones signed in before Phase 0 keep going (Q31): their token gets one row at the next
+      request (`apps/web/lib/sessions/adoption.ts`, cutoff 27 Dec 2026 20:30 UTC); browsers and
+      later phone tokens without `sid` stay refused.
+- Built on `feat/sessions-p1` (27 Dec 2026, Q31 on 28 Dec); the daily sweep of rows ended 30
+  days ago runs from sign-ins, at most once a day per server process.
 - **Done when:** on a local stack, after sign-out the session's cookie and token are refused
-  (401 with the code) at the next request; an admin's end works for each kind; a token without
-  `sid` is refused.
+  (401 with the code) at the next request; an admin's end works for each kind; a browser's token
+  without `sid` and a phone token without `sid` issued after the cutoff are refused; a phone
+  token from before the cutoff is adopted once and its admin end holds.
 
 ### Phase 2: lifetimes in the browser
 
@@ -395,7 +403,7 @@ drafts of this plan). Each took the recommended choice. No questions are open.
 | Q3 | Bounds for the three settings | Browser idle 5 min to 8 h, browser total 1 to 24 h, phone 1 to 90 days |
 | Q4 | Who sees and ends sessions | Each person their own; admins anyone's |
 | Q5 | Sign-in records (appendix) | Build the small version, written in `noteSignIn` (D13, Phase 5) |
-| Q6 | Sessions from before the change | Everyone signs in once after the update |
+| Q6 | Sessions from before the change | Everyone signs in once after the update. Narrowed by Q31: browsers sign in once, phones keep going |
 
 Kyle answered Q24 and Q25 on the same board on 27 Dec 2026:
 
@@ -403,6 +411,13 @@ Kyle answered Q24 and Q25 on the same board on 27 Dec 2026:
 | --- | --- | --- |
 | Q24 | Merge Phase 0 into `main`? | Yes, once its checks pass on the current `main` |
 | Q25 | A sign-in whose session row can't be written: sign in without a session, or fail? | Fail, with "Something went wrong. Try again." It only happens when the database is in trouble |
+
+Kyle answered Q30 and Q31 on the same board on 28 Dec 2026:
+
+| # | Question | Decided (Kyle, 28 Dec) |
+| --- | --- | --- |
+| Q30 | Merge Phase 1 (PR 92) into `main`? | Yes, when its checks pass |
+| Q31 | Phones signed in before sessions: sign in again, or keep going? | Phones keep going and get a session at next contact; browsers sign in once. A row that can't be written fails the request, as in Q25 |
 
 ## Rules for agents working on this
 
@@ -421,7 +436,7 @@ Kyle answered Q24 and Q25 on the same board on 27 Dec 2026:
 | Phase | Status |
 | --- | --- |
 | 0 Sessions written | Merged into `main` (PR 73) |
-| 1 Real sign-out | Built on `feat/sessions-p1`; Kyle approves before `main` |
+| 1 Real sign-out | Built on `feat/sessions-p1` (PR 92), with Q31; merge approved once its checks pass (Q30) |
 | 2 Browser lifetimes | Not started |
 | 3 Phone | Not started |
 | 4 Where you're signed in | Not started |

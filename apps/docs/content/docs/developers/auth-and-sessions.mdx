@@ -61,10 +61,17 @@ be written fails. Every reader of a token checks the row on each request: the Ne
 callback for the cookie, <Source path="apps/web/lib/dal.ts" /> for Bearer tokens, and
 <Source path="apps/web/lib/sessionTokenAccount.ts" /> for the check by token alone (the sync token
 refresh uses it). A token is refused when its row has ended, belongs to another account or has
-passed its absolute end, and when it names no row at all: tokens and cookies from before sessions
-were written, so everyone signs in once after that update. A row that can't be read is not
+passed its absolute end, and when it names no row at all. A row that can't be read is not
 accepted either: a Bearer request fails as it does when the account can't be read, and the
 browser keeps its cookie but gets no session for that read.
+
+Tokens from before sessions were written name no row. Browsers sign in once. A phone keeps going:
+its token gets a row at its next request (<Source path="apps/web/lib/sessions/adoption.ts" />),
+when the token is a phone's (it carries the account type or name, which the browser's API token
+never did) and was issued before the cutoff in that file. The row's id is made from a hash of the
+token, so every request with it names the same row, and that row ends like any other. A phone
+token without `sid` issued after the cutoff is refused. If the row can't be written, the request
+fails with the generic server error.
 
 A row ends once, with the first reason (`signed_out`, `ended_by_you`, `ended_by_admin`, `idle`,
 `max_age`), and is deleted 30 days later. Browsers sign out through NextAuth (its `signOut` event
