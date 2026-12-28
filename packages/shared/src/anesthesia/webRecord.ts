@@ -26,13 +26,13 @@ import {
   NO_SEPARATE_WATCHER,
   STEP_LABELS,
   drugListInUse,
-  emptyMonitors,
   staffingLabel,
   staffingLine,
   templateByKey,
   type CaseTemplate,
   type DrugMark,
 } from './catalog';
+import { caseShape } from './caseShape';
 import { CHECKLIST_PAUSES, pauseSummary, type ChecklistPause } from './checklist';
 import { entryTimeLabel, formatClock, formatDay, toMs } from './clock';
 import { byHappened, isStruck } from './entries';
@@ -450,10 +450,11 @@ export function missingOfCase(input: {
   nowMs: number;
 }): MissingItem[] {
   const c = input.response.case;
+  // A case planned on the case list has no staffing or monitors until someone chooses them:
+  // caseShape.ts says what the list reads then.
+  const shape = caseShape(c);
   return missingList({
-    // A case planned on the case list has no staffing or monitors until it starts: the list
-    // then reads as for a case with a provider and no monitor in use (as the phone does).
-    anesCase: { staffingMode: c.staffingMode ?? 'provider', monitors: c.monitors ?? emptyMonitors() },
+    anesCase: { staffingMode: shape.staffingMode, monitors: shape.monitors },
     template: input.template,
     record: recordOf(input.response),
     drugs: drugListInUse(input.drugs),
