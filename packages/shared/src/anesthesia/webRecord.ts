@@ -30,7 +30,7 @@ import {
   type CaseTemplate,
   type DrugMark,
 } from './catalog';
-import { caseShape, staffingLabelOfCase, staffingLineOfCase } from './caseShape';
+import { caseShape, monitorsOrNone, staffingLabelOfCase, staffingLineOfCase } from './caseShape';
 import { CHECKLIST_PAUSES, pauseSummary, type ChecklistPause } from './checklist';
 import { entryTimeLabel, formatClock, formatDay, toMs } from './clock';
 import { byHappened, isStruck } from './entries';
@@ -222,8 +222,10 @@ export interface MonitorLine {
 }
 
 export function monitorLines(monitors: SurgicalCaseRow['monitors']): MonitorLine[] {
+  // Null on a case the list planned: caseShape.ts says what is read then (none in use).
+  const stored = monitorsOrNone(monitors);
   return MONITORS.map((m) => {
-    const state = monitors?.[m.key];
+    const state = stored?.[m.key];
     return { key: m.key, label: m.label, inUse: state?.inUse === true, reason: state?.inUse ? '' : (state?.reason ?? '').trim() };
   });
 }
