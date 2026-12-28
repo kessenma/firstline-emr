@@ -408,6 +408,6 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 | W Web | Built, 28 Dec 2026, on `feat/my-cases-web` (browser pass on a local stack); not merged |
 | P Phone | Built, 28 Dec 2026, on `feat/my-cases-phone` (tests and route checks on a local stack; simulator pass still to do); not merged |
 | C CLI | Built, 28 Dec 2026 (branch feat/my-cases-cli: `firstline cases list/export/import`, `test-accounts create --mission-shape`; docs `command-line/cases`) |
-| D Docs | Not started |
+| D Docs | Built, 28 Dec 2026, on `feat/my-cases-docs`: shared pages, sidebar entries, the 8 web shots of both itinerary ways, the Mission view overlap fix; 3 phone shots still to take (simulator); not merged |
 
 Next task: package S.
