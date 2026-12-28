@@ -2,6 +2,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { sessionEndReason, verifySessionFromRequest } from "@/lib/dal";
 import { missionIdsExtra } from "@/lib/missions/membership";
+import { isSiteAsset } from "@/lib/profile/imageUrl";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { db } from "@/db/connection";
@@ -154,11 +155,11 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // The kind of care provider and stage of training the person stated; all null: not stated.
     Object.assign(safeUser, providerKindFields(heldKindOfRow(existingUser)));
 
-    // Sign image URL if it's a storage path
+    // Sign image URL if it's a storage path (the app's own /assets/ pictures are shown as they are)
     if (
       safeUser.image &&
       !safeUser.image.startsWith("http") &&
-      !safeUser.image.startsWith("https")
+      !isSiteAsset(safeUser.image)
     ) {
       try {
         safeUser.image = await storageService.getSignedUrl(
