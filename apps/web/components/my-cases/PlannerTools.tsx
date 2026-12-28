@@ -3,7 +3,8 @@
 //
 // What a planner has beside the list: the Draft bar with its Publish button (stays in view,
 // hard to miss: D4, D8), the Publish dialog (send to the mission chat, publish-conflicts), the
-// printable day list and its chat post (D12), the spreadsheet import with its dry run (D17), and
+// printable day list and its chat post (D12), the spreadsheet import with its fix-the-rows step
+// and dry run (D17, Q29), and
 // handing a person's open cases to someone else (a surgeon leaving early).
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -12,6 +13,7 @@ import { AlertTriangle, Download, FileUp, Printer, Send, Upload } from "lucide-r
 import {
   dayLabel,
   type DayListResponse,
+  type ImportColumn,
   type ImportResponse,
   type PublishConflict,
 } from "@firstline/shared/my-cases";
@@ -23,7 +25,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/components/hooks/useToast";
 import * as api from "./casesApi";
 import { unpublishedLine } from "./caseListView";
+import type { ValidationIssue } from "../create-patient/csvMatch";
 import { IMPORT_TEMPLATE_HEADER, parseImportCsv, type ParsedImport } from "./importCsv";
+import { autoCorrect, fixColumnsFor, rowErrors, rowsForImport, setCell, type FixRow } from "./importFix";
+import { ImportFixRows } from "./ImportFixRows";
 import type { PersonChoice } from "./useCaseActions";
 
 // ─── Draft bar ──────────────────────────────────────────────────────────────────────────────
@@ -313,39 +318,58 @@ export function ImportDialog({
   open,
   onOpenChange,
   missionId,
+  rooms = [],
   onImported,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   missionId: string | null;
+  /** The mission's rooms (a room cell must be one of them when the mission has any). */
+  rooms?: readonly string[];
   onImported: () => void;
 }) {
   const { setToast } = useToast();
   const [parsed, setParsed] = useState<ParsedImport | null>(null);
   const [fileName, setFileName] = useState("");
-  const [dry, setDry] = useState<ImportResponse | null>(null);
+  // The fix-the-rows step (Q29): the rows as cells, the values fixed on reading.
+  const [rows, setRows] = useState<FixRow[]>([]);
+  const [corrected, setCorrected] = useState<ValidationIssue[]>([]);
+  const [dry, setDry] = useState<{ res: ImportResponse; key: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const ctx = useMemo(() => ({ rooms: [...rooms] }), [rooms]);
 
   useEffect(() => {
     if (open) {
       setParsed(null);
+      setRows([]);
+      setCorrected([]);
       setDry(null);
       setFileName("");
       setError(null);
     }
   }, [open]);
 
-  const read = async (file: File) => {
-    setFileName(file.name);
-    setDry(null);
-    setError(null);
-    const p = parseImportCsv(await file.text());
-    setParsed(p);
-    if (p.problems.length || p.rows.length === 0) return;
+  const keyOf = (r: readonly FixRow[]) => JSON.stringify(r);
+  const errors = useMemo(() => rows.flatMap((r) => rowErrors(r, ctx)), [rows, ctx]);
+  const fresh = dry && dry.key === keyOf(rows) ? dry.res : null;
+  // Rows the server matched to nobody (or to two patients), shown on the row until it changes.
+  const unmatched = useMemo((): ValidationIssue[] => {
+    if (!dry) return [];
+    const was: FixRow[] = JSON.parse(dry.key);
+    return dry.res.unmatched.flatMap((u) => {
+      const r = was[u.index];
+      const now = r && rows.find((x) => x.line === r.line);
+      return now && keyOf([now]) === keyOf([r]) ? [{ row: r.line, field: "mrn", originalValue: r.cells.mrn ?? "", message: u.text, type: "error" as const }] : [];
+    });
+  }, [dry, rows]);
+  const issues = [...corrected.filter((c) => rows.some((r) => r.line === c.row && r.cells[c.field as keyof FixRow["cells"]] === c.correctedValue)), ...errors, ...unmatched];
+
+  const check = async (next: FixRow[]) => {
     setBusy(true);
+    setError(null);
     try {
-      setDry(await api.importCases({ missionId, rows: p.rows, dryRun: true }));
+      setDry({ res: await api.importCases({ missionId, rows: rowsForImport(next), dryRun: true }), key: keyOf(next) });
     } catch (e) {
       setError(e instanceof Error ? e.message : "The dry run failed.");
     } finally {
@@ -353,11 +377,23 @@ export function ImportDialog({
     }
   };
 
+  const read = async (file: File) => {
+    setFileName(file.name);
+    setDry(null);
+    setError(null);
+    const p = parseImportCsv(await file.text());
+    setParsed(p);
+    const fixed = p.cells.map((cells, i) => autoCorrect({ line: p.lines[i] ?? i + 2, cells }, ctx));
+    const next = fixed.map((f) => f.row);
+    setRows(next);
+    setCorrected(fixed.flatMap((f) => f.corrected));
+    if (next.length > 0 && next.every((r) => rowErrors(r, ctx).length === 0)) await check(next);
+  };
+
   const write = async () => {
-    if (!parsed) return;
     setBusy(true);
     try {
-      const res = await api.importCases({ missionId, rows: parsed.rows, dryRun: false });
+      const res = await api.importCases({ missionId, rows: rowsForImport(rows), dryRun: false });
       setToast({
         title: res.via === "draft" ? "Added to the drafts" : "Cases planned",
         description: `${res.written} case${res.written === 1 ? "" : "s"}${res.via === "draft" ? ". Publish when the days are ready." : "."}`,
@@ -372,19 +408,24 @@ export function ImportDialog({
     }
   };
 
+  const applyFix = (i: ValidationIssue) => {
+    if (i.suggestedValue !== undefined) setRows((r) => setCell(r, i.row, i.field as ImportColumn, i.suggestedValue!));
+  };
   const template = useMemo(() => `data:text/csv;charset=utf-8,${encodeURIComponent(`${IMPORT_TEMPLATE_HEADER}\n`)}`, []);
-  const lineOf = (index: number) => parsed?.lines[index] ?? index + 2;
+  // Problems of the file as a whole (no header, empty); a row's problems show in the table.
+  const fileProblems = (parsed?.problems ?? []).filter((p) => !/^Line \d+:/.test(p));
+  const lineOf = (index: number) => (fresh ? (JSON.parse(dry!.key) as FixRow[])[index]?.line : undefined) ?? index + 2;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl">
+      <DialogContent className="max-w-4xl">
         <DialogHeader>
           <DialogTitle>Import from a spreadsheet</DialogTitle>
           <DialogDescription>
-            A CSV file with one case per row. Patients are matched by record number, else by name and date of birth. Rows that match nobody are listed and nothing is made for them: the import never creates patients.
+            A CSV file with one case per row. Patients are matched by record number, else by name and date of birth. Fix rows in the table before planning them; rows that match nobody are marked, and the import never creates patients.
           </DialogDescription>
         </DialogHeader>
-        <div className="flex flex-col gap-3">
+        <div className="flex min-w-0 flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-muted">
               <FileUp className="h-4 w-4" aria-hidden />
@@ -396,45 +437,48 @@ export function ImportDialog({
               Template
             </a>
           </div>
-          {parsed?.problems.map((p) => (
+          {fileProblems.map((p) => (
             <p key={p} className="text-sm text-red-700 dark:text-red-400">
               {p}
             </p>
           ))}
           {parsed && parsed.ignored.length > 0 && <p className="text-caption text-muted-foreground">{`Columns not read: ${parsed.ignored.join(", ")}`}</p>}
+          {rows.length > 0 && (
+            <ImportFixRows
+              rows={rows}
+              columns={fixColumnsFor(rows)}
+              issues={issues}
+              rooms={rooms}
+              onCell={(line, field, value) => setRows((r) => setCell(r, line, field, value))}
+              onRemove={(line) => setRows((r) => r.filter((x) => x.line !== line))}
+              onApply={applyFix}
+              onApplyAll={() => issues.filter((i) => i.type === "error" && i.suggestedValue !== undefined).forEach(applyFix)}
+            />
+          )}
           {error && <p className="text-sm text-red-700 dark:text-red-400">{error}</p>}
-          {busy && !dry && <p className="text-sm text-muted-foreground">Checking the rows…</p>}
-          {dry && (
+          {busy && !fresh && <p className="text-sm text-muted-foreground">Checking the rows…</p>}
+          {fresh && (
             <div className="flex flex-col gap-2 text-sm">
-              <p className="font-medium">{`Dry run: ${dry.matched.length} matched, ${dry.unmatched.length} not matched. Nothing is saved yet.`}</p>
-              {dry.matched.length > 0 && (
-                <div className="max-h-40 overflow-y-auto rounded-md border border-border">
-                  {dry.matched.map((m) => (
-                    <div key={m.index} className="flex flex-wrap gap-x-3 border-b border-border px-3 py-1.5 last:border-0">
-                      <span className="font-mono text-caption">{`Line ${lineOf(m.index)}`}</span>
-                      <span>{m.initials}</span>
-                      <span>{dayLabel(m.plannedOn)}</span>
-                      <span>{m.operation}</span>
-                      <span className="text-caption text-muted-foreground">{m.matchedBy === "mrn" ? "by record number" : "by name and date of birth"}</span>
-                      {m.notes.map((n) => (
-                        <span key={n} className="text-caption text-amber-800 dark:text-amber-300">
-                          {n}
-                        </span>
-                      ))}
-                    </div>
-                  ))}
+              <p className="font-medium">{`Dry run: ${fresh.matched.length} matched, ${fresh.unmatched.length} not matched. Nothing is saved yet.`}</p>
+              {fresh.matched.some((m) => m.notes.length > 0) && (
+                <div className="max-h-32 overflow-y-auto rounded-md border border-border">
+                  {fresh.matched
+                    .filter((m) => m.notes.length > 0)
+                    .map((m) => (
+                      <div key={m.index} className="flex flex-wrap gap-x-3 border-b border-border px-3 py-1.5 last:border-0">
+                        <span className="font-mono text-caption">{`Row ${lineOf(m.index)}`}</span>
+                        <span>{m.initials}</span>
+                        <span>{dayLabel(m.plannedOn)}</span>
+                        {m.notes.map((n) => (
+                          <span key={n} className="text-caption text-amber-800 dark:text-amber-300">
+                            {n}
+                          </span>
+                        ))}
+                      </div>
+                    ))}
                 </div>
               )}
-              {dry.unmatched.length > 0 && (
-                <div className="max-h-40 overflow-y-auto rounded-md border border-amber-600/40">
-                  {dry.unmatched.map((u) => (
-                    <div key={u.index} className="flex flex-wrap gap-x-3 border-b border-border px-3 py-1.5 last:border-0">
-                      <span className="font-mono text-caption">{`Line ${lineOf(u.index)}`}</span>
-                      <span>{u.text}</span>
-                    </div>
-                  ))}
-                </div>
-              )}
+              {fresh.unmatched.length > 0 && <p className="text-caption text-muted-foreground">Rows not matched are left out when you plan, or fix them and check again.</p>}
             </div>
           )}
         </div>
@@ -442,8 +486,20 @@ export function ImportDialog({
           <Button type="button" intent="outline" onClick={() => onOpenChange(false)}>
             Close
           </Button>
-          <Button type="button" intent="primary" loading={busy && !!dry} disabled={!dry || dry.matched.length === 0} onClick={() => void write()} leftIcon={<Upload className="h-4 w-4" />}>
-            {dry ? `Plan ${dry.matched.length} case${dry.matched.length === 1 ? "" : "s"}` : "Plan the cases"}
+          {rows.length > 0 && !fresh && (
+            <Button type="button" intent="outline" loading={busy} disabled={errors.length > 0} onClick={() => void check(rows)}>
+              Check the rows
+            </Button>
+          )}
+          <Button
+            type="button"
+            intent="primary"
+            loading={busy && !!fresh}
+            disabled={!fresh || fresh.matched.length === 0 || errors.length > 0}
+            onClick={() => void write()}
+            leftIcon={<Upload className="h-4 w-4" />}
+          >
+            {fresh ? `Plan ${fresh.matched.length} case${fresh.matched.length === 1 ? "" : "s"}` : "Plan the cases"}
           </Button>
         </DialogFooter>
       </DialogContent>

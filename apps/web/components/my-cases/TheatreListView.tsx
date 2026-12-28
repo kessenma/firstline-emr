@@ -384,7 +384,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         }}
       />
       <DayListDialog open={printing} onOpenChange={setPrinting} missionId={missionId} day={shownDay} canPostToChat={canChat} />
-      <ImportDialog open={importing} onOpenChange={setImporting} missionId={missionId} onImported={() => { void editor.refetch(); refresh(); }} />
+      <ImportDialog open={importing} onOpenChange={setImporting} missionId={missionId} rooms={rooms} onImported={() => { void editor.refetch(); refresh(); }} />
       <HandOverDialog
         open={handingOver}
         onOpenChange={setHandingOver}
