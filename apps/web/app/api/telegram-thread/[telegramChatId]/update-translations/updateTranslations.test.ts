@@ -4,6 +4,7 @@
 // The route answered "updatedCount: <number of items sent>" whatever it stored. An item that
 // named its message another way than `id` (the phone did), or named a message the thread does
 // not have, was counted as saved and stored nowhere. Now the route says what it stored.
+// Phones on that earlier build still send `messageId`: it is read as `id` and stored.
 //
 // No database: "@/db" is a recorder that holds one thread with two messages.
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
@@ -19,11 +20,14 @@ const messages = [
   { id: "m-2", text: "شكرا", sender: "Patient", timestamp: "2026-01-05T09:05:00.000Z", type: "text" },
 ];
 
+// What the thread holds for the next request (the two messages above unless a test says otherwise).
+let held: Array<Record<string, unknown>> = messages;
+
 const fake = routeDb({
   answer(table, params) {
     // An unlinked chat: any signed-in staff member may open it.
     if (table === "telegram_threads" && params.includes(CHAT)) {
-      return [{ id: "t1", chatId: CHAT, patientId: null, participants: [], messages }];
+      return [{ id: "t1", chatId: CHAT, patientId: null, participants: [], messages: held }];
     }
     return [];
   },
@@ -55,8 +59,9 @@ afterAll(() => {
   dal.handOver();
 });
 
-async function save(body: unknown, chat = CHAT) {
+async function save(body: unknown, chat = CHAT, holding: Array<Record<string, unknown>> = messages) {
   fake.reset();
+  held = holding;
   const { PATCH } = await import("@/app/api/telegram-thread/[telegramChatId]/update-translations/route");
   const { NextRequest } = await import("next/server");
   const req = new NextRequest(`http://localhost:3456/api/telegram-thread/${chat}/update-translations`, {
@@ -136,8 +141,28 @@ describe("saving translations on a chat's messages", () => {
     ]);
   });
 
-  test("the body the phone used to send (messages named messageId) is refused, not reported as saved", async () => {
+  test("the body a phone on an earlier build sends (messages named messageId) is stored as if named id", async () => {
+    // Exactly what that build's chat screen and offline queue send: no marks.
     const res = await save({ translations: [{ messageId: "m-1", translatedText: "Hello" }] });
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ success: true, updatedCount: 1, unknownIds: [] });
+    expect(writtenLists()).toEqual([[{ ...messages[0], translatedText: "Hello" }, messages[1]]]);
+    const rows = messageRowWrites();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].values).toMatchObject({ translatedText: "Hello", isTranslated: true });
+    expect(rows[0].params).toEqual(expect.arrayContaining(["t1", "m-1"]));
+  });
+
+  test("an earlier build's messageId for a message the chat lacks is answered by that id, nothing written", async () => {
+    const res = await save({ translations: [{ messageId: "m-9", translatedText: "Hello" }] });
+
+    expect(res.body).toEqual({ success: false, updatedCount: 0, unknownIds: ["m-9"] });
+    expect(fake.writes).toEqual([]);
+  });
+
+  test("an item with neither id nor messageId is still refused", async () => {
+    const res = await save({ translations: [{ translatedText: "Hello" }] });
 
     expect(res.status).toBe(400);
     expect(res.body.updatedCount).toBeUndefined();

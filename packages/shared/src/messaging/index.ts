@@ -17,9 +17,14 @@ export type {
   ChannelAddressable,
 } from './channels';
 
-export { isMessageTranslationItem, updateTranslationsBody } from './messageTranslations';
+export {
+  isMessageTranslationItem,
+  readMessageTranslationItem,
+  updateTranslationsBody,
+} from './messageTranslations';
 export type {
   MessageTranslationItem,
+  ReadMessageTranslationItem,
   UpdateTranslationsAnswer,
   UpdateTranslationsBody,
 } from './messageTranslations';

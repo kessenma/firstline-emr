@@ -5,7 +5,8 @@ import { denyUnlessThreadAccess } from "@/lib/telegram-thread-access";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { applyMessageTranslations } from "@/lib/telegram-db-helpers";
 import {
-  isMessageTranslationItem,
+  readMessageTranslationItem,
+  type ReadMessageTranslationItem,
   type UpdateTranslationsAnswer,
 } from "@firstline/shared/messaging";
 
@@ -20,8 +21,10 @@ import {
  *
  * @param telegramChatId - Telegram chat ID (from URL path)
  * @param body - Array of message updates with { id, translatedText, isTranslated, showTranslated }
- * @returns { success, updatedCount, unknownIds }: how many items were stored on a message,
- *   and the ids no message of the chat has (nothing is stored for those)
+ *   (phones on an earlier build name the message `messageId`: read as `id`)
+ * @returns { success, updatedCount, unknownIds }: how many items are stored on a message
+ *   (one already stored as sent counts, and is not written again), and the ids no message
+ *   of the chat has (nothing is stored for those)
  *
  * @example
  * curl -X PATCH -H "Cookie: next-auth.session-token=..." \
@@ -61,18 +64,21 @@ export async function PATCH(
 
   try {
     const body = await request.json();
-    const { translations } = body;
+    const { translations: sent } = body;
 
-    if (!Array.isArray(translations) || translations.length === 0) {
+    if (!Array.isArray(sent) || sent.length === 0) {
       return NextResponse.json(
         { error: "Translations array is required" },
         { status: 400 },
       );
     }
 
-    // Every item must name its message as `id` and carry its text. Anything else is
-    // refused whole: an item this route cannot place must not be answered as saved.
-    if (!translations.every(isMessageTranslationItem)) {
+    // Every item must name its message and carry its text. The message is named `id`, or
+    // `messageId` by phones on an earlier build (their offline queue still holds such saves):
+    // both are stored. Anything else is refused whole: an item this route cannot place must
+    // not be answered as saved.
+    const translations = sent.map(readMessageTranslationItem);
+    if (!translations.every((item): item is ReadMessageTranslationItem => item !== null)) {
       console.warn(
         "[update-translations] Refused: an item without a message id or a translated text",
       );
