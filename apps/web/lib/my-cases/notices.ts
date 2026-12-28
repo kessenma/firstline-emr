@@ -35,6 +35,7 @@ export const TITLES: Record<CaseNoticeKind, string> = {
   draft_unpublished: "List not published",
   no_list_tomorrow: "No list for tomorrow",
   before_arrival: "Mission starts soon",
+  call_already_taken: "Place already taken",
 };
 
 /** Sends one notice; answers how many people it went to (0 when nobody is left or it failed). */
