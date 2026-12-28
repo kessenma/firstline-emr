@@ -209,7 +209,7 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   case_list_drafts: setting("a mission's draft for a day; who saved it last is cleared"),
   case_list_publications: setting("the record of a publish; the name stays as text"),
   case_room_teams: setting("a mission's room team for a day; the account is cleared, the name stays as text"),
-  team_members: setting("a person's membership of a mission; the account's rows go with it"),
+  team_members: { how: "with-account", note: "memberships go with the account; those of a removed mission go with it" },
   mission_case_settings: setting(),
   mission_local_staff: setting("a mission's local staff list; who added a name is cleared"),
   mission_roles: account,

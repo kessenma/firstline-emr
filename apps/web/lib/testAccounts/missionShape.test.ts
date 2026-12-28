@@ -3,7 +3,7 @@
 // The database side (written, listed, removed with the set) is in sets.db.test.ts.
 import { describe, expect, test } from "bun:test";
 import { importClashes, importRowsCsv, matchImportRow, parseImportCsv } from "@firstline/shared/my-cases";
-import { planMissionShape, SHAPE_ANESTHETIST, type ShapeAccount } from "./missionShape";
+import { planMissionShape, SHAPE_ANESTHETIST, SHAPE_DAY_END, SHAPE_DAY_START, type ShapeAccount } from "./missionShape";
 import { planFromRequest } from "./recipe";
 
 const NOW = new Date("2026-12-28T09:30:00Z");
@@ -36,10 +36,10 @@ describe("before the team arrives", () => {
     expect(plan.status).toBe("planned");
     expect(plan.creator.id).toBe("u0");
     expect(plan.planner?.id).toBe("u1");
-    expect(plan.members.map((m) => m.id)).toEqual(["u1", "u2"]);
-    expect(plan.patients).toHaveLength(12);
-    expect(plan.patients.every((p) => p.status === "Pre-Op / Cleared" && p.lastName === "Testpatient (run-1)")).toBe(true);
-    expect(new Set(plan.patients.map((p) => `${p.firstName}|${p.dob}`)).size).toBe(12);
+    expect(plan.members.map((m) => m.id)).toEqual(["u0", "u1", "u2"]);
+    expect(plan.patients.filter((p) => p.status === "Pre-Op / Cleared")).toHaveLength(12);
+    expect(plan.patients.filter((p) => p.status === "Pre-Op / Cleared").every((p) => p.lastName === "Testpatient (run-1)")).toBe(true);
+    expect(new Set(plan.patients.map((p) => `${p.firstName}|${p.dob}`)).size).toBe(15);
     expect(plan.cases.map((c) => c.day)).toEqual(["2027-01-04", "2027-01-04", "2027-01-05", "2027-01-05", "2027-01-06", "2027-01-06", "2027-01-07", "2027-01-08"]);
     // Every day has a list, places count per room, and every case has a surgeon from the set.
     expect(new Set(plan.cases.map((c) => c.day)).size).toBe(5);
@@ -69,6 +69,29 @@ describe("before the team arrives", () => {
     const existing = plan.cases.map((c) => ({ id: c.id, patientId: `p${c.patientKey}`, plannedOn: c.day, room: c.room, listPosition: c.position, operation: c.operation, cancelled: false }));
     expect(importClashes(back.rows, matched, existing).map((c) => `${c.index}:${c.kind}`)).toEqual(["5:patient_has_case", "5:place_taken"]);
   });
+
+  test("round 2: day start, clearing plans, the first day's Room 1 team, three finished cases", () => {
+    expect([plan.dayStart, plan.dayEnd]).toEqual([SHAPE_DAY_START, SHAPE_DAY_END]);
+    // Every cleared patient has what was planned at clearing; the waiting ones match their rows.
+    const cleared = plan.patients.filter((p) => p.status === "Pre-Op / Cleared");
+    expect(cleared.every((p) => p.plannedOperation && p.plannedMinutes)).toBe(true);
+    const rows = plan.importRows(() => null);
+    expect(plan.patients.find((p) => p.key === 10)?.plannedOperation).toBe(rows[2]!.operation);
+    // The team is the people of the first day's Room 1 case.
+    const first = plan.cases[0]!;
+    expect(plan.roomTeam).toMatchObject({ day: "2027-01-04", room: "Room 1" });
+    expect(first.room).toBe("Room 1");
+    const teamPeople = plan.roomTeam!.slots.map((s) => s.account?.id ?? s.name).sort();
+    expect(teamPeople).toEqual(first.people.map((p) => p.account?.id ?? p.name).sort());
+    // Finished before the trip, one operation by one surgeon, 55, 65 and 60 minutes.
+    expect(plan.finished.map((f) => f.day)).toEqual(["2026-12-25", "2026-12-26", "2026-12-27"]);
+    expect(new Set(plan.finished.map((f) => `${f.operation}|${f.surgeon.id}`)).size).toBe(1);
+    expect(plan.finished.map((f) => (f.endedAt.getTime() - f.startedAt.getTime()) / 60_000)).toEqual([55, 65, 60]);
+    expect(plan.finished.every((f) => f.endedAt.getTime() < NOW.getTime())).toBe(true);
+    const donePatients = plan.patients.filter((p) => plan.finished.some((f) => f.patientKey === p.key));
+    expect(donePatients.map((p) => p.status)).toEqual(["Post-Op / Discharged", "Post-Op / Discharged", "Post-Op / Discharged"]);
+    expect(donePatients.every((p) => p.plannedOperation === null)).toBe(true);
+  });
 });
 
 describe("on the ground", () => {
@@ -81,8 +104,8 @@ describe("on the ground", () => {
     expect(plan.planner).toBeNull();
     expect(plan.cases).toEqual([]);
     expect(plan.importRows(() => "1")).toEqual([]);
-    expect(plan.patients.map((p) => p.createdAt.toISOString().slice(0, 10))).toEqual(["2026-12-26", "2026-12-26", "2026-12-27", "2026-12-27", "2026-12-28", "2026-12-28"]);
-    expect(plan.patients.map((p) => p.status)).toEqual([
+    expect(plan.patients.slice(0, 6).map((p) => p.createdAt.toISOString().slice(0, 10))).toEqual(["2026-12-26", "2026-12-26", "2026-12-27", "2026-12-27", "2026-12-28", "2026-12-28"]);
+    expect(plan.patients.slice(0, 6).map((p) => p.status)).toEqual([
       "Pre-Op / Cleared",
       "Pre-Op / Cleared",
       "Pre-Op / Cleared",
@@ -92,6 +115,16 @@ describe("on the ground", () => {
     ]);
     // Nobody arrives later than now.
     expect(plan.patients.every((p) => p.createdAt.getTime() <= NOW.getTime())).toBe(true);
+  });
+
+  test("round 2: every approved account a member, today's Room 1 team, finished cases on the first two days", () => {
+    expect(plan.members.map((m) => m.id)).toEqual(["u0", "u1", "u2"]);
+    expect(plan.roomTeam?.day).toBe("2026-12-28");
+    expect(plan.roomTeam?.slots.map((s) => `${s.role}:${s.account?.id ?? s.name}`)).toEqual(["surgeon:u1", `anesthesia:${SHAPE_ANESTHETIST}`, "assistant:u2"]);
+    expect(plan.finished.map((f) => f.day)).toEqual(["2026-12-26", "2026-12-27", "2026-12-27"]);
+    expect(plan.patients).toHaveLength(9);
+    // Cleared patients carry a clearing plan; the others don't.
+    expect(plan.patients.map((p) => !!p.plannedOperation)).toEqual([true, true, true, true, false, false, false, false, false]);
   });
 });
 
