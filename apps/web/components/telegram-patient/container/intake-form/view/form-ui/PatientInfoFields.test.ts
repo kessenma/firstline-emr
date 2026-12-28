@@ -1,9 +1,10 @@
-// The intake form's date of birth names the month in the patient's language (Q19).
+// The intake form's date of birth names the month in the patient's language (Q19), after its
+// number ("1 · يناير"; open-prs board, PR-Q11 and PR-Q12).
 import { describe, expect, test } from "bun:test";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FormProvider, useForm } from "react-hook-form";
-import { dateEntryWords } from "@firstline/shared/patient-utils";
+import { dateEntryMonthLabels } from "@firstline/shared/patient-utils";
 import { PatientInfoFields } from "./PatientInfoFields";
 
 function render(language: string) {
@@ -32,10 +33,9 @@ describe("the intake form's date of birth", () => {
     ["French", "fr"],
   ];
   for (const [language, locale] of cases) {
-    test(`${language}: the months are named in ${language}`, () => {
-      const months = dateEntryWords(locale).months;
+    test(`${language}: the months are numbered and named in ${language}`, () => {
       const shown = options(render(language));
-      for (const month of months) expect(shown).toContain(month);
+      for (const month of dateEntryMonthLabels(locale)) expect(shown).toContain(month);
     });
   }
 });

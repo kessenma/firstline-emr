@@ -27,7 +27,8 @@ import {
 import { useEffect, useMemo, useState } from "react";
 import { isSameDay, isValid, parse, startOfDay } from "date-fns";
 import {
-  DATE_ENTRY_MESSAGES,
+  dateEntryMessage,
+  dateEntryMonthLabels,
   dateEntryWords,
   datePartsFromDate,
   dobToLocalDate,
@@ -35,6 +36,7 @@ import {
   readDateParts,
   readDayPart,
   readYearPart,
+  type DateEntryMessageKey,
   type DateParts,
 } from "@firstline/shared/patient-utils";
 
@@ -507,7 +509,10 @@ export function DatePickerFormField({
     const d = value ?? defaultDate ?? fieldValueToDate(getValues(name), dateOnly);
     return d ? datePartsFromDate(startOfDay(d)) : EMPTY_PARTS;
   });
-  const [problem, setProblem] = useState<keyof typeof DATE_ENTRY_MESSAGES | null>(null);
+  const [problem, setProblem] = useState<DateEntryMessageKey | null>(null);
+  // "Type the full year" waits until the year box is left, so typing 1992 never flashes it.
+  const [yearFocused, setYearFocused] = useState(false);
+  const shown = problem === "short-year" && yearFocused ? null : problem;
   const [isOpen, setIsOpen] = useState(false);
   const toFormValue = (date: Date) =>
     dateOnly ? localDateToDateOnly(date) : date.toISOString();
@@ -580,7 +585,7 @@ export function DatePickerFormField({
                   autoComplete={dateOnly ? "bday-day" : "off"}
                   maxLength={2}
                   value={parts.day}
-                  aria-invalid={problem ? true : undefined}
+                  aria-invalid={shown ? true : undefined}
                   onChange={(e) => commit({ ...parts, day: readDayPart(e.target.value) })}
                 />
               </FormControl>
@@ -591,16 +596,16 @@ export function DatePickerFormField({
                 data-part="month"
                 autoComplete={dateOnly ? "bday-month" : "off"}
                 value={parts.month ?? ""}
-                aria-invalid={problem ? true : undefined}
+                aria-invalid={shown ? true : undefined}
                 onChange={(e) =>
                   commit({ ...parts, month: e.target.value === "" ? null : Number(e.target.value) })
                 }
                 className="flex h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2 py-1 text-sm text-foreground shadow-xs focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <option value="">—</option>
-                {words.months.map((monthName, index) => (
-                  <option key={monthName} value={index}>
-                    {monthName}
+                {dateEntryMonthLabels(wordsLocale).map((monthLabel, index) => (
+                  <option key={monthLabel} value={index}>
+                    {monthLabel}
                   </option>
                 ))}
               </select>
@@ -613,7 +618,9 @@ export function DatePickerFormField({
                 autoComplete={dateOnly ? "bday-year" : "off"}
                 maxLength={4}
                 value={parts.year}
-                aria-invalid={problem ? true : undefined}
+                aria-invalid={shown ? true : undefined}
+                onFocus={() => setYearFocused(true)}
+                onBlur={() => setYearFocused(false)}
                 onChange={(e) => commit({ ...parts, year: readYearPart(e.target.value) })}
               />
             </label>
@@ -638,9 +645,13 @@ export function DatePickerFormField({
               </Popover>
             )}
           </div>
-          {problem ? (
-            <p role="alert" dir="auto" className="text-sm font-medium text-red-700 dark:text-red-400">
-              {DATE_ENTRY_MESSAGES[problem]}
+          {shown === "short-year" ? (
+            <p role="status" dir="auto" data-date-message={shown} className="text-sm text-muted-foreground">
+              {dateEntryMessage(shown, wordsLocale)}
+            </p>
+          ) : shown ? (
+            <p role="alert" dir="auto" data-date-message={shown} className="text-sm font-medium text-red-700 dark:text-red-400">
+              {dateEntryMessage(shown, wordsLocale)}
             </p>
           ) : (
             <FormMessage />

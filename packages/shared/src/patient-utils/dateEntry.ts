@@ -94,15 +94,96 @@ export function dateEntryWords(locale: string | null | undefined): DateEntryWord
 }
 
 /**
- * The problems the field names when all three parts are filled in. English until a named
- * person confirms a translation (docs/features/specialties-and-demo-entry, D34).
+ * The month choices: the month's number, then its name, in every language ("1 · January",
+ * "1 · يناير", "1 · ژانویه"), so a patient who knows the months by number finds theirs too
+ * (open-prs board, PR-Q11 and PR-Q12).
  */
-export const DATE_ENTRY_MESSAGES = {
-  'no-such-date': 'This date does not exist. Check the day and the month.',
-  'in-the-future': 'This date is in the future.',
-} as const;
+export function dateEntryMonthLabels(locale: string | null | undefined): string[] {
+  return dateEntryWords(locale).months.map((name, index) => `${index + 1} · ${name}`);
+}
 
-export type DateEntryProblem = 'incomplete' | keyof typeof DATE_ENTRY_MESSAGES;
+/** The earliest year the field takes (PR-Q13): 1899 and before are refused. */
+export const DATE_ENTRY_FIRST_YEAR = 1900;
+
+export type DateEntryMessageKey = 'no-such-date' | 'in-the-future' | 'before-1900' | 'short-year';
+
+/**
+ * What the field says under the boxes, in each intake language. The English is the text; every
+ * other language is a machine translation that no reader of the language has confirmed yet
+ * (DATE_ENTRY_MESSAGE_KEYS_TO_CONFIRM, and docs/features/date-entry/translations-to-confirm.md,
+ * which a reader marks "confirmed by <name>"; dateEntry.test.ts holds the two together).
+ * Years are written in ASCII digits, as the year box shows them.
+ */
+export const DATE_ENTRY_MESSAGES: Readonly<Record<DateEntryLocale, Readonly<Record<DateEntryMessageKey, string>>>> = {
+  en: {
+    'no-such-date': 'This date does not exist. Check the day and the month.',
+    'in-the-future': 'This date is in the future.',
+    'before-1900': 'The year must be 1900 or later.',
+    'short-year': 'Type the full year, like 1992.',
+  },
+  ar: {
+    'no-such-date': 'هذا التاريخ غير موجود. تحقق من اليوم والشهر.',
+    'in-the-future': 'هذا التاريخ في المستقبل.',
+    'before-1900': 'يجب أن تكون السنة 1900 أو بعدها.',
+    'short-year': 'اكتب السنة كاملة، مثل 1992.',
+  },
+  fa: {
+    'no-such-date': 'این تاریخ وجود ندارد. روز و ماه را بررسی کنید.',
+    'in-the-future': 'این تاریخ در آینده است.',
+    'before-1900': 'سال باید 1900 یا بعد از آن باشد.',
+    'short-year': 'سال را کامل بنویسید، مثل 1992.',
+  },
+  ps: {
+    'no-such-date': 'دا نېټه شتون نه لري. ورځ او میاشت وګورئ.',
+    'in-the-future': 'دا نېټه په راتلونکي کې ده.',
+    'before-1900': 'کال باید 1900 یا له هغه وروسته وي.',
+    'short-year': 'بشپړ کال ولیکئ، لکه 1992.',
+  },
+  tr: {
+    'no-such-date': 'Bu tarih mevcut değil. Günü ve ayı kontrol edin.',
+    'in-the-future': 'Bu tarih gelecekte.',
+    'before-1900': 'Yıl 1900 veya sonrası olmalıdır.',
+    'short-year': 'Yılı tam yazın, örneğin 1992.',
+  },
+  ur: {
+    'no-such-date': 'یہ تاریخ موجود نہیں ہے۔ دن اور مہینہ چیک کریں۔',
+    'in-the-future': 'یہ تاریخ مستقبل میں ہے۔',
+    'before-1900': 'سال 1900 یا اس کے بعد کا ہونا چاہیے۔',
+    'short-year': 'پورا سال لکھیں، جیسے 1992۔',
+  },
+  es: {
+    'no-such-date': 'Esta fecha no existe. Revise el día y el mes.',
+    'in-the-future': 'Esta fecha está en el futuro.',
+    'before-1900': 'El año debe ser 1900 o posterior.',
+    'short-year': 'Escriba el año completo, por ejemplo 1992.',
+  },
+  fr: {
+    'no-such-date': "Cette date n'existe pas. Vérifiez le jour et le mois.",
+    'in-the-future': 'Cette date est dans le futur.',
+    'before-1900': "L'année doit être 1900 ou postérieure.",
+    'short-year': "Écrivez l'année complète, par exemple 1992.",
+  },
+};
+
+/**
+ * Messages whose non-English texts are machine translations not yet confirmed by a reader of
+ * the language. Remove a key once every language's line in translations-to-confirm.md says
+ * "confirmed by <name>".
+ */
+export const DATE_ENTRY_MESSAGE_KEYS_TO_CONFIRM: readonly DateEntryMessageKey[] = [
+  'no-such-date',
+  'in-the-future',
+  'before-1900',
+  'short-year',
+];
+
+/** A message in the field's language; English for anything else. */
+export function dateEntryMessage(problem: DateEntryMessageKey, locale: string | null | undefined): string {
+  const messages = (locale && (DATE_ENTRY_MESSAGES as Record<string, Record<DateEntryMessageKey, string>>)[locale]) || DATE_ENTRY_MESSAGES.en;
+  return messages[problem];
+}
+
+export type DateEntryProblem = 'incomplete' | DateEntryMessageKey;
 
 /** Arabic-Indic (U+0660-0669) and Persian (U+06F0-06F9) digits as 0-9. */
 export function asciiDigits(text: string): string {
@@ -130,8 +211,10 @@ export interface DateParts {
 }
 
 /**
- * The date the three parts name, at local midnight, or why there is none. A field for past
- * dates (birth dates) refuses a day after `today`; today itself is allowed.
+ * The date the three parts name, at local midnight, or why there is none. A year of one to
+ * three digits ("92") is "short-year", whatever the other parts hold, so the field can ask for
+ * the full year; a year before 1900 is refused (PR-Q13). A field for past dates (birth dates)
+ * refuses a day after `today`; today itself is allowed.
  */
 export function readDateParts(
   parts: DateParts,
@@ -139,9 +222,12 @@ export function readDateParts(
 ): { date: Date } | { problem: DateEntryProblem } {
   const day = Number(parts.day);
   const year = Number(parts.year);
+  if (parts.year.length > 0 && parts.year.length < 4) return { problem: 'short-year' };
   if (!parts.day || !day || parts.month === null || parts.year.length !== 4) {
     return { problem: 'incomplete' };
   }
+  // Before the Date is built: new Date(50, 0, 1) would be 1950.
+  if (year < DATE_ENTRY_FIRST_YEAR) return { problem: 'before-1900' };
   const date = new Date(year, parts.month, day);
   if (date.getFullYear() !== year || date.getMonth() !== parts.month || date.getDate() !== day) {
     return { problem: 'no-such-date' };

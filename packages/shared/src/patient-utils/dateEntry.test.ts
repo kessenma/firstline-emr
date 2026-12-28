@@ -6,12 +6,18 @@
 // ways. What is stored stays the same ("YYYY-MM-DD" for a date of birth).
 
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "fs";
+import { join } from "path";
 import {
   asciiDigits,
+  dateEntryMessage,
+  dateEntryMonthLabels,
   dateEntryWords,
   DATE_ENTRY_LOCALES,
   DATE_ENTRY_LOCALE_BY_LANGUAGE,
   DATE_ENTRY_MESSAGES,
+  DATE_ENTRY_MESSAGE_KEYS_TO_CONFIRM,
+  type DateEntryMessageKey,
   datePartsFromDate,
   localDateToDateOnly,
   readDateParts,
@@ -43,6 +49,20 @@ describe("the words the field shows", () => {
     expect(dateEntryWords("ar").months[0]).toBe("يناير");
     expect(dateEntryWords("fa").months[9]).toBe("اکتبر");
     expect(dateEntryWords("ps").months[4]).toBe("مۍ");
+  });
+
+  test("each month is listed by its number and its name, in every language (PR-Q11, PR-Q12)", () => {
+    expect(dateEntryMonthLabels("ar")[0]).toBe("1 · يناير");
+    expect(dateEntryMonthLabels("fa")[0]).toBe("1 · ژانویه");
+    expect(dateEntryMonthLabels("en")).toEqual([
+      "1 · January", "2 · February", "3 · March", "4 · April", "5 · May", "6 · June",
+      "7 · July", "8 · August", "9 · September", "10 · October", "11 · November", "12 · December",
+    ]);
+    for (const locale of DATE_ENTRY_LOCALES) {
+      const months = dateEntryWords(locale).months;
+      expect(dateEntryMonthLabels(locale)).toEqual(months.map((name, i) => `${i + 1} · ${name}`));
+    }
+    expect(dateEntryMonthLabels(undefined)[11]).toBe("12 · December");
   });
 
   test("an intake language name gives its locale; anything else is English", () => {
@@ -96,11 +116,33 @@ describe("a date from day, month and year", () => {
     for (const parts of [
       { day: "", month: 0, year: "1992" },
       { day: "10", month: null, year: "1992" },
-      { day: "10", month: 0, year: "199" },
+      { day: "10", month: null, year: "" },
       { day: "0", month: 0, year: "1992" },
     ]) {
       expect(readDateParts(parts, past)).toEqual({ problem: "incomplete" });
     }
+  });
+
+  test("a year of fewer than four digits asks for the full year (PR-Q13)", () => {
+    expect(readDateParts({ day: "10", month: 0, year: "92" }, past)).toEqual({ problem: "short-year" });
+    expect(readDateParts({ day: "", month: null, year: "92" }, past)).toEqual({ problem: "short-year" });
+    expect(readDateParts({ day: "10", month: 0, year: "199" }, past)).toEqual({ problem: "short-year" });
+    expect(readDateParts({ day: "10", month: 0, year: "9" }, past)).toEqual({ problem: "short-year" });
+    expect(dateEntryMessage("short-year", "en")).toBe("Type the full year, like 1992.");
+  });
+
+  test("a year before 1900 is refused; 1900 is taken (PR-Q13)", () => {
+    expect(readDateParts({ day: "1", month: 0, year: "0100" }, past)).toEqual({ problem: "before-1900" });
+    expect(readDateParts({ day: "31", month: 11, year: "1899" }, past)).toEqual({ problem: "before-1900" });
+    // Would be 1950 if it reached new Date(50, ...).
+    expect(readDateParts({ day: "1", month: 0, year: "0050" }, past)).toEqual({ problem: "before-1900" });
+    expect(readDateParts({ day: "1", month: 0, year: "1850" }, { type: "future", today: TODAY })).toEqual({
+      problem: "before-1900",
+    });
+    const first = readDateParts({ day: "1", month: 0, year: "1900" }, past);
+    expect("date" in first && localDateToDateOnly(first.date)).toBe("1900-01-01");
+    const last = readDateParts({ day: "31", month: 11, year: "1900" }, past);
+    expect("date" in last && localDateToDateOnly(last.date)).toBe("1900-12-31");
   });
 
   test("a day the month does not have is refused", () => {
@@ -123,10 +165,12 @@ describe("a date from day, month and year", () => {
     expect("date" in r && localDateToDateOnly(r.date)).toBe("2027-01-10");
   });
 
-  test("the messages are plain English sentences, waiting for a translation", () => {
-    expect(DATE_ENTRY_MESSAGES).toEqual({
+  test("the English messages, word for word", () => {
+    expect(DATE_ENTRY_MESSAGES.en).toEqual({
       "no-such-date": "This date does not exist. Check the day and the month.",
       "in-the-future": "This date is in the future.",
+      "before-1900": "The year must be 1900 or later.",
+      "short-year": "Type the full year, like 1992.",
     });
   });
 });
@@ -136,5 +180,67 @@ describe("showing a stored date in the three parts", () => {
     expect(datePartsFromDate(new Date(1992, 0, 10))).toEqual({ day: "10", month: 0, year: "1992" });
     const back = readDateParts(datePartsFromDate(new Date(1999, 4, 14)), { type: "past", today: TODAY });
     expect("date" in back && localDateToDateOnly(back.date)).toBe("1999-05-14");
+  });
+});
+
+// The messages in the other languages are machine translations. Each line in
+// docs/features/date-entry/translations-to-confirm.md is the text the app shows, and says
+// "not confirmed" until a reader of the language confirms it ("confirmed by <name>").
+describe("the messages in every language, and which wait for a reader", () => {
+  const LANGUAGE_BY_LOCALE = Object.fromEntries(
+    Object.entries(DATE_ENTRY_LOCALE_BY_LANGUAGE).map(([language, locale]) => [locale, language]),
+  );
+  const KEYS = Object.keys(DATE_ENTRY_MESSAGES.en) as DateEntryMessageKey[];
+  const file = readFileSync(
+    join(import.meta.dir, "../../../../docs/features/date-entry/translations-to-confirm.md"),
+    "utf8",
+  );
+  const rows: { key: string; language: string; text: string; status: string }[] = [];
+  const english: Record<string, string> = {};
+  let key: string | null = null;
+  for (const line of file.split("\n")) {
+    const heading = /^### `([^`]+)`$/.exec(line);
+    if (heading) key = heading[1];
+    else if (line.startsWith("## ")) key = null;
+    if (!key) continue;
+    const said = /^- English: (.+)$/.exec(line);
+    if (said) english[key] = said[1];
+    if (!line.startsWith("| ")) continue;
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    if (cells.length !== 4 || cells[0] === "Language" || cells[0].startsWith("---")) continue;
+    rows.push({ key, language: cells[0], text: cells[1], status: cells[2] });
+  }
+
+  test("every language has every message, and each differs from the English", () => {
+    for (const locale of DATE_ENTRY_LOCALES) {
+      expect(Object.keys(DATE_ENTRY_MESSAGES[locale]).sort()).toEqual([...KEYS].sort());
+      for (const k of KEYS) {
+        expect(DATE_ENTRY_MESSAGES[locale][k].length).toBeGreaterThan(0);
+        if (locale !== "en") expect(DATE_ENTRY_MESSAGES[locale][k]).not.toBe(DATE_ENTRY_MESSAGES.en[k]);
+        expect(dateEntryMessage(k, locale)).toBe(DATE_ENTRY_MESSAGES[locale][k]);
+      }
+    }
+    expect(dateEntryMessage("before-1900", "xx")).toBe(DATE_ENTRY_MESSAGES.en["before-1900"]);
+    expect(dateEntryMessage("before-1900", undefined)).toBe(DATE_ENTRY_MESSAGES.en["before-1900"]);
+  });
+
+  test("the file lists each message once per other language, with the text the app shows", () => {
+    const wanted = KEYS.flatMap((k) =>
+      DATE_ENTRY_LOCALES.filter((l) => l !== "en").map((l) => `${k} ${LANGUAGE_BY_LOCALE[l]}`),
+    ).sort();
+    expect(rows.map((row) => `${row.key} ${row.language}`).sort()).toEqual(wanted);
+    for (const k of KEYS) expect(english[k]).toBe(DATE_ENTRY_MESSAGES.en[k]);
+    for (const row of rows) {
+      const locale = DATE_ENTRY_LOCALE_BY_LANGUAGE[row.language];
+      expect(`${row.key} ${row.language}: ${row.text}`).toBe(
+        `${row.key} ${row.language}: ${DATE_ENTRY_MESSAGES[locale][row.key as DateEntryMessageKey]}`,
+      );
+    }
+  });
+
+  test("a message is marked to confirm in the code while any of its lines is not confirmed", () => {
+    for (const row of rows) expect(row.status).toMatch(/^(not confirmed|confirmed by \S.*)$/);
+    const waiting = [...new Set(rows.filter((row) => row.status === "not confirmed").map((row) => row.key))].sort();
+    expect([...DATE_ENTRY_MESSAGE_KEYS_TO_CONFIRM].sort()).toEqual(waiting);
   });
 });
