@@ -28,7 +28,8 @@ only appears on a list that plans in a draft.
 
 <Shot id="planner-01-suggested" where="web" alt="The Theatre list after Suggest a plan: the banner with the number of cases suggested, Undo and the plan in one line, and cases with Why here">
   Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list, Irbid
-  Follow-up Clinic (before the team arrives), Week view, after Suggest a plan.
+  Follow-up Clinic (before the team arrives), Week view of its first day, after Suggest a plan, one
+  Why here open. Four made-up patients were cleared and moved to Irbid first (scratch database).
 </Shot>
 
 - A patient only goes to a surgeon of their specialty, a room-day is never filled past its length,
@@ -47,8 +48,8 @@ only appears on a list that plans in a draft.
 **Scheduling assistant** opens the settings Suggest a plan and Order this day follow. Admins save
 them; planners can read them and still suggest.
 
-<Shot id="planner-02-assistant" where="web" alt="The Scheduling assistant panel: five rules with a switch and a weight from 1 to 5, People, Packing, the plan from clearing, the theatre day and specialty default minutes">
-  Same session. Theatre list, Scheduling assistant.
+<Shot id="planner-02-assistant" where="web" alt="The Scheduling assistant panel: five rules, each with a weight from 1 to 5 and a switch, then People under Placing">
+  Same session. Theatre list, Amman Orthopedic Mission, Scheduling assistant (the top of the panel).
 </Shot>
 
 | Setting | What it does |
@@ -83,19 +84,21 @@ of the nearest earlier day.
 
 - **Select several** in **Waiting**: tick patients (or **Select all**), pick a day and room, then
   **Put on …**.
-- **Drag a face** from **People on this mission** onto a case to put that person on it.
+- **Drag a face** from **People** (above the days) onto a case to put that person on it.
 - On today or a past day, **Move 2 not done to Tue 29 Dec** moves the cases that didn't start to
   the top of the next day.
 
 ## Fixing an imported spreadsheet
 
 **Import from a spreadsheet** checks the file first (a dry run). Rows that need work show in a
-table: edit the cell, take the offered fix (a day written 29/12/2026, a room in other capitals), or
-**Leave out** the row. Nothing is saved until **Plan the cases**.
+table: edit the cell, take the offered fix (**Apply All Fixes**, or one at a time), or leave the row
+out with the **×** at its end. Values such as a day written 30/01/2027 or a room in other capitals
+are fixed on reading, and listed. **Check the rows** runs the dry run again, and nothing is saved
+until **Plan the cases**.
 
 <Shot id="planner-04-import-fix" where="web" alt="The import's dry run with the rows to fix: a cell marked with its problem, an offered fix and Leave out">
   Same session. Theatre list, Irbid Follow-up Clinic, Import from a spreadsheet, a made-up CSV
-  with one bad day and one unknown record number.
+  with a day written 30/01/2027, a room in lower case, a day that doesn't exist and "90 min".
 </Shot>
 
 ## Related

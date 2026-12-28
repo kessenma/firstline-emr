@@ -25,11 +25,11 @@ is in the bottom menu, both are in the menu under your picture, and each page li
 
 ## My cases
 
-<Shot id="mycases-01-my-cases" where="web" alt="My cases for a surgeon: today's cases by room, each with its place in the day, the patient's initials and record number, the operation, the other people on it and a status"
+<Shot id="mycases-01-my-cases" where="web" alt="My cases for a surgeon: Today with and a face, Month, Week and Day, and today's case with its place in the day, the patient's initials and record number, the operation, an about time, the faces of the people on it and a status"
   marks={[
-    { title: 'Day, Week, Mission', text: 'Today by default. Tomorrow is one tap away.', x: 212, y: 168 },
-    { title: 'Filters', text: 'Room, your role, status, surgeon.', x: 212, y: 254 },
-    { title: 'A row', text: 'Place in the day, patient initials and record number, operation, who else is on it, status.', x: 212, y: 342 },
+    { title: 'Today with', text: 'The people you operate with today.', x: 212, y: 203 },
+    { title: 'Month, Week, Day', text: 'Today by default. Tomorrow is one tap away.', x: 212, y: 290 },
+    { title: 'A row', text: 'Place in the day, patient initials and record number, operation, about time, faces, status.', x: 212, y: 470 },
   ]}>
   Local demo seeded with --my-cases, signed in as sara@demo.firstline.local. My cases, Day
   view, today. Amman Orthopedic Mission has today's list published, so her case shows in OR 1.
@@ -60,8 +60,9 @@ initials and record number.
 
 ## Month, Week and Day
 
-Both pages have **Month · Week · Day**, with **Today** to jump back and **Whole mission** to show
-the mission's dates. On My cases they show only your own cases.
+Both pages have **Month · Week · Day**, with **Today** to jump back and a mission button
+(**Whole mission** on the Theatre list) that shows all of the mission's dates. On My cases they show
+only your own cases.
 
 <Shot id="mycases-05-week-faces" where="web" alt="The Theatre list in Week view: one column per day, rooms inside each day, each case with the faces of its people">
   Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list,
@@ -82,8 +83,8 @@ the mission's dates. On My cases they show only your own cases.
 
 In the Day view each case shows a time such as **about 09:30**. It comes from the mission's day
 start and each case's planned minutes, so it moves when a case before it runs long. The order is
-what counts. A planner can click a time and type another: the case moves to the place that time
-falls in its room.
+what counts. A planner can type another time with the clock button on a case: the case moves to
+the place that time falls in its room.
 
 <Shot id="mycases-07-day-times" where="web" alt="The Day view: rooms side by side, cases as blocks down an hour scale, each marked with an about time">
   Same session. Theatre list, Amman Orthopedic Mission, Day view, today.
@@ -125,14 +126,15 @@ Being on a case adds you to the patient's care team, and the chart reaches your 
 
 ## Building the list (planners)
 
-<Shot id="mycases-02-theatre-draft" where="web" alt="The Theatre list for a planner: rooms side by side, a case marked Draft, the Needs a surgeon and Needs anesthesia queues, and the Draft bar with Publish tomorrow's list"
+<Shot id="mycases-02-theatre-draft" where="web" alt="The Theatre list for a planner: the planner tools, the People rail, Waiting and Gaps on this day, tomorrow's rooms with cases marked Draft, and the Draft bar with Publish tomorrow's list"
   marks={[
-    { title: 'Queues', text: 'Cleared patients with no case, and cases missing a surgeon or anesthesia.', x: 110, y: 289 },
-    { title: 'Draft', text: 'Changed in the draft, not published yet.', x: 1163, y: 371 },
-    { title: 'Publish', text: 'Stays in view with the number of unpublished changes.', x: 900, y: 682 },
+    { title: 'Planner tools', text: 'Suggest a plan, Order this day, Scheduling assistant: see Planner tools.', x: 100, y: 219 },
+    { title: 'Waiting and gaps', text: 'Cleared patients with no case, and cases missing a surgeon or anesthesia.', x: 100, y: 438 },
+    { title: 'Draft', text: 'Changed in the draft, not published yet.', x: 100, y: 656 },
+    { title: 'Publish', text: 'Stays in view with the number of unpublished changes.', x: 100, y: 801 },
   ]}>
   Local demo seeded with --my-cases, signed in as sara@demo.firstline.local (a planner of Amman
-  Orthopedic Mission). Theatre list, Day view, tomorrow, which is in draft.
+  Orthopedic Mission). Theatre list, Day view, tomorrow, which is in draft. 1440x1200 viewport.
 </Shot>
 
 On a mission with a planner, changes wait in a **draft**: drag cases to order them or move them
@@ -143,7 +145,7 @@ after five minutes. When someone else changed a case since you started, Publish 
 
 There are two ways to set up a mission, chosen by the admin:
 
-- **Before the team arrives**: **Whole mission** shows a column per day and a **Waiting** pool of
+- **Before the team arrives**: **Whole mission** shows a column per day and the **Waiting** pool of
   cleared patients. Drag patients onto days, or **Import from a spreadsheet** (it never creates
   patients; rows that need a fix are listed first). **Publish the mission's list**, and
   everyone's charts reach their phones before they travel. Each case shows **To confirm** until a
@@ -153,9 +155,9 @@ There are two ways to set up a mission, chosen by the admin:
 
 <Shot id="mycases-03-mission-view" where="web" alt="The Mission view of a before-arrival mission: the Waiting pool on the left and a column of cases for each day">
   Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list,
-  Irbid Follow-up Clinic (before the team arrives), Mission view. The Waiting pool and the first
-  of the five planned days; the rest scroll sideways. A cleared patient was moved to Irbid so the
-  pool isn't empty.
+  Irbid Follow-up Clinic (before the team arrives), Whole mission. The Waiting pool and the first
+  days; the rest scroll sideways. Four made-up patients were cleared and moved to Irbid so the pool
+  isn't empty.
 </Shot>
 
 **Hand over someone's cases** moves the open cases of a person who leaves early to someone else in
@@ -196,6 +198,7 @@ In **Profile → Settings**:
 
 <Shot id="mycases-08-time-display" where="web" alt="The Time display card in Settings: Clock and Time zone choices and an example time">
   Local demo, signed in as sara@demo.firstline.local. Profile, Settings, the Time display card.
+  Browser time zone set to Asia/Amman, so "This device" shows the mission's zone, not the capture machine's.
 </Shot>
 
 ## Related
