@@ -35,7 +35,7 @@ import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, sessionName } from "./http";
 import { actorOf, iso, loadReadableScope, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
-import { closeFilledCalls } from "./cases";
+import { closeFilledCalls, tellCallers, type FilledCall } from "./filledCalls";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { initialsOf } from "@firstline/shared/my-cases";
 import { sendCaseNotice, noticeText } from "./notices";
@@ -216,6 +216,8 @@ export async function publish(input: PublishInput, session: UserSession): Promis
   }
   const adds: (CareTeamAdd | null)[] = [];
   const people = new Map<string, PersonLines>();
+  // Open calls the publish filled (its drafted people or the room team): their senders are told.
+  const filledCalls: FilledCall[] = [];
   const tell = (userId: string | null, line: string) => {
     if (!userId) return;
     const p = people.get(userId) ?? { lines: [] };
@@ -442,7 +444,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
           }
         }
       }
-      for (const caseId of new Set([...liveCases.keys(), ...madeCases])) await closeFilledCalls(tx, caseId, session);
+      for (const caseId of new Set([...liveCases.keys(), ...madeCases])) filledCalls.push(...(await closeFilledCalls(tx, caseId, session)));
       // Round 2 (Q37): the day's drafted team changes go live, then the day's planned cases
       // take the team for the roles they have empty (one line per person in the notice).
       for (const [room, change] of Object.entries(draft.data.roomTeams ?? {})) {
@@ -458,6 +460,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
       const fill = emptyFill();
       await fillFromTeams(tx, scope, day, null, session, fill, nowDate);
       adds.push(...fill.adds);
+      filledCalls.push(...fill.calls);
       summary.putOn += fill.filled;
       for (const [userId, t] of fill.told) {
         tell(userId, `put on the ${t.room} team for ${dayLabel(t.day)}: ${t.n} ${t.n === 1 ? "case" : "cases"}`);
@@ -493,6 +496,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
   });
 
   await afterCareTeamAdds(adds);
+  await tellCallers(filledCalls, session);
   people.delete(session.userId);
   let told = 0;
   const days = out.publications.map((p) => p.day);

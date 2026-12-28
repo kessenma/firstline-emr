@@ -2,7 +2,7 @@
 // Round 2 routes on a patient (contract: Round 2): the clearing plan (Q41) and "In Surgery"
 // starting today's case, or making one when none is planned (Q26).
 import { randomUUID } from "node:crypto";
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, gt, isNull } from "drizzle-orm";
 import {
   decide,
   todayIn,
@@ -77,7 +77,7 @@ export async function startToday(patientId: string, input: StartTodayInput, sess
     if (!onIt && !(await canWriteMission(db, scope, session))) throw notFound("Mission Not Found");
     const item = await caseItem(db, running.id, session, today);
     if (!item) throw notFound("Case Not Found");
-    return { status: 200, body: { case: item, staffAdded: 0, made: false } };
+    return { status: 200, body: { case: item, staffAdded: 0, made: false, laterCase: null } };
   }
   const planned = todays.filter((c) => c.status === "planned");
   if (planned.length) {
@@ -85,7 +85,7 @@ export async function startToday(patientId: string, input: StartTodayInput, sess
     const mine = planned.find((c) => people.some((a) => a.caseId === c.id && isLive(a)));
     const chosen = mine ?? planned[0]!;
     const out = await startCase(chosen.id, startInput, session);
-    return { status: 200, body: { ...out, made: false } };
+    return { status: 200, body: { ...out, made: false, laterCase: null } };
   }
 
   // None: make one, live in every style (Q26), then start it.
@@ -139,5 +139,12 @@ export async function startToday(patientId: string, input: StartTodayInput, sess
   });
   await afterCareTeamAdds(adds);
   const out = await startCase(id, startInput, session);
-  return { status: 201, body: { ...out, made: true } };
+  // A later planned case for the patient stays as it is (S2d); its day goes back to the client.
+  const [later] = await db
+    .select({ plannedOn: surgicalCases.plannedOn })
+    .from(surgicalCases)
+    .where(and(eq(surgicalCases.patientId, patientId), missionWhere, gt(surgicalCases.plannedOn, today), eq(surgicalCases.status, "planned"), isNull(surgicalCases.cancelledAt)))
+    .orderBy(asc(surgicalCases.plannedOn))
+    .limit(1);
+  return { status: 201, body: { ...out, made: true, laterCase: later?.plannedOn ? { plannedOn: later.plannedOn } : null } };
 }

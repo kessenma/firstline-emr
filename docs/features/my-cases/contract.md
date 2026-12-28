@@ -330,6 +330,7 @@ can read.
 | 409 | `local_staff` | Anesthesia calls are off: this mission's anesthesia is given by local staff |
 | 409 | `no_chat` | The mission has no group chat |
 | 409 | `already_on` | The account is already on this case |
+| 409 | `two_roles` | A room team would name one person in two roles that day (S2d) |
 
 ### Settings, roles, local staff, copy (D2, D5, D11, D13)
 
@@ -452,7 +453,10 @@ unconfirmed case, sets `staffing_mode`/`monitors` when sent, and sets the patien
 - Under **Pick your own** the first answer takes the place (`on`) and closes the call
   (`filled`); a later answer gets 409 `taken`. Under the planner styles each answer is an
   *asked* row; the call closes when a planner's publish fills the gap.
-- A gap filled any other way (a put-on, a publish) closes the open call as `filled`.
+- A gap filled any other way (a put-on, a publish, the room team filling an empty place on a
+  publish, a live team set or copy, a live import or a case put in a room) closes the open call
+  as `filled`, and its sender is told who took the place (`call_taken`), unless the sender made
+  the fill themselves (S2d).
 
 ### Import, day list, chat (D12, D17)
 
@@ -517,7 +521,7 @@ the staff bot by the person's settings. The person who made the change is never 
 | `asked` | The mission's planners | A clinician asked, or answered a call as an offer | "{actor} asked to be on {operation} ({initials}), {day}." |
 | `left` | The mission's planners | Someone took themselves off in draft mode | "{actor} took themselves off {operation} ({initials}), {day}." |
 | `call` | Call recipients | A call is sent | "Can you take this? {gap} needed: {day}, {room}, {operation} ({initials})." |
-| `call_taken` | The call's sender | An answer filled the gap | "{actor} took the {gap} place on {operation} ({initials})." |
+| `call_taken` | The call's sender | An answer, or any other fill (S2d), filled the gap | "{actor} took the {gap} place on {operation} ({initials})." |
 | `care_team_added` | The person | Someone else added them to a care team (`/api/patient/care-team`, F2) | "{actor} added you to the care team of {initials} as {role}." |
 | `draft_unpublished` | The planner who last saved on the web | 5 minutes after a web save, once per editing session | "Your list for {day} isn't published yet." |
 | `no_list_tomorrow` | The mission's planners | The mission's reminder time, at most once per mission day, when `reminder_push` | "Tomorrow ({day}) has no published list yet for {mission}." |
@@ -753,6 +757,14 @@ teams are rows; a draft's team changes live in the draft (below). Clearing a rol
   (any distance), the rooms asked or all of them. Nothing to copy: `copiedFrom: null`, nothing
   written. In draft mode it writes each copied role into the day's draft as the caller (stamp
   now) and answers the draft.
+- **One person, one role** (S2d; `teamDuplicates`, `applyTeamChanges` in `roomTeams.ts`): a
+  room's team names a person (the same account, the same local staff, or the same written name
+  when neither) in one role per day. `PUT /room-teams` and Publish refuse a change that would
+  name someone twice with 409 `two_roles` (nothing written); a team that already named someone
+  twice can still be put right. `copy-previous` copies onto the day's team as it stands (live,
+  plus the draft in draft mode) and skips a role whose person already holds another role of
+  that room: `RoomTeamCopyResponse.skipped: RoomTeamSkip[]` (`{ room, role, heldAs, name }`);
+  clients say "Omar is already the surgeon of OR 1: not copied as assistant."
 - Publish applies the drafted team changes of each day (rows upserted or removed), then fills
   the day's cases from the team as published. `PublicationSummary` is unchanged; team changes
   count in `PublishResponse.changes` (one per role).
@@ -853,7 +865,7 @@ Two exceptions:
 
 | Route | Who | Body | Answer |
 | --- | --- | --- | --- |
-| `POST /patients/{patientId}/start` | Existing case: `decide('start')`. New case: `decide('start_new')` (clinicians, admins) | `StartTodayInput`: `StartCaseInput` plus `{ missionId?, operation?, caseId?, myRole? }` | `StartTodayResponse`: `CaseWriteResponse` plus `made` |
+| `POST /patients/{patientId}/start` | Existing case: `decide('start')`. New case: `decide('start_new')` (clinicians, admins) | `StartTodayInput`: `StartCaseInput` plus `{ missionId?, operation?, caseId?, myRole? }` | `StartTodayResponse`: `CaseWriteResponse` plus `made`, `laterCase` |
 
 - Today is the mission's day (its time zone). The patient's planned, not cancelled cases of
   today on that mission (default: the patient's mission, else `org`): the one the caller is on,
@@ -862,7 +874,9 @@ Two exceptions:
 - None: a case is made live in every style (today, `operation` or the clearing plan's
   operation, else the patient's first specialty, else "Surgery"; `planned_minutes` from the
   clearing plan; the caller on it as `myRole`, default `surgeon`, when a clinician), then started.
-  Room teams are not applied (no room). `made: true`, 201.
+  Room teams are not applied (no room). `made: true`, 201. A later planned case for the patient
+  (same mission) stays as it is; `laterCase: { plannedOn }` names the nearest (S2d), so clients
+  can say "Also planned Tue 29 Dec". `laterCase` is null otherwise.
 - The status menu's **In Surgery** calls this route.
 
 ### Late call answers (Q28)
@@ -993,3 +1007,8 @@ migration carries the gate note for its one trigger-driven copy.
   `TestMissionView` gains optional `members`, `dayStart`, `dayEnd`, `finishedCases`, `roomTeam`,
   `clearingPlans`: both mission shapes add every account of the set as a member, a room team on one
   day, a day start, clearing plans and three finished cases with times.
+- 28 Dec 2026 (package S2d): any fill closes the call for that place and tells its sender
+  (`call_taken`); a live import takes the room's team; [one person, one role](#room-teams-q37)
+  of a room's team (409 `two_roles`, `RoomTeamCopyResponse.skipped`, `RoomTeamSkip`);
+  `StartTodayResponse.laterCase`. Removing a test-account set also removes notices left with
+  no recipient.
