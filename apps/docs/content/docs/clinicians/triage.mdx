@@ -11,6 +11,7 @@ code:
   - apps/web/components/patient-dashboard/cells/
   - apps/web/components/patient-dashboard/filters/
   - apps/web/components/patient-dashboard/viewModel/
+  - apps/web/app/theatre-list/page.tsx
   - apps/web/components/patient-dashboard/modals/NoSpecialtyDoctorsModal.tsx
   - apps/web/hooks/useFilterPresets.ts
   - apps/web/app/create-patient/page.jsx
@@ -114,7 +115,9 @@ Statuses:
 
 <RepoValues path="packages/shared/src/patient/enums.ts" name="PATIENT_STATUS_VALUES" quiet />
 
-A clinician joining as **Surgeon (Lead)** moves the patient to **Peri-Op / In Surgery**;
+A patient moves to **Peri-Op / In Surgery** when their case starts on the Theatre list or in the
+anesthesia record. A clinician choosing it here starts the patient's nearest planned case; with no
+case planned, nothing changes. Joining a care team no longer moves them.
 **Post-Op / Discharged** patients move to the **Discharged** view.
 
 ## What picking a specialty does
@@ -141,9 +144,22 @@ The specialties today are all orthopedic:
 - The first time you set a patient's status, priority or specialty, you join their care team as
   **Triage**. **Triaged By** shows your name once you clear them.
 - You can join a cleared patient's team as **Coordinator** with **Join Team**.
-- Clinicians join care teams themselves.
+- Clinicians join care teams themselves, or a mission's planners put them on cases.
 - A red **conflicts** badge by the filter button lists patients with two leads; an admin picks the
   lead (see [Clinical operations](/admin/clinical/)).
+
+## Planning the day
+
+Cleared patients with no case wait in **Needs a surgeon** on the [Theatre list](/clinicians/my-cases/).
+An admin can mark a triage account as a mission's **planner**: planners build the day's list in a
+draft, put clinicians and local staff on cases, and publish it. Without that marker, triage sees the
+list but doesn't change it.
+
+<Shot id="triage-05-theatre-list" where="web" alt="The Theatre list for a planner with the Needs a surgeon queue of cleared patients">
+  Local demo, signed in as huda@demo.firstline.local after an admin marked her planner of Riverside
+  Outreach (Admin Dashboard → Missions Management → Cases). Theatre list, tomorrow. The Needs a
+  surgeon queue should list cleared patients.
+</Shot>
 
 ## Notifications
 
@@ -162,4 +178,5 @@ announcements.
 - [The patient chart](/clinicians/patient-chart/)
 - [Messaging patients](/clinicians/messaging/)
 - [Getting started: clinicians](/clinicians/doctor/)
+- [My cases and the Theatre list](/clinicians/my-cases/)
 - [How patients reach you](/leadership/how-patients-reach-you/)

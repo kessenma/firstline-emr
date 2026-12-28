@@ -16,6 +16,7 @@ import {
   RefreshCw,
   Lock,
   Unlock,
+  CalendarClock,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -106,6 +107,8 @@ export function UserDrawer({ isOpen, setIsOpen, user }: UserDrawerProps) {
   const menuItems = [
     { href: "/home", icon: Home, label: "Home" },
     { href: "/patient-dashboard", icon: Grid3X3, label: "Patient Dashboard" },
+    { href: "/my-cases", icon: CalendarClock, label: "My cases" },
+    { href: "/theatre-list", icon: CalendarClock, label: "Theatre list" },
     { href: "/my-profile", icon: Settings, label: "My Profile" },
     ...(user.isAdmin
       ? [{ href: "/admin", icon: ClipboardList, label: "Admin Dashboard" }]

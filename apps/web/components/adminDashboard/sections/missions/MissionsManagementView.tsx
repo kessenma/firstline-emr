@@ -37,7 +37,9 @@ import {
   MapPin,
   Eye,
   EyeOff,
+  CalendarClock,
 } from "lucide-react";
+import { MissionCasesDialog } from "./cases/MissionCasesDialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   Dialog,
@@ -92,6 +94,7 @@ export default function MissionsManagementView() {
   const [isAddMemberOpen, setIsAddMemberOpen] = useState(false);
   const [editingMission, setEditingMission] = useState<MissionWithCount | null>(null);
   const [deletingMission, setDeletingMission] = useState<MissionWithCount | null>(null);
+  const [casesMission, setCasesMission] = useState<MissionWithCount | null>(null);
   const [archiveChat, setArchiveChat] = useState(true);
   const [editConfirmChanges, setEditConfirmChanges] = useState<string[] | null>(null);
   const [selectedUsersToAdd, setSelectedUsersToAdd] = useState<Array<{ id: string; firstName: string | null; lastName: string | null; email: string; accountType: string | null }>>([]);
@@ -428,6 +431,9 @@ export default function MissionsManagementView() {
           </Button>
           <Button size="sm" variant="outline" onClick={() => openMembers(mission.id)}>
             <Users className="w-4 h-4" />
+          </Button>
+          <Button intent="outline" size="sm" onClick={() => setCasesMission(mission)} aria-label={`Cases settings for ${mission.name}`} title="Cases">
+            <CalendarClock className="w-4 h-4" />
           </Button>
           <Button
             size="sm"
@@ -1191,6 +1197,13 @@ export default function MissionsManagementView() {
             </div>
         </DialogContent>
       </Dialog>
+
+      {/* Cases settings (docs/features/my-cases: D2, D5, D9-D13, D17) */}
+      <MissionCasesDialog
+        mission={casesMission}
+        missions={missionsData.map((m) => ({ id: m.id, name: m.name, startDate: m.startDate }))}
+        onOpenChange={(open) => !open && setCasesMission(null)}
+      />
 
       {/* Mission Members Dialog */}
       <Dialog open={isMembersOpen} onOpenChange={setIsMembersOpen}>

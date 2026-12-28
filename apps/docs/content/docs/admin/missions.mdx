@@ -28,6 +28,7 @@ code:
   - apps/mobile/src/viewModels/admin/useMissionsManagementViewModel.ts
   - apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx
   - apps/web/hooks/useMissions.ts
+  - apps/web/components/adminDashboard/sections/missions/cases/
   - docs/features/mission-scoping-spike.md
 ---
 
@@ -95,6 +96,39 @@ The people button opens **Mission Members**.
 - You can also add someone from [Existing Clinicians & Triage](/admin/users/#existing-clinicians--triage)
   or when approving a [new sign-up](/admin/users/#new-signups).
 
+### Cases
+
+The calendar button opens the mission's **Cases** settings: how its operations get their people.
+Nothing changes for a mission until you choose here; without settings it works as **Pick your
+own** with no planner. See [My cases and the Theatre list](/clinicians/my-cases/) for what staff see.
+
+<Shot id="missions-03-cases-settings" where="web" alt="A mission's Cases settings: how the list is built, the case style, planners, anesthesia, local staff, rooms, time zone and reminder"
+  marks={[
+    { title: 'Copy settings from…', text: 'Takes everything below from an earlier mission, after a summary.' },
+    { title: 'Case style', text: 'Pick your own, Picks need the planner\'s OK, or Planner assigns.' },
+    { title: 'Planners', text: 'Build the list in a draft and publish it.' },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Missions Management, the
+  calendar button on Riverside Outreach. Scroll so Copy settings from…, How the list is built and
+  Case style are visible.
+</Shot>
+
+- **How the list is built**: **Before the team arrives** (plan the whole mission ahead, cases show
+  **To confirm** until a surgeon sees the patient) or **On the ground** (tomorrow's list each
+  evening).
+- **Case style**: **Pick your own**, **Picks need the planner's OK** or **Planner assigns**. On Pick
+  your own without a planner, **Who arranges the day** decides who changes day, room and order:
+  whoever is on the case, or anyone on the mission.
+- **Planners** and **Anesthesia lead**: any approved account, clinician or triage. Admins can always
+  plan. The anesthesia lead plans anesthesia only.
+- **Anesthesia on this mission**: **Visiting providers** or **Given by local staff**. The **Local
+  staff** list holds names without accounts that planners pick from.
+- **Rooms**, **Time zone** (filled from your browser the first time; today and tomorrow follow it
+  wherever a phone is), **Reminder time** and its push to planners when tomorrow has no list.
+- **Copy settings from…** takes the settings, the local staff list (optional) and the patient
+  portal's mission settings from an earlier mission. Planners and the anesthesia lead are not
+  copied; the summary names last time's so you can mark them again.
+
 ### Delete a mission
 
 The bin button opens **Delete Mission**. Deleting:
@@ -127,5 +161,6 @@ Staff can ask to join a mission when they sign up or later with **Request to Joi
 ## Related
 
 - [Users and approvals](/admin/users/)
+- [My cases and the Theatre list](/clinicians/my-cases/)
 - [Telegram Bot Settings](/admin/clinical/#telegram-bot-settings)
 - [Danger zone](/admin/danger-zone/)

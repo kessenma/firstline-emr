@@ -8,13 +8,16 @@ import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Heading } from '@/components/ui/text'
 import { motion } from 'framer-motion'
-import { Activity, ArrowRight, Bell, ClipboardList, MessageSquare, Settings, UserCog, UserPlus } from 'lucide-react'
+import { Activity, ArrowRight, Bell, CalendarClock, ClipboardList, MessageSquare, Settings, UserCog, UserPlus } from 'lucide-react'
 import { RoleIcon } from '@/components/ui/RoleIcon'
 import { isClinician, isTriage } from "@firstline/shared/user";
+import { useStartScreen } from '@/components/my-cases/useStartScreen'
 
 export default function Home() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  // Start screen (D14): someone who chose My cases lands there once after signing in.
+  useStartScreen()
 
   useEffect(() => {}, [status, session])
 
@@ -46,6 +49,7 @@ export default function Home() {
     const roleSpecific: Array<{ icon: any; title: string; description: string; href: string; color: string }> = []
     if (isClinician(accountType) || isTriage(accountType)) {
       roleSpecific.push({ icon: ClipboardList, title: 'Patient Dashboard', description: 'View and manage patient cases', href: '/patient-dashboard', color: 'bg-primary text-primary-foreground' })
+      roleSpecific.push({ icon: CalendarClock, title: 'My cases', description: 'The operations you are on, and the Theatre list', href: '/my-cases', color: 'bg-primary text-primary-foreground' })
     }
     if (isAdmin) {
       roleSpecific.push({ icon: UserCog, title: 'Admin Dashboard', description: 'Manage users and system settings', href: '/admin', color: 'bg-secondary text-secondary-foreground' })

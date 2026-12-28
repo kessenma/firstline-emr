@@ -13,6 +13,7 @@ import {
   Clock,
   Globe,
   Info,
+  CalendarClock,
 } from "lucide-react";
 import { useUserSettings } from "./settings/UserSettingsViewModel";
 import { StaffBotCard } from "./StaffBotCard";
@@ -223,6 +224,14 @@ export function NotificationSettings() {
           onCheckedChange={(checked) =>
             handleUpdate("notifyPatientActions", checked)
           }
+          disabled={!pushEnabled}
+        />
+        <NotificationToggle
+          icon={<CalendarClock className="h-4 w-4" />}
+          label="Case list"
+          description="Put on, taken off or moved on a case, a published list, and calls for someone to take a case"
+          checked={s.notifyCaseList !== false}
+          onCheckedChange={(checked) => handleUpdate("notifyCaseList", checked)}
           disabled={!pushEnabled}
         />
         <NotificationToggle

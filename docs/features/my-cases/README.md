@@ -401,7 +401,7 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 | Round 1 answers | Done, 27 Dec 2026 |
 | Round 2 answers | Done, 27 Dec 2026 |
 | S Server | Built, 28 Dec 2026 (branch feat/my-cases-server; contract.md) |
-| W Web | Not started |
+| W Web | Built, 28 Dec 2026, on `feat/my-cases-web` (browser pass on a local stack); not merged |
 | P Phone | Not started |
 | C CLI | Not started |
 | D Docs | Not started |

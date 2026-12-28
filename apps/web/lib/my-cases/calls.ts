@@ -1,9 +1,10 @@
 // lib/my-cases/calls.ts
 // "Ask who can take this" (D16; contract: Calls): send, answer, close. Recipients are approved
-// clinicians on the mission, not already on the case, holding a specialty of the patient
+// clinicians on the mission (every approved clinician when the mission has no members), not
+// already on the case, holding a specialty of the patient
 // (surgeon, assistant) or Anesthesia (anesthesia). Under Pick your own the first answer takes the
 // place; under the planner styles an answer is an ask.
-import { and, eq, isNull, sql } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import {
   callRecipients,
   gapsOf,
@@ -40,18 +41,18 @@ interface Candidate {
   specialties: string[];
 }
 
-/** Approved clinicians of the mission (every approved clinician for the organization). */
+/**
+ * Approved accounts of the mission, or every approved account for the organization. A mission
+ * nobody is a member of (`users.missions` never filled, common on installs that don't keep
+ * membership) counts as having every approved account; the specialty rule still applies.
+ */
 async function candidatesOf(tx: MyCasesTx, missionId: string | null, session: UserSession): Promise<Candidate[]> {
-  const rows = await tx
-    .select({ id: users.id, accountType: users.accountType, specialties: personSpecialtyNames("users") })
+  const all = await tx
+    .select({ id: users.id, accountType: users.accountType, missions: users.missions, specialties: personSpecialtyNames("users") })
     .from(users)
-    .where(
-      and(
-        eq(users.authorized, true),
-        demoSpaceFilter(users.demoSpace, session),
-        missionId ? sql`${missionId} = ANY(${users.missions})` : undefined,
-      ),
-    );
+    .where(and(eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)));
+  const members = missionId ? all.filter((r) => (r.missions ?? []).includes(missionId)) : all;
+  const rows = members.length > 0 ? members : all;
   return rows.map((r) => ({
     userId: r.id,
     isClinician: isClinician(r.accountType),

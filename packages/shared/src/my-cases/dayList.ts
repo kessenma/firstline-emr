@@ -1,6 +1,6 @@
 // packages/shared/src/my-cases/dayList.ts
 // The day's list for the wall and the mission chat (D12): room, order, time, patient initials,
-// record number, operation, surgeon and anesthesia by name, standby at the end. Cancelled cases
+// record number, operation, surgeon, assistant and anesthesia by name, standby at the end. Cancelled cases
 // are left out. The same rows and text on web, phone, CLI and the server's chat post.
 
 import type { AssignmentRole, DayListRow } from './api';
@@ -87,7 +87,8 @@ export function dayListRows(
       initials: initialsOf(c.patient.firstName, c.patient.lastName),
       mrn: c.patient.mrn ?? '',
       operation: c.operation,
-      surgeons: people.filter((a) => a.role === 'surgeon' || a.role === 'assistant').map((a) => a.name),
+      surgeons: people.filter((a) => a.role === 'surgeon').map((a) => a.name),
+      assistants: people.filter((a) => a.role === 'assistant').map((a) => a.name),
       anesthesia: people
         .filter((a) => a.role === 'anesthesia_provider' || a.role === 'supervisor')
         .map((a) => a.name),
@@ -117,8 +118,9 @@ export function dayListText(day: string, title: string, rows: readonly DayListRo
     const time = r.time ? ` ${r.time}` : '';
     const mrn = r.mrn ? ` #${r.mrn}` : '';
     const sur = r.surgeons.length ? ` · Surgeon: ${r.surgeons.join(', ')}` : ' · Surgeon: needed';
+    const asst = r.assistants.length ? ` · Assistant: ${r.assistants.join(', ')}` : '';
     const an = r.anesthesia.length ? ` · Anesthesia: ${r.anesthesia.join(', ')}` : '';
-    lines.push(`${pos}${time} ${r.initials}${mrn} · ${r.operation}${sur}${an}`);
+    lines.push(`${pos}${time} ${r.initials}${mrn} · ${r.operation}${sur}${asst}${an}`);
   }
   return lines.join('\n');
 }
