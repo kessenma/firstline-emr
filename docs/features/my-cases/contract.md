@@ -633,7 +633,7 @@ On any other server every `demo_space` is null and nothing here applies.
 | `dayList.ts` | `dayListRows`, `dayListText`, `initialsOf` |
 | `importRows.ts` | `matchImportRow`, `ImportCandidate` |
 | `importCsv.ts` | `IMPORT_COLUMNS`, `IMPORT_COLUMN_ALIASES`, `IMPORT_TEMPLATE_HEADER`, `parseImportCsv`, `importRowsCsv`, `csvCell`, `csvText` |
-| `cliCases.ts` | `CLI_CASES_PATH`, `CLI_CASES_IMPORT_PATH`, `CliCasesResponse`, `CliImportResponse`, `ImportClash`, `importClashes`, `CaseLine`, `caseLineOf`, `publishedLines`, `draftDays`, `casesCsv`, `dayRange`; round 2: `CLI_CASES_PUBLISH_PATH` |
+| `cliCases.ts` | `CLI_CASES_PATH`, `CLI_CASES_IMPORT_PATH`, `CliCasesResponse`, `CliImportResponse`, `ImportClash`, `importClashes`, `CaseLine`, `caseLineOf`, `publishedLines`, `draftDays`, `casesCsv`, `dayRange`; round 2: `CLI_CASES_PUBLISH_PATH`, `publishPreview`, `PublishPreview`, `ToldPerson` |
 | `durations.ts` (round 2) | `normaliseOperation`, `medianMinutes`, `finishedCaseMinutes`, `durationStats`, `expectedMinutes`, `DURATION_MIN_CASES`, `DURATION_SAMPLE`, `DURATION_FALLBACK_MINUTES` |
 | `roomTeams.ts` (round 2) | `teamFillFor`, `teamsFromSlots`, `TeamFillAdd` |
 
@@ -850,6 +850,14 @@ that is in time behaves as before whatever `answeredAt` says.
 The same publish code as `POST /publish`, run as the key's admin: same drafts, conflict check,
 notices and chat post. Demo policy: blocked like the other CLI routes.
 
+`firstline cases publish` (package C2) reads the drafts first through `GET /api/cli/cases` with
+`draft=1`, which in round 2 also answers `draftDays` (every day of the list, any date, whose draft
+has changes, for `--all`), `roomTeams` (the published teams of the days asked for) and `you` (the
+key's admin), all optional for older servers. It always answers `planning` (`live` or `draft`,
+`planningMode`); a list that plans live answers no drafts instead of the drafts routes' refusal.
+`publishPreview` in `cliCases.ts` works out from them who the publish will tell, the way
+`publish` does; the route's `told` is the count that went out.
+
 ### How times show (Q33)
 
 `user_settings` new columns, through `PATCH /api/user-settings/{id}` like every listed field
@@ -939,3 +947,9 @@ migration carries the gate note for its one trigger-driven copy.
   settings, room teams, case times and durations, clearing plan, reasons in the draft, DOB and
   weight for planners only, faces, start or make today's case, late call answers, CLI publish,
   time display settings, sync by membership. `CallAnswerResponse` becomes a union (`taken`).
+- 28 Dec 2026 (package C2): `CliCasesResponse` gains optional `draftDays`, `roomTeams`, `you`
+  and `planning` (a live list answers no drafts, not a refusal); `cliCases.ts` gains
+  `publishPreview`, `ToldPerson`, `PublishPreview`.
+  `TestMissionView` gains optional `members`, `dayStart`, `dayEnd`, `finishedCases`, `roomTeam`,
+  `clearingPlans`: both mission shapes add every approved account as a member, a room team on one
+  day, a day start, clearing plans and three finished cases with times.

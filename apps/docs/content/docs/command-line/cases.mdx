@@ -1,6 +1,6 @@
 ---
 title: Case lists
-description: A mission's case list in a terminal or as a spreadsheet, and planning cases before the team arrives from a spreadsheet, with firstline cases.
+description: A mission's case list in a terminal or as a spreadsheet, planning cases before the team arrives from a spreadsheet, and publishing drafts on a test server, with firstline cases.
 keyFiles:
   - apps/cli/src/commands/cases.ts
   - packages/shared/src/my-cases/importCsv.ts
@@ -10,6 +10,7 @@ code:
   - apps/web/app/api/cli/cases/
   - apps/web/lib/my-cases/cliCases.ts
   - apps/web/lib/my-cases/importList.ts
+  - apps/web/lib/my-cases/drafts.ts
   - apps/web/lib/testAccounts/missionShape.ts
   - apps/cli/src/commands.ts
   - docs/features/my-cases/
@@ -24,6 +25,7 @@ before the team arrives and the plan lives in a spreadsheet.
 | `cases list` | A mission's list for some days, in the terminal | **Export** |
 | `cases export` | The same list as a spreadsheet (CSV) | **Export** |
 | `cases import <file>` | Plans cases from a spreadsheet: a dry run, then `--apply` | **Import** |
+| `cases publish` | Publishes the drafts, on a test server: shows who will be told, then asks | **Import** and **Export** |
 
 `--mission` takes the mission's id or exact name, or `org` on a server without missions. Days
 are the mission's own days (its time zone): `--day 2027-01-04`, or `--from` and `--to` (62 days
@@ -45,7 +47,6 @@ Mon 4 Jan
 - Each case shows room, place in the day, planned minutes, record number, initials, the
   operation and who is on it, like the printed day list. Cancelled cases are left out.
 - `--draft` adds each day's draft as it will look after **Publish**, changed cases marked `*`.
-  Nothing is published from the command line.
 - `--names` shows full names. On a terminal it needs `--force`, as every patient record does.
 
 ## Write it as a spreadsheet
@@ -95,8 +96,41 @@ Without `--apply` the import is a dry run: nothing is written. It lists:
   room already taken. Warnings only.
 
 With `--apply` the matched rows go into each day's **draft** when the mission plans through a
-planner (a planner publishes in the app), or straight onto the list when it has none. Exit code
-7 means some rows matched nobody.
+planner (a planner publishes in the app, or [`cases publish`](#publish-the-drafts-test-servers)
+on a test server), or straight onto the list when it has none. Exit code 7 means some rows
+matched nobody.
+
+## Publish the drafts (test servers)
+
+`cases publish` is meant for test servers. It sends the same notices as **Publish** in the app,
+to real accounts: in the app, and by push or the staff bot as each person chose. It is there so
+a script can check that those notices go out.
+
+```sh
+firstline cases publish --mission "Clinic A" --day 2027-01-04 --dry-run
+firstline cases publish --mission "Clinic A" --all --yes
+```
+
+```text
+Publish "Clinic A": 1 day, 5 changes.
+
+Mon 4 Jan: 5 changes, saved by …. After Publish (* changed):
+  * Room 1        2    60 min    1050  D.E.  Tendon transfer, hand  · Surgeon: … · Anesthesia: …
+
+Who will be told (2 people; a notice each, in the app and by push or the staff bot as they chose):
+  …: put on Tendon transfer, hand (D.E.), Mon 4 Jan, Room 1
+  …: put on the Room 1 team for Mon 4 Jan: 1 case
+```
+
+- `--day` publishes one day's draft, `--all` every day of the list that has one.
+- First it shows each day as it will look and who will be told, then asks. `--dry-run` stops
+  there; `--yes` answers the question (needed in a script). You are never told about your own
+  publish.
+- After publishing it prints how many people the server told. That number comes from the
+  server; the list before it is worked out on your machine and can differ.
+- If a case changed after the draft was started, nothing is published and the changes are
+  listed (exit code 5). `--override` publishes anyway; the draft wins.
+- `--chat` also posts each day's list to the mission's group chat.
 
 ## Made-up missions for tests
 
@@ -115,7 +149,15 @@ firstline test-accounts create --set sync-rig --label run-43 \
 | `before-arrival` | Starts in a week, five days. Planner assigns. Twelve cleared patients: eight with cases published across the days, none confirmed, four waiting. `--cases-csv` writes rows to import for the four, plus one row that matches nobody and one that clashes |
 | `on-ground` | Started two days ago. Pick your own. Two patients arrived each day so far: earlier ones cleared, today's not yet. Nothing planned |
 
-The answer prints the mission's id and the `cases list` and `cases import` lines to run next.
-Days are UTC. `test-accounts remove` takes the mission, its patients and cases away with the
-set. The key needs **API clients** for the set, and **Export** and **Import** for the cases
-commands.
+Both shapes also make:
+
+- every approved account of the set a member of the mission;
+- a team for Room 1 on one day (before arrival: the first day; on the ground: today);
+- a day from 07:30 to 16:30, and an operation and minutes on each cleared patient;
+- three more patients with a finished case each, with start and end times, so learned minutes
+  have something to show.
+
+The answer prints the mission's id and the `cases list`, `cases import` and `cases publish`
+lines to run next. Days are UTC. `test-accounts remove` takes the mission, its patients, cases,
+members and room teams away with the set. The key needs **API clients** for the set, and
+**Export** and **Import** for the cases commands.
