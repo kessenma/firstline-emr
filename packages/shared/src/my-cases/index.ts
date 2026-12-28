@@ -6,6 +6,8 @@ export * from './rules';
 export * from './draft';
 export * from './days';
 export * from './dayList';
+// Suggest a plan and Order this day (round 2, package W2b).
+export * from './suggest';
 // Spreadsheet files and the command line's routes (package C).
 export * from './importCsv';
 export * from './cliCases';
