@@ -14,6 +14,7 @@ import { eq, and, desc, count, inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 import { personSpecialtyNames } from "@/lib/specialties/read";
+import { toAdminUserNotificationRow } from "@/lib/notifications/adminUserNotificationRow";
 
 export async function GET(request: NextRequest) {
   try {
@@ -162,25 +163,10 @@ export async function GET(request: NextRequest) {
       {} as Record<string, string>,
     );
 
-    // Transform the data to match the expected format
-    const notificationsList = userNotificationsList.map((un) => ({
-      id: un.id,
-      notificationId: un.notificationId,
-      message: un.message,
-      type: un.notificationType,
-      subject: un.subject,
-      read: un.read,
-      createdAt: un.notificationCreatedAt,
-      patientId: un.patientId,
-      redirectTo: un.redirectTo,
-      recipient: {
-        id: un.userId,
-        name: `${un.userFirstName} ${un.userLastName}`,
-        email: un.userEmail,
-        accountType: un.userAccountType,
-      },
-      specialty: specialtyMap[un.userId] || "Unknown",
-    }));
+    // Shape each row for the admin table (one helper, tested on its own)
+    const notificationsList = userNotificationsList.map((un) =>
+      toAdminUserNotificationRow(un, specialtyMap[un.userId]),
+    );
 
     console.log(
       `Returning ${notificationsList.length} formatted notifications`,

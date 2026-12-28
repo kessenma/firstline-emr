@@ -87,7 +87,7 @@ export function AdminUserNotificationsView() {
                             showFilters ? "max-h-[500px] opacity-100" : "max-h-0 opacity-0",
                         )}
                     >
-                        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-4 p-4 bg-card rounded-md">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4 p-4 bg-card rounded-md">
                             <div className="flex space-x-2">
                                 <Input placeholder="User ID" value={tempUserId} onChange={(e) => setTempUserId(e.target.value)} />
                                 <IconButton intent="outline" label="Search by user ID" onClick={handleSearch} icon={<Search />} />
@@ -104,17 +104,6 @@ export function AdminUserNotificationsView() {
                                 </SelectContent>
                             </Select>
 
-                            <Select value={filters.method || ""} onValueChange={(value) => filters.setMethod(value || null)}>
-                                <SelectTrigger>
-                                    <SelectValue placeholder="Delivery Method" />
-                                </SelectTrigger>
-                                <SelectContent>
-                                    <SelectItem value="all">All Methods</SelectItem>
-                                    <SelectItem value="in-app">In-App</SelectItem>
-                                    <SelectItem value="email">Email</SelectItem>
-                                </SelectContent>
-                            </Select>
-
                             <div className="flex space-x-2">
                                 <Button intent="outline" onClick={resetFilters} className="flex-1">
                                     Reset
@@ -125,7 +114,7 @@ export function AdminUserNotificationsView() {
                     </div>
 
                     {/* Active Filters Summary (when filters are hidden) */}
-                    {!showFilters && (filters.userId || filters.type || filters.method) && (
+                    {!showFilters && (filters.userId || filters.type) && (
                         <div className="flex flex-wrap gap-2 mb-2">
                             {filters.userId && (
                                 <div className="bg-accent text-accent-foreground text-xs px-2 py-1 rounded-full flex items-center">
@@ -135,11 +124,6 @@ export function AdminUserNotificationsView() {
                             {filters.type && filters.type !== "all" && (
                                 <div className="bg-accent text-accent-foreground text-xs px-2 py-1 rounded-full flex items-center">
                                     <span>Type: {filters.type}</span>
-                                </div>
-                            )}
-                            {filters.method && filters.method !== "all" && (
-                                <div className="bg-accent text-accent-foreground text-xs px-2 py-1 rounded-full flex items-center">
-                                    <span>Method: {filters.method}</span>
                                 </div>
                             )}
                         </div>

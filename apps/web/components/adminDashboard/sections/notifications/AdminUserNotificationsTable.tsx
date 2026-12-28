@@ -7,7 +7,7 @@ import { IconButton } from "@/components/ui/button"
 import { ResponsiveTable } from "@/components/ui/Table/ResponsiveTable"
 import Tooltip from "@/components/form/Tooltip"
 import type { UserNotification } from "./AdminUserNotificationsViewModel"
-import { MessageSquare, ExternalLink, Mail, CheckCircle, XCircle } from 'lucide-react'
+import { MessageSquare, ExternalLink, CheckCircle, XCircle } from 'lucide-react'
 import Link from "next/link"
 import type { TableColumn } from "@/components/ui/Table/types"
 
@@ -63,29 +63,6 @@ export function UserNotificationsTable({ notifications }: UserNotificationsTable
             mobileSize: "small",
         },
         {
-            key: "methods",
-            header: "Method",
-            render: (value, notification) => (
-                <div className="flex items-center gap-1">
-                    {notification.methods.includes("in-app") && (
-                        <Tooltip tooltipText="In-App Notification" showTooltip={showTooltips}>
-                            <Badge variant="default">In-App</Badge>
-                        </Tooltip>
-                    )}
-                    {notification.methods.includes("email") && (
-                        <Tooltip tooltipText="Email Notification" showTooltip={showTooltips}>
-                            <Badge variant="secondary" className="flex items-center gap-1">
-                                <Mail className="h-3 w-3" />
-                                <span>Email</span>
-                            </Badge>
-                        </Tooltip>
-                    )}
-                </div>
-            ),
-            priority: 1, // Lower priority - may hide on mobile
-            mobileSize: "medium",
-        },
-        {
             key: "read",
             header: "Read",
             render: (value, notification) => (
@@ -105,18 +82,25 @@ export function UserNotificationsTable({ notifications }: UserNotificationsTable
             mobileSize: "small",
         },
         {
-            key: "userId",
-            header: "User ID",
+            key: "recipient",
+            header: "Recipient",
             render: (value, notification) => (
-                <div className="max-w-[150px] truncate" title={notification.userId}>
-                    {notification.userId}
+                <div className="min-w-0">
+                    <div className="truncate text-body-strong" title={notification.recipient.name}>
+                        {notification.recipient.name}
+                    </div>
+                    {notification.recipient.email !== notification.recipient.name && (
+                        <div className="truncate text-caption text-muted-foreground" title={notification.recipient.email}>
+                            {notification.recipient.email}
+                        </div>
+                    )}
                 </div>
             ),
             priority: 1, // Lower priority - may hide on mobile
             mobileSize: "medium",
         },
         {
-            key: "_id",
+            key: "id",
             header: "Actions",
             render: (value, notification) => (
                 <div className="flex space-x-2">
