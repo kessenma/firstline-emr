@@ -861,7 +861,7 @@ export interface StartTodayResponse extends CaseWriteResponse {
 // ── Round 2: mission membership (Q24) ──────────────────────────────────────────────────────
 
 /** How a person became a member (`team_members.how`). */
-export const MEMBER_HOW = ['backfill', 'admin', 'approval', 'request', 'self', 'seed', 'test_accounts'] as const;
+export const MEMBER_HOW = ['backfill', 'admin', 'approval', 'request', 'self', 'seed', 'test_accounts', 'call'] as const;
 export type MemberHow = (typeof MEMBER_HOW)[number];
 
 export interface MissionMemberRow {

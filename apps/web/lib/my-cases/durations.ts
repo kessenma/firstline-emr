@@ -16,7 +16,7 @@ import { db } from "@/db";
 import { caseAssignments, patients, surgicalCases } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
-import { loadScope, iso, type DbOrTx } from "./scope";
+import { loadReadableScope, iso, type DbOrTx } from "./scope";
 import { isLive } from "./list";
 
 /** At most this many of the latest finished cases are read (each key keeps its latest 20). */
@@ -60,7 +60,7 @@ export async function durationsTable(
 
 /** GET /api/my-cases/durations. */
 export async function getDurations(missionId: string | null, session: UserSession): Promise<DurationsResponse> {
-  const scope = await loadScope(db, missionId, session);
+  const scope = await loadReadableScope(db, missionId, session);
   const table = await durationsTable(db, session, scope.settings.specialtyMinutes);
   return {
     missionId,

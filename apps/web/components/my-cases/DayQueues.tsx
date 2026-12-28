@@ -6,6 +6,7 @@
 // rooms below, with a dashed face where the person is missing, so the gaps card names them
 // in one line each and jumps to them instead of drawing every case a second time.
 
+import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
 import type { CaseListItem, CaseSettings, WaitingPatient } from "@firstline/shared/my-cases";
 import { Button } from "@/components/ui/button";
@@ -28,8 +29,28 @@ export function gapLabel(c: Pick<CaseListItem, "room" | "listPosition" | "standb
   return `${where} ${c.patient.initials}`;
 }
 
-function GapLine({ title, hint, cases }: { title: string; hint?: string; cases: readonly CaseListItem[] }) {
+/** "Tue 29" for a gap in a range of days. */
+export function shortDay(day: string): string {
+  const d = new Date(`${day}T12:00:00Z`);
+  return `${["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][d.getUTCDay()]} ${d.getUTCDate()}`;
+}
+
+/** A range's gaps in day, room and place order (cases with no day last). */
+export function gapOrder<T extends Pick<CaseListItem, "plannedOn" | "room" | "listPosition" | "standby">>(cases: readonly T[]): T[] {
+  const key = (c: T) => [c.plannedOn ?? "9999", c.standby ? "~" : (c.room?.trim() ?? "~"), String(c.listPosition ?? 999).padStart(4, "0")].join("|");
+  // Code-point order, so "~" (standby, no room) sorts after every room name.
+  return [...cases].sort((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
+}
+
+/** At most this many gaps per kind before "+n more". */
+export const GAP_LINE_MAX = 4;
+
+function GapLine({ title, hint, cases, withDay }: { title: string; hint?: string; cases: readonly CaseListItem[]; withDay?: boolean }) {
+  const [open, setOpen] = useState(false);
   if (cases.length === 0) return null;
+  const ordered = gapOrder(cases);
+  const shown = open ? ordered : ordered.slice(0, GAP_LINE_MAX);
+  const more = ordered.length - shown.length;
   return (
     <div className="flex flex-col gap-1">
       <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
@@ -38,11 +59,16 @@ function GapLine({ title, hint, cases }: { title: string; hint?: string; cases: 
       </p>
       {hint && <p className="text-caption text-muted-foreground">{hint}</p>}
       <div className="flex flex-wrap gap-x-3 gap-y-1">
-        {cases.map((c) => (
+        {shown.map((c) => (
           <Button key={c.id} type="button" intent="link" size="sm" className="h-auto px-0" onClick={() => jumpToCase(c.id)}>
-            {gapLabel(c)}
+            {withDay && c.plannedOn ? `${shortDay(c.plannedOn)} · ${gapLabel(c)}` : gapLabel(c)}
           </Button>
         ))}
+        {(more > 0 || open) && ordered.length > GAP_LINE_MAX && (
+          <Button type="button" intent="link" size="sm" className="h-auto px-0 text-muted-foreground" aria-expanded={open} onClick={() => setOpen((o) => !o)}>
+            {open ? "Show fewer" : `+${more} more`}
+          </Button>
+        )}
       </div>
     </div>
   );
@@ -57,6 +83,7 @@ export function DayQueues({
   canPlan,
   onPlan,
   slots,
+  teamFilled = 0,
 }: {
   waiting: readonly WaitingPatient[];
   /** Day view: the Waiting pool beside the gaps (Week and Mission show it on the board). */
@@ -67,6 +94,8 @@ export function DayQueues({
   canPlan: boolean;
   onPlan: (w: WaitingPatient) => void;
   slots?: WaitingSlots;
+  /** Places a room team will fill on publish (not counted as gaps). */
+  teamFilled?: number;
 }) {
   const none = missingSurgeon.length === 0 && missingAnesthesia.length === 0;
   if (!showWaiting && none) return null;
@@ -80,12 +109,14 @@ export function DayQueues({
       <div className="flex flex-col gap-3 rounded-lg border border-border p-3">
         <h2 className="text-sm font-semibold">{showWaiting ? "Gaps on this day" : "Gaps in view"}</h2>
         {none ? (
-          <p className="text-caption text-muted-foreground">Every case has a surgeon and anesthesia.</p>
+          <p className="text-caption text-muted-foreground">{teamFilled > 0 ? "Every case has a surgeon and anesthesia, or gets them from its room team." : "Every case has a surgeon and anesthesia."}</p>
         ) : (
           <>
-            <p className="text-caption text-muted-foreground">These cases are in the rooms below. Pick one to go to it.</p>
-            <GapLine title="Needs a surgeon" cases={missingSurgeon} />
-            <GapLine title={anesthesiaQueueTitle(anesthesiaSource)} hint={anesthesiaQueueHint(anesthesiaSource)} cases={missingAnesthesia} />
+            <p className="text-caption text-muted-foreground">
+              {`These cases are in the rooms below. Pick one to go to it.${teamFilled > 0 ? ` ${teamFilled} more place${teamFilled === 1 ? "" : "s"} the room teams fill aren't counted.` : ""}`}
+            </p>
+            <GapLine title="Needs a surgeon" cases={missingSurgeon} withDay={!showWaiting} />
+            <GapLine title={anesthesiaQueueTitle(anesthesiaSource)} hint={anesthesiaQueueHint(anesthesiaSource)} cases={missingAnesthesia} withDay={!showWaiting} />
           </>
         )}
       </div>

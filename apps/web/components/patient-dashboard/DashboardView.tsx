@@ -38,6 +38,8 @@ import { useConflictCount } from "@/hooks/useConflictCount";
 import { Badge } from "@/components/ui/badge";
 import { AlertTriangle } from "lucide-react";
 import { isClinician, isKnownAccountType, isTriage } from "@firstline/shared/user";
+import { initialsOf } from "@firstline/shared/my-cases";
+import { CLEARED_STATUS, ClearingPlanDialog, canClear, type ClearingTarget } from "../my-cases/ClearingPlanDialog";
 
 interface Props {
   session: Session | null;
@@ -78,6 +80,18 @@ const DashboardView: React.FC<Props> = ({
     loadingStates,
     setLoadingStates,
   } = useDashboardViewModel(initialPatients);
+  // Q41 (My cases): marking a patient cleared asks for the planned operation and minutes.
+  const [clearing, setClearing] = React.useState<ClearingTarget | null>(null);
+  const onStatusChange = React.useCallback(
+    (newStatus: Parameters<typeof handleStatusChange>[0], patient: PatientWithMessages, index: number) => {
+      void Promise.resolve(handleStatusChange(newStatus, patient, index)).then(() => {
+        if (newStatus === CLEARED_STATUS && patient.status !== CLEARED_STATUS && canClear(viewModelSession?.user?.accountType)) {
+          setClearing({ patientId: String(patient.id), label: initialsOf(patient.firstName, patient.lastName) });
+        }
+      });
+    },
+    [handleStatusChange, viewModelSession?.user?.accountType],
+  );
 
   const { filters, updateFilters } = useDashboardStore();
 
@@ -319,7 +333,7 @@ const DashboardView: React.FC<Props> = ({
                 rows={sortedAndFilteredRows}
                 allData={patients as PatientWithMessages[]}
                 session={viewModelSession}
-                handleStatusChange={handleStatusChange}
+                handleStatusChange={onStatusChange}
                 handleTakeCase={handleTakeCase}
                 handleArchive={handleArchive}
                 updatePatient={updatePatient}
@@ -360,6 +374,7 @@ const DashboardView: React.FC<Props> = ({
         </Toast.Root>
         <Toast.Viewport className="fixed bottom-5 left-1/2 transform -translate-x-1/2" />
       </Toast.Provider>
+      <ClearingPlanDialog target={clearing} onOpenChange={(o) => !o && setClearing(null)} />
     </ToastProvider>
   );
 };

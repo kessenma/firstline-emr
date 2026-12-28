@@ -676,15 +676,16 @@ outside that module.
 | `mission_id` | uuid → `missions`, cascade | Set when `kind = 'mission'` (check) |
 | `user_id` | uuid, not null → `users`, cascade | |
 | `joined_at` | timestamptz, not null, default now | |
-| `left_at` | timestamptz | Null while a member. Leaving keeps the row |
+| `left_at` | timestamptz | Null while a member. Leaving keeps the row. Not filled when a mission ends or completes |
 | `added_by_id` | uuid → `users`, set null | |
 | `added_by_name` | text | |
 | `left_by_id` | uuid → `users`, set null | |
-| `how` | varchar(16), not null, default `admin` | `MEMBER_HOW`: `backfill`, `admin`, `approval`, `request`, `self`, `seed`, `test_accounts` |
+| `how` | varchar(16), not null, default `admin` | `MEMBER_HOW`: `backfill`, `admin`, `approval`, `request`, `self`, `seed`, `test_accounts`, `call` |
 | `created_at`, `updated_at` | timestamptz, not null, default now | |
 
-Unique (`kind`, `mission_id`, `user_id`) where `left_at` is null: one current membership per
-person and mission. Index (`user_id`, `left_at`). The migration fills it from `users.missions`
+Unique (`kind`, `mission_id`, `user_id`) where `left_at` is null: one open membership per
+person and mission; leaving and joining again adds a row, so history stays (membership on a
+day X: `joined_at <= X and (left_at is null or left_at > X)`). Nothing reads the mission's dates. Index (`user_id`, `left_at`). The migration fills it from `users.missions`
 (`how = 'backfill'`, ids that name no mission are left out). Trigger
 `team_members_users_missions` sets `users.missions` to the person's current mission ids (by
 `joined_at`) after every change. The profile's mission sheet ("Team Members") and
@@ -812,8 +813,41 @@ and the same two on `WaitingPatient`, are sent only to admins and to the mission
 ### Faces (Q31)
 
 `AssignmentRow.image` and `RoomTeamMember.image`: the account's picture as a URL a browser or
-phone can load (`lib/profile/imageUrl.ts`: http(s) URLs and site paths as they are, stored
-uploads as signed URLs for a day), or null. Staff only; patients never get one.
+phone can load (`lib/profile/imageUrl.ts`: the app's own `/assets/` files as they are, stored
+uploads as signed URLs for a day, anything else null), or null. Staff only; patients never get
+one. `GET /api/users/directory` answers `image` the same way.
+
+### Who reads a mission's list (Q24)
+
+Every read of a mission's case list answers only to the mission's current members
+(`team_members`), its planners and anesthesia leads (`mission_roles`), and admins: `GET /cases`,
+`GET /drafts`, `GET /room-teams`, `GET /durations`, `GET /day-list` and the command line's
+`GET /api/cli/cases` (which runs as the key's admin). Anyone else gets 404 `not_found` "Mission
+Not Found", the answer for a mission that doesn't exist. `GET /cases?mine=1` stays open: it lists
+the caller's own cases only. The organization's own list (no mission) is open to every approved
+account. `GET /settings` stays open (no patient in it; phones get the same rows).
+
+### Who changes a mission's list (Q24)
+
+Every write on a mission's list needs the same people: a current member, a planner or
+anesthesia lead of that mission, or an admin. Anyone else gets the same 404 `not_found` "Mission
+Not Found". The planning rule (`decide`) then says what each of them may do, as before. Covered:
+planning a case, putting yourself or someone on (and asking), moving, confirming, cancelling,
+starting, sending and closing calls, drafts (save, discard), publish, import, room teams (set,
+same team as yesterday), local staff, roles, settings, the chat post, and "In Surgery" making a
+case. The organization's own list (no mission) is open to every approved account.
+
+Two exceptions:
+
+- **Your own case**: someone on a case (a live assignment) may start it and take themselves off
+  it without being a member (`POST /cases/{id}/start`, `POST /assignments/{id}/remove` for their
+  own row, and `POST /patients/{id}/start` for a case they are on).
+- **A call that reached you**: a call's notice names the call as its source
+  (`notifications.source_id` = `case_calls.id`). Someone it reached may answer it, also when the
+  mission had no members and the call went to everyone with the specialty. When the answer goes
+  through (`on` or `offered`), they become a member: a `team_members` row with `how = 'call'`,
+  `added_by_id` / `added_by_name` the call's sender. A late answer that finds the place taken
+  adds no row. Anyone the call didn't reach gets the 404.
 
 ### Start or make today's case (Q26)
 
@@ -885,8 +919,8 @@ key's admin), all optional for older servers. It always answers `planning` (`liv
   `mission_case_settings` gains the eight settings columns; `user_settings` gains the three time
   columns; `surgical_cases` in `anesthesia_record` and `chart` gains `started_at`, `ended_at`.
 - A person who leaves a mission (or stops being its planner) loses its case rows from the phone
-  at the next sync. A non-member still reads a mission's list through `GET /cases` (the routes
-  have not changed who may read).
+  at the next sync; the read routes answer them 404 from then on
+  ([Who reads a mission's list](#who-reads-a-missions-list-q24)).
 - Phone schema names (package P2, `apps/mobile/src/db/powerSyncSchema.ts`): new tables
   `case_room_teams` (all columns above but `demo_space`) and `team_members` (all but
   `demo_space`); new columns `case_list.started_at`, `case_list.ended_at`;
@@ -947,6 +981,12 @@ migration carries the gate note for its one trigger-driven copy.
   settings, room teams, case times and durations, clearing plan, reasons in the draft, DOB and
   weight for planners only, faces, start or make today's case, late call answers, CLI publish,
   time display settings, sync by membership. `CallAnswerResponse` becomes a union (`taken`).
+- 28 Dec 2026 (package S2b): [who reads a mission's list](#who-reads-a-missions-list-q24):
+  members, planners, anesthesia leads and admins; others 404. Pictures: only `/assets/` files go
+  out as they are; the directory signs uploads.
+- 28 Dec 2026 (package S2c): [who changes a mission's list](#who-changes-a-missions-list-q24):
+  members, planners, anesthesia leads and admins; others 404. A call that reached someone lets
+  them answer and makes them a member (`how = 'call'`). `MEMBER_HOW` gains `call`.
 - 28 Dec 2026 (package C2): `CliCasesResponse` gains optional `draftDays`, `roomTeams`, `you`
   and `planning` (a live list answers no drafts, not a refusal); `cliCases.ts` gains
   `publishPreview`, `ToldPerson`, `PublishPreview`.

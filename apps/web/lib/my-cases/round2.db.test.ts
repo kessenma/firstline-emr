@@ -184,4 +184,175 @@ describe.skipIf(!url)("my cases round 2 on a scratch database", () => {
     expect(again.body.made).toBe(false);
     expect(again.body.case.id).toBe(first.body.case.id);
   });
+
+  // ── S2b: who reads a mission's list (Q24) ──
+  test("read routes: a non-member gets the unknown-mission 404 on every one; members, planners and admins read", async () => {
+    const irbid = (await one<{ id: string }>("select id from missions where name = 'Irbid Follow-up Clinic'")).id;
+    // Youssef: a clinician, member of Amman only, no role at Irbid. Karim: triage, member of nothing.
+    const youssef = await sessionOf("youssef@demo.firstline.local");
+    const karim = await sessionOf("karim@demo.firstline.local");
+    const huda = await sessionOf("huda@demo.firstline.local"); // Irbid's planner, not a member row
+    const drafts = await import("./drafts");
+    const scope = await import("./scope");
+    const cli = await import("./cliCases");
+    const from = day(-1);
+    const to = day(40);
+    const notFound = { code: "not_found", message: "Mission Not Found" };
+    for (const who of [youssef, karim]) {
+      await expect(cases.listCases({ missionId: irbid, mine: false }, who)).rejects.toMatchObject(notFound);
+      await expect(drafts.getDrafts(irbid, from, to, who)).rejects.toMatchObject(notFound);
+      await expect(teams.getRoomTeams(irbid, from, to, who)).rejects.toMatchObject(notFound);
+      await expect(durations.getDurations(irbid, who)).rejects.toMatchObject(notFound);
+      // The day list route reads its scope with loadReadableScope.
+      await expect(scope.loadReadableScope(appDb, irbid, who)).rejects.toMatchObject(notFound);
+      // The CLI export runs as the key's admin; with anyone else the same rule holds.
+      await expect(cli.cliCaseList({ missionId: irbid, draft: false }, who, "http://x")).rejects.toMatchObject(notFound);
+    }
+    // The same answer as a mission that doesn't exist.
+    await expect(cases.listCases({ missionId: "00000000-0000-4000-8000-000000000000", mine: false }, karim)).rejects.toMatchObject(notFound);
+    // Allowed: a member (James), the planner (Huda, through mission_roles), an admin.
+    for (const who of [james, huda, admin]) {
+      expect((await cases.listCases({ missionId: irbid, mine: false, from, to }, who)).cases.length).toBeGreaterThan(0);
+      expect((await teams.getRoomTeams(irbid, from, to, who)).missionId).toBe(irbid);
+      expect((await durations.getDurations(irbid, who)).missionId).toBe(irbid);
+    }
+    expect((await drafts.getDrafts(irbid, from, to, huda)).drafts).toBeDefined();
+    // The organization's own list stays open to every approved account.
+    expect((await cases.listCases({ missionId: null, mine: false }, karim)).missionId).toBeNull();
+    // A member of Amman reads Amman.
+    expect((await cases.listCases({ missionId: amman, mine: false }, youssef)).cases.length).toBeGreaterThan(0);
+  });
+
+  test("My cases (mine=1) still lists a non-member's own cases on that mission", async () => {
+    const irbid = (await one<{ id: string }>("select id from missions where name = 'Irbid Follow-up Clinic'")).id;
+    const youssef = await sessionOf("youssef@demo.firstline.local");
+    const c = await one<{ id: string; patient_id: string; planned_on: string }>(
+      "select id, patient_id, planned_on::text from surgical_cases where mission_id = $1 and status = 'planned' order by planned_on limit 1",
+      [irbid],
+    );
+    const row = await one<{ id: string }>(
+      `insert into case_assignments (case_id, patient_id, mission_id, scope_key, user_id, name, role, state, via, published_at)
+       values ($1, $2, $3::uuid, $5, $4, 'Youssef', 'assistant', 'on', 'planner', now()) returning id`,
+      [c.id, c.patient_id, irbid, youssef.userId, irbid],
+    );
+    try {
+      const mine = await cases.listCases({ missionId: irbid, mine: true, from: c.planned_on, to: c.planned_on }, youssef);
+      expect(mine.cases.map((x) => x.id)).toEqual([c.id]);
+      expect(mine.waiting).toEqual([]);
+      const all = await cases.listCases({ mine: true, missionId: null, from: c.planned_on, to: c.planned_on }, youssef);
+      expect(all.cases.map((x) => x.id)).toContain(c.id);
+    } finally {
+      await pool.query("delete from case_assignments where id = $1", [row.id]);
+    }
+  });
+
+  // ── S2c: who changes a mission's list (Q24) ──
+  const insertCase = async (missionId: string, patientId: string, d: string) => {
+    const r = await one<{ id: string }>(
+      `insert into surgical_cases (id, patient_id, mission_id, operation, status, created_at, created_by_name, device_id, planned_on, room)
+       values (gen_random_uuid(), $1, $2, 'Made-up S2c case', 'planned', now(), 'Made-up test', 'test', $3, 'Clinic room') returning id`,
+      [patientId, missionId, d],
+    );
+    madeCases.push(r.id);
+    return r.id;
+  };
+
+  test("write routes: a non-member gets the unknown-mission 404 on every one", async () => {
+    const irbid = (await one<{ id: string }>("select id from missions where name = 'Irbid Follow-up Clinic'")).id;
+    const youssef = await sessionOf("youssef@demo.firstline.local"); // member of Amman only
+    const drafts = await import("./drafts");
+    const settings = await import("./settings");
+    const chat = await import("./chat");
+    const imports = await import("./importList");
+    const pid = await patient("Mariam");
+    const caseId = await insertCase(irbid, pid, day(9));
+    const nf = { code: "not_found", message: "Mission Not Found" };
+    const d = day(9);
+    const writes: Array<[string, () => Promise<unknown>]> = [
+      ["plan", () => cases.planCase({ patientId: pid, missionId: irbid, operation: "Made-up", plannedOn: d }, youssef)],
+      ["put me on", () => cases.assign(caseId, { role: "assistant" }, youssef)],
+      ["move", () => cases.patchCase(caseId, { room: "Room 9" }, youssef)],
+      ["confirm", () => cases.confirmCase(caseId, youssef)],
+      ["cancel", () => cases.cancelCase(caseId, "Made-up reason", youssef)],
+      ["start", () => cases.startCase(caseId, {}, youssef)],
+      ["call", () => calls.sendCall(caseId, "assistant", youssef)],
+      ["room team", () => teams.putRoomTeam({ missionId: irbid, day: d, room: "Clinic room", surgeon: { userId: youssef.userId } }, youssef)],
+      ["same team", () => teams.copyPreviousTeams({ missionId: irbid, day: d }, youssef)],
+      ["save draft", () => drafts.saveDraft({ missionId: irbid, day: d, data: { version: 1, baseAt: new Date().toISOString(), cases: {}, assignments: {} }, editedOn: "web" }, youssef)],
+      ["discard draft", () => drafts.discardDraft(irbid, d, youssef)],
+      ["publish", () => drafts.publish({ missionId: irbid, days: [d] }, youssef)],
+      ["local staff", () => settings.saveLocalStaff({ missionId: irbid, name: "Made-up Nurse" }, youssef)],
+      ["role", () => settings.setRole({ missionId: irbid, userId: youssef.userId, role: "planner", on: true }, youssef)],
+      ["settings", () => settings.putSettings({ missionId: irbid, reminderPush: false }, youssef)],
+      ["chat post", () => chat.chatPost(irbid, d, youssef)],
+      ["import", () => imports.importList({ missionId: irbid, rows: [], dryRun: true }, youssef)],
+    ];
+    for (const [label, write] of writes) {
+      let error: unknown = null;
+      try {
+        await write();
+      } catch (e) {
+        error = e;
+      }
+      expect({ label, error: error && { code: (error as any).code, message: (error as any).message } }).toEqual({ label, error: nf });
+    }
+    // Nothing was written by any of them.
+    expect((await one<{ n: number }>("select count(*)::int as n from case_assignments where case_id = $1", [caseId])).n).toBe(0);
+    expect((await one<{ status: string; room: string; cancelled: boolean }>("select status, room, cancelled_at is not null as cancelled from surgical_cases where id = $1", [caseId]))).toEqual({ status: "planned", room: "Clinic room", cancelled: false });
+    // A member (James) gets past the gate on the same case (the planning rule decides after it).
+    const asMember = await cases.assign(caseId, { role: "assistant" }, james).catch((e) => e);
+    expect(asMember?.code).not.toBe("not_found");
+  });
+
+  test("a non-member on the case still starts it and takes themselves off", async () => {
+    const irbid = (await one<{ id: string }>("select id from missions where name = 'Irbid Follow-up Clinic'")).id;
+    const youssef = await sessionOf("youssef@demo.firstline.local");
+    const pid = await patient("Hassan");
+    const caseA = await insertCase(irbid, pid, day(0));
+    const caseB = await insertCase(irbid, pid, day(10));
+    for (const c of [caseA, caseB]) {
+      await pool.query(
+        `insert into case_assignments (case_id, patient_id, mission_id, scope_key, user_id, name, role, state, via, published_at)
+         values ($1, $2, $3::uuid, $4, $5, 'Youssef', 'surgeon', 'on', 'planner', now())`,
+        [c, pid, irbid, irbid, youssef.userId],
+      );
+    }
+    const started = await cases.startCase(caseA, {}, youssef);
+    expect(started.case.status).toBe("running");
+    const mine = await one<{ id: string }>("select id from case_assignments where case_id = $1 and user_id = $2", [caseB, youssef.userId]);
+    const off = await cases.removeAssignment(mine.id, youssef).catch((e) => e);
+    expect(off?.code).not.toBe("not_found");
+  });
+
+  test("a call reaches a non-member (no members: by specialty); answering makes them a member", async () => {
+    const irbid = (await one<{ id: string }>("select id from missions where name = 'Irbid Follow-up Clinic'")).id;
+    const pid = await patient("Ahmad");
+    const caseId = await insertCase(irbid, pid, day(11));
+    const left = await q<{ id: string }>("update team_members set left_at = now() where mission_id = $1 and left_at is null returning id", [irbid]);
+    try {
+      const sent = await calls.sendCall(caseId, "surgeon", admin);
+      expect(sent.recipients).toBeGreaterThan(0);
+      const reached = await q<{ user_id: string }>(
+        `select un.user_id from user_notifications un join notifications n on n.id = un.notification_id where n.source_id = $1`,
+        [sent.call.id],
+      );
+      expect(reached.length).toBe(sent.recipients);
+      const who = await sessionOf((await one<{ email: string }>("select email from users where id = $1", [reached[0]!.user_id])).email);
+      // Not reached: triage, no member, no notice.
+      const karim = await sessionOf("karim@demo.firstline.local");
+      await expect(calls.answerCall(sent.call.id, karim)).rejects.toMatchObject({ code: "not_found", message: "Mission Not Found" });
+      const answer = await calls.answerCall(sent.call.id, who);
+      expect(["on", "offered"]).toContain(answer.outcome);
+      const row = await one<{ how: string; added_by_id: string; left_at: string | null }>(
+        "select how, added_by_id, left_at from team_members where user_id = $1 and mission_id = $2 and left_at is null",
+        [who.userId, irbid],
+      );
+      expect(row).toMatchObject({ how: "call", added_by_id: admin.userId, left_at: null });
+      // Now a member: the mission's list reads for them.
+      expect((await cases.listCases({ missionId: irbid, mine: false }, who)).missionId).toBe(irbid);
+    } finally {
+      await pool.query("delete from team_members where mission_id = $1 and how = 'call'", [irbid]);
+      await pool.query("update team_members set left_at = null, left_by_id = null where id = any($1::uuid[])", [left.map((r) => r.id)]);
+    }
+  });
 });
