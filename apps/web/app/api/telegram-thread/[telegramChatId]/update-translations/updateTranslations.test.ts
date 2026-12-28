@@ -4,7 +4,8 @@
 // The route answered "updatedCount: <number of items sent>" whatever it stored. An item that
 // named its message another way than `id` (the phone did), or named a message the thread does
 // not have, was counted as saved and stored nowhere. Now the route says what it stored.
-// Phones on that earlier build still send `messageId`: it is read as `id` and stored.
+// Phones on that earlier build still send `messageId`: it is read as `id` and stored. A
+// translation already stored as sent is counted but not written again.
 //
 // No database: "@/db" is a recorder that holds one thread with two messages.
 import { afterAll, beforeAll, describe, expect, mock, test } from "bun:test";
@@ -81,6 +82,58 @@ const writtenLists = () =>
 
 /** Updates of message rows in telegram_messages (the table phones read through sync). */
 const messageRowWrites = () => fake.writes.filter((w) => w.op === "update" && w.table === "telegram_messages");
+
+describe("a translation already stored as sent is not written again", () => {
+  const translated = { ...messages[0], translatedText: "Hello", isTranslated: true, showTranslated: true };
+
+  test("the same text and marks: counted as stored, nothing written (no updatedAt moves)", async () => {
+    const res = await save(updateTranslationsBody([{ id: "m-1", translatedText: "Hello" }]), CHAT, [translated, messages[1]]);
+
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({ success: true, updatedCount: 1, unknownIds: [] });
+    expect(fake.writes).toEqual([]);
+  });
+
+  test("one unchanged and one new: only the new one is written, list and row", async () => {
+    const res = await save(
+      updateTranslationsBody([
+        { id: "m-1", translatedText: "Hello" },
+        { id: "m-2", translatedText: "Thanks" },
+      ]),
+      CHAT,
+      [translated, messages[1]],
+    );
+
+    expect(res.body).toEqual({ success: true, updatedCount: 2, unknownIds: [] });
+    expect(writtenLists()).toEqual([
+      [translated, { ...messages[1], translatedText: "Thanks", isTranslated: true, showTranslated: true }],
+    ]);
+    const rows = messageRowWrites();
+    expect(rows).toHaveLength(1);
+    expect(rows[0].params).toEqual(expect.arrayContaining(["t1", "m-2"]));
+    expect(rows[0].params).not.toContain("m-1");
+  });
+
+  test("a changed text is written", async () => {
+    await save(updateTranslationsBody([{ id: "m-1", translatedText: "Hi there" }]), CHAT, [translated, messages[1]]);
+
+    expect(writtenLists()).toEqual([[{ ...translated, translatedText: "Hi there" }, messages[1]]]);
+    expect(messageRowWrites()).toHaveLength(1);
+  });
+
+  test("only the shown mark changed: the list is written; the row update only touches a row whose text or mark differs", async () => {
+    await save(
+      { translations: [{ id: "m-1", translatedText: "Hello", isTranslated: true, showTranslated: false }] },
+      CHAT,
+      [translated, messages[1]],
+    );
+
+    expect(writtenLists()).toEqual([[{ ...translated, showTranslated: false }, messages[1]]]);
+    // The row has no shown mark: its update is guarded so an equal row is not written. This
+    // recorder does not run the guard; lib/telegramTranslations.db.test.ts shows it on Postgres.
+    expect(messageRowWrites()).toHaveLength(1);
+  });
+});
 
 describe("the translation also reaches the column phones sync", () => {
   test("a stored translation is written to its message's row in telegram_messages", async () => {
