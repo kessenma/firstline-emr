@@ -1,7 +1,7 @@
 # My cases, next round: faces, a calendar, and fewer steps for the planner
 
-Status: proposal, 28 Dec 2026. Builds on `feat/my-cases` (not on `main` yet). Questions Q31–Q39 are
-on the `my-cases` board.
+Status: decided 28 Dec 2026 (answers below), being built on `feat/my-cases`. Prototype: branch
+`spike/my-cases-next` (not merged; its code is the starting point).
 
 ## Goal
 
@@ -170,3 +170,43 @@ with a recommended answer first.
 | Q37 | Room teams | Yes, with "same team as yesterday" |
 | Q38 | Durations | Learned from finished cases, then specialty default |
 | Q39 | MedGemma | Later, optional, narrow |
+
+## Decisions from Kyle (28 Dec 2026)
+
+| # | Decision |
+| --- | --- |
+| Q24 | Move mission membership into its own table now (pre-prod, more security). The case list syncs to a mission's members only. Leave room for organisations that run in ongoing cycles rather than missions (a telehealth service): planned separately in `docs/features/programs/` |
+| Q25 | No planner marked: nobody is told of an "asked for" pick; the pick shows on the lists and the mission's Cases settings warn that no planner is marked |
+| Q26 | Status menu "In Surgery" starts today's case, or makes one. Add an (i) sheet that explains the order of steps to surgeons and planners |
+| Q27 | Phone checks on the Android emulator (or the plugged-in Pixel through the Hermes skills) while Xcode is blocked |
+| Q28 | An offline "I can take it" is queued and the person is told later if someone else took it first. Extract the phone's existing offline queue and conflict handling (two surgeons taking lead on a patient) into one shared function, used here and by later offline features |
+| Q29 | Clashes write with warnings, as built. The import gets the same row-correction step as the patient spreadsheet upload (`components/create-patient/BulkPatientUploadCSV.tsx`) |
+| Q30 | The CLI can publish, for test servers, so notifications are exercised: `firstline cases publish`, which sends the same notices as the app |
+| Q31 | Faces in every place: case rows, room headers, people rail with drag, My cases "Today with", and on calls (who answered). Keep it light |
+| Q32 | Month · Week · Day, Mission as a quick jump. Time off and sick days (people unavailable on the calendar, entered in user settings): planned separately in `docs/features/availability/` |
+| Q33 | Clock times with a day start per mission and "about" times. Plus a user setting for how times show (12 or 24 hour; mission, device or home time zone). Editing a time in the Day view offers to save the choice as the person's default and says where to change it |
+| Q34 | Suggest a plan and Order this day. MedGemma ideas go in `docs/features/medgemma/` (a folder of feature requests for when a local model exists) |
+| Q35 | All five rules on by default, and a **Scheduling assistant** settings panel on the Theatre list where the planner sets which rules count and how much |
+| Q36 | Both: people through room teams, or a surgeon picked per case by specialty and load; the scheduling assistant settings choose which |
+| Q37 | Room teams, with "same team as yesterday" |
+| Q38 | Minutes learned from finished cases, then a specialty default. Case statistics in the mission's Statistics section, and team results everyone on a mission can see: planned separately in `docs/features/mission-stats/` |
+| Q39 | MedGemma later and optional. Without a model, its buttons show greyed out with a link to a docs page on what it does and what computer it needs |
+| Q40 | Spread (each room-day to about 80%) or fill first days: a scheduling assistant setting, default spread |
+| Q41 | Planned operation and minutes recorded when a patient is cleared; whether suggestions use them is a scheduling assistant setting |
+| Q42 | Reasons travel with the draft (a short list on each new case) |
+| Q43 | Age and weight in the case list for planners and admins only |
+
+## Work order (round 2)
+
+| Package | Branch | Owns | Starts |
+| --- | --- | --- | --- |
+| S2 server | `feat/my-cases-s2` | the one migration (membership table and backfill, assistant settings, room teams, day start and end, case start and end times, planned operation and minutes on the patient, time display settings), sync rules by membership, routes (room teams, In Surgery makes a case, late call answers, CLI publish, durations), DOB and weight for planners only, contract | now; types and contract pushed first |
+| W2a web views | `feat/my-cases-w2a` | faces everywhere, Month · Week · Day, Day view with "about" times and time editing, time settings in user settings, (i) sheet, Day view clutter | now (display first; settings after S2) |
+| W2b web planner tools | `feat/my-cases-w2b` | `suggest.ts` (from the spike), Suggest a plan, Order this day, scheduling assistant panel, room teams, select several, move unstarted to tomorrow, reasons in the draft, import row correction, planned operation and minutes at clearing, greyed MedGemma buttons | after S2's contract push |
+| P2 phone | `feat/my-cases-p2` | the same on the phone, the shared offline queue (Q28), Android emulator checks | after S2 |
+| C2 CLI | `feat/my-cases-c2` | `cases publish`, members and room teams in mission shapes | after S2 |
+| D2 docs | `feat/my-cases-d2` | docs pages and shots for all of it | last |
+| PL plans | `docs/my-cases-followups` | plans only: availability, programs, mission-stats, medgemma folder | now |
+
+Only S2 writes a migration. W2a and W2b keep their edits in new files where they meet
+(`TheatreListView.tsx` gets small mount points); the lead merges.
