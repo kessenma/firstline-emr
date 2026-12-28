@@ -88,10 +88,11 @@ describe.skipIf(!url)("account types outside the database's list, on a scratch d
     sql = (await import("drizzle-orm")).sql;
     NextRequestCtor = (await import("next/server")).NextRequest;
     const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
     const [omar] = rowsOf<{ id: string; email: string; token_version: number }>(
       await exec(sql`select id, email, token_version from users where email = 'omar@demo.firstline.local'`),
     );
-    adminAuth = { authorization: `Bearer ${await signSessionToken({ id: omar.id, email: omar.email }, omar.token_version)}` };
+    adminAuth = { authorization: `Bearer ${await signSessionToken({ id: omar.id, email: omar.email, sessionId: await startedSessionId(omar.id) }, omar.token_version)}` };
   });
 
   afterAll(async () => {
