@@ -6,7 +6,7 @@ import { fontVariables } from '@/app/fonts';
 import { printWithFonts } from '@/lib/print/printWithFonts';
 import { useRouter, useParams } from 'next/navigation';
 import { PatientDashboardProvider, usePatientDashboard } from './PatientViewModelContext';
-import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse, Syringe } from 'lucide-react';
+import { User, FileText, LoaderPinwheel, PanelTopOpen, PillBottle, ImageIcon, VideoIcon, FileDown, SendHorizontal, Loader2, Users, ClipboardList, HeartPulse, Syringe, CalendarClock } from 'lucide-react';
 import PatientInfoView from './patient-info/PatientInfoView';
 import { ClinicalListsProvider } from './clinical-lists/ClinicalListsContext';
 import ClinicalListsView from './clinical-lists/ClinicalListsView';
@@ -46,6 +46,7 @@ import { SendPatientRecipientPicker } from './SendPatientRecipientPicker';
 import { ANESTHESIA_RECORD_FEATURE } from '@firstline/shared/beta-features';
 import { useOrg } from '@/components/org/OrgProvider';
 import AnesthesiaSectionView from './anesthesia/AnesthesiaSectionView';
+import PatientCasesSection from './cases/PatientCasesSection';
 import { ChartSectionBetaBadge } from './anesthesia/BetaBadge';
 import { RecordId } from '@/components/ui/code';
 
@@ -197,6 +198,14 @@ const PatientDashboardContent: React.FC = () => {
             return <VisitsSectionView />;
         } else if (section === 'anesthesia') {
             return <AnesthesiaSectionView patientId={patientId} />;
+        } else if (section === 'cases') {
+            return (
+                <PatientCasesSection
+                    patientId={patientId}
+                    patientMissionId={patientInfo?.missionId ?? null}
+                    patientLabel={patientInfo?.patientName?.trim() || 'this patient'}
+                />
+            );
         } else if (section === 'notes') {
             return <CombinedNotesView patientId={patientViewModel?.getPrimaryDetails().patientID?.toString() || ''} />;
         } else if (section === 'medications') {
@@ -249,6 +258,13 @@ const PatientDashboardContent: React.FC = () => {
             id: 'visits',
             icon: HeartPulse,
             label: 'Visits, Vitals & Labs',
+            color: 'bg-card border border-border',
+            textColor: 'text-primary'
+        },
+        {
+            id: 'cases',
+            icon: CalendarClock,
+            label: 'Cases',
             color: 'bg-card border border-border',
             textColor: 'text-primary'
         },

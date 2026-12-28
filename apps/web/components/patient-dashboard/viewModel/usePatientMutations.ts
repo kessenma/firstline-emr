@@ -114,11 +114,21 @@ export function usePatientMutations(
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
                 }
-                // Use take-case endpoint which handles status + care team + careTeam sync
+                // Join as surgeon (care team), then set the status by hand: since My cases
+                // (docs/features/my-cases D7) joining no longer moves the patient by itself.
                 try {
                     await axios.post(`/api/patient/${patientId}/take-case`, { role: "surgeon" })
+                } catch (error) {
+                    // Already on the team, or a lead exists: the status change still goes ahead.
+                    console.error(error)
+                }
+                try {
+                    await statusMutation.mutateAsync({ id: patientId, data: { status: value } })
                     await queryClient.invalidateQueries({ queryKey: ["patients", "active"] })
                 } catch (error) {
+                    if (error instanceof ClearanceMissingError) {
+                        setToast({ title: "Status not changed", description: error.message, variant: "default" })
+                    }
                     console.error(error)
                 } finally {
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
