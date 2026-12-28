@@ -66,8 +66,12 @@ How files are reached:
   `FIRSTLINE_STORAGE_KEY` (<Source path="apps/web/lib/storage/fileCrypto.ts" />), and open it again
   when it is read. In the RustFS console or a copy of the bucket, a file stored this way starts
   with `FLE1` and shows nothing of its contents; file names, sizes and dates stay visible. Files
-  stored before this encryption arrived are read as they are. See
-  [Security checklist](/self-hosting/security-checklist/#the-file-encryption-key) for the key.
+  stored before this encryption arrived are read as they are until a background job in the web app
+  encrypts them (<Source path="apps/web/lib/storage/encryption/convert.ts" />). While it works,
+  objects under `firstline-system/storage-encryption/` hold its progress and, for a moment, the
+  encrypted copy of the file it is on; leave them be. See
+  [Security checklist](/self-hosting/security-checklist/#the-file-encryption-key) for the key and
+  [Running your server](/self-hosting/running-your-server/#files-stored-before-encryption) for the job.
 
 ## Set it up
 

@@ -7,6 +7,7 @@ import { describe, expect, test } from "bun:test";
 import crypto from "node:crypto";
 import {
   CHUNK_BYTES,
+  ChunkOpener,
   FileOpenError,
   FileSealer,
   HEADER_BYTES,
@@ -17,6 +18,7 @@ import {
   openHeader,
   planRange,
   plainSizeOf,
+  rewrapHeader,
   sealBuffer,
   sealStream,
   sealedSize,
@@ -148,5 +150,42 @@ describe("stored-file format", () => {
     const sealer = new FileSealer(newKey(), "x");
     sealer.finish();
     expect(() => sealer.push(Buffer.from("more"))).toThrow();
+  });
+});
+
+describe("key rotation: a new header for the same chunks", () => {
+  test("the rewrapped file opens with the new key alone, to the same bytes", () => {
+    const oldKey = newKey();
+    const newer = newKey();
+    const plain = crypto.randomBytes(2 * CHUNK_BYTES + 99);
+    const stored = sealBuffer(plain, oldKey, "prod/a/b.jpg");
+    const header = rewrapHeader(stored.subarray(0, HEADER_BYTES), finder(oldKey), "prod/a/b.jpg", newer);
+    expect(header.length).toBe(HEADER_BYTES);
+    const moved = Buffer.concat([header, stored.subarray(HEADER_BYTES)]);
+    expect(openBuffer(moved, finder(newer), "prod/a/b.jpg").equals(plain)).toBe(true);
+    expect(() => openBuffer(moved, finder(oldKey), "prod/a/b.jpg")).toThrow(FileOpenError);
+    // Only a key that opens the old header can give it a new one.
+    expect(() => rewrapHeader(stored.subarray(0, HEADER_BYTES), finder(newer), "prod/a/b.jpg", newer)).toThrow(FileOpenError);
+  });
+
+  test("a chunk opener fed stored bytes in any pieces gives the plain bytes and notices a cut or a change", () => {
+    const key = newKey();
+    for (const size of [0, 5, CHUNK_BYTES, CHUNK_BYTES + 1, 3 * CHUNK_BYTES - 2]) {
+      const plain = crypto.randomBytes(size);
+      const stored = sealBuffer(plain, key, "p");
+      const opener = new ChunkOpener(openHeader(stored.subarray(0, HEADER_BYTES), finder(key), "p"), size);
+      const out: Buffer[] = [];
+      for (let i = HEADER_BYTES; i < stored.length; i += 7777) out.push(...opener.push(stored.subarray(i, i + 7777)));
+      opener.finish();
+      expect(Buffer.concat(out).equals(plain)).toBe(true);
+    }
+    const stored = sealBuffer(crypto.randomBytes(2 * CHUNK_BYTES), key, "p");
+    const cut = new ChunkOpener(openHeader(stored.subarray(0, HEADER_BYTES), finder(key), "p"), 2 * CHUNK_BYTES);
+    cut.push(stored.subarray(HEADER_BYTES, stored.length - 10));
+    expect(() => cut.finish()).toThrow(FileOpenError);
+    const changed = Buffer.from(stored);
+    changed[HEADER_BYTES + 5] ^= 1;
+    const bad = new ChunkOpener(openHeader(changed.subarray(0, HEADER_BYTES), finder(key), "p"), 2 * CHUNK_BYTES);
+    expect(() => bad.push(changed.subarray(HEADER_BYTES))).toThrow(FileOpenError);
   });
 });

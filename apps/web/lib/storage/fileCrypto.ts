@@ -250,6 +250,84 @@ export function openHeader(
   }
 }
 
+/**
+ * The same file's header with its data key wrapped by `wrapping` instead (key rotation,
+ * plan D6). The chunks stay as they are: only the header changes, so a file opened with
+ * the old header and one opened with the new one give the same bytes. Throws
+ * FileOpenError when no loaded key opens the old header.
+ */
+export function rewrapHeader(
+  header: Uint8Array,
+  findKey: (id: Buffer) => Buffer | null,
+  path: string,
+  wrapping: WrappingKey,
+): Buffer {
+  if (wrapping.key.length !== KEY_BYTES || wrapping.id.length !== KEY_ID_BYTES) {
+    throw new Error("A storage key is 32 bytes with an 8-byte id");
+  }
+  const opened = openHeader(header, findKey, path);
+  try {
+    const wrapAad = Buffer.concat([FILE_MAGIC, Buffer.from([FILE_FORMAT_VERSION]), wrapping.id]);
+    const wrapNonce = crypto.randomBytes(NONCE_BYTES);
+    const wrap = crypto.createCipheriv("aes-256-gcm", wrapping.key, wrapNonce);
+    wrap.setAAD(wrapAad);
+    const wrapped = Buffer.concat([wrap.update(opened.dataKey), wrap.final()]);
+    return Buffer.concat([wrapAad, wrapNonce, wrapped, wrap.getAuthTag(), opened.prefix]);
+  } finally {
+    opened.dataKey.fill(0);
+  }
+}
+
+/**
+ * Opens a whole stored file as its bytes arrive (after the header), for callers that pass
+ * the stored bytes on and need the plain bytes beside them (the background job hashes
+ * them). Holds at most one chunk. `finish()` throws when the file ended early.
+ */
+export class ChunkOpener {
+  private readonly plan: ChunkPlan;
+  private index = 0;
+  private unit: Buffer;
+  private fill = 0;
+  private readonly sealedTotal: number;
+
+  constructor(
+    private readonly file: OpenedFile,
+    plainSize: number,
+  ) {
+    this.plan = planRange(plainSize);
+    this.sealedTotal = sealedSize(plainSize);
+    this.unit = Buffer.allocUnsafe(this.unitLength(0));
+  }
+
+  private unitLength(i: number): number {
+    return i === this.plan.finalChunk ? this.sealedTotal - HEADER_BYTES - i * SEALED_CHUNK_BYTES : SEALED_CHUNK_BYTES;
+  }
+
+  /** Stored bytes in, plain bytes out (whole chunks only). */
+  push(bytes: Uint8Array): Buffer[] {
+    const out: Buffer[] = [];
+    let offset = 0;
+    while (offset < bytes.length) {
+      if (this.index > this.plan.finalChunk) throw new FileOpenError("damaged", "The stored file is longer than it should be");
+      const take = Math.min(this.unit.length - this.fill, bytes.length - offset);
+      this.unit.set(bytes.subarray(offset, offset + take), this.fill);
+      this.fill += take;
+      offset += take;
+      if (this.fill === this.unit.length) {
+        out.push(openChunk(this.file, this.index, this.index === this.plan.finalChunk, this.unit));
+        this.index += 1;
+        this.fill = 0;
+        if (this.index <= this.plan.finalChunk) this.unit = Buffer.allocUnsafe(this.unitLength(this.index));
+      }
+    }
+    return out;
+  }
+
+  finish(): void {
+    if (this.index <= this.plan.finalChunk) throw new FileOpenError("damaged", "The stored file ends early");
+  }
+}
+
 /** Decrypt chunk `index` (its stored bytes, tag included). */
 export function openChunk(file: OpenedFile, index: number, last: boolean, sealed: Uint8Array): Buffer {
   checkIndex(index);

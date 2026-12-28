@@ -9,7 +9,7 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import crypto from "node:crypto";
 import { Readable } from "node:stream";
-import { CHUNK_BYTES, FileOpenError, isSealedStart, sealBuffer, wrappingKeyId } from "./fileCrypto";
+import { CHUNK_BYTES, FileOpenError, HEADER_BYTES, isSealedStart, sealBuffer, wrappingKeyId } from "./fileCrypto";
 import { StorageService } from "./storage-service";
 import { StorageKeyRefusedError, forgetUnknownStorageKeysForTests, unknownStorageKeysSeen } from "./storageKey";
 
@@ -43,6 +43,19 @@ function httpError(name: string, status: number) {
 class FakeS3 {
   objects = new Map<string, Stored>();
   gets: string[] = [];
+  /** Called before each read (a test can replace the object in between two reads). */
+  beforeGet: ((key: string, range: string | undefined) => void) | null = null;
+  private etags = new WeakMap<Stored, string>();
+  private writes = 0;
+
+  private etagOf(o: Stored): string {
+    let tag = this.etags.get(o);
+    if (!tag) {
+      tag = `"t${++this.writes}"`;
+      this.etags.set(o, tag);
+    }
+    return tag;
+  }
 
   async send(command: { constructor: { name: string }; input: Record<string, any> }) {
     const { input } = command;
@@ -58,14 +71,17 @@ class FakeS3 {
       case "HeadObjectCommand": {
         const o = this.objects.get(input.Key);
         if (!o) throw httpError("NotFound", 404);
-        return { ContentLength: o.body.length, ContentType: o.contentType, Metadata: o.metadata };
+        return { ContentLength: o.body.length, ContentType: o.contentType, Metadata: o.metadata, ETag: this.etagOf(o) };
       }
       case "GetObjectCommand": {
+        this.beforeGet?.(input.Key, input.Range);
         const o = this.objects.get(input.Key);
         if (!o) throw httpError("NoSuchKey", 404);
+        if (input.IfMatch && input.IfMatch !== this.etagOf(o)) throw httpError("PreconditionFailed", 412);
         this.gets.push(input.Range ?? "all");
+        const ETag = this.etagOf(o);
         if (!input.Range) {
-          return { Body: bodyOf(o.body), ContentLength: o.body.length, ContentType: o.contentType, Metadata: o.metadata };
+          return { Body: bodyOf(o.body), ContentLength: o.body.length, ContentType: o.contentType, Metadata: o.metadata, ETag };
         }
         const [, a, b] = /^bytes=(\d+)-(\d*)$/.exec(input.Range)!;
         const start = Number(a);
@@ -78,6 +94,7 @@ class FakeS3 {
           ContentRange: `bytes ${start}-${end}/${o.body.length}`,
           ContentType: o.contentType,
           Metadata: o.metadata,
+          ETag,
         };
       }
       default:
@@ -252,5 +269,45 @@ describe("a server without its storage key", () => {
     const refused = service.upload({ file: Buffer.from("x"), fileName: "b.jpg", contentType: "image/jpeg", basePath: "x" });
     await expect(refused).rejects.toBeInstanceOf(StorageKeyRefusedError);
     await expect(refused).rejects.toThrow("does not open files stored with it before");
+  });
+});
+
+describe("while the background job and a rotation run", () => {
+  test("a file on the previous key opens whole and by range; new files use the current key", async () => {
+    const oldValue = crypto.randomBytes(32).toString("hex");
+    const oldKey = Buffer.from(oldValue, "hex");
+    const plain = crypto.randomBytes(3 * CHUNK_BYTES + 5);
+    s3.objects.set("prod/audio/1/v.ogg", {
+      body: sealBuffer(plain, { id: wrappingKeyId(oldKey), key: oldKey }, "prod/audio/1/v.ogg"),
+      contentType: "audio/ogg",
+      metadata: { "firstline-encryption": "fle1" },
+    });
+    process.env.FIRSTLINE_STORAGE_KEY_PREVIOUS = oldValue;
+    expect((await service.readObjectBytes("prod/audio/1/v.ogg")).equals(plain)).toBe(true);
+    const part = await service.getObjectStream("prod/audio/1/v.ogg", { start: CHUNK_BYTES - 3, end: CHUNK_BYTES + 3 });
+    expect((await text(part!.body)).equals(plain.subarray(CHUNK_BYTES - 3, CHUNK_BYTES + 4))).toBe(true);
+    // Files on the previous key don't count as files on an unknown key: uploads go on.
+    expect(unknownStorageKeysSeen()).toEqual([]);
+    const { filePath } = await service.upload({ file: Buffer.from("new"), fileName: "n.jpg", contentType: "image/jpeg", basePath: "x" });
+    expect(s3.objects.get(filePath)!.body.subarray(5, 13).equals(wrappingKeyId(oldKey))).toBe(false);
+  });
+
+  test("a range of a plain file encrypted between the header read and the range read gives the right bytes", async () => {
+    const plain = crypto.randomBytes(5 * CHUNK_BYTES);
+    const key = "prod/videos/1/clip.mp4";
+    s3.objects.set(key, { body: plain, contentType: "video/mp4" });
+    const current = process.env.FIRSTLINE_STORAGE_KEY!;
+    const wrapping = { id: wrappingKeyId(Buffer.from(current, "hex")), key: Buffer.from(current, "hex") };
+    let swapped = false;
+    s3.beforeGet = (k, range) => {
+      // The job replaces the file right after the reader looked at its first bytes.
+      if (k === key && range && range !== `bytes=0-${HEADER_BYTES - 1}` && !swapped) {
+        swapped = true;
+        s3.objects.set(key, { body: sealBuffer(plain, wrapping, key), contentType: "video/mp4", metadata: { "firstline-encryption": "fle1" } });
+      }
+    };
+    const part = await service.getObjectStream(key, { start: 2 * CHUNK_BYTES + 7, end: 3 * CHUNK_BYTES + 7 });
+    expect(swapped).toBe(true);
+    expect((await text(part!.body)).equals(plain.subarray(2 * CHUNK_BYTES + 7, 3 * CHUNK_BYTES + 8))).toBe(true);
   });
 });

@@ -3,7 +3,7 @@
 // missing key means, and notices a notifications server without the same key.
 import { describe, expect, test } from "bun:test";
 import crypto from "node:crypto";
-import { readStorageKey } from "@/lib/storage/storageKey";
+import { readPreviousStorageKey, readStorageKey } from "@/lib/storage/storageKey";
 import { checkStorageKey, notificationsKeyNote } from "./storageKeyCheck";
 
 const setting = () => crypto.randomBytes(32).toString("hex");
@@ -47,5 +47,22 @@ describe("Server Setup: file encryption key", () => {
     expect(other).toContain("not the web app's");
     expect(notificationsKeyNote({ components: { database: "ok" } }, web)).toBeNull();
     expect(notificationsKeyNote(null, web)).toBeNull();
+  });
+
+  test("during a rotation: the previous key's fingerprint shows, and a notifications server still on it is named", () => {
+    const web = readStorageKey({ FIRSTLINE_STORAGE_KEY: setting() });
+    const previousValue = setting();
+    const previous = readPreviousStorageKey(previousValue, web);
+    if (web.state !== "set" || previous.state !== "set") throw new Error("not set");
+    const check = checkStorageKey(web, [], previous);
+    expect(check.ok).toBe(true);
+    expect(check.detail).toContain(previous.fingerprint);
+    expect(check.detail).toContain("FIRSTLINE_STORAGE_KEY_PREVIOUS");
+    expect(check.detail).not.toContain(previousValue.slice(0, 8));
+    expect(checkStorageKey(web, [], { state: "invalid", problem: "FIRSTLINE_STORAGE_KEY_PREVIOUS is too short" }).ok).toBe(false);
+    expect(checkStorageKey(web, [], { state: "same", fingerprint: web.fingerprint }).detail).toContain("remove it");
+    const onPrevious = { components: { storage_key: "ok" }, storage_key_fingerprint: previous.fingerprint };
+    expect(notificationsKeyNote(onPrevious, web, previous)).toContain("still uses the previous storage key");
+    expect(notificationsKeyNote({ ...onPrevious, storage_key_fingerprint: web.fingerprint }, web, previous)).toBeNull();
   });
 });

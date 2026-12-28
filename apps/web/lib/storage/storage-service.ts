@@ -166,7 +166,7 @@ export interface UploadResult {
 // STORAGE SERVICE CLASS
 // ═══════════════════════════════════════════════════════════════════════════
 
-function s3ClientConfig(): S3ClientConfig {
+export function s3ClientConfig(): S3ClientConfig {
   const endpoint = process.env.OBJECT_STORAGE_ENDPOINT!;
   return {
     // A bare host means https. A full URL (http://localhost:9100) is used as
@@ -823,16 +823,24 @@ export class StorageService {
     key: string,
     range?: { start: number; end: number },
     throwMissing = false,
+    attempt = 1,
   ): Promise<PlainRead | null> {
-    const get = async (byteRange?: string) => {
+    const get = async (byteRange?: string, ifMatch?: string) => {
       try {
         return await this.streamClient().send(
-          new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: byteRange }),
+          new GetObjectCommand({ Bucket: this.bucket, Key: key, Range: byteRange, IfMatch: ifMatch }),
         );
       } catch (error) {
         if (!throwMissing && isMissing(error)) return null;
         throw error;
       }
+    };
+    // The second read of a range names the object the header came from: when it was
+    // replaced in between (the background job encrypting it), read it again from the top
+    // instead of answering bytes of the old shape from the new one.
+    const again = (error: unknown) => {
+      if (statusOf(error) === 412 && attempt < 3) return this.readPlain(key, range, throwMissing, attempt + 1);
+      throw error;
     };
 
     if (!range) {
@@ -872,7 +880,12 @@ export class StorageService {
     if (!isSealedStart(head)) {
       const end = Math.min(range.end, total - 1);
       if (range.start > end) return { ...base, chunks: noChunks(), length: 0, size: total, sealed: false };
-      const res = await get(`bytes=${range.start}-${end}`);
+      let res;
+      try {
+        res = await get(`bytes=${range.start}-${end}`, probe.ETag);
+      } catch (error) {
+        return again(error);
+      }
       if (!res) return null;
       if (!res.Body) throw new Error(`Object has no body: ${key}`);
       // A store that ignores Range would send the whole object: refuse rather than
@@ -890,7 +903,12 @@ export class StorageService {
     const end = Math.min(range.end, plainSize - 1);
     if (range.start > end) return { ...base, chunks: noChunks(), length: 0, size: plainSize, sealed: true };
     const plan = planRange(plainSize, range.start, end);
-    const res = await get(`bytes=${plan.storedStart}-${plan.storedEnd - 1}`);
+    let res;
+    try {
+      res = await get(`bytes=${plan.storedStart}-${plan.storedEnd - 1}`, probe.ETag);
+    } catch (error) {
+      return again(error);
+    }
     if (!res) return null;
     if (!res.Body) throw new Error(`Object has no body: ${key}`);
     if (res.ContentLength !== plan.storedEnd - plan.storedStart) {
