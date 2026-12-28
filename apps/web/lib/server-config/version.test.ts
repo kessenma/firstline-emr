@@ -35,6 +35,14 @@ describe("getVersionInfo", () => {
     expect(calls.length).toBe(0);
   });
 
+  test("every answer carries the server's version number", async () => {
+    const { f } = fakeFetch(200, { status: "identical", ahead_by: 0, html_url: "", commits: [] });
+    expect((await getVersionInfo({ FIRSTLINE_BUILD_VERSION: "1.2.0+3.abaaf68" }, f)).version).toBe("1.2.0+3.abaaf68");
+    expect((await getVersionInfo({ SOURCE_COMMIT: SHA, COOLIFY_BRANCH: "main", FIRSTLINE_UPDATE_CHECK: "off" }, f)).version).toMatch(
+      /^(\d+\.\d+\.\d+|0\.0\.0-abaaf68)$/,
+    );
+  });
+
   test("behind lists the newest commits first and caches", async () => {
     const { f, calls } = fakeFetch(200, {
       status: "ahead",
