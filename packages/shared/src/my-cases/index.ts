@@ -16,3 +16,5 @@ export * from './importCsv';
 export * from './cliCases';
 
 export * from './importRows';
+// The (i) sheet's words, shared by the web and the phone (round 2, Q26).
+export * from './stepsInfo';
