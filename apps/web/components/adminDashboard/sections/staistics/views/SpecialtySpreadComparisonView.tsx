@@ -85,7 +85,7 @@ const SpecialtySpreadComparisonView: React.FC = () => {
     return (
         <Card className="bg-card">
             <CardHeader className="space-y-1 pb-8">
-                <CardTitle className="text-xl font-bold tracking-tight sm:text-2xl text-foreground">
+                <CardTitle className="text-section-title text-foreground">
                     Clinician Specialties vs. Assigned Patient Specialties
                 </CardTitle>
                 <CardDescription className="text-sm text-muted-foreground sm:text-base">

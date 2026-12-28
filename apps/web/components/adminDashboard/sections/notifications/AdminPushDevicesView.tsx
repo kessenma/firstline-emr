@@ -21,6 +21,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Heading } from "@/components/ui/text";
 import {
   Smartphone,
   RefreshCw,
@@ -321,9 +322,9 @@ export function AdminPushDevicesView() {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <Heading level={3} role="label" tone="muted">
                 Total Devices
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold">{stats.totalDevices}</div>
@@ -332,9 +333,9 @@ export function AdminPushDevicesView() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <Heading level={3} role="label" tone="muted">
                 Active Devices
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <div className="text-2xl font-bold text-green-600">
@@ -345,9 +346,9 @@ export function AdminPushDevicesView() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <Heading level={3} role="label" tone="muted">
                 Platform Split
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <div className="flex gap-4">
@@ -367,9 +368,9 @@ export function AdminPushDevicesView() {
 
           <Card>
             <CardHeader className="pb-2">
-              <CardTitle className="text-sm font-medium text-muted-foreground">
+              <Heading level={3} role="label" tone="muted">
                 Environment
-              </CardTitle>
+              </Heading>
             </CardHeader>
             <CardContent>
               <div className="flex gap-4">

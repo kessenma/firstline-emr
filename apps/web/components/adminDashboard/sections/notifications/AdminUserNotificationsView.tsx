@@ -45,7 +45,7 @@ export function AdminUserNotificationsView() {
         <Card className="w-full">
             <CardHeader>
                 <div className="flex justify-between items-center">
-                    <CardTitle className="text-xl">User Notifications</CardTitle>
+                    <CardTitle>User Notifications</CardTitle>
                     <div className="flex space-x-2">
                         {/* Filter toggle button */}
                         <Button
