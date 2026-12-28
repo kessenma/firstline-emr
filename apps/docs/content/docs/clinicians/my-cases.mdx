@@ -1,6 +1,6 @@
 ---
 title: My cases and the Theatre list
-description: See the operations you're on, build and publish a mission's list, and call for someone when a case is missing a person.
+description: See the operations you're on and a mission's Theatre list, get onto a case, and answer a call when a case is missing a person.
 keyFiles:
   - apps/web/components/my-cases/MyCasesView.tsx
   - apps/web/components/my-cases/TheatreListView.tsx
@@ -20,8 +20,9 @@ code:
 ---
 
 **My cases** lists the operations you're on, in order: today first, tomorrow one tap away. The
-**Theatre list** shows every room of a mission, and is where planners build the list. **My cases**
-is in the bottom menu, both are in the menu under your picture, and each page links to the other.
+**Theatre list** shows every room of a mission. **My cases** is in the bottom menu, both are in the
+menu under your picture, and each page links to the other. Planners: see
+[Building the list](/clinicians/building-the-list/).
 
 ## My cases
 
@@ -44,8 +45,7 @@ is in the bottom menu, both are in the menu under your picture, and each page li
 
 **Start the case** turns the plan into the record: the people on it become the case's staff, and
 the patient moves to **Peri-Op / In Surgery**. Choosing **Peri-Op / In Surgery** in a patient's
-status menu does the same for today's case; with no case today, it makes one and starts it (a
-case planned for a later day stays where it is).
+status menu starts today's case, or makes one and starts it.
 
 The **(i)** button on both pages explains the four steps every case goes through: **Plan**,
 **Publish**, **Confirm** (the surgeon has seen the patient), **Start**.
@@ -77,8 +77,7 @@ Theatre list) for all of the mission's dates. On My cases they show only your ow
 ### "About" times
 
 Cases show a time such as **about 09:30**, worked out from the mission's day start and the planned
-minutes of the cases before. The order is what counts. A planner can type another time with a
-case's clock button: the case moves to where that time falls in its room.
+minutes of the cases before. The order is what counts.
 
 <Shot id="mycases-07-day-times" where="web" alt="The Day view: rooms side by side, cases as blocks down an hour scale, each marked with an about time">
   Same session. Theatre list, Amman Orthopedic Mission, Day view, today.
@@ -106,58 +105,12 @@ An admin picks one of three styles for each mission (see [Missions](/admin/missi
 
 Being on a case adds you to the patient's care team, and the chart reaches your phone.
 
-## Building the list (planners)
-
-<Shot id="mycases-02-theatre-draft" where="web" alt="The Theatre list for a planner: the planner tools, the People rail, Waiting and Gaps on this day, tomorrow's rooms with cases marked Draft, and the Draft bar with Publish tomorrow's list"
-  marks={[
-    { title: 'Planner tools', text: 'Suggest a plan, Order this day, Scheduling assistant: see Planner tools.', x: 100, y: 219 },
-    { title: 'Waiting and gaps', text: 'Cleared patients with no case, and cases missing a surgeon or anesthesia.', x: 100, y: 438 },
-    { title: 'Draft', text: 'Changed in the draft, not published yet.', x: 100, y: 656 },
-    { title: 'Publish', text: 'Stays in view with the number of unpublished changes.', x: 100, y: 801 },
-  ]}>
-  Local demo seeded with --my-cases, signed in as sara@demo.firstline.local (a planner of Amman
-  Orthopedic Mission). Theatre list, Day view, tomorrow, which is in draft. 1440x1200 viewport.
-</Shot>
-
-On a mission with a planner, changes wait in a **draft**: drag cases to order them or move them
-between rooms and days, put people on from the staff list or the mission's local staff, mark
-standby, cancel with a reason, confirm. Nobody else sees the draft. **Publish** makes it live and
-tells each person whose cases changed, once. If you leave a draft unpublished, you get a reminder
-after five minutes. When someone else changed a case since you started, Publish lists it first.
-
-There are two ways to set up a mission, chosen by the admin:
-
-- **Before the team arrives**: **Whole mission** shows a column per day and the **Waiting** pool of
-  cleared patients. Drag patients onto days, or **Import from a spreadsheet** (it never creates
-  patients; rows that need a fix are listed first). **Publish the mission's list**, and
-  everyone's charts reach their phones before they travel. Each case shows **To confirm** until a
-  surgeon has seen the patient on arrival.
-- **On the ground** (default): build tomorrow each evening and **Publish tomorrow's list**. From the
-  mission's reminder time a banner says when tomorrow has no list yet.
-
-<Shot id="mycases-03-mission-view" where="web" alt="Whole mission on a before-arrival mission: People, the Waiting pool of cleared patients on the left and a column of cases for each day">
-  Local demo seeded with --my-cases, signed in as amira@demo.firstline.local. Theatre list,
-  Irbid Follow-up Clinic (before the team arrives), Whole mission. The Waiting pool and the first
-  days; the rest scroll sideways. Four made-up patients were cleared and moved to Irbid so the pool
-  isn't empty.
-</Shot>
-
-**Hand over someone's cases** moves the open cases of a person who leaves early to someone else in
-one step. Suggesting a plan, room teams and the other tools that save clicks are on
-[Planner tools](/clinicians/planner-tools/).
-
 ## Calling for someone
 
-A case missing a surgeon, an assistant or anesthesia gets **Ask who can take this** in its **…**
-menu. It tells the mission's clinicians who could fill the place (everyone with the specialty when
-the mission has no members yet). Each can answer **I can take it**: under Pick your own that puts
-them on; otherwise the planner decides. When the place is filled another way (a planner, the room
-team, an import), the call closes and whoever sent it is told who took the place. A mission whose
-anesthesia is given by local staff sends no anesthesia calls.
-
-On the phone, **I can take it** also works without a connection: the answer waits on the phone
-and goes out with the time you tapped once you're back online. If someone else took the place
-first, you're told.
+When a case is missing a surgeon, an assistant or anesthesia, **Ask who can take this** (in its
+**…** menu) tells the clinicians who could fill the place. Answer **I can take it**: under Pick your
+own that puts you on; otherwise the planner decides. On the phone this works offline too: the
+answer goes out once you're back online, and you're told if someone else took the place first.
 
 ## Printing and the mission chat
 
@@ -173,10 +126,9 @@ admins can **Send to mission chat**, or tick it when publishing.
 
 In **Profile → Settings**:
 
-- **Start screen** chooses whether the app opens on the patient dashboard or My cases.
-- **Time display** sets how times show on the case lists: **Clock** (**Automatic**, **12-hour**
-  or **24-hour**) and **Time zone** (**Mission time**, **This device** or **Home time**, with a
-  home zone you pick).
+- **Start screen**: open on the patient dashboard or My cases.
+- **Time display**: **Clock** (**Automatic**, **12-hour** or **24-hour**) and **Time zone**
+  (**Mission time**, **This device** or **Home time**) for the case lists.
 - **Case list** under notifications switches these notices off; quiet hours apply.
 
 <Shot id="mycases-08-time-display" where="web" alt="The Time display card in Settings: Clock and Time zone choices and an example time">
@@ -186,6 +138,7 @@ In **Profile → Settings**:
 
 ## Related
 
+- [Building the list](/clinicians/building-the-list/)
 - [Planner tools](/clinicians/planner-tools/)
 - [Getting started: clinicians](/clinicians/doctor/)
 - [Getting started: triage](/clinicians/triage/)
