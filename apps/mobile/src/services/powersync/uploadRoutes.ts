@@ -108,7 +108,7 @@ export const UPLOAD_ROUTES = {
   case_list: readOnly(MY_CASES),
   case_assignments: readOnly(MY_CASES),
   case_calls: readOnly(MY_CASES),
-  case_list_drafts: readOnly('planners save drafts with PUT /api/my-cases/drafts (phone upload not wired yet)'),
+  case_list_drafts: readOnly('the phone upload is not wired yet: planners save drafts with PUT /api/my-cases/drafts'),
   mission_case_settings: readOnly('admins change them with PUT /api/my-cases/settings'),
   mission_roles: readOnly('admins mark planners and anesthesia leads with POST /api/my-cases/roles'),
   mission_local_staff: readOnly('planners and admins change the list with POST /api/my-cases/local-staff'),
