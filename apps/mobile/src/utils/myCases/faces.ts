@@ -36,8 +36,8 @@ export function initialsForName(name: string | null | undefined): string {
 }
 
 /**
- * A picture the phone can load as is: an http(s) address. A stored upload key (the account's
- * own photo before the server signs it) is not, so that person shows initials.
+ * A picture the phone can load as is: an http(s) address (the URLs the server hands out, see
+ * utils/facePhotos.ts). Anything else shows initials.
  */
 export function faceSrc(image: string | null | undefined): string | null {
   return image && /^https?:\/\//i.test(image) ? image : null;

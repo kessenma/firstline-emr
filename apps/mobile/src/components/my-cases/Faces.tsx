@@ -33,6 +33,8 @@ export const Face: React.FC<{ person: { name: string; image?: string | null }; s
       importantForAccessibility="no-hide-descendants"
     >
       <Avatar
+        // A new URL (fresh signed link) tries the picture again after a failed one.
+        key={person.image ?? 'initials'}
         src={person.image ?? undefined}
         initials={initialsForName(person.name)}
         alt={person.name}
