@@ -472,16 +472,17 @@ function MissionBoard({
   onPlan: (w: WaitingPatient, day: string) => void;
 }) {
   // A mission under way opens on today's column, not its first day; Plan defaults to the
-  // first day not yet past.
-  const strip = useRef<HTMLElement | null>(null);
+  // first day not yet past. The Waiting pool sits outside the scrolling strip, so the day
+  // columns start right of it and never slide under it.
+  const strip = useRef<HTMLDivElement | null>(null);
   const firstOpen = days.find((d) => d >= today) ?? days[0] ?? today;
   useEffect(() => {
     const el = strip.current?.querySelector<HTMLElement>(`[data-day="${firstOpen}"]`);
-    if (strip.current && el) strip.current.scrollLeft = Math.max(0, el.offsetLeft - strip.current.offsetLeft - 236);
+    if (strip.current && el) strip.current.scrollLeft = Math.max(0, el.offsetLeft);
   }, [firstOpen, days.length]);
   return (
-    <section ref={strip} aria-label="Mission" className="relative flex gap-3 overflow-x-auto pb-2">
-      <div className="sticky left-0 z-10 flex w-56 shrink-0 flex-col gap-2 rounded-lg border border-border bg-background p-2">
+    <section aria-label="Mission" className="flex gap-3">
+      <div className="flex w-56 shrink-0 flex-col gap-2 rounded-lg border border-border bg-background p-2 mb-2">
         <h2 className="px-1 text-sm font-semibold">{`Waiting (${waiting.length})`}</h2>
         <p className="px-1 text-caption text-muted-foreground">Cleared patients with no case. Drag one onto a day.</p>
         {waiting.map((w) => (
@@ -506,23 +507,25 @@ function MissionBoard({
           </div>
         ))}
       </div>
-      {days.map((d) => {
-        const dayCases = cases.filter((c) => c.plannedOn === d);
-        const g = groupDay(dayCases);
-        return (
-          <div key={d} data-day={d} className="flex w-72 shrink-0 flex-col gap-2 rounded-lg border border-border p-2" {...dropOn(d, null, 999)}>
-            <h2 className="px-1 text-sm font-semibold">{`${dayWord(d, today)}${dayWord(d, today) !== dayLabel(d) ? ` · ${dayLabel(d)}` : ""} · ${dayCases.filter((c) => !c.cancelledAt).length}`}</h2>
-            {g.rooms.map((r) => (
-              <div key={r.room} className="flex flex-col gap-1.5" {...dropOn(d, r.room, r.cases.length)}>
-                <h3 className="px-1 text-caption font-semibold text-muted-foreground">{r.room}</h3>
-                {r.cases.map((c, i) => row(c, { index: i, place: true, day: d, room: r.room, compact: true }))}
-              </div>
-            ))}
-            {g.standby.map((c) => row(c, { compact: true }))}
-            {g.cancelled.length > 0 && <p className="px-1 text-caption text-muted-foreground">{`${g.cancelled.length} cancelled`}</p>}
-          </div>
-        );
-      })}
+      <div ref={strip} className="relative flex min-w-0 flex-1 gap-3 overflow-x-auto pb-2">
+        {days.map((d) => {
+          const dayCases = cases.filter((c) => c.plannedOn === d);
+          const g = groupDay(dayCases);
+          return (
+            <div key={d} data-day={d} className="flex w-72 shrink-0 flex-col gap-2 rounded-lg border border-border p-2" {...dropOn(d, null, 999)}>
+              <h2 className="px-1 text-sm font-semibold">{`${dayWord(d, today)}${dayWord(d, today) !== dayLabel(d) ? ` · ${dayLabel(d)}` : ""} · ${dayCases.filter((c) => !c.cancelledAt).length}`}</h2>
+              {g.rooms.map((r) => (
+                <div key={r.room} className="flex flex-col gap-1.5" {...dropOn(d, r.room, r.cases.length)}>
+                  <h3 className="px-1 text-caption font-semibold text-muted-foreground">{r.room}</h3>
+                  {r.cases.map((c, i) => row(c, { index: i, place: true, day: d, room: r.room, compact: true }))}
+                </div>
+              ))}
+              {g.standby.map((c) => row(c, { compact: true }))}
+              {g.cancelled.length > 0 && <p className="px-1 text-caption text-muted-foreground">{`${g.cancelled.length} cancelled`}</p>}
+            </div>
+          );
+        })}
+      </div>
     </section>
   );
 }
