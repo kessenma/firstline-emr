@@ -59,9 +59,15 @@ import { StepsInfoSheet } from "./StepsInfoSheet";
 import { DRAG_PATIENT } from "./WaitingList";
 import { WeekBoard, type BoardSlots } from "./WeekBoard";
 import { openCasesOf } from "./draftEdits";
+import { teamFillOf } from "./teamEdits";
+import { movedInto, withMovedIn } from "./movedIn";
 import { useCaseActions, type PersonChoice } from "./useCaseActions";
 import { useCaseList, useCaseMissions, useCaseSettings, useDraftEditor, usePatientSummaries, useRefreshCases, useViewer } from "./useCaseData";
 import { usePeopleRail } from "./usePeopleRail";
+// Planner tools, round 2 (package W2b): built in their own files, mounted through the boards' slots.
+import { AssistantPanel } from "./AssistantPanel";
+import { CaseNotes, CaseWhy, DayTools, PlannerToolbar, RoomTeamControl, SelectAllLink, SelectSeveralBar, SuggestBanner, WaitingCheck, WaitingReason, useWaitingSelection } from "./PlannerAssistUI";
+import { usePlannerAssist } from "./usePlannerAssist";
 
 const DRAG_CASE = "application/x-firstline-case";
 
@@ -92,15 +98,21 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const shownView: CaseView = view ?? "day";
   const shownDay = day ?? today;
   const range = rangeFor(shownView, shownDay, today, m.mission);
-  const listQ = useCaseList(missionId, range.from, range.to, m.ready && !!s);
-  const list = listQ.data;
-  const refresh = useRefreshCases();
 
   const isPlannerish = !!s && (viewer?.isAdmin || s.mine.isPlanner || s.mine.isAnesthesiaLead);
   const draftMode = !!s && (s.settings.style !== "pick_own" || s.hasPlanner);
   const editsDrafts = draftMode && isPlannerish;
   const draftRange = { from: addDays(today, -1), to: addDays(today, 60) };
   const editor = useDraftEditor(missionId, draftRange.from, draftRange.to, m.ready && editsDrafts);
+  const listQ = useCaseList(missionId, range.from, range.to, m.ready && !!s);
+  const refresh = useRefreshCases();
+  // Live cases a draft moved here from a day outside the range (Move what didn't happen).
+  const moved = useMemo(() => movedInto(editsDrafts ? editor.drafts : [], { from: range.from, to: range.to }), [editsDrafts, editor.drafts, range.from, range.to]);
+  const movedQ = useCaseList(missionId, moved.from, moved.to, m.ready && !!s && !!moved.from);
+  const list = useMemo(
+    () => (listQ.data && moved.ids.size > 0 ? { ...listQ.data, cases: withMovedIn(listQ.data.cases, movedQ.data?.cases, moved.ids) } : listQ.data),
+    [listQ.data, movedQ.data, moved.ids],
+  );
 
   // Patients of the draft's new cases that neither Waiting nor the loaded cases know (not
   // cleared, or on another day): their names come from the shared patient list.
@@ -114,7 +126,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const namesQ = usePatientSummaries(unknownPatients);
   const patients = useMemo(() => {
     const map = new Map<string, CasePatientSummary>(namesQ.data ?? []);
-    for (const w of list?.waiting ?? []) map.set(w.id, { id: w.id, firstName: w.firstName, lastName: w.lastName, initials: w.initials, mrn: w.mrn, status: "Pre-Op / Cleared" });
+    for (const w of list?.waiting ?? []) map.set(w.id, { id: w.id, firstName: w.firstName, lastName: w.lastName, initials: w.initials, mrn: w.mrn, status: "Pre-Op / Cleared", dob: w.dob ?? null, weightKg: w.weightKg ?? null });
     return map;
   }, [list?.waiting, namesQ.data]);
 
@@ -158,6 +170,27 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   const [handingOver, setHandingOver] = useState(false);
   const dialogs: RowDialogs = { edit: setEditing, cancel: setCancelling, addPerson: setAdding, start: setStarting };
   const peopleQ = usePeople(missionId, isPlannerish || actions.mode === "live");
+  const assist = usePlannerAssist({
+    missionId,
+    ready: m.ready,
+    settings: s,
+    mission: m.mission,
+    today,
+    viewer,
+    isPlannerish: !!isPlannerish,
+    editsDrafts,
+    editor,
+    shown: drafted.cases,
+    live: list?.cases ?? [],
+    waiting,
+    patients,
+    people: peopleQ.data ?? [],
+    actions,
+    refresh,
+  });
+  const [assistantOpen, setAssistantOpen] = useState(false);
+  const waitingSel = useWaitingSelection(waiting);
+  const canArrangeDay = editsDrafts || (actions.mode === "live" && actions.can("arrange", null));
 
   const drafts = editor.drafts;
   const count = unpublishedCount(drafts);
@@ -210,7 +243,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
   });
 
   const row = (c: CaseListItem, opts: { time?: string | null; index?: number; place?: boolean; day?: string | null; room?: string; showDay?: boolean; compact?: boolean } = {}) => (
-    <div key={c.id} {...(opts.day && opts.index !== undefined ? dropOn(opts.day, opts.room ?? null, opts.index) : {})}>
+    <div key={c.id} className="flex flex-col" {...(opts.day && opts.index !== undefined ? dropOn(opts.day, opts.room ?? null, opts.index) : {})}>
       <CaseRow
         c={c}
         viewerId={viewer?.userId ?? null}
@@ -224,6 +257,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         dropProps={people.personDrop(c)}
         actions={<CaseActionsMenu c={c} actions={actions} viewerId={viewer?.userId ?? null} settings={s} dialogs={dialogs} />}
       />
+      {opts.compact ? <CaseWhy c={c} assist={assist} drafts={editor.drafts} line /> : <CaseNotes c={c} assist={assist} drafts={editor.drafts} />}
     </div>
   );
 
@@ -242,8 +276,13 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
     [peopleQ.data, s?.localStaff],
   );
 
-  const missingSurgeon = casesWithGap(inRange, "surgeon");
-  const missingAnesthesia = casesWithGap(inRange, "anesthesia");
+  // A role the room's team fills (draft or published) is not a gap (package W2c).
+  const teamFills = (c: CaseListItem, role: "surgeon" | "anesthesia") => teamFillOf(c, assist.byDay).some((a) => a.teamRole === role);
+  const surgeonGaps = casesWithGap(inRange, "surgeon");
+  const anesthesiaGaps = casesWithGap(inRange, "anesthesia");
+  const missingSurgeon = surgeonGaps.filter((c) => !teamFills(c, "surgeon"));
+  const missingAnesthesia = anesthesiaGaps.filter((c) => !teamFills(c, "anesthesia"));
+  const teamFilled = surgeonGaps.length - missingSurgeon.length + anesthesiaGaps.length - missingAnesthesia.length;
   const canPlanFromQueue = !!s && actions.can("plan_case", null);
   const { rail, canPut: canPutPeople } = people;
   const rangeWord = shownView === "day" ? `on ${dayLabel(shownDay)}` : shownView === "month" ? `in ${monthWord(shownDay)}` : shownView === "week" ? "this week" : "on this mission";
@@ -262,9 +301,18 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
     personDrop: people.personDrop,
     actionsFor: (c) => <CaseActionsMenu c={c} actions={actions} viewerId={viewer?.userId ?? null} settings={s} dialogs={dialogs} />,
     canArrange: (c) => c.status === "planned" && !c.cancelledAt && actions.can("arrange", c),
+    caseExtra: (c) => <CaseWhy c={c} assist={assist} drafts={editor.drafts} />,
   };
-  // Planner tools mount on the boards here (Order this day, room teams, select several).
-  const slots: BoardSlots = {};
+  // Planner tools on the boards (package W2b): the room's team, Same team as yesterday and
+  // Move what didn't happen by each day, select several and why a patient waits in Waiting.
+  const picking = canPlanFromQueue && assist.enabled;
+  const slots: BoardSlots = {
+    roomExtra: (d, room) => <RoomTeamControl assist={assist} day={d} room={room} people={peopleQ.data ?? []} localStaff={s?.localStaff ?? []} drafts={editor.drafts} />,
+    dayExtra: (d, dayCases) => <DayTools assist={assist} day={d} today={today} dayCases={dayCases} canArrange={canArrangeDay} />,
+    headerExtra: picking ? <SelectAllLink sel={waitingSel} total={waiting.length} /> : undefined,
+    itemLead: picking ? (w) => <WaitingCheck sel={waitingSel} w={w} /> : undefined,
+    itemExtra: (w) => <WaitingReason assist={assist} patientId={w.id} />,
+  };
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 pt-24 pb-48 text-foreground">
@@ -291,6 +339,14 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
       <FiltersRow filters={filters} onChange={setFilters} options={options} />
 
       <div className="flex flex-wrap gap-2">
+        <PlannerToolbar
+          assist={assist}
+          view={shownView}
+          day={shownDay}
+          dayCases={drafted.cases.filter((c) => c.plannedOn === shownDay)}
+          canArrange={canArrangeDay}
+          onOpenPanel={() => setAssistantOpen(true)}
+        />
         <Button type="button" size="sm" intent="outline" leftIcon={<Printer className="h-4 w-4" />} onClick={() => setPrinting(true)}>
           {`Print ${dayWord(shownDay, today).toLowerCase() === "today" ? "today" : dayLabel(shownDay)}`}
         </Button>
@@ -305,6 +361,9 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
           </Button>
         )}
       </div>
+
+      <SuggestBanner assist={assist} />
+      {picking && <SelectSeveralBar sel={waitingSel} assist={assist} days={assist.planDays} rooms={rooms} defaultDay={shownView === "day" && shownDay >= today ? shownDay : (assist.planDays[0] ?? today)} />}
 
       {list?.reminder === "no_list_tomorrow" && (
         <div role="status" className="flex items-center gap-2 rounded-lg border border-amber-600/40 bg-amber-50 p-3 text-sm text-amber-900 dark:bg-amber-950 dark:text-amber-200">
@@ -337,6 +396,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
               showWaiting={shownView === "day"}
               missingSurgeon={missingSurgeon}
               missingAnesthesia={missingAnesthesia}
+              teamFilled={teamFilled}
               anesthesiaSource={s.settings.anesthesiaSource}
               canPlan={canPlanFromQueue}
               onPlan={(w) => setPlanFor({ patient: w, day: shownDay })}
@@ -413,7 +473,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         }}
       />
       <DayListDialog open={printing} onOpenChange={setPrinting} missionId={missionId} day={shownDay} canPostToChat={canChat} />
-      <ImportDialog open={importing} onOpenChange={setImporting} missionId={missionId} onImported={() => { void editor.refetch(); refresh(); }} />
+      <ImportDialog open={importing} onOpenChange={setImporting} missionId={missionId} rooms={rooms} onImported={() => { void editor.refetch(); refresh(); }} />
       <HandOverDialog
         open={handingOver}
         onOpenChange={setHandingOver}
@@ -443,6 +503,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         onSubmit={(who, role) => adding && void actions.addPerson(adding, who, role)}
       />
       <StartCaseDialog c={starting} onOpenChange={(o) => !o && setStarting(null)} onSubmit={() => starting && void actions.start(starting)} />
+      {s && <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} missionId={missionId} settings={s.settings} canEdit={!!viewer?.isAdmin} />}
     </div>
   );
 }

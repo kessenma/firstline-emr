@@ -19,6 +19,8 @@ export interface CaseNotice {
   missionId: string | null;
   day?: string | null;
   patientId?: string | null;
+  /** The thing the notice is about, kept as the notification's source (default: the actor). */
+  sourceId?: string | null;
 }
 
 export const TITLES: Record<CaseNoticeKind, string> = {
@@ -51,7 +53,8 @@ export async function sendCaseNotice(n: CaseNotice): Promise<number> {
       recipientIds: to,
       ...(n.patientId ? { patientId: n.patientId } : {}),
       redirectTo: "/my-cases",
-      ...(n.actorId ? { sourceId: n.actorId, senderId: n.actorId } : {}),
+      ...(n.sourceId ?? n.actorId ? { sourceId: (n.sourceId ?? n.actorId)! } : {}),
+      ...(n.actorId ? { senderId: n.actorId } : {}),
       pushData: { type: "case_list", kind: n.kind, missionId: n.missionId ?? "org", ...(n.day ? { day: n.day } : {}) },
     });
     return to.length;

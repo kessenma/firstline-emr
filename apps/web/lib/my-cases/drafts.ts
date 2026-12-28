@@ -34,7 +34,7 @@ import { caseAssignments, caseListDrafts, caseListPublications, patients, surgic
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, sessionName } from "./http";
-import { actorOf, iso, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, iso, loadReadableScope, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { closeFilledCalls } from "./cases";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { initialsOf } from "@firstline/shared/my-cases";
@@ -66,7 +66,7 @@ const draftWhere = (scope: MissionScope, day: string, session: UserSession) =>
   and(eq(caseListDrafts.scopeKey, scope.scopeKey), eq(caseListDrafts.day, day), demoSpaceFilter(caseListDrafts.demoSpace, session));
 
 export async function getDrafts(missionId: string | null, from: string, to: string, session: UserSession) {
-  const scope = await loadScope(db, missionId, session);
+  const scope = await loadReadableScope(db, missionId, session);
   allowDraft(session, scope);
   const rows = await db
     .select()
@@ -158,7 +158,7 @@ export async function saveInTx(tx: MyCasesTx, scope: MissionScope, input: SaveDr
 
 export async function saveDraft(input: SaveDraftInput, session: UserSession): Promise<DraftWriteResponse> {
   const out = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     allowDraft(session, scope);
     return saveInTx(tx, scope, input, session);
   });
@@ -166,7 +166,7 @@ export async function saveDraft(input: SaveDraftInput, session: UserSession): Pr
 }
 
 export async function discardDraft(missionId: string | null, day: string, session: UserSession) {
-  const scope = await loadScope(db, missionId, session);
+  const scope = await loadWritableScope(db, missionId, session);
   allowDraft(session, scope);
   const gone = await db.delete(caseListDrafts).where(draftWhere(scope, day, session)).returning({ id: caseListDrafts.id });
   return { discarded: gone.length > 0 };
@@ -223,7 +223,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
     people.set(userId, p);
   };
   const out = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     const d = decide("publish", actorOf(session, scope), { settings: scope.settings, hasPlanner: scope.hasPlanner });
     if (!d.allowed) throw new MyCasesError(d.code === "use_draft" ? "not_allowed" : d.code, d.reason);
     const nowDate = new Date();

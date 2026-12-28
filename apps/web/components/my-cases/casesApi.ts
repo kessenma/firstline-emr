@@ -49,7 +49,8 @@ export class MyCasesApiError extends Error {
 
 type Method = "GET" | "POST" | "PUT" | "PATCH";
 
-async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
+/** One call to a My cases route (also used by plannerApi.ts for the round 2 routes). */
+export async function request<T>(method: Method, path: string, body?: unknown): Promise<T> {
   const res = await fetch(path, {
     method,
     credentials: "include",
@@ -73,7 +74,7 @@ async function request<T>(method: Method, path: string, body?: unknown): Promise
   throw new MyCasesApiError(message, res.status, (parsed.code as MyCasesErrorCode) ?? null, parsed.conflicts ?? [], parsed.details ?? []);
 }
 
-const q = (params: Record<string, string | number | boolean | null | undefined>): string => {
+export const q = (params: Record<string, string | number | boolean | null | undefined>): string => {
   const sp = new URLSearchParams();
   for (const [k, v] of Object.entries(params)) if (v !== null && v !== undefined && v !== "") sp.set(k, String(v));
   const s = sp.toString();

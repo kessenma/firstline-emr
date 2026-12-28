@@ -48,6 +48,9 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
 
   // Motion values for scroll-based animation
   const scrollY = useMotionValue(0);
+  // Once the page scrolls, the bar gets the page colour so content no longer shows through it
+  // (the logo sat on top of the Theatre list's filters).
+  const [scrolled, setScrolled] = useState(false);
   const languagePopoverTranslateX = useTransform(scrollY, [0, 100], [0, 120]);
   const languagePopoverTranslateY = useTransform(scrollY, [0, 100], [0, -35]);
   const languagePopoverScale = useTransform(scrollY, [0, 50], [1, 0.9]);
@@ -103,7 +106,9 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
   useEffect(() => {
     const handleScroll = () => {
       scrollY.set(window.scrollY);
+      setScrolled(window.scrollY > 4);
     };
+    handleScroll();
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, [scrollY]);
@@ -111,7 +116,7 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
   return (
     <>
       <nav
-        className={`fixed z-40 px-4 py-4 w-full md:px-4 ${className}`}
+        className={`fixed z-40 px-4 py-4 w-full md:px-4 transition-colors ${scrolled ? "border-b border-border bg-background" : ""} ${className}`}
         style={{}}
       >
         <div className="flex justify-between items-center gap-2 mx-auto max-w-7xl">

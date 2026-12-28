@@ -75,6 +75,8 @@ export interface CardKit {
   actionsFor: (c: CaseListItem) => React.ReactNode;
   /** May this person change the case's time (order and minutes)? */
   canArrange: (c: CaseListItem) => boolean;
+  /** Beside the status on a block: e.g. why Suggest a plan put the case there (package W2b). */
+  caseExtra?: (c: CaseListItem) => React.ReactNode;
 }
 
 export function DayBoard({
@@ -292,6 +294,7 @@ function TimeCard({
             <span className="text-muted-foreground">{` · ${minutesText}`}</span>
           </span>
           <span className="flex shrink-0 items-center gap-0.5">
+            {kit.caseExtra?.(c)}
             <StatusChip status={status} />
             {onEditTime && <IconButton type="button" label={`Change the time of ${c.patient.initials}`} icon={<Clock3 />} size="icon-sm" onClick={onEditTime} />}
             {kit.actionsFor(c)}

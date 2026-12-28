@@ -17,6 +17,7 @@ import { Languages } from "@/data/languages.enum";
 import { Countries } from "@/data/countries.enum";
 import { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum";
 import { storageService } from "@/lib/storage";
+import { isSiteAsset } from "@/lib/profile/imageUrl";
 import { telegramSignInAvailable } from "@/lib/confirmations/signIn";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import {
@@ -431,7 +432,8 @@ export const authOptions: NextAuthOptions = {
             if (
               dbUser?.image &&
               !dbUser.image.startsWith("http") &&
-              !dbUser.image.startsWith("https")
+              // The app's own /assets/ pictures (demo staff) are not storage keys.
+              !isSiteAsset(dbUser.image)
             ) {
               extendedToken.storageImage = dbUser.image;
             }
@@ -455,7 +457,7 @@ export const authOptions: NextAuthOptions = {
       } else if (
         extendedToken.image &&
         !extendedToken.image.startsWith("http") &&
-        !extendedToken.image.startsWith("https")
+        !isSiteAsset(extendedToken.image)
       ) {
         try {
           const originalPath = extendedToken.image;
