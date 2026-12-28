@@ -12,6 +12,7 @@ import { useState, useEffect } from "react";
 import { useToast } from "@/components/hooks/useToast";
 import type { ThemeMode } from '@firstline/shared/user';
 import type { UnitSystem } from '@firstline/shared/visits';
+import type { StartScreen } from '@firstline/shared/my-cases';
 
 // Default settings for new users - all notification settings default to false
 const DEFAULT_SETTINGS: UserSettings = {
@@ -38,6 +39,10 @@ interface UserSettings {
   lastViewSessionId?: string;
   themeMode?: ThemeMode;
   unitSystem?: UnitSystem;
+  /** D14: where the app opens after signing in (my-cases contract, user_settings). */
+  startScreen?: StartScreen;
+  /** D6: the "Case list" notification switch. */
+  notifyCaseList?: boolean | null;
 }
 
 // Using API wrapper in the hook below for auth-expiry handling and headers

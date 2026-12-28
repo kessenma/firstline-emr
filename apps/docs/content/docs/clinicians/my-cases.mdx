@@ -1,0 +1,122 @@
+---
+title: My cases and the Theatre list
+description: See the operations you're on, build and publish a mission's list, and call for someone when a case is missing a person.
+keyFiles:
+  - apps/web/components/my-cases/MyCasesView.tsx
+  - apps/web/components/my-cases/TheatreListView.tsx
+  - apps/web/components/my-cases/caseListView.ts
+code:
+  - apps/web/app/my-cases/page.tsx
+  - apps/web/app/theatre-list/page.tsx
+  - apps/web/components/my-cases/
+  - apps/web/components/patient-chart/cases/
+  - apps/web/components/adminDashboard/sections/missions/cases/
+  - apps/web/components/user-profile/settings/view/StartScreenSetting.tsx
+  - packages/shared/src/my-cases/
+  - docs/features/my-cases/
+---
+
+**My cases** lists the operations you're on, in order: today first, tomorrow one tap away. The
+**Theatre list** shows every room of a mission, and is where planners build the list. Both are in
+the bottom menu and the menu under your picture.
+
+## My cases
+
+<Shot id="mycases-01-my-cases" where="web" alt="My cases for a surgeon: today's cases by room, each with its place in the day, the patient's initials and record number, the operation, the other people on it and a status"
+  marks={[
+    { title: 'Day, Week, Mission', text: 'Today by default. Tomorrow is one tap away.' },
+    { title: 'Filters', text: 'Room, your role, status, specialty, surgeon.' },
+    { title: 'A row', text: 'Place in the day, patient initials and record number, operation, who else is on it, status.' },
+  ]}>
+  Local demo, signed in as the seeded doctor. My cases, Day view, today. Riverside Outreach has
+  today's list published, so two or three cases show in their rooms.
+</Shot>
+
+- Each row shows its place in the day, the patient's initials and record number, the operation,
+  your role, who else is on it, and a status: **Planned**, **Asked for**, **To confirm**,
+  **Ready**, **Running**, **Recovery**, **Signed** or **Cancelled**.
+- A case that moves or that you're taken off stays on the list for the rest of the day with a
+  line saying so ("Moved to Room 2", "Taken off by …"). Signed cases fold under **Done**.
+- The **…** menu opens the case on the Theatre list or the chart, and offers **Confirm**,
+  **Start the case** and **Take me off** when they apply.
+
+**Start the case** turns the plan into the record: the people on it become the case's staff, and
+the patient moves to **Peri-Op / In Surgery**. Joining a care team or picking a case no longer
+moves the patient by itself.
+
+## How you get onto a case
+
+An admin picks one of three styles for each mission (see [Missions](/admin/missions/#cases)):
+
+| Style | What you do |
+| --- | --- |
+| **Pick your own** (default) | **Put me on** from the Theatre list, or **Plan a case** from a patient's chart. You're on at once. |
+| **Picks need the planner's OK** | **Ask to be on this case**. It shows as **Asked for** until a planner accepts it. |
+| **Planner assigns** | The planners put people on cases. You get one notice when a list with your cases is published. |
+
+Being on a case adds you to the patient's care team, and the chart reaches your phone.
+
+## Building the list (planners)
+
+<Shot id="mycases-02-theatre-draft" where="web" alt="The Theatre list for a planner: rooms side by side, a case marked Draft, the Needs a surgeon and Needs anesthesia queues, and the Draft bar with Publish tomorrow's list"
+  marks={[
+    { title: 'Queues', text: 'Cleared patients with no case, and cases missing a surgeon or anesthesia.' },
+    { title: 'Draft', text: 'Changed in the draft, not published yet.' },
+    { title: 'Publish', text: 'Stays in view with the number of unpublished changes.' },
+  ]}>
+  Local demo, signed in as the seeded doctor (a planner of Riverside Outreach). Theatre list, Day
+  view, tomorrow, which is in draft. Drag one case to another room first so the Draft bar counts it.
+</Shot>
+
+On a mission with a planner, changes wait in a **draft**: drag cases to order them or move them
+between rooms and days, put people on from the staff list or the mission's local staff, mark
+standby, cancel with a reason, confirm. Nobody else sees the draft. **Publish** makes it live and
+tells each person whose cases changed, once. If you leave a draft unpublished, you get a reminder
+after five minutes. When someone else changed a case since you started, Publish lists it first.
+
+There are two ways to set up a mission, chosen by the admin:
+
+- **Before the team arrives**: the **Mission** view has a column per day and a **Waiting** pool of
+  cleared patients. Drag patients onto days, or **Import from a spreadsheet** (a dry run lists
+  rows that match no patient; the import never creates patients). **Publish the mission's list**,
+  and everyone's charts reach their phones before they travel. Each case shows **To confirm**
+  until a surgeon has seen the patient on arrival.
+- **On the ground** (default): build tomorrow each evening and **Publish tomorrow's list**. From the
+  mission's reminder time a banner says when tomorrow has no list yet.
+
+<Shot id="mycases-03-mission-view" where="web" alt="The Mission view of a before-arrival mission: the Waiting pool on the left and a column of cases for each day">
+  Local demo, signed in as amira@demo.firstline.local. Theatre list, mission Northern Surgical
+  Week, Mission view. The Waiting pool and the five planned days should be visible.
+</Shot>
+
+**Hand over someone's cases** moves the open cases of a person who leaves early to someone else in
+one step.
+
+## Calling for someone
+
+A case missing a surgeon, an assistant or anesthesia gets **Ask who can take this** in its **…**
+menu. It tells the mission's clinicians who could fill the place. Each can answer **I can take it**:
+under Pick your own that puts them on; otherwise the planner decides. A mission whose anesthesia is
+given by local staff sends no anesthesia calls.
+
+## Printing and the mission chat
+
+**Print** gives the day's list for the wall, with initials and record numbers only. Planners and
+admins can **Send to mission chat**, or tick it when publishing.
+
+<Shot id="mycases-04-day-list" where="web" alt="The printable day list: rooms, order, time, initials, record number, operation, surgeon and anesthesia">
+  Local demo, signed in as amira@demo.firstline.local. Theatre list, Riverside Outreach, today,
+  Print. Capture the dialog before printing.
+</Shot>
+
+## Settings
+
+In **Profile → Settings**, **Start screen** chooses whether the app opens on the patient dashboard
+or My cases. **Case list** under notifications switches these notices off; quiet hours apply.
+
+## Related
+
+- [Getting started: clinicians](/clinicians/doctor/)
+- [Getting started: triage](/clinicians/triage/)
+- [The patient chart](/clinicians/patient-chart/#cases)
+- [Missions](/admin/missions/#cases)

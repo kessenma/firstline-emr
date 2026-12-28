@@ -15,6 +15,7 @@ import {
   Users,
   UserRound,
   UserPlus,
+  CalendarClock,
 } from "lucide-react";
 import { useSession } from "next-auth/react";
 import axios from "axios";
@@ -145,6 +146,11 @@ export function BottomMenu({
       icon: Grid3X3,
       label: "Patient Dashboard",
       path: "/patient-dashboard",
+    },
+    {
+      icon: CalendarClock,
+      label: "My cases",
+      path: "/my-cases",
     },
     ...(isAdmin
       ? [

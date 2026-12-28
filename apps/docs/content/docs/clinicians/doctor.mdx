@@ -7,6 +7,8 @@ keyFiles:
   - apps/web/components/notifications/NotificationsViewModel.ts
 code:
   - apps/web/components/patient-dashboard/cells/TakeCaseCell.tsx
+  - apps/web/components/patient-dashboard/viewModel/usePatientMutations.ts
+  - apps/web/components/my-cases/
   - apps/web/components/patient-dashboard/filters/CareTeamScopeToggle.tsx
   - apps/web/components/patient-chart/care-team/
   - apps/web/app/api/patient/care-team/
@@ -43,7 +45,8 @@ then join the patient's care team, which also adds you to their Telegram convers
 ## What you see first
 
 **Home** shows your account type and specialties, with **Quick Actions** to the **Patient
-Dashboard**, messages, notifications and settings (also in the bottom menu). The dashboard lists
+Dashboard**, **My cases**, messages, notifications and settings (also in the bottom menu). You can
+make My cases the page the app opens on (Profile → Settings → **Start screen**). The dashboard lists
 every patient, including other specialties and untriaged patients, with names as initials.
 
 <Shot id="doctor-01-dashboard" where="web" alt="The patient dashboard for a clinician, with the care team toggle, filters, a Join Team button and the Clinician column"
@@ -86,7 +89,7 @@ recorded, and admins review them.
 
 | Role | What it means |
 | --- | --- |
-| **Surgeon (Lead)** | You're the lead clinician. The patient moves to **Peri-Op / In Surgery**. |
+| **Surgeon (Lead)** | You're the lead clinician. The status doesn't change: the patient moves to **Peri-Op / In Surgery** when their case starts. Choosing that status on the dashboard starts their nearest planned case. |
 | **Assistant** | You assist the lead surgeon. |
 | **Consulting** | You give consulting advice. |
 
@@ -111,6 +114,17 @@ Any role adds you to the patient's Telegram conversation, so you can
 After surgery, set the status on the dashboard to **Post-Op / In-Patient**, then **Post-Op /
 Discharged** when they go home (they move to the **Discharged** view).
 
+## Your cases
+
+**My cases** (bottom menu) lists the operations you're on, today first, with the room, order and
+who else is on each. How you get onto a case depends on the mission's style: put yourself on, ask
+the planner, or wait for the published list. See [My cases and the Theatre list](/clinicians/my-cases/).
+
+<Shot id="doctor-04-my-cases" where="web" alt="My cases with today's cases for a clinician and the My cases button in the bottom menu">
+  Local demo, signed in as the seeded doctor. Open My cases from the bottom menu, Day view, today.
+  The bottom menu's My cases button should be in the shot.
+</Shot>
+
 ## Two leads (care-team conflicts)
 
 If two clinicians both end up as **Surgeon (Lead)** (for example, both joined offline on the iPhone),
@@ -127,6 +141,7 @@ requests, and admin announcements. Lead requests arrive in **Messages**.
 ## Related
 
 - [The patient chart](/clinicians/patient-chart/)
+- [My cases and the Theatre list](/clinicians/my-cases/)
 - [Notes](/clinicians/notes/)
 - [Medications and prescriptions](/clinicians/prescriptions/)
 - [Getting started: triage](/clinicians/triage/)

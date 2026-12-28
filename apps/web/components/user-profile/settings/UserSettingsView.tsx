@@ -9,6 +9,7 @@ import type { UserSettingsType } from "./view/types";
 import UserInfoSection from "./view/UserInfoSection";
 import SettingsLoadingSkeleton from "./view/SettingsLoadingSkeleton";
 import UnitsSetting from "./view/UnitsSetting";
+import StartScreenSetting from "./view/StartScreenSetting";
 
 export default function UserSettingsView() {
   const { settings, isLoading } = useUserSettings();
@@ -63,6 +64,7 @@ export default function UserSettingsView() {
         ) : (
           <div className="flex flex-col gap-2">
             <UnitsSetting />
+            <StartScreenSetting />
             <UserInfoSection
               name={localSettings.name}
               email={localSettings.email}
