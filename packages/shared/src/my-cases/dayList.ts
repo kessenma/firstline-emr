@@ -5,6 +5,11 @@
 
 import type { AssignmentRole, DayListRow } from './api';
 import { dayLabel, minutesOfClock } from './days';
+import type { PlanTeamSlot } from './draft';
+import { teamFillFor } from './roomTeams';
+
+/** How a person a room team fills shows on the printed list and in the chat post. */
+export const ROOM_TEAM_MARK = ' (room team)';
 
 export interface DayListCase {
   id: string;
@@ -22,7 +27,10 @@ export interface DayListCase {
     state: 'asked' | 'on';
     publishedAt: string | null;
     removedAt: string | null;
+    userId?: string | null;
   }>;
+  /** Planned (not started); only planned cases take a room team's people. */
+  status?: string;
 }
 
 /** "Rania Barakat" → "R.B."; blanks give "?". */
@@ -45,10 +53,12 @@ function hhmm(minutes: number): string {
  * Rows in list order: by room (the mission's room order first, then others by name), then
  * `listPosition`, then creation; standby cases after every room. `startTime` (HH:MM) gives each
  * room's first case that time and adds planned minutes for the next ones; null leaves times out.
+ * `teams` (the day's published room teams) adds the people a room team fills on a planned case
+ * with nobody in that role, marked " (room team)" as the board's "From the room team".
  */
 export function dayListRows(
   cases: readonly DayListCase[],
-  opts: { roomOrder?: readonly string[]; startTime?: string | null } = {},
+  opts: { roomOrder?: readonly string[]; startTime?: string | null; teams?: readonly PlanTeamSlot[] } = {},
 ): DayListRow[] {
   const order = opts.roomOrder ?? [];
   const roomRank = (r: string | null) => {
@@ -79,7 +89,12 @@ export function dayListRows(
       time = hhmm(at);
       clock.set(room, at + (c.plannedMinutes ?? 0));
     }
-    const people = c.assignments.filter((a) => a.state === 'on' && a.publishedAt && !a.removedAt);
+    const people: Array<{ name: string; role: AssignmentRole }> = c.assignments.filter((a) => a.state === 'on' && a.publishedAt && !a.removedAt);
+    const team = c.room && !c.standby && (c.status ?? 'planned') === 'planned' ? (opts.teams ?? []).filter((t) => t.room === c.room!.trim()) : [];
+    if (team.length > 0) {
+      const held = c.assignments.filter((a) => !a.removedAt).map((a) => ({ userId: a.userId ?? null, role: a.role }));
+      for (const add of teamFillFor(held, team)) people.push({ name: `${add.name}${ROOM_TEAM_MARK}`, role: add.role });
+    }
     return {
       room,
       position: c.listPosition,

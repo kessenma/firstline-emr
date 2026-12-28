@@ -9,8 +9,9 @@
 // The views live in MonthGrid, WeekBoard and DayBoard; this file wires data and actions.
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { AlertTriangle, CalendarClock, FileUp, Printer, Users } from "lucide-react";
 import {
   ANESTHESIA_ROLES,
@@ -59,6 +60,7 @@ import { StepsInfoSheet } from "./StepsInfoSheet";
 import { DRAG_PATIENT } from "./WaitingList";
 import { WeekBoard, type BoardSlots } from "./WeekBoard";
 import { openCasesOf } from "./draftEdits";
+import { readTheatreUrl, shownMission, theatreHref, type TheatreUrl } from "./theatreUrl";
 import { teamFillOf } from "./teamEdits";
 import { movedInto, withMovedIn } from "./movedIn";
 import { useCaseActions, type PersonChoice } from "./useCaseActions";
@@ -71,33 +73,35 @@ import { usePlannerAssist } from "./usePlannerAssist";
 
 const DRAG_CASE = "application/x-firstline-case";
 
-export default function TheatreListView({ initialMissionId, initialDay }: { initialMissionId?: string | null; initialDay?: string | null }) {
+export default function TheatreListView() {
   const viewer = useViewer();
   const m = useCaseMissions();
-  useEffect(() => {
-    if (initialMissionId && m.ready && m.missions.some((x) => x.id === initialMissionId) && m.missionId !== initialMissionId) m.choose(initialMissionId);
-    // Only once, when the missions arrive.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m.ready]);
-  const missionId = m.missionId;
+  // Mission, day and view come from the address on every change (links, back and forward);
+  // picks write the address (theatreUrl.ts). No effect copies one into the other.
+  const url = readTheatreUrl(useSearchParams());
+  const missionId = m.ready ? shownMission(url, m.missions, m.missionId) : null;
+  const mission = m.missions.find((x) => x.id === missionId) ?? null;
   const settingsQ = useCaseSettings(missionId, m.ready);
   const s = settingsQ.data;
   const zone = s?.settings.timeZone ?? null;
   const today = todayIn(zone);
-  const [view, setView] = useState<CaseView | null>(null);
-  const [day, setDay] = useState<string | null>(initialDay ?? null);
   const [filters, setFilters] = useState<CaseFilters>(NO_FILTERS);
+  const goTo = (next: Partial<TheatreUrl>, mode: "push" | "replace" = "replace") => {
+    const href = theatreHref({ ...url, ...next });
+    if (mode === "push") window.history.pushState(null, "", href);
+    else window.history.replaceState(null, "", href);
+  };
+  const setView = (view: CaseView) => goTo({ view });
+  const setDay = (day: string) => goTo({ day });
+  const pickMission = (id: string | null) => {
+    m.choose(id);
+    goTo({ mission: id ?? "org" }, "push");
+  };
 
   // The view a mission opens on follows how its list is built (D17).
-  useEffect(() => {
-    if (!s) return;
-    setView((v) => v ?? (s.settings.itinerary === "before_arrival" ? "mission" : "day"));
-    setDay((d) => d ?? today);
-  }, [s, today]);
-
-  const shownView: CaseView = view ?? "day";
-  const shownDay = day ?? today;
-  const range = rangeFor(shownView, shownDay, today, m.mission);
+  const shownView: CaseView = url.view ?? (s?.settings.itinerary === "before_arrival" ? "mission" : "day");
+  const shownDay = url.day ?? today;
+  const range = rangeFor(shownView, shownDay, today, mission);
 
   const isPlannerish = !!s && (viewer?.isAdmin || s.mine.isPlanner || s.mine.isAnesthesiaLead);
   const draftMode = !!s && (s.settings.style !== "pick_own" || s.hasPlanner);
@@ -174,7 +178,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
     missionId,
     ready: m.ready,
     settings: s,
-    mission: m.mission,
+    mission,
     today,
     viewer,
     isPlannerish: !!isPlannerish,
@@ -326,7 +330,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         }
         actions={
           <>
-            <MissionPicker missions={m.missions} missionId={missionId} onChange={m.choose} />
+            <MissionPicker missions={m.missions} missionId={missionId} onChange={pickMission} />
             <Link href="/my-cases" className={cn(buttonVariants({ intent: "outline", size: "sm" }))}>
               My cases
             </Link>
@@ -335,7 +339,7 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
         }
       />
 
-      <ViewAndDay view={shownView} onView={setView} day={shownDay} today={today} onDay={setDay} onMission={m.mission ? () => setView("mission") : null} />
+      <ViewAndDay view={shownView} onView={setView} day={shownDay} today={today} onDay={setDay} onMission={mission ? () => setView("mission") : null} />
       <FiltersRow filters={filters} onChange={setFilters} options={options} />
 
       <div className="flex flex-wrap gap-2">
@@ -408,11 +412,10 @@ export default function TheatreListView({ initialMissionId, initialDay }: { init
               day={shownDay}
               today={today}
               cases={shown}
-              mission={m.mission}
+              mission={mission}
               draftDays={editsDrafts ? draftDays : undefined}
               onPick={(d) => {
-                setDay(d);
-                setView("day");
+                goTo({ day: d, view: "day" });
               }}
             />
           )}
