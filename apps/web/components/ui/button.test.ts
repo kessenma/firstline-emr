@@ -46,7 +46,10 @@ describe("old variant and size names draw what they drew before Phase 5a", () =>
       } catch (e) {
         out = `THROWS: ${String((e as Error).message).split(".")[0]}`;
       }
-      expect(out).toBe(m.html);
+      // A case that threw still throws; the words are the library's (React.Children.only
+      // before @radix-ui/react-slot 1.2.5, "Slot failed to slot onto its children" from it on).
+      if (m.html.startsWith("THROWS:")) expect(out.startsWith("THROWS:")).toBe(true);
+      else expect(out).toBe(m.html);
     },
   );
 });
