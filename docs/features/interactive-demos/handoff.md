@@ -191,7 +191,32 @@ Read what S actually landed in `lib/demo/seed.ts` (a `SEED_VERSION` after `2026-
    the lead).
 6. Base work on `origin/main` once My cases has merged; until then, on `feat/my-cases`.
 
-## 6. Open questions for Kyle
+## Kyle's answers (28 Dec 2026, board my-cases Q18 to Q22)
+
+Read these before the questions below; they win over the recommendations there.
+
+| Q | Answer |
+| --- | --- |
+| Q18 (shape) | A scenario in the real demo with a checklist card first, a site walkthrough second. "I don't want screen recordings. I was just thinking an interactive 'click through' type of experience. Probably would be best to even build a 'demo walk through harness' that can be used to make other UX" |
+| Q19 (where) | A nav link and a short demos page; scenarios say which entry to pick. "I would ultimately like to make a website for demo.firstline.care and direct people there. But I also have the demo experience in the mobile app already" |
+| Q20 (anesthesia) | Yes: add an anesthesia entry choice and a seeded anesthesia account as part of the demos work |
+| Q21 (guidance) | A checklist that ticks as the visitor acts, self-guided. "I'm ok with them demoing all the experiences but the ones I'm thinking about initially are the patient onboarding experience, the case management demo we're building, the patient dashboard, and the admin dashboard with some of the admin UX" |
+| Q22 (phone) | Web first; the phone story once a demo phone build is out |
+| Q4 of this doc | Decided by the My cases lead: each visitor gets their own copy of the demo missions' case settings and drafts (package S) |
+
+What that means for the next agent's plan:
+
+- **Build a harness, not one demo.** One reusable walkthrough engine (scenario file: steps, the
+  action that ticks each step, the screen it lives on, the entry choice it needs) and the checklist
+  card that renders it, so new scenarios are data, not code.
+- **First four scenarios**: patient onboarding, My cases (both itinerary ways), the patient
+  dashboard, the admin dashboard (a chosen part of it).
+- **demo.firstline.care** today *is* the demo app (it and app.firstline.care answer from the same
+  server). A demos website at that address means moving the app's demo entry to another name or
+  path, or serving the demos page from the app itself. Settle that with Kyle before building; the
+  phone app's demo entry may point at the current address (check `apps/mobile/src` for it).
+
+## 6. Open questions for Kyle (answered above, kept for the record)
 
 Recommended answer first.
 
