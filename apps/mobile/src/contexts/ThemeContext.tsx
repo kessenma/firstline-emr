@@ -1,6 +1,7 @@
-import React, { createContext, useContext, ReactNode } from 'react';
+import React, { createContext, useContext, useMemo, ReactNode } from 'react';
 import { useColorScheme } from 'react-native';
 import { createTheme, type Theme, type ThemeMode } from '../utils/theme';
+import type { OrgThemeByMode } from '../utils/orgThemeColors';
 
 interface ThemeContextType {
   theme: Theme;
@@ -11,12 +12,17 @@ const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
 
 interface ThemeProviderProps {
   children: ReactNode;
+  /**
+   * The organization's colours for both modes (design-system Phase 9; App.tsx passes
+   * useOrgTheme()). Null or absent: Firstline's greyscale theme.
+   */
+  brand?: OrgThemeByMode | null;
 }
 
-export function ThemeProvider({ children }: ThemeProviderProps) {
+export function ThemeProvider({ children, brand }: ThemeProviderProps) {
   const systemColorScheme = useColorScheme();
   const themeMode: ThemeMode = systemColorScheme === 'dark' ? 'dark' : 'light';
-  const theme = createTheme(themeMode);
+  const theme = useMemo(() => createTheme(themeMode, brand?.[themeMode]), [themeMode, brand]);
 
   return (
     <ThemeContext.Provider value={{ theme, themeMode }}>

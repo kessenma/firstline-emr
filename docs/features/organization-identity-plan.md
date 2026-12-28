@@ -48,6 +48,8 @@ they're dealing with, in the organization's colors, and agree to that organizati
   organization on a separate server.
 - A base language other than English for legal documents (roadmap, D8).
 - Changing the colors of the staff-facing web app or the iPhone app in the first pass (Phase 7).
+  Done since: design-system plan Phase 9 (`docs/features/design-system/README.md`) applies
+  the organization's colors to staff pages and the phone automatically.
 - Legal advice. The boilerplate is a starting point that each organization must have reviewed.
 - Editing the short in-app consent prompts (video call photo and transcription consent). They
   stay in code, translated, but use the organization name where they name one.
@@ -200,13 +202,17 @@ and the storage hostname exposed to patients, and the URL would change if storag
   no dependencies), a hex field, and up to five suggestions taken from the uploaded logo
   (`sharp` stats).
 - The server derives the variables the app already uses: `--primary`, `--primary-foreground`,
-  `--accent`, `--accent-foreground`, `--ring`, for light and dark mode.
+  `--accent`, `--accent-foreground`, `--ring`, for light and dark mode. Since design-system
+  Phase 9 the shared `orgTheme()` derives them instead (`--primary`, `--primary-hover`,
+  `--primary-text`, `--ring`, `--brand-accent`; never `--accent`, so hover and selected stay
+  grey), with contrast floors in both modes.
 - Text on a brand color is black or white, whichever contrasts more: admins don't pick it.
 - Warnings, not blocks: below 3:1 against the page background (WCAG for UI elements) the editor
   says so and suggests a darker or lighter shade.
 - Applied with a `<style>` from a server `layout.tsx` on patient routes first (`telegram-patient`,
   `rx-order/patient`, `rx-order/pharmacy`, `call`). Staff pages keep Firstline colors until
-  Phase 7.
+  Phase 7. Since design-system Phase 9: staff pages (the root layout) and the phone use the
+  colors whenever an admin set one, with no switch (Kyle, Q9); patient pages keep their switch.
 
 **D12. One shared iPhone app; it reads the profile from whichever server it's pointed at.**
 All clients use the same App Store app. `GET /api/org/profile` (no session) returns name, short
@@ -577,11 +583,11 @@ mark, and switching back shows the dummy organization's logo again.
 
 ### Phase 7: Later (being explored)
 
-- Staff web colors, then mobile colors (`createTheme(mode, brand)`).
+- Staff web colors, then mobile colors (`createTheme(mode, brand)`). Built: design-system Phase 9.
 - A base language other than English for legal documents (on the docs roadmap).
-- A wide logo for nav bars and headers.
+- A wide logo for nav bars and headers. Built: design-system Phase 9 (sign-in header).
 - Mobile admin dashboard sections.
-- Dark-background logo variant.
+- Dark-background logo variant. Built: design-system Phase 9.
 - Machine-translated first drafts of patient documents (the translation service only does
   Arabic ↔ English today).
 - Branding/logo files included when media backups land (roadmap).

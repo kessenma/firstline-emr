@@ -14,6 +14,7 @@ import { useEffect, useId, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
 import { X } from "lucide-react";
+import { IconButton } from "@/components/ui/button";
 import { isDemoVisitorEmail } from "@firstline/shared/demo";
 import { useDemo } from "@/components/demo/useDemo";
 import { StartHereView } from "./StartHereView";
@@ -71,15 +72,16 @@ export function StartHereCard({
       <h2 id={`${id}-title`} className="pr-10 text-lg font-semibold leading-tight text-foreground">
         {START_HERE_LABEL}
       </h2>
-      <button
+      <IconButton
         type="button"
+        size="icon-sm"
         onClick={close}
-        aria-label={T.close}
-        className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+        label={T.close}
+        tooltip={false}
+        className="absolute right-3 top-3"
         data-start-here-close
-      >
-        <X className="h-4 w-4" aria-hidden="true" />
-      </button>
+        icon={<X aria-hidden="true" />}
+      />
       <div className="mt-2">
         <StartHereView shown={shown} currentPath={currentPath} headingLevel={3} />
       </div>

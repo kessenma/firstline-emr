@@ -142,26 +142,34 @@ describe("reportOnlyContentPolicy", () => {
   });
 
   test("names no reporting address and no framing rule (ignored in report-only form)", () => {
-    const policy = reportOnlyContentPolicy({ ...ENV, OBJECT_STORAGE_ENDPOINT: "storage.example.org" });
+    const policy = reportOnlyContentPolicy({ ...ENV, NEXTAUTH_URL: "https://emr.example.org" });
     expect(policy).not.toMatch(/report-uri|report-to|frame-ancestors/);
   });
 
-  test("object storage, the call service and the analytics console are added from the settings", () => {
+  test("the server's public address, the call service and the analytics console come from the settings", () => {
     const d = directives({
       ...ENV,
-      OBJECT_STORAGE_ENDPOINT: "storage.example.org",
+      NEXTAUTH_URL: "https://emr.example.org",
       NEXT_PUBLIC_LIVEKIT_URL: "wss://calls.example.org",
       NEXT_PUBLIC_ANALYTICS_URL: "https://stats.example.org/login",
     });
-    expect(d["img-src"]).toContain("https://storage.example.org");
-    expect(d["media-src"]).toContain("https://storage.example.org");
-    expect(d["connect-src"]).toEqual(["'self'", "https://storage.example.org", "wss://calls.example.org", "https://calls.example.org"]);
+    expect(d["img-src"]).toContain("https://emr.example.org");
+    expect(d["media-src"]).toContain("https://emr.example.org");
+    expect(d["connect-src"]).toEqual(["'self'", "https://emr.example.org", "wss://calls.example.org", "https://calls.example.org"]);
     expect(d["frame-src"]).toEqual(["'self'", "blob:", "https://stats.example.org"]);
   });
 
-  test("a storage setting written as a full address keeps its scheme and port", () => {
-    expect(directives({ ...ENV, OBJECT_STORAGE_ENDPOINT: "http://127.0.0.1:9100/" })["img-src"]).toContain(
-      "http://127.0.0.1:9100",
+  test("stored files come from this server only: the storage service's address is never named", () => {
+    const d = directives({ ...ENV, OBJECT_STORAGE_ENDPOINT: "storage.example.org" });
+    expect(d["img-src"]).toEqual(["'self'", "data:", "blob:"]);
+    expect(d["media-src"]).toEqual(["'self'", "data:", "blob:"]);
+    expect(d["connect-src"]).toEqual(["'self'"]);
+    expect(reportOnlyContentPolicy({ ...ENV, OBJECT_STORAGE_ENDPOINT: "http://127.0.0.1:9100/" })).not.toContain("9100");
+  });
+
+  test("the public address keeps its scheme and port", () => {
+    expect(directives({ ...ENV, NEXTAUTH_URL: "http://localhost:3000/" })["img-src"]).toContain(
+      "http://localhost:3000",
     );
   });
 
@@ -174,7 +182,7 @@ describe("reportOnlyContentPolicy", () => {
   });
 
   test("settings that are not addresses add nothing", () => {
-    const d = directives({ ...ENV, OBJECT_STORAGE_ENDPOINT: "  ", NEXT_PUBLIC_LIVEKIT_URL: "not an address" });
+    const d = directives({ ...ENV, NEXTAUTH_URL: "  ", NEXT_PUBLIC_LIVEKIT_URL: "not an address" });
     expect(d["img-src"]).toEqual(["'self'", "data:", "blob:"]);
     expect(d["connect-src"]).toEqual(["'self'"]);
   });

@@ -514,7 +514,7 @@ export default function ProfileUpdateRequestsView() {
             style={[styles.retryButton, { backgroundColor: colors.primary }]}
             onPress={refreshRequests}
           >
-            <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Retry</Text>
+            <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Retry</Text>
           </TouchableOpacity>
         </View>
       </View>

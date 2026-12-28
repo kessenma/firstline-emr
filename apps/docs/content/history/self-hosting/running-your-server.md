@@ -1,3 +1,4 @@
+- 2026-12-27: Server Setup shows the server's version number above its commit. (73a5fbb6)
 - 2026-12-12: Admins can open Coolify from the admin dashboard and Server Setup. (0018c677)
 - 2026-12-12: Server Setup shows the running version, an update check and a diagnostic report. (8d17f44b)
 - 2026-12-12: The admin dashboard has a setup checklist, on the web and in the app. (7c4a1485)

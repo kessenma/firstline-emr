@@ -178,7 +178,7 @@ function updatedPatientRow() {
     id: PATIENT,
     firstName: "Testa",
     lastName: "Patientson",
-    priority: "High",
+    priority: "Urgent",
     status: "Pre-Op / Cleared",
     specialties: ["Cardiology"],
     hospital: "Made-up Hospital",
@@ -469,7 +469,7 @@ describe("routes that stay open to a doctor outside the team", () => {
         module: "@/app/api/patient/[id]/route",
         method: "PATCH",
         path: (p) => `/api/patient/${p}`,
-        body: { priority: "High" },
+        body: { priority: "Urgent" },
       },
       PATIENT,
     );
@@ -484,7 +484,7 @@ describe("routes that stay open to a doctor outside the team", () => {
       module: "@/app/api/patient/[id]/route",
       method: "PATCH",
       path: (p) => `/api/patient/${p}`,
-      body: { priority: "High" },
+      body: { priority: "Urgent" },
     },
     {
       name: "triage PATCH",
@@ -505,7 +505,7 @@ describe("routes that stay open to a doctor outside the team", () => {
       // The chart stays closed to them, so the record of chart access gets nothing.
       expect(recorded).toEqual([]);
       expect(r.body.patient.id).toBe(PATIENT);
-      expect(r.body.patient.priority).toBe("High");
+      expect(r.body.patient.priority).toBe("Urgent");
       for (const field of CHART_ONLY_FIELDS) expect(r.body.patient).not.toHaveProperty(field);
     });
 

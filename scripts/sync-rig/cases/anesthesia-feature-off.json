@@ -1,0 +1,19 @@
+{
+  "v": 1,
+  "name": "anesthesia-feature-off",
+  "note": "The anesthesia record is switched off while a doctor's phone still offers it (an old profile, or offline). The case and its entry are refused with feature_off; the phone keeps both as 'Not on the server' instead of losing them.",
+  "expect": [],
+  "phones": ["doctorA"],
+  "web": ["admin"],
+  "steps": [
+    { "do": "api", "as": "admin", "op": { "kind": "api.patient.create", "id": "$p1", "firstName": "Bashir", "lastName": "Rigford", "specialty": "S1" } },
+    { "do": "api", "as": "admin", "op": { "kind": "admin.beta", "key": "anesthesia_record", "enabled": false } },
+    { "do": "settle" },
+    { "do": "net", "phone": 0, "api": "down", "sync": "down" },
+    { "do": "write", "phone": 0, "op": { "kind": "anes.start", "id": "$c1", "patientId": "$p1", "mode": "local_only", "operation": "Rig operation", "staff": [{ "id": "$s1", "role": "surgeon", "who": "doctorA" }] } },
+    { "do": "write", "phone": 0, "op": { "kind": "anes.entry", "id": "$x1", "caseId": "$c1", "table": "readings" } },
+    { "do": "net", "phone": 0, "api": "up", "sync": "up" },
+    { "do": "settle" },
+    { "do": "api", "as": "admin", "op": { "kind": "admin.beta", "key": "anesthesia_record", "enabled": true } }
+  ]
+}

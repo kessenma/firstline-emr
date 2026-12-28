@@ -125,7 +125,7 @@ const AudioRecorder: React.FC<AudioRecorderProps> = ({
 
     return (
         <Button
-            variant="outline"
+            intent="outline"
             size="icon"
             onClick={isRecording ? stopRecording : startRecording}
             disabled={isUploading}

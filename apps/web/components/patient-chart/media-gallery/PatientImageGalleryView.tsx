@@ -2,7 +2,7 @@
 "use client";
 
 import React, { useRef, useState, useMemo } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { usePatientImageGalleryViewModel, UploadingPhoto } from "./PatientImageGalleryViewModel";
 import { useDropzone } from "react-dropzone";
 import { MediaViewer } from "@/components/ui/MediaViewer";
@@ -156,9 +156,8 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                             <Button
                                 onClick={uploadPhotos}
                                 disabled={isUploading}
-                                variant="default"
+                                intent="primary"
                                 size="sm"
-                                className="gap-1"
                             >
                                 <Upload className="h-4 w-4" />
                                 Upload All
@@ -168,9 +167,8 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                         {!isUploading && (
                             <Button
                                 onClick={clearPendingUploads}
-                                variant="outline"
+                                intent="outline"
                                 size="sm"
-                                className="gap-1"
                             >
                                 <Trash2 className="h-4 w-4" />
                                 Clear
@@ -274,14 +272,9 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
 
                                             <div className="shrink-0">
                                                 {photo.status === "error" ? (
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        className="h-8 w-8 text-muted-foreground hover:text-foreground"
-                                                        onClick={() => retryFailedUpload(photo.id)}
-                                                    >
-                                                        <RefreshCw className="h-4 w-4" />
-                                                    </Button>
+                                                    <IconButton label="Retry upload" icon={<RefreshCw className="h-4 w-4" />}
+                                                        size="icon-sm"
+                                                        onClick={() => retryFailedUpload(photo.id)} />
                                                 ) : photo.status === "pending" ? (
                                                     // Drops the file from the
                                                     // upload queue. It was
@@ -289,16 +282,17 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                                                     // *saved* photo list by an
                                                     // upload id, so it never
                                                     // matched anything.
-                                                    <button
-                                                        className="rounded-full bg-muted/50 p-1 text-foreground transition-colors hover:bg-muted"
-                                                        aria-label="Remove from upload queue"
+                                                    <IconButton
+                                                        label="Remove from upload queue"
+                                                        icon={<X />}
+                                                        intent="secondary"
+                                                        size="icon-sm"
+                                                        shape="round"
                                                         onClick={(e) => {
                                                             e.stopPropagation();
                                                             removePendingUpload(photo.id);
                                                         }}
-                                                    >
-                                                        <X size={16} />
-                                                    </button>
+                                                    />
                                                 ) : null}
                                             </div>
                                         </motion.div>
@@ -359,16 +353,17 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                                 </div>
                                 {uploadingPhotos.length > 0 ? (
                                     <p className="text-sm text-muted-foreground">
-                                        <button
+                                        <Button
                                             type="button"
-                                            className="text-primary font-medium hover:underline focus:outline-hidden"
+                                            intent="link"
+                                            size="sm"
                                             onClick={(e) => {
                                                 e.stopPropagation();
                                                 open();
                                             }}
                                         >
                                             Add more files
-                                        </button>
+                                        </Button>
                                     </p>
                                 ) : (
                                     <>
@@ -408,20 +403,20 @@ const PatientImageGalleryView: React.FC<PatientImageGalleryViewProps> = ({ patie
                         ) : undefined
                     }
                     headerActions={
-                        <button
+                        <IconButton
                             type="button"
+                            label="Delete photo"
+                            icon={<Trash2 />}
+                            intent="destructive-quiet"
+                            shape="round"
                             onClick={() => void handleDeleteSaved()}
                             disabled={deleting}
-                            className="rounded-full p-2 text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
-                            aria-label="Delete photo"
                             title={
                                 selectedIsDemo
                                     ? "Remove this photo. It was never uploaded."
                                     : "Delete this photo from the chart"
                             }
-                        >
-                            <Trash2 size={18} />
-                        </button>
+                        />
                     }
                 />
             )}

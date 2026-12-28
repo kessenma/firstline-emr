@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, test } from "bun:test";
 import crypto from "crypto";
 import { encryptBackup } from "../encryptionService";
-import { createPartUploads, type PartStore, type PartUploadDeps, type NewBackupRow } from "./session";
+import { createPartUploads, type PartStore, type PartUploadDeps, type NewBackupRow, type SealedObjectWriter } from "./session";
 import { finishPartUpload, uploadBackupInParts, PartUploadError } from "./client";
+import { FileSealer, openBuffer, wrappingKeyId } from "../../storage/fileCrypto";
 
 // ── An in-memory object store with S3's multipart calls ──
 
@@ -31,10 +32,17 @@ class MemoryStore implements PartStore {
       truncated: false,
     };
   }
-  async createMultipartUpload(key: string) {
+  async createMultipartUpload(key: string, _contentType?: string, sealed?: boolean) {
     const id = `mp-${++this.n}`;
     this.multiparts.set(id, { key, parts: new Map() });
+    if (sealed) this.sealedKeys.add(key);
     return id;
+  }
+  /** Keys stored as sealed files; the sealer is a pass-through unless a test sets one. */
+  sealedKeys = new Set<string>();
+  sealerFor: ((key: string) => SealedObjectWriter) | null = null;
+  startSealedObject(key: string): SealedObjectWriter {
+    return this.sealerFor ? this.sealerFor(key) : { push: (b) => [Buffer.from(b)], finish: () => [] };
   }
   async uploadPart(key: string, id: string, partNumber: number, body: Uint8Array) {
     const mp = this.multiparts.get(id);
@@ -197,7 +205,36 @@ describe("backup upload in parts", () => {
     expect(row.tables).toEqual([{ tableName: "patients", recordCount: 80, columns: ["id", "first_name"] }]);
     // The stored copy is the file, and the staging object is gone.
     expect(store.objects.get(row.filePath)!.equals(file)).toBe(true);
+    expect(store.sealedKeys.has(row.filePath)).toBe(true);
     expect([...store.objects.keys()].filter((k) => k.includes("/backups/uploads/") && !k.endsWith(".json"))).toEqual([]);
+  });
+
+  test("the stored backup is the sealed file, which opens to the backup", async () => {
+    const raw = crypto.randomBytes(32);
+    const key = { id: wrappingKeyId(raw), key: raw };
+    store.sealerFor = (path) => new FileSealer(key, path);
+    const file = backupJson(400);
+    const { uploadId } = (await startFor(file)).body as any;
+    await sendAll(uploadId, file);
+    const { status } = await finishAndWait(uploadId, { checksum: sha(file) });
+    expect(status.body).toMatchObject({ status: "done" });
+    const row = inserted[0];
+    const stored = store.objects.get(row.filePath)!;
+    expect(stored.includes(Buffer.from("Madeup 1"))).toBe(false);
+    expect(openBuffer(stored, (id) => (id.equals(key.id) ? raw : null), row.filePath).equals(file)).toBe(true);
+    expect(row.fileSize).toBe(file.length);
+  });
+
+  test("without a storage key the backup is not stored and the upload says why", async () => {
+    store.sealerFor = () => {
+      throw new Error("no storage key");
+    };
+    const file = backupJson();
+    const { uploadId } = (await startFor(file)).body as any;
+    await sendAll(uploadId, file);
+    const { status } = await finishAndWait(uploadId, { checksum: sha(file) });
+    expect(status.body).toMatchObject({ status: "failed" });
+    expect(inserted).toHaveLength(0);
   });
 
   test("refuses a part sent out of order", async () => {

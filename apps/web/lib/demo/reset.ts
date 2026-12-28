@@ -157,6 +157,8 @@ async function seed(tx: SeedTx): Promise<void> {
     organization: true,
     // A demo has the anesthesia record on for every visitor, with one sample case.
     anesthesiaRecord: true,
+    // And the two missions' case lists (My cases), each visitor planning on their own copy.
+    myCases: true,
     reviewerPassword: demoReviewerPassword(),
   });
 }

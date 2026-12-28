@@ -1,6 +1,9 @@
 packages:
   - 'apps/*'
   - 'packages/*'
+  # The sync rig: test code only, never built into an image. A workspace package so its
+  # dependency (@powersync/node) is in pnpm-lock.yaml, where Dependabot and updates see it.
+  - 'scripts/sync-rig'
 
 # Wait seven days (in minutes) before installing a newly published version, so a bad
 # release has time to be noticed and pulled first. Read by pnpm 10.16 and later; the

@@ -45,7 +45,7 @@ const tabsTriggerVariants = cva(
         styled:
           "relative flex-1 border border-border rounded-lg p-2 text-left hover:border-border/80 cursor-pointer data-[state=active]:border-transparent data-[state=active]:shadow-xs first:rounded-r-none [&:not(:first-child):not(:last-child)]:rounded-none last:rounded-l-none first:border-r-0 [&:not(:first-child):not(:last-child)]:border-r-0",
         underline:
-          "border-b-2 border-transparent px-4 py-2 data-[state=active]:border-primary data-[state=active]:text-primary",
+          "border-b-2 border-transparent px-4 py-2 data-[state=active]:border-primary data-[state=active]:text-primary-text",
         pills:
           "rounded-full px-4 py-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground hover:bg-muted",
       },

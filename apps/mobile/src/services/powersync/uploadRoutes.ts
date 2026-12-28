@@ -21,7 +21,8 @@ export type SpecialUploadHandler =
   | 'patient_list_items'
   | 'patient_encounters'
   | 'patient_observations'
-  | 'anesthesia';
+  | 'anesthesia'
+  | 'case_list_drafts';
 
 const readOnly = (reason: string): UploadRoute => ({ kind: 'serverWrittenOnly', reason });
 const VIA_API = 'the phone only reads it; changes go through the API and sync back';
@@ -35,6 +36,7 @@ const anesthesiaEntry = (...extra: string[]): UploadRoute => ({
   uploadsAfter: ['patients', 'patient_encounters', 'surgical_cases', 'case_staff', ...extra],
 });
 const ANESTHESIA_LIST = 'admins change it through /api/anesthesia; the phone reads the synced rows';
+const MY_CASES = 'changed through the My cases routes; the phone reads the synced rows';
 
 /**
  * Every synced (not localOnly) table in powerSyncSchema, and only those.
@@ -101,6 +103,18 @@ export const UPLOAD_ROUTES = {
   case_templates: readOnly(ANESTHESIA_LIST),
   drug_list: readOnly(ANESTHESIA_LIST),
   la_limit_tables: readOnly('an admin picks the limit table with POST /api/anesthesia/limit-table'),
+  // My cases (docs/features/my-cases/contract.md): changes go through /api/my-cases and sync back.
+  case_list: readOnly(MY_CASES),
+  case_assignments: readOnly(MY_CASES),
+  case_calls: readOnly(MY_CASES),
+  // A planner's draft, edited offline on the phone: the whole draft goes to PUT
+  // /api/my-cases/drafts (a local delete to POST /drafts/discard). draftUpload.ts.
+  case_list_drafts: { kind: 'special', handler: 'case_list_drafts' },
+  mission_case_settings: readOnly('admins change them with PUT /api/my-cases/settings'),
+  mission_roles: readOnly('admins mark planners and anesthesia leads with POST /api/my-cases/roles'),
+  mission_local_staff: readOnly('planners and admins change the list with POST /api/my-cases/local-staff'),
+  case_room_teams: readOnly('planners set room teams in the draft or with PUT /api/my-cases/room-teams'),
+  team_members: readOnly('admins change mission members on the web (lib/missions/membership.ts)'),
   care_team_conflicts: readOnly('written by the server on care-team changes; admins resolve them through the API'),
   user_profile_update_requests: readOnly('approve, deny and delete go through /api/admin/profile-update-requests/{id}'),
   note_edits: readOnly('audit trail the server writes on each note save'),

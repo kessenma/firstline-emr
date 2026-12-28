@@ -27,6 +27,20 @@ export const ANESTHESIA_BACKUP_TABLES = [
   "case_controlled_drugs",
 ] as const;
 
+/** My cases (docs/features/my-cases/contract.md), parents first. */
+export const MY_CASES_BACKUP_TABLES = [
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
+  "case_assignments",
+  "case_calls",
+  "case_list_drafts",
+  "case_list_publications",
+  // Round 2: room teams (after mission_local_staff) and mission membership.
+  "case_room_teams",
+  "team_members",
+] as const;
+
 /** The patient portal's backed-up tables, parents first. */
 export const PATIENT_PORTAL_BACKUP_TABLES = [
   "portal_settings",
@@ -59,6 +73,14 @@ export const PATIENT_PORTAL_BACKUP_TABLES = [
  * notice already sent; a restored waiting job is not announced again). A destructive restore
  * that includes `users` truncates it with CASCADE, which also empties `cli_keys` (and with it
  * the tokens and assertions): every key must be paired again after such a restore.
+ *
+ * Temporary test accounts (`test_accounts`, lib/testAccounts) are left out as well: the table
+ * says which accounts are test accounts and when they run out, and a restore must not bring
+ * that back. A test account that arrives with `users` therefore has no row here and is refused
+ * at sign-in by its e-mail (lib/testAccounts/gate.ts).
+ *
+ * Staff sessions (`staff_sessions`, lib/sessions/) are left out of every mode: a restore starts
+ * with no sessions, so everyone signs in again. The same CASCADE empties them with `users`.
  */
 export const SERVER_ONLY_BACKUP_TABLES = [
   "external_identifiers",
@@ -76,6 +98,9 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // Clearance marks given by hand (anesthesia plan D16). They go with their patient, like the
   // record above; the organization's setting itself is a column of `organization_profile`.
   "patient_clearances",
+  // My cases: each mission's case settings, markers and local staff, the plan's people, calls,
+  // drafts and what was published. Server-only like the anesthesia record they plan.
+  ...MY_CASES_BACKUP_TABLES,
   // The specialty catalogue (fields and the specialties under them, with the `unsorted` ones
   // made for names that match nothing). What each person and patient holds is NOT here: the
   // database makes those rows from users.doctor_specialty and patients.specialties, which the

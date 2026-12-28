@@ -10,14 +10,12 @@ import { Button } from '../ui/Button';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { borderRadius, spacing } from '../../utils/theme';
 import type { SetUpAgainCard } from '../../utils/setUpAgain';
+import { typeStyles } from '../../theme/typography';
 
 interface SetUpAgainNoticeProps {
   card: SetUpAgainCard;
   onSetUp: () => void;
 }
-
-const TEXT_SIZE = 15;
-const DETAIL_SIZE = 13;
 
 export const SetUpAgainNotice: React.FC<SetUpAgainNoticeProps> = ({ card, onSetUp }) => {
   const colors = useThemeColors();
@@ -56,15 +54,9 @@ const styles = StyleSheet.create({
   texts: {
     flex: 1,
   },
-  // lineHeight in points (React Native doesn't take multipliers).
-  text: {
-    fontSize: TEXT_SIZE,
-    lineHeight: Math.round(TEXT_SIZE * 1.4),
-    fontWeight: '600',
-  },
+  text: typeStyles.bodyStrong,
   detail: {
-    fontSize: DETAIL_SIZE,
-    lineHeight: Math.round(DETAIL_SIZE * 1.4),
+    ...typeStyles.caption,
     marginTop: spacing.xs,
   },
   button: {

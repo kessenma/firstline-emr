@@ -39,18 +39,23 @@ export const NO_SEPARATE_WATCHER = 'No separate person watching';
 /** A surgeon-led case recorded with nobody separate watching: the label makes no claim of one. */
 export const SURGEON_LED_ALONE_LABEL = 'Surgeon-led';
 
+/** A case planned on the case list (My cases) whose staffing is chosen when it starts. */
+export const STAFFING_NOT_CHOSEN_LABEL = 'Staffing not chosen yet';
+
 /**
  * How a case is staffed, as a header, a summary or a list names it. The choice on the start
  * screen reads "Surgeon-led, with a watcher"; a case recorded with no separate person watching
  * must not say so, so it reads "Surgeon-led" and the screen shows NO_SEPARATE_WATCHER with it.
+ * A planned case has no staffing yet (null).
  */
-export function staffingLabel(mode: StaffingMode, options: { noSeparateWatcher?: boolean } = {}): string {
+export function staffingLabel(mode: StaffingMode | null, options: { noSeparateWatcher?: boolean } = {}): string {
+  if (mode === null) return STAFFING_NOT_CHOSEN_LABEL;
   if (mode === 'surgeon_led' && options.noSeparateWatcher) return SURGEON_LED_ALONE_LABEL;
   return STAFFING_MODES.find((m) => m.key === mode)?.label ?? mode;
 }
 
 /** The staffing on one line, for a list: "Surgeon-led · No separate person watching". */
-export function staffingLine(mode: StaffingMode, options: { noSeparateWatcher?: boolean } = {}): string {
+export function staffingLine(mode: StaffingMode | null, options: { noSeparateWatcher?: boolean } = {}): string {
   const label = staffingLabel(mode, options);
   return options.noSeparateWatcher ? `${label} · ${NO_SEPARATE_WATCHER}` : label;
 }

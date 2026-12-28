@@ -27,6 +27,7 @@ const ANSWERS_WITHOUT_A_STORED_FILE: Record<string, string> = {
   "app/api/patient/notes/[id]/download.ts": "note text from the database, sent as a download",
   "lib/backup/parts/body.ts": "a request body wrapped to read its form; never sent to anyone",
   "lib/storage/fileRules.ts": "an upload's request body wrapped to read its form; never sent to anyone",
+  "lib/testAccounts/noRoute.ts": "this server's own answer for an address without a route, handed on as it came",
 };
 
 function sourceFiles(path: string): string[] {
@@ -95,7 +96,7 @@ describe("answers that carry a stored file", () => {
   test("the helper is what the file routes call", () => {
     const callers = files.filter((f) => /\bstoredFileResponse\(/.test(f.text) && f.path !== HELPER).map((f) => f.path);
     for (const path of [
-      "lib/storage/mediaRoute.ts",
+      "lib/storage/fileStream.ts",
       "app/api/org/logo/[size]/route.ts",
       "lib/fhir/jobs/exportFile.ts",
       "lib/fhir/api/bulk/handlers.ts",

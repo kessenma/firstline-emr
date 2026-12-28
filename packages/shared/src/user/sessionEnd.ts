@@ -37,3 +37,46 @@ export function sessionEndReasonFromCode(code: unknown): SessionEndReason | null
   }
   return null;
 }
+
+/**
+ * Why a staff session ended (sessions plan D12, the `end_reason` on its row) -> the `code`
+ * the server sends with its 401 and the web sign-in page explains.
+ *
+ * Kept apart from SESSION_END_CODES on purpose: the phone keeps one message per key of that
+ * table. A phone that has no message for one of these codes reads it as a session that ended
+ * without a stated reason ('unknown') and signs out with its plain "session has ended" words.
+ */
+export const STAFF_SESSION_END_CODES = {
+  /** Signed out on this device. */
+  signed_out: 'SIGNED_OUT',
+  /** Ended from another of the person's devices, or by their own password change or reset. */
+  ended_by_you: 'ENDED_BY_YOU',
+  /** Ended by an admin (sign-out by an admin, denial, a two-step reset). */
+  ended_by_admin: 'ENDED_BY_ADMIN',
+  /** No activity for the idle time (browsers). */
+  idle: 'SIGNED_OUT_IDLE',
+  /** The session's absolute end passed. */
+  max_age: 'SESSION_MAX_AGE',
+} as const;
+
+export type StaffSessionEndReason = keyof typeof STAFF_SESSION_END_CODES;
+export type StaffSessionEndCode = (typeof STAFF_SESSION_END_CODES)[StaffSessionEndReason];
+
+/** Every `code` a 401 for an ended session can carry. */
+export type AnySessionEndCode = SessionEndCode | StaffSessionEndCode;
+
+/** The code for a reason of either table. */
+export function sessionEndCode(reason: SessionEndReason | StaffSessionEndReason): AnySessionEndCode {
+  return Object.prototype.hasOwnProperty.call(SESSION_END_CODES, reason)
+    ? SESSION_END_CODES[reason as SessionEndReason]
+    : STAFF_SESSION_END_CODES[reason as StaffSessionEndReason];
+}
+
+/** True for a code of either table (anything else, junk included, is false). */
+export function isSessionEndCode(code: unknown): code is AnySessionEndCode {
+  if (typeof code !== 'string') return false;
+  return (
+    (Object.values(SESSION_END_CODES) as string[]).includes(code) ||
+    (Object.values(STAFF_SESSION_END_CODES) as string[]).includes(code)
+  );
+}

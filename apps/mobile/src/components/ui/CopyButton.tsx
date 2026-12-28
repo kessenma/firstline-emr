@@ -10,7 +10,6 @@ import Animated, {
 import { useToast } from '../../hooks/useToast';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { spacing, borderRadius } from '../../utils/theme';
-import { palette } from '../../utils/colors';
 
 interface CopyButtonProps {
   textToCopy: string;
@@ -84,7 +83,7 @@ export const CopyButton: React.FC<CopyButtonProps> = ({
     >
       {isCopied ? (
         <Animated.View entering={ZoomIn} exiting={ZoomOut}>
-          <Check size={iconSize} color={palette.teal[500]} /> 
+          <Check size={iconSize} color={colors.success} /> 
         </Animated.View>
       ) : (
         <Animated.View entering={ZoomIn} exiting={ZoomOut}>

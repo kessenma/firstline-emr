@@ -1,7 +1,7 @@
 "use client";
 
-import { cn } from "@/utils/classNames";
 import { Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface FilterCardGridProps {
   label: string;
@@ -43,24 +43,22 @@ export function FilterPillRow({
         {options.map((option) => {
           const isSelected = value === option;
           return (
-            <button
+            <Button
               key={option}
+              type="button"
+              intent={isSelected ? "primary" : "outline"}
+              aria-pressed={isSelected}
+              title={option}
               onClick={() => onChange(isSelected ? undefined : option)}
-              className={cn(
-                "relative rounded-lg px-3 py-2 text-left transition-all duration-150",
-                "border text-sm",
-                isSelected
-                  ? "border-primary bg-primary text-primary-foreground shadow-xs"
-                  : "border-border bg-background text-foreground hover:border-primary/50 cursor-pointer",
-              )}
+              className="relative w-full justify-start"
             >
-              <span className="block truncate pr-5">{option}</span>
+              <span className="block min-w-0 truncate pr-5">{option}</span>
               {isSelected && (
                 <div className="absolute top-1.5 right-1.5 h-4 w-4 rounded-full bg-primary-foreground/20 flex items-center justify-center">
                   <Check className="h-3 w-3" />
                 </div>
               )}
-            </button>
+            </Button>
           );
         })}
       </div>

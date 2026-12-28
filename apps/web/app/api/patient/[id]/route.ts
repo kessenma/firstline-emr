@@ -27,6 +27,7 @@ import {
   PATIENT_NOT_FOUND,
 } from "@/lib/patient/chartAccessDb";
 import { parseGenderUpdate } from "@/lib/patients/patientGender";
+import { enumValueProblem } from "@/lib/enumField";
 import { recordChartAccess, recordChartUse, requestSource } from "@/lib/patient/chartAccessRecord";
 import { guardClearedMove } from "@/lib/anesthesia/clearance";
 import { patientRowWithSpecialties, patientSpecialtyNames } from "@/lib/specialties/read";
@@ -244,6 +245,11 @@ export async function PATCH(
           { status: 400 },
         );
       }
+      // rxStatus goes into an enum column: a value outside its list is a 400, not a 500.
+      if (updatedRxOrder.rxStatus) {
+        const problem = enumValueProblem("rxStatus", updatedRxOrder.rxStatus, rxOrders.rxStatus);
+        if (problem) return NextResponse.json({ error: problem, field: "rxStatus" }, { status: 400 });
+      }
 
       // **Step 1: Find the RX order**
       const existingRxOrder = await db
@@ -402,6 +408,14 @@ export async function PATCH(
         return NextResponse.json({ error: genderUpdate.error }, { status: 400 });
       }
       patientUpdateData.gender = genderUpdate.value;
+
+      // priority, status and baselineAmbu are enums as well: a value outside the
+      // database's list is a 400 that names the field (lib/enumField.ts).
+      for (const field of ["priority", "status", "baselineAmbu"] as const) {
+        if (patientUpdateData[field] === undefined) continue;
+        const problem = enumValueProblem(field, patientUpdateData[field], patients[field]);
+        if (problem) return NextResponse.json({ error: problem, field }, { status: 400 });
+      }
 
       // Map all possible fields from patientUpdateData
       const fieldMappings: { [key: string]: string } = {

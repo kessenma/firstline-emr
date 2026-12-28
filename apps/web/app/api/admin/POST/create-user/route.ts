@@ -19,6 +19,7 @@ import {
 } from "@firstline/shared/user";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
+import { enumValueProblem } from "@/lib/enumField";
 
 interface CreateUserRequest {
   accountType: StoredAccountType;
@@ -72,6 +73,13 @@ export async function POST(request: NextRequest) {
         },
         { status: 400 },
       );
+    }
+
+    // gender goes into an enum column: a value outside the database's list is a 400 that names
+    // the field (lib/enumField.ts), not a 500.
+    const genderProblem = enumValueProblem("gender", gender, users.gender);
+    if (genderProblem) {
+      return NextResponse.json({ message: genderProblem, field: "gender" }, { status: 400 });
     }
 
     // A ceiling on the specialty names sent, before anything is looked up; which names the

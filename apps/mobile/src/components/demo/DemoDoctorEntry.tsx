@@ -6,12 +6,11 @@
 //
 // It sits on the sign-in screen's fixed dark background, so its text is light in both themes.
 import React from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import type { DemoInfo } from '@firstline/shared/demo';
-import { Button, buttonContentColor } from '../ui/Button';
-import { useThemeColors } from '../../contexts/ThemeContext';
-import { brandColors } from '../../utils/colors';
+import { Button } from '../ui/Button';
 import { DEMO_DOCTOR_ENTRY_LABEL, DEMO_DOCTOR_ENTRY_NOTE, offersDoctorEntry } from '../../utils/demoEntry';
+import { typeStyles } from '../../theme/typography';
 
 export const DemoDoctorEntry: React.FC<{
   /** The demo block of the server's profile; null when the server is not a demo. */
@@ -22,19 +21,19 @@ export const DemoDoctorEntry: React.FC<{
   disabled: boolean;
   onEnter: () => void;
 }> = ({ demo, entering, disabled, onEnter }) => {
-  const colors = useThemeColors();
   if (!offersDoctorEntry(demo)) return null;
-  // Disabled, the button has the theme's grey fill: its label takes the muted text that goes
-  // with it (white on that grey could not be read).
-  const labelColor = disabled && !entering ? buttonContentColor('tealOutline', colors, true) : brandColors.white;
+  // On the fixed dark ground the outline reads the dark roles (cream label, grey edge); disabled,
+  // it takes the muted fill and label of every disabled button.
   return (
     <View style={styles.box} testID="demo-doctor-entry">
-      <Button variant="tealOutline" onPress={onEnter} disabled={disabled}>
-        {entering ? (
-          <ActivityIndicator color={brandColors.white} />
-        ) : (
-          <Text style={[styles.label, { color: labelColor }]}>{DEMO_DOCTOR_ENTRY_LABEL}</Text>
-        )}
+      <Button
+        variant="outline"
+        surface="dark"
+        onPress={onEnter}
+        disabled={disabled && !entering}
+        loading={entering}
+      >
+        {DEMO_DOCTOR_ENTRY_LABEL}
       </Button>
       <Text style={styles.note}>{DEMO_DOCTOR_ENTRY_NOTE}</Text>
     </View>
@@ -46,14 +45,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     gap: 8,
   },
-  label: {
-    color: brandColors.white,
-    fontSize: 14,
-    fontWeight: '500',
-  },
   note: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.caption,
     color: 'rgba(255,255,255,0.75)',
     textAlign: 'center',
   },

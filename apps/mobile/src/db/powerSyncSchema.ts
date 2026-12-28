@@ -4,6 +4,7 @@
 
 import { column, Schema, Table } from '@powersync/react-native';
 import { anesthesiaLocalTables, anesthesiaSyncedTables } from './anesthesiaSchema';
+import { myCasesLocalTables, myCasesSyncedTables } from './myCasesSchema';
 
 /**
  * Core Tables - Synced from PostgreSQL
@@ -800,6 +801,15 @@ const user_settings = new Table(
     // the only way to be unreachable by call, and it makes the caller see
     // "not reachable" rather than a ring that never lands.
     notify_calls: column.integer, // boolean as 0/1, default 1 (true)
+    // Case list notices (My cases D6); quiet hours apply.
+    notify_case_list: column.integer, // boolean as 0/1, default 1 (true)
+    // What the app opens on (My cases D14): 'dashboard' or 'my_cases'.
+    start_screen: column.text,
+    // How times show (My cases round 2, Q33): 'auto' | '12h' | '24h'; 'mission' | 'device' |
+    // 'home'; an IANA name for 'home'.
+    time_format: column.text,
+    time_zone_mode: column.text,
+    home_time_zone: column.text,
 
     // Quiet hours
     quiet_hours_enabled: column.integer, // boolean as 0/1, default 0 (false)
@@ -1146,6 +1156,11 @@ export const powerSyncSchema = new Schema({
   // Anesthesia record (docs/features/anesthesia/contract.md): synced, then local-only
   ...anesthesiaSyncedTables,
   ...anesthesiaLocalTables,
+
+  // My cases (docs/features/my-cases/contract.md): the case list, its people, calls, drafts and
+  // each mission's case settings, markers and local staff
+  ...myCasesSyncedTables,
+  ...myCasesLocalTables,
 });
 
 /**

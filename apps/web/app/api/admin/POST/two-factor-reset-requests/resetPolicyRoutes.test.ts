@@ -4,7 +4,9 @@
 // request routes; the request routes check what they are sent. The flow
 // itself (ask, approve, make the code) runs against a real database in
 // lib/twoFactorResetPolicy.db.test.ts.
-import { beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId } from "@/lib/testing/sessionTokens";
 import { getTableName } from "drizzle-orm";
 import { CLINICIAN } from "@firstline/shared/user";
 
@@ -79,7 +81,7 @@ beforeAll(async () => {
   routes.code = wrap((await import("./code/route")).POST);
   routes.list = wrap((await import("../../GET/two-factor-reset-requests/route")).GET);
   const { signSessionToken } = await import("@/lib/sessionToken");
-  bearer = signSessionToken({ id: ADMIN, email: "admin@example.test" }, 0);
+  bearer = signSessionToken({ id: ADMIN, email: "admin@example.test", sessionId: testSessionId(ADMIN) }, 0);
 });
 
 beforeEach(() => {
@@ -163,3 +165,5 @@ describe("two-factor reset setting at the routes", () => {
     expect(res.status).toBe(403);
   });
 });
+
+afterAll(() => stopTestSessions());

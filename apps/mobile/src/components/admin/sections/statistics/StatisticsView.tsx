@@ -30,10 +30,11 @@ import {
 } from 'lucide-react-native';
 import { BarChart, PieChart, LineChart } from 'react-native-chart-kit';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius, lightColors } from '../../../../utils/theme';
 import { useStatisticsViewModel } from '../../../../viewModels/admin/useStatisticsViewModel';
 import ErrorState from '../../shared/ErrorState';
 import { LoadingState } from '../../shared/LoadingState';
+import { typeStyles } from '../../../../theme/typography';
 
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const CHART_WIDTH = SCREEN_WIDTH - spacing.base * 4;
@@ -273,7 +274,7 @@ export function StatisticsView() {
           style={[styles.retryButton, { backgroundColor: colors.primary }]}
           onPress={refreshStatistics}
         >
-          <Text style={[styles.retryButtonText, { color: colors.textInverse }]}>Load Statistics</Text>
+          <Text style={[styles.retryButtonText, { color: colors.primaryForeground }]}>Load Statistics</Text>
         </TouchableOpacity>
       </View>
     );
@@ -641,7 +642,7 @@ function SummaryCard({
   return (
     <View style={[styles.summaryCard, { backgroundColor }]}>
       <View style={[styles.summaryIconContainer, { backgroundColor: color }]}>
-        <Icon size={20} color={iconColor || '#fff'} />
+        <Icon size={20} color={iconColor || lightColors.white} />
       </View>
       <Text style={[styles.summaryValue, { color: textColor }]}>{value}</Text>
       <Text style={[styles.summaryLabel, { color: textColor }]}>{label}</Text>
@@ -753,7 +754,7 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   lastUpdated: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   exportButton: {
     flexDirection: 'row',
@@ -764,8 +765,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.md,
   },
   exportButtonText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   exportButtonDisabled: {
     opacity: 0.6,
@@ -792,11 +792,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   summaryValue: {
-    fontSize: typography.fontSize.xxl,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.pageTitle,
   },
   summaryLabel: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     opacity: 0.7,
   },
   chartCard: {
@@ -808,8 +807,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.sm,
   },
   chartTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
   },
   chart: {
     marginVertical: spacing.xs,
@@ -827,8 +825,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   metricsTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
   },
   metricsList: {
     gap: spacing.sm,
@@ -845,20 +842,18 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   metricLabel: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
   },
   metricValue: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.value,
   },
   infoBanner: {
     padding: spacing.base,
     borderRadius: borderRadius.lg,
   },
   infoText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     textAlign: 'center',
-    lineHeight: typography.fontSize.sm * 1.5,
   },
   emptyContainer: {
     flex: 1,
@@ -868,7 +863,7 @@ const styles = StyleSheet.create({
     gap: spacing.base,
   },
   emptyText: {
-    fontSize: typography.fontSize.lg,
+    ...typeStyles.reading,
     textAlign: 'center',
   },
   retryButton: {
@@ -878,8 +873,7 @@ const styles = StyleSheet.create({
     marginTop: spacing.sm,
   },
   retryButtonText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   // Collapsible section styles
   collapsibleCard: {
@@ -903,11 +897,10 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   collapsibleTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.sectionTitle,
   },
   collapsibleSubtitle: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     marginTop: 2,
   },
   collapsibleContent: {
@@ -932,16 +925,16 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   legendText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   // Additional chart styles
   chartSubtitle: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     textAlign: 'center',
     marginTop: spacing.sm,
   },
   noDataText: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     textAlign: 'center',
     paddingVertical: spacing.lg,
   },

@@ -8,7 +8,8 @@ import React, { useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import { ChevronDown, ChevronUp } from 'lucide-react-native';
 import type { LegalDocument, ContentBlock } from '@firstline/shared/legal-content';
-import { palette } from '../../utils/colors';
+import { signInGround as ground } from '../../theme/signInGround';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 const Section: React.FC<{ title: string; children: React.ReactNode; initiallyOpen?: boolean }> = ({
   title,
@@ -96,26 +97,24 @@ export const LegalDocumentView: React.FC<LegalDocumentViewProps> = ({ document, 
 
 const styles = StyleSheet.create({
   documentTitle: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: palette.teal[400],
+    ...typeStyles.sectionTitle,
+    color: ground.accent,
     marginTop: 20,
     marginBottom: 4,
   },
   lastUpdated: {
-    fontSize: 12,
+    ...typeStyles.caption,
     color: 'rgba(255,255,255,0.4)',
     fontStyle: 'italic',
     marginBottom: 12,
   },
   bodyText: {
-    fontSize: 14,
+    ...typeStyles.reading,
     color: 'rgba(255,255,255,0.75)',
-    lineHeight: 22,
     marginBottom: 8,
   },
   boldText: {
-    fontWeight: '700',
+    ...fontForWeight('sans', 700),
   },
   section: {
     marginBottom: 4,
@@ -130,8 +129,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
   },
   sectionTitle: {
-    fontSize: 15,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
     color: 'rgba(255,255,255,0.85)',
     flex: 1,
   },

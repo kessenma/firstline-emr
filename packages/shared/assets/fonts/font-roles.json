@@ -1,0 +1,83 @@
+{
+  "about": [
+    "Which font file each app gets, per role. packages/shared/scripts/sync-fonts.ts copies each",
+    "role's file and licence into the app folders listed under appFolders and deletes font files",
+    "there that no role names. src/theme/fontSync.test.ts fails when a copy differs or a stray is",
+    "left, and when an app's app/fonts/index.ts loads a file its roles don't give it.",
+    "cssVariable is the next/font/local `variable` each app sets on <html>; the generated",
+    "fonts.generated.css builds --font-sans / --font-mono from it (fontFamilyTokens in",
+    "src/theme/typography.ts). One family plus mono (Q4): no display or serif face.",
+    "How the files were made: README.md here."
+  ],
+  "appFolders": {
+    "web": "apps/web/app/fonts",
+    "site": "apps/site/app/fonts",
+    "docs": "apps/docs/app/fonts"
+  },
+  "phone": {
+    "about": [
+      "The phone app's fonts (design-system Phase 6). Static TTF instances, one file per weight,",
+      "in native/ (file name = PostScript name: Android finds a family by file name, iOS by",
+      "PostScript name). sync-fonts.ts copies each role's `native` files into both folders below,",
+      "deletes font files there that no role names, lists them in the Xcode group and the app",
+      "target's Resources phase, sets UIAppFonts in each plist and writes",
+      "src/theme/fonts.generated.ts with the PostScript names read from the files."
+    ],
+    "folders": {
+      "ios": "apps/mobile/ios/FajrEMR/Fonts",
+      "android": "apps/mobile/android/app/src/main/assets/fonts"
+    },
+    "xcodeProject": "apps/mobile/ios/FajrEMR.xcodeproj/project.pbxproj",
+    "xcodeTarget": "FajrEMR",
+    "xcodeParentGroup": "FajrEMR",
+    "xcodeGroup": "Fonts",
+    "plists": ["apps/mobile/ios/FajrEMR/Info.plist", "apps/mobile/ios/FajrEMR/Info.Debug.plist"]
+  },
+  "roles": {
+    "sans": {
+      "family": "Inter",
+      "file": "inter.woff2",
+      "license": "inter.LICENSE.txt",
+      "cssVariable": "--font-inter",
+      "weights": "100 900",
+      "apps": ["web", "site", "docs"],
+      "preload": true,
+      "source": "rsms/inter v4.1 InterVariable.ttf, opsz pinned at 14, Latin subset, all layout features",
+      "native": {
+        "400": "native/Inter-Regular.ttf",
+        "500": "native/Inter-Medium.ttf",
+        "600": "native/Inter-SemiBold.ttf",
+        "700": "native/Inter-Bold.ttf"
+      },
+      "nativeLicense": "native/Inter.LICENSE.txt",
+      "nativeSource": "the same InterVariable.ttf instanced per weight (opsz 14), cv05 and cv08 made the default glyphs"
+    },
+    "mono": {
+      "family": "Geist Mono",
+      "file": "geist-mono.woff2",
+      "license": "geist-mono.LICENSE.txt",
+      "cssVariable": "--font-geist-mono",
+      "weights": "100 900",
+      "apps": ["web", "site", "docs"],
+      "preload": false,
+      "source": "Google Fonts Geist Mono, latin subset (the file the docs shipped before)",
+      "native": {
+        "400": "native/GeistMono-Regular.ttf",
+        "600": "native/GeistMono-SemiBold.ttf"
+      },
+      "nativeLicense": "native/GeistMono.LICENSE.txt",
+      "nativeSource": "google/fonts GeistMono[wght].ttf instanced at 400 and 600, the same Latin subset as Inter"
+    },
+    "arabic": {
+      "family": "Noto Sans Arabic",
+      "file": "noto-sans-arabic.woff2",
+      "license": "noto-sans-arabic.LICENSE.txt",
+      "cssVariable": "--font-noto-sans-arabic",
+      "weights": "100 900",
+      "unicodeRange": "U+0600-06FF, U+0750-077F, U+FDF0-FDFF, U+FE70-FEFF",
+      "apps": ["web", "site", "docs"],
+      "preload": false,
+      "source": "google/fonts NotoSansArabic[wdth,wght].ttf, wdth pinned at 100, subset to unicodeRange"
+    }
+  }
+}

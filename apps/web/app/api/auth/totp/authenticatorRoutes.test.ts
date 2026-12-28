@@ -11,6 +11,8 @@
 // - Removal needs the session plus a current code or the password, and keeps
 //   the last second step when the server requires one.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, mock, test } from "bun:test";
+// Every session token names an open staff session (lib/sessions/).
+import { stopTestSessions, testSessionId } from "@/lib/testing/sessionTokens";
 import { getTableName } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
@@ -180,7 +182,7 @@ beforeAll(async () => {
   remove = (req) => d.DELETE(new NextRequest(req));
   status = (req) => st.GET(new NextRequest(req));
   const { signSessionToken } = await import("@/lib/sessionToken");
-  bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test` }, 0);
+  bearerFor = (id) => signSessionToken({ id, email: `${id}@example.test`, sessionId: testSessionId(id) }, 0);
   const { signSecondStepSetupToken } = await import("@/lib/secondStepSetup");
   setupTokenFor = (id) => signSecondStepSetupToken(id, SECRET)!;
   const totp = await import("@/lib/totp");
@@ -607,3 +609,5 @@ describe("removing the authenticator", () => {
     expect(demoDecision("POST", "/api/auth/totp/verify-setup")).toBe("block");
   });
 });
+
+afterAll(() => stopTestSessions());

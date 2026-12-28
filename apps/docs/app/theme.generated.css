@@ -1,0 +1,79 @@
+/* AUTO-GENERATED from @firstline/shared/theme — do not edit manually */
+/* Source: packages/shared/src/theme/semantic.ts (lightTheme / darkTheme through webTheme.ts) */
+/* Run: pnpm --filter @firstline/shared generate:css */
+/* A copy on purpose: the docs app has no workspace dependencies (apps/docs/CLAUDE.md). */
+
+@theme {
+  --color-fd-background: #fafafa;
+  --color-fd-foreground: #0a0a0a;
+  --color-fd-muted: #f5f5f5;
+  --color-fd-muted-foreground: #666666;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #0a0a0a;
+  --color-fd-card: #ffffff;
+  --color-fd-card-foreground: #0a0a0a;
+  --color-fd-border: #e5e5e5;
+  --color-fd-primary: #171717;
+  --color-fd-primary-foreground: #fafafa;
+  --color-fd-secondary: #f5f5f5;
+  --color-fd-secondary-foreground: #171717;
+  --color-fd-accent: #f5f5f5;
+  --color-fd-accent-foreground: #171717;
+  --color-fd-ring: #0a0a0a;
+}
+
+.dark {
+  --color-fd-background: #0a0a0a;
+  --color-fd-foreground: #fafafa;
+  --color-fd-muted: #262626;
+  --color-fd-muted-foreground: #a3a3a3;
+  --color-fd-popover: #0f0f0f;
+  --color-fd-popover-foreground: #fafafa;
+  --color-fd-card: #0f0f0f;
+  --color-fd-card-foreground: #fafafa;
+  --color-fd-border: #262626;
+  --color-fd-primary: #fafafa;
+  --color-fd-primary-foreground: #171717;
+  --color-fd-secondary: #262626;
+  --color-fd-secondary-foreground: #fafafa;
+  --color-fd-accent: #262626;
+  --color-fd-accent-foreground: #fafafa;
+  --color-fd-ring: #d4d4d4;
+}
+
+.dark #nd-sidebar {
+  --color-fd-muted: #262626;
+  --color-fd-secondary: #262626;
+  --color-fd-muted-foreground: #a3a3a3;
+}
+
+/* Reading roles (typeRoles docs numbers, plan D4 docs column, Phase 8), applied to the prose
+   in global.css: h1 = display, h2 = section-title, h3 = card-title. */
+:root {
+  --docs-display-size: 2rem;
+  --docs-display-line-height: calc(38 / 32);
+  --docs-display-weight: 600;
+  --docs-display-tracking: -0.02em;
+  --docs-section-title-size: 1.5rem;
+  --docs-section-title-line-height: calc(30 / 24);
+  --docs-section-title-weight: 600;
+  --docs-card-title-size: 1.125rem;
+  --docs-card-title-line-height: calc(24 / 18);
+  --docs-card-title-weight: 600;
+  --docs-body-size: 1rem;
+  --docs-body-line-height: calc(27 / 16);
+  --docs-body-weight: 400;
+  --docs-caption-size: 0.875rem;
+  --docs-caption-line-height: calc(21 / 14);
+  --docs-caption-weight: 400;
+  --docs-overline-size: 0.75rem;
+  --docs-overline-line-height: calc(16 / 12);
+  --docs-overline-weight: 600;
+  --docs-overline-tracking: 0.06em;
+  --docs-code-size: 0.875em;
+  --docs-display-narrow-size: 1.75rem;
+  --docs-display-narrow-line-height: calc(34 / 28);
+  --docs-code-min: 12px;
+  --docs-measure: 38rem;
+  --docs-caption-measure: 36rem;
+}

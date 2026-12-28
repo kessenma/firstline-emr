@@ -12,6 +12,9 @@ import type { DoctorSpecialtyList } from "@/data/doctorSpecialty.enum"
 import type { PatientWithMessages, SpecialtyChangeParams, StatusChangeParams, LoadingStates } from "./types"
 import { ROLE_LABELS, type CareTeamRole } from "@firstline/shared/care-team"
 import { isTriage } from "@firstline/shared/user"
+import { addDays, dayInZone } from "@firstline/shared/my-cases"
+import * as casesApi from "@/components/my-cases/casesApi"
+import { caseToStart } from "@/components/my-cases/caseListView"
 
 const getPatientId = (patient: any) => {
     return patient.id?.toString() || ""
@@ -114,11 +117,37 @@ export function usePatientMutations(
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))
                     return
                 }
-                // Use take-case endpoint which handles status + care team + careTeam sync
+                // Since My cases (docs/features/my-cases D7) only starting a case moves the
+                // patient to Peri-Op / In Surgery: start the patient's case through the start
+                // route (the nearest planned one, today first).
                 try {
-                    await axios.post(`/api/patient/${patientId}/take-case`, { role: "surgeon" })
-                    await queryClient.invalidateQueries({ queryKey: ["patients", "active"] })
+                    const today = dayInZone(new Date(), Intl.DateTimeFormat().resolvedOptions().timeZone)
+                    const list = await casesApi.listCases({
+                        missionId: row.missionId ?? null,
+                        from: addDays(today, -7),
+                        to: addDays(today, 7),
+                    })
+                    const toStart = caseToStart(list.cases, patientId, today)
+                    if (!toStart) {
+                        setToast({
+                            title: "No case to start",
+                            description: "Plan a case for this patient (chart, Cases) and start it there or on the Theatre list.",
+                            variant: "default",
+                        })
+                        return
+                    }
+                    await casesApi.startCase(toStart.id)
+                    setToast({ title: "Case started", description: `${toStart.operation}: the patient is now Peri-Op / In Surgery.`, variant: "success" })
+                    await Promise.all([
+                        queryClient.invalidateQueries({ queryKey: ["patients", "active"] }),
+                        queryClient.invalidateQueries({ queryKey: ["case-list"] }),
+                    ])
                 } catch (error) {
+                    setToast({
+                        title: "Case not started",
+                        description: error instanceof Error ? error.message : "Try again.",
+                        variant: "destructive",
+                    })
                     console.error(error)
                 } finally {
                     setLoadingStates((prev) => ({ ...prev, [patientId]: false }))

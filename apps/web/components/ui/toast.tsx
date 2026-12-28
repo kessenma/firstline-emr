@@ -69,7 +69,7 @@ const toastVariants = cva(
         destructive:
           "destructive group border-destructive bg-destructive text-destructive-foreground",
         success:
-          "border-teal-500 bg-teal-600 text-white dark:border-teal-400 dark:bg-teal-700",
+          "border-green-600 bg-green-700 text-white dark:border-green-600 dark:bg-green-800",
         error:
           "destructive group border-destructive bg-destructive text-destructive-foreground",
       },
@@ -144,7 +144,7 @@ const ToastTitle = React.forwardRef<
   <ToastPrimitives.Title
     ref={ref}
     className={cn(
-      "text-base font-semibold font-aleo [&+div]:text-sm",
+      "text-base font-semibold [&+div]:text-sm",
       className || "",
     )}
     {...props}
@@ -158,7 +158,7 @@ const ToastDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <ToastPrimitives.Description
     ref={ref}
-    className={cn("text-sm font-figtree opacity-95", className || "")}
+    className={cn("text-sm opacity-95", className || "")}
     {...props}
   />
 ));

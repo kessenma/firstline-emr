@@ -76,7 +76,7 @@ function VarRow({ v }: { v: ConfigVar }) {
         <SourceBadge source={v.source} />
         {v.need === 'optional' && <span className="text-xs text-muted-foreground">optional</span>}
       </div>
-      <p className="text-sm text-foreground/80">{v.description}</p>
+      <p className="max-w-xl text-sm text-foreground/80">{v.description}</p>
       {(v.example || v.fallback || v.buildTime) && (
         <div className="flex flex-col gap-1 text-xs text-muted-foreground">
           {v.example && (
@@ -134,11 +134,11 @@ function FeatureCard({
       >
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-            <h4 className="font-figtree text-base font-semibold text-foreground">{feature.label}</h4>
+            <h4 className="text-base font-semibold text-foreground">{feature.label}</h4>
             <span className="text-xs text-muted-foreground">{counts}</span>
           </div>
-          <p className="text-sm text-muted-foreground">{feature.summary}</p>
-          <p className="self-start rounded-md bg-muted px-2 py-1 text-xs text-foreground/75">
+          <p className="max-w-xl text-sm text-muted-foreground">{feature.summary}</p>
+          <p className="max-w-xl self-start rounded-md bg-muted px-2 py-1 text-xs text-foreground/75">
             <span className="font-medium text-foreground/90">When off:</span> {feature.whenOff}
           </p>
         </div>
@@ -266,11 +266,11 @@ export function SettingsExplorer() {
           return (
             <section key={level} className="flex flex-col gap-3" aria-labelledby={`level-${level}`}>
               <div className="flex flex-col gap-1">
-                <h3 id={`level-${level}`} className="flex items-center gap-2 font-aleo text-xl font-bold text-foreground">
+                <h3 id={`level-${level}`} className="flex items-center gap-2 text-xl font-bold text-foreground">
                   <span className={`h-2.5 w-2.5 rounded-full ${dot}`} aria-hidden="true" />
                   {title}
                 </h3>
-                <p className="text-sm text-muted-foreground">{note}</p>
+                <p className="max-w-xl text-base text-muted-foreground">{note}</p>
               </div>
               {items.length === 0 ? (
                 <p className="rounded-xl border border-dashed border-border px-4 py-3 text-sm text-muted-foreground">

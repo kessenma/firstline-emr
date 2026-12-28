@@ -9,10 +9,12 @@ const webRoot = join(import.meta.dir, "..");
 const MIGRATION = join(import.meta.dir, "migrations", "0097_empty_security_questions.sql");
 
 /** Where the table may still be named: its definition, the migrations, the demo reset's table
- * lists (every schema table must be in one) and this file. */
+ * lists and the test-account removal plan's table list (every schema table must be in each)
+ * and this file. */
 const ALLOWED = new Set([
   "db/schema/users.ts",
   "lib/demo/resetPlan.ts",
+  "lib/testAccounts/removalPlan.ts",
   "db/securityQuestions.test.ts",
 ]);
 const SKIP_DIRS = new Set(["node_modules", ".next", "migrations", "baseline", "public", "out"]);

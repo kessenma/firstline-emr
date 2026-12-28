@@ -17,3 +17,4 @@ export { MissionInfoSheet } from './MissionInfoSheet';
 export { MissionEnrollmentSheet } from './MissionEnrollmentSheet';
 export { SyncStatusSheet } from './SyncStatusSheet';
 export { ChangePasswordSheet } from './ChangePasswordSheet';
+export { AppVersionFooter } from './AppVersionFooter';

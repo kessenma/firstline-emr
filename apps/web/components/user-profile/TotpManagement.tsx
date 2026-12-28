@@ -2,8 +2,8 @@
 "use client"
 
 import { useState, useCallback, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Smartphone, Plus, Trash2, AlertCircle, Loader2, Check, ShieldCheck, ExternalLink } from "lucide-react"
+import { Button, IconButton } from "@/components/ui/button"
+import { Smartphone, Plus, Trash2, AlertCircle, Loader2, Check, ShieldCheck, ExternalLink, X } from "lucide-react"
 import { CopyButton } from "@/components/ui/CopyButton"
 import Image from "next/image"
 import { AUTHENTICATOR_APPS, HIPAA_2FA_NOTICE, TOTP_ISSUER, TOTP_MANUAL_SETUP_STEPS } from "@firstline/shared/2fa"
@@ -220,12 +220,12 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                             <div className="flex items-center gap-2">
                                 <span className="text-xs text-muted-foreground w-24 shrink-0">Account name</span>
                                 <code className="text-xs bg-muted px-2 py-1 rounded font-mono select-all flex-1">{TOTP_ISSUER}</code>
-                                <CopyButton textToCopy={TOTP_ISSUER} label="Account name" size="icon" variant="ghost" />
+                                <CopyButton textToCopy={TOTP_ISSUER} label="Account name" size="icon" intent="ghost" />
                             </div>
                             <div className="flex items-center gap-2">
                                 <span className="text-xs text-muted-foreground w-24 shrink-0">Secret key</span>
                                 <code className="text-xs bg-muted px-2 py-1 rounded font-mono select-all flex-1">{manualEntryKey}</code>
-                                <CopyButton textToCopy={manualEntryKey} label="Secret key" size="icon" variant="ghost" />
+                                <CopyButton textToCopy={manualEntryKey} label="Secret key" size="icon" intent="ghost" />
                             </div>
                         </div>
                     </div>
@@ -249,11 +249,11 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                 {setupError && <p className="text-sm text-destructive">{setupError}</p>}
 
                 <div className="flex gap-2">
-                    <Button onClick={() => { setIsSettingUp(false); setTotpCode(""); }} variant="outline" className="flex-1">
+                    <Button onClick={() => { setIsSettingUp(false); setTotpCode(""); }} intent="outline" className="flex-1">
                         Cancel
                     </Button>
-                    <Button onClick={handleVerify} disabled={totpCode.length !== 6 || setupLoading} className="flex-1">
-                        {setupLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Verifying...</> : "Verify"}
+                    <Button intent="primary" onClick={handleVerify} disabled={totpCode.length !== 6 || setupLoading} className="flex-1">
+                        {setupLoading ? <><Loader2 className="h-4 w-4 animate-spin" />Verifying...</> : "Verify"}
                     </Button>
                 </div>
             </div>
@@ -267,7 +267,7 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                 <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-start gap-2">
                     <AlertCircle className="h-4 w-4 text-destructive mt-0.5" />
                     <p className="text-sm text-destructive flex-1">{error}</p>
-                    <button onClick={() => setError(null)} className="text-destructive hover:text-destructive/80">&times;</button>
+                    <IconButton label="Dismiss" icon={<X />} intent="destructive-quiet" size="icon-sm" onClick={() => setError(null)} />
                 </div>
             )}
 
@@ -285,15 +285,11 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                             </p>
                         </div>
                     </div>
-                    <Button
-                        variant="ghost"
+                    <IconButton label="Remove authenticator" icon={isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+                        intent="destructive-quiet"
                         size="icon"
                         onClick={() => { setShowDeleteConfirm(true); setRemoveWith("code"); setRemoveValue(""); setRemoveError(null) }}
-                        disabled={isDeleting}
-                        className="text-muted-foreground hover:text-destructive"
-                    >
-                        {isDeleting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-                    </Button>
+                        disabled={isDeleting} />
                 </div>
 
                 {showDeleteConfirm && (
@@ -333,25 +329,27 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                                 className="block w-full px-3 py-2 rounded-md border border-border bg-background text-foreground placeholder:text-muted-foreground focus:outline-hidden focus:ring-ring sm:text-sm"
                             />
                         )}
-                        <button
+                        <Button
                             type="button"
+                            intent="link"
+                            size="sm"
+                            className="self-start"
                             onClick={() => { setRemoveWith(removeWith === "code" ? "password" : "code"); setRemoveValue(""); setRemoveError(null) }}
-                            className="text-xs text-primary hover:underline"
                         >
                             {removeWith === "code" ? "Use your password instead" : "Use a code instead"}
-                        </button>
+                        </Button>
                         {removeError && <p className="text-sm text-destructive">{removeError}</p>}
                         <div className="flex gap-2">
-                            <Button variant="outline" onClick={closeRemove} className="flex-1">
+                            <Button intent="outline" onClick={closeRemove} className="flex-1">
                                 Cancel
                             </Button>
                             <Button
-                                variant="destructive"
+                                intent="destructive"
                                 onClick={handleDelete}
                                 disabled={isDeleting || (removeWith === "code" ? removeValue.length !== 6 : !removeValue)}
                                 className="flex-1"
                             >
-                                {isDeleting ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Removing...</> : "Remove"}
+                                {isDeleting ? <><Loader2 className="h-4 w-4 animate-spin" />Removing...</> : "Remove"}
                             </Button>
                         </div>
                     </div>
@@ -360,7 +358,7 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                 {/* Test Authenticator */}
                 {showDeleteConfirm ? null : !isTesting ? (
                     <Button
-                        variant="outline"
+                        intent="outline"
                         size="sm"
                         onClick={() => { setIsTesting(true); setTestResult(null); setTestCode(""); }}
                         className="w-full"
@@ -401,18 +399,18 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                         )}
                         <div className="flex gap-2">
                             <Button
-                                variant="outline"
+                                intent="outline"
                                 onClick={() => { setIsTesting(false); setTestCode(""); setTestResult(null); }}
                                 className="flex-1"
                             >
                                 Cancel
                             </Button>
-                            <Button
+                            <Button intent="primary"
                                 onClick={handleTestCode}
                                 disabled={testCode.length !== 6 || testLoading}
                                 className="flex-1"
                             >
-                                {testLoading ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Testing...</> : "Test Code"}
+                                {testLoading ? <><Loader2 className="h-4 w-4 animate-spin" />Testing...</> : "Test Code"}
                             </Button>
                         </div>
                     </div>
@@ -422,16 +420,16 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                 <div className="flex flex-col gap-1 pt-2">
                     <Button
                         type="button"
-                        variant="outline"
+                        intent="outline"
                         size="sm"
                         onClick={handleStartSetup}
                         disabled={setupLoading}
                         className="w-full"
                     >
                         {setupLoading ? (
-                            <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Setting up...</>
+                            <><Loader2 className="h-4 w-4 animate-spin" />Setting up...</>
                         ) : (
-                            <><Smartphone className="h-4 w-4 mr-2" />Set up on a new phone</>
+                            <><Smartphone className="h-4 w-4" />Set up on a new phone</>
                         )}
                     </Button>
                     <p className="text-xs text-muted-foreground">The old phone stops working for sign-in.</p>
@@ -448,11 +446,11 @@ export function TotpManagement({ userEmail }: TotpManagementProps) {
                     <p className="text-xs text-muted-foreground mb-4">
                         {HIPAA_2FA_NOTICE}
                     </p>
-                    <Button onClick={handleStartSetup} disabled={setupLoading} variant="default" size="sm">
+                    <Button onClick={handleStartSetup} disabled={setupLoading} intent="primary" size="sm">
                         {setupLoading ? (
-                            <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Setting up...</>
+                            <><Loader2 className="h-4 w-4 animate-spin" />Setting up...</>
                         ) : (
-                            <><Plus className="h-4 w-4 mr-2" />Set Up Authenticator</>
+                            <><Plus className="h-4 w-4" />Set Up Authenticator</>
                         )}
                     </Button>
                     <div className="mt-4 pt-3 border-t border-border">

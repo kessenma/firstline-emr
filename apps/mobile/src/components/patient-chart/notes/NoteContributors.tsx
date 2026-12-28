@@ -8,6 +8,7 @@ import { usePowerSyncQuery } from '../../../hooks/powersync';
 import { useThemeColors } from '../../../contexts/ThemeContext';
 import { TABLES } from '../../../db/powerSyncSchema';
 import { accountTypeWord } from '@firstline/shared/patient';
+import { typeStyles } from '../../../theme/typography';
 
 interface Contributor {
   editorId: string;
@@ -92,8 +93,7 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   headerText: {
-    fontSize: 12,
-    fontWeight: '600',
+    ...typeStyles.label,
   },
   list: {
     gap: 4,
@@ -105,13 +105,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   name: {
-    fontSize: 12,
-    fontWeight: '500',
+    ...typeStyles.label,
     flex: 1,
   },
   role: {
-    fontSize: 11,
-    fontWeight: '400',
+    ...typeStyles.caption,
   },
   badge: {
     borderRadius: 8,
@@ -120,7 +118,6 @@ const styles = StyleSheet.create({
     marginLeft: 8,
   },
   badgeText: {
-    fontSize: 10,
-    fontWeight: '600',
+    ...typeStyles.overline,
   },
 });

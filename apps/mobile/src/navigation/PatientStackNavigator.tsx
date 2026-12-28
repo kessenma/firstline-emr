@@ -10,6 +10,10 @@ import AnesthesiaStartScreen from '../screens/anesthesia/AnesthesiaStartScreen';
 import AnesthesiaCaseScreen from '../screens/anesthesia/AnesthesiaCaseScreen';
 import AnesthesiaCasesScreen from '../screens/anesthesia/AnesthesiaCasesScreen';
 import AnesthesiaLimitsScreen from '../screens/anesthesia/AnesthesiaLimitsScreen';
+// My cases (not Beta: docs/features/my-cases D15).
+import MyCasesScreen from '../screens/my-cases/MyCasesScreen';
+import TheatreListScreen from '../screens/my-cases/TheatreListScreen';
+import { typeStyles } from '../theme/typography';
 
 export type PatientStackParamList = {
   PatientDashboard: undefined;
@@ -19,6 +23,10 @@ export type PatientStackParamList = {
   /** One patient's cases, or every case on this phone without a patient. */
   AnesthesiaCases: { patientId?: string } | undefined;
   AnesthesiaLimits: undefined;
+  /** My cases (docs/features/my-cases): today by default; `day` opens that day's view. */
+  MyCases: { day?: string } | undefined;
+  /** A mission's Theatre list on a day (default: today, or tomorrow from the evening reminder). */
+  TheatreList: { missionId: string | null; day?: string };
 };
 
 const Stack = createStackNavigator<PatientStackParamList>();
@@ -40,8 +48,9 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
         },
         headerTintColor: colors.text,
         headerTitleStyle: {
-          fontSize: 18,
-          fontWeight: '600',
+          fontSize: typeStyles.sectionTitle.fontSize,
+          fontFamily: typeStyles.sectionTitle.fontFamily,
+          fontWeight: typeStyles.sectionTitle.fontWeight,
         },
         headerLeftContainerStyle: {
           paddingLeft: 16,
@@ -73,6 +82,8 @@ export function PatientStackNavigator({}: PatientStackNavigatorProps) {
       <Stack.Screen name="AnesthesiaCase" component={AnesthesiaCaseScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaCases" component={AnesthesiaCasesScreen} options={{ headerShown: false }} />
       <Stack.Screen name="AnesthesiaLimits" component={AnesthesiaLimitsScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="MyCases" component={MyCasesScreen} options={{ headerShown: false }} />
+      <Stack.Screen name="TheatreList" component={TheatreListScreen} options={{ headerShown: false }} />
     </Stack.Navigator>
   );
 }

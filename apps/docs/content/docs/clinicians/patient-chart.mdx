@@ -10,6 +10,7 @@ code:
   - apps/web/components/patient-chart/clinical-lists/
   - apps/web/components/patient-chart/visits/
   - apps/web/components/patient-chart/media-gallery/
+  - apps/web/components/patient-chart/cases/
   - apps/web/components/units/
   - apps/web/app/api/patient/[id]/route.ts
   - apps/web/app/api/patient/[id]/list-items/
@@ -64,6 +65,7 @@ The chart is one page of sections that you open and close. Open it from the
 | Patient info (shows the initials and record number) | Demographics, social history, the latest vitals and the care team | Below |
 | **History, Allergies & Medicines** | Problems, surgeries, family history, allergies, and current and previous medicines | Below |
 | **Visits, Vitals & Labs** | Visits, each with its vitals, lab results, notes and prescriptions | Below |
+| **Cases** | The patient's planned operations with day, room and people | Below |
 | **Notes** | Triage notes, the latest note, earlier notes and drafts | [Notes](/clinicians/notes/) |
 | **Medications** | Prescriptions, requests for unavailable medications, and their history | [Medications and prescriptions](/clinicians/prescriptions/) |
 | **Media** | **Telegram Media** (photos and videos the patient sent) and **Patient Media** (files staff uploaded) | Below |
@@ -205,6 +207,18 @@ opens the Visits section.
 - **Telegram Media**: photos and videos the patient sent on Telegram.
 - **Patient Media**: files staff drag in. Select a file to view it full screen or delete it (with
   confirmation).
+
+## Cases
+
+The patient's planned operations, with their day, room and who is on each. By the mission's style
+you can **Plan a case**, **Put me on** or **Ask to be on this case**; a planner's changes go into
+the day's draft. A patient who isn't on a mission's list can still be planned, with a note saying so.
+More in [My cases and the Theatre list](/clinicians/my-cases/).
+
+<Shot id="chart-10-cases" where="web" alt="The chart's Cases section with a planned case, its day, room and people, and the Plan a case button">
+  Local demo seeded with --my-cases, signed in as sara@demo.firstline.local. Open the chart of a
+  patient with a case on Amman Orthopedic Mission and open Cases.
+</Shot>
 
 ## Patients added by hand
 

@@ -318,13 +318,13 @@ export const TelegramMessagesView: React.FC<TelegramMessagesViewProps> = ({
             </div>
           </div>
           <DialogFooter className="gap-2 sm:gap-0">
-            <Button variant="ghost" onClick={() => setPendingTranslation(null)}>
+            <Button intent="ghost" onClick={() => setPendingTranslation(null)}>
               Cancel
             </Button>
-            <Button variant="outline" onClick={handleSendWithoutTranslation}>
+            <Button intent="outline" onClick={handleSendWithoutTranslation}>
               Send Without Translating
             </Button>
-            <Button onClick={handleConfirmTranslation}>
+            <Button intent="primary" onClick={handleConfirmTranslation}>
               Send Translation
             </Button>
           </DialogFooter>

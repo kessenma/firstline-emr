@@ -2,7 +2,7 @@
 
 import React, { useRef, useEffect, useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { ZoomIn, ZoomOut } from 'lucide-react';
 import { MessageInput } from "./MessageInput";
 import { MessageList } from "./MessageList";
@@ -89,12 +89,8 @@ export const FullScreenTelegramMessages: React.FC<FullScreenTelegramMessagesProp
                              isTranslating={isTranslating}
                          />
                          <div className="flex gap-2 items-center">
-                             <Button variant="darkBlueOutline" size="icon" onClick={zoomOut}>
-                                 <ZoomOut className="w-4 h-4" />
-                             </Button>
-                             <Button variant="darkBlueOutline" size="icon" onClick={zoomIn}>
-                                 <ZoomIn className="w-4 h-4" />
-                             </Button>
+                             <IconButton label="Zoom out" icon={<ZoomOut className="w-4 h-4" />} intent="outline" size="icon" onClick={zoomOut} />
+                             <IconButton label="Zoom in" icon={<ZoomIn className="w-4 h-4" />} intent="outline" size="icon" onClick={zoomIn} />
                          </div>
                      </div>
                  </CardHeader>

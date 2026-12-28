@@ -114,8 +114,11 @@ npm run deploy:ios:rock-release
 # Show current version
 npm run version:ios
 
-# Bump patch version (e.g., 1.0.0 -> 1.0.1)
+# Raise the build number only (every upload)
 npm run version:ios:bump
+
+# Bump patch version for a release (e.g., 1.0.0 -> 1.0.1)
+npm run version:ios:bump:patch
 
 # Bump minor version (e.g., 1.0.0 -> 1.1.0)
 npm run version:ios:bump:minor
@@ -402,8 +405,11 @@ Output example:
 ### Bump Versions
 
 ```bash
-# Bump patch version: 1.0.0 -> 1.0.1 (and increment build)
+# Raise the build number only: 1.0.0 (5) -> 1.0.0 (6)
 npm run version:ios:bump
+
+# Bump patch version: 1.0.0 -> 1.0.1 (and increment build)
+npm run version:ios:bump:patch
 
 # Bump minor version: 1.0.1 -> 1.1.0 (and increment build)
 npm run version:ios:bump:minor
@@ -454,11 +460,12 @@ bundle exec fastlane bump_version_major
 | Command | Description |
 |---------|-------------|
 | `npm run version:ios` | Show current version |
-| `npm run version:ios:bump` | Bump patch version |
+| `npm run version:ios:bump` | Raise the build number only |
+| `npm run version:ios:bump:patch` | Bump patch version |
 | `npm run version:ios:bump:minor` | Bump minor version |
 | `npm run version:ios:bump:major` | Bump major version |
 | `npm run deploy:ios:bump-build` | Increment build number only |
-| `npm run deploy:ios:bump-patch` | Same as version:ios:bump |
+| `npm run deploy:ios:bump-patch` | Same as version:ios:bump:patch |
 
 ### Utility Scripts
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
 import { ChevronLeft, ArrowRight, Send } from 'lucide-react-native';
 import { useSignupContext } from '../SignupContext';
-import { palette } from '../../../utils/colors';
+import { signInGround as ground } from '../../../theme/signInGround';
 
 interface StepNavigationBarProps {
   onSubmit: () => void;
@@ -56,16 +56,16 @@ export const StepNavigationBar: React.FC<StepNavigationBarProps> = ({
         activeOpacity={0.7}
       >
         {isSubmitting ? (
-          <ActivityIndicator color="#fff" size="small" />
+          <ActivityIndicator color={ground.fillForeground} size="small" />
         ) : isLastStep ? (
           <>
             <Text style={styles.nextText}>Create Account</Text>
-            <Send size={16} color="#fff" />
+            <Send size={16} color={ground.fillForeground} />
           </>
         ) : (
           <>
             <Text style={styles.nextText}>Next</Text>
-            <ArrowRight size={16} color="#fff" />
+            <ArrowRight size={16} color={ground.fillForeground} />
           </>
         )}
       </TouchableOpacity>
@@ -101,7 +101,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    backgroundColor: palette.teal[500],
+    backgroundColor: ground.fill,
     paddingVertical: 12,
     paddingHorizontal: 24,
     borderRadius: 12,
@@ -110,11 +110,11 @@ const styles = StyleSheet.create({
     opacity: 0.4,
   },
   submitButton: {
-    backgroundColor: palette.teal[600],
+    backgroundColor: ground.fill,
   },
   nextText: {
     fontSize: 15,
     fontWeight: '600',
-    color: '#fff',
+    color: ground.fillForeground,
   },
 });
