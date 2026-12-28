@@ -112,5 +112,6 @@ export {
   readValidTill,
   isPrescriptionExpired,
   VALID_TILL_REQUIRED_MESSAGE,
+  VALID_TILL_PAST_MESSAGE,
   PRESCRIPTION_EXPIRED_MESSAGE,
 } from './validity';

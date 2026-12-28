@@ -13,8 +13,10 @@ import { patients, rxOrders } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import {
   canPrescribe,
+  isPrescriptionExpired,
   PRESCRIBING_REFUSED_MESSAGE,
   readValidTill,
+  VALID_TILL_PAST_MESSAGE,
   VALID_TILL_REQUIRED_MESSAGE,
   type CreateRxOrderResponse,
 } from "@firstline/shared/medications";
@@ -166,6 +168,15 @@ export async function POST(
     if (!validTillDate) {
       return NextResponse.json(
         { error: VALID_TILL_REQUIRED_MESSAGE, reason: "valid-till-required" },
+        { status: 400 },
+      );
+    }
+    // A date already over is refused too (PR-Q3), by the pharmacy's own rule: the named day
+    // counts in full, so today, sent as the prescriber's local midnight, is accepted in every
+    // time zone.
+    if (isPrescriptionExpired({ validTill: validTillDate }, new Date())) {
+      return NextResponse.json(
+        { error: VALID_TILL_PAST_MESSAGE, reason: "valid-till-past" },
         { status: 400 },
       );
     }
