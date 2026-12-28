@@ -82,7 +82,7 @@ bucket_definitions:
           voice_sensitivity, call_transcription_mode,
           patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
-          notify_calls, notify_case_list, start_screen,
+          notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings
@@ -171,7 +171,7 @@ bucket_definitions:
           voice_sensitivity, call_transcription_mode,
           patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
-          notify_calls, notify_case_list, start_screen,
+          notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings
@@ -584,7 +584,7 @@ bucket_definitions:
                signed_by_name, received_at, updated_at, planned_on, room, list_position,
                planned_minutes, standby, confirmed_at, confirmed_by_id, confirmed_by_name,
                cancelled_at, cancelled_by_id, cancelled_by_name, cancel_reason, plan_changed_at,
-               plan_changed_by_name
+               plan_changed_by_name, started_at, ended_at
         FROM surgical_cases
         WHERE bucket.anes_id = 'anesthesia' AND demo_space IS NULL
 
@@ -798,7 +798,7 @@ bucket_definitions:
                signed_by_name, received_at, updated_at, planned_on, room, list_position,
                planned_minutes, standby, confirmed_at, confirmed_by_id, confirmed_by_name,
                cancelled_at, cancelled_by_id, cancelled_by_name, cancel_reason, plan_changed_at,
-               plan_changed_by_name
+               plan_changed_by_name, started_at, ended_at
         FROM surgical_cases
         WHERE patient_id = bucket.patient_id
 
@@ -854,15 +854,17 @@ bucket_definitions:
         FROM anesthesia_assessments
         WHERE patient_id = bucket.patient_id
 
-  # ── My cases (docs/features/my-cases/contract.md, Sync) ───────────────────────────────────────
+  # ── My cases (docs/features/my-cases/contract.md, Sync and Round 2, Sync) ─────────────────────
   #
-  # The case list for every approved account, as org_reference gives the slim patient list: the
-  # slim columns of every case (client table `case_list`, so it never competes with the full
-  # `surgical_cases` rows of anesthesia_record and chart), every assignment and call, and each
-  # mission's case settings, planner and anesthesia-lead markers and local staff. Not scoped to
-  # mission members: membership is the users.missions array, which a parameter query can't
-  # expand, and nothing here tells more about a patient than the patient list already does. The
-  # routes decide who may change anything. Rows of a demo visitor's space go in demo_case_list.
+  # The slim columns of each case go in the client table `case_list`, so they never compete with
+  # the full `surgical_cases` rows of anesthesia_record and chart.
+  #
+  # case_list, to every approved account: the organization's own list (cases of no mission, with
+  # their assignments and calls), and every mission's case settings, planner and anesthesia-lead
+  # markers, local staff and membership rows (small, and no patient in them). A mission's cases
+  # go only to its members, planners and anesthesia leads (case_list_mission) and to admins
+  # (case_list_admin). The routes decide who may change anything. Rows of a demo visitor's space
+  # go in demo_case_list.
   case_list:
     priority: 2
     parameters:
@@ -872,24 +874,26 @@ bucket_definitions:
       - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
                list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
                cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
-               updated_at
+               updated_at, started_at, ended_at
         FROM surgical_cases AS case_list
-        WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NULL AND demo_space IS NULL
 
       - SELECT id, case_id, patient_id, mission_id, scope_key, user_id, name, local_staff_id,
                role, state, via, added_by_id, added_by_name, published_at, removed_at,
                removed_by_id, removed_by_name, created_at, updated_at
         FROM case_assignments
-        WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+        WHERE bucket.cases_id = 'cases' AND scope_key = 'org' AND demo_space IS NULL
 
       - SELECT id, case_id, patient_id, mission_id, scope_key, gap, sent_by_id, sent_by_name,
                sent_at, recipient_count, closed_at, closed_by_id, closed_by_name, close_reason
         FROM case_calls
-        WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+        WHERE bucket.cases_id = 'cases' AND scope_key = 'org' AND demo_space IS NULL
 
       - SELECT id, mission_id, scope_key, style, itinerary, day_arranged_by, anesthesia_source,
                time_zone, rooms, reminder_time, reminder_push, no_list_reminded_on,
-               pre_arrival_reminded_at, updated_by_id, updated_at, created_at
+               pre_arrival_reminded_at, updated_by_id, updated_at, created_at, day_start, day_end,
+               assistant_rules, people_mode, packing, fill_target_percent, use_clearing_plan,
+               specialty_minutes
         FROM mission_case_settings
         WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
 
@@ -901,6 +905,80 @@ bucket_definitions:
                updated_at
         FROM mission_local_staff
         WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, day, room, role, user_id, local_staff_id, name,
+               published_at, published_by_id, published_by_name, created_at, updated_at
+        FROM case_room_teams
+        WHERE bucket.cases_id = 'cases' AND scope_key = 'org' AND demo_space IS NULL
+
+      - SELECT id, kind, mission_id, user_id, joined_at, left_at, added_by_id, added_by_name,
+               left_by_id, how, created_at, updated_at
+        FROM team_members
+        WHERE bucket.cases_id = 'cases' AND demo_space IS NULL
+
+  # A mission's case list (Q24): to its current members (team_members), its planners and
+  # anesthesia leads (mission_roles). Someone who leaves loses the rows at the next sync.
+  case_list_mission:
+    priority: 2
+    parameters:
+      - SELECT mission_id FROM team_members
+        WHERE user_id = request.user_id() AND kind = 'mission' AND left_at IS NULL
+          AND mission_id IS NOT NULL AND demo_space IS NULL
+      - SELECT mission_id FROM mission_roles
+        WHERE user_id = request.user_id() AND mission_id IS NOT NULL AND demo_space IS NULL
+    data:
+      - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
+               list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
+               cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
+               updated_at, started_at, ended_at
+        FROM surgical_cases AS case_list
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, user_id, name, local_staff_id,
+               role, state, via, added_by_id, added_by_name, published_at, removed_at,
+               removed_by_id, removed_by_name, created_at, updated_at
+        FROM case_assignments
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, gap, sent_by_id, sent_by_name,
+               sent_at, recipient_count, closed_at, closed_by_id, closed_by_name, close_reason
+        FROM case_calls
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, day, room, role, user_id, local_staff_id, name,
+               published_at, published_by_id, published_by_name, created_at, updated_at
+        FROM case_room_teams
+        WHERE mission_id = bucket.mission_id AND demo_space IS NULL
+
+  # Admins can always plan (D5): every mission's case list.
+  case_list_admin:
+    priority: 2
+    parameters:
+      - SELECT 'cases' as cases_id FROM admins
+        WHERE user_id = request.user_id() AND demo_space IS NULL
+    data:
+      - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
+               list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
+               cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
+               updated_at, started_at, ended_at
+        FROM surgical_cases AS case_list
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, user_id, name, local_staff_id,
+               role, state, via, added_by_id, added_by_name, published_at, removed_at,
+               removed_by_id, removed_by_name, created_at, updated_at
+        FROM case_assignments
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
+      - SELECT id, case_id, patient_id, mission_id, scope_key, gap, sent_by_id, sent_by_name,
+               sent_at, recipient_count, closed_at, closed_by_id, closed_by_name, close_reason
+        FROM case_calls
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
+
+      - SELECT id, mission_id, scope_key, day, room, role, user_id, local_staff_id, name,
+               published_at, published_by_id, published_by_name, created_at, updated_at
+        FROM case_room_teams
+        WHERE bucket.cases_id = 'cases' AND mission_id IS NOT NULL AND demo_space IS NULL
 
   # A planner's drafts (D4): one bucket per mission key, for the mission's planners and its
   # anesthesia lead (mission_roles). The phone edits them offline and uploads with PUT
@@ -944,7 +1022,7 @@ bucket_definitions:
       - SELECT id, patient_id, mission_id, operation, hospital, status, planned_on, room,
                list_position, planned_minutes, standby, confirmed_at, confirmed_by_name,
                cancelled_at, cancelled_by_name, cancel_reason, created_by_id, created_at,
-               updated_at
+               updated_at, started_at, ended_at
         FROM surgical_cases AS case_list
         WHERE demo_space = bucket.space
 
@@ -961,7 +1039,9 @@ bucket_definitions:
 
       - SELECT id, mission_id, scope_key, style, itinerary, day_arranged_by, anesthesia_source,
                time_zone, rooms, reminder_time, reminder_push, no_list_reminded_on,
-               pre_arrival_reminded_at, updated_by_id, updated_at, created_at
+               pre_arrival_reminded_at, updated_by_id, updated_at, created_at, day_start, day_end,
+               assistant_rules, people_mode, packing, fill_target_percent, use_clearing_plan,
+               specialty_minutes
         FROM mission_case_settings
         WHERE demo_space = bucket.space
 
@@ -977,6 +1057,16 @@ bucket_definitions:
       - SELECT id, mission_id, scope_key, day, data, edited_by_id, edited_by_name, edited_at,
                edited_on, reminded_at, created_at
         FROM case_list_drafts
+        WHERE demo_space = bucket.space
+
+      - SELECT id, mission_id, scope_key, day, room, role, user_id, local_staff_id, name,
+               published_at, published_by_id, published_by_name, created_at, updated_at
+        FROM case_room_teams
+        WHERE demo_space = bucket.space
+
+      - SELECT id, kind, mission_id, user_id, joined_at, left_at, added_by_id, added_by_name,
+               left_by_id, how, created_at, updated_at
+        FROM team_members
         WHERE demo_space = bucket.space
 
   # The visitor's space: their patient list and their own accounts (the admin and the doctor).
@@ -1024,7 +1114,7 @@ bucket_definitions:
           voice_sensitivity, call_transcription_mode,
           patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
-          notify_calls, notify_case_list, start_screen,
+          notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings
@@ -1084,7 +1174,7 @@ bucket_definitions:
           voice_sensitivity, call_transcription_mode,
           patient_chart_view, unit_system,
           push_notifications_enabled, notify_internal_messages, notify_patient_messages, notify_patient_actions,
-          notify_calls, notify_case_list, start_screen,
+          notify_calls, notify_case_list, start_screen, time_format, time_zone_mode, home_time_zone,
           quiet_hours_enabled, quiet_hours_start, quiet_hours_end, quiet_hours_timezone,
           created_at, updated_at
         FROM user_settings

@@ -390,6 +390,12 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/my-cases/import", "allow", WHY.myCases),
   read("/api/my-cases/day-list", "allow", WHY.myCases),
   write("/api/my-cases/chat-post", "block", WHY.myCasesChat),
+  // Round 2 (contract: Round 2): room teams, durations, a patient's clearing plan and start.
+  both("/api/my-cases/room-teams", "allow", "allow", WHY.myCases),
+  write("/api/my-cases/room-teams/copy-previous", "allow", WHY.myCases),
+  read("/api/my-cases/durations", "allow", WHY.myCases),
+  write("/api/my-cases/patients/[patientId]/clearing-plan", "allow", WHY.myCases),
+  write("/api/my-cases/patients/[patientId]/start", "allow", WHY.myCases),
 
   // ── OpenEMR compatibility outside /api/admin ──────────────────────────────
   // The command line: its handshake (contract version and commit, no data) answers, so the
@@ -400,6 +406,7 @@ const OTHER_RULES: DemoRule[] = [
   // My cases through a key (firstline cases list, export, import): no key can be paired here.
   read("/api/cli/cases", "block", WHY.cliKeys),
   write("/api/cli/cases/import", "block", WHY.cliKeys),
+  write("/api/cli/cases/publish", "block", WHY.cliKeys),
   // Automatic sending's tick from the notifications server: it sends to OpenEMR.
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).

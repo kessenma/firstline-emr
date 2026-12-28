@@ -36,6 +36,9 @@ export const MY_CASES_BACKUP_TABLES = [
   "case_calls",
   "case_list_drafts",
   "case_list_publications",
+  // Round 2: room teams (after mission_local_staff) and mission membership.
+  "case_room_teams",
+  "team_members",
 ] as const;
 
 /** The patient portal's backed-up tables, parents first. */

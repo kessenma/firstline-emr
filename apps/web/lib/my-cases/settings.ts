@@ -275,6 +275,15 @@ const COPIED_FIELDS: (keyof CaseSettings)[] = [
   "rooms",
   "reminderTime",
   "reminderPush",
+  // Round 2: the day's hours and the scheduling assistant.
+  "dayStart",
+  "dayEnd",
+  "assistantRules",
+  "peopleMode",
+  "packing",
+  "fillTargetPercent",
+  "useClearingPlan",
+  "specialtyMinutes",
 ];
 
 const portalOf = (row: typeof portalMissionSettings.$inferSelect | undefined) =>

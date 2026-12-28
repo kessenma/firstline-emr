@@ -6,6 +6,7 @@ import { missions } from "@/db/schema/missions";
 import { users } from "@/db/schema/users";
 import { eq, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { memberOfMissionSql } from "@/lib/missions/membership";
 import { notificationService } from "@/lib/NotificationService";
 import type { MissionHospital } from "@/db/schema/missions";
 import { enumValueProblem } from "@/lib/enumField";
@@ -169,7 +170,7 @@ export async function POST(request: NextRequest) {
         const memberRows = await db
           .select({ id: users.id })
           .from(users)
-          .where(sql`${users.missions} @> ARRAY[${missionId}]`);
+          .where(memberOfMissionSql(users.id, missionId));
 
         const memberIds = memberRows.map((r) => r.id);
 

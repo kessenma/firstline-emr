@@ -45,6 +45,7 @@ import {
   missions,
   patients,
   surgicalCases,
+  teamMembers,
   users,
 } from "@/db/schema";
 import { assignPatientSpecialties } from "@/lib/specialties/assign";
@@ -284,9 +285,10 @@ export async function writeMissionShape(tx: Tx, plan: MissionShapePlan, now: Dat
   if (plan.planner) {
     await tx.insert(missionRoles).values({ missionId: plan.missionId, scopeKey: plan.missionId, userId: plan.planner.id, role: "planner", addedById: by.id, createdAt: earlier });
   }
-  // Members of the mission (users.missions), so calls for a place reach the set's clinicians.
+  // Members of the mission (team_members; a trigger keeps users.missions as their copy), so
+  // calls for a place reach the set's clinicians.
   for (const m of plan.members) {
-    await tx.update(users).set({ missions: [plan.missionId] }).where(eq(users.id, m.id));
+    await tx.insert(teamMembers).values({ kind: "mission", missionId: plan.missionId, userId: m.id, how: "test_accounts", addedById: by.id });
   }
 
   const ids = new Map<number, { id: string; mrn: string | null }>();
