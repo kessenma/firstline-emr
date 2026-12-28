@@ -1,0 +1,373 @@
+// lib/my-cases/list.ts
+// Reading the case list (contract: Cases, GET /cases; Import, day list): cases with their
+// patient, people, open calls and gaps; the patients waiting for a case; the "tomorrow has no
+// list" banner; warnings. Patients are read in the caller's demo space only.
+import { and, asc, eq, gte, inArray, isNull, lte, sql, type SQL } from "drizzle-orm";
+import {
+  gapsOf,
+  initialsOf,
+  minutesOfClock,
+  minutesOfDayIn,
+  todayIn,
+  tomorrowIn,
+  addDays,
+  zoneOrUtc,
+  dayListRows,
+  dayListText,
+  dayLabel,
+  type AssignmentRow,
+  type CallRow,
+  type CaseListItem,
+  type CaseStatus,
+  type CaseWarning,
+  type DayListResponse,
+  type WaitingPatient,
+} from "@firstline/shared/my-cases";
+import { caseAssignments, caseCalls, caseListDrafts, patients, surgicalCases } from "@/db/schema";
+import type { UserSession } from "@/lib/dal";
+import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { patientSpecialtyNames } from "@/lib/specialties/read";
+import { iso, type DbOrTx, type MissionScope } from "./scope";
+
+type CaseDb = typeof surgicalCases.$inferSelect;
+type AssignmentDb = typeof caseAssignments.$inferSelect;
+type CallDb = typeof caseCalls.$inferSelect;
+
+export function assignmentRow(a: AssignmentDb): AssignmentRow {
+  return {
+    id: a.id,
+    caseId: a.caseId,
+    patientId: a.patientId,
+    missionId: a.missionId,
+    userId: a.userId,
+    name: a.name,
+    localStaffId: a.localStaffId,
+    role: a.role,
+    state: a.state,
+    via: a.via,
+    addedById: a.addedById,
+    addedByName: a.addedByName,
+    publishedAt: iso(a.publishedAt),
+    removedAt: iso(a.removedAt),
+    removedByName: a.removedByName,
+    createdAt: iso(a.createdAt)!,
+    updatedAt: iso(a.updatedAt)!,
+  };
+}
+
+export function callRow(c: CallDb): CallRow {
+  return {
+    id: c.id,
+    caseId: c.caseId,
+    patientId: c.patientId,
+    missionId: c.missionId,
+    gap: c.gap,
+    sentById: c.sentById,
+    sentByName: c.sentByName,
+    sentAt: iso(c.sentAt)!,
+    recipientCount: c.recipientCount,
+    closedAt: iso(c.closedAt),
+    closedByName: c.closedByName,
+    closeReason: c.closeReason,
+  };
+}
+
+/** A live place: on, published, not removed. */
+export const isLive = (a: Pick<AssignmentDb, "state" | "publishedAt" | "removedAt">) =>
+  a.state === "on" && a.publishedAt != null && a.removedAt == null;
+
+/** The mission's cases (mission_id = X, or none for the organization). */
+export function missionFilter(missionId: string | null): SQL {
+  return missionId ? eq(surgicalCases.missionId, missionId) : isNull(surgicalCases.missionId);
+}
+
+interface CaseWithPatient {
+  c: CaseDb;
+  p: { id: string; firstName: string | null; lastName: string | null; mrn: number | null; status: string | null };
+}
+
+/** Cases matching `where`, in the caller's space, as list items (sorted by day, room, order). */
+export async function caseItems(
+  handle: DbOrTx,
+  where: SQL | undefined,
+  session: Pick<UserSession, "demoSpace">,
+  today: string,
+): Promise<CaseListItem[]> {
+  const rows: CaseWithPatient[] = await handle
+    .select({
+      c: surgicalCases,
+      p: {
+        id: patients.id,
+        firstName: patients.firstName,
+        lastName: patients.lastName,
+        mrn: patients.mrn,
+        status: patients.status,
+      },
+    })
+    .from(surgicalCases)
+    .innerJoin(patients, eq(patients.id, surgicalCases.patientId))
+    .where(and(where, demoSpaceFilter(patients.demoSpace, session)))
+    .orderBy(asc(surgicalCases.plannedOn), asc(surgicalCases.room), asc(surgicalCases.listPosition), asc(surgicalCases.createdAt));
+  if (rows.length === 0) return [];
+  const ids = rows.map((r) => r.c.id);
+  const people = await handle
+    .select()
+    .from(caseAssignments)
+    .where(inArray(caseAssignments.caseId, ids))
+    .orderBy(asc(caseAssignments.createdAt));
+  const calls = await handle
+    .select()
+    .from(caseCalls)
+    .where(and(inArray(caseCalls.caseId, ids), isNull(caseCalls.closedAt)))
+    .orderBy(asc(caseCalls.sentAt));
+  return rows.map(({ c, p }) => {
+    const day = c.plannedOn;
+    // Live and asked rows, and rows removed on or after the case's day ("taken off by").
+    const mine = people.filter(
+      (a) => a.caseId === c.id && (a.removedAt == null || (day != null && iso(a.removedAt)!.slice(0, 10) >= day)),
+    );
+    const liveRoles = mine.filter(isLive).map((a) => a.role);
+    const item: CaseListItem = {
+      id: c.id,
+      patientId: c.patientId,
+      missionId: c.missionId,
+      operation: c.operation,
+      hospital: c.hospital,
+      status: c.status as CaseStatus,
+      plannedOn: c.plannedOn,
+      room: c.room,
+      listPosition: c.listPosition,
+      plannedMinutes: c.plannedMinutes,
+      standby: c.standby,
+      confirmedAt: iso(c.confirmedAt),
+      confirmedByName: c.confirmedByName,
+      cancelledAt: iso(c.cancelledAt),
+      cancelledByName: c.cancelledByName,
+      cancelReason: c.cancelReason,
+      createdAt: iso(c.createdAt)!,
+      updatedAt: iso(c.updatedAt)!,
+      patient: {
+        id: p.id,
+        firstName: p.firstName ?? "",
+        lastName: p.lastName ?? "",
+        initials: initialsOf(p.firstName, p.lastName),
+        mrn: p.mrn == null ? null : String(p.mrn),
+        status: p.status,
+      },
+      assignments: mine.map(assignmentRow),
+      openCalls: calls.filter((k) => k.caseId === c.id).map(callRow),
+      gaps: c.cancelledAt ? [] : gapsOf(liveRoles),
+      toConfirm: !c.confirmedAt && !c.cancelledAt && c.status === "planned" && day != null && day <= today,
+    };
+    return item;
+  });
+}
+
+/** One case as a list item (404 handled by the caller: null when missing or outside the space). */
+export async function caseItem(handle: DbOrTx, caseId: string, session: Pick<UserSession, "demoSpace">, today: string) {
+  const [item] = await caseItems(handle, eq(surgicalCases.id, caseId), session, today);
+  return item ?? null;
+}
+
+/** Patients cleared for surgery with no case that isn't cancelled (the Needs a surgeon queue). */
+export async function waitingPatients(
+  handle: DbOrTx,
+  missionId: string | null,
+  session: Pick<UserSession, "demoSpace">,
+): Promise<WaitingPatient[]> {
+  const rows = await handle
+    .select({
+      id: patients.id,
+      firstName: patients.firstName,
+      lastName: patients.lastName,
+      mrn: patients.mrn,
+      specialties: patientSpecialtyNames("patients"),
+    })
+    .from(patients)
+    .where(
+      and(
+        missionId ? eq(patients.missionId, missionId) : isNull(patients.missionId),
+        eq(patients.status, "Pre-Op / Cleared"),
+        demoSpaceFilter(patients.demoSpace, session),
+        sql`NOT EXISTS (SELECT 1 FROM surgical_cases sc WHERE sc.patient_id = ${patients.id} AND sc.cancelled_at IS NULL)`,
+      ),
+    )
+    .orderBy(asc(patients.lastName), asc(patients.firstName));
+  return rows.map((r) => ({
+    id: r.id,
+    firstName: r.firstName ?? "",
+    lastName: r.lastName ?? "",
+    initials: initialsOf(r.firstName, r.lastName),
+    mrn: r.mrn == null ? null : String(r.mrn),
+    specialties: r.specialties ?? [],
+  }));
+}
+
+/** A room's cases start together at this time for the overlap check (no start time is stored). */
+const OVERLAP_DAY_START = "08:00";
+const DEFAULT_MINUTES = 60;
+
+/** Warnings only, never refusals (contract: CaseListResponse.warnings). */
+export function caseWarnings(cases: readonly CaseListItem[]): CaseWarning[] {
+  const out: CaseWarning[] = [];
+  const live = cases.filter((c) => !c.cancelledAt && c.plannedOn);
+  // Two cases of one patient on one day with different surgeons.
+  const byPatientDay = new Map<string, CaseListItem[]>();
+  for (const c of live) {
+    const k = `${c.patientId}|${c.plannedOn}`;
+    byPatientDay.set(k, [...(byPatientDay.get(k) ?? []), c]);
+  }
+  for (const group of byPatientDay.values()) {
+    if (group.length < 2) continue;
+    const surgeons = new Set(
+      group.flatMap((c) =>
+        c.assignments.filter((a) => a.role === "surgeon" && a.state === "on" && !a.removedAt).map((a) => a.userId ?? a.name),
+      ),
+    );
+    if (surgeons.size > 1) {
+      out.push({
+        kind: "two_surgeons_same_patient_day",
+        day: group[0]!.plannedOn!,
+        caseIds: group.map((c) => c.id),
+        subjectId: group[0]!.patientId,
+        text: `${group[0]!.patient.initials} has ${group.length} cases on ${dayLabel(group[0]!.plannedOn!)} with different surgeons.`,
+      });
+    }
+  }
+  // One person on two cases of the same day whose planned times overlap.
+  const times = new Map<string, { start: number; end: number }>();
+  const byDayRoom = new Map<string, CaseListItem[]>();
+  for (const c of live.filter((x) => !x.standby)) {
+    const k = `${c.plannedOn}|${c.room ?? ""}`;
+    byDayRoom.set(k, [...(byDayRoom.get(k) ?? []), c]);
+  }
+  for (const group of byDayRoom.values()) {
+    group.sort((a, b) => (a.listPosition ?? 1e9) - (b.listPosition ?? 1e9) || a.createdAt.localeCompare(b.createdAt));
+    let t = minutesOfClock(OVERLAP_DAY_START);
+    for (const c of group) {
+      const len = c.plannedMinutes ?? DEFAULT_MINUTES;
+      times.set(c.id, { start: t, end: t + len });
+      t += len;
+    }
+  }
+  const byPersonDay = new Map<string, CaseListItem[]>();
+  for (const c of live.filter((x) => !x.standby)) {
+    for (const a of c.assignments) {
+      if (!a.userId || a.removedAt || a.state !== "on") continue;
+      const k = `${a.userId}|${c.plannedOn}`;
+      const list = byPersonDay.get(k) ?? [];
+      if (!list.includes(c)) list.push(c);
+      byPersonDay.set(k, list);
+    }
+  }
+  for (const [k, group] of byPersonDay) {
+    if (group.length < 2) continue;
+    const clash = group.filter((c, i) =>
+      group.some((d, j) => {
+        if (i === j || c.room === d.room) return false;
+        const x = times.get(c.id)!;
+        const y = times.get(d.id)!;
+        return x.start < y.end && y.start < x.end;
+      }),
+    );
+    if (clash.length < 2) continue;
+    const userId = k.split("|")[0]!;
+    const name = clash[0]!.assignments.find((a) => a.userId === userId)?.name ?? "Someone";
+    out.push({
+      kind: "person_double_booked",
+      day: clash[0]!.plannedOn!,
+      caseIds: clash.map((c) => c.id),
+      subjectId: userId,
+      text: `${name} is on ${clash.length} cases at the same time on ${dayLabel(clash[0]!.plannedOn!)}.`,
+    });
+  }
+  return out;
+}
+
+/**
+ * D10's banner, for planners and admins: in draft mode, at or after the reminder time in mission
+ * time, tomorrow has no case that isn't cancelled, and someone is waiting or tomorrow has a draft.
+ */
+export async function noListTomorrow(
+  handle: DbOrTx,
+  scope: MissionScope,
+  session: Pick<UserSession, "demoSpace">,
+  waitingCount: number,
+  now: Date = new Date(),
+): Promise<boolean> {
+  const tz = scope.settings.timeZone;
+  if (minutesOfDayIn(now, tz) < minutesOfClock(scope.settings.reminderTime)) return false;
+  if (scope.mission?.startDate && scope.settings.itinerary === "before_arrival") {
+    // Before the team arrives there is no "tomorrow" list to nag about.
+    if (todayIn(tz, now) < todayIn(tz, scope.mission.startDate)) return false;
+  }
+  const tomorrow = tomorrowIn(tz, now);
+  const [published] = await handle
+    .select({ n: sql<number>`count(*)::int` })
+    .from(surgicalCases)
+    .innerJoin(patients, eq(patients.id, surgicalCases.patientId))
+    .where(
+      and(
+        missionFilter(scope.missionId),
+        eq(surgicalCases.plannedOn, tomorrow),
+        isNull(surgicalCases.cancelledAt),
+        demoSpaceFilter(patients.demoSpace, session),
+      ),
+    );
+  if ((published?.n ?? 0) > 0) return false;
+  if (waitingCount > 0) return true;
+  const [draft] = await handle
+    .select({ id: caseListDrafts.id })
+    .from(caseListDrafts)
+    .where(
+      and(
+        eq(caseListDrafts.scopeKey, scope.scopeKey),
+        eq(caseListDrafts.day, tomorrow),
+        demoSpaceFilter(caseListDrafts.demoSpace, session),
+      ),
+    )
+    .limit(1);
+  return !!draft;
+}
+
+export function defaultRange(timeZone: string | null, now: Date = new Date()) {
+  const today = todayIn(timeZone, now);
+  return { today, from: today, to: addDays(today, 1) };
+}
+
+export function rangeFilter(from: string, to: string): SQL {
+  return and(gte(surgicalCases.plannedOn, from), lte(surgicalCases.plannedOn, to))!;
+}
+
+/** Cases the account is on, has asked for, or answered a call on (mine=1). */
+export function mineFilter(userId: string): SQL {
+  return sql`EXISTS (SELECT 1 FROM case_assignments a WHERE a.case_id = ${surgicalCases.id} AND a.user_id = ${userId} AND a.removed_at IS NULL)`;
+}
+
+export async function dayList(
+  handle: DbOrTx,
+  scope: MissionScope,
+  day: string,
+  session: Pick<UserSession, "demoSpace">,
+): Promise<DayListResponse> {
+  const today = todayIn(scope.settings.timeZone);
+  const items = await caseItems(handle, and(missionFilter(scope.missionId), eq(surgicalCases.plannedOn, day)), session, today);
+  const rows = dayListRows(
+    items.map((c) => ({
+      id: c.id,
+      room: c.room,
+      listPosition: c.listPosition,
+      plannedMinutes: c.plannedMinutes,
+      standby: c.standby,
+      cancelledAt: c.cancelledAt,
+      operation: c.operation,
+      createdAt: c.createdAt,
+      patient: { firstName: c.patient.firstName, lastName: c.patient.lastName, mrn: c.patient.mrn },
+      assignments: c.assignments,
+    })),
+    { roomOrder: scope.settings.rooms },
+  );
+  return { day, title: scope.missionName, rows, text: dayListText(day, scope.missionName, rows) };
+}
+
+export { zoneOrUtc };

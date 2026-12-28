@@ -31,6 +31,7 @@ import {
 import { careTeamChangeRefusal } from "@/lib/patient/careTeamChanges";
 import { enumValueProblem } from "@/lib/enumField";
 import { isAnotherVisitorsAccount } from "@/lib/demo/visitorTargets";
+import { tellCareTeamAdded } from "@/lib/my-cases/notices";
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -174,6 +175,7 @@ export async function POST(request: NextRequest) {
     // Check for existing active or removed record for this patient+user, and
     // write, under the pair's lock: the same request twice at the same moment
     // (a phone's retry, an edit that enrols the person) must not add two rows.
+    let joined = false;
     const inserted = await db.transaction(async (tx) => {
       await lockCareTeamPlace(tx, patientId, userId);
 
@@ -190,6 +192,7 @@ export async function POST(request: NextRequest) {
         .limit(1);
 
       if (existing.length > 0) {
+        joined = existing[0].removedAt != null;
         // Update existing record (re-activate if previously removed)
         const [row] = await tx
           .update(patientCareTeam)
@@ -204,6 +207,7 @@ export async function POST(request: NextRequest) {
         return row;
       }
       // Insert new record
+      joined = true;
       const [row] = await tx
         .insert(patientCareTeam)
         .values({
@@ -324,6 +328,11 @@ export async function POST(request: NextRequest) {
       await addUserToPatientTelegramThread(patientId, userId);
     } catch (syncError) {
       console.error("[care-team POST] Telegram thread sync failed (non-fatal):", syncError);
+    }
+
+    // Added by someone else: they are told (My cases D6, F2; category case_list).
+    if (joined && String(userId) !== session.userId) {
+      await tellCareTeamAdded(patientId, String(userId), String(role), session);
     }
 
     return NextResponse.json({

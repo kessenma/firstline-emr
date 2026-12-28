@@ -66,6 +66,10 @@ const WHY = {
     "Picking the local anesthetic limit table: real, on the shared demo; the reset puts it back to none picked",
   anesthesiaSetup:
     "The clearance setting, the drug list and the templates change the record for every visitor: view only",
+  myCases:
+    "My cases: each visitor plans on their own copy of the clinic's missions (settings, drafts, publications, calls); the reset undoes it",
+  myCasesChat:
+    "My cases: posting the day list into a mission's group chat would reach a chat every visitor shares",
   backups: "A restore replaces the database; backups hold the real server's data",
   server: "Describes or operates the real server",
   tokens: "Holds or uses real bot and push tokens",
@@ -363,6 +367,29 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/anesthesia/clearance-setting", "block", WHY.anesthesiaSetup),
   write("/api/anesthesia/drug-list", "block", WHY.anesthesiaSetup),
   write("/api/anesthesia/templates", "block", WHY.anesthesiaSetup),
+
+  // ── My cases (docs/features/my-cases/contract.md, Demo spaces) ────────────
+  // Rows are the visitor's own (demo_space); only the chat post reaches something shared.
+  both("/api/my-cases/settings", "allow", "allow", WHY.myCases),
+  both("/api/my-cases/settings/copy", "allow", "allow", WHY.myCases),
+  write("/api/my-cases/roles", "allow", WHY.myCases),
+  write("/api/my-cases/local-staff", "allow", WHY.myCases),
+  both("/api/my-cases/cases", "allow", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/cancel", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/confirm", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/start", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/assignments", "allow", WHY.myCases),
+  write("/api/my-cases/cases/[caseId]/calls", "allow", WHY.myCases),
+  write("/api/my-cases/assignments/[id]/remove", "allow", WHY.myCases),
+  write("/api/my-cases/calls/[callId]/answer", "allow", WHY.myCases),
+  write("/api/my-cases/calls/[callId]/close", "allow", WHY.myCases),
+  both("/api/my-cases/drafts", "allow", "allow", WHY.myCases),
+  write("/api/my-cases/drafts/discard", "allow", WHY.myCases),
+  write("/api/my-cases/publish", "allow", WHY.myCases),
+  write("/api/my-cases/import", "allow", WHY.myCases),
+  read("/api/my-cases/day-list", "allow", WHY.myCases),
+  write("/api/my-cases/chat-post", "block", WHY.myCasesChat),
 
   // ── OpenEMR compatibility outside /api/admin ──────────────────────────────
   // The command line: its handshake (contract version and commit, no data) answers, so the

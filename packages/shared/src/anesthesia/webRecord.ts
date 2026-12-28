@@ -26,6 +26,7 @@ import {
   NO_SEPARATE_WATCHER,
   STEP_LABELS,
   drugListInUse,
+  emptyMonitors,
   staffingLabel,
   staffingLine,
   templateByKey,
@@ -450,7 +451,9 @@ export function missingOfCase(input: {
 }): MissingItem[] {
   const c = input.response.case;
   return missingList({
-    anesCase: { staffingMode: c.staffingMode, monitors: c.monitors },
+    // A case planned on the case list has no staffing or monitors until it starts: the list
+    // then reads as for a case with a provider and no monitor in use (as the phone does).
+    anesCase: { staffingMode: c.staffingMode ?? 'provider', monitors: c.monitors ?? emptyMonitors() },
     template: input.template,
     record: recordOf(input.response),
     drugs: drugListInUse(input.drugs),

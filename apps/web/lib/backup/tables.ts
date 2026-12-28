@@ -27,6 +27,17 @@ export const ANESTHESIA_BACKUP_TABLES = [
   "case_controlled_drugs",
 ] as const;
 
+/** My cases (docs/features/my-cases/contract.md), parents first. */
+export const MY_CASES_BACKUP_TABLES = [
+  "mission_case_settings",
+  "mission_roles",
+  "mission_local_staff",
+  "case_assignments",
+  "case_calls",
+  "case_list_drafts",
+  "case_list_publications",
+] as const;
+
 /** The patient portal's backed-up tables, parents first. */
 export const PATIENT_PORTAL_BACKUP_TABLES = [
   "portal_settings",
@@ -84,6 +95,9 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // Clearance marks given by hand (anesthesia plan D16). They go with their patient, like the
   // record above; the organization's setting itself is a column of `organization_profile`.
   "patient_clearances",
+  // My cases: each mission's case settings, markers and local staff, the plan's people, calls,
+  // drafts and what was published. Server-only like the anesthesia record they plan.
+  ...MY_CASES_BACKUP_TABLES,
   // The specialty catalogue (fields and the specialties under them, with the `unsorted` ones
   // made for names that match nothing). What each person and patient holds is NOT here: the
   // database makes those rows from users.doctor_specialty and patients.specialties, which the

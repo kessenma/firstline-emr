@@ -165,8 +165,8 @@ without a row and write a row on the first change.
 
 ### `mission_roles` (new)
 
-`id` uuid primary key default random; `demo_space` uuid (filled from the account by the
-`space_from_user` trigger of `demo_spaces.sql`); `mission_id` → `missions` cascade; `scope_key`
+`id` uuid primary key default random; `demo_space` uuid (the caller's space, set by the route
+or the visitor's copy); `mission_id` → `missions` cascade; `scope_key`
 varchar(40) not null; `user_id` uuid not null → `users` cascade; `role` varchar(16) not null
 (`planner`, `anesthesia_lead`; `MISSION_ROLES`); `added_by_id` → `users` set null; `created_at`.
 Unique (`scope_key`, `user_id`, `role`, `demo_space`), nulls not distinct.
@@ -565,10 +565,11 @@ On any other server every `demo_space` is null and nothing here applies.
 
 - **Every new table has `demo_space`.** Filled the way the chart tables fill it:
   `case_assignments` and `case_calls` from their patient (the `space_from_patient` trigger of
-  `demo_spaces.sql`, added for them in `my_cases.sql`); `mission_roles` from its account
-  (`space_from_user`); `mission_case_settings`, `mission_local_staff`, `case_list_drafts` and
-  `case_list_publications`, which belong to no patient or account, from the caller's session
-  (`session.demoSpace`) by the routes, and from the copy below.
+  `demo_spaces.sql`, added for them in `my_cases.sql`); the five mission-keyed tables
+  (`mission_case_settings`, `mission_roles`, `mission_local_staff`, `case_list_drafts`,
+  `case_list_publications`), which belong to no patient, from the caller's session
+  (`session.demoSpace`) by the routes, and from the copy below. (`mission_roles` is not filled
+  from its account: a marker on a seeded clinic account copied into a space keeps the space.)
 - **All seven are in `SPACE_TABLES`.** A visitor's copy takes the seeded rows with new ids
   (`demo_copy_id`) and the role accounts swapped for the visitor's own copies, as for patient
   rows. The patient-keyed two are picked by their patient; the five mission-keyed ones by
@@ -605,3 +606,9 @@ On any other server every `demo_space` is null and nothing here applies.
 ## Changes
 
 - 28 Dec 2026: first version (package S), with the demo-space rules for the mission-keyed tables.
+- 28 Dec 2026: `mission_roles.demo_space` comes from the caller's session or the visitor's copy,
+  like the other mission-keyed tables, not from its account (a seeded account's marker copied
+  into a space keeps the space).
+- 28 Dec 2026: `startScreenOf(value)` added to `api.ts`; `PATCH /api/user-settings/{id}` stores
+  `startScreen` and `notifyCaseList` like every listed field (no extra check; clients read an
+  unknown start screen as `dashboard`).
