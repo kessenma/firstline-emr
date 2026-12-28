@@ -40,6 +40,7 @@ jest.mock('../../PatientChartContext', () => ({
   }),
 }));
 jest.mock('../../../../hooks/useMissions', () => ({ useMissions: () => ({ missions: [] }) }));
+jest.mock('../../cases/PatientCasesBlock', () => ({ PatientCasesBlock: () => null }));
 jest.mock('../../../../hooks/useUnitSystem', () => ({ useUnitSystem: () => ({ unitSystem: 'metric' }) }));
 jest.mock('../../../../hooks/useBottomChrome', () => ({ useSheetMinimized: () => false }));
 jest.mock('../../../BottomSheet', () => ({ useInsideBottomSheet: () => false }));

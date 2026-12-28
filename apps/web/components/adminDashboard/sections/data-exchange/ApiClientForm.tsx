@@ -219,11 +219,11 @@ export function ApiClientForm({ avm }: { avm: ApiClientsViewModel }) {
       )}
 
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" disabled={busy}>
+        <Button intent="primary" type="submit" disabled={busy}>
           {busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
           {editing ? "Save" : "Register"}
         </Button>
-        <Button type="button" variant="outline" onClick={avm.closeForm} disabled={busy}>
+        <Button type="button" intent="outline" onClick={avm.closeForm} disabled={busy}>
           Cancel
         </Button>
       </div>
@@ -245,10 +245,10 @@ function ConfirmAllDialog({ avm }: { avm: ApiClientsViewModel }) {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={() => avm.setConfirmAllOpen(false)}>
+          <Button type="button" intent="outline" onClick={() => avm.setConfirmAllOpen(false)}>
             Cancel
           </Button>
-          <Button type="button" onClick={avm.confirmAll} disabled={avm.saving}>
+          <Button intent="primary" type="button" onClick={avm.confirmAll} disabled={avm.saving}>
             {avm.saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
             Yes, all patients
           </Button>

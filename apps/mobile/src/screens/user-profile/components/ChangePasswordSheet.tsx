@@ -4,16 +4,17 @@
 // phones and browsers; this phone gets a new session token and stays signed in.
 
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
 import { CheckCircle2, Eye, EyeOff } from 'lucide-react-native';
 import { BottomSheet } from '../../../components/BottomSheet';
 import { Button } from '../../../components/ui/Button';
 import { useThemeColors } from '../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../utils/theme';
+import { spacing, borderRadius } from '../../../utils/theme';
 import { getApiUrl } from '../../../config';
 import { TokenStorage } from '../../../services/TokenStorage';
 import { requestPasswordChange } from '../../../utils/changePassword';
 import { NEW_PASSWORD_RULE, changePasswordFormProblem } from '@firstline/shared/user';
+import { typeStyles } from '../../../theme/typography';
 
 interface ChangePasswordSheetProps {
   visible: boolean;
@@ -157,12 +158,8 @@ export const ChangePasswordSheet: React.FC<ChangePasswordSheetProps> = ({ visibl
               </Text>
             ) : null}
 
-            <Button variant="default" size="lg" onPress={submit} disabled={busy}>
-              {busy ? (
-                <ActivityIndicator color="#FFF9F4" />
-              ) : (
-                'Change password'
-              )}
+            <Button variant="default" size="lg" onPress={submit} disabled={busy} loading={busy}>
+              Change password
             </Button>
           </>
         )}
@@ -178,25 +175,23 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   intro: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   field: {
     gap: spacing.xs,
   },
   label: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '600',
+    ...typeStyles.label,
   },
   input: {
+    ...typeStyles.body,
     height: 48,
     borderWidth: 1,
     borderRadius: borderRadius.lg,
     paddingHorizontal: spacing.base,
-    fontSize: typography.fontSize.base,
   },
   hint: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
   },
   showToggle: {
     flexDirection: 'row',
@@ -206,10 +201,10 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   showText: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   error: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
   },
   done: {
     alignItems: 'center',
@@ -217,8 +212,7 @@ const styles = StyleSheet.create({
     paddingTop: spacing.lg,
   },
   doneText: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     textAlign: 'center',
-    lineHeight: 22,
   },
 });

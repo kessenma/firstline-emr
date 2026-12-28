@@ -17,10 +17,11 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { X } from 'lucide-react-native';
-import { palette } from '../../../utils/colors';
+import { signInGround as ground } from '../../../theme/signInGround';
 import { LegalDocumentView } from '../../../components/legal/LegalDocumentView';
 import { useStaffDocuments } from '../../../hooks/useStaffDocuments';
 import type { ShownStaffDocument } from '../../../utils/staffAgreements';
+import { typeStyles } from '../../../theme/typography';
 
 interface TermsDrawerProps {
   isOpen: boolean;
@@ -82,7 +83,7 @@ const styles = StyleSheet.create({
     justifyContent: 'flex-end',
   },
   container: {
-    backgroundColor: '#1a1a2e',
+    backgroundColor: ground.sheet,
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     maxHeight: '85%',
@@ -98,9 +99,8 @@ const styles = StyleSheet.create({
     borderBottomColor: 'rgba(255,255,255,0.1)',
   },
   headerTitle: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#fff',
+    ...typeStyles.sectionTitle,
+    color: ground.text,
   },
   scroll: {
     paddingHorizontal: 20,
@@ -114,8 +114,8 @@ const styles = StyleSheet.create({
     marginVertical: 20,
   },
   contactText: {
-    fontSize: 13,
-    color: palette.teal[400],
+    ...typeStyles.body,
+    color: ground.accent,
     textAlign: 'center',
     marginTop: 16,
   },

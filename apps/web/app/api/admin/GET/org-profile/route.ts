@@ -6,6 +6,7 @@ export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { contrastWarnings } from "@firstline/shared/org";
 import { getOrgProfile, invalidateOrgProfile, logoUrls } from "@/lib/org/profile";
+import { logoVariantUrls } from "@/lib/org/theme";
 import { listLegalDocuments } from "@/lib/org/legal";
 import { suggestionsForCurrentLogo } from "@/lib/org/logo-suggestions";
 import { requireAdmin } from "@/lib/org/http";
@@ -33,6 +34,7 @@ export async function GET(request: NextRequest) {
         updatedAt: profile.updatedAt?.toISOString() ?? null,
         updatedByName,
         logoUrls: logoUrls(profile),
+        logoVariants: logoVariantUrls(profile) ?? null,
       },
       contrastWarnings: contrastWarnings(profile.primaryColor, profile.secondaryColor),
       suggestedColors: await suggestionsForCurrentLogo(profile),

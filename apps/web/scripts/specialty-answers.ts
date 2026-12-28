@@ -16,7 +16,9 @@
 // It only asks: GET requests, and three POST requests that read (they take a specialty name
 // in the body). It signs its own session tokens for accounts it picks from the database, the
 // way the server signs them, so it needs the server's token secret in its environment. It
-// reads the database with one READ ONLY transaction and imports nothing that connects.
+// reads the database with one READ ONLY transaction and imports nothing that connects. Its
+// only write: one short session row per account it asks as, ended when it finishes (every
+// session token names an open session, lib/sessions/; scripts/scriptSessions.ts).
 // Local and rehearsal servers only: the file holds names and chart data of the database it
 // was pointed at (made-up people on a seeded database). Never run it against a server with
 // real patients, and never keep its output in the repository.
@@ -34,6 +36,7 @@ import { writeFileSync } from "node:fs";
 import { Client } from "pg";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
 import { signSessionToken } from "../lib/sessionToken";
+import { endScriptSessions, startScriptSession } from "./scriptSessions";
 
 const args = process.argv.slice(2);
 const option = (name: string) => {
@@ -110,7 +113,6 @@ const names = [
   "No such specialty",
 ].filter((name, at, all) => all.indexOf(name) === at);
 await client.query("ROLLBACK");
-await client.end();
 
 interface Question {
   method: "GET" | "POST";
@@ -177,6 +179,7 @@ if (listOnly) {
 }
 
 const lines: string[] = [];
+const started: string[] = [];
 let asked = 0;
 const statuses = new Map<number, number>();
 for (const [role, account] of askers) {
@@ -184,8 +187,10 @@ for (const [role, account] of askers) {
     lines.push(`### ${role}: no such account in this database`);
     continue;
   }
+  const sessionId = await startScriptSession(client, account.id, "specialty-answers script");
+  started.push(sessionId);
   const token = signSessionToken(
-    { id: account.id, email: account.email, accountType: account.account_type, isAdmin: account.is_admin },
+    { id: account.id, email: account.email, accountType: account.account_type, isAdmin: account.is_admin, sessionId },
     account.token_version ?? 0,
   );
   for (const question of questions) {
@@ -204,6 +209,9 @@ for (const [role, account] of askers) {
     );
   }
 }
+
+await endScriptSessions(client, started);
+await client.end();
 
 const digest = createHash("sha256").update(lines.join("\n")).digest("hex").slice(0, 16);
 const summary = `# ${asked} answers (${[...statuses.entries()].sort((a, b) => a[0] - b[0]).map(([s, n]) => `${s}: ${n}`).join(", ")}); digest ${digest}`;

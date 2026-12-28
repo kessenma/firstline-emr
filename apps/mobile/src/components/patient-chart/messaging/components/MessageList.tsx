@@ -14,6 +14,7 @@ import { MessageSquare } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, typography } from '../../../../utils/theme';
 import { MessageBubble } from './MessageBubble';
+import { useChartScrollHandlers } from '../../chart-header/chartScroll';
 import type { TelegramMessage, TelegramThreadInfo } from '../utils/telegramTypes';
 
 interface MessageListProps {
@@ -34,6 +35,9 @@ export const MessageList: React.FC<MessageListProps> = ({
   refreshing,
 }) => {
   const colors = useThemeColors();
+  // Newest message = offset 0 (inverted): reading back collapses the chart header,
+  // returning to the newest opens it.
+  const chartScroll = useChartScrollHandlers();
   const listRef = useRef<FlatList<TelegramMessage>>(null);
 
   // Render individual message item
@@ -90,6 +94,7 @@ export const MessageList: React.FC<MessageListProps> = ({
 
   return (
     <FlatList
+      {...chartScroll}
       ref={listRef}
       data={reversedMessages}
       renderItem={renderItem}

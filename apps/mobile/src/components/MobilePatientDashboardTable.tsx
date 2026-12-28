@@ -32,8 +32,7 @@ import {
 import { getAnonymizedName } from '@firstline/shared/patient-utils';
 import { spacing, borderRadius, typography } from '../utils/theme';
 import { useThemeColors } from '../contexts/ThemeContext';
-import { palette } from '../utils/colors';
-import { stacksAtFontScale } from '../utils/textScale';
+import { nameLines, stacksAtFontScale } from '../utils/textScale';
 
 interface MobilePatientDashboardTableProps {
   data: PatientWithMessages[];
@@ -44,8 +43,6 @@ interface MobilePatientDashboardTableProps {
   /** Room under the last card for the bottom chrome (tab bar, a minimized sheet's pill). */
   bottomInset?: number;
 }
-
-const ICON_COLOR = palette.orange[700];
 
 /** The initial sits in a fixed 40 pt circle: past 1.5x (24 pt) it spills out of it. */
 const AVATAR_MAX_FONT_SCALE = 1.5;
@@ -170,9 +167,9 @@ export const MobilePatientDashboardTable: React.FC<
             </View>
           )}
           {patient.hospital && (
-            <View style={styles.hospitalBadge}>
-              <Hospital size={10} color={palette.cello[700]} />
-              <Text style={styles.hospitalBadgeText}>
+            <View style={[styles.hospitalBadge, { backgroundColor: colors.secondary, borderColor: colors.border }]}>
+              <Hospital size={10} color={colors.textSecondary} />
+              <Text style={[styles.hospitalBadgeText, { color: colors.textSecondary }]}>
                 {patient.hospital}
               </Text>
             </View>
@@ -186,7 +183,7 @@ export const MobilePatientDashboardTable: React.FC<
             styles.card,
             { backgroundColor: colors.surface, borderColor: colors.border },
             hasNoTelegram && [styles.cardDisabled, { backgroundColor: colors.surfaceSecondary }],
-            isActive && styles.cardActive,
+            isActive && [styles.cardActive, { borderColor: colors.primary }],
           ]}
           onPress={() => handleCardPress(patient)}
           activeOpacity={0.7}
@@ -195,12 +192,12 @@ export const MobilePatientDashboardTable: React.FC<
           <View style={styles.cardHeader}>
             <View style={styles.headerLeft}>
               {isNavigating ? (
-                <View style={styles.loadingIcon}>
-                  <ActivityIndicator size="small" color={ICON_COLOR} />
+                <View style={[styles.loadingIcon, { backgroundColor: colors.secondary }]}>
+                  <ActivityIndicator size="small" color={colors.textSecondary} />
                 </View>
               ) : (
-                <View style={styles.avatarContainer}>
-                  <Text style={styles.avatarText} maxFontSizeMultiplier={AVATAR_MAX_FONT_SCALE}>
+                <View style={[styles.avatarContainer, { backgroundColor: colors.secondary }]}>
+                  <Text style={[styles.avatarText, { color: colors.secondaryForeground }]} maxFontSizeMultiplier={AVATAR_MAX_FONT_SCALE}>
                     {lastName.charAt(0).toUpperCase() || 'P'}
                   </Text>
                 </View>
@@ -228,9 +225,9 @@ export const MobilePatientDashboardTable: React.FC<
 
           {/* Chief Complaint */}
           {chiefComplaint && (
-            <View style={styles.chiefComplaintSection}>
-              <Text style={styles.chiefComplaintLabel}>Chief Complaint</Text>
-              <Text style={styles.chiefComplaintText}>{chiefComplaint}</Text>
+            <View style={[styles.chiefComplaintSection, { backgroundColor: colors.surfaceSecondary }]}>
+              <Text style={[styles.chiefComplaintLabel, { color: colors.textSecondary }]}>Chief Complaint</Text>
+              <Text style={[styles.chiefComplaintText, { color: colors.text }]}>{chiefComplaint}</Text>
             </View>
           )}
 
@@ -240,28 +237,28 @@ export const MobilePatientDashboardTable: React.FC<
             <View style={styles.detailsRow}>
               <View style={styles.detailsColumn}>
                 <View style={styles.detailItem}>
-                  <Hospital size={16} color={ICON_COLOR} />
-                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={1}>
+                  <Hospital size={16} color={colors.textSecondary} />
+                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={nameLines(fontScale)}>
                     {patient.hospital || 'Not Assigned'}
                   </Text>
                 </View>
                 {language && (
                   <View style={styles.detailItem}>
-                    <Globe size={16} color={ICON_COLOR} />
+                    <Globe size={16} color={colors.textSecondary} />
                     <Text style={[styles.detailText, { color: colors.text }]}>{language}</Text>
                   </View>
                 )}
               </View>
               <View style={styles.detailsColumn}>
                 <View style={styles.detailItem}>
-                  <Stethoscope size={16} color={ICON_COLOR} />
-                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={1}>
+                  <Stethoscope size={16} color={colors.textSecondary} />
+                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={nameLines(fontScale)}>
                     {specialty}
                   </Text>
                 </View>
                 {unreadMessages > 0 && (
                   <View style={styles.detailItem}>
-                    <MessageSquare size={16} color={ICON_COLOR} />
+                    <MessageSquare size={16} color={colors.textSecondary} />
                     <Text style={[styles.detailText, { color: colors.text }]}>
                       {unreadMessages} unread
                     </Text>
@@ -274,16 +271,16 @@ export const MobilePatientDashboardTable: React.FC<
             <View style={styles.detailsRow}>
               <View style={styles.detailsColumn}>
                 <View style={styles.detailItem}>
-                  <User size={16} color={ICON_COLOR} />
-                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={1}>
+                  <User size={16} color={colors.textSecondary} />
+                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={nameLines(fontScale)}>
                     {triagedBy}
                   </Text>
                 </View>
               </View>
               <View style={styles.detailsColumn}>
                 <View style={styles.detailItem}>
-                  <UserPlus size={16} color={ICON_COLOR} />
-                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={1}>
+                  <UserPlus size={16} color={colors.textSecondary} />
+                  <Text style={[styles.detailText, { color: colors.text }]} numberOfLines={nameLines(fontScale)}>
                     {doctor}
                   </Text>
                 </View>
@@ -294,7 +291,7 @@ export const MobilePatientDashboardTable: React.FC<
             {hasNotes && (
               <View style={[styles.notesSection, { backgroundColor: colors.surfaceSecondary }]}>
                 <View style={styles.notesHeader}>
-                  <StickyNote size={16} color={ICON_COLOR} />
+                  <StickyNote size={16} color={colors.textSecondary} />
                   <Text style={[styles.notesLabel, { color: colors.textSecondary }]}>Notes</Text>
                 </View>
                 <Text style={[styles.notesText, { color: colors.text }]}>{notes}</Text>
@@ -421,7 +418,6 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   cardActive: {
-    borderColor: palette.orange[700],
     borderWidth: 2,
     shadowOpacity: 0.15,
     elevation: 4,
@@ -441,7 +437,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: palette.orange[50],
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.md,
@@ -450,7 +445,6 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: palette.cello[100],
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: spacing.md,
@@ -458,7 +452,6 @@ const styles = StyleSheet.create({
   avatarText: {
     fontSize: typography.fontSize.base,
     fontWeight: typography.fontWeight.semibold,
-    color: palette.cello[700],
   },
   patientInfo: {
     flex: 1,
@@ -512,18 +505,14 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.xs,
     borderRadius: borderRadius.pill,
-    backgroundColor: palette.cello[50],
     borderWidth: 1,
-    borderColor: palette.cello[200],
   },
   hospitalBadgeText: {
     flexShrink: 1,
     fontSize: typography.fontSize.xs,
     fontWeight: typography.fontWeight.medium,
-    color: palette.cello[700],
   },
   chiefComplaintSection: {
-    backgroundColor: palette.cello[50],
     padding: spacing.md,
     borderRadius: borderRadius.md,
     marginBottom: spacing.md,
@@ -531,12 +520,10 @@ const styles = StyleSheet.create({
   chiefComplaintLabel: {
     fontSize: typography.fontSize.sm,
     fontWeight: typography.fontWeight.medium,
-    color: palette.cello[800],
     marginBottom: spacing.xs,
   },
   chiefComplaintText: {
     fontSize: typography.fontSize.base,
-    color: palette.cello[900],
     lineHeight: typography.fontSize.base * typography.lineHeight.normal,
   },
   detailsSection: {

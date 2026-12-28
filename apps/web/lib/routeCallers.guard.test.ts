@@ -45,6 +45,7 @@ const WRAPPERS: { call: RegExp; definedIn: [file: string, through: string][] }[]
     definedIn: [["lib/anesthesia/http.ts", "verifySessionFromRequest("]],
   },
   { call: /\bcheckPatientAccess\(/g, definedIn: [["lib/clinical/access.ts", "verifySessionFromRequest("]] },
+  { call: /\bwithMyCasesSession\(/g, definedIn: [["lib/my-cases/http.ts", "verifySessionFromRequest("]] },
 ];
 
 // The organization's own services, presenting the service key.

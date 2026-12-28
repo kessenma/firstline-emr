@@ -9,7 +9,6 @@ import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { db } from "@/db";
 import { patients, patientCareTeam } from "@/db/schema";
 import { eq, and, isNull, sql } from "drizzle-orm";
-import { PatientStatusList } from "@/data/patientStatus.enum";
 import { isLeadRole, CARE_TEAM_ROLES, type CareTeamRole } from "@firstline/shared/care-team";
 import { syncCareTeamToPatient } from "@/lib/server/syncCareTeamToPatient";
 import { lockCareTeamPlace } from "@/lib/server/careTeamPlace";
@@ -67,37 +66,17 @@ export async function POST(
     // Get the user information
     const userId = session.userId;
 
-    let updatedPatient;
+    // Taking a case puts you on the care team only. The patient's status moves to Peri-Op / In
+    // Surgery when a case starts (My cases D7, POST /api/my-cases/cases/{id}/start).
+    const updatedPatient = await db
+      .select()
+      .from(patients)
+      // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
+      .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
+      .limit(1);
 
-    // Only update patient status if taking lead role (surgeon)
-    if (isLead) {
-      updatedPatient = await db
-        .update(patients)
-        .set({
-          status: PatientStatusList.PERI_OP_IN_SURGERY,
-          updatedAt: new Date(),
-        })
-        // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
-        .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
-        .returning();
-
-      if (!updatedPatient || updatedPatient.length === 0) {
-        return NextResponse.json({ error: "Patient not found" }, { status: 404 });
-      }
-
-    } else {
-      // Verify patient exists without modifying it
-      updatedPatient = await db
-        .select()
-        .from(patients)
-        // On a demo, a visitor's own copies only (lib/demo/spaceFilter.ts).
-        .where(and(eq(patients.id, patientId), demoSpaceFilter(patients.demoSpace, session)))
-        .limit(1);
-
-      if (!updatedPatient || updatedPatient.length === 0) {
-        return NextResponse.json({ error: "Patient not found" }, { status: 404 });
-      }
-
+    if (!updatedPatient || updatedPatient.length === 0) {
+      return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
 
     // Insert or update care team record

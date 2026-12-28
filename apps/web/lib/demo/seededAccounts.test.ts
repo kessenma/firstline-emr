@@ -28,15 +28,8 @@ const ON_THE_RULE: Record<string, string> = {
  * that says so.
  */
 const WRITES_OTHER_COLUMNS: Record<string, { sets: string[]; own?: string }> = {
-  // Missions a person belongs to.
-  "app/api/admin/POST/approve-users/route.ts": { sets: ["missions"] },
-  "app/api/admin/POST/assign-mission-members/route.ts": { sets: ["missions", "updatedAt"] },
-  "app/api/admin/POST/delete-mission/route.ts": { sets: ["missions"] },
-  "app/api/admin/POST/review-mission-request/route.ts": { sets: ["missions", "updatedAt"] },
-  "app/api/missions/[missionId]/leave/route.ts": {
-    sets: ["missions", "updatedAt"],
-    own: ".where(eq(users.id, session.userId));",
-  },
+  // Missions a person belongs to: rows of team_members since My cases round 2
+  // (lib/missions/membership.ts); `users.missions` is the trigger's copy, no route writes it.
   // The time of a sign-in, on the account that has just proved its password or passkey.
   "app/api/auth/mobile-login/route.ts": { sets: ["lastLogin", "updatedAt"] },
   "app/api/auth/mobile-login/verify-2fa/route.ts": { sets: ["lastLogin", "updatedAt"] },

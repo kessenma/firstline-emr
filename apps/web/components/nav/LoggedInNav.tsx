@@ -26,7 +26,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Button } from "@/components/ui/button";
+import { Button, IconButton } from "@/components/ui/button";
 import { getRoleRingClass } from "@/components/ui/RoleIcon";
 import { AlertTriangle } from "lucide-react";
 import { AdminSectionNav } from "@/components/adminDashboard/shared/AdminSectionNav";
@@ -48,6 +48,9 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
 
   // Motion values for scroll-based animation
   const scrollY = useMotionValue(0);
+  // Once the page scrolls, the bar gets the page colour so content no longer shows through it
+  // (the logo sat on top of the Theatre list's filters).
+  const [scrolled, setScrolled] = useState(false);
   const languagePopoverTranslateX = useTransform(scrollY, [0, 100], [0, 120]);
   const languagePopoverTranslateY = useTransform(scrollY, [0, 100], [0, -35]);
   const languagePopoverScale = useTransform(scrollY, [0, 50], [1, 0.9]);
@@ -103,7 +106,9 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
   useEffect(() => {
     const handleScroll = () => {
       scrollY.set(window.scrollY);
+      setScrolled(window.scrollY > 4);
     };
+    handleScroll();
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, [scrollY]);
@@ -111,10 +116,10 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
   return (
     <>
       <nav
-        className={`fixed z-40 px-4 py-4 w-full md:px-4 ${className}`}
+        className={`fixed z-40 px-4 py-4 w-full md:px-4 transition-colors ${scrolled ? "border-b border-border bg-background" : ""} ${className}`}
         style={{}}
       >
-        <div className="flex justify-between items-center mx-auto max-w-7xl">
+        <div className="flex justify-between items-center gap-2 mx-auto max-w-7xl">
           <div className="flex flex-col gap-0 items-center">
             <div className="flex gap-2 items-center">
               <Link href="/" className="flex gap-2 items-center">
@@ -153,13 +158,15 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
             <SaveButton />
             {session?.user.isAdmin && (
               <div className="relative">
-                <button
+                <IconButton
+                  type="button"
+                  intent="outline"
+                  shape="round"
+                  label="Change account type"
+                  aria-expanded={isDialogOpen}
                   onClick={() => setIsDialogOpen(!isDialogOpen)}
-                  className="flex justify-center items-center p-2 bg-card rounded-full border-2 transition-colors border-border text-foreground hover:bg-primary hover:text-primary-foreground"
-                  aria-label="Change Account Type"
-                >
-                  <RotatingArrows isRotating={isDialogOpen} />
-                </button>
+                  icon={<RotatingArrows isRotating={isDialogOpen} />}
+                />
                 {isDialogOpen && (
                   <div className="absolute right-0 z-50 p-2 mt-2 bg-card text-foreground rounded border border-border shadow-sm">
                     <ChangeAccountTypeView
@@ -242,10 +249,10 @@ const LoggedInNav: React.FC<LoggedInNavProps> = ({ className }) => {
               this later from your profile page.
             </p>
             <div className="flex justify-end gap-3">
-              <Button variant="outline" onClick={handleUploadLater}>
+              <Button intent="outline" onClick={handleUploadLater}>
                 Upload Later
               </Button>
-              <Button variant="submit" onClick={handleUploadNow}>
+              <Button intent="primary" onClick={handleUploadNow}>
                 Upload Now
               </Button>
             </div>

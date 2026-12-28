@@ -13,7 +13,7 @@ import { AlertTriangle, Copy } from 'lucide-react-native';
 import Clipboard from '@react-native-clipboard/clipboard';
 import { TouchableOpacity } from 'react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
-import { spacing, borderRadius, typography } from '../../../../utils/theme';
+import { spacing, borderRadius } from '../../../../utils/theme';
 import {
   formatSegmentTime,
   MACHINE_TRANSCRIPT_DISCLAIMER,
@@ -21,6 +21,7 @@ import {
   type PatientCallNoteContent,
   type TranscriptSegment,
 } from '../../../../types/notes';
+import { typeStyles } from '../../../../theme/typography';
 
 interface TranscriptViewProps {
   content: PatientCallNoteContent;
@@ -99,7 +100,7 @@ export const TranscriptView: React.FC<TranscriptViewProps> = ({
                   >
                     {isDoctor ? 'Clinician' : patientName}
                   </Text>
-                  <Text style={[styles.timestamp, { color: colors.textTertiary }]}>
+                  <Text style={[styles.timestamp, { color: colors.textSecondary }]}>
                     {formatSegmentTime(segment.startMs)}
                   </Text>
                 </View>
@@ -137,9 +138,8 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   disclaimerText: {
+    ...typeStyles.caption,
     flex: 1,
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
   },
   warning: {
     flexDirection: 'row',
@@ -150,16 +150,15 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.sm,
   },
   warningText: {
+    ...typeStyles.caption,
     flex: 1,
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.medium,
   },
   gapNote: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     fontStyle: 'italic',
   },
   empty: {
-    fontSize: typography.fontSize.sm,
+    ...typeStyles.caption,
     fontStyle: 'italic',
     paddingVertical: spacing.sm,
   },
@@ -171,16 +170,14 @@ const styles = StyleSheet.create({
     gap: spacing.xs,
   },
   speaker: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   timestamp: {
-    fontSize: typography.fontSize.xs,
+    ...typeStyles.caption,
     fontVariant: ['tabular-nums'],
   },
   text: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   copyButton: {
     flexDirection: 'row',
@@ -192,8 +189,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   copyText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
 });
 

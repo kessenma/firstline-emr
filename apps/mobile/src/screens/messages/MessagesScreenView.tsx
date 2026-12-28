@@ -22,7 +22,7 @@ import Animated, {
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { DemoHeaderMark } from '../../components/demo/DemoHeaderMark';
 import { useTabBarVisibility } from '../../contexts/TabBarVisibilityContext';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import { SquarePen, Users, MessageCircle } from 'lucide-react-native';
 import { Thread } from '../../types/messages';
 import { ErrorCard } from '../../components/ErrorCard';
@@ -31,6 +31,11 @@ import { useSecureScreen } from '../../hooks/useSecureScreen';
 import { ThreadDetailScreenView } from './threads/ThreadDetailScreenView';
 import { ComposeMessageModal } from '../../components/messages';
 import { CallLauncher } from '../../components/calls';
+import { Heading } from '../../components/ui/Heading';
+import { typeStyles, fontForWeight } from '../../theme/typography';
+
+/** Room the title leaves for the screen padding and the buttons beside it. */
+const TITLE_INSET = 160;
 
 type MessageTab = 'staff' | 'patient';
 
@@ -203,7 +208,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
                 ]}
               >
                 <Text
-                  style={[styles.typeBadgeText, { color: colors.textInverse }]}
+                  style={[styles.typeBadgeText, { color: colors.secondaryForeground }]}
                 >
                   Group
                 </Text>
@@ -250,9 +255,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
               },
             ]}
           >
-            <Text style={[styles.headerTitle, { color: colors.text }]}>
-              Messages
-            </Text>
+            <Heading horizontalInset={TITLE_INSET}>Messages</Heading>
             <DemoHeaderMark />
           </View>
           <ErrorCard
@@ -281,9 +284,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
             },
           ]}
         >
-          <Text style={[styles.headerTitle, { color: colors.text }]}>
-            Messages
-          </Text>
+          <Heading horizontalInset={TITLE_INSET}>Messages</Heading>
           {/* Only on a demo while its banner is closed. */}
           <DemoHeaderMark />
         </View>
@@ -314,7 +315,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
                 {
                   color:
                     activeTab === 'staff' ? colors.primary : colors.textSecondary,
-                  fontWeight: activeTab === 'staff' ? '600' : '400',
+                  ...fontForWeight('sans', activeTab === 'staff' ? 600 : 400),
                 },
               ]}
             >
@@ -357,7 +358,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
                 {
                   color:
                     activeTab === 'patient' ? colors.primary : colors.textSecondary,
-                  fontWeight: activeTab === 'patient' ? '600' : '400',
+                  ...fontForWeight('sans', activeTab === 'patient' ? 600 : 400),
                 },
               ]}
             >
@@ -422,7 +423,7 @@ export const MessagesScreenView: React.FC<MessagesScreenViewProps> = ({
                       onPress={() => setComposeModalVisible(true)}
                       activeOpacity={0.7}
                     >
-                      <SquarePen size={18} color={colors.textInverse} />
+                      <SquarePen size={18} color={colors.primaryForeground} />
                       <Text
                         style={[styles.newMessageText, { color: colors.textInverse }]}
                       >
@@ -556,10 +557,6 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.base,
     borderBottomWidth: 1,
   },
-  headerTitle: {
-    fontSize: typography.fontSize.xxxl,
-    fontWeight: typography.fontWeight.bold,
-  },
   tabBar: {
     flexDirection: 'row',
     borderBottomWidth: 1,
@@ -573,7 +570,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   tabText: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
   },
   tabBadge: {
     minWidth: 20,
@@ -584,8 +581,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   tabBadgeText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.label,
   },
   actionRow: {
     flexDirection: 'row',
@@ -606,12 +602,8 @@ const styles = StyleSheet.create({
   callButton: {
     width: 52,
   },
-  newMessageIcon: {
-    fontSize: 18,
-  },
   newMessageText: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.semibold,
+    ...typeStyles.bodyStrong,
   },
   scrollView: {
     flex: 1,
@@ -626,19 +618,16 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.massive,
   },
   loadingText: {
+    ...typeStyles.body,
     marginTop: spacing.md,
-    fontSize: typography.fontSize.base,
   },
   section: {
     marginTop: spacing.xl,
   },
   sectionTitle: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.overline,
     marginBottom: spacing.md,
     marginHorizontal: spacing.base,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   threadItem: {
     marginHorizontal: spacing.base,
@@ -660,8 +649,7 @@ const styles = StyleSheet.create({
     gap: spacing.sm,
   },
   threadTitle: {
-    fontSize: typography.fontSize.base,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.bodyStrong,
     flex: 1,
   },
   typeBadge: {
@@ -670,9 +658,7 @@ const styles = StyleSheet.create({
     borderRadius: borderRadius.xs,
   },
   typeBadgeText: {
-    fontSize: typography.fontSize.xs,
-    fontWeight: typography.fontWeight.semibold,
-    textTransform: 'uppercase',
+    ...typeStyles.overline,
   },
   unreadBadge: {
     minWidth: 24,
@@ -684,12 +670,10 @@ const styles = StyleSheet.create({
     marginLeft: spacing.sm,
   },
   unreadBadgeText: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.overline,
   },
   lastMessage: {
-    fontSize: typography.fontSize.sm,
-    lineHeight: typography.fontSize.sm * typography.lineHeight.normal,
+    ...typeStyles.caption,
   },
   emptyState: {
     flex: 1,
@@ -703,13 +687,12 @@ const styles = StyleSheet.create({
     marginBottom: spacing.base,
   },
   emptyStateTitle: {
-    fontSize: typography.fontSize.lg,
-    fontWeight: typography.fontWeight.bold,
+    ...typeStyles.sectionTitle,
     marginBottom: spacing.sm,
     textAlign: 'center',
   },
   emptyStateSubtitle: {
-    fontSize: typography.fontSize.base,
+    ...typeStyles.body,
     textAlign: 'center',
   },
 });

@@ -42,6 +42,7 @@ export function buildReport(input: {
   lines.push(`Generated ${runtime.generatedAt.toISOString()}`);
   lines.push("");
   lines.push("Version");
+  lines.push(`  version     ${version.version}`);
   lines.push(`  commit      ${version.commit ?? "unknown"}`);
   lines.push(`  branch      ${version.branch ?? "unknown"}`);
   lines.push(`  repository  ${version.repo}`);

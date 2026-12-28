@@ -156,7 +156,7 @@ export default function Submit() {
                 ref={buttonRef}
                 onClick={handleSubmit}
                 disabled={isLoading || isSuccess || !isFormComplete}
-                variant="default"
+                intent="primary"
                 size="icon"
                 className="group"
                 aria-label="Submit"

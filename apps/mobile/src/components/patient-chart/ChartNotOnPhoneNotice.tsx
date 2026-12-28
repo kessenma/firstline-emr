@@ -8,13 +8,14 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ShieldOff } from 'lucide-react-native';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { spacing, typography, borderRadius } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
 import {
   CHART_ARRIVING_MESSAGE,
   CHART_GONE_MESSAGE,
   CHART_NOT_HERE_MESSAGE,
   type ChartOnPhone,
 } from '../../utils/chartOnPhone';
+import { typeStyles } from '../../theme/typography';
 
 export function ChartNotOnPhoneNotice({
   state,
@@ -26,7 +27,6 @@ export function ChartNotOnPhoneNotice({
   const colors = useThemeColors();
   const message =
     state === 'gone' ? CHART_GONE_MESSAGE : state === 'arriving' ? CHART_ARRIVING_MESSAGE : CHART_NOT_HERE_MESSAGE;
-  const fontSize = typography.fontSize.base;
   return (
     <SafeAreaView style={[styles.root, { backgroundColor: colors.background }]}>
       <View style={styles.body} testID={`chart-not-on-phone-${state}`} accessibilityLiveRegion="polite">
@@ -37,7 +37,7 @@ export function ChartNotOnPhoneNotice({
         )}
         <Text
           accessibilityRole={state === 'gone' ? 'alert' : 'text'}
-          style={[styles.text, { color: colors.text, fontSize, lineHeight: Math.round(fontSize * 1.25) }]}
+          style={[styles.text, { color: colors.text }]}
         >
           {message}
         </Text>
@@ -46,7 +46,7 @@ export function ChartNotOnPhoneNotice({
           onPress={onBack}
           style={[styles.back, { borderColor: colors.borderStrong }]}
         >
-          <Text style={[styles.backText, { color: colors.text, fontSize, lineHeight: Math.round(fontSize * 1.25) }]}>
+          <Text style={[styles.backText, { color: colors.text }]}>
             Back
           </Text>
         </Pressable>
@@ -64,12 +64,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     gap: spacing.lg,
   },
-  text: { textAlign: 'center' },
+  text: { ...typeStyles.body, textAlign: 'center' },
   back: {
     borderWidth: 1,
     borderRadius: borderRadius.md,
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.sm,
   },
-  backText: { fontWeight: '600' },
+  backText: typeStyles.bodyStrong,
 });

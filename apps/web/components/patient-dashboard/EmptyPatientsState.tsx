@@ -22,8 +22,8 @@ export function EmptyPatientsState() {
         Join a mission with active patients, or confirm with your admin that
         your mission has active patients in it.
       </p>
-      <Button onClick={() => router.push("/my-profile")}>
-        <Globe className="w-4 h-4 mr-2" />
+      <Button intent="primary" onClick={() => router.push("/my-profile")}>
+        <Globe className="w-4 h-4" />
         View Available Missions
       </Button>
     </div>

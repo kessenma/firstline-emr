@@ -32,7 +32,8 @@ import { ChevronRight, Info, X } from 'lucide-react-native';
 import type { DemoEntryInfo, DemoInfo } from '@firstline/shared/demo';
 import { Button, buttonContentColor } from '../ui/Button';
 import { useThemeColors } from '../../contexts/ThemeContext';
-import { brandColors, palette } from '../../utils/colors';
+import { darkColors, palette } from '../../utils/colors';
+import { signInGround as ground } from '../../theme/signInGround';
 import type { ButtonVariant } from '../../utils/buttonColors';
 import {
   BIG_TEXT_SCALE,
@@ -73,6 +74,7 @@ import {
   type WizardTrail,
 } from '../../utils/demoWizard';
 import type { DemoVisitorCheck } from '../../services/demoWizardCalls';
+import { typeStyles, fontForWeight } from '../../theme/typography';
 
 /** How an entry ended, as the sign-in screen tells the wizard. */
 export type DemoEnterOutcome =
@@ -120,7 +122,7 @@ export interface DemoWizardProps {
   initial?: WizardInitial;
 }
 
-const WHITE = brandColors.white;
+const WHITE = ground.text;
 const SOFT = 'rgba(255,255,255,0.75)';
 const FAINT = 'rgba(255,255,255,0.5)';
 
@@ -320,13 +322,15 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
     onPress: () => void,
     options: { variant?: ButtonVariant; disabled?: boolean; busy?: boolean; busyText?: string; testID?: string } = {},
   ) => {
-    const variant = options.variant ?? 'teal';
+    const variant = options.variant ?? 'primary';
     const disabled = off || !!options.disabled;
     const label = options.busy ? (options.busyText ?? text) : text;
-    const color = disabled || variant === 'teal' ? buttonContentColor(variant, colors, disabled) : WHITE;
+    // The wizard sits on the sign-in screen's fixed dark ground: dark roles in both modes.
+    const color = buttonContentColor(variant, darkColors, disabled);
     return (
       <Button
         variant={variant}
+        surface="dark"
         onPress={onPress}
         disabled={disabled}
         style={bigText ? styles.wideButtonBigText : styles.wideButton}
@@ -355,7 +359,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
   );
 
   const backAnd = (second: React.ReactNode) => {
-    const back = wide(T.back, () => void goBack(), { variant: 'tealOutline', testID: 'demo-back' });
+    const back = wide(T.back, () => void goBack(), { variant: 'outline', testID: 'demo-back' });
     return bigText ? (
       <View style={styles.buttonColumn} testID="demo-buttons">
         {second}
@@ -372,7 +376,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
   const sameAsLastTime =
     rememberedWords && remembered
       ? wide(T.sameAsLastTime(rememberedWords), () => void run(choiceBody(entry, remembered), 'same', remembered), {
-          variant: 'tealOutline',
+          variant: 'outline',
           busy: busy === 'same',
           busyText: T.entering,
           testID: 'demo-same',
@@ -426,7 +430,7 @@ export const DemoWizard: React.FC<DemoWizardProps> = ({
           {ago ? `, ${T.lastUsed(ago)}.` : '.'}
         </Text>
         {wide(T.resume, () => void run(RESUME_BODY, 'resume'), { busy: busy === 'resume', busyText: T.entering, testID: 'demo-resume' })}
-        {wide(T.startFresh, () => void fresh(), { variant: 'tealOutline', busy: busy === 'fresh', testID: 'demo-fresh' })}
+        {wide(T.startFresh, () => void fresh(), { variant: 'outline', busy: busy === 'fresh', testID: 'demo-fresh' })}
         <Text style={styles.small}>{T.startFreshNote}</Text>
         {problemLine}
       </>
@@ -775,11 +779,11 @@ const SheetChoice: React.FC<{ checked: boolean; onPick: () => void; title: strin
       accessibilityRole="radio"
       accessibilityState={{ checked }}
       accessibilityLabel={beta ? `${title}, ${T.beta}` : title}
-      style={[styles.sheetChoice, { borderColor: checked ? palette.teal[500] : colors.border }]}
+      style={[styles.sheetChoice, { borderColor: checked ? colors.primary : colors.border }]}
       testID={testID}
     >
-      <View style={[styles.radio, { borderColor: checked ? palette.teal[500] : colors.textSecondary }]}>
-        {checked ? <View style={[styles.radioDot, { backgroundColor: palette.teal[500] }]} /> : null}
+      <View style={[styles.radio, { borderColor: checked ? colors.primary : colors.textSecondary }]}>
+        {checked ? <View style={[styles.radioDot, { backgroundColor: colors.primary }]} /> : null}
       </View>
       <Text style={[styles.sheetChoiceText, { color: colors.text }]}>{title}</Text>
       {beta ? (
@@ -800,49 +804,39 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   title: {
+    ...typeStyles.sectionTitle,
     flexShrink: 1,
-    fontSize: 20,
-    lineHeight: 26,
-    fontWeight: '700',
     color: WHITE,
   },
   infoButton: {
     padding: 4,
   },
   step: {
-    fontSize: 13,
-    lineHeight: 17,
-    fontWeight: '600',
+    ...typeStyles.label,
     color: SOFT,
   },
   notice: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...typeStyles.body,
     color: SOFT,
   },
   body: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.9)',
   },
   strong: {
-    fontWeight: '700',
+    ...fontForWeight('sans', 700),
     color: WHITE,
   },
   small: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.caption,
     color: SOFT,
   },
   note: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     color: WHITE,
   },
   problem: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...typeStyles.body,
     color: palette.orange[300],
   },
   checking: {
@@ -863,8 +857,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.06)',
   },
   choiceOn: {
-    borderColor: palette.teal[400],
-    backgroundColor: 'rgba(53,157,152,0.25)',
+    borderColor: ground.accent,
+    backgroundColor: ground.accentWash,
   },
   dim: {
     opacity: 0.55,
@@ -880,27 +874,24 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   radioOn: {
-    borderColor: palette.teal[400],
+    borderColor: ground.accent,
   },
   radioDot: {
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: palette.teal[400],
+    backgroundColor: ground.accent,
   },
   choiceText: {
     flex: 1,
     gap: 2,
   },
   choiceTitle: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
     color: WHITE,
   },
   choiceNote: {
-    fontSize: 13,
-    lineHeight: 18,
+    ...typeStyles.caption,
     color: SOFT,
   },
   buttonRow: {
@@ -938,10 +929,8 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   buttonText: {
+    ...typeStyles.buttonMd,
     flexShrink: 1,
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
     textAlign: 'center',
   },
   link: {
@@ -949,8 +938,7 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   linkText: {
-    fontSize: 14,
-    lineHeight: 19,
+    ...typeStyles.body,
     color: SOFT,
     textDecorationLine: 'underline',
     textAlign: 'center',
@@ -968,9 +956,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   fastLabel: {
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     color: 'rgba(255,255,255,0.9)',
   },
   segments: {
@@ -989,16 +975,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentOn: {
-    borderColor: palette.teal[400],
-    backgroundColor: 'rgba(53,157,152,0.4)',
+    borderColor: ground.accent,
+    backgroundColor: 'rgba(250, 250, 250, 0.2)',
   },
   segmentText: {
-    fontSize: 15,
-    lineHeight: 20,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.9)',
   },
   segmentTextOn: {
-    fontWeight: '700',
+    ...fontForWeight('sans', 700),
     color: WHITE,
   },
   fieldRow: {
@@ -1018,18 +1003,15 @@ const styles = StyleSheet.create({
     gap: 2,
   },
   fieldRowLabel: {
-    fontSize: 13,
-    lineHeight: 17,
+    ...typeStyles.label,
     color: SOFT,
   },
   fieldRowValue: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     color: WHITE,
   },
   fieldRowChoose: {
-    fontWeight: '400',
+    ...fontForWeight('sans', 400),
     textDecorationLine: 'underline',
   },
   sheetBackdrop: {
@@ -1054,10 +1036,8 @@ const styles = StyleSheet.create({
     paddingBottom: 8,
   },
   sheetTitle: {
+    ...typeStyles.sectionTitle,
     flex: 1,
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: '700',
   },
   sheetContent: {
     paddingHorizontal: 20,
@@ -1069,15 +1049,12 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   sheetBackText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     textDecorationLine: 'underline',
   },
   sheetText: {
+    ...typeStyles.body,
     flex: 1,
-    fontSize: 15,
-    lineHeight: 21,
   },
   sheetBefore: {
     flex: 0,
@@ -1093,8 +1070,7 @@ const styles = StyleSheet.create({
     marginTop: 8,
   },
   bulletDot: {
-    fontSize: 15,
-    lineHeight: 21,
+    ...typeStyles.body,
   },
   sheetChoice: {
     flexDirection: 'row',
@@ -1108,14 +1084,11 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   sheetChoiceText: {
+    ...typeStyles.reading,
     flex: 1,
-    fontSize: 16,
-    lineHeight: 21,
   },
   betaMark: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '600',
+    ...typeStyles.label,
     paddingHorizontal: 6,
     paddingVertical: 2,
     borderRadius: 6,

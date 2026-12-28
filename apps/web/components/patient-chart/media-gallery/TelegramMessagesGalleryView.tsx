@@ -3,8 +3,7 @@
 
 import type React from "react";
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { IconButton } from "@/components/ui/iconButton";
+import { Button, IconButton } from "@/components/ui/button";
 import {
   ChevronLeft,
   ChevronRight,
@@ -164,27 +163,12 @@ const TelegramMessagesGalleryView: React.FC<
                                 />
                               </TransformComponent>
                               <div className="absolute bottom-3 left-5 flex gap-5 text-lg rounded-md border border-border bg-muted p-2">
-                                <Button
-                                  variant="ghost"
-                                  className="border-none bg-transparent text-foreground p-0"
-                                  onClick={() => zoomOut(0.8)}
-                                >
-                                  <Minus />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  className="border-none bg-transparent text-foreground p-0"
-                                  onClick={() => zoomIn(1.2)}
-                                >
-                                  <Plus />
-                                </Button>
-                                <Button
-                                  variant="ghost"
-                                  className="border-none bg-transparent text-foreground p-0"
-                                  onClick={openFullScreen}
-                                >
-                                  <Maximize2 />
-                                </Button>
+                                <IconButton label="Zoom out" icon={<Minus />} size="icon"
+                                  onClick={() => zoomOut(0.8)} />
+                                <IconButton label="Zoom in" icon={<Plus />} size="icon"
+                                  onClick={() => zoomIn(1.2)} />
+                                <IconButton label="Full screen" icon={<Maximize2 />} size="icon"
+                                  onClick={openFullScreen} />
                               </div>
                             </div>
                           )}
@@ -198,13 +182,10 @@ const TelegramMessagesGalleryView: React.FC<
                             className="max-w-full h-auto mx-auto"
                             style={{ maxHeight: "400px" }}
                           />
-                          <Button
-                            variant="ghost"
-                            className="absolute bottom-3 right-3 border-none bg-background/80 text-foreground p-2"
-                            onClick={openFullScreen}
-                          >
-                            <Maximize2 size={16} />
-                          </Button>
+                          <IconButton label="Full screen" icon={<Maximize2 size={16} />} size="icon-sm"
+                            intent="secondary"
+                            className="absolute bottom-3 right-3"
+                            onClick={openFullScreen} />
                         </div>
                       )}
                     </div>
@@ -218,6 +199,7 @@ const TelegramMessagesGalleryView: React.FC<
                     {mediaItems.length > 1 && (
                       <div className="flex items-center mt-2">
                         <IconButton
+                          label="Previous"
                           icon={<ChevronLeft />}
                           onClick={handlePrevClick}
                         />
@@ -228,7 +210,7 @@ const TelegramMessagesGalleryView: React.FC<
                           {mediaItems.map((item, index) => (
                             <Button
                               key={index}
-                              variant="ghost"
+                              intent="ghost"
                               className="min-w-[75px] min-h-[75px] p-[10px]"
                               onClick={() => handleThumbnailClick(index)}
                             >
@@ -236,7 +218,7 @@ const TelegramMessagesGalleryView: React.FC<
                                 <Image
                                   src={item.url || "/placeholder.svg"}
                                   alt={`Thumbnail ${index + 1}`}
-                                  className={`object-cover rounded ${currentIndex === index ? "ring-2 ring-border" : ""}`}
+                                  className={`object-cover rounded ${currentIndex === index ?"ring-2 ring-border" : ""}`}
                                   width={75}
                                   height={75}
                                 />
@@ -261,6 +243,7 @@ const TelegramMessagesGalleryView: React.FC<
                           ))}
                         </div>
                         <IconButton
+                          label="Next"
                           icon={<ChevronRight />}
                           onClick={handleNextClick}
                         />
@@ -302,7 +285,7 @@ const TelegramMessagesGalleryView: React.FC<
               />
               <Button
                 type="submit"
-                variant="submit"
+                intent="primary"
                 className="w-[110px] mt-[5px]"
               >
                 Submit

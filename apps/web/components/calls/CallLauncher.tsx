@@ -9,7 +9,7 @@
 "use client";
 
 import React, { useCallback, useState } from "react";
-import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/button";
 import { ConfirmModal } from "@/components/ui/modal";
 import { Phone } from "lucide-react";
 import { CallDirectoryDialog } from "./CallDirectoryDialog";
@@ -44,17 +44,11 @@ export function CallLauncher({ className }: CallLauncherProps) {
 
   return (
     <>
-      <Button
+      <IconButton label="Call a colleague" icon={<Phone className="h-4 w-4" />}
         type="button"
-        variant="ghost"
         size="icon"
         className={className}
-        aria-label="Call a colleague"
-        title="Call a colleague"
-        onClick={() => setDirectoryOpen(true)}
-      >
-        <Phone className="h-4 w-4" />
-      </Button>
+        onClick={() => setDirectoryOpen(true)} />
 
       <CallDirectoryDialog
         open={directoryOpen}

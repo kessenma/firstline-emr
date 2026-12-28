@@ -120,7 +120,8 @@ describe("the emails the server sends", () => {
     expect(marked).toContain("&lt;b&gt;1&lt;/b&gt;");
     expect(marked).toContain("@&lt;i&gt;amira&lt;/i&gt;");
     expect(tagsOf(marked)).toBe(tagsOf(plain));
-    expect(plain).toContain('<h2 style="color: #ff5722;">A1B2C3</h2>');
+    // The code as its own line, in the code role (emailType.test.ts checks the type).
+    expect(plain).toMatch(/<h2 style="[^"]*">A1B2C3<\/h2>/);
     expect(plain).toContain("<strong>@amira</strong>");
     expect(noTelegram).not.toContain("Telegram");
   });
@@ -128,7 +129,7 @@ describe("the emails the server sends", () => {
   test("these templates build their body with emailHtml", async () => {
     const { readFileSync } = await import("node:fs");
     const { join } = await import("node:path");
-    for (const f of ["forgot-password.ts", "new-user-admin-email.ts", "user-signup.ts"]) {
+    for (const f of ["forgot-password.ts", "new-user-admin-email.ts", "user-signup.ts", "two-factor-reset.ts"]) {
       const source = readFileSync(join(import.meta.dir, f), "utf8");
       expect(source).toContain("html: emailHtml`");
       // One body per file, and no second, untagged template next to it.

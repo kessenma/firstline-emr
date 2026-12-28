@@ -7,7 +7,7 @@ import { users, totpCredentials } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import jwt from "jsonwebtoken";
 import { APP_TOO_OLD_BODY, APP_TOO_OLD_STATUS, appIsTooOld } from "@/lib/dataShape";
-import { mobileSessionBody } from "@/lib/mobileSession";
+import { phoneSessionNotStarted, startPhoneSession } from "@/lib/mobileSession";
 import { readSecondStepToken } from "@/lib/secondStepToken";
 import { redeemRecoveryCode } from "@/lib/recoveryCodes";
 import type { RecoveryCodeSignIn } from "@firstline/shared/2fa";
@@ -22,6 +22,7 @@ import {
   useSecondStepProofOnce,
 } from "@/lib/signInLimits";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
 
@@ -77,11 +78,12 @@ export async function POST(request: NextRequest) {
     // Load user
     const user = await db.query.users.findFirst({
       where: eq(users.id, loginData.userId),
-      with: { admin: true, settings: true },
+      with: { admin: true, settings: true, testAccount: TEST_ACCOUNT_GATE },
       extras: personSpecialtiesExtra(),
     });
 
-    if (!user) {
+    // A temporary test account past its time is answered like an account that isn't there.
+    if (!user || testAccountEnded(user)) {
       return NextResponse.json(
         { success: false, error: "User not found" },
         { status: 404 },
@@ -180,9 +182,11 @@ export async function POST(request: NextRequest) {
 
     // Same body as a sign-in without a second step (lib/mobileSession.ts),
     // plus what a recovery code sign-in needs to tell the person.
-    return NextResponse.json(
-      recovery ? { ...mobileSessionBody(user), recovery } : mobileSessionBody(user),
-    );
+    const signedIn = await startPhoneSession(user, request, {
+      dataShape: (body as { dataShape?: unknown }).dataShape,
+    });
+    if (!signedIn) return phoneSessionNotStarted();
+    return NextResponse.json(recovery ? { ...signedIn, recovery } : signedIn);
   } catch (error) {
     console.error("❌ [Mobile Auth] 2FA verify error:", error);
     return NextResponse.json(

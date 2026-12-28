@@ -154,10 +154,11 @@ describe.skipIf(!url)("kinds of care provider, on a scratch database", () => {
       [RETIRED, CLINICIANS_ONLY],
     );
     const { signSessionToken } = await import("@/lib/sessionToken");
+    const { startedSessionId } = await import("@/lib/testing/sessionTokens");
     const { NextRequest } = await import("next/server");
     tokenFor = async (id) => {
       const [row] = await q<{ email: string; token_version: number }>("select email, token_version from users where id = $1", [id]);
-      return signSessionToken({ id, email: row.email }, row.token_version ?? 0);
+      return signSessionToken({ id, email: row.email, sessionId: await startedSessionId(id) }, row.token_version ?? 0);
     };
     call = async (handler, method, path, token, body, params) => {
       const response = await handler(

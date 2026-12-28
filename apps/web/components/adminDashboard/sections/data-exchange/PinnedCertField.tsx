@@ -89,12 +89,12 @@ export function PinnedCertCheck({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={onCheck} disabled={disabled || checking}>
+        <Button type="button" intent="outline" size="sm" onClick={onCheck} disabled={disabled || checking}>
           {checking && <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />}
           {facts ? "Check again" : "Check certificate"}
         </Button>
         {facts && !facts.problem && !confirmed && (
-          <Button type="button" size="sm" onClick={() => onConfirm(facts.fingerprint256)} disabled={confirming}>
+          <Button intent="primary" type="button" size="sm" onClick={() => onConfirm(facts.fingerprint256)} disabled={confirming}>
             {confirming ? (
               <Loader2 className="mr-2 h-4 w-4 animate-spin" aria-hidden />
             ) : (
@@ -184,7 +184,7 @@ export function PinnedCertSetting({
           <div>
             <Button
               type="button"
-              variant="outline"
+              intent="outline"
               size="sm"
               onClick={() => {
                 setEditing(true);
@@ -213,7 +213,7 @@ export function PinnedCertSetting({
           <div>
             <Button
               type="button"
-              variant="ghost"
+              intent="ghost"
               size="sm"
               onClick={() => {
                 setEditing(false);

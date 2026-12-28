@@ -11,7 +11,7 @@ export default function NotFound() {
     <>
       <SiteNav />
       <main className="mx-auto flex min-h-[70vh] max-w-2xl flex-col items-center justify-center px-4 text-center">
-        <h1 className="mb-3 text-3xl font-bold">Page not found</h1>
+        <h1 className="mb-3 text-3xl font-semibold tracking-[-0.02em]">Page not found</h1>
         <p className="mb-6 text-muted-foreground">
           Trying to sign in? Use the address your organization gave you, or the Firstline app.
         </p>

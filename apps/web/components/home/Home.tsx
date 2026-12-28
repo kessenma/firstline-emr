@@ -6,14 +6,18 @@ import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import { Heading } from '@/components/ui/text'
 import { motion } from 'framer-motion'
-import { Activity, ArrowRight, Bell, ClipboardList, MessageSquare, Settings, UserCog, UserPlus } from 'lucide-react'
+import { Activity, ArrowRight, Bell, CalendarClock, ClipboardList, MessageSquare, Settings, UserCog, UserPlus } from 'lucide-react'
 import { RoleIcon } from '@/components/ui/RoleIcon'
 import { isClinician, isTriage } from "@firstline/shared/user";
+import { useStartScreen } from '@/components/my-cases/useStartScreen'
 
 export default function Home() {
   const { data: session, status } = useSession()
   const router = useRouter()
+  // Start screen (D14): someone who chose My cases lands there once after signing in.
+  useStartScreen()
 
   useEffect(() => {}, [status, session])
 
@@ -35,13 +39,6 @@ export default function Home() {
   const isAdmin = user.isAdmin
   const accountType = user.accountType
 
-  const roleClass =
-    isClinician(accountType)
-      ? 'role-doctor'
-      : isTriage(accountType)
-      ? 'role-triage'
-      : ''
-
   const quickActions = (() => {
     const common = [
       { icon: UserPlus, title: 'Create Patient', description: 'Add a new patient or bulk upload from CSV', href: '/create-patient', color: 'bg-primary text-primary-foreground' },
@@ -52,6 +49,7 @@ export default function Home() {
     const roleSpecific: Array<{ icon: any; title: string; description: string; href: string; color: string }> = []
     if (isClinician(accountType) || isTriage(accountType)) {
       roleSpecific.push({ icon: ClipboardList, title: 'Patient Dashboard', description: 'View and manage patient cases', href: '/patient-dashboard', color: 'bg-primary text-primary-foreground' })
+      roleSpecific.push({ icon: CalendarClock, title: 'My cases', description: 'The operations you are on, and the Theatre list', href: '/my-cases', color: 'bg-primary text-primary-foreground' })
     }
     if (isAdmin) {
       roleSpecific.push({ icon: UserCog, title: 'Admin Dashboard', description: 'Manage users and system settings', href: '/admin', color: 'bg-secondary text-secondary-foreground' })
@@ -60,13 +58,13 @@ export default function Home() {
   })()
 
   return (
-    <div className={`${roleClass} min-h-screen bg-background py-8 px-4`}>
+    <div className={`min-h-screen bg-background pt-24 pb-8 px-4`}>
       <div className="max-w-7xl mx-auto">
         
         <motion.div initial={{ opacity: 0, y: -20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }} className="mb-8">
           <div className="flex items-center space-x-3 mb-2">
             <Activity className="w-8 h-8 text-primary" />
-            <h1 className="text-4xl font-bold text-foreground">Welcome back, {user.firstName}!</h1>
+            <Heading level={1} role="display">{`Welcome back, ${user.firstName}!`}</Heading>
           </div>
           <p className="text-lg text-muted-foreground ml-11">
             {isClinician(accountType) && 'Ready to care for your patients'}

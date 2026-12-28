@@ -15,6 +15,7 @@ import {
 } from "@livekit/components-react";
 import { ConnectionState, Track } from "livekit-client";
 import { Camera, CameraOff, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { isPatientIdentity } from "@firstline/shared/video-call";
 import type { PhotoCaptureController } from "./usePhotoCapture";
 
@@ -78,13 +79,9 @@ const PhotoCaptureButton: React.FC<PhotoCaptureButtonProps> = ({
           className="pointer-events-auto flex items-center gap-3 rounded-md bg-destructive px-3 py-2 text-sm text-destructive-foreground shadow-lg"
         >
           <span>{error}</span>
-          <button
-            type="button"
-            onClick={dismissError}
-            className="font-medium underline underline-offset-2"
-          >
+          <Button type="button" intent="secondary" size="sm" onClick={dismissError}>
             Dismiss
-          </button>
+          </Button>
         </div>
       )}
 

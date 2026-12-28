@@ -147,7 +147,7 @@ export default function CreatePatientScreen() {
             {subtitle}
           </Text>
         </View>
-        <Text style={[styles.draftDate, { color: colors.textTertiary }]}>{date}</Text>
+        <Text style={[styles.draftDate, { color: colors.textSecondary }]}>{date}</Text>
         <TouchableOpacity
           onPress={() => handleDeleteDraft(draft.id)}
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
@@ -223,7 +223,7 @@ export default function CreatePatientScreen() {
                   <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                     No saved drafts
                   </Text>
-                  <Text style={[styles.emptySubtext, { color: colors.textTertiary }]}>
+                  <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
                     Start creating a patient and your progress will be saved automatically
                   </Text>
                 </View>

@@ -8,7 +8,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -19,8 +18,8 @@ import {
 } from 'react-native';
 import { ChevronRight } from 'lucide-react-native';
 import { AnimatedGradientBackground } from '../components/ui/AnimatedGradientBackground';
-import { Button, buttonContentColor } from '../components/ui/Button';
-import { useThemeColors } from '../contexts/ThemeContext';
+import { signInGround as ground } from '../theme/signInGround';
+import { Button } from '../components/ui/Button';
 import { Input } from '../components/ui/Input';
 import { ServerConfirmCard } from '../components/org/ServerConfirmCard';
 import { useServerCheck } from '../hooks/useServerCheck';
@@ -30,8 +29,8 @@ import { hostLabel } from '../utils/serverAddress';
 import { demoInfoOf } from '../utils/orgProfile';
 import { demoStartAfterContinue } from '../utils/demoEntry';
 import { DEMO_UNAVAILABLE_MESSAGE } from '../utils/demoBlocked';
-import { palette, brandColors } from '../utils/colors';
 import { useAppVersion } from '../hooks/useAppVersion';
+import { typeStyles } from '../theme/typography';
 
 /**
  * What comes after choosing a demo server: 'panel' shows the sign-in screen's demo panel,
@@ -72,7 +71,6 @@ export default function ServerChoiceScreen({
   }, [initialServer, check]);
 
   const checking = state.status === 'checking';
-  const themeColors = useThemeColors();
 
   // A demo is a server whose profile says so (never its address). Typing a demo server's
   // address by hand leads to the same card as the link.
@@ -181,30 +179,21 @@ export default function ServerChoiceScreen({
               ) : null}
 
               <Button
-                variant="teal"
+                variant="primary"
+                surface="dark"
                 size="lg"
                 onPress={() => submit()}
-                disabled={checking || !address.trim()}
+                disabled={(checking && viaDemoLink) || (!checking && !address.trim())}
+                loading={checking && !viaDemoLink}
                 style={styles.continueButton}
               >
-                {checking && !viaDemoLink ? (
-                  <ActivityIndicator color={buttonContentColor('teal', themeColors, true)} />
-                ) : (
-                  <Text
-                    style={[
-                      styles.buttonText,
-                      { color: buttonContentColor('teal', themeColors, !address.trim()) },
-                    ]}
-                  >
-                    Continue
-                  </Text>
-                )}
+                Continue
               </Button>
 
               {canCancel && (
-                <TouchableOpacity onPress={onCancel} style={styles.cancel} disabled={checking}>
-                  <Text style={styles.cancelText}>Back to sign-in</Text>
-                </TouchableOpacity>
+                <Button variant="ghost" surface="dark" onPress={onCancel} disabled={checking} style={styles.cancel}>
+                  Back to sign-in
+                </Button>
               )}
 
               {/* Small and secondary on purpose: the app is for organizations, the demo is
@@ -283,45 +272,33 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
   },
   title: {
-    fontSize: 26,
-    fontWeight: '700',
-    color: brandColors.white,
+    ...typeStyles.pageTitle,
+    color: ground.text,
     marginBottom: 8,
     textAlign: 'center',
   },
   subtitle: {
-    fontSize: 15,
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.7)',
     marginBottom: 24,
     textAlign: 'center',
   },
   darkInput: {
+    ...typeStyles.reading,
     backgroundColor: 'rgba(255,255,255,0.08)',
     borderColor: 'rgba(255,255,255,0.2)',
-    color: brandColors.white,
-    fontSize: 17,
+    color: ground.text,
   },
   problem: {
+    ...typeStyles.body,
     marginTop: 10,
-    fontSize: 14,
-    color: palette.orange[300],
+    color: ground.warningText,
   },
   continueButton: {
     marginTop: 20,
   },
-  buttonText: {
-    color: brandColors.white,
-    fontSize: 16,
-    fontWeight: '600',
-  },
   cancel: {
-    alignItems: 'center',
-    paddingVertical: 14,
-  },
-  cancelText: {
-    color: palette.teal[400],
-    fontSize: 14,
-    fontWeight: '600',
+    marginTop: 8,
   },
   demoLink: {
     alignSelf: 'center',
@@ -330,20 +307,17 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   demoLinkText: {
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.7)',
-    fontSize: 14,
     textDecorationLine: 'underline',
   },
   recent: {
     marginTop: 28,
   },
   recentTitle: {
-    fontSize: 13,
-    fontWeight: '600',
+    ...typeStyles.overline,
     color: 'rgba(255,255,255,0.6)',
     marginBottom: 8,
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
   },
   recentRow: {
     flexDirection: 'row',
@@ -358,17 +332,16 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   recentName: {
-    color: brandColors.white,
-    fontSize: 15,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
+    color: ground.text,
   },
   recentHost: {
+    ...typeStyles.body,
     color: 'rgba(255,255,255,0.7)',
-    fontSize: 14,
   },
   versionText: {
+    ...typeStyles.caption,
     textAlign: 'center',
-    fontSize: 11,
     color: 'rgba(255,255,255,0.3)',
     marginTop: 24,
   },
