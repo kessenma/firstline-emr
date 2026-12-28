@@ -45,7 +45,7 @@ import { StepsInfoSheet } from "./StepsInfoSheet";
 import { roomSlots, showTime } from "./dayTimes";
 import { useTimePrefs } from "./useTimePrefs";
 import { FiltersRow, ViewAndDay } from "./ListControls";
-import { useCaseList, useCaseMissions, useCaseSettings, useMyCaseList, useRefreshCases, useViewer } from "./useCaseData";
+import { missionOfToday, useCaseList, useCaseMissions, useCaseSettings, useMyCaseList, useRefreshCases, useViewer } from "./useCaseData";
 
 const seenKey = (today: string) => `fl_my_cases_seen:${today}`;
 
@@ -61,7 +61,17 @@ export default function MyCasesView() {
   const viewer = useViewer();
   const { setToast } = useToast();
   const refresh = useRefreshCases();
-  const m = useCaseMissions();
+  const missions = useCaseMissions();
+  // The mission My cases opens on: the one the viewer's cases today are on, else the stored or
+  // default pick. It waits for today's cases, so it doesn't show one mission and then jump to
+  // another (the stored pick follows the Theatre list, often another mission).
+  const deviceToday = todayIn(null);
+  const todayAnyQ = useMyCaseList(deviceToday, deviceToday);
+  const m = useMemo(() => {
+    const id = missionOfToday(todayAnyQ.data?.cases ?? [], missions.missions) ?? missions.missionId;
+    const ready = missions.ready && !todayAnyQ.isLoading;
+    return { ...missions, ready, missionId: ready ? id : null, mission: ready ? (missions.missions.find((x) => x.id === id) ?? null) : null };
+  }, [missions, todayAnyQ.data, todayAnyQ.isLoading]);
   const settingsQ = useCaseSettings(m.missionId, m.ready);
   const s = settingsQ.data;
   const today = todayIn(s?.settings.timeZone ?? null);

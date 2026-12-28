@@ -24,6 +24,7 @@ import {
   type RowStatus,
 } from "./caseListView";
 import type { CaseMission } from "./useCaseData";
+import { missionFromPicker } from "./theatreUrl";
 
 const ALL = "__all";
 
@@ -31,7 +32,14 @@ export function MissionPicker({ missions, missionId, onChange }: { missions: Cas
   if (missions.length === 0) return null;
   return (
     <div className="w-64">
-      <Select value={missionId ?? ALL} onValueChange={(v) => onChange(v === ALL ? null : v)}>
+      <Select
+        value={missionId ?? ALL}
+        onValueChange={(v) => {
+          // Only a mission in the list, or "all": never "" from the hidden native select.
+          const id = missionFromPicker(v, missions, ALL);
+          if (id !== undefined && id !== missionId) onChange(id);
+        }}
+      >
         <SelectTrigger aria-label="Mission">
           <SelectValue />
         </SelectTrigger>

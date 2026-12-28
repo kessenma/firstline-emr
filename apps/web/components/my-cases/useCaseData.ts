@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { isClinician } from "@firstline/shared/user";
-import { emptyDraft, initialsOf, type CasePatientSummary, type DraftData, type DraftRow } from "@firstline/shared/my-cases";
+import { emptyDraft, initialsOf, type CaseListItem, type CasePatientSummary, type DraftData, type DraftRow } from "@firstline/shared/my-cases";
 import * as api from "./casesApi";
 
 export interface Viewer {
@@ -47,6 +47,14 @@ export interface CaseMission {
 const MISSION_KEY = "fl_case_mission";
 
 /** The missions a list can show, and the one picked (kept in this browser). `null` = the organization. */
+/** The one mission of the viewer's live cases today, when they are all on one of their missions. */
+export function missionOfToday(cases: ReadonlyArray<Pick<CaseListItem, "missionId" | "cancelledAt">>, missions: ReadonlyArray<{ id: string }>): string | null {
+  const ids = new Set(cases.filter((c) => !c.cancelledAt && c.missionId).map((c) => c.missionId as string));
+  if (ids.size !== 1) return null;
+  const [id] = [...ids];
+  return missions.some((x) => x.id === id) ? id! : null;
+}
+
 export function useCaseMissions() {
   const query = useQuery({
     queryKey: ["case-missions"],
