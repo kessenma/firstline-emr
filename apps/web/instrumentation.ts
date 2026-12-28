@@ -3,8 +3,9 @@
 // Runs once when the server starts (Next.js instrumentation hook). Logs any sync or call address
 // a production server refuses (lib/org/serviceAddress.ts), starts the once-a-minute
 // sweep that takes charts off doctors' phones when a 24-hour look's time is up
-// (lib/patient/chartSyncSweep.ts), and starts the background job that encrypts files stored
-// before encryption and moves files to a new storage key (lib/storage/encryption/runner.ts).
+// (lib/patient/chartSyncSweep.ts) and the My cases reminders (lib/my-cases/sweep.ts), and
+// starts the background job that encrypts files stored before encryption and moves files to a
+// new storage key (lib/storage/encryption/runner.ts).
 // Node.js runtime only (Next compiles this file for the edge
 // runtime too, where the database module can't load: keep the import inside this check), and
 // not during a build.
@@ -19,6 +20,10 @@ export async function register(): Promise<void> {
     logStorageKeyState();
     const { startChartSyncSweep } = await import("./lib/patient/chartSyncSweep");
     startChartSyncSweep();
+    // My cases reminders (lib/my-cases/sweep.ts): draft not published, no list tomorrow, and
+    // the note 3 days before a mission starts.
+    const { startMyCasesSweep } = await import("./lib/my-cases/sweep");
+    startMyCasesSweep();
     const { startStorageEncryptionJob } = await import("./lib/storage/encryption/runner");
     startStorageEncryptionJob();
   }

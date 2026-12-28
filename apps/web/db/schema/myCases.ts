@@ -10,8 +10,8 @@
 // missions), because a NULL key never lands in a sync bucket.
 //
 // `demo_space`: demo servers only (contract, Demo spaces). case_assignments and case_calls get it
-// from their patient and mission_roles from its account, by trigger (db/migrations/my_cases.sql);
-// the other four from the caller's session. Null everywhere on an organization's server.
+// from their patient by trigger (db/migrations/my_cases.sql); the five mission-keyed tables from
+// the caller's session and from a visitor's copy. Null everywhere on an organization's server.
 
 import { sql } from "drizzle-orm";
 import {
