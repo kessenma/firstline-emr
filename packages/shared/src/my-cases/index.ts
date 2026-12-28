@@ -6,6 +6,9 @@ export * from './rules';
 export * from './draft';
 export * from './days';
 export * from './dayList';
+// Round 2: durations learned from finished cases, room teams.
+export * from './durations';
+export * from './roomTeams';
 // Suggest a plan and Order this day (round 2, package W2b).
 export * from './suggest';
 // Spreadsheet files and the command line's routes (package C).

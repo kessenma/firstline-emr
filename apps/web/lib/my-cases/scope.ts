@@ -5,6 +5,7 @@
 import { and, asc, eq, sql } from "drizzle-orm";
 import {
   DEFAULT_CASE_SETTINGS,
+  assistantRulesOf,
   scopeKeyOf,
   type CaseActor,
   type CaseSettings,
@@ -41,8 +42,12 @@ export const iso = (d: Date | string | null | undefined): string | null =>
   d == null ? null : typeof d === "string" ? d : d.toISOString();
 
 export function settingsOf(row: typeof missionCaseSettings.$inferSelect | undefined): CaseSettings {
-  if (!row) return { ...DEFAULT_CASE_SETTINGS, rooms: [] };
+  if (!row) return { ...DEFAULT_CASE_SETTINGS, rooms: [], assistantRules: assistantRulesOf(null), specialtyMinutes: {} };
   return {
+    // Round 2 fields default until their columns land (contract: Round 2, Settings).
+    ...DEFAULT_CASE_SETTINGS,
+    assistantRules: assistantRulesOf(null),
+    specialtyMinutes: {},
     style: row.style,
     itinerary: row.itinerary,
     dayArrangedBy: row.dayArrangedBy,

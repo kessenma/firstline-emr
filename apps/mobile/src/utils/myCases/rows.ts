@@ -157,6 +157,8 @@ function jsonList(v: unknown): string[] {
 export function settingsFromRow(r: Raw | null | undefined): CaseSettings {
   if (!r) return { ...DEFAULT_CASE_SETTINGS, rooms: [] };
   return {
+    // Round 2 settings keep their defaults until the phone reads their columns (package P2).
+    ...DEFAULT_CASE_SETTINGS,
     style: oneOf(CASE_STYLES, r.style, DEFAULT_CASE_SETTINGS.style),
     itinerary: oneOf(ITINERARIES, r.itinerary, DEFAULT_CASE_SETTINGS.itinerary),
     dayArrangedBy: oneOf(DAY_ARRANGED_BY, r.day_arranged_by, DEFAULT_CASE_SETTINGS.dayArrangedBy),
