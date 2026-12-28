@@ -3,8 +3,9 @@ name: Deploy
 
 # Deploys firstline.care (docs, site, web) through Coolify after a push to main.
 # Only the apps whose files changed are deployed:
-#   web   apps/web, packages/shared, docker-compose.web.yml, lockfile, patches
-#   site  apps/site, packages/shared, lockfile, patches
+#   web   apps/web, apps/cli (the image bundles the command line), packages/shared,
+#         docker-compose.web.yml, lockfile, patches, root package.json (overrides, patch list)
+#   site  apps/site, packages/shared, lockfile, patches, root package.json
 #   docs  apps/docs, lockfile, CHANGELOG.md and its script (the What's new page), or code a
 #         docs page quotes (include, RepoValues)
 # Run it by hand from the Actions tab to deploy chosen apps.
@@ -75,8 +76,8 @@ jobs:
             changed=$(git diff --name-only "$BEFORE..$AFTER")
             echo "Changed files:"; echo "$changed" | sed 's/^/  /'
             has() { echo "$changed" | grep -qE "$1"; }
-            shared='^(packages/shared/|pnpm-lock\.yaml$|patches/)'
-            if has '^apps/web/|^docker-compose\.web\.yml$' || has "$shared"; then apps+=(web); fi
+            shared='^(packages/shared/|pnpm-lock\.yaml$|patches/|package\.json$)'
+            if has '^apps/web/|^apps/cli/|^docker-compose\.web\.yml$' || has "$shared"; then apps+=(web); fi
             if has '^apps/site/' || has "$shared"; then apps+=(site); fi
             if has '^apps/docs/|^pnpm-lock\.yaml$|^CHANGELOG\.md$|^scripts/release/changelog\.ts$' \
               || GITHUB_ACTIONS= node apps/docs/scripts/code-refs.mjs --since "$BEFORE..$AFTER" | grep -q 'read changed code'; then
@@ -86,6 +87,13 @@ jobs:
           json=$(printf '%s\n' "${apps[@]}" | sort -u | jq -Rsc 'split("\n") | map(select(length > 0))')
           echo "Deploying: $json"
           echo "apps=$json" >> "$GITHUB_OUTPUT"
+          # Say it on the run's page: with nothing to deploy the deploy job is skipped, and a
+          # skipped matrix job can't show which app it was for.
+          if [ "$json" = "[]" ]; then
+            echo "Nothing to deploy: no changes in apps/web, apps/site, apps/docs or what they share." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Deploying: $(echo "$json" | jq -r 'join(", ")')" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
   deploy:
     needs: plan
@@ -96,7 +104,8 @@ jobs:
       fail-fast: false
       matrix:
         app: ${{ fromJson(needs.plan.outputs.apps) }}
-    name: deploy ${{ matrix.app }}
+    # No name here: GitHub adds the app itself ("deploy (web)"), and a skipped run shows plain
+    # "deploy" instead of the raw matrix expression.
 
     steps:
       - name: 🔑 Set up SSH
