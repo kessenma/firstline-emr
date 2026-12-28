@@ -9,6 +9,9 @@ name: Tests
 #   apps/cli                  bun test src
 #   apps/mobile               jest
 #   apps/notifications-server go test ./...
+#   apps/web/Dockerfile       the image's install from pnpm-lock.yaml (prune, frozen install,
+#                             patches) and the command line, by building the cli and
+#                             migrator targets; the app build itself runs on deploy
 #
 # apps/web's `test` script calls ~/.bun/bin/bun, which a runner doesn't have, so the
 # jobs call bun directly. Files that already failed on main when this workflow was
@@ -205,6 +208,22 @@ jobs:
           --testPathIgnorePatterns /node_modules/
           '<rootDir>/__tests__/App.test.tsx'
           '<rootDir>/src/components/admin/shared/__tests__/SharedComponents.test.tsx'
+
+  web-image:
+    name: web image (install from the lockfile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: 🐳 Build the cli and migrator targets of apps/web/Dockerfile
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: |
+          docker build -f apps/web/Dockerfile --target cli -t firstline-web-cli .
+          docker build -f apps/web/Dockerfile --target migrator -t firstline-web-migrator .
 
   go:
     name: notifications-server (go)
