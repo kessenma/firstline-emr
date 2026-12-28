@@ -28,7 +28,7 @@ import {
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
-import { actorOf, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { afterCareTeamAdds, addCareTeamPlace, type CareTeamAdd } from "./careTeam";
 import { noticeText, sendCaseNotice } from "./notices";
 import { initialsOf } from "@firstline/shared/my-cases";
@@ -85,7 +85,7 @@ export async function putSettings(input: CaseSettingsInput, session: UserSession
   const adds: (CareTeamAdd | null)[] = [];
   const turned: { caseId: string; userId: string | null }[] = [];
   const scope = await db.transaction(async (tx) => {
-    const before = await loadScope(tx, missionId, session);
+    const before = await loadWritableScope(tx, missionId, session);
     allow("edit_settings", session, before);
     // Round 2: the body's fields over the stored ones (partial assistant rules merge).
     const merged = mergeCaseSettings(before.settings, input);
@@ -158,7 +158,7 @@ export async function markPlanChanged(tx: DbOrTx, caseIds: string[], byName: str
 
 export async function setRole(input: MissionRoleInput, session: UserSession): Promise<CaseSettingsResponse> {
   const scope = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     allow("edit_roles", session, scope);
     const [person] = await tx
       .select({ id: users.id })
@@ -229,7 +229,7 @@ export function validateLocalStaffInput(body: unknown): LocalStaffInput {
 
 export async function saveLocalStaff(input: LocalStaffInput, session: UserSession): Promise<CaseSettingsResponse> {
   const scope = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     allow("edit_local_staff", session, scope);
     const now = new Date();
     if (input.id) {

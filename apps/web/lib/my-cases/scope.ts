@@ -188,6 +188,33 @@ export async function loadReadableScope(
 }
 
 /**
+ * Who may change a mission's list (Q24, S2c; contract: Round 2, Who reads and changes a
+ * mission's list): the same people who may read it. The planning rule (`decide`) then says what
+ * each of them may do.
+ */
+export const canWriteMission = canReadMission;
+
+/** The unknown-mission 404 for someone who may not change this mission's list. */
+export async function assertCanWrite(
+  handle: DbOrTx,
+  scope: MissionScope,
+  session: Pick<UserSession, "userId" | "isAdmin">,
+): Promise<void> {
+  if (!(await canWriteMission(handle, scope, session))) throw notFound("Mission Not Found");
+}
+
+/** loadScope for a write: the unknown-mission 404 for someone who may not change the list. */
+export async function loadWritableScope(
+  handle: DbOrTx,
+  missionId: string | null,
+  session: Pick<UserSession, "userId" | "isAdmin" | "demoSpace">,
+): Promise<MissionScope> {
+  const scope = await loadScope(handle, missionId, session);
+  await assertCanWrite(handle, scope, session);
+  return scope;
+}
+
+/**
  * Q43 (contract: Round 2, Date of birth and weight): who sees a patient's date of birth and
  * weight in a list. Admins everywhere, planners on their own missions (and the organization's
  * list when they plan it). Read once per request.

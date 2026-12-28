@@ -28,7 +28,7 @@ import { caseAssignments, caseRoomTeams, missionLocalStaff, surgicalCases, users
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
-import { actorOf, iso, loadReadableScope, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, iso, loadReadableScope, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { draftRow, saveInTx } from "./drafts";
 import { sendCaseNotice, noticeText } from "./notices";
@@ -300,7 +300,7 @@ export async function putRoomTeam(input: RoomTeamInput, session: UserSession): P
   if (roles.length === 0) throw invalid(["name at least one of surgeon, anesthesia, assistant"]);
   const fill = emptyFill();
   const out = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     const rule = teamRule(session, scope, roles);
     // Every role named must be settable live (else 409 use_draft or 403, as for assignments).
     if (rule.refusal) throw new MyCasesError(rule.refusal.code, rule.refusal.reason);
@@ -335,7 +335,7 @@ export async function putRoomTeam(input: RoomTeamInput, session: UserSession): P
 export async function copyPreviousTeams(input: RoomTeamCopyInput, session: UserSession): Promise<RoomTeamCopyResponse> {
   const fill = emptyFill();
   const out = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     const rule = teamRule(session, scope, ROOM_TEAM_ROLES);
     // Live for the roles the caller may set live; else the draft for the roles they plan.
     const draftMode = rule.live.length === 0;

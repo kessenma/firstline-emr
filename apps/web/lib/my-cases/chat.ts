@@ -8,7 +8,7 @@ import { addMessageToInternalThread } from "@/lib/internal-messages-helpers";
 import { db } from "@/db";
 import { MyCasesError, sessionName } from "./http";
 import { dayList } from "./list";
-import { actorOf, loadScope, type MissionScope } from "./scope";
+import { actorOf, loadScope, loadWritableScope, type MissionScope } from "./scope";
 
 const NO_CHAT = "This mission has no group chat.";
 
@@ -26,7 +26,7 @@ export async function postDayLists(scope: MissionScope, days: readonly string[],
 }
 
 export async function chatPost(missionId: string | null, day: string, session: UserSession) {
-  const scope = await loadScope(db, missionId, session);
+  const scope = await loadWritableScope(db, missionId, session);
   const d = decide("chat_post", actorOf(session, scope), { settings: scope.settings, hasPlanner: scope.hasPlanner });
   if (!d.allowed) throw new MyCasesError(d.code, d.reason);
   const threadId = scope.mission?.groupChatThreadId;

@@ -24,7 +24,7 @@ import { caseAssignments, caseListDrafts, patients, surgicalCases, users } from 
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, sessionName } from "./http";
-import { actorOf, loadScope, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, loadScope, loadWritableScope, type MissionScope, type MyCasesTx } from "./scope";
 import { saveInTx } from "./drafts";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 
@@ -51,7 +51,7 @@ interface Planned {
 }
 
 export async function importList(input: ImportInput, session: UserSession): Promise<ImportResponse> {
-  const scope = await loadScope(db, input.missionId, session);
+  const scope = await loadWritableScope(db, input.missionId, session);
   const d = decide("import", actorOf(session, scope), { settings: scope.settings, hasPlanner: scope.hasPlanner });
   if (!d.allowed) throw new MyCasesError(d.code, d.reason);
   const via = d.via;
