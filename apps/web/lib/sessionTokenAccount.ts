@@ -16,11 +16,19 @@ import {
   type SessionTokenClaims,
 } from "@/lib/sessionToken";
 import { checkStaffSession, noteStaffSessionActivity } from "@/lib/sessions";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
+import { noteTestAccountUse } from "@/lib/testAccounts/use";
 import type { SessionEndReason, StaffSessionEndReason } from "@firstline/shared/user";
 
 export interface SessionTokenAccount {
   claims: SessionTokenClaims;
-  account: { id: string; authorized: boolean | null; tokenVersion: number };
+  account: {
+    id: string;
+    authorized: boolean | null;
+    tokenVersion: number;
+    /** Set on a temporary test account only (lib/testAccounts/gate.ts). */
+    testAccount?: { expiresAt: Date | null; lastUsedAt?: Date | null } | null;
+  };
 }
 
 /** Why a token is refused, in the words of the 401 codes (@firstline/shared/user). */
@@ -44,9 +52,12 @@ export async function checkSessionToken(
 
   const account = await db.query.users.findFirst({
     where: eq(users.id, claims.id),
-    columns: { id: true, authorized: true, tokenVersion: true },
+    columns: { id: true, email: true, authorized: true, tokenVersion: true },
+    with: { testAccount: TEST_ACCOUNT_GATE },
   });
   if (!account) return { ok: false, reason: "removed" };
+  // A temporary test account past its time: as if the account were gone.
+  if (testAccountEnded(account)) return { ok: false, reason: "removed" };
   if (!tokenVersionIsCurrent(claims, account.tokenVersion)) {
     return { ok: false, reason: "signed_out_elsewhere" };
   }
@@ -57,6 +68,8 @@ export async function checkSessionToken(
     return { ok: false, reason: session.reason === "missing" ? "expired" : session.reason };
   }
   void noteStaffSessionActivity(session.session.id);
+  // Accepted: a test account's last use (lib/testAccounts/use.ts). Nothing for other accounts.
+  await noteTestAccountUse(account);
   return { ok: true, claims, account };
 }
 

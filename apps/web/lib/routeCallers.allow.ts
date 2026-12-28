@@ -45,6 +45,8 @@ const INVITATION = "A step of accepting an invitation, before the new person can
 const DEMO = "Entering or leaving a demo needs no account; answers 404 on a server that is not a demo.";
 const RX_GATE = "A patient or pharmacist with a prescription link, behind the prescription's access gate.";
 const CALL_INVITE = "The patient in a video call, known by the call's invite link.";
+const TEST_ACCOUNTS_CLI =
+  "Test accounts from the command-line tool: lib/testAccounts/http.ts asks for the key's token (withCli); other methods answer 405; switched off, as an address with no route.";
 export const OPEN_ROUTES: readonly OpenRoute[] = [
   // ── Signing in ────────────────────────────────────────────────────────────────────────
   { file: "app/api/auth/[...nextauth]/route.ts", kind: "before-sign-in", why: "The web sign-in itself (NextAuth)." },
@@ -89,6 +91,10 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/cli/keys/self/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool, with its key's token." },
   { file: "app/api/cli/pair/route.ts", kind: "own-gate", holds: "pairCliKey(", why: "The command-line tool pairing, with the one-time code an admin made." },
   { file: "app/api/cli/token/route.ts", kind: "own-gate", holds: "issueCliToken(", why: "The command-line tool asking for a token, with an assertion its paired key signed." },
+  { file: "app/api/cli/test-accounts/route.ts", kind: "own-gate", holds: "listRoute(", why: TEST_ACCOUNTS_CLI },
+  { file: "app/api/cli/test-accounts/remove/route.ts", kind: "own-gate", holds: "removeRoute(", why: TEST_ACCOUNTS_CLI },
+  { file: "app/api/cli/test-accounts/rotate/route.ts", kind: "own-gate", holds: "rotateRoute(", why: TEST_ACCOUNTS_CLI },
+  { file: "app/api/cli/test-accounts/status/route.ts", kind: "own-gate", holds: "statusRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/fhir/[[...path]]/route.ts", kind: "own-gate", holds: "dispatchApiRequest(", why: "The FHIR API, server to server: every request carries an API client's token." },
   { file: "app/api/livekit/webhook/route.ts", kind: "own-gate", holds: "receiver.receive(", why: "The video service's own calls, proven by its signature." },
   { file: "app/api/video-call/webhook/route.ts", kind: "own-gate", holds: "receiver.receive(", why: "The video service's own calls, proven by its signature." },
@@ -115,6 +121,7 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/auth/webauthn/passkeys/route.ts", kind: "other-session", holds: "getUserIdFromRequest(", why: "A person's own passkeys, from the web session or the phone's." },
   { file: "app/api/auth/webauthn/passkeys/[id]/route.ts", kind: "other-session", holds: "getUserIdFromRequest(", why: "A person's own passkey, from the web session or the phone's." },
   { file: "app/api/media/get-signed-url/route.ts", kind: "shared-check", holds: "getViewer: (request) => verifySessionFromRequest(request)", why: "GET and HEAD go through one function that asks for the session and applies the file's owner rule." },
+  { file: "app/api/admin/test-accounts/remove/route.ts", kind: "shared-check", holds: "dashboardRemoveRoute(", why: "The admin page's remove form: lib/testAccounts/dashboard.ts asks lib/dal.ts for an admin session; other methods answer 405; switched off, as an address with no route." },
 
   // ── Public on purpose ─────────────────────────────────────────────────────────────────
   { file: "app/api/health/route.ts", kind: "public", why: "Liveness for installers and uptime checks: bare, with no version, host name or error text." },

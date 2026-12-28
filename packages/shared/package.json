@@ -34,6 +34,7 @@
     "./clinical": "./src/clinical/index.ts",
     "./visits": "./src/visits/index.ts",
     "./cli": "./src/cli/index.ts",
+    "./test-accounts": "./src/test-accounts/index.ts",
     "./demo": "./src/demo/index.ts",
     "./beta-features": "./src/beta-features/index.ts",
     "./anesthesia": "./src/anesthesia/index.ts",

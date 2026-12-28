@@ -15,6 +15,7 @@ import { IMPORT_HANDLERS } from "./commands/import";
 import { OPENEMR_HANDLERS } from "./commands/openemr";
 import { AUTO_SEND_HANDLERS } from "./commands/autoSend";
 import { API_CLIENT_HANDLERS } from "./commands/apiClients";
+import { TEST_ACCOUNT_HANDLERS } from "./commands/testAccounts";
 import { readAll, terminalPrompt } from "./output";
 
 export interface Io {
@@ -48,6 +49,7 @@ export const HANDLERS: Record<string, Handler> = {
   ...OPENEMR_HANDLERS,
   ...AUTO_SEND_HANDLERS,
   ...API_CLIENT_HANDLERS,
+  ...TEST_ACCOUNT_HANDLERS,
 };
 
 /**

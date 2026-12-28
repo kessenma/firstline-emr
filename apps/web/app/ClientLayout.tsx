@@ -35,6 +35,7 @@ export default function ClientLayout({
   bootThemeMode = "system",
   org,
   orgThemeCss,
+  notice,
 }: {
   children: React.ReactNode;
   initialHtmlClass?: string;
@@ -47,6 +48,8 @@ export default function ClientLayout({
    * none is set. Server-rendered into <head>, so there is no flash of Firstline's colours.
    */
   orgThemeCss?: string;
+  /** A line the server rendered for the top of every page; most servers send none. */
+  notice?: React.ReactNode;
 }) {
   const toastState = useToastState();
   const api = createApiWrapper(toastState.setToast);
@@ -104,6 +107,7 @@ export default function ClientLayout({
                 <ToastContext.Provider value={{ ...toastState, api }}>
                   {/* Only on a demo server; nothing is rendered anywhere else. */}
                   <DemoBanner />
+                  {notice}
                   {/* After a sign-in with a backup code: set up the authenticator again. */}
                   <SetUpAgainBanner />
                   <DemoMediaSession />

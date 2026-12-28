@@ -15,6 +15,7 @@ import { db } from "@/db/connection";
 import { users } from "@/db/schema";
 import { personSpecialtiesExtra } from "@/lib/specialties/read";
 import { checkStaffSession } from "@/lib/sessions";
+import { TEST_ACCOUNT_GATE, testAccountEnded } from "@/lib/testAccounts/gate";
 import type { SessionEndReason, StaffSessionEndReason } from "@firstline/shared/user";
 
 /** Why a web session ended, in the words of the 401 codes (@firstline/shared/user). */
@@ -62,14 +63,16 @@ async function readWebSession(
         accountType?: string | null;
         doctorSpecialty?: string[] | null;
         admin?: unknown;
+        email?: string | null;
+        testAccount?: { expiresAt: Date | null } | null;
       }
     | undefined;
   try {
     row = await db.query.users.findFirst({
       where: eq(users.id, userId),
-      columns: { webSessionVersion: true, accountType: true },
+      columns: { webSessionVersion: true, accountType: true, email: true },
       extras: personSpecialtiesExtra(),
-      with: { admin: { columns: { id: true } } },
+      with: { admin: { columns: { id: true } }, testAccount: TEST_ACCOUNT_GATE },
     });
   } catch (error) {
     console.error(
@@ -79,6 +82,9 @@ async function readWebSession(
     return { current: true };
   }
   if (!row) return { current: false, reason: "removed" };
+  // A temporary test account past its time: the web session ends, as for a removed account
+  // (lib/testAccounts/gate.ts).
+  if (testAccountEnded(row)) return { current: false, reason: "removed" };
   if (webSessionVersionOf(token) !== (row.webSessionVersion ?? 0)) {
     return { current: false, reason: "signed_out_elsewhere" };
   }

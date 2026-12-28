@@ -104,6 +104,21 @@ firstline api-clients revoke "District lab"
   terminal.
 - A revoked system can't be turned back on; register it again.
 
+## Test accounts
+
+For test servers only, and off unless the server's operator switches it on:
+[Temporary test accounts](/command-line/test-accounts/).
+
+| Command | Does |
+| --- | --- |
+| `test-accounts status` | Whether test accounts are switched on, and how many there are |
+| `test-accounts create` | Make a set of clearly marked test accounts that expire, or with `--keep` have no end |
+| `test-accounts list` | The sets on the server, who made each and when it was last used. No passwords |
+| `test-accounts rotate` | New passwords for a set; the old ones and open sessions stop |
+| `test-accounts remove` | Remove sets you made, with what they made. `--others` takes other people's too, and is logged |
+
+Options, limits and what is refused are on [that page](/command-line/test-accounts/).
+
 ## Rules every command follows
 
 - Missions go by id or exact name; patients by id or record number.
