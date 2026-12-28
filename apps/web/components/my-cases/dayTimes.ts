@@ -10,6 +10,8 @@
 // is used (no date library): a wall time in one zone becomes an instant, which is then written
 // in another.
 
+import { DEFAULT_TIME_DISPLAY, displayTimeZone, type TimeDisplaySettings, type TimeFormat, type TimeZoneMode } from "@firstline/shared/my-cases";
+
 export const DEFAULT_DAY_START = "08:00";
 export const DEFAULT_DAY_END = "16:00";
 /** Minutes a case takes when it has no planned minutes and nothing better is known. */
@@ -17,23 +19,17 @@ export const FALLBACK_MINUTES = 60;
 /** "About" times are rounded to this many minutes. */
 export const ABOUT_STEP = 5;
 
-export type ClockStyle = "auto" | "12" | "24";
-export type ZoneChoice = "mission" | "device" | "home";
+/** How times show: the user settings fields of round 2 (contract, "How times show"). */
+export type TimePrefs = TimeDisplaySettings;
+export type { TimeFormat, TimeZoneMode };
 
-export interface TimePrefs {
-  clock: ClockStyle;
-  zone: ZoneChoice;
-  /** The home time zone (IANA name) when `zone` is "home". */
-  homeZone: string | null;
-}
+export const DEFAULT_TIME_PREFS: TimePrefs = { ...DEFAULT_TIME_DISPLAY };
 
-export const DEFAULT_TIME_PREFS: TimePrefs = { clock: "auto", zone: "mission", homeZone: null };
-
-export const CLOCK_WORDS: Record<ClockStyle, string> = { auto: "Automatic", "12": "12-hour", "24": "24-hour" };
-export const ZONE_WORDS: Record<ZoneChoice, string> = { mission: "Mission time", device: "This device", home: "Home time" };
+export const CLOCK_WORDS: Record<TimeFormat, string> = { auto: "Automatic", "12h": "12-hour", "24h": "24-hour" };
+export const ZONE_WORDS: Record<TimeZoneMode, string> = { mission: "Mission time", device: "This device", home: "Home time" };
 
 export const samePrefs = (a: TimePrefs, b: TimePrefs): boolean =>
-  a.clock === b.clock && a.zone === b.zone && (a.zone !== "home" || (a.homeZone ?? null) === (b.homeZone ?? null));
+  a.timeFormat === b.timeFormat && a.timeZoneMode === b.timeZoneMode && (a.timeZoneMode !== "home" || (a.homeTimeZone ?? null) === (b.homeTimeZone ?? null));
 
 // ─── Clock strings ─────────────────────────────────────────────────────────────────────────
 
@@ -122,12 +118,9 @@ export function isZone(zone: string | null | undefined): zone is string {
   }
 }
 
-/** The zone times show in: the mission's, this device's, or the home zone (mission when unknown). */
+/** The zone times show in (the shared rule: mission, device, or home, the device's when unset). */
 export function displayZone(prefs: TimePrefs, missionZone: string | null | undefined, device = deviceZone()): string {
-  const mission = isZone(missionZone) ? missionZone : device;
-  if (prefs.zone === "device") return device;
-  if (prefs.zone === "home" && isZone(prefs.homeZone)) return prefs.homeZone;
-  return mission;
+  return displayTimeZone(prefs, missionZone ?? null, device);
 }
 
 /** Offset of `zone` from UTC at `instant`, in minutes (east positive). */
@@ -165,10 +158,10 @@ export function instantToWall(instant: Date, zone: string): { day: string; minut
 // ─── Writing a time ────────────────────────────────────────────────────────────────────────
 
 /** A clock time in the viewer's style: "09:30", "9:30 AM", or the browser's habit. */
-export function formatClock(instant: Date, zone: string, clock: ClockStyle, locale?: string): string {
-  const opts: Intl.DateTimeFormatOptions = { timeZone: zone, hour: clock === "24" ? "2-digit" : "numeric", minute: "2-digit" };
-  if (clock === "24") opts.hourCycle = "h23";
-  if (clock === "12") opts.hour12 = true;
+export function formatClock(instant: Date, zone: string, clock: TimeFormat, locale?: string): string {
+  const opts: Intl.DateTimeFormatOptions = { timeZone: zone, hour: clock === "24h" ? "2-digit" : "numeric", minute: "2-digit" };
+  if (clock === "24h") opts.hourCycle = "h23";
+  if (clock === "12h") opts.hour12 = true;
   return new Intl.DateTimeFormat(locale, opts).format(instant);
 }
 
@@ -207,7 +200,7 @@ export function showTime(
   const there = instantToWall(instant, target);
   const shift = there.day === day ? 0 : there.day > day ? 1 : -1;
   return {
-    text: formatClock(instant, target, o.prefs.clock, o.locale),
+    text: formatClock(instant, target, o.prefs.timeFormat, o.locale),
     dayShift: shift === 0 ? null : shift > 0 ? "+1 day" : "−1 day",
     zoneLabel: target === mission ? null : zoneShort(instant, target, o.locale),
   };
@@ -238,6 +231,6 @@ export function missionToInput(day: string, minutes: number, o: { missionZone: s
 
 /** "24-hour, mission time" (the popup and settings say what is picked). */
 export function prefsWords(prefs: TimePrefs): string {
-  const zone = prefs.zone === "home" && prefs.homeZone ? `home time (${prefs.homeZone})` : ZONE_WORDS[prefs.zone].toLowerCase();
-  return `${CLOCK_WORDS[prefs.clock]} clock, ${zone}`;
+  const zone = prefs.timeZoneMode === "home" && prefs.homeTimeZone ? `home time (${prefs.homeTimeZone})` : ZONE_WORDS[prefs.timeZoneMode].toLowerCase();
+  return `${CLOCK_WORDS[prefs.timeFormat]} clock, ${zone}`;
 }

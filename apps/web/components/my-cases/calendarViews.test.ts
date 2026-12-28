@@ -175,28 +175,28 @@ describe("time display", () => {
 
   test("12, 24 hour and the locale's habit", () => {
     const i = wallToInstant("2026-12-28", 13 * 60 + 5, amman);
-    expect(formatClock(i, amman, "24", "en-US")).toBe("13:05");
-    expect(formatClock(i, amman, "12", "en-GB").replace(/\s/g, " ").toLowerCase()).toBe("1:05 pm");
+    expect(formatClock(i, amman, "24h", "en-US")).toBe("13:05");
+    expect(formatClock(i, amman, "12h", "en-GB").replace(/\s/g, " ").toLowerCase()).toBe("1:05 pm");
     expect(formatClock(i, amman, "auto", "en-US").replace(/\s/g, " ")).toBe("1:05 PM");
     expect(formatClock(i, amman, "auto", "de-DE")).toBe("13:05");
   });
 
   test("mission, device or home zone; the zone named when it isn't the mission's", () => {
     const o = { missionZone: amman, device: "America/New_York", locale: "en-US" };
-    expect(showTime("2026-12-28", 9 * 60 + 32, { ...o, prefs: { ...prefs, clock: "24" } })).toEqual({ text: "09:30", dayShift: null, zoneLabel: null });
-    const dev = showTime("2026-12-28", 9 * 60 + 30, { ...o, prefs: { clock: "24", zone: "device", homeZone: null } });
+    expect(showTime("2026-12-28", 9 * 60 + 32, { ...o, prefs: { ...prefs, timeFormat: "24h" } })).toEqual({ text: "09:30", dayShift: null, zoneLabel: null });
+    const dev = showTime("2026-12-28", 9 * 60 + 30, { ...o, prefs: { timeFormat: "24h", timeZoneMode: "device", homeTimeZone: null } });
     expect(dev.text).toBe("01:30");
     expect(dev.zoneLabel).toBe("EST");
-    const early = showTime("2026-12-28", 6 * 60, { ...o, prefs: { clock: "24", zone: "home", homeZone: "America/Los_Angeles" } });
+    const early = showTime("2026-12-28", 6 * 60, { ...o, prefs: { timeFormat: "24h", timeZoneMode: "home", homeTimeZone: "America/Los_Angeles" } });
     expect(early).toEqual({ text: "19:00", dayShift: "−1 day", zoneLabel: "PST" });
-    // An unknown home zone falls back to the mission's.
-    expect(displayZone({ clock: "auto", zone: "home", homeZone: "Not/AZone" }, amman, "UTC")).toBe(amman);
+    // An unknown home zone falls back to the device's (the shared rule).
+    expect(displayZone({ timeFormat: "auto", timeZoneMode: "home", homeTimeZone: "Not/AZone" }, amman, "UTC")).toBe("UTC");
     // A mission without a zone shows device time.
     expect(displayZone(prefs, null, "Europe/Berlin")).toBe("Europe/Berlin");
   });
 
   test("a typed time in the shown zone becomes mission minutes, and back", () => {
-    const o = { missionZone: amman, device: "America/New_York", prefs: { clock: "24" as const, zone: "device" as const, homeZone: null } };
+    const o = { missionZone: amman, device: "America/New_York", prefs: { timeFormat: "24h" as const, timeZoneMode: "device" as const, homeTimeZone: null } };
     expect(typedToMission("2026-12-28", "02:00", o)).toBe(10 * 60);
     expect(missionToInput("2026-12-28", 10 * 60, o)).toBe("02:00");
     expect(typedToMission("2026-12-28", "10:00", { ...o, prefs })).toBe(10 * 60);
@@ -204,9 +204,9 @@ describe("time display", () => {
   });
 
   test("words and sameness", () => {
-    expect(prefsWords({ clock: "24", zone: "mission", homeZone: null })).toBe("24-hour clock, mission time");
-    expect(prefsWords({ clock: "auto", zone: "home", homeZone: "Europe/Berlin" })).toBe("Automatic clock, home time (Europe/Berlin)");
-    expect(samePrefs(prefs, { ...prefs, homeZone: "Europe/Berlin" })).toBe(true);
-    expect(samePrefs({ ...prefs, zone: "home" }, { ...prefs, zone: "home", homeZone: "Europe/Berlin" })).toBe(false);
+    expect(prefsWords({ timeFormat: "24h", timeZoneMode: "mission", homeTimeZone: null })).toBe("24-hour clock, mission time");
+    expect(prefsWords({ timeFormat: "auto", timeZoneMode: "home", homeTimeZone: "Europe/Berlin" })).toBe("Automatic clock, home time (Europe/Berlin)");
+    expect(samePrefs(prefs, { ...prefs, homeTimeZone: "Europe/Berlin" })).toBe(true);
+    expect(samePrefs({ ...prefs, timeZoneMode: "home" }, { ...prefs, timeZoneMode: "home", homeTimeZone: "Europe/Berlin" })).toBe(false);
   });
 });

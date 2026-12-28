@@ -11,13 +11,13 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ToggleGroup } from "@/components/ui/toggle-group";
-import { ZONE_WORDS, prefsWords, type ZoneChoice } from "./dayTimes";
+import { ZONE_WORDS, prefsWords, type TimeZoneMode } from "./dayTimes";
 import { TIME_SETTINGS_HREF, type TimePrefsState } from "./useTimePrefs";
 
 export function TimeDisplayControl({ t, missionZone }: { t: TimePrefsState; missionZone: string | null | undefined }) {
   const { prefs } = t;
-  const homeZone = prefs.homeZone ?? t.saved.homeZone;
-  const zones: ZoneChoice[] = homeZone ? ["mission", "device", "home"] : ["mission", "device"];
+  const homeZone = prefs.homeTimeZone ?? t.saved.homeTimeZone;
+  const zones: TimeZoneMode[] = homeZone ? ["mission", "device", "home"] : ["mission", "device"];
   return (
     <div className="flex flex-wrap items-center gap-2 text-sm">
       <span className="inline-flex items-center gap-1 text-muted-foreground">
@@ -26,15 +26,15 @@ export function TimeDisplayControl({ t, missionZone }: { t: TimePrefsState; miss
       </span>
       <ToggleGroup
         label="Clock"
-        value={prefs.clock === "auto" ? null : prefs.clock}
+        value={prefs.timeFormat === "auto" ? null : prefs.timeFormat}
         options={[
-          { value: "12", label: "12 h" },
-          { value: "24", label: "24 h" },
+          { value: "12h", label: "12 h" },
+          { value: "24h", label: "24 h" },
         ]}
-        onValueChange={(clock) => t.change({ ...prefs, clock })}
+        onValueChange={(clock) => t.change({ ...prefs, timeFormat: clock })}
       />
       <div className="w-44">
-        <Select value={prefs.zone === "home" && !homeZone ? "mission" : prefs.zone} onValueChange={(zone) => t.change({ ...prefs, zone: zone as ZoneChoice, homeZone })}>
+        <Select value={prefs.timeZoneMode === "home" && !homeZone ? "device" : prefs.timeZoneMode} onValueChange={(zone) => t.change({ ...prefs, timeZoneMode: zone as TimeZoneMode, homeTimeZone: homeZone })}>
           <SelectTrigger aria-label="Time zone" className="h-8">
             <SelectValue />
           </SelectTrigger>

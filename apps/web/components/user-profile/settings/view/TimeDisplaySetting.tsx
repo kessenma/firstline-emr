@@ -13,15 +13,14 @@ import {
   deviceZone,
   formatClock,
   wallToInstant,
-  type ClockStyle,
   type TimePrefs,
-  type ZoneChoice,
 } from "@/components/my-cases/dayTimes";
 import { prefsFromSettings, settingsFromPrefs } from "@/components/my-cases/useTimePrefs";
+import { TIME_FORMATS, TIME_ZONE_MODES } from "@firstline/shared/my-cases";
 import { useUserSettings } from "../UserSettingsViewModel";
 
-const CLOCKS: ClockStyle[] = ["auto", "12", "24"];
-const ZONES: ZoneChoice[] = ["mission", "device", "home"];
+const CLOCKS = TIME_FORMATS;
+const ZONES = TIME_ZONE_MODES;
 
 function allZones(): string[] {
   try {
@@ -35,7 +34,7 @@ function allZones(): string[] {
 
 export default function TimeDisplaySetting() {
   const { settings, updateSettings, isLoading } = useUserSettings();
-  const saved = prefsFromSettings(settings as unknown as Record<string, unknown>);
+  const saved = prefsFromSettings(settings);
   const [pending, setPending] = useState<TimePrefs | null>(null);
   const [error, setError] = useState<string | null>(null);
   const shown = pending ?? saved;
@@ -43,7 +42,7 @@ export default function TimeDisplaySetting() {
   const device = deviceZone();
 
   const save = (next: TimePrefs) => {
-    if (next.zone === "home" && !next.homeZone) next = { ...next, homeZone: device };
+    if (next.timeZoneMode === "home" && !next.homeTimeZone) next = { ...next, homeTimeZone: device };
     setPending(next);
     setError(null);
     updateSettings(
@@ -58,9 +57,9 @@ export default function TimeDisplaySetting() {
   // A case at 09:30 in Amman, as these choices show it (made-up example).
   const example = useMemo(() => {
     const instant = wallToInstant("2027-01-27", 9 * 60 + 30, "Asia/Amman");
-    const zone = shown.zone === "device" ? device : shown.zone === "home" && shown.homeZone ? shown.homeZone : "Asia/Amman";
-    return formatClock(instant, zone, shown.clock);
-  }, [shown.clock, shown.zone, shown.homeZone, device]);
+    const zone = shown.timeZoneMode === "device" ? device : shown.timeZoneMode === "home" && shown.homeTimeZone ? shown.homeTimeZone : "Asia/Amman";
+    return formatClock(instant, zone, shown.timeFormat);
+  }, [shown.timeFormat, shown.timeZoneMode, shown.homeTimeZone, device]);
 
   const busy = isLoading || pending !== null;
   return (
@@ -74,25 +73,25 @@ export default function TimeDisplaySetting() {
         <span className="text-sm font-medium">Clock</span>
         <ToggleGroup
           label="Clock"
-          value={shown.clock}
+          value={shown.timeFormat}
           options={CLOCKS.map((v) => ({ value: v, label: CLOCK_WORDS[v], disabled: busy }))}
-          onValueChange={(clock) => clock !== shown.clock && save({ ...shown, clock })}
+          onValueChange={(clock) => clock !== shown.timeFormat && save({ ...shown, timeFormat: clock })}
         />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <span className="text-sm font-medium">Time zone</span>
         <ToggleGroup
           label="Time zone"
-          value={shown.zone}
+          value={shown.timeZoneMode}
           options={ZONES.map((v) => ({ value: v, label: ZONE_WORDS[v], disabled: busy }))}
-          onValueChange={(zone) => zone !== shown.zone && save({ ...shown, zone })}
+          onValueChange={(zone) => zone !== shown.timeZoneMode && save({ ...shown, timeZoneMode: zone })}
         />
       </div>
-      {shown.zone === "home" && (
+      {shown.timeZoneMode === "home" && (
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-sm font-medium">Home time zone</span>
           <div className="w-64">
-            <Select value={shown.homeZone ?? device} onValueChange={(homeZone) => save({ ...shown, homeZone })} disabled={busy}>
+            <Select value={shown.homeTimeZone ?? device} onValueChange={(homeZone) => save({ ...shown, homeTimeZone: homeZone })} disabled={busy}>
               <SelectTrigger aria-label="Home time zone">
                 <SelectValue />
               </SelectTrigger>

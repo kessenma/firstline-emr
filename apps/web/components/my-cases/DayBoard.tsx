@@ -14,7 +14,7 @@ import Link from "next/link";
 import type React from "react";
 import { useMemo, useState } from "react";
 import { Clock3, PencilLine } from "lucide-react";
-import { dayLabel, type CaseListItem } from "@firstline/shared/my-cases";
+import { dayLabel, type CaseListItem, type CaseSettings } from "@firstline/shared/my-cases";
 import { Button, IconButton } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -56,12 +56,14 @@ export interface DayTiming {
   minutesFor?: (c: CaseListItem) => number | null | undefined;
 }
 
-/** The Day view's timing from a mission's Cases settings. */
-export function timingFrom(settings: { timeZone?: string | null }): DayTiming {
-  const s = settings as { timeZone?: string | null; dayStart?: unknown; dayEnd?: unknown };
+/** The Day view's timing from a mission's Cases settings; minutes without a plan come from the
+ * list's `expected` (learned from finished cases, else the specialty default, else 60). */
+export function timingFrom(settings: Pick<CaseSettings, "timeZone" | "dayStart" | "dayEnd">): DayTiming {
   const clock = (v: unknown) => (typeof v === "string" && clockToMinutes(v) != null ? v : null);
-  return { dayStart: clock(s.dayStart), dayEnd: clock(s.dayEnd), missionZone: s.timeZone ?? null };
+  return { dayStart: clock(settings.dayStart), dayEnd: clock(settings.dayEnd), missionZone: settings.timeZone ?? null, minutesFor: expectedMinutesOf };
 }
+
+const expectedMinutesOf = (c: CaseListItem): number | null => c.expected?.minutes ?? null;
 
 /** What a block needs from the page: the same pieces a case row gets. */
 export interface CardKit {
@@ -264,7 +266,9 @@ function TimeCard({
   const drag = kit.dragFor(c);
   const person = kit.personDrop?.(c);
   const toConfirm = c.toConfirm || (kit.markToConfirm && !c.confirmedAt && c.status === "planned");
-  const minutesText = `${slot.minutes} min${slot.guessed ? " (not set)" : ""}`;
+  const source = c.expected?.source;
+  const why = !slot.guessed ? "" : source === "operation" || source === "operation_surgeon" ? " (usual)" : source === "specialty" ? " (specialty default)" : " (not set)";
+  const minutesText = `${slot.minutes} min${why}`;
   return (
     <div className="absolute inset-x-1" style={{ top: top + 1, height }} {...dropProps}>
       <div

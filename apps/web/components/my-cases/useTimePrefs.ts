@@ -1,39 +1,34 @@
 // apps/web/components/my-cases/useTimePrefs.ts
 "use client";
 //
-// How the viewer wants times shown (Q33): their saved default from user settings, and a choice
-// made in a view for this browser tab only. When a view's choice differs from the default, the
-// view asks once whether to save it as the default (TimeDisplayControl's popup).
+// How the viewer wants times shown (Q33): their saved default from user settings (`timeFormat`,
+// `timeZoneMode`, `homeTimeZone`, contract "How times show"), and a choice made in a view for
+// this browser tab only. When a view's choice differs from the default, the view asks once
+// whether to save it as the default (TimeDisplayControl's popup).
 
 import { useCallback, useMemo, useState } from "react";
+import { timeFormatOf, timeZoneModeOf } from "@firstline/shared/my-cases";
 import { useToast } from "@/components/hooks/useToast";
 import { useUserSettings } from "@/components/user-profile/settings/UserSettingsViewModel";
-import { DEFAULT_TIME_PREFS, samePrefs, type ClockStyle, type TimePrefs, type ZoneChoice } from "./dayTimes";
+import { samePrefs, type TimePrefs } from "./dayTimes";
 
 const SESSION_KEY = "fl_time_prefs_view";
 
 /** Where people change their default (the settings card's anchor). */
 export const TIME_SETTINGS_HREF = "/my-profile#time-display";
 
-const CLOCKS: readonly ClockStyle[] = ["auto", "12", "24"];
-const ZONES: readonly ZoneChoice[] = ["mission", "device", "home"];
-
 /** The saved default from a user settings row (unknown values fall back to the defaults). */
-export function prefsFromSettings(settings: Record<string, unknown> | null | undefined): TimePrefs {
-  const clock = settings?.timeClock;
-  const zone = settings?.timeZoneMode;
+export function prefsFromSettings(settings: { timeFormat?: unknown; timeZoneMode?: unknown; homeTimeZone?: unknown } | null | undefined): TimePrefs {
   const home = settings?.homeTimeZone;
   return {
-    clock: CLOCKS.includes(clock as ClockStyle) ? (clock as ClockStyle) : DEFAULT_TIME_PREFS.clock,
-    zone: ZONES.includes(zone as ZoneChoice) ? (zone as ZoneChoice) : DEFAULT_TIME_PREFS.zone,
-    homeZone: typeof home === "string" && home ? home : null,
+    timeFormat: timeFormatOf(settings?.timeFormat),
+    timeZoneMode: timeZoneModeOf(settings?.timeZoneMode),
+    homeTimeZone: typeof home === "string" && home ? home : null,
   };
 }
 
-/** The user settings fields for a choice (the PATCH body's `settings`). */
-export function settingsFromPrefs(p: TimePrefs): { timeClock: ClockStyle; timeZoneMode: ZoneChoice; homeTimeZone: string | null } {
-  return { timeClock: p.clock, timeZoneMode: p.zone, homeTimeZone: p.homeZone };
-}
+/** The PATCH body's `settings` for a choice. */
+export const settingsFromPrefs = (p: TimePrefs): TimePrefs => ({ timeFormat: p.timeFormat, timeZoneMode: p.timeZoneMode, homeTimeZone: p.homeTimeZone });
 
 function readSession(): TimePrefs | null {
   try {
@@ -56,7 +51,7 @@ function writeSession(p: TimePrefs | null) {
 export function useTimePrefs() {
   const { settings, updateSettings, isLoading } = useUserSettings();
   const { setToast } = useToast();
-  const saved = useMemo(() => prefsFromSettings(settings as Record<string, unknown> | undefined), [settings]);
+  const saved = useMemo(() => prefsFromSettings(settings), [settings]);
   const [override, setOverride] = useState<TimePrefs | null>(() => (typeof window === "undefined" ? null : readSession()));
   const [asking, setAsking] = useState<TimePrefs | null>(null);
   const [saving, setSaving] = useState(false);
