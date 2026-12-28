@@ -9,5 +9,7 @@ export * from './dayList';
 // Spreadsheet files and the command line's routes (package C).
 export * from './importCsv';
 export * from './cliCases';
+// Suggest a plan and Order this day (next.md §4; spike/my-cases-next).
+export * from './suggest';
 
 export * from './importRows';
