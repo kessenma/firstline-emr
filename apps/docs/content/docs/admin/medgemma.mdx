@@ -56,14 +56,17 @@ How it would work, as planned:
 
 ## The computer it needs
 
-From Google's MedGemma 2 [Get started](https://developers.google.com/health-ai-developer-foundations/medgemma/get-started)
-page, read on 28 December 2026:
+Firstline plans for one build only: the smallest, **MedGemma 2 E4B at 4 bits**. There is no
+smaller MedGemma (no "E2B"). Read on 28 December 2026:
 
-| Model build | Memory to run | Google recommends | Examples Google gives |
-| --- | --- | --- | --- |
-| E4B, 4/8-bit mixed | about 4–5 GB | 12 GB or more | Phones, tablets and desktops (macOS, Windows, Linux) |
-| E4B, 16-bit | about 18 GB | 24 GB or more | One 24 GB GPU (for example L4 or RTX 4090), or a PC or Mac workstation |
-| 26B MoE, 16-bit | about 58 GB | 80 GB or more | Hospital servers or cloud (for example A100 80 GB or H100) |
+| | MedGemma 2 E4B, 4-bit |
+| --- | --- |
+| Download | About 5.7 GB ([GGUF file](https://huggingface.co/ggml-org/medgemma-2-E4B-it-GGUF)); Google's own 4-bit build for LiteRT-LM is about 4.7 GB |
+| Memory while it runs | Google: about 4–5 GB, with 12 GB or more in the machine ([Get started](https://developers.google.com/health-ai-developer-foundations/medgemma/get-started)). With llama.cpp or Ollama, people measured 6–7 GB |
+| Runs on | An ordinary CPU; no graphics card needed. More cores answer faster |
+
+Google's larger builds (E4B at 16 bits, 26B) need machines with 24 GB and 80 GB or more and aren't
+covered here.
 
 Firstline's own server is tested with 8 GB for every feature ([Requirements](/self-hosting/requirements/)),
 so even the smallest build doesn't fit beside it. MedGemma would run on **another machine**, such

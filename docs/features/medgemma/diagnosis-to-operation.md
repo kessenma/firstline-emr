@@ -68,7 +68,10 @@ Use fills both fields; the person can still edit them. Nothing is saved until th
 
 ## Phase
 
-Phase 2 of the folder, after S2's planned operation and durations are on `feat/my-cases`. Route
+Phase 3 of the folder, after Phase 1. Planned operation and durations are on `main` now
+(`docs/features/my-cases/`). A button someone presses and waits on, so it shows only on a
+connection marked fast enough for Suggest now (README R2, R4); otherwise greyed with "Needs a
+faster MedGemma connection". Route
 `POST /api/medgemma/operation`, buttons on the clearing form and the case editor (web, then
 phone), record, docs on the My cases pages.
 
@@ -77,4 +80,4 @@ gets a model guess marked as such.
 
 ## Questions
 
-None beyond MG1–MG5 in the README.
+None beyond MG6–MG9 in the README.
