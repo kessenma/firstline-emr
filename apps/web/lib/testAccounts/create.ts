@@ -22,12 +22,14 @@ import {
   TEST_PATIENT_LAST_NAME,
   type TestAccountView,
   type TestAccountsCreateResponse,
+  type TestMissionView,
   type TestPatientView,
 } from "@firstline/shared/test-accounts";
 import type { db as appDb } from "@/db";
 import { admins, patientCareTeam, patients, testAccounts, userMessages, userSettings, users } from "@/db/schema";
 import { dataExchangeLog } from "@/db/schema/dataExchange";
 import { assignPatientSpecialties, assignPersonSpecialties } from "@/lib/specialties/assign";
+import { planMissionShape, writeMissionShape } from "./missionShape";
 import { generateLabel, generatePassword, nameAccounts, type CreatePlan, type PlannedAccount } from "./recipe";
 
 export type TestAccountsDb = typeof appDb;
@@ -128,6 +130,8 @@ export interface CreateOutcome {
   expiresAt: Date | null;
   accounts: Array<MadeAccount & { password: string }>;
   patients: MadePatient[];
+  /** With a mission shape: the made-up mission (its patients are not in `patients`). */
+  mission?: TestMissionView;
 }
 
 /**
@@ -266,6 +270,7 @@ export async function createTestAccounts(
     }
 
     const madePatients = plan.patients ? await makePatients(tx, label, made, offered, now) : [];
+    const mission = plan.missionShape ? await writeMissionShape(tx, planMissionShape(plan.missionShape, label, made, now), now) : undefined;
 
     await tx.insert(dataExchangeLog).values({
       action: TEST_ACCOUNTS_LOG.created,
@@ -277,14 +282,15 @@ export async function createTestAccounts(
         accounts: made.length,
         admins: made.filter((a) => a.admin).length,
         pending: made.filter((a) => a.state === "pending").length,
-        patients: madePatients.length,
+        patients: madePatients.length + (mission?.patients ?? 0),
+        ...(mission ? { missions: 1, cases: mission.plannedCases } : {}),
         ...(plan.keep ? { kept: 1 } : { ttlSeconds: plan.ttlSeconds }),
       },
       detail: `label ${label}`,
       createdAt: now,
     });
 
-    return { label, expiresAt, accounts: made, patients: madePatients };
+    return { label, expiresAt, accounts: made, patients: madePatients, ...(mission ? { mission } : {}) };
   });
 }
 
@@ -394,5 +400,6 @@ export async function createResponse(
     kept: outcome.expiresAt === null,
     accounts: outcome.accounts.map(accountView),
     patients: patientViews,
+    ...(outcome.mission ? { mission: outcome.mission } : {}),
   };
 }

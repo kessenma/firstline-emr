@@ -43,6 +43,10 @@ const PLAN_COMMANDS = [
   "test-accounts list",
   "test-accounts rotate",
   "test-accounts remove",
+  // My cases (docs/features/my-cases/phases/C-cli.md).
+  "cases list",
+  "cases export",
+  "cases import",
 ];
 
 /** argv that sets one option on a command, with a value the parser accepts. */

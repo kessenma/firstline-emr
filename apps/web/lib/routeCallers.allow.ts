@@ -95,6 +95,8 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
   { file: "app/api/cli/test-accounts/remove/route.ts", kind: "own-gate", holds: "removeRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/rotate/route.ts", kind: "own-gate", holds: "rotateRoute(", why: TEST_ACCOUNTS_CLI },
   { file: "app/api/cli/test-accounts/status/route.ts", kind: "own-gate", holds: "statusRoute(", why: TEST_ACCOUNTS_CLI },
+  { file: "app/api/cli/cases/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool reading a case list, with its key's token (export scope)." },
+  { file: "app/api/cli/cases/import/route.ts", kind: "own-gate", holds: "withCli(", why: "The command-line tool importing a list, with its key's token (import scope)." },
   { file: "app/api/fhir/[[...path]]/route.ts", kind: "own-gate", holds: "dispatchApiRequest(", why: "The FHIR API, server to server: every request carries an API client's token." },
   { file: "app/api/livekit/webhook/route.ts", kind: "own-gate", holds: "receiver.receive(", why: "The video service's own calls, proven by its signature." },
   { file: "app/api/video-call/webhook/route.ts", kind: "own-gate", holds: "receiver.receive(", why: "The video service's own calls, proven by its signature." },

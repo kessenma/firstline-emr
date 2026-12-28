@@ -397,6 +397,9 @@ const OTHER_RULES: DemoRule[] = [
   write("/api/cli/pair", "block", WHY.cliKeys),
   write("/api/cli/token", "block", WHY.cliKeys),
   both("/api/cli/keys/self", "block", "block", WHY.cliKeys),
+  // My cases through a key (firstline cases list, export, import): no key can be paired here.
+  read("/api/cli/cases", "block", WHY.cliKeys),
+  write("/api/cli/cases/import", "block", WHY.cliKeys),
   // Automatic sending's tick from the notifications server: it sends to OpenEMR.
   write("/api/data-exchange/internal/auto-send/tick", "block", WHY.openemr),
   // The FHIR API, token and data routes alike (it answers 404 anyway while no client exists).
