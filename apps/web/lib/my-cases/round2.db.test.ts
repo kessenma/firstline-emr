@@ -184,4 +184,65 @@ describe.skipIf(!url)("my cases round 2 on a scratch database", () => {
     expect(again.body.made).toBe(false);
     expect(again.body.case.id).toBe(first.body.case.id);
   });
+
+  // ── S2b: who reads a mission's list (Q24) ──
+  test("read routes: a non-member gets the unknown-mission 404 on every one; members, planners and admins read", async () => {
+    const irbid = (await one<{ id: string }>("select id from missions where name = 'Irbid Follow-up Clinic'")).id;
+    // Youssef: a clinician, member of Amman only, no role at Irbid. Karim: triage, member of nothing.
+    const youssef = await sessionOf("youssef@demo.firstline.local");
+    const karim = await sessionOf("karim@demo.firstline.local");
+    const huda = await sessionOf("huda@demo.firstline.local"); // Irbid's planner, not a member row
+    const drafts = await import("./drafts");
+    const scope = await import("./scope");
+    const cli = await import("./cliCases");
+    const from = day(-1);
+    const to = day(40);
+    const notFound = { code: "not_found", message: "Mission Not Found" };
+    for (const who of [youssef, karim]) {
+      await expect(cases.listCases({ missionId: irbid, mine: false }, who)).rejects.toMatchObject(notFound);
+      await expect(drafts.getDrafts(irbid, from, to, who)).rejects.toMatchObject(notFound);
+      await expect(teams.getRoomTeams(irbid, from, to, who)).rejects.toMatchObject(notFound);
+      await expect(durations.getDurations(irbid, who)).rejects.toMatchObject(notFound);
+      // The day list route reads its scope with loadReadableScope.
+      await expect(scope.loadReadableScope(appDb, irbid, who)).rejects.toMatchObject(notFound);
+      // The CLI export runs as the key's admin; with anyone else the same rule holds.
+      await expect(cli.cliCaseList({ missionId: irbid, draft: false }, who, "http://x")).rejects.toMatchObject(notFound);
+    }
+    // The same answer as a mission that doesn't exist.
+    await expect(cases.listCases({ missionId: "00000000-0000-4000-8000-000000000000", mine: false }, karim)).rejects.toMatchObject(notFound);
+    // Allowed: a member (James), the planner (Huda, through mission_roles), an admin.
+    for (const who of [james, huda, admin]) {
+      expect((await cases.listCases({ missionId: irbid, mine: false, from, to }, who)).cases.length).toBeGreaterThan(0);
+      expect((await teams.getRoomTeams(irbid, from, to, who)).missionId).toBe(irbid);
+      expect((await durations.getDurations(irbid, who)).missionId).toBe(irbid);
+    }
+    expect((await drafts.getDrafts(irbid, from, to, huda)).drafts).toBeDefined();
+    // The organization's own list stays open to every approved account.
+    expect((await cases.listCases({ missionId: null, mine: false }, karim)).missionId).toBeNull();
+    // A member of Amman reads Amman.
+    expect((await cases.listCases({ missionId: amman, mine: false }, youssef)).cases.length).toBeGreaterThan(0);
+  });
+
+  test("My cases (mine=1) still lists a non-member's own cases on that mission", async () => {
+    const irbid = (await one<{ id: string }>("select id from missions where name = 'Irbid Follow-up Clinic'")).id;
+    const youssef = await sessionOf("youssef@demo.firstline.local");
+    const c = await one<{ id: string; patient_id: string; planned_on: string }>(
+      "select id, patient_id, planned_on::text from surgical_cases where mission_id = $1 and status = 'planned' order by planned_on limit 1",
+      [irbid],
+    );
+    const row = await one<{ id: string }>(
+      `insert into case_assignments (case_id, patient_id, mission_id, scope_key, user_id, name, role, state, via, published_at)
+       values ($1, $2, $3::uuid, $5, $4, 'Youssef', 'assistant', 'on', 'planner', now()) returning id`,
+      [c.id, c.patient_id, irbid, youssef.userId, irbid],
+    );
+    try {
+      const mine = await cases.listCases({ missionId: irbid, mine: true, from: c.planned_on, to: c.planned_on }, youssef);
+      expect(mine.cases.map((x) => x.id)).toEqual([c.id]);
+      expect(mine.waiting).toEqual([]);
+      const all = await cases.listCases({ mine: true, missionId: null, from: c.planned_on, to: c.planned_on }, youssef);
+      expect(all.cases.map((x) => x.id)).toContain(c.id);
+    } finally {
+      await pool.query("delete from case_assignments where id = $1", [row.id]);
+    }
+  });
 });

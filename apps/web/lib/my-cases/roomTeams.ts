@@ -28,7 +28,7 @@ import { caseAssignments, caseRoomTeams, missionLocalStaff, surgicalCases, users
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
-import { actorOf, iso, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, iso, loadReadableScope, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { draftRow, saveInTx } from "./drafts";
 import { sendCaseNotice, noticeText } from "./notices";
@@ -83,7 +83,7 @@ async function asTeams(handle: DbOrTx, scope: MissionScope, rows: TeamRow[]) {
 }
 
 export async function getRoomTeams(missionId: string | null, from: string | undefined, to: string | undefined, session: UserSession): Promise<RoomTeamsResponse> {
-  const scope = await loadScope(db, missionId, session);
+  const scope = await loadReadableScope(db, missionId, session);
   const range = defaultRange(scope.settings.timeZone);
   const f = from ?? range.from;
   const t = to ?? (from ? from : range.to);

@@ -34,7 +34,7 @@ import { caseAssignments, caseListDrafts, caseListPublications, patients, surgic
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, sessionName } from "./http";
-import { actorOf, iso, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, iso, loadReadableScope, loadScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { closeFilledCalls } from "./cases";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { initialsOf } from "@firstline/shared/my-cases";
@@ -66,7 +66,7 @@ const draftWhere = (scope: MissionScope, day: string, session: UserSession) =>
   and(eq(caseListDrafts.scopeKey, scope.scopeKey), eq(caseListDrafts.day, day), demoSpaceFilter(caseListDrafts.demoSpace, session));
 
 export async function getDrafts(missionId: string | null, from: string, to: string, session: UserSession) {
-  const scope = await loadScope(db, missionId, session);
+  const scope = await loadReadableScope(db, missionId, session);
   allowDraft(session, scope);
   const rows = await db
     .select()

@@ -18,6 +18,7 @@ import { db as appDb } from "@/db";
 import { missionCaseSettings, missionLocalStaff, missionRoles, missions, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { isMissionMember } from "@/lib/missions/membership";
 import { notFound } from "./http";
 
 type AppDb = typeof appDb;
@@ -156,6 +157,35 @@ export function actorOf(session: UserSession, scope: MissionScope, onCase: CaseO
 /** The mission's planners (user ids), for notices. */
 export const plannersOf = (scope: MissionScope) =>
   [...new Set(scope.roles.filter((r) => r.role === "planner").map((r) => r.userId))];
+
+/**
+ * Who may read a mission's case list (Q24; contract: Round 2, Who reads a mission's list): its
+ * current members (team_members), its planners and anesthesia leads, and admins. The
+ * organization's own list (no mission) is open to every approved account, as on phones.
+ */
+export async function canReadMission(
+  handle: DbOrTx,
+  scope: MissionScope,
+  session: Pick<UserSession, "userId" | "isAdmin">,
+): Promise<boolean> {
+  if (scope.missionId === null || session.isAdmin === true) return true;
+  if (scope.roles.some((r) => r.userId === session.userId)) return true;
+  return isMissionMember(handle, session.userId, scope.missionId);
+}
+
+/**
+ * loadScope for a read route: someone who may not read the mission gets the same 404 as for a
+ * mission that doesn't exist.
+ */
+export async function loadReadableScope(
+  handle: DbOrTx,
+  missionId: string | null,
+  session: Pick<UserSession, "userId" | "isAdmin" | "demoSpace">,
+): Promise<MissionScope> {
+  const scope = await loadScope(handle, missionId, session);
+  if (!(await canReadMission(handle, scope, session))) throw notFound("Mission Not Found");
+  return scope;
+}
 
 /**
  * Q43 (contract: Round 2, Date of birth and weight): who sees a patient's date of birth and
