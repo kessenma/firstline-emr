@@ -45,6 +45,7 @@ jest.mock('../../../components/DataSettingsOnboardingSheet', () => ({ DataSettin
 jest.mock('../../../components/AccountSwitcher', () => ({ AccountSwitcher: () => null }));
 jest.mock('../../../components/DeviceRegistration', () => ({ DeviceRegistration: () => null }));
 jest.mock('../../../components/StaffBotCard', () => ({ StaffBotCard: () => null }));
+jest.mock('../../../components/my-cases/TimeDisplaySetting', () => ({ TimeDisplaySetting: () => null }));
 jest.mock('../../../components/ServerSwitcher', () => ({ ServerSwitcher: () => null }));
 jest.mock('../../../components/ui/NetworkModeSwitch', () => ({ NetworkModeSwitch: () => null }));
 jest.mock('../../../components/ui/ToggleSwitch', () => ({ ToggleSwitch: () => null }));

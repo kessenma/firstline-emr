@@ -38,7 +38,7 @@ export const Face: React.FC<{ person: { name: string; image?: string | null }; s
         alt={person.name}
         size={size}
         style={{ borderWidth: 1, borderColor: colors.borderStrong }}
-        textStyle={{ color: colors.text, fontWeight: typography.fontWeight.semibold, fontSize: Math.max(10, Math.round(size * 0.4)) }}
+        textStyle={{ color: colors.text, fontWeight: typography.fontWeight.semibold, fontSize: Math.max(typography.fontSize.xs - 1, Math.round(size * 0.4)) }}
       />
     </View>
   );

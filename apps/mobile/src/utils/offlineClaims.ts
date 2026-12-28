@@ -20,6 +20,7 @@
 // Pure: the database, the send and the notice come in as deps. Tests: __tests__/offlineClaims.test.ts.
 
 import { drainQueue, queueFailureKind, type QueueDrainSummary, type QueueSendResult } from './telegramQueueDrain';
+import { missionAnswerText } from './myCases/notOnMission';
 
 export type ClaimKind = 'lead' | 'call_answer';
 
@@ -51,7 +52,8 @@ export function readClaimAnswer(kind: ClaimKind, status: number, body: unknown):
     if (kind === 'call_answer' && b.outcome === 'taken') return { kind: 'lost', takenByName: str(b.takenByName) };
     return { kind: 'won' };
   }
-  const message = str(b.error) ?? (status === 0 ? 'No connection to the server.' : `The server refused it (${status}).`);
+  // 404 Mission Not Found = not on this mission any more: refused (told once, dropped, no retry).
+  const message = missionAnswerText(status, str(b.error)) ?? (status === 0 ? 'No connection to the server.' : `The server refused it (${status}).`);
   if (status === 401) return { kind: 'retry', message };
   if (kind === 'call_answer' && status === 409 && b.code === 'taken') return { kind: 'lost', takenByName: str(b.takenByName) };
   return queueFailureKind(status) === 'retry' ? { kind: 'retry', message } : { kind: 'refused', message };

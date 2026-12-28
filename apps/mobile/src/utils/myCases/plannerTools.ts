@@ -12,7 +12,9 @@ import {
   addDays,
   applyDraftTeams,
   emptyDraft,
+  explainPlan,
   orderRoomDay,
+  resolveSuggestSettings,
   suggestPlan,
   teamFillFor,
   teamKey,
@@ -132,6 +134,8 @@ export interface SuggestionWritten {
   caseIds: Array<{ id: string; day: string }>;
   /** Why each patient that stayed waiting wasn't placed. */
   misses: Record<string, string>;
+  /** "This plan: …" in one sentence (explainPlan, no model needed). */
+  explanation?: string;
 }
 
 /** Writes Suggest a plan's placements into each day's draft, reasons kept on every new case. */
@@ -155,7 +159,14 @@ export function writeSuggestion(result: SuggestResult, drafts: Drafts, stamp: Dr
 
 /** Runs the shared rules and writes the result (one call for the screen). */
 export function suggestIntoDrafts(input: SuggestInput, drafts: Drafts, stamp: DraftStamp, newId: () => string): SuggestionWritten {
-  return writeSuggestion(suggestPlan(input), drafts, stamp, newId);
+  const result = suggestPlan(input);
+  const explanation = explainPlan({
+    placements: result.placements,
+    misses: result.misses,
+    patients: input.pool,
+    packing: resolveSuggestSettings(input.settings).packing,
+  });
+  return { ...writeSuggestion(result, drafts, stamp, newId), explanation };
 }
 
 /** Undo: the suggested cases (and the people put on them) leave the drafts. */

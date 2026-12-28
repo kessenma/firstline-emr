@@ -6,6 +6,7 @@
 import { apiClient } from './api';
 import { TokenStorage } from './TokenStorage';
 import { sessionEvents } from './sessionEvents';
+import { missionAnswerText } from '../utils/myCases/notOnMission';
 import type {
   AssignmentRole,
   AssignmentWriteResponse,
@@ -43,7 +44,8 @@ async function send<T>(path: string, body: unknown): Promise<MyCasesAnswer<T>> {
   return {
     ok: false,
     status: res.status,
-    error: res.status === 0 ? NO_CONNECTION : res.error || `The server refused it (${res.status}).`,
+    // 404 Mission Not Found: the person isn't on this mission (said plainly, no retry).
+    error: res.status === 0 ? NO_CONNECTION : missionAnswerText(res.status, res.error) || `The server refused it (${res.status}).`,
   };
 }
 
@@ -53,7 +55,7 @@ export const startToday = (patientId: string) => send<StartTodayResponse>(`/api/
 export async function saveClearingPlan(patientId: string, input: ClearingPlanInput): Promise<MyCasesAnswer<ClearingPlanResponse>> {
   const res = await apiClient.patch<ClearingPlanResponse>(`/api/my-cases/patients/${patientId}/clearing-plan`, input);
   if (res.status >= 200 && res.status < 300) return { ok: true, status: res.status, data: res.data };
-  return { ok: false, status: res.status, error: res.status === 0 ? NO_CONNECTION : res.error || `The server refused it (${res.status}).` };
+  return { ok: false, status: res.status, error: res.status === 0 ? NO_CONNECTION : missionAnswerText(res.status, res.error) || `The server refused it (${res.status}).` };
 }
 /** Round 2 (Q35): an admin saves the scheduling assistant settings. */
 export async function saveCaseSettings(input: CaseSettingsInput): Promise<MyCasesAnswer<CaseSettingsResponse>> {
@@ -138,5 +140,5 @@ export async function publishDays(input: {
   if (res.status === 409 && body?.code === 'publish_conflict' && Array.isArray(body.conflicts)) {
     return { kind: 'conflict', conflicts: body.conflicts, message: body.error || 'Changes were published meanwhile.' };
   }
-  return { kind: 'failed', status: res.status, message: body?.error || `The server refused it (${res.status}).` };
+  return { kind: 'failed', status: res.status, message: missionAnswerText(res.status, body?.error) || `The server refused it (${res.status}).` };
 }

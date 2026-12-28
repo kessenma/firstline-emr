@@ -96,6 +96,7 @@ function conflictText(conflicts: PublishConflict[]): string {
 interface Suggestion {
   caseIds: Array<{ id: string; day: string }>;
   misses: Record<string, string>;
+  explanation?: string;
 }
 
 export default function TheatreListScreen() {
@@ -245,7 +246,7 @@ export default function TheatreListScreen() {
       });
       const out = suggestIntoDrafts(input, drafts, stamp(), generateUUID);
       await saveMany(out.drafts);
-      setSuggestion(out.caseIds.length || Object.keys(out.misses).length ? { caseIds: out.caseIds, misses: out.misses } : null);
+      setSuggestion(out.caseIds.length || Object.keys(out.misses).length ? { caseIds: out.caseIds, misses: out.misses, explanation: out.explanation } : null);
       if (out.caseIds.length === 0) Alert.alert('Nothing to suggest', Object.values(out.misses)[0] ?? 'Nobody is waiting.');
       else if (!f) Alert.alert('Suggested offline', 'Ages and clearing plans come from the server; without a connection the age rules were left out. Check the order before you publish.');
     } finally {
@@ -606,8 +607,8 @@ export default function TheatreListScreen() {
               <Text style={[styles.bannerTitle, { color: colors.text }]}>{suggestedLine(suggestedNow)}</Text>
               <SmallButton label="Undo" onPress={() => void undo()} testID="theatre-suggest-undo" />
             </View>
-            {Object.keys(suggestion.misses).length ? (
-              <Text style={[styles.bannerText, { color: colors.text }]}>{`${Object.keys(suggestion.misses).length} still waiting: ${Object.values(suggestion.misses)[0]}`}</Text>
+            {suggestion.explanation ? (
+              <Text style={[styles.bannerText, { color: colors.text }]} testID="theatre-suggest-explain">{`This plan: ${suggestion.explanation}`}</Text>
             ) : null}
           </Banner>
         ) : null}
