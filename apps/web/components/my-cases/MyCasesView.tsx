@@ -3,8 +3,9 @@
 "use client";
 //
 // My cases (D14): the operations the signed-in person is on, across missions. Today by
-// default, tomorrow one tap away, a week, or everything ahead. A case moved away or taken off
-// stays for the rest of the day with a line saying so; signed cases fold under Done.
+// default, tomorrow one tap away, a week, a month grid (next.md §2), or the picked mission's
+// dates. "Today with" shows the faces of the people you operate with today. A case moved away
+// or taken off stays for the rest of the day with a line saying so; signed cases fold under Done.
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
@@ -37,6 +38,8 @@ import {
   type SeenPlaces,
 } from "./caseListView";
 import { CaseRow } from "./CaseRow";
+import { FaceRow, peopleOn } from "./Faces";
+import { MonthGrid } from "./MonthGrid";
 import { StartCaseDialog } from "./CaseDialogs";
 import { FiltersRow, ViewAndDay } from "./ListControls";
 import { useCaseList, useCaseMissions, useCaseSettings, useMyCaseList, useRefreshCases, useViewer } from "./useCaseData";
@@ -65,9 +68,14 @@ export default function MyCasesView() {
   const [starting, setStarting] = useState<CaseListItem | null>(null);
   useEffect(() => setDay(today), [today]);
 
-  const range = view === "mission" ? { from: today, to: addDays(today, 61) } : rangeFor(view, day, today);
+  // Mission: the picked mission's dates (today on, 62 days, when it has none).
+  const range = view === "mission" && !m.mission ? { from: today, to: addDays(today, 61) } : rangeFor(view, day, today, m.mission);
   const listQ = useMyCaseList(range.from, range.to);
   const cases = listQ.data?.cases ?? [];
+  // "Today with": everyone else on the viewer's cases today.
+  const todayQ = useMyCaseList(today, today);
+  const todayMine = (todayQ.data?.cases ?? []).filter((c) => !c.cancelledAt && myRoles(c, viewer?.userId).length > 0);
+  const todayWith = peopleOn(todayMine, { leaveOut: viewer?.userId });
 
   // The planner's banner for tomorrow (D10) comes with the mission's own list.
   const isPlannerish = !!s && (viewer?.isAdmin || s.mine.isPlanner || s.mine.isAnesthesiaLead);
@@ -167,7 +175,22 @@ export default function MyCasesView() {
           </Link>
         }
       />
-      <ViewAndDay view={view} onView={setView} day={day} today={today} onDay={setDay} />
+      <section aria-label="Today with" className="flex flex-wrap items-center gap-3 rounded-lg border border-border bg-card p-3">
+        <h2 className="text-sm font-semibold">Today with</h2>
+        {todayQ.isLoading ? (
+          <span className="text-sm text-muted-foreground">Loading…</span>
+        ) : todayWith.length > 0 ? (
+          <>
+            <FaceRow people={todayWith} max={6} size="md" label="Today with" />
+            <span className="text-sm text-muted-foreground">
+              {`${todayWith.map((p) => p.name).join(", ")} · ${todayMine.length === 1 ? "1 case" : `${todayMine.length} cases`}`}
+            </span>
+          </>
+        ) : (
+          <span className="text-sm text-muted-foreground">{todayMine.length > 0 ? "Nobody else is on your cases today yet." : "No cases today."}</span>
+        )}
+      </section>
+      <ViewAndDay view={view} onView={setView} day={day} today={today} onDay={setDay} onMission={m.mission ? () => setView("mission") : null} missionLabel={m.mission ? m.mission.name : undefined} />
       <FiltersRow filters={filters} onChange={setFilters} options={options} />
 
       {tomorrowQ.data?.reminder === "no_list_tomorrow" && (
@@ -183,7 +206,20 @@ export default function MyCasesView() {
       {listQ.isError && <p className="text-sm text-red-700 dark:text-red-400">{listQ.error.message}</p>}
       {listQ.isLoading && <p className="text-sm text-muted-foreground">Loading your cases…</p>}
 
-      {listQ.data && !anyShown && (
+      {listQ.data && view === "month" && (
+        <MonthGrid
+          day={day}
+          today={today}
+          cases={shown}
+          leaveOut={viewer?.userId}
+          onPick={(d) => {
+            setDay(d);
+            setView("day");
+          }}
+        />
+      )}
+
+      {listQ.data && !anyShown && view !== "month" && (
         <div className="rounded-lg border border-dashed border-border p-6 text-center">
           <p className="font-medium">{view === "day" ? `No cases ${dayWord(day, today) === "Today" ? "today" : `on ${dayLabel(day)}`}.` : "No cases ahead."}</p>
           <p className="mt-1 text-sm text-muted-foreground">{emptyMyCasesText(s?.settings.style)}</p>
@@ -192,6 +228,7 @@ export default function MyCasesView() {
 
       {listQ.data &&
         anyShown &&
+        view !== "month" &&
         days.map((d) => {
           const dayCases = shown.filter((c) => c.plannedOn === d);
           if (dayCases.length === 0 && view !== "day") return null;

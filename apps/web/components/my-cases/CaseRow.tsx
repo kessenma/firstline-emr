@@ -7,7 +7,7 @@
 
 import type React from "react";
 import Link from "next/link";
-import { AlertTriangle, GripVertical, Megaphone, PencilLine } from "lucide-react";
+import { AlertTriangle, GripVertical, Megaphone, PencilLine, Sparkles } from "lucide-react";
 import type { CaseListItem } from "@firstline/shared/my-cases";
 import { cn } from "@/lib/utils";
 import {
@@ -22,6 +22,7 @@ import {
   rowStatus,
   type RowStatus,
 } from "./caseListView";
+import { FaceStack } from "./Faces";
 
 const TONE_CLASS: Record<(typeof ROW_STATUS_TONE)[RowStatus], string> = {
   neutral: "border-border bg-muted text-foreground",
@@ -58,26 +59,49 @@ export interface CaseRowProps {
   /** Drag to order (planners). */
   dragProps?: React.HTMLAttributes<HTMLDivElement> & { draggable?: boolean };
   compact?: boolean;
+  /** Why Suggest a plan or Order this day put the case here (next.md §4). */
+  reasons?: readonly string[] | null;
+  /** Drop a face from the people rail onto the case (planners). */
+  dropProps?: React.HTMLAttributes<HTMLDivElement>;
 }
 
-export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, drafted, markToConfirm, actions, dragProps, compact }: CaseRowProps) {
+export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, drafted, markToConfirm, actions, dragProps, compact, reasons, dropProps }: CaseRowProps) {
   const status = rowStatus(c, viewerId);
   const mine = myRoles(c, viewerId);
   const people = liveAssignments(c);
   const asks = askedAssignments(c);
   const struck = !!c.cancelledAt || (!!note && note.startsWith("Taken off"));
+  const chips = (
+    <div className="flex flex-wrap items-center justify-end gap-1">
+      {drafted && (
+        <span className="inline-flex items-center gap-1 text-caption text-muted-foreground" title="Changed in the draft, not published yet">
+          <PencilLine className="h-3 w-3" aria-hidden />
+          Draft
+        </span>
+      )}
+      {(c.toConfirm || (markToConfirm && !c.confirmedAt && !c.cancelledAt && c.status === "planned")) && status !== "to_confirm" && (
+        <span className="inline-flex items-center gap-1 text-caption text-amber-800 dark:text-amber-300">
+          <AlertTriangle className="h-3 w-3" aria-hidden />
+          To confirm
+        </span>
+      )}
+      <StatusChip status={status} />
+    </div>
+  );
   return (
     <div
       {...dragProps}
+      {...dropProps}
       data-case-id={c.id}
       className={cn(
         "group flex items-start gap-3 rounded-lg border border-border bg-card p-3 text-card-foreground",
+        compact && "gap-2 p-2",
         drafted && "border-dashed border-foreground/40",
         dragProps?.draggable && "cursor-grab active:cursor-grabbing",
         dragProps?.className,
       )}
     >
-      {dragProps?.draggable && <GripVertical className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
+      {dragProps?.draggable && !compact && <GripVertical className="mt-1 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />}
       {(c.standby || place != null || c.listPosition != null || time) && (
         <div className={cn("flex shrink-0 flex-col items-start font-mono text-sm tabular-nums", compact ? "w-8" : "w-14")}>
           <span className="font-semibold">{c.standby ? "SB" : place != null ? `#${place}` : c.listPosition != null ? `#${c.listPosition}` : ""}</span>
@@ -121,6 +145,18 @@ export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, dra
           </span>
         )}
         {note && <span className="text-caption font-medium text-amber-800 dark:text-amber-300">{note}</span>}
+        {reasons && reasons.length > 0 && (
+          <span className="flex items-start gap-1 text-caption text-muted-foreground">
+            <Sparkles className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
+            <span>{`Suggested: ${reasons.join(" · ")}`}</span>
+          </span>
+        )}
+        {compact && (
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            {!c.cancelledAt ? <FaceStack c={c} /> : <span />}
+            {chips}
+          </div>
+        )}
         {c.openCalls.length > 0 && !compact && (
           <span className="inline-flex items-center gap-1 text-caption text-muted-foreground">
             <Megaphone className="h-3 w-3" aria-hidden />
@@ -129,21 +165,8 @@ export function CaseRow({ c, viewerId, time, place, showRoom, showDay, note, dra
         )}
       </div>
       <div className="flex shrink-0 flex-col items-end gap-1">
-        <div className="flex items-center gap-1">
-          {drafted && (
-            <span className="inline-flex items-center gap-1 text-caption text-muted-foreground" title="Changed in the draft, not published yet">
-              <PencilLine className="h-3 w-3" aria-hidden />
-              Draft
-            </span>
-          )}
-          {(c.toConfirm || (markToConfirm && !c.confirmedAt && !c.cancelledAt && c.status === "planned")) && status !== "to_confirm" && (
-            <span className="inline-flex items-center gap-1 text-caption text-amber-800 dark:text-amber-300">
-              <AlertTriangle className="h-3 w-3" aria-hidden />
-              To confirm
-            </span>
-          )}
-          <StatusChip status={status} />
-        </div>
+        {!compact && !c.cancelledAt && <FaceStack c={c} />}
+        {!compact && chips}
         {actions}
       </div>
     </div>
