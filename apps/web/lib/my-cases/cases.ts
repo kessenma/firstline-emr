@@ -48,7 +48,7 @@ import {
   waitingPatients,
 } from "./list";
 import { sendCaseNotice, noticeText } from "./notices";
-import { actorOf, loadReadableScope, loadScope, plannersOf, privateViewer, type MissionScope, type MyCasesTx } from "./scope";
+import { actorOf, assertCanWrite, loadReadableScope, loadScope, loadWritableScope, plannersOf, privateViewer, type MissionScope, type MyCasesTx } from "./scope";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { afterFill, emptyFill, fillFromTeams } from "./roomTeams";
 import { initialsOf } from "@firstline/shared/my-cases";
@@ -63,8 +63,20 @@ export interface LockedCase {
   people: AssignmentDb[];
 }
 
+/**
+ * Who may get past lockCase (S2c): `member` (the default) the mission's members, planners,
+ * anesthesia leads and admins; `member_or_on_case` also someone on the case (starting your own
+ * case); `checked_by_caller` lets the caller decide (taking yourself off, answering a call).
+ */
+export type CaseAccess = "member" | "member_or_on_case" | "checked_by_caller";
+
 /** The case, locked, with its patient in the caller's space (404 otherwise) and its mission. */
-export async function lockCase(tx: MyCasesTx, caseId: string, session: UserSession): Promise<LockedCase> {
+export async function lockCase(
+  tx: MyCasesTx,
+  caseId: string,
+  session: UserSession,
+  access: CaseAccess = "member",
+): Promise<LockedCase> {
   const [row] = await tx
     .select({ c: surgicalCases, p: { id: patients.id, firstName: patients.firstName, lastName: patients.lastName } })
     .from(surgicalCases)
@@ -75,6 +87,10 @@ export async function lockCase(tx: MyCasesTx, caseId: string, session: UserSessi
   if (!row) throw notFound("Case Not Found");
   const scope = await loadScope(tx, row.c.missionId, session);
   const people = await tx.select().from(caseAssignments).where(eq(caseAssignments.caseId, caseId));
+  if (access !== "checked_by_caller") {
+    const onCase = access === "member_or_on_case" && onCaseOf(people, session.userId).onCase;
+    if (!onCase) await assertCanWrite(tx, scope, session);
+  }
   return {
     c: row.c,
     patient: { ...row.p, initials: initialsOf(row.p.firstName, row.p.lastName) },
@@ -193,7 +209,7 @@ export async function planCase(input: PlanCaseInput, session: UserSession) {
   const adds: (CareTeamAdd | null)[] = [];
   const fill = emptyFill();
   const result = await db.transaction(async (tx) => {
-    const scope = await loadScope(tx, input.missionId, session);
+    const scope = await loadWritableScope(tx, input.missionId, session);
     const [patient] = await tx
       .select({ id: patients.id, firstName: patients.firstName, lastName: patients.lastName })
       .from(patients)
@@ -400,7 +416,7 @@ export async function confirmCase(caseId: string, session: UserSession) {
 export async function startCase(caseId: string, input: StartCaseInput, session: UserSession) {
   const name = sessionName(session);
   const out = await db.transaction(async (tx) => {
-    const locked = await lockCase(tx, caseId, session);
+    const locked = await lockCase(tx, caseId, session, "member_or_on_case");
     if (locked.c.cancelledAt) throw new MyCasesError("case_cancelled", "This case is cancelled.");
     // Already started: 200, unchanged.
     if (locked.c.status !== "planned") return { locked, staffAdded: 0 };
@@ -570,8 +586,10 @@ export async function removeAssignment(assignmentId: string, session: UserSessio
   const out = await db.transaction(async (tx) => {
     const [a] = await tx.select().from(caseAssignments).where(eq(caseAssignments.id, assignmentId)).limit(1);
     if (!a) throw notFound("Assignment Not Found");
-    const locked = await lockCase(tx, a.caseId, session);
+    const locked = await lockCase(tx, a.caseId, session, "checked_by_caller");
     const row = locked.people.find((x) => x.id === assignmentId)!;
+    // S2c: anyone may take themselves off; anything else needs the mission (members and up).
+    if (row.userId !== session.userId) await assertCanWrite(tx, locked.scope, session);
     if (row.removedAt) return { locked, row, changed: false, wasLive: false, self: false };
     assertPlanned(locked.c);
     const self = row.userId === session.userId;

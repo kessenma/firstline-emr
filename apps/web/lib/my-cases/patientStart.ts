@@ -18,7 +18,7 @@ import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { patientSpecialtyNames } from "@/lib/specialties/read";
 import { MyCasesError, notFound, sessionName } from "./http";
-import { actorOf, loadScope } from "./scope";
+import { actorOf, assertCanWrite, canWriteMission, loadScope } from "./scope";
 import { caseItem, isLive } from "./list";
 import { startCase } from "./cases";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
@@ -72,6 +72,9 @@ export async function startToday(patientId: string, input: StartTodayInput, sess
   // Already running today: unchanged.
   const running = todays.find((c) => c.status !== "planned");
   if (running) {
+    // S2c: the mission's people, or someone on that case.
+    const onIt = (await db.select({ id: caseAssignments.id }).from(caseAssignments).where(and(eq(caseAssignments.caseId, running.id), eq(caseAssignments.userId, session.userId), isNull(caseAssignments.removedAt))).limit(1)).length > 0;
+    if (!onIt && !(await canWriteMission(db, scope, session))) throw notFound("Mission Not Found");
     const item = await caseItem(db, running.id, session, today);
     if (!item) throw notFound("Case Not Found");
     return { status: 200, body: { case: item, staffAdded: 0, made: false } };
@@ -86,6 +89,7 @@ export async function startToday(patientId: string, input: StartTodayInput, sess
   }
 
   // None: make one, live in every style (Q26), then start it.
+  await assertCanWrite(db, scope, session);
   const d = decide("start_new", actorOf(session, scope), { settings: scope.settings, hasPlanner: scope.hasPlanner });
   if (!d.allowed) throw new MyCasesError(d.code, d.reason);
   const name = sessionName(session);

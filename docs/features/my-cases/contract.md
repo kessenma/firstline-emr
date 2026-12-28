@@ -680,7 +680,7 @@ outside that module.
 | `added_by_id` | uuid → `users`, set null | |
 | `added_by_name` | text | |
 | `left_by_id` | uuid → `users`, set null | |
-| `how` | varchar(16), not null, default `admin` | `MEMBER_HOW`: `backfill`, `admin`, `approval`, `request`, `self`, `seed`, `test_accounts` |
+| `how` | varchar(16), not null, default `admin` | `MEMBER_HOW`: `backfill`, `admin`, `approval`, `request`, `self`, `seed`, `test_accounts`, `call` |
 | `created_at`, `updated_at` | timestamptz, not null, default now | |
 
 Unique (`kind`, `mission_id`, `user_id`) where `left_at` is null: one open membership per
@@ -827,6 +827,28 @@ Not Found", the answer for a mission that doesn't exist. `GET /cases?mine=1` sta
 the caller's own cases only. The organization's own list (no mission) is open to every approved
 account. `GET /settings` stays open (no patient in it; phones get the same rows).
 
+### Who changes a mission's list (Q24)
+
+Every write on a mission's list needs the same people: a current member, a planner or
+anesthesia lead of that mission, or an admin. Anyone else gets the same 404 `not_found` "Mission
+Not Found". The planning rule (`decide`) then says what each of them may do, as before. Covered:
+planning a case, putting yourself or someone on (and asking), moving, confirming, cancelling,
+starting, sending and closing calls, drafts (save, discard), publish, import, room teams (set,
+same team as yesterday), local staff, roles, settings, the chat post, and "In Surgery" making a
+case. The organization's own list (no mission) is open to every approved account.
+
+Two exceptions:
+
+- **Your own case**: someone on a case (a live assignment) may start it and take themselves off
+  it without being a member (`POST /cases/{id}/start`, `POST /assignments/{id}/remove` for their
+  own row, and `POST /patients/{id}/start` for a case they are on).
+- **A call that reached you**: a call's notice names the call as its source
+  (`notifications.source_id` = `case_calls.id`). Someone it reached may answer it, also when the
+  mission had no members and the call went to everyone with the specialty. When the answer goes
+  through (`on` or `offered`), they become a member: a `team_members` row with `how = 'call'`,
+  `added_by_id` / `added_by_name` the call's sender. A late answer that finds the place taken
+  adds no row. Anyone the call didn't reach gets the 404.
+
 ### Start or make today's case (Q26)
 
 | Route | Who | Body | Answer |
@@ -954,3 +976,6 @@ migration carries the gate note for its one trigger-driven copy.
 - 28 Dec 2026 (package S2b): [who reads a mission's list](#who-reads-a-missions-list-q24):
   members, planners, anesthesia leads and admins; others 404. Pictures: only `/assets/` files go
   out as they are; the directory signs uploads.
+- 28 Dec 2026 (package S2c): [who changes a mission's list](#who-changes-a-missions-list-q24):
+  members, planners, anesthesia leads and admins; others 404. A call that reached someone lets
+  them answer and makes them a member (`how = 'call'`). `MEMBER_HOW` gains `call`.

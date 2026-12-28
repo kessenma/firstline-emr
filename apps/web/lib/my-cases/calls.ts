@@ -7,6 +7,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import {
   callRecipients,
+  CASE_LIST_CATEGORY,
   gapsOf,
   MY_CASES_LIMITS,
   roleForGap,
@@ -15,17 +16,17 @@ import {
 } from "@firstline/shared/my-cases";
 import { isClinician } from "@firstline/shared/user";
 import { db } from "@/db";
-import { caseAssignments, caseCalls, patients, users } from "@/db/schema";
+import { caseAssignments, caseCalls, notifications, patients, userNotifications, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { patientSpecialtyNames, personSpecialtyNames } from "@/lib/specialties/read";
-import { missionIdsSql } from "@/lib/missions/membership";
+import { addMember, missionIdsSql } from "@/lib/missions/membership";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
-import { assertPlanned, closeFilledCalls, lockCase, plannersOrAdmins, rule, type LockedCase } from "./cases";
+import { assertPlanned, closeFilledCalls, lockCase, plannersOrAdmins, rule, type CaseAccess, type LockedCase } from "./cases";
 import { isLive } from "./list";
 import { addCareTeamPlace, afterCareTeamAdds, type CareTeamAdd } from "./careTeam";
 import { noticeText, sendCaseNotice } from "./notices";
-import type { MyCasesTx } from "./scope";
+import { canWriteMission, type MyCasesTx } from "./scope";
 
 /** The specialty an anesthesia call goes to (lib/specialties/builtin.ts). */
 export const ANESTHESIA_SPECIALTY = "Anesthesia";
@@ -127,6 +128,8 @@ export async function sendCall(caseId: string, gap: CallGap, session: UserSessio
     kind: "call",
     to: out.recipients,
     actorId: session.userId,
+    // The call is the notice's source: answering checks that its notice reached you (S2c).
+    sourceId: out.call.id,
     message: noticeText.call(gap, c.plannedOn, c.room, c.operation, patient.initials),
     missionId: c.missionId,
     day: c.plannedOn,
@@ -135,12 +138,23 @@ export async function sendCall(caseId: string, gap: CallGap, session: UserSessio
   return { call: out.call, recipients: out.recipients.length };
 }
 
-async function lockCall(tx: MyCasesTx, callId: string, session: UserSession) {
+async function lockCall(tx: MyCasesTx, callId: string, session: UserSession, access: CaseAccess = "member") {
   const [call] = await tx.select().from(caseCalls).where(eq(caseCalls.id, callId)).limit(1);
   if (!call) throw notFound("Call Not Found");
-  const locked = await lockCase(tx, call.caseId, session);
+  const locked = await lockCase(tx, call.caseId, session, access);
   const [fresh] = await tx.select().from(caseCalls).where(eq(caseCalls.id, callId)).for("update").limit(1);
   return { call: fresh!, locked };
+}
+
+/** The call's notice reached this account (its notification names the call as its source). */
+async function wasSentCall(tx: MyCasesTx, callId: string, userId: string): Promise<boolean> {
+  const [row] = await tx
+    .select({ id: userNotifications.id })
+    .from(userNotifications)
+    .innerJoin(notifications, eq(notifications.id, userNotifications.notificationId))
+    .where(and(eq(notifications.sourceId, callId), eq(notifications.category, CASE_LIST_CATEGORY), eq(userNotifications.userId, userId)))
+    .limit(1);
+  return !!row;
 }
 
 /** Who holds the call's place now (for a late answer), or who closed the call. */
@@ -157,19 +171,25 @@ export type AnswerOutcome =
 /**
  * Answers a call. `answeredAt` (round 2, Q28): the answer was queued offline; when the place was
  * filled meanwhile the answer is `taken` (200) and the person is told, instead of 409 `taken`.
+ * S2c: someone who isn't on the mission may answer a call whose notice reached them; when the
+ * answer goes through they become a member (`team_members.how = 'call'`). Anyone else gets the
+ * unknown-mission 404.
  */
 export async function answerCall(callId: string, session: UserSession, answeredAt?: string): Promise<AnswerOutcome> {
   const name = sessionName(session);
   const adds: (CareTeamAdd | null)[] = [];
   const out = await db.transaction(async (tx) => {
-    const { call, locked } = await lockCall(tx, callId, session);
+    const { call, locked } = await lockCall(tx, callId, session, "checked_by_caller");
+    const member = await canWriteMission(tx, locked.scope, session);
+    const sent = await wasSentCall(tx, call.id, session.userId);
+    if (!member && !sent) throw notFound("Mission Not Found");
     const late = answeredAt !== undefined;
     if (call.closedAt) {
       if (late) return { call, locked, row: null, takenByName: takenByOf(locked, call) };
       throw new MyCasesError("taken", "Taken");
     }
     assertPlanned(locked.c);
-    const eligible = (await recipientsFor(tx, locked, call.gap, session)).includes(session.userId);
+    const eligible = sent || (await recipientsFor(tx, locked, call.gap, session)).includes(session.userId);
     const d = rule("answer_call", session, locked, { gap: call.gap, eligible });
     if (locked.people.some((a) => a.userId === session.userId && a.removedAt == null)) {
       throw new MyCasesError("already_on", "You are already on this case.");
@@ -179,6 +199,10 @@ export async function answerCall(callId: string, session: UserSession, answeredA
       throw new MyCasesError("taken", "Taken");
     }
     const now = new Date();
+    // S2c: the answer goes through, so someone the call reached becomes a member of the mission.
+    if (!member && locked.scope.missionId) {
+      await addMember(tx, { userId: session.userId, missionId: locked.scope.missionId, how: "call", byId: call.sentById, byName: call.sentByName });
+    }
     const state = d.state === "asked" ? "asked" : "on";
     const role = roleForGap(call.gap);
     const [row] = await tx
