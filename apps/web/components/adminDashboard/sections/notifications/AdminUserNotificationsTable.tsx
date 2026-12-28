@@ -5,7 +5,6 @@ import { format } from "date-fns"
 import { Badge } from "@/components/ui/badge"
 import { IconButton } from "@/components/ui/button"
 import { ResponsiveTable } from "@/components/ui/Table/ResponsiveTable"
-import Tooltip from "@/components/form/Tooltip"
 import type { UserNotification } from "./AdminUserNotificationsViewModel"
 import { MessageSquare, ExternalLink, CheckCircle, XCircle } from 'lucide-react'
 import Link from "next/link"
@@ -16,9 +15,6 @@ interface UserNotificationsTableProps {
 }
 
 export function UserNotificationsTable({ notifications }: UserNotificationsTableProps) {
-    // Using a constant since we're not changing it
-    const showTooltips = true
-
     if (!notifications || notifications.length === 0) {
         return <div className="text-center py-8">No notifications found</div>
     }
@@ -68,13 +64,13 @@ export function UserNotificationsTable({ notifications }: UserNotificationsTable
             render: (value, notification) => (
                 <div className="flex justify-center">
                     {notification.read ? (
-                        <Tooltip tooltipText="Notification has been read" showTooltip={showTooltips}>
-                            <CheckCircle className="h-5 w-5 text-primary" />
-                        </Tooltip>
+                        <span role="img" aria-label="Read" title="Notification has been read">
+                            <CheckCircle className="h-5 w-5 text-primary" aria-hidden />
+                        </span>
                     ) : (
-                        <Tooltip tooltipText="Notification has not been read" showTooltip={showTooltips}>
-                            <XCircle className="h-5 w-5 text-destructive" />
-                        </Tooltip>
+                        <span role="img" aria-label="Not read" title="Notification has not been read">
+                            <XCircle className="h-5 w-5 text-destructive" aria-hidden />
+                        </span>
                     )}
                 </div>
             ),
@@ -103,21 +99,19 @@ export function UserNotificationsTable({ notifications }: UserNotificationsTable
             key: "id",
             header: "Actions",
             render: (value, notification) => (
-                <div className="flex space-x-2">
-                    <Tooltip tooltipText={notification.message} showTooltip={showTooltips}>
-                        <IconButton size="icon-sm" label="View message" tooltip={false} icon={<MessageSquare />} />
-                    </Tooltip>
+                <div className="flex items-center gap-2">
+                    <IconButton size="icon-sm" label="View message" title={notification.message} icon={<MessageSquare />} />
 
                     {notification.patientId && (
-                        <Tooltip tooltipText="View patient" showTooltip={showTooltips}>
-                            <Link
-                                href={`/patient/${notification.patientId}`}
-                                target="_blank"
-                                onClick={(e) => e.stopPropagation()} // Prevent row click
-                            >
-                            <ExternalLink className="h-4 w-4" />
-                            </Link>
-                        </Tooltip>
+                        <Link
+                            href={`/patient/${notification.patientId}`}
+                            target="_blank"
+                            aria-label="View patient"
+                            title="View patient"
+                            onClick={(e) => e.stopPropagation()} // Prevent row click
+                        >
+                            <ExternalLink className="h-4 w-4" aria-hidden />
+                        </Link>
                     )}
                 </div>
             ),
@@ -145,6 +139,9 @@ export function UserNotificationsTable({ notifications }: UserNotificationsTable
                 hoverBackgroundColor="muted"
                 hoverTextColor="foreground"
                 stickyHeader={true}
+                // The table's phone cards (MobileTable) are drawn for patients (last initial,
+                // chief complaint...), so phones get these columns too, scrolling sideways.
+                mobileBreakpoint={0}
             />
         </div>
     )
