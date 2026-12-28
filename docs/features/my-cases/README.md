@@ -410,6 +410,7 @@ edited on a phone (D10), planners and anesthesia lead not copied between mission
 | D Docs | Merged, 28 Dec 2026 (shared pages, 8 web shots; 3 phone shots owed) |
 | W2a Web views (round 2) | On `feat/my-cases-w2a`, 28 Dec 2026: faces, Month · Week · Day, Day view "about" times with time editing, time display settings, (i) sheet; S2's contract and server merged (browser pass on a local stack) |
 | C2 CLI (round 2) | On `feat/my-cases-c2`, 28 Dec 2026: `firstline cases publish` (preview of who is told, confirm, the app's notices), mission shapes with every account of the set a member, a room team, day start, clearing plans and finished cases; local end-to-end kit 40/40 after merging S2c (one gap: a live import doesn't take the room's team, server side) |
+| D2 Docs (round 2) | On `feat/my-cases-d2`, 28 Dec 2026: My cases page (faces, Month · Week · Day, "about" times, who sees the list, offline I can take it, Time display), new Planner tools and MedGemma (planned) pages, triage clearing plan, missions membership, roadmap; 10 new web shots and 6 retaken; 2 new phone slots owed (iOS only); docs build and link check pass |
 | On `main` | Not yet: waits for Kyle |
 
 Checks on `feat/my-cases` at 36ed2dc0 (main a6d935cc merged in), 28 Dec 2026: web 4509 pass / 0 fail,
