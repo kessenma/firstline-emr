@@ -1,0 +1,113 @@
+// Room teams in the draft and what cases take from them; the input Suggest a plan gets.
+import { describe, expect, test } from "bun:test";
+import { emptyDraft, type CaseListItem, type DayRoomTeam, type WaitingPatient } from "@firstline/shared/my-cases";
+import { setTeamSlot, teamFillOf, teamOf, teamsByDay, teamDrafted } from "./teamEdits";
+import { draftReasonsOf, learnedMinutes, suggestExisting, suggestPatients, suggestTeams, SUGGESTED_OPERATION } from "./suggestInput";
+
+const D = "2027-01-25";
+const T = "2027-01-26";
+const stamp = { by: "u-plan", byName: "Pat Planner", at: "2027-01-24T10:00:00.000Z" };
+const OMAR = "00000000-0000-4000-8000-000000000001";
+const RANA = "00000000-0000-4000-8000-000000000002";
+
+const published: DayRoomTeam[] = [
+  { missionId: "m", day: D, room: "OR 1", surgeon: { userId: OMAR, localStaffId: null, name: "Omar Test" }, anesthesia: null, assistant: null, publishedAt: stamp.at, publishedByName: "Pat" },
+];
+
+const caseOn = (extra: Partial<CaseListItem> = {}): CaseListItem =>
+  ({
+    id: "c1",
+    patientId: "p1",
+    missionId: "m",
+    operation: "Hip",
+    hospital: null,
+    status: "planned",
+    plannedOn: D,
+    room: "OR 1",
+    listPosition: 1,
+    plannedMinutes: 90,
+    standby: false,
+    confirmedAt: null,
+    confirmedByName: null,
+    cancelledAt: null,
+    cancelledByName: null,
+    cancelReason: null,
+    createdAt: stamp.at,
+    updatedAt: stamp.at,
+    patient: { id: "p1", firstName: "A", lastName: "B", initials: "A.B.", mrn: "1", status: null },
+    assignments: [],
+    openCalls: [],
+    gaps: ["surgeon", "anesthesia"],
+    toConfirm: false,
+    ...extra,
+  }) as CaseListItem;
+
+describe("room teams in the draft", () => {
+  test("a drafted role is laid over the published team; a cleared one goes", () => {
+    let d = setTeamSlot(emptyDraft(stamp.at), "OR 1", "anesthesia", { userId: RANA, name: "Rana Test" }, stamp);
+    d = setTeamSlot(d, "OR 1", "surgeon", null, stamp);
+    const byDay = teamsByDay(published, [{ day: D, data: d }], [D, T]);
+    const team = teamOf(byDay.get(D), "OR 1");
+    expect(team.surgeon).toBeUndefined();
+    expect(team.anesthesia?.name).toBe("Rana Test");
+    expect(byDay.get(T)).toEqual([]);
+    expect(teamDrafted([{ day: D, data: d }], D, "OR 1")).toBe(true);
+    expect(teamDrafted([{ day: D, data: d }], D, "OR 2")).toBe(false);
+  });
+
+  test("a planned case takes the team for its empty roles; started, cancelled or roomless ones don't", () => {
+    const byDay = teamsByDay(published, [], [D]);
+    expect(teamFillOf(caseOn(), byDay).map((a) => [a.role, a.name])).toEqual([["surgeon", "Omar Test"]]);
+    expect(teamFillOf(caseOn({ status: "running" }), byDay)).toEqual([]);
+    expect(teamFillOf(caseOn({ cancelledAt: stamp.at }), byDay)).toEqual([]);
+    expect(teamFillOf(caseOn({ room: null }), byDay)).toEqual([]);
+    const withSurgeon = caseOn({
+      assignments: [{ id: "a", caseId: "c1", patientId: "p1", missionId: "m", userId: RANA, name: "Rana Test", localStaffId: null, role: "surgeon", state: "on", via: "planner", addedById: null, addedByName: null, publishedAt: stamp.at, removedAt: null, removedByName: null, createdAt: stamp.at, updatedAt: stamp.at }],
+    });
+    expect(teamFillOf(withSurgeon, byDay)).toEqual([]);
+  });
+});
+
+describe("suggest input", () => {
+  const waiting: WaitingPatient = {
+    id: "p9",
+    firstName: "Ana",
+    lastName: "Test",
+    initials: "A.T.",
+    mrn: "9",
+    specialties: ["Plastics"],
+    plannedOperation: "Cleft lip repair",
+    plannedMinutes: 75,
+    priority: "Urgent",
+    dob: "2020-03-01",
+    weightKg: 14,
+  };
+  const durations = { operation: [{ operationKey: "cleft lip repair", surgeonId: null, minutes: 95, count: 4 }] };
+
+  test("waiting patients carry the clearing plan and the usual minutes of its operation", () => {
+    expect(learnedMinutes(" Cleft  LIP repair ", durations)).toBe(95);
+    expect(learnedMinutes("Hip", durations)).toBeNull();
+    expect(suggestPatients([waiting], durations)).toEqual([
+      { id: "p9", dob: "2020-03-01", weightKg: 14, specialties: ["Plastics"], priority: "Urgent", plannedMinutes: null, clearingOperation: "Cleft lip repair", clearingMinutes: 75, learnedMinutes: 95, operation: SUGGESTED_OPERATION },
+    ]);
+  });
+
+  test("existing cases count their planned minutes, else the expected ones", () => {
+    const [e] = suggestExisting([caseOn({ plannedMinutes: null, expected: { minutes: 110, source: "operation", basedOn: 3 } })]);
+    expect(e!.minutes).toBe(110);
+  });
+
+  test("teams keyed by day and room, with each account's specialties", () => {
+    const byDay = teamsByDay(published, [], [D]);
+    expect(suggestTeams(byDay, (id) => (id === OMAR ? ["Orthopedics"] : []))).toEqual({
+      [`${D}|OR 1`]: { surgeon: { userId: OMAR, name: "Omar Test", specialties: ["Orthopedics"] } },
+    });
+  });
+
+  test("reasons come from the draft that made the case", () => {
+    const data = emptyDraft(stamp.at);
+    data.cases["n1"] = { new: { patientId: "p9", operation: "x", reasons: ["Youngest first"], stamp }, fields: {}, stamps: {} };
+    expect(draftReasonsOf([{ data }], "n1")).toEqual(["Youngest first"]);
+    expect(draftReasonsOf([{ data }], "other")).toEqual([]);
+  });
+});

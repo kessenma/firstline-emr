@@ -82,7 +82,18 @@ export function setFields(
 export function addNewCase(
   draft: DraftData | null | undefined,
   id: string,
-  input: { patientId: string; operation: string; hospital?: string | null; plannedOn: string; room?: string | null; listPosition?: number | null; plannedMinutes?: number | null; standby?: boolean },
+  input: {
+    patientId: string;
+    operation: string;
+    hospital?: string | null;
+    plannedOn: string;
+    room?: string | null;
+    listPosition?: number | null;
+    plannedMinutes?: number | null;
+    standby?: boolean;
+    /** Why a suggestion put it here (round 2, Q42); kept on the draft, dropped by Publish. */
+    reasons?: readonly string[];
+  },
   stamp: DraftStamp,
 ): DraftData {
   const d = copy(draft, stamp.at);
@@ -92,7 +103,13 @@ export function addNewCase(
   if (input.plannedMinutes) fields.plannedMinutes = input.plannedMinutes;
   if (input.standby) fields.standby = true;
   d.cases[id] = {
-    new: { patientId: input.patientId, operation: input.operation, hospital: input.hospital ?? null, stamp },
+    new: {
+      patientId: input.patientId,
+      operation: input.operation,
+      hospital: input.hospital ?? null,
+      ...(input.reasons?.length ? { reasons: [...input.reasons] } : {}),
+      stamp,
+    },
     fields,
     stamps: Object.fromEntries(Object.keys(fields).map((k) => [k, stamp])),
   };
