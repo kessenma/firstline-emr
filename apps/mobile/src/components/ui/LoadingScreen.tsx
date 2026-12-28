@@ -23,6 +23,7 @@ import Animated, {
 import { lightColors, darkColors } from '../../utils/colors';
 import { OrgLogo } from '../org/OrgLogo';
 import { useOrgProfile } from '../../hooks/useOrgProfile';
+import { typeStyles } from '../../theme/typography';
 
 interface LoadingScreenProps {
   /** Whether the loading screen should be showing */
@@ -144,12 +145,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   title: {
-    fontSize: 24,
-    fontWeight: '700',
+    ...typeStyles.pageTitle,
     marginTop: 8,
   },
   subtitle: {
-    fontSize: 14,
+    ...typeStyles.body,
     marginTop: 8,
   },
 });

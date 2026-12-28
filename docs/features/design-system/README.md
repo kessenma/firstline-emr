@@ -875,7 +875,7 @@ Decided while building (say if you disagree):
 
 - [x] `sync-fonts.ts` adds the static Inter and Geist Mono instances to iOS (Resources group,
       `UIAppFonts`) and Android (`assets/fonts`); `typeStyles` switch families by weight.
-- [ ] Emulator shots (Android): not taken, see below.
+- [x] Android shots: on a real Pixel 9a (Android 16), release APK, see "Android check" below.
 - Done when: simulator and emulator shots show Inter on both; app size growth recorded.
 
 What was built (branch `typography/phone-fonts`, off `typography/all` bf4947c9):
@@ -949,6 +949,24 @@ screens: set `nativeFontsBundled` to `true` in `packages/shared/src/theme/typogr
 the two `toBe(false)` checks (`nativeFontSync.test.ts`, `TextSystemFaces.test.tsx`, plus the
 default test in the phone `typography.test.ts`), run the mobile jest and look at Home, chart and
 Rx on a simulator. JS only: no app build, as long as the installed build has the files.
+
+Android check (branch `typography/sweep-phone`, Pixel 9a, Android 16; release APK of
+`typography/all` a6d935cc, then JS-only copies with `nativeFontsBundled` true and false; demo
+as clinician with admin rights; shots in the notes `shots/typo-p11m/`, `p6-*`):
+
+- The APK carries `assets/fonts/Inter-Regular/-Medium/-SemiBold/-Bold.ttf` and
+  `GeistMono-Regular/-SemiBold.ttf` (`unzip -l`). Android finds them by file name: with the
+  flag on, every role draws Inter with `cv05`/`cv08` (I with serifs, l with a tail, also at
+  12 pt), `code` draws Geist Mono (slashed zero), and raw `<Text>` stays Roboto, where I and l
+  are two identical bars (temporary specimen screen, never committed).
+- Weights 400 / 500 / 600 / 700 are four distinct files, no faux bold. Roboto with `fontWeight`
+  (the shipped default) draws 600 and 700 almost alike.
+- Font scale 1.3 (Android 16 scales large text less than small, non-linearly): no clipped
+  glyph in the specimen (display 32/36 included), Home, list, chart or notes.
+- Nothing Android-specific needed fixing: `includeFontPadding: false` was already on every
+  role, the file names match the PostScript names, line heights are whole points.
+- With the flag on before the sweep only `ui/Button` labels and `ui/Heading` titles changed face
+  on Home and the chart (the rest was raw `<Text>`), so the plan's "mixed faces" note holds.
 
 ### Phase 7: greyscale base, colours converge (built, not merged; needs Kyle's eye)
 
@@ -1190,6 +1208,38 @@ Decided while building (say if you disagree):
 
 - [ ] One branch per folder (patient-chart, adminDashboard, user-profile, ...), each lowering the
       ratchets, merged within a day. Folders `feat/languages` touches wait for it to merge.
+
+Phone, files `feat/languages` doesn't touch (branch `typography/sweep-phone`, 23 commits,
+one per folder, off `typography/all` a6d935cc):
+
+- 83 of the 84 listed files: literal and token `fontSize` / `fontWeight` / `lineHeight` became
+  `typeStyles` roles; nested bold words and selected states take `fontForWeight`, so all of it
+  follows `nativeFontsBundled`. Off-scale pairs went to the nearest role (18/600 titles ->
+  sectionTitle, 15 pt text -> body / bodyStrong, 24-26 pt screen titles -> pageTitle, 12 pt
+  running text with a 19-20 pt line -> body, legal text -> reading, statistic values -> value).
+  Text under 11 pt (9-10 pt badges, the network switch) went up to overline 11 / caption 12.
+- Hex: shadows read `SHADOW_COLOR` (the theme's black, new in `utils/theme.ts`); labels and
+  icons on the primary or destructive fill read `primaryForeground` / `destructiveForeground`
+  (several were '#fff' on the near-white dark-mode primary: invisible); the sign-in ground
+  screens read `signInGround`; status dots and admin status colours read success / warning /
+  error; iOS-blue defaults (progress ring, start-up spinner) read `primary`.
+- Kept on purpose, through the theme's fixed `white` / `black` / `destructive`: the video call
+  stage and captions, the media viewer (black in both modes), QR codes (black on white). Kept as
+  data, hex unchanged: the statistics chart series (blue, green, amber, red, purple), the
+  Telegram logo blue. Kept as literal sizes: chart-kit axis labels (SVG props), two 64 pt
+  emoji icons (compose success, messages empty state).
+- Ratchets (`mobile-*`): fontSize 368 -> 197, fontWeight 234 -> 116, lineHeight 114 -> 26,
+  hex 204 -> 111. Every commit passes the ratchet tests and the mobile type check.
+- Proof on the Pixel 9a (release APK, JS-only copies; before = `typography/all`): chart notes,
+  meds, care team and send sheets, messages, admin, sign-in, demo card and wizard, light and
+  dark, default and 1.3 font scale (`shots/typo-p11m/sweep1-*`, `sweep2-*`). No clipping.
+- Still raw type on the main screens, almost all in `feat/languages` files: Home
+  (`HomeScreen`), patient list (`PatientDashboardScreenView`, filter sheet), chart
+  (`PatientChartView`, `PatientChartDashboardView`), Rx and med order sheets, thread detail,
+  Profile and Settings, `LoginScreen`, most admin sections. None of the eight main screens is
+  fully on roles yet, so `nativeFontsBundled` stays off.
+- Edge case met: a `TextInput` given a role gets its fixed line height; single-line fields on
+  Android still centre their text (sign-in address field checked at 1.0 and 1.3).
 
 ## Docs pages this touches
 

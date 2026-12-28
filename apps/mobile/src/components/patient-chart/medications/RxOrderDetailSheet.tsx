@@ -16,7 +16,7 @@ import { Button } from '../../ui/Button';
 import { Tooltip } from '../../ui/Tooltip';
 import { TelegramIcon } from '../../icons/TelegramIcon';
 import { useThemeColors } from '../../../contexts/ThemeContext';
-import { spacing } from '../../../utils/theme';
+import { spacing, lightColors } from '../../../utils/theme';
 import { typeStyles } from '../../../theme/typography';
 import { RxDetailField } from './RxDetailField';
 import {
@@ -438,6 +438,7 @@ const styles = StyleSheet.create({
     height: 180,
     marginTop: 8,
     borderRadius: 8,
-    backgroundColor: '#ffffff',
+    // A QR code scans only on white, in both modes (the theme's `white` never flips).
+    backgroundColor: lightColors.white,
   },
 });

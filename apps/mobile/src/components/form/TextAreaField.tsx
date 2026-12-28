@@ -14,7 +14,8 @@ import {
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet';
 import { useThemeColors } from '../../contexts/ThemeContext';
 import { useInsideBottomSheet } from '../BottomSheet';
-import { spacing, borderRadius, typography } from '../../utils/theme';
+import { spacing, borderRadius } from '../../utils/theme';
+import { typeStyles } from '../../theme/typography';
 
 interface TextAreaFieldProps extends Omit<TextInputProps, 'multiline'> {
   label?: string;
@@ -92,7 +93,6 @@ export const TextAreaField = React.memo(forwardRef<TextInput, TextAreaFieldProps
     styles.input,
     {
       color: colors.text,
-      fontSize: typography.fontSize.base,
     },
     inputStyle,
   ];
@@ -112,7 +112,6 @@ export const TextAreaField = React.memo(forwardRef<TextInput, TextAreaFieldProps
             styles.label,
             {
               color: hasError ? colors.error : colors.text,
-              fontSize: typography.fontSize.sm,
             },
           ]}
         >
@@ -150,7 +149,6 @@ export const TextAreaField = React.memo(forwardRef<TextInput, TextAreaFieldProps
               styles.helperText,
               {
                 color: hasError ? colors.error : colors.textSecondary,
-                fontSize: typography.fontSize.xs,
               },
             ]}
           >
@@ -164,7 +162,6 @@ export const TextAreaField = React.memo(forwardRef<TextInput, TextAreaFieldProps
               styles.characterCount,
               {
                 color: isOverLimit ? colors.error : colors.textSecondary,
-                fontSize: typography.fontSize.xs,
               },
             ]}
           >
@@ -183,7 +180,7 @@ const styles = StyleSheet.create({
     marginBottom: spacing.md,
   },
   label: {
-    fontWeight: '600',
+    ...typeStyles.label,
     marginBottom: spacing.xs,
   },
   required: {
@@ -195,8 +192,8 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.sm,
   },
   input: {
+    ...typeStyles.body,
     paddingVertical: spacing.xs,
-    lineHeight: 20,
   },
   footer: {
     flexDirection: 'row',
@@ -206,9 +203,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xs,
   },
   helperText: {
+    ...typeStyles.caption,
     flex: 1,
   },
   characterCount: {
+    ...typeStyles.caption,
     marginLeft: spacing.sm,
   },
 });

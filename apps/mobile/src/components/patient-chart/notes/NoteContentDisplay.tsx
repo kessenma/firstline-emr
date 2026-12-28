@@ -10,6 +10,7 @@ import {
   isPatientCallNote,
 } from '../../../types/notes';
 import { TranscriptView } from '../video-call/components/TranscriptView';
+import { typeStyles } from '../../../theme/typography';
 
 interface NoteContentDisplayProps {
   note: Note;
@@ -213,20 +214,16 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   fieldLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
+    ...typeStyles.overline,
   },
   editButton: {
     padding: 4,
   },
   fieldValue: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   emptyField: {
-    fontSize: 13,
+    ...typeStyles.body,
     fontStyle: 'italic',
     paddingVertical: 6,
     paddingHorizontal: 10,
@@ -234,7 +231,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   emptyText: {
-    fontSize: 14,
+    ...typeStyles.body,
     fontStyle: 'italic',
     textAlign: 'center',
     padding: 12,

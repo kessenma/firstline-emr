@@ -16,6 +16,7 @@ import { useThemeColors } from '../../contexts/ThemeContext';
 import AdminDashboardView from '../../components/admin/AdminDashboardView';
 import type { AdminStackParamList } from '../../navigation/AdminStackNavigator';
 import { androidStatusBarInset } from '../../utils/statusBarInset';
+import { typeStyles } from '../../theme/typography';
 
 /**
  * AdminDashboardScreen
@@ -79,7 +80,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   devButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
 });

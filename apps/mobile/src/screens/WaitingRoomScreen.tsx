@@ -26,6 +26,7 @@ import { StaffBotCard } from '../components/StaffBotCard';
 import { getCachedServerInfo, serverSupportsApplePush } from '../services/StaffBotService';
 import { useServerInfo } from '../hooks/useServerInfo';
 import { errorForLog } from '../utils/logSafe';
+import { typeStyles } from '../theme/typography';
 
 interface WaitingRoomScreenProps {
   user: SessionUser;
@@ -316,13 +317,12 @@ const styles = StyleSheet.create({
     borderRadius: 20,
   },
   title: {
-    fontSize: 28,
-    fontWeight: '700',
+    ...typeStyles.pageTitle,
     textAlign: 'center',
     marginBottom: 8,
   },
   subtitle: {
-    fontSize: 16,
+    ...typeStyles.reading,
     textAlign: 'center',
     marginBottom: 24,
   },
@@ -340,13 +340,11 @@ const styles = StyleSheet.create({
     marginLeft: 12,
   },
   statusTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
     marginBottom: 4,
   },
   statusDescription: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   notificationCard: {
     padding: 16,
@@ -358,21 +356,17 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   notificationTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
     marginLeft: 8,
   },
   notificationDescription: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   enabledText: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
   },
   deniedText: {
-    fontSize: 14,
-    lineHeight: 20,
+    ...typeStyles.body,
     marginBottom: 12,
   },
   settingsButton: {
@@ -385,8 +379,7 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   settingsButtonText: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
   },
   infoCard: {
     padding: 16,
@@ -394,8 +387,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
   },
   infoTitle: {
-    fontSize: 16,
-    fontWeight: '600',
+    ...typeStyles.cardTitle,
     marginBottom: 12,
   },
   infoItem: {
@@ -403,14 +395,12 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   infoBullet: {
-    fontSize: 14,
-    fontWeight: '600',
+    ...typeStyles.bodyStrong,
     width: 24,
   },
   infoText: {
-    fontSize: 14,
+    ...typeStyles.body,
     flex: 1,
-    lineHeight: 20,
   },
   footer: {
     paddingHorizontal: 24,
@@ -425,11 +415,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoutText: {
+    ...typeStyles.reading,
     marginLeft: 8,
-    fontSize: 16,
   },
   footerText: {
-    fontSize: 12,
+    ...typeStyles.caption,
     textAlign: 'center',
   },
 });
