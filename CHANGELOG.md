@@ -40,5 +40,6 @@ How to add a line:
 
 - Stored files need the key `FIRSTLINE_STORAGE_KEY` in the web app and the notifications server. Quick installs get it on the redeploy; note its fingerprint in Server Setup and keep a copy offline.
 - Redeploy the sync service after the web app: every phone downloads its data again once.
+- Everyone signs in again once in the browser after the update. Phones signed in before it keep going.
 
 [Unreleased]: https://github.com/kessenma/firstline-emr/commits/main
