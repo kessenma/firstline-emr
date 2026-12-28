@@ -43,6 +43,10 @@ admins know why someone is away.
 | AV3 | Published cases on an away time? | Warn and tell the planners, never move cases; push notifications should go out | D4 and [the clash flow](#when-time-off-meets-a-published-case): a push to the planners on save, cover through the existing calls for help (AV6) |
 | AV4 | Whole days or less? | **Hours**, like the tools clinical staff know | D1 and D5 rewritten: whole days or a start and end time, to the quarter hour (AV9), checked against each case's "about" time |
 | AV5 | "Here from … to …" on a mission? | Yes; show two-week rotations visually in the planner | D6: mission stays, drawn on the people rail, Month and Week |
+| AV6 | Who alerts whom on a clash? | The save pushes the planners; the planner finds cover with calls for help; the person sees who was told | The clash flow as written |
+| AV7 | A surgical lead marker? | Yes, per mission. "I think there would be other use cases for the surgeon lead too, but.. it can be optional maybe? ... seems to pair with the anesthesia lead" | Optional per mission like the anesthesia lead (none set = planners cover surgeons); added beside the anesthesia lead in the mission's Cases settings, copied by "Copy settings from" |
+| AV8 | How far does a lead reach? | Members of their mission in their field only | D3 as written |
+| AV9 | How fine are the times? | Quarter hours | D5 as written |
 
 ## Why this is needed
 
@@ -338,15 +342,7 @@ each planner.
 
 ## Open questions
 
-For the board **availability** (https://questions.testing.firstline.care/b/availability), each
-with the recommended answer first.
-
-| # | Question | Recommended |
-| --- | --- | --- |
-| AV6 | Who alerts whom when time off hits a published case? | The save pushes the planners (and the field's lead) at once; the planner finds cover with "Ask who can take this"; the person sees who was told |
-| AV7 | Add a surgical lead marker beside the anesthesia lead? | Yes, set per mission by an admin; it may add time off for the mission's surgical members |
-| AV8 | How far does a lead reach? | Members of their mission in their field only (anesthesia lead: people holding an Anesthesia specialty) |
-| AV9 | How fine are the times? | Quarter hours (00, 15, 30, 45) |
+None open: AV1-AV9 are answered (Decisions from Kyle above).
 
 ## Rules for agents working on this
 
