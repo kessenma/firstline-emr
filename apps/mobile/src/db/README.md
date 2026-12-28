@@ -44,7 +44,7 @@ Healthcare providers and staff accounts.
 - `id` (UUID): Primary key
 - `email`: User email address
 - `first_name`, `last_name`: User name
-- `account_type`: Role - `Doctor`, `Triage`, `Evac`, `Coordinator`, `Admin`, `SuperAdmin`
+- `account_type`: `Doctor` or `Triage` (being an admin is not an account type)
 - `doctor_specialty`: JSON array of medical specialties
 - `languages`, `countries`: JSON arrays
 - `authorized`: Boolean (0/1) - account approval status

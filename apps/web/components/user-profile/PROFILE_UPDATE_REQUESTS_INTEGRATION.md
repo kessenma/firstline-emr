@@ -219,7 +219,6 @@ function UserProfileForm() {
         >
           <option value="Doctor">Doctor</option>
           <option value="Triage">Triage</option>
-          <option value="Evac">Evac</option>
         </select>
 
         {hasPendingRequest('accountType') && (
