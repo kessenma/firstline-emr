@@ -183,6 +183,8 @@ export interface AssignmentRow {
   removedByName: string | null;
   createdAt: string;
   updatedAt: string;
+  /** The account's photo (`users.image`), when it has one; staff only, never patients (Q31). */
+  image?: string | null;
 }
 
 export interface CallRow {
@@ -207,6 +209,9 @@ export interface CasePatientSummary {
   initials: string;
   mrn: string | null;
   status: string | null;
+  /** For Order this day (next.md §3): date of birth (YYYY-MM-DD) and weight in kg, when known. */
+  dob?: string | null;
+  weightKg?: number | null;
 }
 
 /** The case statuses of the anesthesia record (planned → running → recovery → signed). */
@@ -246,6 +251,10 @@ export interface WaitingPatient {
   initials: string;
   mrn: string | null;
   specialties: string[];
+  /** What Suggest a plan reads (next.md §4): date of birth (YYYY-MM-DD), weight, priority. */
+  dob?: string | null;
+  weightKg?: number | null;
+  priority?: string | null;
 }
 
 export type CaseWarningKind = 'two_surgeons_same_patient_day' | 'person_double_booked';

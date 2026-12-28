@@ -23,9 +23,11 @@ import {
   type DayListResponse,
   type WaitingPatient,
 } from "@firstline/shared/my-cases";
-import { caseAssignments, caseCalls, caseListDrafts, patients, surgicalCases } from "@/db/schema";
+import { caseAssignments, caseCalls, caseListDrafts, patients, surgicalCases, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
+import { dobToDateOnly } from "@firstline/shared/patient-utils";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { profileImageUrl } from "@/lib/profile/imageUrl";
 import { patientSpecialtyNames } from "@/lib/specialties/read";
 import { iso, type DbOrTx, type MissionScope } from "./scope";
 
@@ -33,7 +35,7 @@ type CaseDb = typeof surgicalCases.$inferSelect;
 type AssignmentDb = typeof caseAssignments.$inferSelect;
 type CallDb = typeof caseCalls.$inferSelect;
 
-export function assignmentRow(a: AssignmentDb): AssignmentRow {
+export function assignmentRow(a: AssignmentDb, image?: string | null): AssignmentRow {
   return {
     id: a.id,
     caseId: a.caseId,
@@ -52,7 +54,17 @@ export function assignmentRow(a: AssignmentDb): AssignmentRow {
     removedByName: a.removedByName,
     createdAt: iso(a.createdAt)!,
     updatedAt: iso(a.updatedAt)!,
+    ...(image !== undefined ? { image } : {}),
   };
+}
+
+/** Photos of the accounts on these rows (staff only: patients never get one here, Q31). */
+async function staffImages(handle: DbOrTx, rows: ReadonlyArray<Pick<AssignmentDb, "userId">>): Promise<Map<string, string | null>> {
+  const ids = [...new Set(rows.map((r) => r.userId).filter((x): x is string => !!x))];
+  if (ids.length === 0) return new Map();
+  const found = await handle.select({ id: users.id, image: users.image }).from(users).where(inArray(users.id, ids));
+  // Stored keys become signed URLs, as the session's own picture does (lib/auth.ts).
+  return new Map(await Promise.all(found.map(async (u) => [u.id, await profileImageUrl(u.image)] as const)));
 }
 
 export function callRow(c: CallDb): CallRow {
@@ -83,7 +95,16 @@ export function missionFilter(missionId: string | null): SQL {
 
 interface CaseWithPatient {
   c: CaseDb;
-  p: { id: string; firstName: string | null; lastName: string | null; mrn: number | null; status: string | null };
+  p: {
+    id: string;
+    firstName: string | null;
+    lastName: string | null;
+    mrn: number | null;
+    status: string | null;
+    dob: Date | null;
+    weightValue: number | null;
+    weightUnit: string | null;
+  };
 }
 
 /** Cases matching `where`, in the caller's space, as list items (sorted by day, room, order). */
@@ -102,6 +123,9 @@ export async function caseItems(
         lastName: patients.lastName,
         mrn: patients.mrn,
         status: patients.status,
+        dob: patients.dob,
+        weightValue: patients.weightValue,
+        weightUnit: patients.weightUnit,
       },
     })
     .from(surgicalCases)
@@ -120,6 +144,7 @@ export async function caseItems(
     .from(caseCalls)
     .where(and(inArray(caseCalls.caseId, ids), isNull(caseCalls.closedAt)))
     .orderBy(asc(caseCalls.sentAt));
+  const images = await staffImages(handle, people);
   return rows.map(({ c, p }) => {
     const day = c.plannedOn;
     // Live and asked rows, and rows removed on or after the case's day ("taken off by").
@@ -153,8 +178,10 @@ export async function caseItems(
         initials: initialsOf(p.firstName, p.lastName),
         mrn: p.mrn == null ? null : String(p.mrn),
         status: p.status,
+        dob: dobToDateOnly(p.dob),
+        weightKg: weightInKg(p.weightValue, p.weightUnit),
       },
-      assignments: mine.map(assignmentRow),
+      assignments: mine.map((a) => assignmentRow(a, a.userId ? (images.get(a.userId) ?? null) : null)),
       openCalls: calls.filter((k) => k.caseId === c.id).map(callRow),
       gaps: c.cancelledAt ? [] : gapsOf(liveRoles),
       toConfirm: !c.confirmedAt && !c.cancelledAt && c.status === "planned" && day != null && day <= today,
@@ -182,6 +209,10 @@ export async function waitingPatients(
       lastName: patients.lastName,
       mrn: patients.mrn,
       specialties: patientSpecialtyNames("patients"),
+      dob: patients.dob,
+      weightValue: patients.weightValue,
+      weightUnit: patients.weightUnit,
+      priority: patients.priority,
     })
     .from(patients)
     .where(
@@ -200,7 +231,19 @@ export async function waitingPatients(
     initials: initialsOf(r.firstName, r.lastName),
     mrn: r.mrn == null ? null : String(r.mrn),
     specialties: r.specialties ?? [],
+    dob: dobToDateOnly(r.dob),
+    weightKg: weightInKg(r.weightValue, r.weightUnit),
+    priority: r.priority ?? null,
   }));
+}
+
+/** Weight in kilograms for the day-order rule (pounds converted; anything else unknown). */
+function weightInKg(value: number | null, unit: string | null): number | null {
+  if (value == null || !Number.isFinite(value) || value <= 0) return null;
+  const u = (unit ?? "kg").trim().toLowerCase();
+  if (u === "kg" || u === "kgs" || u === "kilograms") return value;
+  if (u === "lb" || u === "lbs" || u === "pounds") return Math.round(value * 0.453592 * 10) / 10;
+  return null;
 }
 
 /** A room's cases start together at this time for the overlap check (no start time is stored). */
