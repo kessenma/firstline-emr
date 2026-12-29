@@ -63,6 +63,8 @@ export default function BackupView() {
 
   const getTableCount = (tableName: string) =>
     tableCounts.find((t) => t.tableName === tableName)?.count ?? 0;
+  const getTableError = (tableName: string) =>
+    tableCounts.find((t) => t.tableName === tableName)?.error;
 
   const totalSelectedRecords = selectedTables.reduce(
     (sum, t) => sum + getTableCount(t),
@@ -161,6 +163,7 @@ export default function BackupView() {
         {availableTables.map((tableName) => {
           const isSelected = selectedTables.includes(tableName);
           const count = getTableCount(tableName);
+          const readError = getTableError(tableName);
           const Icon = isSelected ? CheckSquare : Square;
 
           return (
@@ -184,9 +187,18 @@ export default function BackupView() {
               >
                 {tableName}
               </Text>
-              <Text style={[styles.tableCount, { color: colors.textSecondary }]}>
-                {count} records
-              </Text>
+              {readError ? (
+                <Text
+                  style={[styles.tableCount, { color: colors.error }]}
+                  accessibilityLabel={`${tableName}: couldn't read on this phone. ${readError}`}
+                >
+                  Couldn't read
+                </Text>
+              ) : (
+                <Text style={[styles.tableCount, { color: colors.textSecondary }]}>
+                  {count} records
+                </Text>
+              )}
             </TouchableOpacity>
           );
         })}
