@@ -14,6 +14,9 @@ patchedDependencies:
   '@callstack/repack@5.2.3':
     hash: f08274aaae8af4cc6e06de5b6088feac160402fe35d73918364617e411d789f4
     path: patches/@callstack__repack@5.2.3.patch
+  '@powersync/shared-internals@1.1.1':
+    hash: 590de16bbc92bc2723175d4ab3d3f7b3dd389f296ef1f9001d287455bc0be157
+    path: patches/@powersync__shared-internals@1.1.1.patch
   buffer-equal-constant-time@1.0.1:
     hash: 3f7001bba90cb8fc3bf5d58f53928b0e8d96937b663a5a3a6cb75ca429439e33
     path: patches/buffer-equal-constant-time@1.0.1.patch
@@ -14631,7 +14634,7 @@ snapshots:
   '@powersync/node@0.21.0(@powersync/common@2.1.0)':
     dependencies:
       '@powersync/common': 2.1.0
-      '@powersync/shared-internals': 1.1.1(@powersync/common@2.1.0)
+      '@powersync/shared-internals': 1.1.1(patch_hash=590de16bbc92bc2723175d4ab3d3f7b3dd389f296ef1f9001d287455bc0be157)(@powersync/common@2.1.0)
       comlink: 4.4.2
       undici: 7.30.5
 
@@ -14640,7 +14643,7 @@ snapshots:
       '@op-engineering/op-sqlite': 17.2.0(react-native@0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3))(react@19.2.3)
       '@powersync/common': 2.1.0
       '@powersync/react': 2.0.0(@powersync/common@2.1.0)(react@19.2.3)
-      '@powersync/shared-internals': 1.1.1(@powersync/common@2.1.0)
+      '@powersync/shared-internals': 1.1.1(patch_hash=590de16bbc92bc2723175d4ab3d3f7b3dd389f296ef1f9001d287455bc0be157)(@powersync/common@2.1.0)
       react: 19.2.3
       react-native: 0.84.0(@babel/core@7.29.21)(@react-native-community/cli@20.1.1(typescript@5.9.3))(@types/react@19.2.7)(react@19.2.3)
 
@@ -14649,7 +14652,7 @@ snapshots:
       '@powersync/common': 2.1.0
       react: 19.2.3
 
-  '@powersync/shared-internals@1.1.1(@powersync/common@2.1.0)':
+  '@powersync/shared-internals@1.1.1(patch_hash=590de16bbc92bc2723175d4ab3d3f7b3dd389f296ef1f9001d287455bc0be157)(@powersync/common@2.1.0)':
     dependencies:
       '@powersync/common': 2.1.0
 
