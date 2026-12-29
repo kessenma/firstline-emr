@@ -355,21 +355,25 @@ class AdminApiClient {
       u => isTriage(u.accountType),
     ).length;
 
+    // The list routes answer totalPages = ceil(count / limit): asked for one row per page, that
+    // is the number of pending (and of denied) accounts.
     const userCounts: UserCountStatistics = {
       totalUsers: existingUsers.users.length,
-      newSignups: newUsers.totalPages * 10, // Estimate based on pagination
+      newSignups: newUsers.totalPages,
       existingUsers: existingUsers.users.length,
-      deniedUsers: deniedUsers.totalPages * 10, // Estimate based on pagination
+      deniedUsers: deniedUsers.totalPages,
       adminUsers: admins.admins.length,
       doctorCount,
       triageCount,
     };
 
+    // No route gives signups by date: unknown here. The screen counts them from the phone's
+    // own rows when it has them.
     const activityMetrics: ActivityMetrics = {
       medicalOrdersCount: medOrders.totalOrders || 0,
       notificationsCount: notifications.totalCount || 0,
-      lastWeekSignups: 0, // Will be calculated if we have date filtering
-      lastMonthSignups: 0, // Will be calculated if we have date filtering
+      lastWeekSignups: null,
+      lastMonthSignups: null,
     };
 
     return {

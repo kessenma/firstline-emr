@@ -654,7 +654,8 @@ function SummaryCard({
 interface MetricRowProps {
   icon: React.ComponentType<any>;
   label: string;
-  value: number;
+  /** null: not known on this path (shown as "Unknown"). */
+  value: number | null;
   color: string;
   textColor: string;
   secondaryColor: string;
@@ -676,7 +677,9 @@ function MetricRow({
           {label}
         </Text>
       </View>
-      <Text style={[styles.metricValue, { color: textColor }]}>{value}</Text>
+      <Text style={[styles.metricValue, { color: value === null ? secondaryColor : textColor }]}>
+        {value === null ? 'Unknown' : value}
+      </Text>
     </View>
   );
 }
