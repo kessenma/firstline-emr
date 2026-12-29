@@ -202,8 +202,18 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     const first = await ids();
     expect(first.patients.length).toBeGreaterThan(5);
     expect(first.surgical_cases.length).toBeGreaterThan(0);
-    // The seed writes no round 2 row yet (plan D25: each seed row comes with its screen).
-    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: 0`);
+    // The seed's own round 2 rows (plan D25: each seed row comes with its screen): one open
+    // request, asked for later and held by nobody, with its one line of history. Nothing else yet.
+    const SEEDED: Record<string, number> = { anesthesia_requests: 1, anesthesia_request_events: 1 };
+    const seeded = (table: string) => SEEDED[table] ?? 0;
+    const seededRequestRows = async () =>
+      (await q<{ id: string }>(
+        `select 'request ' || id::text as id from anesthesia_requests where demo_space is null
+         union all select 'line ' || id::text from anesthesia_request_events where demo_space is null order by 1`,
+      )).map((r) => r.id);
+    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${seeded(table)}`);
+    expect(await count("anesthesia_requests", "urgency = 'later' and closed_at is null and held_by_id is null and held_by_name is null")).toBe(1);
+    const seededRequest = await seededRequestRows();
     expect(await count("surgical_cases", "kind <> 'operation' or short_kind is not null")).toBe(0);
 
     // A visitor's rows in every new table, on the seeded clinic.
@@ -221,10 +231,13 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     );
     await pool.query("insert into mission_drug_sheet_changes (row_id, mission_id, part, via) values ($1, $2, 'on_site', 'web')", [sheet.id, mission.id]);
     await pool.query("insert into anesthesia_list_changes (list, row_key, change, by_as) values ('drug_list', 'made-up-drug', 'added', 'admin')");
-    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: 1`);
+    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${seeded(table) + 1}`);
 
     expect(await demoReset()).toMatchObject({ outcome: "reset" });
-    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: 0`);
+    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${seeded(table)}`);
+    // The seed's request is back under its own id, open and untaken; the visitor's is gone.
+    expect(await seededRequestRows()).toEqual(seededRequest);
+    expect(await count("anesthesia_requests", "urgency = 'later' and closed_at is null and held_by_id is null and held_by_name is null")).toBe(1);
     expect(await ids()).toEqual(first);
   }, 120_000);
 
@@ -537,7 +550,9 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
           const result = await tx.execute(sql.join(chunks, sql.raw("")));
           return ((result as unknown as { rows?: T[] }).rows ?? (result as unknown as T[])) as T[];
         };
-        // The seeded clinic's rows (no space): what every visitor's copy starts from.
+        // The seeded clinic's rows (no space): what every visitor's copy starts from. The requests
+        // that were there before this test (the seed's own open one among them) are read now.
+        const requestsBefore = await run<{ id: string; patient_id: string }>("select id::text as id, patient_id::text as patient_id from anesthesia_requests where demo_space is null");
         const by = { id: sara, name: "Sara Made-up" };
         const request = (
           await run<{ id: string }>(
@@ -580,14 +595,22 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
 
         await spaces.copyTemplateIntoSpace(tx as never, space, [{ templateId: sara, copyId: own }]);
         const first = await inSpace();
+        // A request belongs to a patient: the copy carries the requests of the patients it
+        // copied, each with its lines of history, and no other.
+        const copiedPatients = new Set((await run<{ id: string }>("select id::text as id from patients where demo_space = $1::uuid", [space])).map((r) => r.id));
+        const seededRequests = requestsBefore.filter((r) => copiedPatients.has(copyOf(r.patient_id))).map((r) => r.id);
+        const seededLines: string[] = [];
+        for (const id of seededRequests) {
+          seededLines.push(...(await run<{ id: string }>("select id::text as id from anesthesia_request_events where request_id = $1::uuid", [id])).map((r) => r.id));
+        }
         // A table keyed by a mission: every row of the seeded clinic (no space) has its copy.
         const copiesOfAll = async (table: string) =>
           (await run<{ id: string }>(`select id::text as id from "${table}" where demo_space is null`)).map((r) => copyOf(r.id)).sort();
         expect(first).toEqual({
           case_infusion_steps: [copyOf(drip)],
           case_handoffs: [copyOf(handoff)],
-          anesthesia_requests: [copyOf(request)],
-          anesthesia_request_events: [copyOf(event)],
+          anesthesia_requests: [request, ...seededRequests].map(copyOf).sort(),
+          anesthesia_request_events: [event, ...seededLines].map(copyOf).sort(),
           mission_anesthesia_settings: await copiesOfAll("mission_anesthesia_settings"),
           mission_drug_sheet_rows: await copiesOfAll("mission_drug_sheet_rows"),
           mission_drug_sheet_changes: await copiesOfAll("mission_drug_sheet_changes"),
@@ -612,6 +635,14 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
           mission_id: mission, scope_key: mission, updated_by_id: own,
         });
         expect((await run("select row_id::text, by_id::text from mission_drug_sheet_changes where id = $1::uuid", [copyOf(change)]))[0]).toEqual({ row_id: copyOf(sheet), by_id: own });
+        // The seed's own request: the visitor's copy is of the copy of its patient, open and untaken.
+        for (const id of seededRequests) {
+          const [original] = await run<{ patient_id: string; closed: boolean; held: boolean }>(
+            "select patient_id::text, closed_at is not null as closed, held_by_id is not null as held from anesthesia_requests where id = $1::uuid", [id]);
+          expect((await run("select patient_id::text, closed_at is not null as closed, held_by_id is not null as held from anesthesia_requests where id = $1::uuid", [copyOf(id)]))[0]).toEqual({
+            patient_id: copyOf(original.patient_id), closed: original.closed, held: original.held,
+          });
+        }
         // The seeded clinic's rows are as they were, and the lists' history has no copy.
         expect((await run<{ n: number }>("select count(*)::int as n from anesthesia_requests where id = $1::uuid and demo_space is null and closed_at is null", [request]))[0].n).toBe(1);
         expect((await run<{ n: number }>("select count(*)::int as n from anesthesia_list_changes"))[0].n).toBe(listChangesBefore + 1);
