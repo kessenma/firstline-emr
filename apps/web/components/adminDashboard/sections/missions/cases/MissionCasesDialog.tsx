@@ -14,6 +14,7 @@ import {
   DEFAULT_CASE_SETTINGS,
   ITINERARIES,
   MY_CASES_LIMITS,
+  MISSION_ROLE_LABELS,
   type CaseSettings,
   type CaseSettingsResponse,
   type CopySettingsPreview,
@@ -366,9 +367,9 @@ export function MissionCasesDialog({
             </section>
 
             <section className="flex flex-col gap-4">
-              {roleBlock("planner", "Planners", "They build the list in a draft and publish it. Admins can always plan.")}
+              {roleBlock("planner", MISSION_ROLE_LABELS.planner.plural, MISSION_ROLE_LABELS.planner.description)}
               {form.anesthesiaSource === "visiting" &&
-                roleBlock("anesthesia_lead", "Anesthesia lead", "Puts anesthesia providers on cases and publishes; plans nothing else.")}
+                roleBlock("anesthesia_lead", MISSION_ROLE_LABELS.anesthesia_lead.label, MISSION_ROLE_LABELS.anesthesia_lead.description)}
             </section>
 
             <section className="flex flex-col gap-2">
