@@ -112,6 +112,32 @@ describe('phone admin: Beta features', () => {
     expect(getByText('Try again')).toBeTruthy();
   });
 
+  it('on a demo: the feature shows as on, its switch is locked and says why, and nothing is switched', () => {
+    mockVm = vm(true);
+    const { getByText, getByTestId, queryByTestId, queryByText } = render(<BetaFeaturesView demo />);
+    expect(getByText('Anesthesia record')).toBeTruthy();
+    expect(getByText('On')).toBeTruthy();
+    expect(getByTestId(part('demo-line')).props.children).toBe('Always on in the demo.');
+    // Who switched it last is the seed's doing on a demo: not shown.
+    expect(queryByTestId(part('changed'))).toBeNull();
+    // The sentences about switching are left out.
+    expect(getByTestId('admin-beta-features-intro').props.children).toBe('Built, and still being tried.');
+    expect(queryByText(/Each one is off until an admin switches it on/)).toBeNull();
+    // Locked for a tap and for a screen reader's tap.
+    const sw = getByTestId(part('switch'));
+    expect(sw.props.accessibilityState).toEqual({ checked: true, disabled: true });
+    fireEvent.press(getByTestId('toggle'));
+    act(() => sw.props.onAccessibilityTap());
+    expect(mockSetEnabled).not.toHaveBeenCalled();
+  });
+
+  it('off a demo nothing of the demo line shows', () => {
+    mockVm = vm(true);
+    const { queryByTestId, queryByText } = render(<BetaFeaturesView />);
+    expect(queryByTestId(part('demo-line'))).toBeNull();
+    expect(queryByText('Always on in the demo.')).toBeNull();
+  });
+
   it('opening the table screen saves nothing; it gets the choice in use, so an untouched draft cannot be saved', async () => {
     const saveLimit = jest.fn(async () => true);
     const inUse = { tableId: 'statpearls' as const, ownRows: [] };
