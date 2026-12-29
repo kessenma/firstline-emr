@@ -17,6 +17,7 @@ How to add a line:
 
 ### Added
 
+- [staff] [web] Ask for anesthesia from a chart, now or later; open requests show on the Theatre list (beta).
 - [admins] [web] A mission's anesthesia lead can open and change that mission's Anesthesia settings (beta).
 - [staff] [web, phone] Backup codes for two-step sign-in, for when your phone is lost.
 - [staff] [phone] Signing out asks whether to keep or remove this phone's patient data.

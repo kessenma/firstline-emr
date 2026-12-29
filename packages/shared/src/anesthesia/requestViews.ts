@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/asking-for-anesthesia/
 // packages/shared/src/anesthesia/requestViews.ts
 // The words of a request for anesthesia: the chart's card and the queue "Asked for, no case
 // yet" on the Theatre list (docs/features/anesthesia/round-2/phases/9-web-request-and-list.md;

@@ -1,0 +1,1 @@
+- 2026-12-29: Ask for anesthesia from a chart on the web, now or later; the Theatre list shows open requests under "Asked for, no case yet", where a request is taken, given back or handed on.

@@ -1,3 +1,4 @@
+- 2026-12-29: The Theatre list's gaps card lists open requests for anesthesia under "Asked for, no case yet" (beta).
 - 2026-12-28: The planner half moved to its own page, Building the list.
 - 2026-12-28: A mission's list is open to its members, planners, anesthesia lead and admins; answering a call adds you as a member. (33ed4699)
 - 2026-12-28: Time display in Settings: 12 or 24 hour, and mission, device or home time. (31249de6)

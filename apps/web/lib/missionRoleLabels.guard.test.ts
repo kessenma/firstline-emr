@@ -50,6 +50,7 @@ const DOCS_PAGES: Record<string, number> = {
   "apps/docs/content/docs/admin/anesthesia-settings.mdx": 1,
   "apps/docs/content/docs/admin/mission-anesthesia-settings.mdx": 4,
   "apps/docs/content/docs/admin/missions.mdx": 15,
+  "apps/docs/content/docs/clinicians/anesthesia/asking-for-anesthesia.mdx": 5,
   "apps/docs/content/docs/clinicians/my-cases.mdx": 1,
   "apps/docs/content/docs/developers/access-control.mdx": 8,
   "apps/docs/content/docs/leadership/roles.mdx": 4,
