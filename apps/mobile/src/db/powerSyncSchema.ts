@@ -1103,6 +1103,88 @@ const telegram_link_codes = new Table(
 );
 
 /**
+ * Tables an admin's phone backup reads that nothing else on the phone uses (admin-api-fixes
+ * plan, P3B). The `global` bucket sends them to admins only (`demo_admin` all but
+ * patient_consents to a demo visitor's admin), with the columns a server backup holds
+ * (apps/web/lib/backup/columnMaps.ts). Read-only: uploadRoutes.ts lists them as server-written.
+ * Booleans are 0/1 integers and jsonb columns JSON text, as everywhere in this file.
+ */
+// One row per kind and language: the draft and the version in use.
+const legal_documents = new Table({
+  kind: column.text, // 'staff_terms' | 'staff_privacy' | 'patient_agreement' | 'patient_privacy'
+  language: column.text,
+  draft_markdown: column.text,
+  draft_checkboxes: column.text, // JSON as text
+  template_id: column.text,
+  translation_checked_by: column.text,
+  translation_checked_at: column.text,
+  current_version_id: column.text,
+  updated_by: column.text,
+  updated_at: column.text,
+});
+
+// Published versions (never changed once published).
+const legal_document_versions = new Table(
+  {
+    document_id: column.text,
+    version: column.integer,
+    markdown: column.text,
+    source_markdown: column.text,
+    source_checkboxes: column.text, // JSON as text
+    content: column.text, // JSON as text
+    checkboxes: column.text, // JSON as text
+    requires_reacceptance: column.integer,
+    translation_checked: column.integer,
+    base_version_id: column.text,
+    effective_at: column.text,
+    published_by: column.text,
+    published_at: column.text,
+  },
+  { indexes: { document_id_idx: ['document_id'] } },
+);
+
+// Which staff document version each person accepted.
+const user_agreements = new Table(
+  {
+    user_id: column.text,
+    version_id: column.text,
+    kind: column.text,
+    template_id: column.text,
+    platform: column.text,
+    accepted_at: column.text,
+  },
+  { indexes: { user_id_idx: ['user_id'] } },
+);
+
+// Which patient agreement version each patient accepted on the intake form.
+const patient_consents = new Table(
+  {
+    patient_id: column.text,
+    version_id: column.text,
+    template_id: column.text,
+    language: column.text,
+    checked: column.text, // JSON array of checkbox keys, as text
+    accepted_at: column.text,
+  },
+  { indexes: { patient_id_idx: ['patient_id'] } },
+);
+
+// Mission join requests.
+const mission_requests = new Table(
+  {
+    user_id: column.text,
+    mission_id: column.text,
+    status: column.text, // 'pending' | 'approved' | 'denied' | ...
+    reviewed_by: column.text,
+    reviewed_at: column.text,
+    review_notes: column.text,
+    created_at: column.text,
+    updated_at: column.text,
+  },
+  { indexes: { mission_id_idx: ['mission_id'], user_id_idx: ['user_id'] } },
+);
+
+/**
  * PowerSync Schema Export
  * This schema will be used to initialize the PowerSync database
  */
@@ -1154,6 +1236,13 @@ export const powerSyncSchema = new Schema({
   user_profile_logs,
   user_profile_update_requests,
   user_feedback,
+
+  // Read by the admin's phone backup (P3B)
+  legal_documents,
+  legal_document_versions,
+  user_agreements,
+  patient_consents,
+  mission_requests,
 
   // Local-only tables
   patient_drafts,
@@ -1215,6 +1304,11 @@ export const TABLES = {
   USER_PROFILE_LOGS: 'user_profile_logs',
   USER_PROFILE_UPDATE_REQUESTS: 'user_profile_update_requests',
   USER_FEEDBACK: 'user_feedback',
+  LEGAL_DOCUMENTS: 'legal_documents',
+  LEGAL_DOCUMENT_VERSIONS: 'legal_document_versions',
+  USER_AGREEMENTS: 'user_agreements',
+  PATIENT_CONSENTS: 'patient_consents',
+  MISSION_REQUESTS: 'mission_requests',
   PATIENT_DRAFTS: 'patient_drafts',
   UI_STATE: 'ui_state',
   OFFLINE_QUEUE: 'offline_queue',
