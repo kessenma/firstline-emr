@@ -180,6 +180,9 @@ services:
       - SIGN_IN_MAX_WAIT_MINUTES=${SIGN_IN_MAX_WAIT_MINUTES:-}
       - SIGN_IN_LOCK_AFTER=${SIGN_IN_LOCK_AFTER:-}
       - SIGN_IN_ADDRESS_TRIES=${SIGN_IN_ADDRESS_TRIES:-}
+      # Lowest phone app build allowed to sync, per platform (empty: no minimum)
+      - PHONE_MIN_BUILD_IOS=${PHONE_MIN_BUILD_IOS:-}
+      - PHONE_MIN_BUILD_ANDROID=${PHONE_MIN_BUILD_ANDROID:-}
       # Admin dashboard: link to Coolify (set by the installer) and the update check
       - FIRSTLINE_COOLIFY_URL=${FIRSTLINE_COOLIFY_URL:-}
       - FIRSTLINE_COOLIFY_RESOURCE_PATH=${FIRSTLINE_COOLIFY_RESOURCE_PATH:-}

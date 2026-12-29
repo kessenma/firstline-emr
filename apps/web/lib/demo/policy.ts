@@ -161,6 +161,7 @@ const ADMIN_RULES: DemoRule[] = [
   read("/api/admin/GET/org-profile", "allow", WHY.orgView),
   read("/api/admin/GET/privacy-settings", "allow", WHY.privacySettings),
   read("/api/admin/GET/patient-intake", "allow", WHY.missions),
+  read("/api/admin/GET/phone-builds", "allow", WHY.people),
   read("/api/admin/GET/search-users", "allow", WHY.people),
   read("/api/admin/GET/server-links", "block", WHY.server),
   read("/api/admin/GET/server-report", "block", WHY.server),
