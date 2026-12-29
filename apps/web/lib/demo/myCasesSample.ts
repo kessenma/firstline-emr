@@ -110,7 +110,7 @@ export function myCasesSample(input: MyCasesSampleInput): MyCasesSample {
     { id: id("mission_roles", "amman:sara:planner"), missionId: missions.amman.id, scopeKey: missions.amman.id, userId: staff.sara.id, role: "planner", addedById: staff.amira.id, createdAt: earlier },
     { id: id("mission_roles", "irbid:huda:planner"), missionId: missions.irbid.id, scopeKey: missions.irbid.id, userId: staff.huda.id, role: "planner", addedById: staff.amira.id, createdAt: earlier },
     // Amman's surgical lead: the surgeon who leads the sample patient's care team, a member of
-    // the mission. A label after the name wherever the mission's people are listed, no right.
+    // the mission. A label after the name wherever the mission's people are listed.
     { id: id("mission_roles", "amman:omar:surgical_lead"), missionId: missions.amman.id, scopeKey: missions.amman.id, userId: staff.omar.id, role: "surgical_lead", addedById: staff.amira.id, createdAt: earlier },
   ];
   // `id` counts repeats of a key (a second call gives another id): each id is asked for once.

@@ -287,7 +287,7 @@ describe("seedDemo", () => {
     const roles = first.inserted.get("mission_roles")!;
     expect(roles.map((r) => r.userId)).toContain(seedId("users", DEMO_DOCTOR_KEY));
     expect(roles.map((r) => r.userId)).not.toContain(seedId("users", DEMO_ADMIN_KEY));
-    // Amman has one surgical lead (a label, no right): the lead of the sample patient's care
+    // Amman has one surgical lead (a label after the name): the lead of the sample patient's care
     // team, who is a member of that mission, as the app asks of anyone an admin marks.
     const amman = seedId("missions", "amman");
     const leads = roles.filter((r) => r.role === "surgical_lead");

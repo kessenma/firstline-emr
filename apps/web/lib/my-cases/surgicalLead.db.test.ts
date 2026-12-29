@@ -203,4 +203,11 @@ describe.skipIf(!url)("the surgical lead marker on a scratch database", () => {
     expect(after).toEqual(before);
     expect(before.actor.isPlanner || before.actor.isAnesthesiaLead || before.actor.isAdmin).toBe(false);
   });
+
+  // Open, and not shown by anything above: the test before this one compares a CURRENT member.
+  // Two rules count any marker row of a person without asking which marker it is (see
+  // lib/surgicalLead.guard.test.ts). Until they ask, the marker is more than a label in these
+  // two ways. Both need a change outside this file's feature (the read rule, the sync rules).
+  test.todo("someone marked who then leaves the mission reads and changes its list like someone who was never marked");
+  test.todo("a marked member's phone is sent what it was sent before (no drafts of the mission)");
 });

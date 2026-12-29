@@ -1,6 +1,8 @@
-// The surgical lead marker is a label and gives no right (docs/features/anesthesia, round 2:
-// leads are visible on a mission). An admin marks a member of a mission as its surgical lead;
-// the web shows the label after the name. No rule, gate, query, sync rule or notice reads it.
+// The surgical lead marker is meant as a label (docs/features/anesthesia, round 2: leads are
+// visible on a mission). An admin marks a member of a mission as its surgical lead; the web
+// shows the label after the name. No rule, gate, query, sync rule or notice names it.
+//
+// THIS TEST DOES NOT SHOW THAT THE MARKER GIVES NO RIGHT. It shows that nothing names it.
 //
 // Whoever reads the marker has to name it: the stored value `surgical_lead`, or its name in
 // code. This test reads the text of the files (comments included) and holds three things:
@@ -14,9 +16,12 @@
 //      number of times.
 //
 // What it cannot see: a rule that counts every marker row of a person without asking which
-// marker it is. Such a rule does not name the marker, so it passes here whatever it gives;
-// the rule for who may be marked (a member of the mission only) is tested in
-// lib/my-cases/surgicalLead.db.test.ts.
+// marker it is. Such a rule does not name the marker, so it passes here whatever it gives.
+// Two do today, written when every marker was a planner's or an anesthesia lead's: who reads
+// and changes a mission's list (canReadMission in lib/my-cases/scope.ts) and the parameters of
+// the sync rules' case_list_mission and case_drafts. To them a surgical lead's row counts like
+// the other two, so the marker is not yet only a label: see the open items in
+// lib/my-cases/surgicalLead.db.test.ts. The rule for who may be marked is tested there too.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -79,7 +84,7 @@ const RIGHTS: Array<{ what: string; path: string; atLeast: number }> = [
   { what: "the notifications server", path: "apps/notifications-server", atLeast: 5 },
 ];
 
-describe("the surgical lead marker gives no right", () => {
+describe("no rule names the surgical lead marker", () => {
   test("no file that decides a right names it", () => {
     for (const area of RIGHTS) {
       const files = filesUnder(join(REPO, area.path)).filter((file) => !isTest(file) && !(rel(file) in MAY_NAME_IT));

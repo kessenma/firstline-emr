@@ -31,7 +31,7 @@ export const MISSION_ROLE_LABELS: Record<MissionRole, MissionRoleWords> = {
   surgical_lead: {
     label: 'Surgical lead',
     plural: 'Surgical leads',
-    description: "Leads the mission's surgeons. A label only: it changes nothing they can open or do. For members of this mission.",
+    description: "Leads the mission's surgeons. A label after their name: it does not let them plan or publish. For members of this mission.",
   },
 };
 
