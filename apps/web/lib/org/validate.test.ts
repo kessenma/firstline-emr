@@ -38,6 +38,13 @@ describe("validateProfileInput", () => {
     expect(validateProfileInput({ brandPatientPages: true }).patch).toEqual({ brandPatientPages: true });
   });
 
+  test("the switch that lets anesthesia leads change the two lists is on or off, and is left alone when not sent", () => {
+    expect(validateProfileInput({ anesthesiaLeadsEditLists: true }).patch).toEqual({ anesthesiaLeadsEditLists: true });
+    expect(validateProfileInput({ anesthesiaLeadsEditLists: false }).patch).toEqual({ anesthesiaLeadsEditLists: false });
+    for (const not of ["on", 1, null]) expect(validateProfileInput({ anesthesiaLeadsEditLists: not }).errors.anesthesiaLeadsEditLists).toBeDefined();
+    expect("anesthesiaLeadsEditLists" in validateProfileInput({ showPoweredBy: true }).patch).toBe(false);
+  });
+
   test("mission file access takes one of the two choices", () => {
     expect(validateProfileInput({ missionFileAccess: "members" }).patch).toEqual({ missionFileAccess: "members" });
     expect(validateProfileInput({ missionFileAccess: "open_missions" }).patch).toEqual({
