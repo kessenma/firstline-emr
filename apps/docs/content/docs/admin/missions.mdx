@@ -28,6 +28,8 @@ code:
   - apps/mobile/src/viewModels/admin/useMissionsManagementViewModel.ts
   - apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx
   - apps/web/hooks/useMissions.ts
+  - packages/shared/src/my-cases/missionRoleLabels.ts
+  - apps/web/components/ui/lead-label.tsx
   - apps/web/components/adminDashboard/sections/missions/cases/
   - apps/web/lib/missions/membership.ts
   - apps/web/app/api/missions/[missionId]/leave/route.ts
@@ -134,6 +136,8 @@ own** with no planner. See [My cases and the Theatre list](/clinicians/my-cases/
   whoever is on the case, or anyone on the mission.
 - **Planners** and **Anesthesia lead**: any approved account, clinician or triage. Admins can always
   plan. The anesthesia lead plans anesthesia only.
+- **Surgical lead**: a member of this mission who leads its surgeons. The mark is a label: it does
+  not let them plan, publish or open any chart. See [Leads on a mission](#leads-on-a-mission).
 - **Anesthesia on this mission**: **Visiting providers** or **Given by local staff**. The **Local
   staff** list holds names without accounts that planners pick from.
 - **Rooms**, **Time zone** (filled from your browser the first time; today and tomorrow follow it
@@ -143,8 +147,33 @@ own** with no planner. See [My cases and the Theatre list](/clinicians/my-cases/
   Theatre list (**Scheduling assistant**); planners can read them there. See
   [Planner tools](/clinicians/planner-tools/#scheduling-assistant).
 - **Copy settings from…** takes the settings (the scheduling assistant's too), the local staff
-  list (optional) and the patient portal's mission settings from an earlier mission. Planners and the anesthesia lead are not
-  copied; the summary names last time's so you can mark them again.
+  list (optional) and the patient portal's mission settings from an earlier mission. Planners, the anesthesia lead and the
+  surgical lead are not copied; the summary names last time's so you can mark them again.
+
+### Leads on a mission
+
+A mission can have an **anesthesia lead** and a **surgical lead**. Each is a mark an admin puts on
+a person for that one mission, in its **Cases** settings. Staff see who they are: the label follows
+the person's name
+
+- in the **Cases** settings, under its own heading;
+- on the Theatre list, in the **People** row;
+- in the mission's **Team Members**, which staff open from their profile.
+
+<Shot id="missions-04-leads" where="web" alt="A mission's Cases settings scrolled to Planners, Anesthesia lead and Surgical lead, each with the people marked and a list to pick from"
+  marks={[
+    { title: 'Anesthesia lead', text: 'Any approved account. Plans anesthesia only.', x: 330, y: 222 },
+    { title: 'Surgical lead', text: 'A member of this mission. A label after their name.', x: 330, y: 376 },
+  ]}>
+  Local demo, signed in as amira@demo.firstline.local. Admin Dashboard → Missions Management, the
+  calendar button on Amman Orthopedic Mission. Scroll so Planners, Anesthesia lead and
+  Surgical lead are visible.
+</Shot>
+
+- To mark someone, pick them under the heading and press **Mark**. The cross beside a name takes
+  the mark away.
+- The surgical lead's list offers this mission's members only.
+- A lead's mark stays until an admin takes it away.
 
 ### Delete a mission
 

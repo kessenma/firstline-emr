@@ -13,6 +13,7 @@ import {
   type CopySettingsPreview,
   type LocalStaffInput,
   type MissionRoleInput,
+  membersOnlyRefusal,
 } from "@firstline/shared/my-cases";
 import { db } from "@/db";
 import {
@@ -27,6 +28,7 @@ import {
 } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
 import { demoAccountFilter, demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { isMissionMember } from "@/lib/missions/membership";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
 import { actorOf, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { afterCareTeamAdds, addCareTeamPlace, type CareTeamAdd } from "./careTeam";
@@ -166,6 +168,12 @@ export async function setRole(input: MissionRoleInput, session: UserSession): Pr
       .where(and(eq(users.id, input.userId), eq(users.authorized, true), demoAccountFilter(session)))
       .limit(1);
     if (!person) throw notFound("Account Not Found");
+    // A surgical lead is one of the mission's own members. Planners and anesthesia leads keep
+    // their rule (any approved account). Taking a marker away is never refused here.
+    if (input.on && input.role === "surgical_lead") {
+      const member = scope.missionId !== null && (await isMissionMember(tx, input.userId, scope.missionId));
+      if (!member) throw new MyCasesError("invalid", membersOnlyRefusal(input.role), ["userId must be a member of the mission"]);
+    }
     const where = and(
       eq(missionRoles.scopeKey, scope.scopeKey),
       eq(missionRoles.userId, input.userId),
@@ -199,7 +207,7 @@ export function validateRoleInput(body: unknown): MissionRoleInput {
   const uuid = /^[0-9a-f-]{36}$/i;
   if (missionId !== null && (typeof missionId !== "string" || !uuid.test(missionId))) details.push("missionId must be a mission id, or null");
   if (typeof o.userId !== "string" || !uuid.test(o.userId)) details.push("userId must be an account id");
-  if (o.role !== "planner" && o.role !== "anesthesia_lead") details.push("role must be planner or anesthesia_lead");
+  if (o.role !== "planner" && o.role !== "anesthesia_lead" && o.role !== "surgical_lead") details.push("role must be planner, anesthesia_lead or surgical_lead");
   if (typeof o.on !== "boolean") details.push("on must be true or false");
   if (details.length) throw invalid(details);
   return { missionId: missionId as string | null, userId: o.userId as string, role: o.role as MissionRoleInput["role"], on: o.on as boolean };
@@ -322,6 +330,7 @@ export async function copyPreview(fromMissionId: string, toMissionId: string, se
     lastTime: {
       planners: from.roles.filter((r) => r.role === "planner").map((r) => r.userName),
       anesthesiaLeads: from.roles.filter((r) => r.role === "anesthesia_lead").map((r) => r.userName),
+      surgicalLeads: from.roles.filter((r) => r.role === "surgical_lead").map((r) => r.userName),
     },
   };
 }

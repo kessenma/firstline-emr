@@ -45,8 +45,19 @@ export const ASSIGNMENT_VIA = ['self', 'planner', 'call'] as const;
 export type AssignmentVia = (typeof ASSIGNMENT_VIA)[number];
 
 /** D5: markers per mission, never account types or provider kinds. */
-export const MISSION_ROLES = ['planner', 'anesthesia_lead'] as const;
+export const MISSION_ROLES = ['planner', 'anesthesia_lead', 'surgical_lead'] as const;
 export type MissionRole = (typeof MISSION_ROLES)[number];
+
+/**
+ * The markers that plan: the planning rule reads them, and their holders read and change the
+ * mission's list whether or not they are its members (contract: Who reads a mission's list).
+ * Any other marker is a label. A marker added to MISSION_ROLES stays outside this list until
+ * someone puts it here.
+ */
+export const PLANNING_MISSION_ROLES = ['planner', 'anesthesia_lead'] as const satisfies readonly MissionRole[];
+export type PlanningMissionRole = (typeof PLANNING_MISSION_ROLES)[number];
+export const isPlanningMissionRole = (role: unknown): role is PlanningMissionRole =>
+  (PLANNING_MISSION_ROLES as readonly unknown[]).includes(role);
 
 /** D16. */
 export const CALL_GAPS = ['surgeon', 'assistant', 'anesthesia'] as const;
@@ -535,7 +546,7 @@ export interface CopySettingsPreview {
   changes: Array<{ field: keyof CaseSettings; from: unknown; to: unknown }>;
   localStaff: { count: number; names: string[] };
   portal: { from: Record<string, unknown>; to: Record<string, unknown> | null } | null;
-  lastTime: { planners: string[]; anesthesiaLeads: string[] };
+  lastTime: { planners: string[]; anesthesiaLeads: string[]; surgicalLeads: string[] };
 }
 
 export interface CopySettingsInput {
