@@ -8,7 +8,7 @@ import { eq } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { storageService } from "@/lib/storage";
 import { storedFileResponse } from "@/lib/storage/fileResponse";
-import { encryptBackup } from "@/lib/backup/encryptionService";
+import { decryptBackup, encryptBackup } from "@/lib/backup/encryptionService";
 import { BACKUP_MIN_PASSPHRASE_LENGTH, BACKUP_FILE_EXTENSION } from "@firstline/shared/backup";
 
 export async function POST(
@@ -53,20 +53,35 @@ export async function POST(
       );
     }
 
-    // Read the backup JSON from storage (this route encrypts it in memory, as before)
-    const jsonBuffer = await storageService.readObjectBytes(backup.filePath);
+    // Read the stored backup (in memory, as before)
+    const storedBytes = await storageService.readObjectBytes(backup.filePath);
 
-    // Encrypt
-    const encrypted = encryptBackup(jsonBuffer, passphrase);
+    // An encrypted backup is handed over as stored: encrypting it again made a file nothing can
+    // restore. The passphrase must be the one it was made with, which is what restoring it will
+    // ask for. A plain backup is encrypted with the passphrase given.
+    let fileBytes: Buffer;
+    if (backup.encrypted) {
+      try {
+        decryptBackup(storedBytes, passphrase);
+      } catch {
+        return NextResponse.json(
+          { message: "This backup is already encrypted. Enter the passphrase it was made with." },
+          { status: 400 },
+        );
+      }
+      fileBytes = storedBytes;
+    } else {
+      fileBytes = encryptBackup(storedBytes, passphrase);
+    }
 
-    // Build filename
-    const baseName = backup.fileName?.replace(/\.json$/i, "") || "backup";
+    // Build filename: the stored name without its extension (.json or .firstline-backup), then ours
+    const baseName = backup.fileName?.replace(/\.(json|firstline-backup)$/i, "") || "backup";
     const downloadName = `${baseName}${BACKUP_FILE_EXTENSION}`;
 
-    return storedFileResponse(new Uint8Array(encrypted), {
+    return storedFileResponse(new Uint8Array(fileBytes), {
       fileName: downloadName,
       file: { made: "backup-copy" },
-      size: encrypted.length,
+      size: fileBytes.length,
       cacheControl: "no-store",
     });
   } catch (error) {
