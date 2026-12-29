@@ -26,6 +26,12 @@ before changing the feature, and keep it current afterwards (page, code list, on
 big changes). The rules are in [AGENTS.md](AGENTS.md) ("Docs and code stay linked") and
 [apps/docs/CLAUDE.md](apps/docs/CLAUDE.md).
 
+## Open questions go on the questions site
+
+Questions for the maintainer go on a board of the private questions site, one board per plan,
+spike or thread, with the doc's `Q<n>` ids and the default first. How: [AGENTS.md](AGENTS.md)
+("Questions for the maintainer").
+
 ## Demo server
 
 One public server runs as a demo with made-up patients (`docs/features/demo-mode-plan.md`; what clients rely on is in `demo-mode-contract.md`). Every other server is untouched by this code as long as these hold:
