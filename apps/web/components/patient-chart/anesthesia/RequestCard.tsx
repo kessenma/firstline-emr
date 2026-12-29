@@ -124,7 +124,7 @@ export function RequestCardView({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-lg font-semibold text-foreground">{REQUEST_CARD_TITLE}</h3>
         {mayAsk && !form.open && (
-          <Button type="button" size="sm" onClick={onOpenForm} data-request-ask>
+          <Button type="button" intent="primary" size="sm" onClick={onOpenForm} data-request-ask>
             {ASK_BUTTON}
           </Button>
         )}
@@ -287,7 +287,7 @@ export function RequestCardView({
             </Alert>
           )}
           <div className="flex flex-wrap gap-2">
-            <Button type="submit" size="sm" disabled={form.sending} data-request-send>
+            <Button type="submit" intent="primary" size="sm" disabled={form.sending} data-request-send>
               {form.sending ? "Sending…" : SEND_REQUEST_BUTTON}
             </Button>
             <Button type="button" size="sm" intent="outline" disabled={form.sending} onClick={onCancelForm}>
