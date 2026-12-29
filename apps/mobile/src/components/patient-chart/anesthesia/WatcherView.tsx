@@ -22,6 +22,7 @@ import { caseTimers } from '@firstline/shared/anesthesia';
 import type { AnesCase, CaseRecord } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { CaseHeader } from './CaseHeader';
+import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
 import { BigButton, QuietChip, SectionLabel } from './parts';
 
@@ -51,6 +52,7 @@ export const WatcherView: React.FC<{
 
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-watcher-view">
+      <EmergencyManualEntry row testID="anesthesia-watcher-emergency-manual" />
       <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -136,8 +138,11 @@ const styles = StyleSheet.create({
   round: {
     minHeight: 120,
   },
+  // The label is larger than the Button's own (17 pt in a 22 pt line): it needs a line of its
+  // own height too, or the top of the word is cut off on an iPhone.
   roundLabel: {
     fontSize: typography.fontSize.xxxl,
+    lineHeight: Math.round(typography.fontSize.xxxl * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   drugs: {

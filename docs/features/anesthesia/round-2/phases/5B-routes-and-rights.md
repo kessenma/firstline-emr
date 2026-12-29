@@ -90,3 +90,19 @@ history line for each. Web types and tests, shared tests, against the baseline.
 
 The guard test and the database test pass, every route answers per the contract on a local
 stack, and the report lists each right the phase added in one line each.
+
+## Added on the night of 28 Dec 2026
+
+Built on `feat/anes2-routes`. The work order's D32, as built:
+
+- Every right this phase adds asks for three things at once: the marker by name
+  (`anesthesia_lead`), current membership of that mission, and a mission that is not completed.
+  `leadsMission` in `packages/shared/src/anesthesia/leadRights.ts` answers it;
+  `apps/web/lib/anesthesia/leadStanding.ts` reads the three facts.
+- The guard test (`apps/web/lib/anesthesia/leadRights.guard.test.ts`) walks one account through
+  each state: marked and a member; the same account on another mission; the mission completed;
+  the marker taken away; gone from the mission with the marker row still there; holding only
+  `surgical_lead`; holding only a planner's marker. It also reads the code: no rule of this round
+  counts marker rows.
+- From the lead's read: taking a request needs a clinician account.
+- It goes to `main` alone, after Phases 5 and 14.

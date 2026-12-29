@@ -34,6 +34,11 @@ jest.mock('../../../../contexts/ThemeContext', () => ({
   useIsDarkMode: () => false,
 }));
 const mockColors: Record<string, string> = lightColors;
+// The views of an open case draw the Emergency manual button, which reads the organization's
+// Beta switch (on here, as on every screen that draws these views).
+jest.mock('../../../../hooks/useOrgProfile', () => ({
+  useOrgProfile: () => ({ profile: { displayName: 'Clinic', betaFeatures: ['anesthesia_record'] } }),
+}));
 jest.mock('../../../BottomSheet', () => ({
   BottomSheet: ({ visible, children }: { visible: boolean; children: React.ReactNode }) => (visible ? children : null),
 }));
