@@ -73,4 +73,27 @@ describe('TelegramLinkCode', () => {
     expect(screen.queryByText('Copy Code')).toBeNull();
     warn.mockRestore();
   });
+
+  it('back online: the button is offered again and the sentence goes', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => {});
+    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
+    const screen = renderScreen();
+    fireEvent.press(screen.getByText('Generate Link Code'));
+    await waitFor(() => expect(screen.getByText(NEEDS_CONNECTION_MESSAGE)).toBeTruthy());
+
+    // The phone notices it is offline, then the connection comes back.
+    mockConnected = false;
+    screen.rerender(<TelegramLinkCode patientId="patient-1" patientName="Test Patient" />);
+    mockConnected = true;
+    screen.rerender(<TelegramLinkCode patientId="patient-1" patientName="Test Patient" />);
+
+    expect(screen.queryByText(NEEDS_CONNECTION_MESSAGE)).toBeNull();
+    fetchMock.mockResolvedValue({
+      ok: true,
+      json: async () => ({ code: 'XYZ789', expiresAt: '2099-01-01T00:00:00.000Z' }),
+    });
+    fireEvent.press(screen.getByText('Generate Link Code'));
+    await waitFor(() => expect(screen.getByText('XYZ789')).toBeTruthy());
+    warn.mockRestore();
+  });
 });

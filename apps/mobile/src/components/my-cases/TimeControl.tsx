@@ -45,7 +45,13 @@ export const TimePrefsForm: React.FC<{ value: TimePrefs; onChange: (next: TimePr
           <Text style={[styles.label, { color: colors.text }]}>Home time zone</Text>
           <TextInput
             value={home}
-            onChangeText={setHome}
+            onChangeText={(t) => {
+              setHome(t);
+              // Taken as typed: a tap on "Show times this way" can come before the keyboard's
+              // end of editing (iOS), which left the zone out of what was shown.
+              const z = t.trim();
+              if (!z || isValidTimeZone(z)) onChange({ ...value, homeTimeZone: z || null });
+            }}
             onEndEditing={() => {
               const z = home.trim();
               if (!z || isValidTimeZone(z)) onChange({ ...value, homeTimeZone: z || null });
@@ -81,7 +87,7 @@ export const TimeControl: React.FC<{ prefs: TimePrefs; onChange: (next: TimePref
   return (
     <View style={styles.line}>
       <Text style={[styles.small, styles.grow, { color: colors.textSecondary }]} numberOfLines={2}>
-        {`Times: ${prefsWords(prefs).toLowerCase()}${fromView ? ' (only here)' : ''}`}
+        {`Times: ${prefsWords(prefs)}${fromView ? ' (only here)' : ''}`}
       </Text>
       <TouchableOpacity
         onPress={() => {
