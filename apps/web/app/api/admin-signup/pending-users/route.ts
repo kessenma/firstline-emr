@@ -4,8 +4,8 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
-import { users } from "@/db/schema";
-import { eq, and, desc } from "drizzle-orm";
+import { userFollowUpEmails, users } from "@/db/schema";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
@@ -43,9 +43,44 @@ export async function GET(request: NextRequest) {
       )
       .orderBy(desc(users.emailSentDate));
 
+    // The follow-up emails already sent to each of them (send-follow-up records every one),
+    // oldest first, for the admin-created users table's "Follow-up Emails" column.
+    const ids = pendingUsers.map((u) => u.id);
+    const sent = ids.length
+      ? await db
+          .select({
+            userId: userFollowUpEmails.userId,
+            sentByAdminId: userFollowUpEmails.sentByAdminId,
+            sentByAdminEmail: userFollowUpEmails.sentByAdminEmail,
+            sentByAdminName: userFollowUpEmails.sentByAdminName,
+            sentAt: userFollowUpEmails.sentAt,
+            emailType: userFollowUpEmails.emailType,
+          })
+          .from(userFollowUpEmails)
+          .where(inArray(userFollowUpEmails.userId, ids))
+          .orderBy(asc(userFollowUpEmails.sentAt))
+      : [];
+    const followUpsOf = new Map<string, unknown[]>();
+    for (const row of sent) {
+      const list = followUpsOf.get(row.userId) ?? [];
+      list.push({
+        sentBy: {
+          adminId: row.sentByAdminId,
+          adminEmail: row.sentByAdminEmail,
+          adminName: row.sentByAdminName,
+        },
+        sentAt: row.sentAt,
+        emailType: row.emailType,
+      });
+      followUpsOf.set(row.userId, list);
+    }
+
     return NextResponse.json({
       success: true,
-      pendingUsers,
+      pendingUsers: pendingUsers.map((u) => ({
+        ...u,
+        followUpEmails: followUpsOf.get(u.id) ?? [],
+      })),
     });
   } catch (error) {
     console.error("Fetch pending users error:", error);
