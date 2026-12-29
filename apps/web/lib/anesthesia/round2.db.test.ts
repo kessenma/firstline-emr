@@ -1416,7 +1416,7 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
 
     // What a level reads when an account states one is held beside its reader
     // (lib/anesthesia-settings/team.db.test.ts): no file of this folder names a kind.
-    test("the team: the lead first, then Anesthesia, then the rest; local staff at the end", async () => {
+    test("the team: the anesthesia lead first, then another lead, then Anesthesia, then the rest; local staff at the end", async () => {
       const staff = await one<{ id: string }>(
         `insert into mission_local_staff (mission_id, scope_key, name, role) values ($1::uuid, $1::text, 'Made-up local nurse', 'Recovery nurse') returning id`,
         [A.id],
@@ -1425,10 +1425,12 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
         const answer = await team(people.surgeon, A.id);
         expect(answer.status).toBe(200);
         const names = answer.body.team.map((m: { name: string }) => m.name);
-        // The lead, then the two who hold Anesthesia, then everyone else by name. The ex-member is not there.
-        expect(names).toEqual(["Made-up lead", "Made-up anes", "Made-up anes2", "Made-up label", "Made-up planner", "Made-up surgeon", "Made-up triage"]);
+        // The anesthesia lead, then the one who holds the surgical lead's label, then the two who hold
+        // Anesthesia, then everyone else by name (a planner is no lead). The ex-member is not there.
+        expect(names).toEqual(["Made-up lead", "Made-up label", "Made-up anes", "Made-up anes2", "Made-up planner", "Made-up surgeon", "Made-up triage"]);
         const byName = Object.fromEntries(answer.body.team.map((m: { name: string }) => [m.name, m]));
         expect(byName["Made-up lead"].markers).toEqual(["anesthesia_lead"]);
+        expect(byName["Made-up label"].markers).toEqual(["surgical_lead"]);
         expect(byName["Made-up planner"].markers).toEqual(["planner"]);
         expect(byName["Made-up anes"]).toMatchObject({ specialties: [ANESTHESIA], level: "Not stated", markers: [] });
         expect(byName["Made-up surgeon"]).toMatchObject({ specialties: [SPINE], level: "Not stated" });
