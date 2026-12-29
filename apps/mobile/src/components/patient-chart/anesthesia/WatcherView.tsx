@@ -22,6 +22,7 @@ import { caseTimers } from '@firstline/shared/anesthesia';
 import type { AnesCase, CaseRecord } from '@firstline/shared/anesthesia';
 import type { LimitTable } from '@firstline/shared/anesthesia';
 import { CaseHeader } from './CaseHeader';
+import { EmergencyManualEntry } from './EmergencyManualEntry';
 import { CaseLimitCheck } from './LimitCheck';
 import { BigButton, QuietChip, SectionLabel } from './parts';
 
@@ -51,6 +52,7 @@ export const WatcherView: React.FC<{
 
   return (
     <ScrollView contentContainerStyle={styles.content} testID="anesthesia-watcher-view">
+      <EmergencyManualEntry row testID="anesthesia-watcher-emergency-manual" />
       <CaseHeader anesCase={anesCase} facts={facts} timers={timers} nowMs={nowMs} />
 
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>

@@ -22,6 +22,7 @@ import { ChartingAsBar, ChartingBar, HandoverPanel, TakeOverDialog } from '../..
 import { ChecklistPanel } from '../../components/patient-chart/anesthesia/ChecklistPanel';
 import { ControlledDrugPanel } from '../../components/patient-chart/anesthesia/ControlledDrugPanel';
 import { DosePanel } from '../../components/patient-chart/anesthesia/DosePanel';
+import { EmergencyManualPage } from '../../components/patient-chart/anesthesia/EmergencyManualEntry';
 import { FluidPanel, NotePanel } from '../../components/patient-chart/anesthesia/FluidNotePanels';
 import { NowView } from '../../components/patient-chart/anesthesia/NowView';
 import { PageView } from '../../components/patient-chart/anesthesia/PageView';
@@ -492,6 +493,16 @@ const CaseBody: React.FC<{ caseId: string; onBack: () => void }> = ({ caseId, on
   );
 };
 
+/**
+ * Keeps the page of the Emergency manual last read from this case for as long as the case is
+ * open. The button is in the tab's view, and that view is gone while a form is open or another
+ * tab is shown; this is not.
+ */
+const ManualPageKept: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const page = useRef<number | null>(null);
+  return <EmergencyManualPage.Provider value={page}>{children}</EmergencyManualPage.Provider>;
+};
+
 export default function AnesthesiaCaseScreen() {
   // Android: no screenshots or recents picture of a chart (services/secureScreen.ts).
   useSecureScreen();
@@ -500,7 +511,15 @@ export default function AnesthesiaCaseScreen() {
   const { caseId } = route.params;
   useHideTabBar();
   const back = () => navigation.goBack();
-  return <AnesthesiaScreen onBack={back}>{() => <CaseBody caseId={caseId} onBack={back} />}</AnesthesiaScreen>;
+  return (
+    <AnesthesiaScreen onBack={back}>
+      {() => (
+        <ManualPageKept>
+          <CaseBody caseId={caseId} onBack={back} />
+        </ManualPageKept>
+      )}
+    </AnesthesiaScreen>
+  );
 }
 
 const styles = StyleSheet.create({
