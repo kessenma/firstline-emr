@@ -306,7 +306,8 @@ export default function TranslationServiceView() {
               </View>
               <View style={[styles.statItem, { backgroundColor: colors.background }]}>
                 <Text style={[styles.statValue, { color: colors.text }]}>
-                  {(cacheStats.hit_rate * 100).toFixed(1)}%
+                  {/* Already a percentage: the service sends hits / total * 100. */}
+                  {Number(cacheStats.hit_rate).toFixed(1)}%
                 </Text>
                 <Text style={[styles.statLabel, { color: colors.textSecondary }]}>
                   Hit Rate

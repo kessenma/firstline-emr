@@ -50,6 +50,7 @@ interface CacheStats {
   hits: number;
   misses: number;
   evictions: number;
+  /** Already a percentage (0-100), rounded to two places by the service. */
   hit_rate: number;
 }
 
