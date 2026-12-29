@@ -18,7 +18,7 @@ import { isClinician } from "@firstline/shared/user";
 import { db } from "@/db";
 import { caseAssignments, caseCalls, notifications, patients, userNotifications, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
-import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { demoAccountFilter } from "@/lib/demo/spaceFilter";
 import { patientSpecialtyNames, personSpecialtyNames } from "@/lib/specialties/read";
 import { addMember, missionIdsSql } from "@/lib/missions/membership";
 import { MyCasesError, invalid, notFound, sessionName } from "./http";
@@ -53,7 +53,7 @@ async function candidatesOf(tx: MyCasesTx, missionId: string | null, session: Us
   const all = await tx
     .select({ id: users.id, accountType: users.accountType, missions: missionIdsSql(users.id), specialties: personSpecialtyNames("users") })
     .from(users)
-    .where(and(eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)));
+    .where(and(eq(users.authorized, true), demoAccountFilter(session)));
   const members = missionId ? all.filter((r) => (r.missions ?? []).includes(missionId)) : all;
   const rows = members.length > 0 ? members : all;
   return rows.map((r) => ({

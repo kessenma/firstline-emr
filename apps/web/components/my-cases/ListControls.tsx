@@ -122,21 +122,27 @@ export function ViewAndDay({
         </Button>
       )}
       {view !== "mission" && (
-        <div className="flex items-center gap-1">
-          <IconButton type="button" label="Earlier" icon={<ChevronLeft />} size="icon-sm" onClick={() => go(-1)} />
-          <Button type="button" size="sm" intent={day === today ? "primary" : "outline"} onClick={() => onDay(today)}>
-            Today
-          </Button>
-          {view !== "month" && (
-            <Button type="button" size="sm" intent={day === addDays(today, 1) ? "primary" : "outline"} onClick={() => onDay(addDays(today, 1))}>
-              Tomorrow
+        // The day bar wraps on a phone-width screen: the arrows and Today / Tomorrow stay together,
+        // the date field and its word go to the next line instead of widening the page.
+        <div data-day-bar className="flex min-w-0 max-w-full flex-wrap items-center gap-x-1 gap-y-2">
+          <div className="flex items-center gap-1">
+            <IconButton type="button" label="Earlier" icon={<ChevronLeft />} size="icon-sm" onClick={() => go(-1)} />
+            <Button type="button" size="sm" intent={day === today ? "primary" : "outline"} onClick={() => onDay(today)}>
+              Today
             </Button>
-          )}
-          <IconButton type="button" label="Later" icon={<ChevronRight />} size="icon-sm" onClick={() => go(1)} />
-          <div className="w-40">
-            <Input type="date" aria-label="Day" value={day} onChange={(e) => e.target.value && onDay(e.target.value)} />
+            {view !== "month" && (
+              <Button type="button" size="sm" intent={day === addDays(today, 1) ? "primary" : "outline"} onClick={() => onDay(addDays(today, 1))}>
+                Tomorrow
+              </Button>
+            )}
+            <IconButton type="button" label="Later" icon={<ChevronRight />} size="icon-sm" onClick={() => go(1)} />
           </div>
-          <span className="text-sm font-medium">{view === "month" ? monthWord(day) : dayWord(day, today)}</span>
+          <div className="flex items-center gap-2">
+            <div className="w-40">
+              <Input type="date" aria-label="Day" value={day} onChange={(e) => e.target.value && onDay(e.target.value)} />
+            </div>
+            <span className="text-sm font-medium">{view === "month" ? monthWord(day) : dayWord(day, today)}</span>
+          </div>
         </div>
       )}
     </div>
