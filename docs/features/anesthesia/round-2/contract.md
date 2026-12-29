@@ -357,9 +357,10 @@ the others come with their phase.
   `operation` left out is the short kind's label. `staffing_mode` and `monitors` are stored
   null unless sent, as on a planned case. It changes no status of the patient. Its doses go
   through the same route and rules as any dose.
-- **Request actions** (`REQUEST_ACTIONS`). `take`: a clinician who is a current member of that
-  mission and holds the Anesthesia specialty, the mission's anesthesia lead, or an admin who is
-  a clinician. `give_back`: the holder. `give_to`: the lead and admins, to a named person who
+- **Request actions** (`REQUEST_ACTIONS`). `take`: always a clinician, since taking puts the
+  person on a care team: a current member of that mission who holds the Anesthesia specialty,
+  the mission's anesthesia lead, or an admin. A lead or an admin whose account is not a
+  clinician takes nothing and can be given nothing. `give_back`: the holder. `give_to`: the lead and admins, to a named person who
   could take it (400 otherwise). `withdraw`: the asker, the lead and admins. `close` (reason
   `done`): the holder, the lead and admins. Every action writes one line to
   `anesthesia_request_events`. Taking a request one already holds changes nothing.

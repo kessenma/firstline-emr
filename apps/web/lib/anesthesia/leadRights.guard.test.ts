@@ -57,10 +57,13 @@ const STATES: Record<string, Omit<MissionStanding, "isAdmin">> = {
   "only a planner's row, a member": { markers: ["planner"], isCurrentMember: true, missionCompleted: false },
 };
 
-/** Everything the round lets a lead do, for an account that is no admin and holds no specialty. */
-function rightsOf(state: Omit<MissionStanding, "isAdmin">) {
+/**
+ * Everything the round lets a lead do, for an account that is no admin and holds no specialty.
+ * A clinician unless said: the marker is given to any approved account.
+ */
+function rightsOf(state: Omit<MissionStanding, "isAdmin">, isClinician = true) {
   const standing: MissionStanding = { ...state, isAdmin: false };
-  const person = { ...standing, userId: "the-account", isClinician: true, holdsAnesthesia: false };
+  const person = { ...standing, userId: "the-account", isClinician, holdsAnesthesia: false };
   const request = { askedById: "someone-else", heldById: "another-person" };
   const staff = { ...standing, markers: [], isCurrentMember: true, missionCompleted: false, isClinician: true, holdsAnesthesia: true };
   const lists = (switchOn: boolean) =>
@@ -105,6 +108,18 @@ describe("what the anesthesia lead marker gives, state by state", () => {
       close: true,
       toldAgain: true,
     });
+  });
+
+  test("the same lead on an account that is not a clinician: everything but taking, which puts a person on a care team", () => {
+    const asClinician = rightsOf(STATES["marked, a member, mission running"]);
+    const notOne = rightsOf(STATES["marked, a member, mission running"], false);
+    expect(notOne).toEqual({ ...asClinician, take: false });
+    // And nobody can hand them a request either: give_to asks the same rule of the named person.
+    const lead = { ...STATES["marked, a member, mission running"], isAdmin: false, userId: "the-lead", isClinician: false, holdsAnesthesia: true };
+    const admin = { markers: [], isCurrentMember: false, missionCompleted: false, isAdmin: true, userId: "an-admin", isClinician: true, holdsAnesthesia: false };
+    expect(decideRequestMove("give_to", admin, { askedById: "someone-else", heldById: null }, lead).allowed).toBe(false);
+    // No state of a non-clinician account takes a request.
+    for (const state of Object.values(STATES)) expect(rightsOf(state, false).take).toBe(false);
   });
 
   test("of no other mission", () => {

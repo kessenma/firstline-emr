@@ -4,9 +4,11 @@
 import { describe, expect, test } from 'bun:test';
 import {
   ANESTHESIA_LEAD_MARKER,
+  GIVE_TO_TARGET_MESSAGE,
   GUARDED_LISTS,
   LISTS_SWITCH_OFF_MESSAGE,
   ONLY_ADMIN_LIST_MESSAGE,
+  TAKE_REFUSED_MESSAGE,
   decideListWrite,
   decideRequestMove,
   isToldAgain,
@@ -140,6 +142,23 @@ describe('requests', () => {
     expect(mayTakeRequest(person())).toBe(false);
     expect(mayTakeRequest(person({ holdsAnesthesia: true, isClinician: false }))).toBe(false);
     expect(mayTakeRequest(person({ isAdmin: true, isClinician: false }))).toBe(false);
+  });
+
+  test('taking needs a clinician in every branch, the lead included; the lead keeps every other move', () => {
+    const lead = person({ markers: [ANESTHESIA_LEAD_MARKER], isClinician: false });
+    const staff = person({ userId: 'u-2', holdsAnesthesia: true });
+    expect(mayTakeRequest(lead)).toBe(false);
+    expect(mayTakeRequest({ ...lead, holdsAnesthesia: true })).toBe(false);
+    expect(decideRequestMove('take', lead, open)).toEqual({ allowed: false, message: TAKE_REFUSED_MESSAGE });
+    // Given to: the same rule is asked of the named person.
+    expect(decideRequestMove('give_to', person({ isAdmin: true }), open, lead)).toEqual({ allowed: false, message: GIVE_TO_TARGET_MESSAGE });
+    expect(decideRequestMove('give_to', person({ markers: [ANESTHESIA_LEAD_MARKER] }), open, lead).allowed).toBe(false);
+    // What the lead still does, whatever the account is.
+    expect(decideRequestMove('give_to', lead, open, staff).allowed).toBe(true);
+    expect(decideRequestMove('withdraw', lead, held).allowed).toBe(true);
+    expect(decideRequestMove('close', lead, held).allowed).toBe(true);
+    expect(mayChangeMissionAnesthesia(lead)).toBe(true);
+    expect(TAKE_REFUSED_MESSAGE).toContain('Only a clinician');
   });
 
   test('taking needs current membership, the lead included', () => {

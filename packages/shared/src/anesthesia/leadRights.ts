@@ -94,7 +94,7 @@ export interface RequestStanding extends MissionStanding {
 }
 
 export const TAKE_REFUSED_MESSAGE =
-  "Only anesthesia staff on this mission, the mission's anesthesia lead or an admin who is a clinician can take a request.";
+  "Only a clinician can take a request: anesthesia staff on this mission, the mission's anesthesia lead, or an admin.";
 export const GIVE_BACK_REFUSED_MESSAGE = 'Only the person who holds a request can give it back.';
 export const GIVE_TO_REFUSED_MESSAGE = "Only the mission's anesthesia lead or an admin can give a request to someone.";
 export const GIVE_TO_TARGET_MESSAGE = 'That person could not take this request.';
@@ -104,13 +104,15 @@ export const CLOSE_REFUSED_MESSAGE =
   "Only the person who holds a request, the mission's anesthesia lead or an admin can close it.";
 
 /**
- * Who may take a request: a clinician who is a current member of the mission and holds
- * Anesthesia, the mission's anesthesia lead, or an admin who is a clinician.
+ * Who may take a request. Always a clinician, since taking puts the person on the patient's
+ * care team: an admin, the mission's anesthesia lead, or a current member of the mission who
+ * holds Anesthesia. The marker is given to any approved account, so the lead is asked too.
  */
 export function mayTakeRequest(s: Omit<RequestStanding, 'userId'>): boolean {
-  if (s.isAdmin && s.isClinician) return true;
+  if (!s.isClinician) return false;
+  if (s.isAdmin) return true;
   if (leadsMission(s)) return true;
-  return s.isClinician && s.holdsAnesthesia && s.isCurrentMember;
+  return s.holdsAnesthesia && s.isCurrentMember;
 }
 
 export type RequestMove = 'take' | 'give_back' | 'give_to' | 'withdraw' | 'close';

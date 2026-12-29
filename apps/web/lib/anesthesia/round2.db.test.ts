@@ -808,6 +808,34 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       }
     });
 
+    test("a lead whose account is not a clinician takes nothing and is given nothing; the lead's other rights stay", async () => {
+      const lead = await person("triageLead", { type: TRIAGE });
+      await join(lead, A);
+      await marker(lead, A, "anesthesia_lead");
+      try {
+        const patientId = await patient(A);
+        const id = (await ask(people.surgeon, patientId, { urgency: "later" })).body.request.id;
+        const chartBefore = await chartOf(lead, patientId);
+        const taken = await move(lead, id, "take");
+        expect(taken.status).toBe(403);
+        expect(taken.body).toMatchObject({ code: "not_allowed", error: "Only a clinician can take a request: anesthesia staff on this mission, the mission's anesthesia lead, or an admin." });
+        const handed = await move(people.admin, id, "give_to", lead.userId);
+        expect(handed.status).toBe(400);
+        expect(handed.body.details).toEqual(["That person could not take this request."]);
+        expect(await careTeamRow(lead, patientId)).toEqual([]);
+        expect(await chartOf(lead, patientId)).toBe(chartBefore);
+        expect((await one(`select held_by_id from anesthesia_requests where id = $1`, [id])).held_by_id).toBeNull();
+        // Settings, give to, withdraw: as for any lead.
+        expect((await putSettings(lead, A.id, { recoveryRoundMinutes: 20 })).status).toBe(200);
+        expect((await move(lead, id, "give_to", people.anes.userId)).status).toBe(200);
+        expect((await move(lead, id, "withdraw")).status).toBe(200);
+      } finally {
+        await q(`delete from mission_roles where user_id = $1`, [lead.userId]);
+        await leave(lead, A);
+        await q(`update mission_anesthesia_settings set updated_by_id = $2, updated_by_name = 'Made-up lead' where scope_key = $1`, [A.id, people.lead.userId]);
+      }
+    });
+
     test("give to a named person: the lead and admins, to someone who could take it; each move tells who it should", async () => {
       const patientId = await patient(A);
       const id = (await ask(people.surgeon, patientId, { urgency: "later" })).body.request.id;
