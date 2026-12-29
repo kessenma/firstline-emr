@@ -48,6 +48,7 @@ const MAY_NAME_IT: Record<string, string> = {
   "packages/shared/src/my-cases/missionRoleLabels.ts": "Its words, and that it is shown as a label after a name.",
   "apps/web/lib/my-cases/settings.ts": "Who may be marked: takes the value, refuses someone who is not on the mission, names last time's in the copy preview.",
   "apps/web/components/adminDashboard/sections/missions/cases/MissionCasesDialog.tsx": "The block where an admin sets it, offering the mission's members only.",
+  "apps/web/lib/demo/myCasesSample.ts": "The demo's made-up clinic: one seeded surgical lead on the Amman mission.",
 };
 
 /** The listed file beside a gate: the value in the rule for who may be marked, twice in the
