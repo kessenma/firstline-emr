@@ -23,12 +23,12 @@ import {
   FolderOpen,
   ChevronDown,
   ChevronUp,
-  ExternalLink,
 } from 'lucide-react-native';
 import { useThemeColors } from '../../../../contexts/ThemeContext';
 import { spacing, borderRadius, typography } from '../../../../utils/theme';
 import { useBackupViewModel } from '../../../../viewModels/admin/useBackupViewModel';
 import PassphraseModal from './PassphraseModal';
+import { StorageFileRow } from './StorageFileRow';
 import type { BackupMode } from '@firstline/shared/admin';
 
 export default function BackupView() {
@@ -63,6 +63,8 @@ export default function BackupView() {
 
   const getTableCount = (tableName: string) =>
     tableCounts.find((t) => t.tableName === tableName)?.count ?? 0;
+  const getTableError = (tableName: string) =>
+    tableCounts.find((t) => t.tableName === tableName)?.error;
 
   const totalSelectedRecords = selectedTables.reduce(
     (sum, t) => sum + getTableCount(t),
@@ -161,6 +163,7 @@ export default function BackupView() {
         {availableTables.map((tableName) => {
           const isSelected = selectedTables.includes(tableName);
           const count = getTableCount(tableName);
+          const readError = getTableError(tableName);
           const Icon = isSelected ? CheckSquare : Square;
 
           return (
@@ -184,9 +187,18 @@ export default function BackupView() {
               >
                 {tableName}
               </Text>
-              <Text style={[styles.tableCount, { color: colors.textSecondary }]}>
-                {count} records
-              </Text>
+              {readError ? (
+                <Text
+                  style={[styles.tableCount, { color: colors.error }]}
+                  accessibilityLabel={`${tableName}: couldn't read on this phone. ${readError}`}
+                >
+                  Couldn't read
+                </Text>
+              ) : (
+                <Text style={[styles.tableCount, { color: colors.textSecondary }]}>
+                  {count} records
+                </Text>
+              )}
             </TouchableOpacity>
           );
         })}
@@ -453,31 +465,11 @@ export default function BackupView() {
               </Text>
             ) : (
               storageFiles.map((file) => (
-                <View
+                <StorageFileRow
                   key={file.key}
-                  style={[
-                    styles.storageFileRow,
-                    { borderBottomColor: colors.border },
-                  ]}
-                >
-                  <View style={styles.storageFileInfo}>
-                    <Text
-                      style={[styles.storageFileName, { color: colors.text }]}
-                      numberOfLines={1}
-                    >
-                      {file.fileName}
-                    </Text>
-                    <Text
-                      style={[styles.metaText, { color: colors.textSecondary }]}
-                    >
-                      {formatFileSize(file.fileSize)}
-                      {file.lastModified ? ` · ${formatDate(file.lastModified)}` : ''}
-                    </Text>
-                  </View>
-                  {file.downloadUrl && (
-                    <ExternalLink size={14} color={colors.primary} />
-                  )}
-                </View>
+                  file={file}
+                  meta={`${formatFileSize(file.fileSize)}${file.lastModified ? ` · ${formatDate(file.lastModified)}` : ''}`}
+                />
               ))
             )}
           </View>
@@ -701,21 +693,6 @@ const styles = StyleSheet.create({
   },
   storageContent: {
     marginTop: spacing.xs,
-  },
-  storageFileRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingVertical: spacing.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  storageFileInfo: {
-    flex: 1,
-    marginRight: spacing.sm,
-  },
-  storageFileName: {
-    fontSize: typography.fontSize.sm,
-    fontWeight: '500',
   },
   exportButton: {
     flexDirection: 'row',

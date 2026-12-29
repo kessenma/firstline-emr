@@ -130,12 +130,12 @@ export function useExistingUsersViewModel(): UseExistingUsersViewModelReturn {
     [isInitialized, usersQuery.error],
   );
 
-  // Move user to denied status (via API - hybrid approach). The reactive
-  // watch drops the row automatically once the authorized flag change syncs
-  // back from the server.
+  // Move an approved user to denied: POST deny-existing-users, as the web's Existing users
+  // does (deny-users is for pending sign-ups). The reactive watch drops the row once the
+  // authorized flag change syncs back from the server.
   const moveUserToDenied = useCallback(async (userId: string) => {
     try {
-      await adminApi.denyUsers({ userIds: [userId] });
+      await adminApi.denyExistingUsers({ userIds: [userId] });
     } catch (err) {
       const denyError = err as Error;
       console.error('[ExistingUsers] Error denying user:', denyError);

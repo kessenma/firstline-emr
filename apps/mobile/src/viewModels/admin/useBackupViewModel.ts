@@ -39,9 +39,19 @@ export interface BackupProgress {
   message?: string;
 }
 
+/**
+ * A table's local row count. `count` is null and `error` says why when the phone couldn't read
+ * the table: some tables of the backup lists aren't on an admin's phone (no local table, or no
+ * sync rule sends them), and that must not look like an empty table.
+ */
 export interface TableCount {
   tableName: string;
-  count: number;
+  count: number | null;
+  error?: string;
+}
+
+function readError(error: unknown): string {
+  return error instanceof Error && error.message ? error.message : 'Could not read this table';
 }
 
 export function useBackupViewModel() {
@@ -108,8 +118,8 @@ export function useBackupViewModel() {
       try {
         const count = await powerSyncService.count(tableName);
         counts.push({ tableName, count });
-      } catch {
-        counts.push({ tableName, count: 0 });
+      } catch (error) {
+        counts.push({ tableName, count: null, error: readError(error) });
       }
     }
 
@@ -134,6 +144,8 @@ export function useBackupViewModel() {
       // Phase 1: Read data from PowerSync
       const tablesData: Record<string, { columns: string[]; records: any[] }> = {};
       const manifest: BackupTableManifest[] = [];
+      // Tables the phone couldn't read: left out of the backup and named, never sent as empty.
+      const unread: string[] = [];
 
       for (let i = 0; i < selectedTables.length; i++) {
         const tableName = selectedTables[i];
@@ -152,9 +164,12 @@ export function useBackupViewModel() {
           manifest.push({ tableName, recordCount: records.length, columns });
         } catch (error: any) {
           console.warn(`Failed to read table ${tableName}:`, errorForLog(error));
-          // Skip tables that fail (might not exist in this sync bucket)
-          manifest.push({ tableName, recordCount: 0, columns: [] });
+          unread.push(tableName);
         }
+      }
+      const readTables = selectedTables.filter((t) => !unread.includes(t));
+      if (readTables.length === 0) {
+        throw new Error(`None of the selected tables could be read on this phone: ${unread.join(', ')}`);
       }
 
       // Phase 2 + 3: package as JSON and upload. An older server refuses tables it doesn't
@@ -211,7 +226,7 @@ export function useBackupViewModel() {
         return { status: response.status, ok: response.ok, body };
       };
 
-      const outcome = await uploadWithRefusalRetry(selectedTables, send);
+      const outcome = await uploadWithRefusalRetry(readTables, send);
       if (outcome.leftOut.length > 0) {
         // This server doesn't take them: keep them out of the selection too.
         setSelectedTables((prev) => prev.filter((t) => !outcome.leftOut.includes(t)));
@@ -224,13 +239,14 @@ export function useBackupViewModel() {
         outcome.leftOut.length > 0
           ? `. Left out (this server doesn't take them): ${outcome.leftOut.join(', ')}`
           : '';
+      const unreadNote = unread.length > 0 ? `. Not read on this phone: ${unread.join(', ')}` : '';
 
       setCreatePassphrase('');
       setProgress({
         phase: 'done',
         current: 1,
         total: 1,
-        message: `Backup created${encrypt ? ' (encrypted)' : ''}: ${totalRecords} records from ${sentManifest.filter((t) => t.recordCount > 0).length} tables${leftOutNote}`,
+        message: `Backup created${encrypt ? ' (encrypted)' : ''}: ${totalRecords} records from ${sentManifest.filter((t) => t.recordCount > 0).length} tables${leftOutNote}${unreadNote}`,
       });
 
       // Refresh backup list

@@ -11,14 +11,31 @@ export type {
   SpecialtyBreakdownItem,
   PaginationParams,
   UserCountStatistics,
-  ActivityMetrics,
-  StatisticsData,
   DateRange,
   StorageStats,
   StorageImage,
   ProfileUpdateRequest,
   ForgotPasswordUser,
 } from '@firstline/shared/admin';
+
+import type {
+  ActivityMetrics as SharedActivityMetrics,
+  StatisticsData as SharedStatisticsData,
+} from '@firstline/shared/admin';
+
+/**
+ * The Statistics screen's activity numbers. Last week / last month signups are counted from the
+ * phone's own rows; no server route gives them, so on the server path they are unknown (null).
+ */
+export interface ActivityMetrics
+  extends Omit<SharedActivityMetrics, 'lastWeekSignups' | 'lastMonthSignups'> {
+  lastWeekSignups: number | null;
+  lastMonthSignups: number | null;
+}
+
+export interface StatisticsData extends Omit<SharedStatisticsData, 'activityMetrics'> {
+  activityMetrics: ActivityMetrics;
+}
 
 // Backward-compat alias: mobile code uses ExistingUserSummary everywhere
 import type { AdminUserSummary } from '@firstline/shared/admin';
