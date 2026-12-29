@@ -8,7 +8,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { Loader2, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { MediaViewer } from "@/components/ui/MediaViewer";
 import { useDemo } from "@/components/demo/useDemo";
@@ -96,8 +96,7 @@ export function PaperPages({ patientId, caseId, signedAt, mayAdd }: PaperPagesPr
               data-paper-page-file
               onChange={(e) => void add(e.target.files?.[0])}
             />
-            <Button type="button" variant="outline" size="sm" disabled={adding} onClick={() => picker.current?.click()} data-paper-page-add>
-              {adding ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Plus className="mr-2 h-4 w-4" />}
+            <Button type="button" intent="outline" size="sm" loading={adding} leftIcon={<Plus aria-hidden />} onClick={() => picker.current?.click()} data-paper-page-add>
               Add a photo of the paper record
             </Button>
           </div>

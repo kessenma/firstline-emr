@@ -172,7 +172,7 @@ describe("paper pages", () => {
     expect(shown).toContain("Page 2 Added 3 Mar 2026 16:30, after the record was signed");
     expect(html).toContain('src="https://files.example/2"');
     // A page whose address is not in yet cannot be opened, and shows no broken picture.
-    expect(html.split("disabled").length - 1).toBe(1);
+    expect(html.split('disabled=""').length - 1).toBe(1);
     expect(text(renderToStaticMarkup(React.createElement(PaperPageList, { pages: [], urls: new Map(), signedAt: null })))).toContain(NO_PAPER_PAGE);
   });
 

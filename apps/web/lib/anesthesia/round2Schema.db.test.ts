@@ -4,7 +4,7 @@
 // patient, a mission and an account, a backup and a restore, a demo visitor's copy made twice,
 // and the demo reset run twice.
 //
-// No route writes these tables yet, so the rows here are written with SQL.
+// The rows here are written with SQL (the routes have their own file, round2.db.test.ts).
 //
 // Runs only when ANESTHESIA_SCHEMA_TEST_DATABASE_URL points at a scratch database built with
 // `bun scripts/check-migrations.ts --apply` and `bun scripts/seed-demo.ts`:
@@ -32,6 +32,9 @@ const TABLES = [
   "mission_drug_sheet_rows",
   "mission_drug_sheet_changes",
 ] as const;
+
+/** Rows a demo server's seed writes in these tables: one handoff on the sample case, nothing else. */
+const SEEDED: Record<string, number> = { case_handoffs: 1 };
 
 describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
   let pool: Pool;
@@ -202,9 +205,12 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     const first = await ids();
     expect(first.patients.length).toBeGreaterThan(5);
     expect(first.surgical_cases.length).toBeGreaterThan(0);
-    // The seed writes no round 2 row yet (plan D25: each seed row comes with its screen).
-    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: 0`);
-    expect(await count("surgical_cases", "kind <> 'operation' or short_kind is not null")).toBe(0);
+    // What the seed writes of round 2 (plan D25: each seed row comes with its screen). With the
+    // web record (Phase 8) came one handoff on the sample case and one signed short case; no
+    // drip, no request and no settings row are seeded (lib/demo/anesthesiaSample.ts).
+    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${SEEDED[table] ?? 0}`);
+    expect(await count("surgical_cases", "kind <> 'operation' or short_kind is not null")).toBe(1);
+    expect(await count("surgical_cases", "kind = 'short' and short_kind = 'line' and status = 'signed' and demo_space is null")).toBe(1);
 
     // A visitor's rows in every new table, on the seeded clinic.
     const by = { id: (await one<{ id: string }>("select id from users where email = 'sara@demo.firstline.local'")).id, name: "Sara Made-up" };
@@ -221,10 +227,10 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     );
     await pool.query("insert into mission_drug_sheet_changes (row_id, mission_id, part, via) values ($1, $2, 'on_site', 'web')", [sheet.id, mission.id]);
     await pool.query("insert into anesthesia_list_changes (list, row_key, change, by_as) values ('drug_list', 'made-up-drug', 'added', 'admin')");
-    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: 1`);
+    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${(SEEDED[table] ?? 0) + 1}`);
 
     expect(await demoReset()).toMatchObject({ outcome: "reset" });
-    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: 0`);
+    for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${SEEDED[table] ?? 0}`);
     expect(await ids()).toEqual(first);
   }, 120_000);
 
@@ -255,7 +261,10 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
   });
 
   test("defaults: a case is an operation, a settings row and a sheet row start as the contract says", async () => {
-    expect(await count("surgical_cases", "kind is distinct from 'operation'")).toBe(0);
+    // Every case that did not say its kind is an operation; the one that says otherwise is the
+    // seed's short case, which names its short kind.
+    expect(await count("surgical_cases", "kind is distinct from 'operation' and short_kind is null")).toBe(0);
+    expect(await count("surgical_cases", "kind is distinct from 'operation'")).toBe(1);
     expect(await count("patient_media", "case_id is not null")).toBe(0);
     expect((await one<{ v: boolean }>("select anesthesia_leads_edit_lists as v from organization_profile limit 1"))?.v ?? false).toBe(false);
 
@@ -551,6 +560,8 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
           `insert into case_infusion_steps (${entryColumns}, infusion_id, step, drug) values ($1::uuid, $2::uuid, $3::uuid, now(), now(), $4::uuid, $5, 'device-made-up', $1::uuid, 'start', 'Made-up drip')`,
           [drip, c.id, c.patient_id, by.id, by.name],
         );
+        const seededHandoffs = (await run<{ id: string }>("select id::text as id from case_handoffs where demo_space is null")).map((r) => r.id);
+        expect(seededHandoffs).toHaveLength(SEEDED.case_handoffs);
         const handoff = randomUUID();
         await run(
           `insert into case_handoffs (${entryColumns}, went_to, went_to_label, receiver_user_id, receiver_name) values ($1::uuid, $2::uuid, $3::uuid, now(), now(), $4::uuid, $5, 'device-made-up', 'ward', 'Ward', $4::uuid, $5)`,
@@ -585,7 +596,8 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
           (await run<{ id: string }>(`select id::text as id from "${table}" where demo_space is null`)).map((r) => copyOf(r.id)).sort();
         expect(first).toEqual({
           case_infusion_steps: [copyOf(drip)],
-          case_handoffs: [copyOf(handoff)],
+          // The seed's own handoff (on the sample case) is copied too.
+          case_handoffs: [...seededHandoffs.map(copyOf), copyOf(handoff)].sort(),
           anesthesia_requests: [copyOf(request)],
           anesthesia_request_events: [copyOf(event)],
           mission_anesthesia_settings: await copiesOfAll("mission_anesthesia_settings"),

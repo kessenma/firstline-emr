@@ -5,6 +5,7 @@
 
 import React from "react";
 import { FileText } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { NO_PAPER_PAGE, isPdfPage, paperPageLine, type ChartPhoto } from "@/lib/anesthesia/paperPagesView";
 
 const label = "text-xs text-muted-foreground";
@@ -28,12 +29,15 @@ export function PaperPageList({
         const url = urls.get(page.url);
         return (
           <li key={page.id} className="flex min-w-0 flex-col gap-1" data-paper-page={page.id}>
-            <button
+            {/* The design system's button, shaped as the page's small picture (its own height and
+                padding are taken off: the picture fills it). */}
+            <Button
               type="button"
+              intent="ghost"
               onClick={() => onOpen?.(index)}
               disabled={!url}
               aria-label={`Open paper page ${index + 1} of ${pages.length}`}
-              className="flex aspect-[4/3] items-center justify-center overflow-hidden rounded-md border border-border bg-muted"
+              className="aspect-[4/3] h-auto! w-full overflow-hidden border border-border bg-muted p-0! pointer-coarse:h-auto!"
             >
               {url && !isPdfPage(page) ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -41,7 +45,7 @@ export function PaperPageList({
               ) : (
                 <FileText className="h-8 w-8 text-muted-foreground" aria-hidden />
               )}
-            </button>
+            </Button>
             <span className="text-sm text-foreground">{`Page ${index + 1}`}</span>
             <span className={label}>{paperPageLine(page, signedAt)}</span>
           </li>
