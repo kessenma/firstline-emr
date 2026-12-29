@@ -40,7 +40,7 @@ const P3B_TABLES = [
   'mission_requests',
 ];
 
-/** Backup tables the phone doesn't declare yet: no admin's phone receives them (see report). */
+/** Backup tables the phone doesn't declare: kept on the server (KEPT_ON_SERVER_TABLES). */
 const NOT_DECLARED = ['organization_profile'];
 
 describe('backup tables on an admin phone', () => {

@@ -7,8 +7,12 @@
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "fs";
 import { resolve } from "path";
-import { FULL_MIGRATION_TABLES } from "@firstline/shared/admin";
+import { FULL_MIGRATION_TABLES, KEPT_ON_SERVER_TABLES } from "@firstline/shared/admin";
 import { TABLE_COLUMN_MAPS } from "./columnMaps";
+import { tablesFromBackupData } from "./restoreService";
+import { bufferSource, summarizeBackupBytes } from "./stream/backupFile";
+import { previewBackupFile } from "./stream/preview";
+import { splitBackupTables } from "./tables";
 
 const RULES = readFileSync(resolve(import.meta.dir, "../../../powersync-server/config/sync-rules.yaml"), "utf8");
 
@@ -56,13 +60,13 @@ const P3B_TABLES = [
 ] as const;
 
 /**
- * Backup tables no admin's phone receives yet, each with the reason. A phone backup reads them
- * as empty (notifications, notification_recipients) or can't read them (organization_profile).
+ * Backup tables no phone receives, each with the reason (lead's decision, P3B). The phone's
+ * Backups screen shows them as kept on the server (KEPT_ON_SERVER_TABLES).
  */
 const NOT_ON_ADMIN_PHONES: Record<string, string> = {
-  notifications: "phones may hold only the last 30 days (Q5); the rules have no moving window",
+  notifications: "phones would hold only the last 30 days, which the rules can't express",
   notification_recipients: "goes with notifications",
-  organization_profile: "the anesthesia round 2 rules keep this table off phones",
+  organization_profile: "the phone reads it through the API; the anesthesia rules keep it off phones",
 };
 
 describe("the tables of an admin's phone backup in the sync rules", () => {
@@ -102,6 +106,37 @@ describe("the tables of an admin's phone backup in the sync rules", () => {
     const onPhones = new Set(adminQueries.map((q) => q.table));
     const missing = FULL_MIGRATION_TABLES.filter((t) => !onPhones.has(t));
     expect(sorted(missing)).toEqual(sorted(Object.keys(NOT_ON_ADMIN_PHONES)));
+    expect(sorted(missing)).toEqual(sorted(KEPT_ON_SERVER_TABLES));
     for (const reason of Object.values(NOT_ON_ADMIN_PHONES)) expect(reason.length).toBeGreaterThan(10);
+  });
+});
+
+describe("a phone backup without the kept-on-server tables", () => {
+  // What the phone sends in full migration mode: every backup table but KEPT_ON_SERVER_TABLES.
+  const kept: readonly string[] = KEPT_ON_SERVER_TABLES;
+  const phoneTables = FULL_MIGRATION_TABLES.filter((t) => !kept.includes(t));
+  const doc = {
+    version: 1,
+    backupMode: "full_migration",
+    tables: Object.fromEntries(
+      phoneTables.map((t) => [t, { columns: ["id"], records: t === "patients" ? [{ id: "p-1" }] : [] }]),
+    ),
+  };
+  const bytes = Buffer.from(JSON.stringify(doc));
+  const manifest = phoneTables.map((tableName) => ({ tableName, recordCount: tableName === "patients" ? 1 : 0 }));
+
+  test("the upload takes it: the file checks out and no listed table is ignored", () => {
+    expect(() => summarizeBackupBytes(bytes)).not.toThrow();
+    const { known, ignored } = splitBackupTables(manifest, "full_migration", (t) => t.tableName);
+    expect(ignored).toEqual([]);
+    expect(known).toHaveLength(phoneTables.length);
+  });
+
+  test("the restore preview lists only the tables in the file, so they are never pre-selected", async () => {
+    const preview = await previewBackupFile(bufferSource(bytes), async () => 0);
+    expect(sorted(preview.map((t) => t.tableName))).toEqual(sorted(phoneTables));
+    const tables = tablesFromBackupData(doc as never);
+    for (const t of kept) expect(`${t}: ${tables(t)}`).toBe(`${t}: null`);
+    expect(tables("patients")?.recordCount).toBe(1);
   });
 });

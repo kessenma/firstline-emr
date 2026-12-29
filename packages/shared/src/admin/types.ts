@@ -584,6 +584,26 @@ export const FULL_MIGRATION_TABLES = [
 export type ClinicalBackupTable = typeof CLINICAL_BACKUP_TABLES[number];
 export type FullMigrationTable = typeof FULL_MIGRATION_TABLES[number];
 
+/**
+ * Backup tables no phone holds: a server backup has them, a phone backup leaves them out. The
+ * phone's Backups screen shows them as kept on the server. The sync rules send them to no
+ * phone (apps/web/lib/backup/phoneBackupSync.test.ts holds the two lists equal).
+ */
+export const KEPT_ON_SERVER_TABLES = [
+  // Phones would hold only the last 30 days, which the sync rules can't express.
+  'notifications',
+  'notification_recipients',
+  // The phone reads the organization's profile through the API.
+  'organization_profile',
+] as const satisfies readonly FullMigrationTable[];
+
+export type KeptOnServerTable = typeof KEPT_ON_SERVER_TABLES[number];
+
+/** True for a backup table that only a server backup holds. */
+export function isKeptOnServer(tableName: string): boolean {
+  return (KEPT_ON_SERVER_TABLES as readonly string[]).includes(tableName);
+}
+
 // ── Pagination ──
 
 export interface PaginationParams {

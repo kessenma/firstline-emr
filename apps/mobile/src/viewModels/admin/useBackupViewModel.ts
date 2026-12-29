@@ -15,6 +15,7 @@ import { powerSyncService } from '../../services/powersync/PowerSyncService';
 import {
   CLINICAL_BACKUP_TABLES,
   FULL_MIGRATION_TABLES,
+  isKeptOnServer,
   type BackupMode,
   type BackupSummary,
   type BackupTableManifest,
@@ -41,8 +42,8 @@ export interface BackupProgress {
 
 /**
  * A table's local row count. `count` is null and `error` says why when the phone couldn't read
- * the table: some tables of the backup lists aren't on an admin's phone (no local table, or no
- * sync rule sends them), and that must not look like an empty table.
+ * the table, so a read failure never looks like an empty table. Kept-on-server tables
+ * (KEPT_ON_SERVER_TABLES) have no count: the phone doesn't hold them.
  */
 export interface TableCount {
   tableName: string;
@@ -54,11 +55,24 @@ function readError(error: unknown): string {
   return error instanceof Error && error.message ? error.message : 'Could not read this table';
 }
 
+/** A mode's backup tables, in list order (the kept-on-server ones included, for the screen). */
+function tablesOf(mode: BackupMode): string[] {
+  return mode === 'full_migration' ? [...FULL_MIGRATION_TABLES] : [...CLINICAL_BACKUP_TABLES];
+}
+
+/**
+ * The tables a phone backup can hold: a mode's tables without KEPT_ON_SERVER_TABLES, which
+ * no phone holds. They are never selected, counted or read.
+ */
+export function phoneBackupTables(mode: BackupMode): string[] {
+  return tablesOf(mode).filter((t) => !isKeptOnServer(t));
+}
+
 export function useBackupViewModel() {
   const [backupMode, setBackupMode] = useState<BackupMode>('clinical');
-  const [selectedTables, setSelectedTables] = useState<string[]>([
-    ...CLINICAL_BACKUP_TABLES,
-  ]);
+  const [selectedTables, setSelectedTables] = useState<string[]>(() =>
+    phoneBackupTables('clinical'),
+  );
   const [tableCounts, setTableCounts] = useState<TableCount[]>([]);
   const [isCreating, setIsCreating] = useState(false);
   const [progress, setProgress] = useState<BackupProgress>({
@@ -70,28 +84,24 @@ export function useBackupViewModel() {
   const [isLoadingBackups, setIsLoadingBackups] = useState(false);
   const [createPassphrase, setCreatePassphrase] = useState('');
 
-  // Get available tables based on mode
-  const availableTables = useCallback(() => {
-    return backupMode === 'full_migration'
-      ? [...FULL_MIGRATION_TABLES]
-      : [...CLINICAL_BACKUP_TABLES];
-  }, [backupMode]);
+  // Every table of the mode, for the list on screen (kept-on-server ones shown, not selectable)
+  const availableTables = useCallback(() => tablesOf(backupMode), [backupMode]);
+
+  // The tables a phone backup can hold in this mode
+  const selectableTables = useCallback(() => phoneBackupTables(backupMode), [backupMode]);
 
   // When mode changes, update selected tables
   const handleModeChange = useCallback(
     (mode: BackupMode) => {
       setBackupMode(mode);
-      const tables =
-        mode === 'full_migration'
-          ? [...FULL_MIGRATION_TABLES]
-          : [...CLINICAL_BACKUP_TABLES];
-      setSelectedTables(tables);
+      setSelectedTables(phoneBackupTables(mode));
     },
     [],
   );
 
-  // Toggle individual table selection
+  // Toggle individual table selection (a kept-on-server table can't be selected)
   const toggleTable = useCallback((tableName: string) => {
+    if (isKeptOnServer(tableName)) return;
     setSelectedTables((prev) =>
       prev.includes(tableName)
         ? prev.filter((t) => t !== tableName)
@@ -101,20 +111,20 @@ export function useBackupViewModel() {
 
   // Select/deselect all
   const selectAll = useCallback(() => {
-    setSelectedTables([...availableTables()]);
-  }, [availableTables]);
+    setSelectedTables(selectableTables());
+  }, [selectableTables]);
 
   const deselectAll = useCallback(() => {
     setSelectedTables([]);
   }, []);
 
-  // Count records per table from local PowerSync DB
+  // Count records per table from local PowerSync DB (only the tables a phone holds)
   const loadTableCounts = useCallback(async () => {
-    setProgress({ phase: 'counting', current: 0, total: availableTables().length });
+    const tables = selectableTables();
+    setProgress({ phase: 'counting', current: 0, total: tables.length });
     const counts: TableCount[] = [];
 
-    for (let i = 0; i < availableTables().length; i++) {
-      const tableName = availableTables()[i];
+    for (const tableName of tables) {
       try {
         const count = await powerSyncService.count(tableName);
         counts.push({ tableName, count });
@@ -125,11 +135,13 @@ export function useBackupViewModel() {
 
     setTableCounts(counts);
     setProgress({ phase: 'idle', current: 0, total: 0 });
-  }, [availableTables]);
+  }, [selectableTables]);
 
   // Create backup
   const createBackup = useCallback(async () => {
-    if (selectedTables.length === 0) {
+    // A kept-on-server table never goes in a phone backup, even if it was selected somehow.
+    const toRead = selectedTables.filter((t) => !isKeptOnServer(t));
+    if (toRead.length === 0) {
       Alert.alert('No Tables Selected', 'Please select at least one table to backup.');
       return;
     }
@@ -147,12 +159,12 @@ export function useBackupViewModel() {
       // Tables the phone couldn't read: left out of the backup and named, never sent as empty.
       const unread: string[] = [];
 
-      for (let i = 0; i < selectedTables.length; i++) {
-        const tableName = selectedTables[i];
+      for (let i = 0; i < toRead.length; i++) {
+        const tableName = toRead[i];
         setProgress({
           phase: 'reading',
           current: i + 1,
-          total: selectedTables.length,
+          total: toRead.length,
           tableName,
         });
 
@@ -167,7 +179,7 @@ export function useBackupViewModel() {
           unread.push(tableName);
         }
       }
-      const readTables = selectedTables.filter((t) => !unread.includes(t));
+      const readTables = toRead.filter((t) => !unread.includes(t));
       if (readTables.length === 0) {
         throw new Error(`None of the selected tables could be read on this phone: ${unread.join(', ')}`);
       }
@@ -464,5 +476,6 @@ export function useBackupViewModel() {
     showStorageFiles,
     toggleStorageFiles,
     availableTables: availableTables(),
+    selectableTables: selectableTables(),
   };
 }
