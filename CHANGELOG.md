@@ -42,6 +42,7 @@ How to add a line:
 - [staff] [phone] An open anesthesia case shows the assessment's key facts (beta).
 - [staff] [phone] The chart's Medications lists what was given in theatre (beta).
 - [staff] [phone] A procedure note can be filled from the case.
+- [staff] [web] The anesthesia record on the chart and its printed page show drips, where the patient went, and paper pages (beta).
 
 ### Changed
 

@@ -2,12 +2,15 @@
 // A made-up, signed case for render tests: rounds, doses (one struck and replaced), fluids, a
 // checklist pause, a controlled-drug line and an assessment. Only tests import this file.
 // Dose numbers are arbitrary: they stand for "what someone typed".
+//
+// Round 2: the same case with two drips (one with a struck stop and its replacement, one never
+// stopped) and a handoff, and a made-up short case. The rates are arbitrary too.
 import {
   type AnesthesiaAssessmentRow,
   type CaseRecordResponse,
   type SurgicalCaseRow,
 } from "@firstline/shared/anesthesia";
-import { checklist, dose, event, fluid, iso, monitors, reading } from "@firstline/shared/anesthesia/testing";
+import { checklist, dose, event, fluid, handoff, infusionStep, iso, monitors, reading } from "@firstline/shared/anesthesia/testing";
 
 const server = {
   patientId: "patient-1",
@@ -123,5 +126,76 @@ export function madeUpCase(over: Partial<SurgicalCaseRow> = {}): CaseRecordRespo
     checklists: [row(checklist("checklist_1", "13:58", { id: "c-1", answers: {} }))],
     controlledDrugs: [],
     assessments: [],
+  } as unknown as CaseRecordResponse;
+}
+
+export const MADE_UP_RECEIVER_ID = "user-9";
+
+/** The made-up case with two drips, a struck stop beside its replacement, and a handoff. */
+export function madeUpRound2Case(over: Partial<SurgicalCaseRow> = {}): CaseRecordResponse {
+  const base = madeUpCase({ missionId: "mission-1", ...over });
+  return {
+    ...base,
+    infusionSteps: [
+      row(infusionStep("start", "Madeupofol", "14:10", { id: "drip-a", rate: 7, rateUnit: "ml/h", strength: "10 mg/mL", route: "IV" })),
+      row(infusionStep("rate", "Madeupofol", "14:35", { id: "a-rate", infusionId: "drip-a", rate: 11, rateUnit: "ml/h" })),
+      row(
+        infusionStep("stop", "Madeupofol", "15:10", {
+          id: "a-stop-wrong",
+          infusionId: "drip-a",
+          total: 31,
+          totalUnit: "mg",
+          totalSource: "typed",
+          status: "entered_in_error",
+          struckAt: iso("15:12"),
+          struckByName: "Dr Made-up Charter",
+        }),
+      ),
+      row(infusionStep("stop", "Madeupofol", "15:10", { id: "a-stop", infusionId: "drip-a", total: 13, totalUnit: "ml", totalSource: "typed" }), { replaces: "a-stop-wrong" }),
+      row(infusionStep("start", "Samplamine", "14:20", { id: "drip-b", rate: 0.0125, rateUnit: "mcg/kg/min" })),
+    ],
+    handoffs: [
+      row(
+        handoff("Recovery area", "15:20", {
+          id: "h-1",
+          wentToNote: "bed 3",
+          receiverUserId: MADE_UP_RECEIVER_ID,
+          receiverName: "Nurse Made-up Receiver",
+          receiverRole: "recovery nurse",
+        }),
+      ),
+    ],
+  } as unknown as CaseRecordResponse;
+}
+
+/** A made-up, signed short case: a line placed, a start, an end and a note, no dose. */
+export function madeUpShortCase(over: Partial<SurgicalCaseRow> = {}): CaseRecordResponse {
+  const base = madeUpCase({
+    id: "case-short",
+    kind: "short",
+    shortKind: "line",
+    operation: "Line placement",
+    hospital: "Ward 2, bed 4",
+    staffingMode: null,
+    monitors: null,
+    templateKey: "",
+    technique: "",
+    noSeparateWatcher: false,
+    ...over,
+  });
+  return {
+    ...base,
+    staff: [],
+    events: [
+      row(event("anesthesia_start", "10:05", { id: "s-start", caseId: "case-short" })),
+      row(event("note", "10:12", { id: "s-note", caseId: "case-short", detail: "Made-up note about the line" })),
+      row(event("anesthesia_end", "10:25", { id: "s-end", caseId: "case-short" })),
+    ],
+    doses: [],
+    fluids: [],
+    readings: [],
+    checklists: [],
+    infusionSteps: [],
+    handoffs: [row(handoff("Ward", "10:30", { id: "s-h", caseId: "case-short" }))],
   } as unknown as CaseRecordResponse;
 }

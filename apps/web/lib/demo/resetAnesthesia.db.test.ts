@@ -61,8 +61,11 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     (await db.select({ key: schema.orgFeatureFlags.key, enabled: schema.orgFeatureFlags.enabled }).from(schema.orgFeatureFlags)).sort(
       (a, b) => a.key.localeCompare(b.key),
     );
-  const sampleCases = () =>
+  // The seed's own cases carry its device: the signed operation, and (round 2) a signed short case.
+  const seedCases = () =>
     db.select().from(schema.surgicalCases).where(eq(schema.surgicalCases.deviceId, "demo-seed-phone"));
+  const sampleCases = async () => (await seedCases()).filter((c) => c.kind !== "short");
+  const shortCases = async () => (await seedCases()).filter((c) => c.kind === "short");
   /** A reset runs only when something was written since the last one: say so, as the proxy does. */
   const markWritten = () =>
     pool.query("update demo_state set last_write_at = coalesce(last_reset_at, now()) + interval '1 millisecond' where id = 1");
@@ -223,6 +226,36 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     const again = await sampleCases();
     expect(again.map((c) => c.id)).toEqual([sampleId]);
     expect(again[0].status).toBe("signed");
+  });
+
+  test("round 2: every reset leaves the sample's handoff and one signed short case with no dose, the same rows each time", async () => {
+    const read = async () => {
+      const short = await shortCases();
+      const handoffs = (await pool.query("select id, case_id, went_to, receiver_user_id, receiver_name from case_handoffs where demo_space is null order by id")).rows;
+      const onShort = async (table: string) => Number((await pool.query(`select count(*)::int as n from "${table}" where case_id = any($1::uuid[])`, [short.map((c) => c.id)])).rows[0].n);
+      return {
+        short: short.map((c) => ({ id: c.id, status: c.status, shortKind: c.shortKind, patientId: c.patientId, listed: c.plannedOn !== null })),
+        handoffs,
+        shortEvents: await onShort("case_events"),
+        shortDoses: await onShort("case_doses"),
+        shortFluids: await onShort("case_fluids"),
+        shortReadings: await onShort("case_readings"),
+        drips: await count("case_infusion_steps"),
+        requests: await count("anesthesia_requests"),
+      };
+    };
+    const first = await read();
+    const [sample] = await sampleCases();
+    expect(first.short).toEqual([{ id: first.short[0].id, status: "signed", shortKind: "line", patientId: sample.patientId, listed: true }]);
+    expect(first.handoffs).toEqual([{ id: first.handoffs[0].id, case_id: sampleId, went_to: "recovery_area", receiver_user_id: null, receiver_name: "Hala Yacoub" }]);
+    expect({ events: first.shortEvents, doses: first.shortDoses, fluids: first.shortFluids, readings: first.shortReadings }).toEqual({ events: 3, doses: 0, fluids: 0, readings: 0 });
+    // No drip and no request is seeded.
+    expect({ drips: first.drips, requests: first.requests }).toEqual({ drips: 0, requests: 0 });
+    // The whole seed still holds one dose line.
+    expect(await count("case_doses")).toBe(1);
+    await markWritten();
+    expect((await reset.resetDemo()).outcome).toBe("reset");
+    expect(await read()).toEqual(first);
   });
 
   test("every reset leaves one case of the seeded list running: the same rows each time, rounds and no dose", async () => {

@@ -8,6 +8,7 @@
 // document is refused in place, and no request is made either way
 // (docs/features/demo-mode-plan.md, D10).
 
+import { PAPER_PAGE_SOURCE } from "@firstline/shared/anesthesia";
 import { DEMO_BLOCKED_MESSAGE } from "@firstline/shared/demo";
 import {
   demoChartScope,
@@ -28,23 +29,38 @@ export interface PatientPhotoUploadResult {
 /**
  * Send one file to the patient's chart. Refuses on a demo before any request
  * (the second line: the caller is expected not to call it there at all).
+ *
+ * `paperPageOfCase`: the file is a photo of a paper anesthesia record and names
+ * its case (anesthesia round 2, plan D12). The same route takes it, with two
+ * more form fields; it says who may (lib/anesthesia/paperPage.ts), and its
+ * refusal is passed on in its own words. Without it nothing here changed.
  */
 export async function uploadPatientPhoto(args: {
   patientId: string;
   file: File;
   demo: boolean;
+  paperPageOfCase?: string;
 }): Promise<PatientPhotoUploadResult> {
   refuseUploadInDemo(args.demo);
 
   const formData = new FormData();
   formData.append("file", args.file);
+  if (args.paperPageOfCase) {
+    formData.append("source", PAPER_PAGE_SOURCE);
+    formData.append("caseId", args.paperPageOfCase);
+  }
 
   const response = await fetch(`/api/patient/${args.patientId}/upload-photo`, {
     method: "POST",
     body: formData,
   });
 
-  if (!response.ok) throw new Error("Failed to upload photo");
+  if (!response.ok) {
+    if (!args.paperPageOfCase) throw new Error("Failed to upload photo");
+    const body = (await response.json().catch(() => null)) as { error?: string; details?: string[] } | null;
+    const details = Array.isArray(body?.details) && body.details.length > 0 ? ` ${body.details.join(" ")}` : "";
+    throw new Error(body?.error ? `${body.error}${details}` : "The page could not be added.");
+  }
 
   return response.json();
 }
