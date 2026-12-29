@@ -8,7 +8,7 @@ There's no login, no database and no server code at runtime.
 ## Develop
 
 ```bash
-# from the repo root (Node 22, pnpm 8 via corepack)
+# from the repo root (Node 22, pnpm 10 via corepack)
 pnpm install
 pnpm devDocs            # or: pnpm --filter docs dev
 # → http://localhost:3100

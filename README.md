@@ -45,11 +45,11 @@ packages/
 **Web** — Next.js 16, React 19, Drizzle ORM on PostgreSQL, NextAuth, Tailwind 4, TanStack Query
 **Mobile** — React Native 0.84 (Rock + Re.Pack), PowerSync 2.x, op-sqlite
 **Services** — Go 1.23, PostgreSQL with logical replication, S3-compatible object storage
-**Tooling** — pnpm 8 workspaces, Turborepo, Node 22
+**Tooling** — pnpm 10 workspaces, Turborepo, Node 22
 
 ## Getting started
 
-Requires Node 22, pnpm 8, PostgreSQL 14+ with logical replication, and Docker.
+Requires Node 22, pnpm 10, PostgreSQL 14+ with logical replication, and Docker.
 
 ```bash
 git clone https://github.com/<your-username>/firstline-emr.git
