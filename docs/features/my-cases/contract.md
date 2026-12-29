@@ -30,7 +30,7 @@ Four things hold everywhere:
 | Mission key | A mission's id, or `org` for an organization that uses no missions (one list and one set of settings for the whole organization). Routes take `missionId` (a uuid, or `null`/absent for `org`); tables store both `mission_id` (nullable, for the foreign key) and `scope_key` (never null: the id as text, or `org`) |
 | Day | A calendar date (`YYYY-MM-DD`) in the mission's time zone (D9) |
 | Planner, anesthesia lead | Markers per mission (`mission_roles`, D5). Any approved account may hold them. Admins can always plan |
-| Surgical lead | A third marker per mission, set where the other two are (anesthesia round 2, D21). A label: no rule names it (`apps/web/lib/surgicalLead.guard.test.ts`). Only a current member of the mission can be marked; the row stays when they leave, and the rules that count any marker row still count it (open items in `apps/web/lib/my-cases/surgicalLead.db.test.ts`) |
+| Surgical lead | A third marker per mission, set where the other two are (anesthesia round 2, D21). A label: it is not one of the markers that plan (`PLANNING_MISSION_ROLES`), the only ones a rule of the web app or its server counts (`apps/web/lib/my-cases/markerRows.guard.test.ts`). Only a current member of the mission can be marked; the row stays until an admin takes it away |
 | Draft mode | The mission plans through drafts: its style is not **Pick your own**, or a planner is marked (`planningMode` in `rules.ts`). Otherwise **live mode** |
 | Live | A change written to the case tables at once, seen by everyone |
 | On the case | An assignment of the account on that case with `state = 'on'`, `published_at` set and `removed_at` null |

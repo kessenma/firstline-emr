@@ -125,7 +125,8 @@ and by the web and phone screens to show or hide buttons. It reads three things:
 Before `decide`, every read and write of a mission's list checks who the caller is to that
 mission (`canReadMission` and `canWriteMission` in <Source path="apps/web/lib/my-cases/scope.ts" />):
 a current member (`team_members`, read through <Source path="apps/web/lib/missions/membership.ts" />),
-someone marked on it (`mission_roles`), or an admin. Anyone else gets 404 "Mission Not Found",
+one of its planners or its anesthesia lead (the markers that plan, `PLANNING_MISSION_ROLES` in
+<Source path="packages/shared/src/my-cases/api.ts" />), or an admin. Anyone else gets 404 "Mission Not Found",
 the same answer as for a mission that doesn't exist. The organization's own list (no mission) is
 open to every approved account, and `mine=1` lists only the caller's own cases. Two exceptions:
 someone on a case may start it and take themselves off it, and someone a call reached may answer

@@ -49,7 +49,7 @@ const ANY_CASE = new RegExp(LEAD_ROLES.map((role) => escaped(MISSION_ROLE_LABELS
 const DOCS_PAGES: Record<string, number> = {
   "apps/docs/content/docs/admin/missions.mdx": 16,
   "apps/docs/content/docs/clinicians/my-cases.mdx": 1,
-  "apps/docs/content/docs/developers/access-control.mdx": 5,
+  "apps/docs/content/docs/developers/access-control.mdx": 6,
   "apps/docs/content/docs/leadership/roles.mdx": 4,
   "apps/docs/content/history/admin/missions.md": 2,
   "apps/docs/content/history/clinicians/my-cases.md": 1,

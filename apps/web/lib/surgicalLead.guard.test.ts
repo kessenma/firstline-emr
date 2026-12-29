@@ -1,8 +1,13 @@
-// The surgical lead marker is meant as a label (docs/features/anesthesia, round 2: leads are
-// visible on a mission). An admin marks a member of a mission as its surgical lead; the web
-// shows the label after the name. No rule, gate, query, sync rule or notice names it.
+// The surgical lead marker is a label (docs/features/anesthesia, round 2: leads are visible on
+// a mission). An admin marks a member of a mission as its surgical lead; the web shows the
+// label after the name. In the web app and on its server it gives no right.
 //
-// THIS TEST DOES NOT SHOW THAT THE MARKER GIVES NO RIGHT. It shows that nothing names it.
+// Three tests hold that together:
+//   - this one: no rule, gate, query, sync rule or notice names the marker;
+//   - lib/my-cases/markerRows.guard.test.ts: a rule that counts a person's marker rows without
+//     naming one asks the shared list of the markers that plan, which this marker is not on;
+//   - lib/my-cases/surgicalLead.db.test.ts: a marked account, on the mission or off it, is
+//     answered like the same account without the marker.
 //
 // Whoever reads the marker has to name it: the stored value `surgical_lead`, or its name in
 // code. This test reads the text of the files (comments included) and holds three things:
@@ -15,13 +20,8 @@
 //   3. The one listed file that sits beside a gate (who may be marked) names it a known
 //      number of times.
 //
-// What it cannot see: a rule that counts every marker row of a person without asking which
-// marker it is. Such a rule does not name the marker, so it passes here whatever it gives.
-// Two do today, written when every marker was a planner's or an anesthesia lead's: who reads
-// and changes a mission's list (canReadMission in lib/my-cases/scope.ts) and the parameters of
-// the sync rules' case_list_mission and case_drafts. To them a surgical lead's row counts like
-// the other two, so the marker is not yet only a label: see the open items in
-// lib/my-cases/surgicalLead.db.test.ts. The rule for who may be marked is tested there too.
+// What a phone is sent is decided by the sync rules' parameter queries, which do not name a
+// marker either. The database test above holds a test of them that runs once they ask which.
 import { describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
@@ -84,7 +84,7 @@ const RIGHTS: Array<{ what: string; path: string; atLeast: number }> = [
   { what: "the notifications server", path: "apps/notifications-server", atLeast: 5 },
 ];
 
-describe("no rule names the surgical lead marker", () => {
+describe("the surgical lead marker gives no right in the web app or on its server", () => {
   test("no file that decides a right names it", () => {
     for (const area of RIGHTS) {
       const files = filesUnder(join(REPO, area.path)).filter((file) => !isTest(file) && !(rel(file) in MAY_NAME_IT));
