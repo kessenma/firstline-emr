@@ -1,10 +1,13 @@
 // useBackupViewModel: a table the phone can't read shows an error, not "0 records", and is
-// left out of the backup by name, instead of going in as an empty table. Some tables of the
-// backup lists are not on an admin's phone yet (no client table or no sync rule); they stay in
-// the list for now (a later phase syncs them), so the screen must say they weren't read.
+// left out of the backup by name, instead of going in as an empty table. The tables only a
+// server backup holds (KEPT_ON_SERVER_TABLES) are never counted, selected or read.
 import { act, renderHook, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
-import { CLINICAL_BACKUP_TABLES } from '@firstline/shared/admin';
+import {
+  CLINICAL_BACKUP_TABLES,
+  FULL_MIGRATION_TABLES,
+  KEPT_ON_SERVER_TABLES,
+} from '@firstline/shared/admin';
 
 const mockCount = jest.fn();
 const mockGetAll = jest.fn();
@@ -30,7 +33,10 @@ import { installRecordingFormData, RecordingFormData } from '../../../testing/re
 
 jest.setTimeout(30_000);
 
+// Stands for a table the phone fails to read (a table every admin phone holds since P3B).
 const MISSING = 'legal_documents';
+const KEPT: readonly string[] = KEPT_ON_SERVER_TABLES;
+const keptIn = (tables: readonly string[]) => tables.filter(t => KEPT.includes(t));
 const noTable = (t: string) => new Error(`no such table: ${t}`);
 
 describe('useBackupViewModel', () => {
@@ -63,7 +69,9 @@ describe('useBackupViewModel', () => {
 
   it("shows the count error of a table it can't read instead of 0 records", async () => {
     const { result } = renderHook(() => useBackupViewModel());
-    await waitFor(() => expect(result.current.tableCounts.length).toBe(CLINICAL_BACKUP_TABLES.length));
+    await waitFor(() =>
+      expect(result.current.tableCounts.length).toBe(CLINICAL_BACKUP_TABLES.length - keptIn(CLINICAL_BACKUP_TABLES).length),
+    );
     const missing = result.current.tableCounts.find((t) => t.tableName === MISSING);
     expect(missing).toEqual({ tableName: MISSING, count: null, error: `no such table: ${MISSING}` });
     const read = result.current.tableCounts.find((t) => t.tableName === 'patients');
@@ -84,6 +92,41 @@ describe('useBackupViewModel', () => {
     expect(names).toContain('patients');
     expect(result.current.progress.phase).toBe('done');
     expect(result.current.progress.message).toContain(`Not read on this phone: ${MISSING}`);
+    alert.mockRestore();
+  });
+
+  it('never counts, selects or reads a kept-on-server table, in either mode', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    const { result } = renderHook(() => useBackupViewModel());
+    await waitFor(() => expect(result.current.tableCounts.length).toBeGreaterThan(0));
+    expect(keptIn(CLINICAL_BACKUP_TABLES)).toEqual(['notifications', 'notification_recipients']);
+    expect(keptIn(result.current.selectedTables)).toEqual([]);
+    expect(keptIn(result.current.selectableTables)).toEqual([]);
+    expect(keptIn(result.current.availableTables)).toEqual(keptIn(CLINICAL_BACKUP_TABLES));
+
+    act(() => result.current.toggleTable('notifications'));
+    expect(result.current.selectedTables).not.toContain('notifications');
+
+    act(() => result.current.handleModeChange('full_migration'));
+    await waitFor(() =>
+      expect(result.current.tableCounts.length).toBe(FULL_MIGRATION_TABLES.length - KEPT.length),
+    );
+    expect(keptIn(result.current.availableTables).sort()).toEqual([...KEPT].sort());
+    expect(keptIn(result.current.selectedTables)).toEqual([]);
+    act(() => result.current.deselectAll());
+    act(() => result.current.selectAll());
+    expect(result.current.selectedTables.sort()).toEqual(
+      FULL_MIGRATION_TABLES.filter(t => !KEPT.includes(t)).sort(),
+    );
+
+    await act(async () => {
+      await result.current.createBackup();
+    });
+    const asked = [...mockCount.mock.calls, ...mockGetAll.mock.calls].map(c => c[0]);
+    expect(keptIn(asked)).toEqual([]);
+    const manifest = JSON.parse(String(uploads[0].parts.find(([k]) => k === 'tables')![1]));
+    expect(keptIn(manifest.map((m: { tableName: string }) => m.tableName))).toEqual([]);
+    expect(result.current.progress.message).not.toMatch(/notification|organization_profile/);
     alert.mockRestore();
   });
 });
