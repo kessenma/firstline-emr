@@ -1,268 +1,136 @@
+// apps/mobile/src/viewModels/admin/useMedOrdersViewModel.ts
+// Admin → Medical Orders: requests for unavailable medications from the local database, and
+// their CSV export. What an order holds and why: utils/admin/medOrders.ts.
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Alert } from 'react-native';
+import { Alert, Platform, Share } from 'react-native';
+import { TemporaryDirectoryPath, writeFile, unlink } from '@dr.pogodin/react-native-fs';
+import ReactNativeBlobUtil from 'react-native-blob-util';
 import { powerSyncService } from '../../services/powersync/PowerSyncService';
+import {
+  MED_ORDERS_SQL,
+  filterMedOrders,
+  medOrderFromRow,
+  medOrdersCsv,
+  medOrdersCsvFileName,
+  saveCsvFile,
+  type AdminMedOrder,
+  type MedOrderRow,
+} from '../../utils/admin/medOrders';
+import { errorForLog } from '../../utils/logSafe';
 
-// Medical Order Status
-export type MedOrderStatus = 'pending' | 'processing' | 'completed' | 'cancelled';
+export type { AdminMedOrder } from '../../utils/admin/medOrders';
 
-// Medical Order Interface
-export interface MedicalOrder {
-  id: string;
-  patientId: string;
-  patientName: string;
-  doctorId: string;
-  doctorName: string;
-  orderType: string; // e.g., 'medication', 'lab', 'imaging', 'procedure'
-  orderDetails: string;
-  status: MedOrderStatus;
-  priority: 'routine' | 'urgent' | 'stat';
-  orderedAt: string;
-  completedAt?: string;
-  notes?: string;
-  results?: string;
-  metadata?: Record<string, any>;
-}
-
-// Filter Options
-export interface FilterOptions {
-  status: MedOrderStatus | 'all';
-  orderType: string | 'all';
-  priority: string | 'all';
-}
-
-// ViewModel Interface
 export interface UseMedOrdersViewModel {
-  // State
-  orders: MedicalOrder[];
-  filteredOrders: MedicalOrder[];
+  orders: AdminMedOrder[];
+  filteredOrders: AdminMedOrder[];
   isLoading: boolean;
   isRefreshing: boolean;
+  isExporting: boolean;
   error: string | null;
   searchQuery: string;
-  filterOptions: FilterOptions;
-  selectedOrder: MedicalOrder | null;
-  
-  // Counts
+  selectedOrder: AdminMedOrder | null;
   totalCount: number;
-  pendingCount: number;
-  processingCount: number;
-  completedCount: number;
-  cancelledCount: number;
-  
-  // Actions
+
   fetchOrders: () => Promise<void>;
   refreshOrders: () => Promise<void>;
   setSearchQuery: (query: string) => void;
-  setFilter: (key: keyof FilterOptions, value: string) => void;
-  clearFilters: () => void;
-  selectOrder: (order: MedicalOrder | null) => void;
+  selectOrder: (order: AdminMedOrder | null) => void;
+  /** The orders the screen lists (search applied) as a CSV file. */
   exportOrders: () => Promise<void>;
   exportOrder: (orderId: string) => Promise<void>;
 }
 
+const SAVED_TO_DOWNLOADS = 'The CSV file is in Downloads.';
+
+async function shareCsv(orders: readonly AdminMedOrder[]): Promise<void> {
+  const name = medOrdersCsvFileName(new Date());
+  const outcome = await saveCsvFile(name, medOrdersCsv(orders), {
+    platform: Platform.OS,
+    tempDir: TemporaryDirectoryPath,
+    writeFile: (path, text) => writeFile(path, text, 'utf8'),
+    removeFile: (path) => unlink(path),
+    shareFile: async (path) => {
+      await Share.share({ url: `file://${path}` });
+    },
+    saveToDownloads: async (path, fileName) => {
+      await ReactNativeBlobUtil.MediaCollection.copyToMediaStore(
+        { name: fileName, parentFolder: '', mimeType: 'text/csv' },
+        'Download',
+        path,
+      );
+    },
+    shareText: async (text) => {
+      await Share.share({ message: text });
+    },
+  });
+  if (outcome === 'downloads') Alert.alert('Exported', SAVED_TO_DOWNLOADS);
+}
+
 export const useMedOrdersViewModel = (): UseMedOrdersViewModel => {
-  const [orders, setOrders] = useState<MedicalOrder[]>([]);
+  const [orders, setOrders] = useState<AdminMedOrder[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedOrder, setSelectedOrder] = useState<MedicalOrder | null>(null);
-  const [filterOptions, setFilterOptions] = useState<FilterOptions>({
-    status: 'all',
-    orderType: 'all',
-    priority: 'all',
-  });
+  const [selectedOrder, setSelectedOrder] = useState<AdminMedOrder | null>(null);
 
-  // Fetch medical orders from PowerSync
   const fetchOrders = useCallback(async () => {
     try {
       setIsLoading(true);
       setError(null);
-
-      // Query medical orders from PowerSync database
-      const sql = `
-        SELECT 
-          mo.*,
-          p.first_name || ' ' || p.last_name as patient_name,
-          u.first_name || ' ' || u.last_name as doctor_name
-        FROM medical_orders mo
-        LEFT JOIN patients p ON mo.patient_id = p.id
-        LEFT JOIN users u ON mo.doctor_id = u.id
-        ORDER BY mo.ordered_at DESC
-      `;
-
-      const results = await powerSyncService.query<any>(sql);
-
-      // Map results to MedicalOrder type
-      const formattedOrders: MedicalOrder[] = results.map(row => ({
-        id: row.id,
-        patientId: row.patient_id,
-        patientName: row.patient_name || 'Unknown Patient',
-        doctorId: row.doctor_id,
-        doctorName: row.doctor_name || 'Unknown Clinician',
-        orderType: row.order_type,
-        orderDetails: row.order_details,
-        status: row.status as MedOrderStatus,
-        priority: row.priority,
-        orderedAt: row.ordered_at,
-        completedAt: row.completed_at,
-        notes: row.notes,
-        results: row.results,
-        metadata: row.metadata ? JSON.parse(row.metadata) : undefined,
-      }));
-
-      setOrders(formattedOrders);
+      const rows = await powerSyncService.query<MedOrderRow>(MED_ORDERS_SQL);
+      setOrders(rows.map(medOrderFromRow));
     } catch (err) {
-      const errorMessage = err instanceof Error ? err.message : 'Failed to fetch medical orders';
-      setError(errorMessage);
-      console.error('Fetch orders error:', err);
+      setError(err instanceof Error ? err.message : 'Failed to load the medical orders');
+      console.error('Fetch orders error:', errorForLog(err));
     } finally {
       setIsLoading(false);
     }
   }, []);
 
-  // Refresh orders (pull-to-refresh)
   const refreshOrders = useCallback(async () => {
     setIsRefreshing(true);
     await fetchOrders();
     setIsRefreshing(false);
   }, [fetchOrders]);
 
-  // Filter orders based on filters and search
-  const filteredOrders = useMemo(() => {
-    let filtered = [...orders];
+  const filteredOrders = useMemo(() => filterMedOrders(orders, searchQuery), [orders, searchQuery]);
 
-    // Apply status filter
-    if (filterOptions.status !== 'all') {
-      filtered = filtered.filter(order => order.status === filterOptions.status);
-    }
-
-    // Apply order type filter
-    if (filterOptions.orderType !== 'all') {
-      filtered = filtered.filter(order => order.orderType === filterOptions.orderType);
-    }
-
-    // Apply priority filter
-    if (filterOptions.priority !== 'all') {
-      filtered = filtered.filter(order => order.priority === filterOptions.priority);
-    }
-
-    // Apply search query
-    if (searchQuery.trim()) {
-      const query = searchQuery.toLowerCase();
-      filtered = filtered.filter(
-        order =>
-          order.patientName.toLowerCase().includes(query) ||
-          order.doctorName.toLowerCase().includes(query) ||
-          order.orderType.toLowerCase().includes(query) ||
-          order.orderDetails.toLowerCase().includes(query) ||
-          order.id.toLowerCase().includes(query)
-      );
-    }
-
-    return filtered;
-  }, [orders, filterOptions, searchQuery]);
-
-  // Calculate counts
-  const totalCount = orders.length;
-  const pendingCount = orders.filter(o => o.status === 'pending').length;
-  const processingCount = orders.filter(o => o.status === 'processing').length;
-  const completedCount = orders.filter(o => o.status === 'completed').length;
-  const cancelledCount = orders.filter(o => o.status === 'cancelled').length;
-
-  // Set filter
-  const setFilter = useCallback((key: keyof FilterOptions, value: string) => {
-    setFilterOptions(prev => ({ ...prev, [key]: value }));
-  }, []);
-
-  // Clear all filters
-  const clearFilters = useCallback(() => {
-    setFilterOptions({
-      status: 'all',
-      orderType: 'all',
-      priority: 'all',
-    });
-    setSearchQuery('');
-  }, []);
-
-  // Select order for details view
-  const selectOrder = useCallback((order: MedicalOrder | null) => {
+  const selectOrder = useCallback((order: AdminMedOrder | null) => {
     setSelectedOrder(order);
   }, []);
 
-  // Export all filtered orders
-  const exportOrders = useCallback(async () => {
-    try {
-      // TODO: Implement actual export functionality
-      // This would generate a CSV/PDF file with the filtered orders
-      
-      Alert.alert(
-        'Export Orders',
-        `Exporting ${filteredOrders.length} orders...`,
-        [
-          {
-            text: 'CSV',
-            onPress: () => {
-              // Generate CSV
-              console.log('Exporting to CSV, orders:', filteredOrders.length);
-              Alert.alert('Success', 'Orders exported to CSV');
-            },
-          },
-          {
-            text: 'PDF',
-            onPress: () => {
-              // Generate PDF
-              console.log('Exporting to PDF, orders:', filteredOrders.length);
-              Alert.alert('Success', 'Orders exported to PDF');
-            },
-          },
-          { text: 'Cancel', style: 'cancel' },
-        ]
-      );
-    } catch (err) {
-      Alert.alert('Error', 'Failed to export orders');
-      console.error('Export error:', err);
+  const runExport = useCallback(async (list: readonly AdminMedOrder[]) => {
+    if (list.length === 0) {
+      Alert.alert('Nothing to export', 'No orders are listed.');
+      return;
     }
-  }, [filteredOrders]);
-
-  // Export single order
-  const exportOrder = useCallback(async (orderId: string) => {
+    setIsExporting(true);
     try {
-      const order = orders.find(o => o.id === orderId);
+      await shareCsv(list);
+    } catch (err) {
+      console.error('Export error:', errorForLog(err));
+      Alert.alert('Export failed', 'The CSV file could not be made.');
+    } finally {
+      setIsExporting(false);
+    }
+  }, []);
+
+  const exportOrders = useCallback(() => runExport(filteredOrders), [runExport, filteredOrders]);
+
+  const exportOrder = useCallback(
+    async (orderId: string) => {
+      const order = orders.find((o) => o.id === orderId);
       if (!order) {
         Alert.alert('Error', 'Order not found');
         return;
       }
+      await runExport([order]);
+    },
+    [orders, runExport],
+  );
 
-      // TODO: Implement actual export functionality
-      Alert.alert(
-        'Export Order',
-        `Export order ${order.id}?`,
-        [
-          {
-            text: 'CSV',
-            onPress: () => {
-              console.log('Exporting one order to CSV');
-              Alert.alert('Success', 'Order exported to CSV');
-            },
-          },
-          {
-            text: 'PDF',
-            onPress: () => {
-              console.log('Exporting one order to PDF');
-              Alert.alert('Success', 'Order exported to PDF');
-            },
-          },
-          { text: 'Cancel', style: 'cancel' },
-        ]
-      );
-    } catch (err) {
-      Alert.alert('Error', 'Failed to export order');
-      console.error('Export error:', err);
-    }
-  }, [orders]);
-
-  // Fetch orders on mount
   useEffect(() => {
     fetchOrders();
   }, [fetchOrders]);
@@ -272,20 +140,14 @@ export const useMedOrdersViewModel = (): UseMedOrdersViewModel => {
     filteredOrders,
     isLoading,
     isRefreshing,
+    isExporting,
     error,
     searchQuery,
-    filterOptions,
     selectedOrder,
-    totalCount,
-    pendingCount,
-    processingCount,
-    completedCount,
-    cancelledCount,
+    totalCount: orders.length,
     fetchOrders,
     refreshOrders,
     setSearchQuery,
-    setFilter,
-    clearFilters,
     selectOrder,
     exportOrders,
     exportOrder,
