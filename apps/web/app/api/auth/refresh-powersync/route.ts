@@ -6,6 +6,8 @@ import { JWT_CONFIG } from "@/lib/jwt-config";
 import { checkSessionToken } from "@/lib/sessionTokenAccount";
 import { syncTokenLifetime } from "@/lib/testAccounts/gate";
 import { sessionEndCode } from "@firstline/shared/user";
+import { UPDATE_REQUIRED_STATUS, parsePhoneAppHeader } from "@firstline/shared/version";
+import { PHONE_APP_HEADER, notePhoneApp, updateRequiredFor } from "@/lib/sessions/phoneBuilds";
 
 // JWT_SECRET is not base64-encoded
 const JWT_SECRET = process.env.JWT_SECRET || process.env.NEXTAUTH_SECRET || "";
@@ -54,6 +56,17 @@ export async function POST(request: NextRequest) {
       );
     }
     const decoded = found.claims;
+
+    // The phone's build (X-Firstline-App) is kept on its session row, and a phone below its
+    // platform's minimum build gets "update required" instead of a sync token
+    // (lib/sessions/phoneBuilds.ts). A phone that states no build is never refused.
+    const app = request.headers.get(PHONE_APP_HEADER);
+    await notePhoneApp(decoded.sessionId, app);
+    const updateRequired = updateRequiredFor(parsePhoneAppHeader(app));
+    if (updateRequired) {
+      console.log("⛔ [PowerSync Refresh] Phone build below the minimum: update required");
+      return NextResponse.json(updateRequired, { status: UPDATE_REQUIRED_STATUS });
+    }
 
     // Generate new PowerSync token (24 hours)
     // This token includes all required claims: sub, aud, iss, and custom kid header

@@ -30,6 +30,7 @@ import {
   LockKeyhole,
   ScrollText,
   Palette,
+  Smartphone,
 } from "lucide-react";
 import type { AdminSectionCategory, AdminSectionId } from "@firstline/shared/admin";
 import { ADMIN_CATEGORY_LABELS, ADMIN_CATEGORY_ORDER } from "@firstline/shared/admin";
@@ -46,6 +47,7 @@ import AdminUserCreationView from "./sections/user-creation/AdminUserCreationVie
 import ProfileUpdateRequestsView from "./sections/profile-update-requests/ProfileUpdateRequestsView";
 import TranslationServiceView from "./sections/translation-service/TranslationServiceView";
 import { PowerSyncView } from "./sections/powersync";
+import PhoneBuildsView from "./sections/phone-builds/PhoneBuildsView";
 import MissionsManagementView from "./sections/missions/MissionsManagementView";
 import CareTeamConflictsView from "./sections/care-team-conflicts/CareTeamConflictsView";
 import ChartAccessRecordView from "./sections/chart-access/ChartAccessRecordView";
@@ -263,6 +265,13 @@ export const sections: SectionDefinition[] = [
     icon: Database,
     category: "systemTools",
     component: PowerSyncView,
+  },
+  {
+    id: "phone-builds",
+    title: "Phone Builds",
+    icon: Smartphone,
+    category: "systemTools",
+    component: PhoneBuildsView,
   },
   {
     id: "translation-service",
