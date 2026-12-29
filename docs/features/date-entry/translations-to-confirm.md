@@ -3,12 +3,16 @@
 The shared date field (`apps/web/components/form/DatePickerFormField.tsx`; the intake form's date of
 birth, staff new patient, Patient Info, sign-up, profile, a prescription's valid-till date) says what
 is wrong with a date under its three boxes, in the field's language. The texts live in
-`DATE_ENTRY_MESSAGES` (`packages/shared/src/patient-utils/dateEntry.ts`).
+`DATE_ENTRY_MESSAGES` (`packages/shared/src/patient-utils/dateEntry.ts`). Under the boxes it also
+has a small switch for the month names (open-prs board, PR-Q20); its label lives in
+`MONTH_NAMES_LABEL` (`packages/shared/src/patient-utils/monthNames.ts`) and is listed at the end.
 
 **Every text below other than the English was written by a machine, not by a reader of the
 language.** These are new sentences with no earlier text to keep, so the app shows them (as Kyle
 asked on the open-prs board, PR-Q13), and each line says `not confirmed` until a reader confirms
-it. The month names and the Day / Month / Year labels are CLDR's own text and are not listed here.
+it. The month names (also the Levantine and Iraqi, Algerian and Tunisian, Moroccan and Afghan Dari
+names the switch offers) and
+the Day / Month / Year labels are CLDR's own text and are not listed here.
 
 ## What a reader of a language does
 
@@ -102,3 +106,24 @@ A day before the first day the field allows (a prescription's valid-till date st
 | Urdu | {date} یا اس کے بعد کا کوئی دن منتخب کریں۔ | not confirmed |  |
 | Spanish | Elija el {date} o un día posterior. | not confirmed |  |
 | French | Choisissez le {date} ou un jour suivant. | not confirmed |  |
+
+## The switch's label
+
+The label of the month names switch under the boxes. Its choices are written as the first three
+months of each set (`يناير / فبراير / مارس…`, `1 / 2 / 3…`), CLDR's text, so only the label is
+new. When every line below is confirmed, `MONTH_NAMES_LABEL_TO_CONFIRM` becomes `false`
+(`packages/shared/src/patient-utils/monthNames.test.ts` holds the file and the code together).
+
+### `month-names`
+
+- English: Month names
+
+| Language | Text in the app | Status | Note |
+| --- | --- | --- | --- |
+| Arabic | أسماء الأشهر | not confirmed |  |
+| Farsi | نام ماه‌ها | not confirmed |  |
+| Pashto | د میاشتو نومونه | not confirmed |  |
+| Turkish | Ay adları | not confirmed |  |
+| Urdu | مہینوں کے نام | not confirmed |  |
+| Spanish | Nombres de los meses | not confirmed |  |
+| French | Noms des mois | not confirmed |  |

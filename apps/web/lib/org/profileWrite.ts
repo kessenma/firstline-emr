@@ -12,6 +12,7 @@ import * as schema from "@/db/schema";
 import { organizationProfile, type OrganizationProfileRow } from "@/db/schema";
 import type { MissionFileAccess } from "@firstline/shared/media";
 import type { TwoFactorResetPolicy } from "@firstline/shared/2fa";
+import type { StoredMonthNames } from "@firstline/shared/patient-utils";
 
 export const PROFILE_ID = 1;
 
@@ -37,6 +38,7 @@ export type OrgProfilePatch = Partial<{
   leadsDeletePatients: boolean;
   chartAccessRetentionDays: number | null;
   twoFactorResetPolicy: TwoFactorResetPolicy;
+  monthNames: StoredMonthNames;
 }>;
 
 /** A connection, or the transaction `db.transaction()` hands its callback. */
