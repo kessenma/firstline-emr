@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { Pool } from "pg";
-import { REQUEST_TOLD_AGAIN_MINUTES, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
+import { REQUEST_TOLD_AGAIN_MINUTES, SHORT_CASE_KIND_LABELS, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { MISSION_ROLE_LABELS } from "@firstline/shared/my-cases";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
@@ -1745,6 +1745,26 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       expect({ kind: item.kind, shortKind: item.shortKind }).toEqual({ kind: "short", shortKind: "line" });
       const kinds = new Set((list.cases as unknown as { kind: string }[]).map((c) => c.kind));
       expect([...kinds].every((k) => k === "short" || k === "operation")).toBe(true);
+    });
+
+    test.skipIf(!MOUNTED.listItemKind)("a short case's row reads its kind where an operation's reads the operation, is on today's list, and never wants a surgeon", async () => {
+      const patientId = await patient(A);
+      const short = await postCase(people.surgeon, shortBody(patientId, { shortKind: "airway_help" }));
+      expect(short.status).toBe(201);
+      const from = short.body.case.createdAt.slice(0, 10);
+      const list = await myCases.listCases({ missionId: A.id, mine: false, from }, people.admin);
+      const item = list.cases.find((c) => c.id === short.body.case.id)!;
+      // The list's rows draw `operation`: for a short case the phone names none, and the route stores the kind's label.
+      expect(item.operation).toBe(SHORT_CASE_KIND_LABELS.airway_help);
+      // Made running, with the day it was made as its day: it is on that day's list without anyone planning it.
+      expect(item.plannedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+      expect(item.status).not.toBe("planned");
+      expect(item.gaps).not.toContain("surgeon");
+      // What a person typed as the operation is kept, and the kind still travels beside it.
+      const named = await postCase(people.surgeon, shortBody(await patient(A), { shortKind: "line", operation: "Made-up line in the ward" }));
+      const again = await myCases.listCases({ missionId: A.id, mine: false, from }, people.admin);
+      const typed = again.cases.find((c) => c.id === named.body.case.id)! as unknown as { operation: string; kind: string; shortKind: string | null };
+      expect({ operation: typed.operation, kind: typed.kind, shortKind: typed.shortKind }).toEqual({ operation: "Made-up line in the ward", kind: "short", shortKind: "line" });
     });
 
     test.skipIf(!MOUNTED.copySettings)("Copy settings from takes the Anesthesia settings with the rest", async () => {
