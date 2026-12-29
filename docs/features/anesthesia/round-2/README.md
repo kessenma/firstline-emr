@@ -3,7 +3,7 @@
 Status: a plan, 28 Dec 2026. Second pass the same day, after Kyle answered Q65 to Q70 and My
 cases reached `main`; a third, small one that evening, after Q71 to Q73; and dated additions
 late that night ([Added on the night of 28 Dec 2026](#added-on-the-night-of-28-dec-2026)).
-`origin/main` is merged into this branch (`anesthesia-gaps-plan`), last at 87b37b8e, and every
+`origin/main` is merged into this branch (`anesthesia-gaps-plan`), last at ee743d4c, and every
 path and name below was checked against the merged tree. Phases 0 and 1 are on `main`; Phases
 5, 5B, 14 and 2A are built and wait their turn ([Tracking](#tracking)).
 
@@ -826,7 +826,7 @@ layout questions wait for the review stops, with screenshots.
 
 | Phase | Status |
 | --- | --- |
-| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`; additions late that night (D30 to D35), with `main` at 87b37b8e merged in. Q56 to Q73 answered; no question is open. The rows below are as of about midnight, 28 to 29 Dec 2026 |
+| Plan | Third pass written 28 Dec 2026 on `anesthesia-gaps-plan`; additions late that night (D30 to D35), with `main` at ee743d4c merged in. Q56 to Q73 answered; no question is open. The rows below are as of about midnight, 28 to 29 Dec 2026 |
 | 0 Groundwork | **On `main`** since 28 Dec 2026, with Phase 1 |
 | 14 Leads visible, web | **Built** on `feat/mission-leads-visible` and read by the lead. Waits for Phase 5 to be live on the sync service, then goes alone (D31). A change to the demo's seed (an anesthesia clinician as the seeded anesthesia lead) is being made on top |
 | 14B Honing: the words | Not started. After Kyle's answer at the review stop |

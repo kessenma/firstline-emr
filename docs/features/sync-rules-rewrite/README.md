@@ -1,7 +1,7 @@
 # Sync rules: the rewrite the sync service's next major version needs
 
 Status: a write-up for a future piece of work, 28 Dec 2026. Nothing here is built and nothing
-starts now. Written on `anesthesia-gaps-plan` with `main` at 87b37b8e merged in. Paths are from
+starts now. Written on `anesthesia-gaps-plan` with `main` at ee743d4c merged in. Paths are from
 the repository root. The vendor's pages were read on 28 Dec 2026; text in quotation marks with a
 number after it is theirs, word for word, and the numbers point at [Sources](#sources).
 
@@ -54,7 +54,7 @@ are past the vendor's minimums.
 
 ## What we have today
 
-Counted by a script from the rules file at two commits: `main` (87b37b8e), and the anesthesia
+Counted by a script from the rules file at two commits: `main` (ee743d4c), and the anesthesia
 round 2 database change, Phase 5, as pushed on `feat/anes2-server` (916aac22). That branch is
 being reworked as this is written; its counts may move by one or two before it reaches `main`.
 
@@ -163,7 +163,9 @@ Every account gets exactly the rows it got before, with the same values. In orde
    with thousands of charts, against the limit the start script sets.
 7. **Sign-in still waits on little.** What is priority 1 today is still small and still first.
 8. **Old phone builds.** Which builds are in use and which SDK each carries, against the
-   vendor's minimum.
+   vendor's minimum. The admin dashboard's **Phone Builds** section (on `main` since 28 Dec
+   2026, `apps/docs/content/docs/admin/system.mdx`) lists the build each signed-in phone runs,
+   and a server setting can hold back builds older than a minimum.
 9. **The tests keep their promises.** Each test that reads the file is rewritten to hold the
    same promise, not removed.
 
@@ -223,7 +225,7 @@ Not on a board. Each has the answer we would pick.
 | Whether a phone's bucket count changes after the merge | The bucket count page explains the counting, not the tool's output |
 | Whether enum columns arrive differently under the new edition | The compatibility page |
 | How a row sent by several queries with different column lists behaves under streams | Not found |
-| Which SDK version each phone build in use carries | The lockfile says 2.1.0 today. Older builds were not looked up |
+| Which SDK version each phone build in use carries | The lockfile says 2.1.0 today. Older builds were not looked up. The admin's Phone Builds section names the builds, not the SDK inside each |
 | How long phones wait during the switch on our setup | To be measured |
 
 ## Tracking
