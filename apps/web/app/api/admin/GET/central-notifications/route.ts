@@ -11,6 +11,7 @@ import {
 } from "@/db/schema";
 import { and, eq, ilike, inArray, desc, count, sql } from "drizzle-orm";
 import { verifySessionFromRequest } from "@/lib/dal";
+import { enumValueProblem } from "@/lib/enumField";
 
 export async function GET(request: NextRequest) {
   try {
@@ -42,9 +43,16 @@ export async function GET(request: NextRequest) {
       conditions.push(eq(notifications.patientId, patientId));
     }
 
-    // Filter by type
+    // Filter by type. type goes into an enum column: a value outside the table's own list is
+    // a 400 that names the field (lib/enumField.ts), not a database error and a 500.
     if (type && type !== "all") {
-      conditions.push(eq(notifications.type, type as "message" | "alert"));
+      const typeProblem = enumValueProblem("type", type, notifications.type);
+      if (typeProblem) {
+        return NextResponse.json({ error: typeProblem, field: "type" }, { status: 400 });
+      }
+      conditions.push(
+        eq(notifications.type, type as (typeof notifications.type.enumValues)[number]),
+      );
     }
 
     // Filter by notification type using message pattern matching
