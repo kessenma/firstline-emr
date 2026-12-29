@@ -57,6 +57,9 @@ export const AUTHORED_CASE_TABLES = [
   "case_fluids",
   "case_readings",
   "case_staff",
+  // Anesthesia round 2: drips and the handoff are entries like the others.
+  "case_infusion_steps",
+  "case_handoffs",
 ] as const;
 
 /** OIDC rows that carry the signed-in account in their payload. */
@@ -220,6 +223,18 @@ export const TABLE_DECISIONS: Readonly<Record<string, TableDecision>> = {
   mission_local_staff: setting("a mission's local staff list; who added a name is cleared"),
   mission_roles: account,
   case_staff: { ...patient, note: "and rows the accounts wrote on other charts (steps)" },
+  // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md): entries go like the
+  // record's other entries; a request on another patient's chart keeps the names it was written
+  // with; a mission's settings and drugs sheet go with a removed mission, else they stay with
+  // the account links cleared.
+  case_infusion_steps: { ...patient, note: "and rows the accounts wrote on other charts (steps)" },
+  case_handoffs: { ...patient, note: "and rows the accounts wrote on other charts (steps); a receiver's link is cleared" },
+  anesthesia_requests: { ...patient, note: "requests on other charts keep the names of who asked, held and closed; the links are cleared" },
+  anesthesia_request_events: { ...parent("anesthesia_requests"), note: "lines about other charts' requests keep their names; the links are cleared" },
+  mission_anesthesia_settings: setting(),
+  anesthesia_list_changes: setting("the history of the drug list and the templates; the name stays as text"),
+  mission_drug_sheet_rows: setting("a mission's drugs sheet; who changed a row last is cleared, the names stay as text"),
+  mission_drug_sheet_changes: setting("the sheet's history; the account is cleared, the name stays as text"),
   case_templates: setting(),
   chart_access_grants: account,
   chart_access_log: { how: "kept", note: "rows about removed patients go (steps); looks at other charts stay on record" },

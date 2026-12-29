@@ -5,6 +5,8 @@ import { db } from "@/db";
 import { users } from "@/db/schema/users";
 import { verifySessionFromRequest } from "@/lib/dal";
 import { isMissionMember, memberOfMissionSql } from "@/lib/missions/membership";
+import { demoVisitorFilter } from "@/lib/demo/visitorTargets";
+import { and } from "drizzle-orm";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 
 export async function GET(
@@ -45,7 +47,10 @@ export async function GET(
         doctorSpecialty: personSpecialtyNames(),
       })
       .from(users)
-      .where(memberOfMissionSql(users.id, missionId));
+      // A demo shows each visitor the seeded clinic and their own accounts: not other visitors'
+      // copies, and not the seeded account their own was copied from (Amira is a member of both
+      // seeded missions, so without it the visitor's own account showed twice).
+      .where(and(memberOfMissionSql(users.id, missionId), await demoVisitorFilter(session.userId)));
 
     return NextResponse.json({ members }, { status: 200 });
   } catch (error) {

@@ -58,6 +58,26 @@ Sync follows the chart rule (`evaluateChartAccess` in
 - A per-chart table selects **the same columns with the same filters** in `chart` and in its
   shared bucket (<Source path="apps/web/lib/patient/chartSyncRules.test.ts" /> checks it).
 
+## Rows that belong to a mission, not to a chart
+
+The anesthesia record's second round added three tables that hang on a mission
+(<Source path="apps/web/db/schema/anesthesiaRound2.ts" />):
+
+- A mission's requests for anesthesia and its drugs sheet go to the mission's current members
+  in `anesthesia_mission`, and to admins in `anesthesia_mission_admin`. Membership only: the
+  bucket reads no marker, so someone who left gets nothing, as the routes answer them.
+- In My cases' buckets a marker on a mission (`mission_roles`) counts only when the query names
+  it: `planner` and `anesthesia_lead` today. A marker that is only a label brings nothing.
+- Every mission's Anesthesia settings, and the requests and sheet rows of no mission, ride in
+  `org_reference`.
+- Drips and the handoff after a case are entries of the record: they go where doses go
+  (`anesthesia_record` and `chart`) and nowhere wider.
+- The three history tables (a request's, the drugs sheet's, the lists') are in no rule.
+
+<Source path="apps/web/lib/anesthesia/round2SyncRules.test.ts" /> pins which table is in which
+bucket, with which columns. The phone declares the tables in
+<Source path="apps/mobile/src/db/anesthesiaRound2Schema.ts" />; no screen reads them yet.
+
 ## Uploads
 
 ```text

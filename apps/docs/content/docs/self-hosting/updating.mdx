@@ -128,6 +128,16 @@ Use a different bot from the patient-facing one.
   `powersync` when it prepares the database. If you prepared PostgreSQL yourself, check it exists
   (see [Service: offline sync](/services/offline-sync/#separate-resources)).
 
+### Notes for the anesthesia tables update
+
+- **One database change, and it only adds.** New tables and columns for drips, the handoff after
+  a case, requests for anesthesia, each mission's Anesthesia settings and the drugs sheet. The
+  deploy check applies it on its own and changes no stored row. Nothing new shows in the app yet.
+- **Sync rules changed.** Redeploy the sync service after the web app: every phone downloads its
+  data again once. Until then phones keep syncing as before. Plan it for when staff are on Wi-Fi.
+- **Going back.** Redeploy the previous sync service, then the previous web app; phones download
+  once more. The new tables and columns can stay: the older app does not read them.
+
 ### Notes for the chart access update (December 2026)
 
 - **Clinicians' phones keep only their charts.** Migration 0088 adds two tables the sync service reads

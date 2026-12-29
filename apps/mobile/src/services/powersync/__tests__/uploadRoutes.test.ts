@@ -215,6 +215,26 @@ describe('sync rules vs schema', () => {
     expect(schemaTables.filter(s => s.name.startsWith('proto_'))).toEqual([]);
   });
 
+  it('declares the five tables of anesthesia round 2: names only, nothing uploads them yet', () => {
+    const round2 = [
+      'case_infusion_steps', 'case_handoffs', 'anesthesia_requests', 'mission_anesthesia_settings',
+      'mission_drug_sheet_rows',
+    ];
+    for (const table of round2) {
+      expect(syncedTables).toContain(table);
+      expect(ruleTables).toContain(table);
+      expect(uploadRouteFor(table)).toMatchObject({ kind: 'serverWrittenOnly' });
+    }
+    // The histories stay on the server: no rule fills them and the phone declares none.
+    for (const table of ['anesthesia_request_events', 'anesthesia_list_changes', 'mission_drug_sheet_changes']) {
+      expect(ruleTables).not.toContain(table);
+      expect(schemaTables.map(s => s.name)).not.toContain(table);
+    }
+    // The new columns on tables that were there.
+    expect(declaredColumns('surgical_cases')).toEqual(expect.arrayContaining(['kind', 'short_kind']));
+    expect(declaredColumns('patient_media')).toContain('case_id');
+  });
+
   it('reports synced schema tables with no sync rule (known gap)', () => {
     const withoutRule = syncedTables.filter(t => !ruleTables.includes(t));
     if (withoutRule.length > 0) {
@@ -238,6 +258,9 @@ describe('sync rules: columns (DB-3, DB-9)', () => {
         'case_list', 'case_drafts', 'case_drafts_admin',
         // Round 2: a mission's list to its members, planners and leads; every mission to admins.
         'case_list_mission', 'case_list_admin',
+        // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, Sync): a mission's
+        // requests for anesthesia and its drugs sheet, to its current members and to admins.
+        'anesthesia_mission', 'anesthesia_mission_admin',
         // Demo servers only: a visitor's own space (docs/features/demo-per-visitor.md).
         'demo_case_list', 'demo_space', 'demo_space_admin', 'demo_admin', 'demo_org']),
     );

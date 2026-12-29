@@ -549,7 +549,7 @@ In `apps/powersync-server/config/sync-rules.yaml`:
 
 | Bucket | To whom | What |
 | --- | --- | --- |
-| `case_list` | Every approved account without a demo space (as `org_reference`) | `surgical_cases AS case_list` (the slim columns: `id`, `patient_id`, `mission_id`, `operation`, `hospital`, `status`, `planned_on`, `room`, `list_position`, `planned_minutes`, `standby`, `confirmed_at`, `confirmed_by_name`, `cancelled_at`, `cancelled_by_name`, `cancel_reason`, `created_by_id`, `created_at`, `updated_at`); every `case_assignments` row; every `case_calls` row; every `mission_case_settings`, `mission_roles` and `mission_local_staff` row. Rows with a demo space are left out of every table |
+| `case_list` | Every approved account without a demo space (as `org_reference`) | `surgical_cases AS case_list` (the slim columns: `id`, `patient_id`, `mission_id`, `operation`, `hospital`, `status`, `planned_on`, `room`, `list_position`, `planned_minutes`, `standby`, `confirmed_at`, `confirmed_by_name`, `cancelled_at`, `cancelled_by_name`, `cancel_reason`, `created_by_id`, `created_at`, `updated_at`; round 2 adds `started_at`, `ended_at`; the anesthesia record's second round adds `kind`, `short_kind`); every `case_assignments` row; every `case_calls` row; every `mission_case_settings`, `mission_roles` and `mission_local_staff` row. Rows with a demo space are left out of every table |
 | `case_drafts` | Planners and anesthesia leads, per mission key (`mission_roles`) | `case_list_drafts` of that mission key |
 | `case_drafts_admin` | Admins without a demo space | Every `case_list_drafts` row without a demo space |
 | `demo_case_list` | A demo visitor's own accounts, per space | The same tables as `case_list` plus `case_list_drafts`, rows of their space only |
@@ -933,6 +933,10 @@ key's admin), all optional for older servers. It always answers `planning` (`liv
 - New columns in the existing buckets: `case_list` gains `started_at`, `ended_at`;
   `mission_case_settings` gains the eight settings columns; `user_settings` gains the three time
   columns; `surgical_cases` in `anesthesia_record` and `chart` gains `started_at`, `ended_at`.
+- Only the two markers that give rights count, in `case_list_mission` and in `case_drafts`:
+  the query names them (`AND (role = 'planner' OR role = 'anesthesia_lead')`). A marker that
+  is only a label, or one added later, brings nothing to a phone until it is named there. The
+  marker rows themselves still go to every approved account in `case_list`.
 - A person who leaves a mission (or stops being its planner) loses its case rows from the phone
   at the next sync; the read routes answer them 404 from then on
   ([Who reads a mission's list](#who-reads-a-missions-list-q24)).
@@ -968,6 +972,9 @@ migration carries the gate note for its one trigger-driven copy.
 - 28 Dec 2026: `mission_roles.demo_space` comes from the caller's session or the visitor's copy,
   like the other mission-keyed tables, not from its account (a seeded account's marker copied
   into a space keeps the space).
+- 28 Dec 2026: the sync rules count a `mission_roles` row only when its `role` is `planner` or
+  `anesthesia_lead` (`case_list_mission`, `case_drafts`). Nothing changes for either; a marker
+  that is only a label brings no drafts and no case list.
 - 28 Dec 2026: `startScreenOf(value)` added to `api.ts`; `PATCH /api/user-settings/{id}` stores
   `startScreen` and `notifyCaseList` like every listed field (no extra check; clients read an
   unknown start screen as `dashboard`).
@@ -1013,3 +1020,6 @@ migration carries the gate note for its one trigger-driven copy.
   of a room's team (409 `two_roles`, `RoomTeamCopyResponse.skipped`, `RoomTeamSkip`);
   `StartTodayResponse.laterCase`. Removing a test-account set also removes notices left with
   no recipient.
+- 28 Dec 2026: the slim `case_list` select gains `kind` and `short_kind` in its four buckets
+  (the anesthesia record's second round: a short case is marked on the list). The phone
+  declares both on `case_list`; nothing reads them yet.

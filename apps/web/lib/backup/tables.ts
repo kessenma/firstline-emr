@@ -25,6 +25,24 @@ export const ANESTHESIA_BACKUP_TABLES = [
   "case_readings",
   "case_checklist",
   "case_controlled_drugs",
+  // Round 2 (docs/features/anesthesia/round-2/contract.md): drips and the handoff after a case,
+  // entry tables like the six above.
+  "case_infusion_steps",
+  "case_handoffs",
+] as const;
+
+/**
+ * Anesthesia round 2, the tables that are not entries of a case, parents first: a mission's
+ * Anesthesia settings, requests for anesthesia with their history, the history of the two lists
+ * a lead may change, and the drugs sheet of a mission with its history.
+ */
+export const ANESTHESIA_ROUND2_BACKUP_TABLES = [
+  "mission_anesthesia_settings",
+  "anesthesia_requests",
+  "anesthesia_request_events",
+  "anesthesia_list_changes",
+  "mission_drug_sheet_rows",
+  "mission_drug_sheet_changes",
 ] as const;
 
 /** My cases (docs/features/my-cases/contract.md), parents first. */
@@ -101,6 +119,10 @@ export const SERVER_ONLY_BACKUP_TABLES = [
   // My cases: each mission's case settings, markers and local staff, the plan's people, calls,
   // drafts and what was published. Server-only like the anesthesia record they plan.
   ...MY_CASES_BACKUP_TABLES,
+  // Anesthesia round 2: the mission's settings, requests, the drugs sheet and the three
+  // histories. Server-only like the record; the switch that lets leads edit two lists is a
+  // column of `organization_profile`.
+  ...ANESTHESIA_ROUND2_BACKUP_TABLES,
   // The specialty catalogue (fields and the specialties under them, with the `unsorted` ones
   // made for names that match nothing). What each person and patient holds is NOT here: the
   // database makes those rows from users.doctor_specialty and patients.specialties, which the

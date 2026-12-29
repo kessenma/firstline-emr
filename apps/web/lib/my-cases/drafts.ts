@@ -32,7 +32,7 @@ import {
 import { db } from "@/db";
 import { caseAssignments, caseListDrafts, caseListPublications, patients, surgicalCases, users } from "@/db/schema";
 import type { UserSession } from "@/lib/dal";
-import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
+import { demoAccountFilter, demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { MyCasesError, invalid, sessionName } from "./http";
 import { actorOf, iso, loadReadableScope, loadScope, loadWritableScope, type DbOrTx, type MissionScope, type MyCasesTx } from "./scope";
 import { closeFilledCalls, tellCallers, type FilledCall } from "./filledCalls";
@@ -116,7 +116,7 @@ async function approvedInSpace(tx: MyCasesTx, userId: string, session: UserSessi
   const [u] = await tx
     .select({ id: users.id })
     .from(users)
-    .where(and(eq(users.id, userId), eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)))
+    .where(and(eq(users.id, userId), eq(users.authorized, true), demoAccountFilter(session)))
     .limit(1);
   return !!u;
 }
@@ -390,7 +390,7 @@ export async function publish(input: PublishInput, session: UserSession): Promis
             const [u] = await tx
               .select({ firstName: users.firstName, lastName: users.lastName })
               .from(users)
-              .where(and(eq(users.id, userId), eq(users.authorized, true), demoSpaceFilter(users.demoSpace, session)))
+              .where(and(eq(users.id, userId), eq(users.authorized, true), demoAccountFilter(session)))
               .limit(1);
             if (!u) continue;
             personName = [u.firstName, u.lastName].filter(Boolean).join(" ");

@@ -136,3 +136,40 @@ type HasEntryFields = Extends<
   }
 >;
 export type CaseDoseRowHasEntryFields = HasEntryFields;
+
+// The anesthesia record, round 2 (docs/features/anesthesia/round-2/contract.md). The draft lists
+// are text in the database and lists in shared code: the column's type must be the shared list,
+// both ways. The row a phone reads must have every stored field the shared row type names.
+import type {
+  AnesthesiaRequestDb,
+  CaseHandoffDb,
+  CaseInfusionStepDb,
+  MissionAnesthesiaSettingsDb,
+} from "./anesthesiaRound2";
+import type {
+  CaseHandoff as SharedCaseHandoff,
+  CaseInfusionStep as SharedInfusionStep,
+  CaseKind as SharedCaseKind,
+  EntryBase as SharedEntryBase,
+  InfusionStepKind as SharedInfusionStepKind,
+  InfusionTotalSource as SharedInfusionTotalSource,
+  MissionAnesthesiaSettings as SharedMissionSettings,
+  RequestCloseReason as SharedRequestCloseReason,
+  RequestReason as SharedRequestReason,
+  RequestUrgency as SharedRequestUrgency,
+  ShortCaseKind as SharedShortCaseKind,
+} from "@firstline/shared/anesthesia";
+
+export type CaseKindMatches = Same<DrizzleSurgicalCase["kind"], SharedCaseKind>;
+export type ShortCaseKindMatches = Same<DrizzleSurgicalCase["shortKind"], SharedShortCaseKind | null>;
+export type InfusionStepKindMatches = Same<CaseInfusionStepDb["step"], SharedInfusionStepKind>;
+export type InfusionTotalSourceMatches = Same<CaseInfusionStepDb["totalSource"], SharedInfusionTotalSource | null>;
+export type RequestReasonMatches = Same<AnesthesiaRequestDb["reason"], SharedRequestReason>;
+export type RequestUrgencyMatches = Same<AnesthesiaRequestDb["urgency"], SharedRequestUrgency>;
+export type RequestCloseReasonMatches = Same<AnesthesiaRequestDb["closeReason"], SharedRequestCloseReason | null>;
+
+/** The table's own fields of a shared entry type: every one must be a stored column of that type. */
+type OwnFields<T> = Omit<T, keyof SharedEntryBase>;
+export type InfusionStepRowHasItsFields = Extends<CaseInfusionStepDb, OwnFields<SharedInfusionStep>>;
+export type HandoffRowHasItsFields = Extends<CaseHandoffDb, OwnFields<SharedCaseHandoff>>;
+export type MissionSettingsRowHasItsFields = Extends<MissionAnesthesiaSettingsDb, SharedMissionSettings>;

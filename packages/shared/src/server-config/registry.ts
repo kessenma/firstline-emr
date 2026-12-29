@@ -184,7 +184,7 @@ export const CONFIG_FEATURES: readonly ConfigFeature[] = [
     id: "app-links",
     label: "Addresses and app links",
     level: "optional",
-    summary: "Extra addresses for the app; all have working defaults.",
+    summary: "Extra addresses for the app, store links and the oldest app build allowed; all have working defaults.",
     whenOff: "Defaults are used.",
   },
   {
@@ -325,6 +325,8 @@ export const CONFIG_VARS: readonly ConfigVar[] = [
   { name: "NEXT_PUBLIC_SITE_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Public address used by a few links.", fallback: "NEXTAUTH_URL (some older links use firstline.care)." },
   { name: "APP_STORE_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, services: W, description: "iPhone app link on the 'Use the app' page." },
   { name: "PLAY_STORE_URL", feature: "app-links", need: "optional", source: "fixed", secret: false, services: W, description: "Android app link on the 'Use the app' page." },
+  { name: "PHONE_MIN_BUILD_IOS", feature: "app-links", need: "optional", source: "you", secret: false, services: W, description: "Lowest iPhone app build allowed to sync: the number in brackets (143 in 1.0.142 (143)). A phone on a lower build is asked to update. Admin dashboard, Phone Builds, shows each phone's build.", example: "143", fallback: "No minimum: every build syncs." },
+  { name: "PHONE_MIN_BUILD_ANDROID", feature: "app-links", need: "optional", source: "you", secret: false, services: W, description: "Lowest Android app build allowed to sync (the number in brackets). A phone on a lower build is asked to update.", example: "143", fallback: "No minimum: every build syncs." },
   { name: "NEXT_PUBLIC_NEXTAUTH_URL", feature: "app-links", need: "optional", source: "domain", secret: false, buildTime: true, services: W, description: "Address used in patient intake links.", fallback: "The browser's address." },
 
   // deploy alerts
