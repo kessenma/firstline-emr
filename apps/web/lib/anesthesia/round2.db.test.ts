@@ -1357,7 +1357,9 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       expect(checked).toBe(3 * callers.length * MOVES.length);
       // The requests this left open are closed, so later tests read a queue they know.
       await q(`update anesthesia_requests set closed_at = now(), close_reason = 'withdrawn' where id = any($1::uuid[]) and closed_at is null`, [made]);
-    });
+      // A time limit of its own: 135 moves, each with its reads, take longer than the default five
+      // seconds on a slow machine, and a test that is cut short has checked nothing.
+    }, 60_000);
 
     test("who is offered what: the asker, the holder, the lead, admins, and nobody else", async () => {
       const open = await requestIn("open");
