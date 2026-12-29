@@ -168,3 +168,23 @@ export function infusionsOf<T extends CaseInfusionStep>(steps: readonly T[]): In
 export function runningInfusions<T extends CaseInfusionStep>(steps: readonly T[]): Infusion<T>[] {
   return infusionsOf(steps).filter((i) => i.running);
 }
+
+/**
+ * A stored number exactly as it reads: never rounded and never in exponent form, so a rate of
+ * 0.0125 reads 0.0125. (formatAmount in totals.ts keeps three decimals; a rate and a drip's
+ * total are shown as typed.)
+ */
+export function numberAsTyped(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return '';
+  const s = String(n);
+  if (!/e/i.test(s)) return s;
+  const [mantissa, exponent] = s.toLowerCase().split('e');
+  const negative = mantissa.startsWith('-');
+  const plain = mantissa.replace('-', '');
+  const point = plain.indexOf('.') === -1 ? plain.length : plain.indexOf('.');
+  const digits = plain.replace('.', '');
+  const at = point + Number(exponent);
+  const out =
+    at <= 0 ? `0.${'0'.repeat(-at)}${digits}` : at >= digits.length ? `${digits}${'0'.repeat(at - digits.length)}` : `${digits.slice(0, at)}.${digits.slice(at)}`;
+  return negative ? `-${out}` : out;
+}

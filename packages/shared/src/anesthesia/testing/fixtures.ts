@@ -3,6 +3,8 @@
 // made-up day in this machine's own time zone, so "14:05" reads as 14:05 wherever the tests run.
 // Dose numbers in the tests are arbitrary (7, 11, 13…): they stand for "what someone typed".
 import { emptyMonitors } from '../catalog';
+import type { CaseHandoff } from '../handoffs';
+import type { CaseInfusionStep } from '../infusions';
 import type {
   AnesCase,
   CaseChecklist,
@@ -97,6 +99,48 @@ export function reading(clock: string, over: Partial<CaseReading> = {}): CaseRea
 
 export function checklist(pause: PauseKey, clock: string, over: Partial<CaseChecklist> = {}): CaseChecklist {
   return { ...base('check', clock), pause, answers: {}, ...over };
+}
+
+/**
+ * One entry of a drip. A start names itself: give it an `id` and use that as the `infusionId` of
+ * its rate changes and its stop. The numbers stand for "what someone typed".
+ */
+export function infusionStep(
+  step: CaseInfusionStep['step'],
+  drug: string,
+  clock: string,
+  over: Partial<CaseInfusionStep> = {},
+): CaseInfusionStep {
+  const entry = base('inf', clock);
+  return {
+    ...entry,
+    infusionId: step === 'start' ? (over.id ?? entry.id) : '',
+    step,
+    drug,
+    drugKey: null,
+    strength: null,
+    route: null,
+    rate: null,
+    rateUnit: null,
+    total: null,
+    totalUnit: null,
+    totalSource: null,
+    ...over,
+  };
+}
+
+/** Where the patient went after the case, and who took over. */
+export function handoff(wentToLabel: string, clock: string, over: Partial<CaseHandoff> = {}): CaseHandoff {
+  return {
+    ...base('ho', clock),
+    wentTo: wentToLabel.toLowerCase().replace(/[^a-z0-9]+/g, '_'),
+    wentToLabel,
+    wentToNote: null,
+    receiverUserId: null,
+    receiverName: null,
+    receiverRole: null,
+    ...over,
+  };
 }
 
 export function record(over: Partial<CaseRecord> = {}): CaseRecord {

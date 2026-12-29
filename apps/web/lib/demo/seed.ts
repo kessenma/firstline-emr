@@ -21,7 +21,8 @@
  *
  * The anesthesia record is a beta feature, off by default. A demo server has it on
  * (SeedDemoOptions.anesthesiaRecord): the seed then writes its switch, one signed, made-up
- * case and the assessment before it (lib/demo/anesthesiaSample.ts). The local script's seed
+ * case with where the patient went after it, the assessment before it, and one signed short
+ * case with no dose (lib/demo/anesthesiaSample.ts). No drip is seeded. The local script's seed
  * leaves all of it out, as before.
  *
  * My cases (SeedDemoOptions.myCases, on for a demo server): both missions get a case list
@@ -35,8 +36,8 @@ import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
-import { anesthesiaRunningSample, anesthesiaSampleAssessment, anesthesiaSampleCase } from "./anesthesiaSample";
-import { myCasesSample } from "./myCasesSample";
+import { anesthesiaRunningSample, anesthesiaSampleAssessment, anesthesiaSampleCase, anesthesiaSampleShortCase } from "./anesthesiaSample";
+import { MY_CASES_SAMPLE_TIME_ZONE, myCasesSample } from "./myCasesSample";
 import { careTeamRoleFor, startStaffRole } from "@firstline/shared/my-cases";
 import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
@@ -94,7 +95,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-29.2";
+export const SEED_VERSION = "2026-12-29.3";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -1278,6 +1279,9 @@ export async function seedDemo(
         missionId: mission.id,
         hospital: "Al-Amal Field Hospital",
         day: daysAgo(3),
+        // A short case is listed under its day on the mission's case list's clock, when the
+        // seed writes that list (below).
+        timeZone: options.myCases ? MY_CASES_SAMPLE_TIME_ZONE : null,
       };
       const sample = anesthesiaSampleCase(sampleInput);
       await db.insert(t.surgicalCases).values(sample.surgicalCase);
@@ -1287,6 +1291,12 @@ export async function seedDemo(
       await db.insert(t.caseReadings).values(sample.readings);
       await db.insert(t.caseDoses).values(sample.doses);
       await db.insert(t.caseFluids).values(sample.fluids);
+      // Round 2: where the patient went and who took over, and a signed short case (a line
+      // placed, no dose) on the same patient earlier that morning. No drip: no rate is cited.
+      await db.insert(t.caseHandoffs).values(sample.handoffs);
+      const short = anesthesiaSampleShortCase(sampleInput);
+      await db.insert(t.surgicalCases).values(short.surgicalCase);
+      await db.insert(t.caseEvents).values(short.events);
       // The assessment before, an hour ahead of that case: the open case's key facts read it.
       await db.insert(t.anesthesiaAssessments).values(anesthesiaSampleAssessment(sampleInput));
     }

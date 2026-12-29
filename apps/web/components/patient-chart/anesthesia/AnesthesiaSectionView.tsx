@@ -108,6 +108,7 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
             born: patient?.dob ? dobDisplay(patient.dob) : null,
           }}
           organization={org.displayName}
+          mayWrite={mayWrite}
           onBack={() => setOpenCaseId(null)}
         />
       </div>
@@ -193,7 +194,7 @@ export function AnesthesiaSectionView({ patientId }: { patientId: string }) {
                     <div className="grid min-w-0 flex-1 grid-cols-1 gap-x-4 gap-y-1 md:grid-cols-[2fr_1fr_1.5fr_1fr_1.5fr]">
                       <span className="text-sm font-semibold">{line.operation}</span>
                       <span className="text-sm">{line.day}</span>
-                      <span className="text-sm">{line.mode}</span>
+                      <span className="text-sm">{line.short ? `Short case · ${line.short}` : line.mode}</span>
                       <span className="text-sm">{line.status}</span>
                       <span className="text-sm">{`Charted by ${line.chartedBy}`}</span>
                     </div>

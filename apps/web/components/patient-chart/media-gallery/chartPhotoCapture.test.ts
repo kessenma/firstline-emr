@@ -138,3 +138,33 @@ describe("on an organization's server", () => {
     expect(calls).toHaveLength(1);
   });
 });
+
+describe("a photo of a paper anesthesia record", () => {
+  const CASE = "22222222-2222-4222-8222-222222222222";
+
+  test("goes through the same route, naming its source and its case", async () => {
+    answer = () => Response.json({ mediaId: "m3", filePath: "p.jpg", signedUrl: "s", contentType: "image/jpeg" });
+    const done = await uploadPatientPhoto({ patientId: PATIENT, file: jpg(), demo: false, paperPageOfCase: CASE });
+    expect(done.mediaId).toBe("m3");
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toBe(`/api/patient/${PATIENT}/upload-photo`);
+    const body = calls[0].init?.body as FormData;
+    expect([...body.keys()]).toEqual(["file", "source", "caseId"]);
+    expect(body.get("source")).toBe("anesthesia_paper");
+    expect(body.get("caseId")).toBe(CASE);
+  });
+
+  test("on a demo nothing is sent, as for any file", async () => {
+    await expect(uploadPatientPhoto({ patientId: PATIENT, file: jpg(), demo: true, paperPageOfCase: CASE })).rejects.toBeInstanceOf(
+      DemoUploadRefusedError,
+    );
+    expect(calls).toEqual([]);
+  });
+
+  test("a refusal is told in the route's own sentence", async () => {
+    answer = () => Response.json({ error: "Made-up refusal.", details: ["Why."] }, { status: 403 });
+    await expect(uploadPatientPhoto({ patientId: PATIENT, file: jpg(), demo: false, paperPageOfCase: CASE })).rejects.toThrow("Made-up refusal. Why.");
+    answer = () => new Response("not json", { status: 500 });
+    await expect(uploadPatientPhoto({ patientId: PATIENT, file: jpg(), demo: false, paperPageOfCase: CASE })).rejects.toThrow("The page could not be added.");
+  });
+});

@@ -128,6 +128,48 @@ describe("anesthesia round 2 in the patient's export", () => {
     expect(JSON.stringify(rows)).toBe(before);
   });
 
+  test("the kind of each case, the same with and without names; a case the loader has no kind for is sent as it is", () => {
+    const kinds = { ...rows, caseKinds: [{ caseId: "c2", kind: "short" as const, shortKind: "line" as const }] };
+    for (const mode of ["full", "anon"] as const) {
+      const [first, second] = withRound2(cases, kinds, mode);
+      expect(first.case).toEqual(cases[0].case);
+      expect(second.case).toMatchObject({ id: "c2", kind: "short", shortKind: "line" });
+    }
+    // Without kinds (a caller that did not load them) every case is what it was.
+    expect(withRound2(cases, rows, "full").map((c) => c.case)).toEqual(cases.map((c) => c.case));
+  });
+
+  test("paper pages: that they exist and when they were added, never the picture, with and without names", () => {
+    const pages = {
+      ...rows,
+      paperPages: [
+        { id: "m1", caseId: "c1", addedAt: "2026-12-10T09:00:00.000Z", contentType: "image/jpeg" },
+        { id: "m2", caseId: "c1", addedAt: "2026-12-10T09:05:00.000Z", contentType: "application/pdf" },
+        { id: "m9", caseId: "another-patients-case", addedAt: "2026-12-10T09:05:00.000Z", contentType: "image/jpeg" },
+      ],
+    };
+    for (const mode of ["full", "anon"] as const) {
+      const [first, second] = withRound2(cases, pages, mode);
+      expect(first.paperPages).toEqual([
+        { id: "m1", addedAt: "2026-12-10T09:00:00.000Z", contentType: "image/jpeg" },
+        { id: "m2", addedAt: "2026-12-10T09:05:00.000Z", contentType: "application/pdf" },
+      ]);
+      expect(second.paperPages).toEqual([]);
+      // No stored path, no address, no picture: the keys above are all there is.
+      expect(Object.keys(first.paperPages[0]).sort()).toEqual(["addedAt", "contentType", "id"]);
+      expect(JSON.stringify(first.paperPages)).not.toMatch(/url|http|patient-media|base64/i);
+    }
+    for (const none of [null, undefined, rows]) expect(withRound2(cases, none, "anon").map((c) => c.paperPages)).toEqual([[], []]);
+  });
+
+  test("anonymous leaves out who took over, and the full export keeps it", () => {
+    expect(withRound2(cases, rows, "full")[1].handoffs[0]).toMatchObject({ receiverName: "Nurse Made-up Receiver" });
+    const anon = withRound2(cases, rows, "anon")[1].handoffs[0];
+    expect([anon.receiverUserId, anon.receiverName, anon.receiverRole, anon.authorName]).toEqual([null, null, null, ""]);
+    // Where the patient went stays: it names a place, not a person.
+    expect(anon.wentToLabel).toBe("Ward B");
+  });
+
   test("the export payload: requests beside the cases, both there for a patient with neither", () => {
     const base = { patient: { id: "p1" }, medOrders: [], rxOrders: [], notes: [], telegramThread: null };
     const empty = buildExportPayload(base, "full");

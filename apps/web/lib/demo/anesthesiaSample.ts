@@ -25,10 +25,23 @@
 // open case has key facts to show and the new airway question has an answer. It carries no
 // dose and no fasting time; its class and findings are picked answers of the form, not values.
 //
+// Round 2 adds two things, both as made-up as the rest (see the end of this file for the
+// second):
+//   - where the patient went after the signed case and who took over: the recovery area, and a
+//     nurse who has no account, named by typed text;
+//   - a signed short case on the same patient earlier that morning: a line placed, with a start,
+//     a note and an end, and NO dose.
+// NO drip is seeded. A rate is a dose, and the one source the sample cites gives none: MSF,
+// Essential drugs, "Ketamine, injectable" names infusion as a way to give the ampoule and
+// gives its maintenance as repeated injections, with no rate for an infusion (quoted in
+// docs/features/anesthesia/research/01-clinical.md, section 5, "No infusion rate"). No rate is
+// made up for a public server, so a drip is shown on pictures of a local case instead.
+//
 // The rows are written the way lib/anesthesia/service.ts writes them (createCase, createStaff,
 // createCharted with a correction, updateCase to signed), with seed ids, so a reset writes the
 // same rows again. No imports from scripts/, no environment, no random ids (seed.test.ts).
-import { AIRWAY_EXPECTED_DIFFICULT_KEY, WEB_DEVICE_ID } from "@firstline/shared/anesthesia";
+import { AIRWAY_EXPECTED_DIFFICULT_KEY, HANDOFF_DESTINATION_LABELS, SHORT_CASE_KIND_LABELS, WEB_DEVICE_ID } from "@firstline/shared/anesthesia";
+import { todayIn } from "@firstline/shared/my-cases";
 import type * as t from "@/db/schema";
 
 /**
@@ -59,6 +72,12 @@ export interface AnesthesiaSampleInput {
   hospital: string | null;
   /** Any moment of the day the case happened on. */
   day: Date;
+  /**
+   * The clock of the mission's case list, when the seed writes one (lib/demo/myCasesSample.ts).
+   * A short case is listed under the day it was made on that clock; none: UTC, as the service
+   * reads it (lib/anesthesia/round2Cases.ts shortCaseDayFor).
+   */
+  timeZone?: string | null;
 }
 
 export interface AnesthesiaSample {
@@ -69,6 +88,8 @@ export interface AnesthesiaSample {
   fluids: Array<typeof t.caseFluids.$inferInsert>;
   readings: Array<typeof t.caseReadings.$inferInsert>;
   checklist: Array<typeof t.caseChecklist.$inferInsert>;
+  /** Round 2: where the patient went and who took over. One line, charted before the signature. */
+  handoffs: Array<typeof t.caseHandoffs.$inferInsert>;
 }
 
 /** Minute of the case → pulse, systolic, diastolic, SpO2, "responds to voice?". Made up. */
@@ -317,7 +338,109 @@ export function anesthesiaSampleCase(input: AnesthesiaSampleInput): AnesthesiaSa
     }),
   );
 
-  return { surgicalCase, staff, events, doses, fluids, readings, checklist };
+  // Where the patient went and who took over (round 2), charted a minute after the end and
+  // before the signature. The person who took over has no account: a typed name and a typed
+  // role, so no lead's label stands after it. The destination is one of the built-in list, with
+  // its label as it was shown.
+  const handoffs: AnesthesiaSample["handoffs"] = [
+    {
+      ...entry("case_handoffs", "handoff", 46),
+      wentTo: "recovery_area",
+      wentToLabel: HANDOFF_DESTINATION_LABELS.recovery_area,
+      wentToNote: null,
+      receiverUserId: null,
+      receiverName: "Hala Yacoub",
+      receiverRole: "recovery nurse",
+    },
+  ];
+
+  return { surgicalCase, staff, events, doses, fluids, readings, checklist, handoffs };
+}
+
+// ── A short case, signed ─────────────────────────────────────────────────────────────────────
+//
+// Anesthesia work outside an operation (round 2, plan D9): a line placed on the same patient
+// forty minutes before the signed case above, by the same surgeon on their own sign-in. The row
+// is what POST /api/anesthesia/cases stores for a short case (validateCaseCreate in
+// @firstline/shared/anesthesia: no staffing mode, no monitors, no template, made running and so
+// started when it was made; listed under the day it was made), then signed.
+//
+// It has a start, a note and an end, which is all its Missing list asks of a line. NO dose, no
+// fluid, no reading, no drip, no handoff and no staff row: nothing on it is a number.
+
+/** The short case is made this long before the signed case starts; its entries follow. */
+const SHORT_CASE_MINUTES_BEFORE = 40;
+
+export interface AnesthesiaShortSample {
+  surgicalCase: typeof t.surgicalCases.$inferInsert;
+  events: Array<typeof t.caseEvents.$inferInsert>;
+}
+
+export function anesthesiaSampleShortCase(input: AnesthesiaSampleInput): AnesthesiaShortSample {
+  const { id, patientId, surgeon } = input;
+  const start = startOf(input.day) - SHORT_CASE_MINUTES_BEFORE * MINUTE_MS;
+  const at = (minute: number) => new Date(start + minute * MINUTE_MS);
+  const caseId = id("surgical_cases", `${patientId}:short-line`);
+  const SIGNED_MINUTE = 14;
+
+  const surgicalCase: AnesthesiaShortSample["surgicalCase"] = {
+    id: caseId,
+    patientId,
+    encounterId: null,
+    missionId: input.missionId,
+    hospital: input.hospital,
+    kind: "short",
+    shortKind: "line",
+    // Nothing was typed as its line, so it is the kind's own label.
+    operation: SHORT_CASE_KIND_LABELS.line,
+    staffingMode: null,
+    technique: "",
+    templateKey: "",
+    monitors: null,
+    skippedSteps: [],
+    noSeparateWatcher: false,
+    status: "signed",
+    plannedOn: todayIn(input.timeZone ?? null, at(0)),
+    startedAt: at(0),
+    // Signed while running: the case ended when it was signed (updateCase).
+    endedAt: at(SIGNED_MINUTE),
+    chartingUserId: surgeon.id,
+    chartingUserName: surgeon.name,
+    chartingDeviceId: SAMPLE_DEVICE_ID,
+    chartingSince: at(0),
+    createdAt: at(0),
+    createdById: surgeon.id,
+    createdByName: surgeon.name,
+    deviceId: SAMPLE_DEVICE_ID,
+    signedAt: at(SIGNED_MINUTE),
+    signedById: surgeon.id,
+    signedByName: surgeon.name,
+    receivedAt: at(0),
+    updatedAt: at(SIGNED_MINUTE),
+  };
+
+  const event = (kind: string, minute: number, detail: string | null = null) => ({
+    id: id("case_events", `${caseId}:${kind}`),
+    caseId,
+    patientId,
+    happenedAt: at(minute),
+    enteredAt: at(minute),
+    receivedAt: at(minute),
+    updatedAt: at(minute),
+    authorId: surgeon.id,
+    authorName: surgeon.name,
+    deviceId: SAMPLE_DEVICE_ID,
+    uploadedById: surgeon.id,
+    kind,
+    detail,
+  });
+  const events: AnesthesiaShortSample["events"] = [
+    event("anesthesia_start", 1),
+    event("note", 9, "Line placed in the left forearm and flushed"),
+    event("anesthesia_end", 12),
+  ];
+
+  return { surgicalCase, events };
 }
 
 // ── A case that is running now ───────────────────────────────────────────────────────────────

@@ -98,7 +98,8 @@ export function checklistLine(c: CaseChecklist): string {
   return `${pause.title}: ${pauseSummary(pause, c.answers)}`;
 }
 
-function line(table: EntryTable, e: EntryBase, text: string): RecordLine {
+/** One entry as a line of the record, for any of its tables. */
+export function lineOfEntry<T extends string>(table: T, e: EntryBase, text: string): Omit<RecordLine, 'table'> & { table: T } {
   const struck = isStruck(e);
   return {
     id: e.id,
@@ -113,6 +114,8 @@ function line(table: EntryTable, e: EntryBase, text: string): RecordLine {
       : null,
   };
 }
+
+const line = (table: EntryTable, e: EntryBase, text: string): RecordLine => lineOfEntry(table, e, text);
 
 /** Every entry on the record, struck ones included, oldest first. */
 export function recordLines(record: CaseRecord): RecordLine[] {
