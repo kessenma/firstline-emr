@@ -7,12 +7,13 @@
 // Called by the route that marks leads (app/api/my-cases/roles/route.ts), after the marker is
 // stored. It gives no right and reads none: it only tells. The text is in round2Notices.ts.
 import { and, eq } from "drizzle-orm";
-import { ANESTHESIA_LEAD_MARKER } from "@firstline/shared/anesthesia";
+import { ANESTHESIA_LEAD_MARKER, anesthesiaSettingsPath } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { scopeKeyOf } from "@firstline/shared/my-cases";
 import { db } from "@/db";
 import { missionRoles, missions, notifications } from "@/db/schema";
 import { isBetaFeatureEnabled } from "@/lib/betaFeatures";
+import { publicBaseUrl } from "@/lib/delivery/staffBot";
 import type { UserSession } from "@/lib/dal";
 import { demoSpaceFilter } from "@/lib/demo/spaceFilter";
 import { errorSummary } from "@/lib/errorSummary";
@@ -52,15 +53,20 @@ export async function tellLeadMarked(marked: MarkedRole, session: UserSession): 
       const [m] = await db.select({ name: missions.name }).from(missions).where(eq(missions.id, marked.missionId)).limit(1);
       if (m) missionName = m.name;
     }
+    // The notice opens the mission's Anesthesia settings page on the web; the sentence carries
+    // the page's full address for a phone, which has no such page yet.
+    const path = anesthesiaSettingsPath(marked.missionId);
+    const base = publicBaseUrl();
     return await sendRound2Notice({
       kind: "lead_marked",
       to: [marked.userId],
       actorId: session.userId,
-      message: round2NoticeText.leadMarked(sessionName(session), missionName),
+      message: round2NoticeText.leadMarked(sessionName(session), missionName, base ? `${base}${path}` : null),
       missionId: marked.missionId,
       // About no patient: kept to the accounts of the caller's own space on a demo.
       space: session.demoSpace ?? null,
       sourceId: marker.id,
+      redirectTo: path,
     });
   } catch (error) {
     console.error("[anesthesia][notice lead_marked] failed:", errorSummary(error));

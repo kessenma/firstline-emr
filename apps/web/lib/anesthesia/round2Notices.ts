@@ -69,8 +69,12 @@ export const round2NoticeText = {
   requestClosed: (by: string, initials: string) => `${by} closed your request for anesthesia (${initials}).`,
   requestClosedByCase: (initials: string) => `Your request for anesthesia (${initials}) is closed: a case was made.`,
   requestWithdrawn: (by: string, initials: string) => `${by} withdrew the request for anesthesia (${initials}).`,
-  leadMarked: (by: string, mission: string) =>
-    `${by} marked you as ${LEAD} of ${mission}. Its Anesthesia settings are yours to set.`,
+  /**
+   * `address` is the page's full address on the web. A phone shows the sentence as it is and
+   * has no page of its own yet, so the sentence says where the settings are.
+   */
+  leadMarked: (by: string, mission: string, address?: string | null) =>
+    `${by} marked you as ${LEAD} of ${mission}. Its Anesthesia settings are yours to set, on the web${address ? `: ${address}` : " (Theatre list, Anesthesia settings)."}`,
   listChanged: (name: string, list: "drug_list" | "case_templates") =>
     `${name} changed ${list === "drug_list" ? "the drug list" : "the case templates"} as ${LEAD}. The list's history shows what changed.`,
 };
