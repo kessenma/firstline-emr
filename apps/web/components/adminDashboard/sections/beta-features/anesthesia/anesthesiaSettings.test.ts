@@ -156,6 +156,23 @@ describe("the limit-table choice", () => {
     expect(text(render(LimitTableCard, vm()))).not.toMatch(/recommended|suggested|give \d/i);
   });
 
+  test("a saved own row that can no longer be read (2,500: 2.5 or 2500?) is named, not dropped quietly", () => {
+    const choice: LimitTableChoiceRow = {
+      id: "c-3",
+      tableId: "own",
+      ownRows: [
+        { name: "Madeupcaine", mgPerKg: "", maxMg: "2,500", epiMgPerKg: "", epiMaxMg: "" },
+        { name: "Othercaine", mgPerKg: "", maxMg: "175", epiMgPerKg: "", epiMaxMg: "" },
+      ],
+      pickedById: null,
+      pickedByName: null,
+      pickedAt: "2026-03-03T10:00:00.000Z",
+    };
+    const own = text(render(LimitTableCard, vm({ limitChoice: choice })).split('data-limit-table="own"')[1]);
+    expect(own).toContain("Madeupcaine: this row of your own table can't be read");
+    expect(own).toContain("madeupcaine is not checked");
+  });
+
   test("nothing chosen: Save is off and says why, so a stray click leaves no row", () => {
     const untouched = render(LimitTableCard, vm());
     expect(untouched).toMatch(/<button[^>]*\sdisabled=""[^>]*data-limit-table-save|<button[^>]*data-limit-table-save[^>]*\sdisabled=""/);

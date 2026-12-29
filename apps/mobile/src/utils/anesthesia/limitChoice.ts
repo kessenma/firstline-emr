@@ -66,7 +66,12 @@ export function pickedLine(choice: LimitChoice): string | null {
 
 /** One line for a list row: which table is in use, or that the check is off. */
 export function limitChoiceLine(table: LimitTable | null): string {
-  return table ? `Limit check on. Table: ${table.name}.` : 'Limit check off. An admin chooses the table.';
+  if (!table) return 'Limit check off. An admin chooses the table.';
+  const unreadable = table.unreadable?.length ?? 0;
+  if (unreadable > 0) {
+    return `Limit check on. Table: ${table.name}. ${unreadable === 1 ? '1 row' : `${unreadable} rows`} can't be read and ${unreadable === 1 ? 'is' : 'are'} not checked.`;
+  }
+  return `Limit check on. Table: ${table.name}.`;
 }
 
 /** Where the numbers of the table in use come from, for people who can't change it. */
