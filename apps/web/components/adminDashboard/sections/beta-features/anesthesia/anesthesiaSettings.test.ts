@@ -57,10 +57,15 @@ const vm = (over: Partial<AnesthesiaSettingsViewModel> = {}): AnesthesiaSettings
   savingClearance: false,
   chooseLimitTable: async () => null,
   savingLimitTable: false,
-  saveDrugs: async () => true,
+  saveDrugs: async () => ({ ok: true as const }),
   savingDrugs: false,
-  saveTemplates: async () => true,
+  saveTemplates: async () => ({ ok: true as const }),
   savingTemplates: false,
+  locked: null,
+  history: { phase: "none" },
+  leadsMayChange: false,
+  setLeadsSwitch: () => {},
+  savingLeadsSwitch: false,
   ...over,
 });
 

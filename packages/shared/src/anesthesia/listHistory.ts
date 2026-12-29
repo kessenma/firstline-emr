@@ -70,6 +70,7 @@ export const LEADS_SWITCH_LINES: readonly { key: 'who' | 'can' | 'stays' | 'kept
 export const LEADS_SWITCH_SAVED_ON = `${LEAD.plural} can now change the drug list and the case templates.`;
 export const LEADS_SWITCH_SAVED_OFF = `${LEAD.plural} can no longer change the drug list and the case templates.`;
 export const LEADS_SWITCH_NOT_SAVED = 'Could not save the switch. It is as it was.';
+export const LEADS_SWITCH_UNKNOWN = 'Could not read whether this is on. Load the page again.';
 
 // ── The lead's page ────────────────────────────────────────────────────────────────────────
 
@@ -106,6 +107,17 @@ export type ListSaveRefusal =
   | { kind: 'locked'; message: string }
   | { kind: 'invalid'; messages: string[] }
   | { kind: 'failed'; message: string };
+
+/** How a save of one or more list rows ended. */
+export type ListSaveOutcome = { ok: true } | { ok: false; refusal: ListSaveRefusal };
+
+/**
+ * What an editor does with the answer to a save. Only a saved row closes the form: after any
+ * refusal the form stays open with what was typed, and the refusal is shown with it.
+ */
+export function afterListSave(outcome: ListSaveOutcome): { closeForm: boolean; refusal: ListSaveRefusal | null } {
+  return outcome.ok ? { closeForm: true, refusal: null } : { closeForm: false, refusal: outcome.refusal };
+}
 
 /** Reads the server's answer to a refused save. The screen decides nothing: it shows this. */
 export function readListSaveRefusal(status: number, body: unknown): ListSaveRefusal {

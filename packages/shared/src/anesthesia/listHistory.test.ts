@@ -16,6 +16,7 @@ import {
   LIST_HISTORY_NOTE,
   LIST_SAVE_FAILED,
   STALE_SAVE_KEPT,
+  afterListSave,
   byAsWords,
   changesOfList,
   listChangeWords,
@@ -113,6 +114,18 @@ describe("reading the server's answer to a refused save", () => {
     expect(readListSaveRefusal(500, { error: 'Made-up' })).toEqual({ kind: 'failed', message: LIST_SAVE_FAILED });
     // A conflict that is not about a changed row is not read as one.
     expect(readListSaveRefusal(409, { code: 'something_else' }).kind).toBe('failed');
+  });
+
+  test('only a saved row closes the form: every refusal keeps it open, with the refusal beside it', () => {
+    expect(afterListSave({ ok: true })).toEqual({ closeForm: true, refusal: null });
+    for (const refusal of [
+      readListSaveRefusal(409, { code: 'changed_meanwhile', changedByName: 'Made-up Person', changedAt: '2026-12-29T08:00:00.000Z' }),
+      readListSaveRefusal(403, { error: LISTS_SWITCH_OFF_MESSAGE, code: 'lists_switch_off' }),
+      readListSaveRefusal(400, { details: ['Made-up fault.'] }),
+      readListSaveRefusal(0, null),
+    ]) {
+      expect(afterListSave({ ok: false, refusal })).toEqual({ closeForm: false, refusal });
+    }
   });
 
   test('the demo note says the lines are samples and the built-in lists stay in use', () => {

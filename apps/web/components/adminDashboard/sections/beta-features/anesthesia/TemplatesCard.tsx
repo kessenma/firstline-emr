@@ -4,6 +4,12 @@
 //
 // A template holds only the order of steps, which drugs show as buttons and which reminders
 // apply. It charts nothing by itself, and there is no dose field anywhere on this card.
+//
+// Mounted twice, as one editor: in the admin's settings, and on a mission's Anesthesia settings
+// page for a caller the server says may change the templates (round 2, phase 6C). The card
+// decides no right: a save the server refuses is shown as the server said it. A template
+// someone changed meanwhile keeps the form open with what was set; a right that ended turns the
+// card read-only and keeps what was set so it can be copied.
 "use client"
 
 import { useState } from "react"
@@ -25,21 +31,25 @@ import {
   templateDraftFrom,
   toggled,
   type CaseTemplateRow,
+  afterListSave,
+  type ListSaveRefusal,
   type StepKind,
   type TemplateDraft,
 } from "@firstline/shared/anesthesia"
+import { ListHistory, ListSaveProblem } from "@/components/anesthesia-settings/ListHistory"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { DemoBlockedSection } from "@/components/adminDashboard/shared/DemoBlockedSection"
 import { demoBlockedPart } from "@/lib/demo/adminSections"
 import { Switch } from "@/components/ui/switch"
-import { whoAndWhen, type AnesthesiaSettingsViewModel } from "./AnesthesiaSettingsViewModel"
+import { whoAndWhen } from "./AnesthesiaSettingsViewModel"
+import type { ListsEditorModel } from "./listsEditor"
 
 const input = "w-full rounded-md border border-input bg-background px-2 py-1.5 text-sm text-foreground"
 const labelText = "flex flex-col justify-end gap-1 text-xs text-muted-foreground"
 const legend = "text-sm font-semibold text-foreground"
 
-function TemplateForm({
+export function TemplateForm({
   draft,
   drugs,
   onChange,
@@ -47,6 +57,7 @@ function TemplateForm({
   onCancel,
   saving,
   errors,
+  readOnly,
 }: {
   draft: TemplateDraft
   drugs: { key: string; name: string }[]
@@ -55,22 +66,24 @@ function TemplateForm({
   onCancel: () => void
   saving: boolean
   errors: string[]
+  /** The right ended while the form was open: what was set stays, and nothing can be sent. */
+  readOnly: boolean
 }) {
   const set = <K extends keyof TemplateDraft>(key: K, value: TemplateDraft[K]) => onChange({ ...draft, [key]: value })
   const notInOrder = STEP_OPTIONS.filter((s) => !draft.steps.includes(s.key))
   // A button whose drug is no longer on the list stays visible so it can be taken off.
   const buttons = [...drugs, ...draft.drugButtons.filter((k) => !drugs.some((d) => d.key === k)).map((k) => ({ key: k, name: `${k} (not on the drug list)` }))]
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-primary p-4" data-template-form>
+    <div className="flex flex-col gap-4 rounded-lg border border-primary p-4" data-template-form data-read-only={readOnly ? "yes" : "no"}>
       <span className={legend}>{draft.key ? `Edit ${draft.name || "the template"}` : "Add a template"}</span>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <label className={labelText}>
           <span>Name</span>
-          <input className={input} value={draft.name} onChange={(e) => set("name", e.target.value)} />
+          <input className={input} value={draft.name} readOnly={readOnly} onChange={(e) => set("name", e.target.value)} />
         </label>
         <label className={labelText}>
           <span>Technique it starts with</span>
-          <select className={input} value={draft.technique} onChange={(e) => set("technique", e.target.value)}>
+          <select className={input} value={draft.technique} disabled={readOnly} onChange={(e) => set("technique", e.target.value)}>
             <option value="">None</option>
             {[...TECHNIQUES, ...(draft.technique && !TECHNIQUES.includes(draft.technique) ? [draft.technique] : [])].map((t) => (
               <option key={t} value={t}>
@@ -89,7 +102,7 @@ function TemplateForm({
             <li key={step} className="flex items-center gap-2 rounded-md border border-border px-2 py-1" data-template-step={step}>
               <span className="w-6 shrink-0 text-xs tabular-nums text-muted-foreground">{`${index + 1}.`}</span>
               <span className="min-w-0 flex-1 text-sm text-foreground">{STEP_LABELS[step] ?? step}</span>
-              <Button type="button" intent="outline" size="sm" aria-label="Move up" disabled={index === 0} onClick={() => set("steps", moved(draft.steps, index, -1))}>
+              <Button type="button" intent="outline" size="sm" aria-label="Move up" disabled={readOnly || index === 0} onClick={() => set("steps", moved(draft.steps, index, -1))}>
                 <ArrowUp className="h-4 w-4" />
               </Button>
               <Button
@@ -97,12 +110,12 @@ function TemplateForm({
                 intent="outline"
                 size="sm"
                 aria-label="Move down"
-                disabled={index === draft.steps.length - 1}
+                disabled={readOnly || index === draft.steps.length - 1}
                 onClick={() => set("steps", moved(draft.steps, index, 1))}
               >
                 <ArrowDown className="h-4 w-4" />
               </Button>
-              <Button type="button" intent="outline" size="sm" aria-label="Take out of the order" onClick={() => set("steps", draft.steps.filter((s) => s !== step))}>
+              <Button type="button" intent="outline" size="sm" aria-label="Take out of the order" disabled={readOnly} onClick={() => set("steps", draft.steps.filter((s) => s !== step))}>
                 <X className="h-4 w-4" />
               </Button>
             </li>
@@ -114,6 +127,7 @@ function TemplateForm({
             <select
               className={`${input} md:w-80`}
               value=""
+              disabled={readOnly}
               onChange={(e) => {
                 if (e.target.value) set("steps", [...draft.steps, e.target.value as StepKind])
               }}
@@ -135,7 +149,7 @@ function TemplateForm({
         <div className="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
           {buttons.map((d) => (
             <label key={d.key} className="flex items-center gap-2 text-sm text-foreground">
-              <input type="checkbox" className="h-4 w-4" checked={draft.drugButtons.includes(d.key)} onChange={() => set("drugButtons", toggled(draft.drugButtons, d.key))} />
+              <input type="checkbox" className="h-4 w-4" checked={draft.drugButtons.includes(d.key)} disabled={readOnly} onChange={() => set("drugButtons", toggled(draft.drugButtons, d.key))} />
               <span>{d.name}</span>
             </label>
           ))}
@@ -146,7 +160,7 @@ function TemplateForm({
         <span className={legend}>Reminders</span>
         {REMINDER_OPTIONS.map((r) => (
           <label key={r.key} className="flex items-center gap-2 text-sm text-foreground">
-            <input type="checkbox" className="h-4 w-4" checked={draft.reminders.includes(r.key)} onChange={() => set("reminders", toggled(draft.reminders, r.key))} />
+            <input type="checkbox" className="h-4 w-4" checked={draft.reminders.includes(r.key)} disabled={readOnly} onChange={() => set("reminders", toggled(draft.reminders, r.key))} />
             <span>{r.label}</span>
           </label>
         ))}
@@ -161,21 +175,28 @@ function TemplateForm({
         </ul>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button intent="primary" type="button" size="sm" onClick={onSave} disabled={saving}>
-          {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          Save the template
-        </Button>
+        {!readOnly && (
+          <Button intent="primary" type="button" size="sm" onClick={onSave} disabled={saving} data-template-save>
+            {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            Save the template
+          </Button>
+        )}
         <Button type="button" size="sm" intent="outline" onClick={onCancel} disabled={saving}>
-          Cancel
+          {readOnly ? "Close" : "Cancel"}
         </Button>
       </div>
     </div>
   )
 }
 
-export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
+export function TemplatesCard({ vm }: { vm: ListsEditorModel }) {
   const [draft, setDraft] = useState<TemplateDraft | null>(null)
+  // The time the edited template carried when its form was opened: the server refuses the save
+  // when it was changed since.
+  const [basedOn, setBasedOn] = useState<string | null>(null)
   const [errors, setErrors] = useState<string[]>([])
+  const [refusal, setRefusal] = useState<ListSaveRefusal | null>(null)
+  const locked = vm.locked !== null
   const rows = vm.templates
   const own = rows.length > 0
   const keys = rows.map((r) => r.key)
@@ -184,16 +205,31 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
   const drugs = drugChoices(vm.drugs)
   const drugName = (key: string) => drugs.find((d) => d.key === key)?.name ?? key
 
+  const close = () => {
+    setDraft(null)
+    setBasedOn(null)
+    setErrors([])
+    setRefusal(null)
+  }
   const save = async () => {
-    if (!draft) return
+    if (!draft || locked) return
     const read = readTemplateDraft(draft, keys, rows)
     if (!read.ok) return setErrors(read.errors)
     setErrors([])
-    if (await vm.saveTemplates([read.value])) setDraft(null)
+    const outcome = await vm.saveTemplates([{ ...read.value, ...(basedOn ? { basedOnUpdatedAt: basedOn } : {}) }])
+    const next = afterListSave(outcome)
+    if (next.closeForm) close()
+    else setRefusal(next.refusal)
   }
-  const setActive = (row: CaseTemplateRow, active: boolean) => {
+  const setActive = async (row: CaseTemplateRow, active: boolean) => {
     const read = readTemplateDraft({ ...templateDraftFrom(row), active }, keys)
-    if (read.ok) void vm.saveTemplates([read.value])
+    if (!read.ok) return
+    const outcome = await vm.saveTemplates([{ ...read.value, basedOnUpdatedAt: row.updatedAt }])
+    setRefusal(outcome.ok ? null : outcome.refusal)
+  }
+  const copyBuiltIn = async () => {
+    const outcome = await vm.saveTemplates(builtInTemplateInputs())
+    setRefusal(outcome.ok ? null : outcome.refusal)
   }
 
   const shown = own
@@ -225,19 +261,22 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
                     <span className="text-xs text-muted-foreground">{t.active ? "On" : "Off"}</span>
                     <Switch
                       checked={t.active}
-                      disabled={vm.savingTemplates || !!off}
+                      disabled={vm.savingTemplates || !!off || locked}
                       aria-label={`${t.name}: ${t.active ? "offered" : "switched off"}`}
-                      onCheckedChange={(next) => t.row && setActive(t.row, next)}
+                      onCheckedChange={(next) => t.row && void setActive(t.row, next)}
                     />
                     <Button
                       type="button"
                       intent="outline"
                       size="sm"
                       aria-label={`Edit ${t.name}`}
-                      disabled={!!off}
+                      disabled={!!off || locked}
                       onClick={() => {
+                        if (!t.row) return
                         setErrors([])
-                        if (t.row) setDraft(templateDraftFrom(t.row))
+                        setRefusal(null)
+                        setBasedOn(t.row.updatedAt)
+                        setDraft(templateDraftFrom(t.row))
                       }}
                     >
                       <Pencil className="h-4 w-4" />
@@ -255,17 +294,20 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
           ))}
         </ul>
 
+        {!off && <ListSaveProblem refusal={refusal} locked={vm.locked} formOpen={draft !== null} />}
         {off ? (
           <DemoBlockedSection section={off} />
         ) : draft ? (
-          <TemplateForm draft={draft} drugs={drugs} onChange={setDraft} onSave={save} onCancel={() => setDraft(null)} saving={vm.savingTemplates} errors={errors} />
-        ) : (
+          <TemplateForm draft={draft} drugs={drugs} onChange={setDraft} onSave={save} onCancel={close} saving={vm.savingTemplates} errors={errors} readOnly={locked} />
+        ) : locked ? null : (
           <div className="flex flex-wrap gap-2">
             <Button intent="primary"
               type="button"
               size="sm"
               onClick={() => {
                 setErrors([])
+                setRefusal(null)
+                setBasedOn(null)
                 setDraft(emptyTemplateDraft(rows.length))
               }}
               data-template-add
@@ -279,7 +321,7 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
                 size="sm"
                 intent="outline"
                 disabled={vm.savingTemplates}
-                onClick={() => void vm.saveTemplates(builtInTemplateInputs())}
+                onClick={() => void copyBuiltIn()}
                 data-template-copy-built-in
               >
                 {vm.savingTemplates && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
@@ -288,6 +330,7 @@ export function TemplatesCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
             )}
           </div>
         )}
+        <ListHistory list="case_templates" state={vm.history} demo={vm.demo} />
       </CardContent>
     </Card>
   )
