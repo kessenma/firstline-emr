@@ -40,12 +40,14 @@ export default function BackupView() {
     isCreating,
     progress,
     backups,
+    backupsError,
     isLoadingBackups,
     isExporting,
     showPassphraseModal,
     createPassphrase,
     setCreatePassphrase,
     storageFiles,
+    storageFilesError,
     isLoadingStorageFiles,
     showStorageFiles,
     toggleStorageFiles,
@@ -335,7 +337,13 @@ export default function BackupView() {
           />
         )}
 
-        {!isLoadingBackups && backups.length === 0 && (
+        {!isLoadingBackups && backupsError && (
+          <Text accessibilityRole="alert" style={[styles.emptyText, { color: colors.error }]}>
+            {backupsError}
+          </Text>
+        )}
+
+        {!isLoadingBackups && !backupsError && backups.length === 0 && (
           <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
             No backups yet. Create your first backup above.
           </Text>
@@ -480,6 +488,10 @@ export default function BackupView() {
                 color={colors.primary}
                 style={styles.loadingIndicator}
               />
+            ) : storageFilesError ? (
+              <Text accessibilityRole="alert" style={[styles.emptyText, { color: colors.error }]}>
+                {storageFilesError}
+              </Text>
             ) : storageFiles.length === 0 ? (
               <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
                 No backup files found in object storage.
