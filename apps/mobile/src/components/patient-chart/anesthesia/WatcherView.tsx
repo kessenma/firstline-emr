@@ -136,8 +136,11 @@ const styles = StyleSheet.create({
   round: {
     minHeight: 120,
   },
+  // The label is larger than the Button's own (17 pt in a 22 pt line): it needs a line of its
+  // own height too, or the top of the word is cut off on an iPhone.
   roundLabel: {
     fontSize: typography.fontSize.xxxl,
+    lineHeight: Math.round(typography.fontSize.xxxl * 1.25),
     fontWeight: typography.fontWeight.bold,
   },
   drugs: {
