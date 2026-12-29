@@ -1,7 +1,7 @@
 # Anesthesia record, round 2: the contract
 
 What round 2 stores, what sync sends to phones, what `@firstline/shared/anesthesia` exports for
-it, and what the routes of Phase 5B will take and answer. Phases 5B to 13 and the drugs plan's
+it, and what the routes of Phase 5B take and answer. Phases 6 to 13 and the drugs plan's
 phases are built against this file. The plan is [README.md](./README.md) (the work order) and
 [the drugs plan](../drugs-on-a-mission/README.md); the first contract, which this one adds to and
 does not replace, is [../contract.md](../contract.md).
@@ -9,9 +9,10 @@ does not replace, is [../contract.md](../contract.md).
 When this file and the code differ, the code is right and this file has a bug: fix it.
 
 **Where things stand.** Phase 5 added the tables, the columns, the sync rules, the phone's schema
-names and the shared types. **No route reads or writes any of it yet.** Every route below is
-marked "Phase 5B" or with the phase that builds it; until then the new tables are empty on every
-server, and nothing new can be done by anyone.
+names and the shared types. Phase 5B added the routes marked "5B" below, the rights and the
+notices. **No screen calls them yet,** and the phone uploads none of the new tables: the tables
+stay empty on every server until the phases that show them. A route marked with a later phase
+does not exist yet.
 
 Four things hold everywhere, as in the first contract:
 
@@ -25,7 +26,9 @@ Four things hold everywhere, as in the first contract:
   needs no database change. Each is marked `DRAFT_LABEL` ("Draft, not yet checked by a
   clinician") in its file.
 - **Off with the Beta feature.** With `anesthesia_record` off every write route answers 403
-  `feature_off`, as in the first contract.
+  `feature_off`, as in the first contract, and so do the requests routes on read and write. The
+  record's reads stay as the first contract has them, drips and handoffs included: what was
+  charted can still be read. The settings read answers the defaults.
 
 ## Tables
 
@@ -88,7 +91,7 @@ missions, `ORG_SCOPE`), as My cases' tables do: a null key never lands in a sync
 - `source` (text, existing) gets one more value, `anesthesia_paper`
   (`PAPER_PAGE_SOURCE`). A paper page is a chart photo with that source and a `case_id`
   (plan D12). No row from before this round has either.
-- The upload route accepts both in Phase 5B. Uploads stay blocked on a demo.
+- The upload route accepts both (Phase 5B, [below](#routes)). Uploads stay blocked on a demo.
 
 ### `case_infusion_steps`: drips
 
@@ -136,7 +139,11 @@ An entry table: the seventeen entry columns and the two indexes, plus:
 | `receiver_role` | varchar(64) | As typed. A label, never a right |
 
 - A receiver is optional (a patient who went home). `validateHandoffFields` holds the rules;
-  whether `went_to` is on the mission's list is the route's to check.
+  whether `went_to` is on the mission's list is the route's to check
+  (`handoffDestinationProblem`): a built-in place always passes; any other key must be on the
+  list of the case's mission (its patient's mission when the case names none). A key on neither
+  is still taken when the mission's list was changed after the entry was typed, so an entry
+  charted offline is never lost to a later change of the list.
 - `currentHandoff(handoffs)` is the newest one that is not struck. A wrong handoff is struck and
   replaced; after signing it is an addendum.
 
@@ -310,39 +317,73 @@ In `apps/web/db/migrations/anesthesia_round2.sql`, run on a fresh database after
 
 No trigger writes a row of a table from before this round.
 
-## Routes (Phase 5B and later)
+## Routes
 
-None exists yet. All will be under `/api/anesthesia`, with the bodies, the answers, `camelKeys`
-and the error body of the first contract. Each gets its rule in `apps/web/lib/demo/policy.ts` in
-the phase that adds it.
+All under `/api/anesthesia`, with the bodies, the answers, `camelKeys` and the error body of the
+first contract. Each has its rule in `apps/web/lib/demo/policy.ts`. The routes marked 5B exist;
+the others come with their phase.
 
 | Route | Who | Body | Answer | Phase |
 | --- | --- | --- | --- | --- |
-| `POST /cases` with `kind` | As today | `SurgicalCaseInput` plus `kind`, `shortKind` (`validateCaseKind`) | `CaseWriteResponse`. A short case is made running, today as its day | 5B |
-| `GET /infusion-steps?caseId=`, `POST /infusion-steps`, `PATCH /infusion-steps/{id}` | As the other entry routes | The entry fields plus `InfusionStepFields` | `EntriesResponse`, `EntryWriteResponse` | 5B |
-| `GET /handoffs?caseId=`, `POST /handoffs`, `PATCH /handoffs/{id}` | As the other entry routes | The entry fields plus `HandoffFields` | `EntriesResponse`, `EntryWriteResponse` | 5B |
-| `GET /cases/{caseId}` | As today | | `CaseRecordResponse` gains `infusionSteps` and `handoffs` | 5B |
-| `GET /mission-settings?missionId=` | Any approved account | | `MissionAnesthesiaSettingsResponse`: `{ settings, row, canEdit }` | 5B |
+| `POST /cases` with `kind` | As today | `SurgicalCaseInput` plus `kind`, `shortKind` (`validateCaseCreate`). A short case needs no `operation`, `templateKey`, `staffingMode` or `monitors` | `CaseWriteResponse`; the case carries `kind` and `shortKind`. A short case is made running, today as its day | 5B |
+| `GET /infusion-steps?caseId=`, `POST /infusion-steps`, `PATCH /infusion-steps/{id}` | As the other entry routes | The entry fields plus `InfusionStepFields` (`validateServerEntryInput`) | `ServerEntriesResponse`, `ServerEntryWriteResponse`: the shapes of `EntriesResponse` and `EntryWriteResponse` | 5B |
+| `GET /handoffs?caseId=`, `POST /handoffs`, `PATCH /handoffs/{id}` | As the other entry routes | The entry fields plus `HandoffFields` | As above | 5B |
+| `GET /cases?patientId=`, `GET /cases/{caseId}`, `PATCH /cases/{caseId}` | As today | | Every case carries `kind` and `shortKind`; `CaseRecordResponse` gains `infusionSteps` and `handoffs` | 5B |
+| `GET /mission-settings?missionId=` | The mission's current members and admins; the organization's own (`org`, or no `missionId`): any approved account | | `MissionAnesthesiaSettingsResponse`: `{ settings, row, canEdit }`. With the Beta feature off: the defaults, `row` null, `canEdit` false | 5B |
 | `PUT /mission-settings` | An admin, or that mission's anesthesia lead | `missionId` (or `org`) plus `MissionAnesthesiaSettingsInput` | `MissionAnesthesiaSettingsResponse` | 5B |
-| `GET /requests?missionId=` or `?patientId=` | Whoever may see that queue or open that chart | | `AnesthesiaRequestsResponse`: `{ requests }`, open ones first | 5B |
-| `POST /requests` | Whoever may write that patient's chart | `AnesthesiaRequestInput` (`validateAnesthesiaRequest`) | `AnesthesiaRequestResponse`: `{ request, events, told }`, 201 | 5B |
-| `GET /requests/{id}` | As the list | | `AnesthesiaRequestResponse` | 5B |
-| `PATCH /requests/{id}` | By action, below | `AnesthesiaRequestActionInput`: `{ action, toUserId? }` (`validateRequestAction`) | `AnesthesiaRequestResponse` | 5B |
-| `POST /drug-list`, `POST /templates` | Admins; and a lead while the switch is on | As today | As today, and one line in `anesthesia_list_changes` | 5B |
+| `GET /requests?missionId=` or `?patientId=` | `missionId`: the mission's current members and admins. `patientId`: whoever may open that chart | | `AnesthesiaRequestsResponse`: `{ requests }`, open ones first, at most 200 | 5B |
+| `POST /requests` | Whoever may open that patient's chart | `AnesthesiaRequestInput` (`validateAnesthesiaRequest`) | `AnesthesiaRequestResponse`: `{ request, events, told }`, 201 | 5B |
+| `GET /requests/{id}` | Whoever may see its mission's queue or open its patient's chart | | `AnesthesiaRequestResponse` | 5B |
+| `PATCH /requests/{id}` | By action, below; first whoever may read it | `AnesthesiaRequestActionInput`: `{ action, toUserId? }` (`validateRequestAction`) | `AnesthesiaRequestResponse` | 5B |
+| `POST /drug-list`, `POST /templates` | Admins; and a lead while the switch is on | As today, plus an optional `basedOnUpdatedAt`. A body with a field the list does not have is refused (400) | As today, and one line in `anesthesia_list_changes` when something changed | 5B |
 | `GET /list-changes?list=` | Admins, and anesthesia leads | | `{ changes: AnesthesiaListChangeRow[] }`, newest first | 6C |
 | `GET`, `PUT /drug-sheet` | The mission's people; keepers | The drugs plan, Phase DR2 | | DR2 |
 
-- The two entry tables join `ENTRY_ROUTE_SEGMENTS` and `ANESTHESIA_TABLE_ORDER` with the segments
-  `infusion-steps` and `handoffs`. The append-only, strike, replace and addendum rules of the
-  first contract apply unchanged.
-- **Request actions** (`REQUEST_ACTIONS`). `take`: a clinician on that mission who holds the
-  Anesthesia specialty, the mission's anesthesia lead, or an admin who is a clinician.
-  `give_back`: the holder. `give_to`: the lead and admins, to a named person who could take it.
-  `withdraw`: the asker, the lead and admins. `close` (reason `done`): the holder, the lead and
-  admins. Every action writes one line to `anesthesia_request_events`.
+- **The two entry tables are in `SERVER_ENTRY_ROUTE_SEGMENTS`**
+  (`packages/shared/src/anesthesia/serverEntries.ts`) with the segments `infusion-steps` and
+  `handoffs`, beside the first contract's eight. They are **not** in `ENTRY_ROUTE_SEGMENTS` or
+  `ANESTHESIA_TABLE_ORDER` yet: the phone builds its upload list from those two, and it starts
+  sending drips and handoffs in Phase 7, which moves them over. The append-only, strike, replace
+  and addendum rules of the first contract apply unchanged; a step of a drip counts as charting
+  for who holds the case, a handoff does not.
+- **An anesthesia lead,** wherever this file gives the lead a right, is an account that holds the
+  marker `anesthesia_lead` on that mission by name, is a current member of that mission, on a
+  mission that is not completed (`leadsMission`, `packages/shared/src/anesthesia/leadRights.ts`).
+  Any other marker gives nothing, and so does a marker left on someone who is no longer a
+  member. For the two lists: a lead of any such mission. The organization's own list (`org`)
+  has no membership and is never completed.
+- **A short case** (`kind: short`) is made running, with the day it was made (in the time zone of
+  its mission's case list) as `planned_on` and its patient's mission when the body names none.
+  `operation` left out is the short kind's label. `staffing_mode` and `monitors` are stored
+  null unless sent, as on a planned case. It changes no status of the patient. Its doses go
+  through the same route and rules as any dose.
+- **Request actions** (`REQUEST_ACTIONS`). `take`: always a clinician, since taking puts the
+  person on a care team: a current member of that mission who holds the Anesthesia specialty,
+  the mission's anesthesia lead, or an admin. A lead or an admin whose account is not a
+  clinician takes nothing and can be given nothing. `give_back`: the holder. `give_to`: the lead and admins, to a named person who
+  could take it (400 otherwise). `withdraw`: the asker, the lead and admins. `close` (reason
+  `done`): the holder, the lead and admins. Every action writes one line to
+  `anesthesia_request_events`. Taking a request one already holds changes nothing.
+- **The care-team place.** `take` and `give_to` put the holder on the patient's care team as
+  being put on a case does (`addCareTeamPlace`), and `held_since` is set to that row's
+  `assigned_at`. `give_back`, and `give_to` for the holder it is taken from, remove the row
+  again only when taking added it: a current row with exactly that time, still an assistant's
+  and not the patient's lead, of a person who is on no case of the patient. A person who was on
+  the care team before keeps their row. `withdraw` and `close` remove nothing.
+- **A list save** takes the row's `updatedAt` as the editor read it (`basedOnUpdatedAt`,
+  optional): when the stored row was changed since, 409 `changed_meanwhile`. A save that
+  changes nothing writes no history line.
+- **A template's drug buttons are drugs, by key** (`unknownDrugButtons`, `templateButtons.ts`):
+  each is the key of a row of the organization's drug list, switched off or not, or of a
+  built-in drug. Anything else is 400 with a sentence naming the button, for admins and leads
+  alike, so a button cannot carry a dose. A template stored with such a button is still read;
+  its next save is refused until the button is taken off.
 - **Paper pages** go through the existing upload route
-  (`POST /api/patient/{id}/upload-photo`), which will accept `caseId` and the source
-  `anesthesia_paper` (Phase 5B). No new upload route.
+  (`POST /api/patient/{id}/upload-photo`), which takes the form fields `source` =
+  `anesthesia_paper` and `caseId` together (`apps/web/lib/anesthesia/paperPage.ts`): the Beta
+  feature on, an account that may write to the record, a case of that patient (404 otherwise).
+  One field without the other is 400. Every rule the route had still applies, and an upload
+  without the two fields is what it was. No new upload route.
 
 ### Errors
 
@@ -354,26 +395,44 @@ the phase that adds it.
 | 409 | `request_closed` | The request is closed; nothing more can be done with it |
 | 409 | `already_taken` | Someone else holds the request |
 | 403 | `lists_switch_off` | A lead saved a list while the admin's switch is off: "An admin has switched this off. Your change was not saved." |
-| 409 | `changed_meanwhile` | A list row was changed by someone else since it was read; the answer says who and when |
+| 409 | `changed_meanwhile` | A list row was changed by someone else since it was read; the answer says who and when (`changedByName`, `changedAt`) |
+
+`request_open` and `already_taken` carry the request as `request`. A refusal for lack of a right
+is 403 `not_allowed`, as in the first contract.
 
 An account that may not see a mission gets 404 for its settings, its queue and its requests,
-the same answer as for an unknown mission.
+the same answer as for an unknown mission. The same holds for a case, an entry and a paper page
+of a patient whose chart the caller may not open: on every route, read and write, the answer is
+the one an unknown id gets.
 
 ## Notices (Phase 5B)
 
-None is sent yet. All go through the notice service that exists (`sendCaseNotice`,
-`sendToAdmins`); there is no new user setting.
+All go through the notification service that exists (`notificationService.send`, in My cases'
+category `case_list`, and `sendToAdmins`), so each person's switch for case-list notices and
+their quiet hours apply; there is no new user setting. Every text is in
+`apps/web/lib/anesthesia/round2Notices.ts`. No notice names a diagnosis or a drug: a patient is
+named by initials, a reason by its label from the list, and what was typed under "Other" is
+never sent.
 
 | When | To whom | How often |
 | --- | --- | --- |
-| A `now` request is asked | The people `callRecipients` names for the anesthesia gap, and the anesthesia lead | Once. `recipient_count` keeps how many |
-| A `now` request nobody took after `REQUEST_TOLD_AGAIN_MINUTES` (10, a draft) | The lead and the mission's planners; the asker is told it was passed up | Once, never a third time (`told_again_at`) |
-| A request is taken, given back or closed | The asker | Each time |
-| A request is given to a named person | That person | Each time |
-| An anesthesia lead is marked on a mission | That person | Once per marking |
-| A lead changes the drug list or a template | Admins | At most one per person and list in an hour |
+| A `now` request is asked | The people `callRecipients` names for the anesthesia gap among the mission's current members, and the anesthesia lead | Once. `recipient_count` keeps how many |
+| A `now` request could be told to nobody | Admins. The asker's answer says `told: 0` | Once |
+| A `now` request nobody took after `REQUEST_TOLD_AGAIN_MINUTES` (10, a draft) | The lead and the mission's planners (current members); the asker is told it was passed up | Once, never a third time (`told_again_at`) |
+| A request is taken, given back or closed, by a person or by a new case | The asker | Each time |
+| A request is given to a named person | That person, and the asker | Each time |
+| A request is withdrawn | The holder and the asker | Each time |
+| An anesthesia lead is marked on a mission | That person, while the Beta feature is on | Once per marking (kept under the marker row's id) |
+| A lead changes the drug list or a template | Admins | At most one per person and list in an hour. A save that changes nothing sends none |
 
-A request on a mission whose anesthesia is given by local staff sends no notice.
+- A request on a mission whose anesthesia is given by local staff sends no notice.
+- The person who made a change is never told about it.
+- **"Still not taken" and a request closed by a case made elsewhere** are found by
+  `runAnesthesiaRequestSweep` (`apps/web/lib/anesthesia/requests.ts`), which My cases' sweep
+  calls once a minute. A request closed by a case made through `POST /cases` gets its history
+  line and its notice at once.
+- **On a demo** a notice reaches only accounts of the patient's own space, or of the caller's
+  own space when it is about no patient.
 
 ## Sync
 
@@ -445,7 +504,10 @@ the parameter queries, and that the three server-only tables are in no rule).
 
 | File | What |
 | --- | --- |
-| `shortCase.ts` | `CASE_KINDS`, `DEFAULT_CASE_KIND`, `SHORT_CASE_KINDS` and labels (draft), `caseKindOf`, `isShortCase`, `shortCaseKindOf`, `shortCaseKindLabel`, `validateCaseKind` |
+| `shortCase.ts` | `CASE_KINDS`, `DEFAULT_CASE_KIND`, `SHORT_CASE_KINDS` and labels (draft), `caseKindOf`, `isShortCase`, `shortCaseKindOf`, `shortCaseKindLabel`, `validateCaseKind`, `validateCaseCreate`, `CaseCreateInput` |
+| `serverEntries.ts` (5B) | `SERVER_ENTRY_ROUTE_SEGMENTS`, `ROUND2_ENTRY_ROUTE_SEGMENTS`, `isServerEntrySegment`, `validateServerEntryInput`, `validateServerEntryPatch`, the input, row and response types of the ten entry tables |
+| `leadRights.ts` (5B) | `ANESTHESIA_LEAD_MARKER`, `leadsMission`, `maySeeMissionAnesthesia`, `mayChangeMissionAnesthesia`, `GUARDED_LISTS`, `decideListWrite`, `mayTakeRequest`, `decideRequestMove`, `isToldAgain`, and the sentences of each refusal |
+| `api.ts` (5B) | `SurgicalCaseRow` gains `kind`, `shortKind`; `CaseRecordResponse` gains `infusionSteps`, `handoffs`; five error codes; `TEMPLATE_INPUT_FIELDS`, `DRUG_INPUT_FIELDS`, and `basedOnUpdatedAt` on the two list inputs |
 | `infusions.ts` | `INFUSION_STEP_KINDS`, `INFUSION_TOTAL_SOURCES`, `CaseInfusionStep`, `CaseInfusionStepRow`, `validateInfusionStepFields`, `infusionsOf`, `runningInfusions` |
 | `handoffs.ts` | `HANDOFF_DESTINATIONS` and labels (draft), `CaseHandoff`, `CaseHandoffRow`, `validateHandoffFields`, `currentHandoff`, `ROUND2_ENTRY_TABLES` |
 | `requests.ts` | `REQUEST_REASONS` and labels (draft), `REQUEST_URGENCIES`, `REQUEST_CLOSE_REASONS`, `REQUEST_EVENT_KINDS`, `REQUEST_ACTIONS`, `REQUEST_TOLD_AGAIN_MINUTES` (draft), the row and response types, `validateAnesthesiaRequest`, `validateRequestAction`, `isOpenRequest`, `isUntakenRequest`, `caseClosesRequest`, `requestReasonLabel` |
@@ -485,7 +547,9 @@ All five tables are in `UPLOAD_ROUTES`
 screen writes them and no route would take them.
 
 - **Phase 7** changes `case_infusion_steps` and `case_handoffs` to `anesthesiaEntry()`, the
-  entry the other entry tables have, and adds their segments to the upload handler. They upload
+  entry the other entry tables have, and adds their segments to the upload handler (it moves
+  the two from `ROUND2_ENTRY_ROUTE_SEGMENTS` into `ENTRY_ROUTE_SEGMENTS` and
+  `ANESTHESIA_TABLE_ORDER`, with the phone's tests that count those lists). They upload
   after their case, like doses. A stop may be sent before its start; both are kept.
 - **Requests and settings stay read-only on the phone.** They change through the routes, online;
   a request cannot be made without a connection in this round.
@@ -513,3 +577,8 @@ screen writes them and no route would take them.
   spaces and the reset, the removal plan) and `apps/web/lib/anesthesia/round2Export.test.ts`.
 - The migration: `apps/web/lib/anesthesia/round2MigrationSql.test.ts` (it only adds, and it ends
   with the triggers' file).
+- The routes and the rights (Phase 5B): `apps/web/lib/anesthesia/round2.db.test.ts`, the real
+  handlers against a database, per kind of caller; and
+  `apps/web/lib/anesthesia/leadRights.guard.test.ts`, which holds what the lead's marker gives
+  and lists every file that names it. The shared rules: `leadRights.test.ts`,
+  `serverEntries.test.ts`, `listFields.test.ts` and `shortCase.test.ts` beside their files.

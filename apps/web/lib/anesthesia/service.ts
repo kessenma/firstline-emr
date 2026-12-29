@@ -14,11 +14,14 @@ import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import type { db as appDb } from "@/db";
 import {
   anesthesiaAssessments,
+  anesthesiaListChanges,
   caseChecklist,
   caseControlledDrugs,
   caseDoses,
   caseEvents,
   caseFluids,
+  caseHandoffs,
+  caseInfusionSteps,
   caseReadings,
   caseStaff,
   caseTemplates,
@@ -39,9 +42,18 @@ import {
   chartingEffectOfPatch,
   patchChangesCharting,
   signedCaseRefusal,
+  drugButtonProblem,
+  listChangeKind,
   signedStrikeRefusal,
+  unknownDrugButtons,
+  type AnesthesiaErrorBody,
   type AnesthesiaErrorCode,
+  type LeadEditableList,
+  type ListChangeByAs,
   type AssessmentInput,
+  type CaseCreateInput,
+  type CaseHandoffInput,
+  type CaseInfusionStepInput,
   type CaseRecordResponse,
   type CaseStaffInput,
   type CaseTemplateInput,
@@ -51,12 +63,12 @@ import {
   type DrugListInput,
   type DrugListRow,
   type EntryInputBase,
-  type EntryInputByTable,
   type EntryPatch,
-  type EntryRowByTable,
-  type EntryTableName,
   type LimitTableChoiceInput,
   type LimitTableChoiceRow,
+  type ServerEntryInputByTable as EntryInputByTable,
+  type ServerEntryRowByTable as EntryRowByTable,
+  type ServerEntryTableName as EntryTableName,
   type SurgicalCaseInput,
   type SurgicalCasePatch,
   type SurgicalCaseRow,
@@ -76,6 +88,7 @@ import {
   toStaffRow,
   toTemplateRow,
 } from "./rows";
+import { toHandoffRow, toInfusionStepRow } from "./round2Rows";
 
 type AppDb = typeof appDb;
 export type AnesthesiaTx = Parameters<Parameters<AppDb["transaction"]>[0]>[0];
@@ -92,6 +105,8 @@ export class AnesthesiaError extends Error {
     public readonly code: AnesthesiaErrorCode,
     message: string,
     public readonly details?: string[],
+    /** What the refusal carries beside its sentence (the open request, who changed a row). */
+    public readonly more?: Omit<AnesthesiaErrorBody, "error" | "code" | "details">,
   ) {
     super(message);
     this.name = "AnesthesiaError";
@@ -232,8 +247,10 @@ export async function isOnCase(handle: AnesthesiaDbOrTx, c: SurgicalCase, userId
  */
 export async function createCase(
   handle: AnesthesiaDbOrTx,
-  input: SurgicalCaseInput,
+  input: SurgicalCaseInput | CaseCreateInput,
   actor: AnesthesiaActor,
+  /** Round 2: the day a short case is listed under (the route works it out; see round2Cases.ts). */
+  shortCaseDay?: { plannedOn: string; missionId: string | null },
 ): Promise<{ case: SurgicalCaseRow; created: boolean }> {
   return inTx(handle, async (tx) => {
     const existing = await lockCase(tx, input.id);
@@ -262,6 +279,10 @@ export async function createCase(
       const [m] = await tx.select({ id: missions.id }).from(missions).where(eq(missions.id, input.missionId)).limit(1);
       if (m) missionId = input.missionId;
     }
+    // Round 2 (plan D9): a short case is anesthesia work outside an operation. Its kind is set
+    // here and never changes; it is listed under the day it was made, on its patient's mission.
+    const short = "kind" in input && input.kind === "short";
+    if (short && !missionId && shortCaseDay) missionId = shortCaseDay.missionId;
 
     const name = input.createdByName ?? (await actorName(tx, actor));
     const createdAt = new Date(input.createdAt);
@@ -287,6 +308,9 @@ export async function createCase(
         status: input.status,
         // My cases round 2 (Q38): a case made running started then.
         ...(input.status === "running" ? { startedAt: createdAt } : {}),
+        ...(short
+          ? { kind: "short" as const, shortKind: (input as CaseCreateInput).shortKind, plannedOn: shortCaseDay?.plannedOn ?? null }
+          : {}),
         createdAt,
         createdById: actor.id,
         createdByName: name,
@@ -397,6 +421,9 @@ const CHARTED = {
   case_readings: { table: caseReadings, toRow: toReadingRow },
   case_checklist: { table: caseChecklist, toRow: toChecklistRow },
   case_controlled_drugs: { table: caseControlledDrugs, toRow: toControlledDrugRow },
+  // Round 2: drips and the handoff after a case. The same entry columns, the same rules.
+  case_infusion_steps: { table: caseInfusionSteps, toRow: toInfusionStepRow },
+  case_handoffs: { table: caseHandoffs, toRow: toHandoffRow },
 } as const;
 
 type ChartedTableName = keyof typeof CHARTED;
@@ -561,6 +588,34 @@ function ownValues(table: ChartedTableName, input: EntryInputByTable[ChartedTabl
       const v = input as EntryInputByTable["case_checklist"];
       return { pause: v.pause, answers: v.answers };
     }
+    case "case_infusion_steps": {
+      // Stored as typed: no rate and no total is worked out or converted here.
+      const v = input as CaseInfusionStepInput;
+      return {
+        infusionId: v.infusionId,
+        step: v.step,
+        drug: v.drug,
+        drugKey: v.drugKey,
+        strength: v.strength,
+        route: v.route,
+        rate: v.rate,
+        rateUnit: v.rateUnit,
+        total: v.total,
+        totalUnit: v.totalUnit,
+        totalSource: v.totalSource,
+      };
+    }
+    case "case_handoffs": {
+      const v = input as CaseHandoffInput;
+      return {
+        wentTo: v.wentTo,
+        wentToLabel: v.wentToLabel,
+        wentToNote: v.wentToNote,
+        receiverUserId: v.receiverUserId,
+        receiverName: v.receiverName,
+        receiverRole: v.receiverRole,
+      };
+    }
     default: {
       const v = input as EntryInputByTable["case_controlled_drugs"];
       return {
@@ -624,6 +679,11 @@ async function createCharted(
   if (table === "case_controlled_drugs") {
     const v = input as EntryInputByTable["case_controlled_drugs"];
     if (v.witnessUserId && !(await userExists(tx, v.witnessUserId))) v.witnessUserId = null;
+  }
+  if (table === "case_handoffs") {
+    // A receiver the server has no account for stays on the entry by name.
+    const v = input as CaseHandoffInput;
+    if (v.receiverUserId && !(await userExists(tx, v.receiverUserId))) v.receiverUserId = null;
   }
 
   // Its correction may already be here (uploads can arrive out of order): then this entry is
@@ -917,14 +977,105 @@ export async function listTemplates(handle: AnesthesiaDbOrTx): Promise<CaseTempl
   return rows.map(toTemplateRow);
 }
 
+/** In which capacity a list is changed. Left out: as an admin. */
+export interface ListChangeBy {
+  as: ListChangeByAs;
+  /** The mission a lead leads. */
+  missionId: string | null;
+}
+
+const AS_ADMIN: ListChangeBy = { as: "admin", missionId: null };
+
+/** What a row of a list says, without who changed it and when: two saves that differ in nothing compare equal. */
+function listContent(row: object): Record<string, unknown> {
+  const { id: _id, updatedById: _by, updatedByName: _name, updatedAt: _at, createdAt: _made, ...content } = row as Record<string, unknown>;
+  return content;
+}
+
+/**
+ * The time a changed list row gets: now, and always later than the time it had. A stale save is
+ * told from a fresh one by this time, so two saves in one millisecond must not share it.
+ */
+function laterThan(previous: Date | undefined): Date {
+  return new Date(Math.max(Date.now(), (previous?.getTime() ?? 0) + 1));
+}
+
+/** A save built on a row someone changed since it was read is refused, with who and when. */
+function refuseIfChangedMeanwhile(
+  before: { updatedAt: Date; updatedByName: string | null } | undefined,
+  basedOnUpdatedAt: string | undefined,
+): void {
+  if (!before || !basedOnUpdatedAt) return;
+  if (before.updatedAt.getTime() === new Date(basedOnUpdatedAt).getTime()) return;
+  const who = before.updatedByName ?? "Someone";
+  throw new AnesthesiaError("changed_meanwhile", `${who} changed this since you opened it. Your change was not saved.`, undefined, {
+    changedByName: before.updatedByName,
+    changedAt: before.updatedAt.toISOString(),
+  });
+}
+
+/**
+ * One line of the lists' history (plan D23), in the transaction of the save it records: what
+ * the row was, what it is, who changed it and in which capacity. A save that changes nothing
+ * writes no line. Answers whether a line was written.
+ */
+async function recordListChange(
+  tx: AnesthesiaTx,
+  list: LeadEditableList,
+  before: (object & { key: string }) | null,
+  after: object & { key: string },
+  actor: AnesthesiaActor,
+  name: string,
+  by: ListChangeBy,
+): Promise<boolean> {
+  const was = before ? listContent(before) : null;
+  const is = listContent(after);
+  if (was && JSON.stringify(was) === JSON.stringify(is)) return false;
+  await tx.insert(anesthesiaListChanges).values({
+    list,
+    rowKey: after.key,
+    change: listChangeKind(was, is),
+    before: was,
+    after: is,
+    byId: actor.id,
+    byName: name,
+    byAs: by.as,
+    missionId: by.as === "anesthesia_lead" ? by.missionId : null,
+  });
+  return true;
+}
+
 /** Adds a template, or changes the one with this key. Templates are retired, never deleted. */
 export async function saveTemplate(
   handle: AnesthesiaDbOrTx,
   input: CaseTemplateInput,
   actor: AnesthesiaActor,
+  by: ListChangeBy = AS_ADMIN,
 ): Promise<CaseTemplateRow> {
+  return (await saveTemplateChange(handle, input, actor, by)).template;
+}
+
+/**
+ * `saveTemplate`, saying also whether the save changed anything (a line of history was written).
+ *
+ * A drug button must be a drug: a row of the organization's drug list or a built-in drug
+ * (@firstline/shared/anesthesia, templateButtons.ts). Anything else is refused, whoever saves,
+ * so a button can never carry a dose. A stored template that already holds such a button is
+ * still read and listed; its next save is refused until the button is taken off.
+ */
+export async function saveTemplateChange(
+  handle: AnesthesiaDbOrTx,
+  input: CaseTemplateInput,
+  actor: AnesthesiaActor,
+  by: ListChangeBy = AS_ADMIN,
+): Promise<{ template: CaseTemplateRow; changed: boolean }> {
   return inTx(handle, async (tx) => {
     const name = await actorName(tx, actor);
+    const [before] = await tx.select().from(caseTemplates).where(eq(caseTemplates.key, input.key)).for("update").limit(1);
+    refuseIfChangedMeanwhile(before, input.basedOnUpdatedAt);
+    const listed = await tx.select({ key: drugList.key }).from(drugList);
+    const notDrugs = unknownDrugButtons(input.drugButtons, listed.map((d) => d.key));
+    if (notDrugs.length > 0) throw new AnesthesiaError("invalid", "Invalid request", notDrugs.map(drugButtonProblem));
     const values = {
       key: input.key,
       name: input.name,
@@ -940,9 +1091,10 @@ export async function saveTemplate(
     const [row] = await tx
       .insert(caseTemplates)
       .values({ ...(input.id ? { id: input.id } : {}), ...values })
-      .onConflictDoUpdate({ target: caseTemplates.key, set: { ...values, updatedAt: new Date() } })
+      .onConflictDoUpdate({ target: caseTemplates.key, set: { ...values, updatedAt: laterThan(before?.updatedAt) } })
       .returning();
-    return toTemplateRow(row);
+    const changed = await recordListChange(tx, "case_templates", before ? toTemplateRow(before) : null, toTemplateRow(row), actor, name, by);
+    return { template: toTemplateRow(row), changed };
   });
 }
 
@@ -956,9 +1108,22 @@ export async function saveDrug(
   handle: AnesthesiaDbOrTx,
   input: DrugListInput,
   actor: AnesthesiaActor,
+  by: ListChangeBy = AS_ADMIN,
 ): Promise<DrugListRow> {
+  return (await saveDrugChange(handle, input, actor, by)).drug;
+}
+
+/** `saveDrug`, saying also whether the save changed anything (a line of history was written). */
+export async function saveDrugChange(
+  handle: AnesthesiaDbOrTx,
+  input: DrugListInput,
+  actor: AnesthesiaActor,
+  by: ListChangeBy = AS_ADMIN,
+): Promise<{ drug: DrugListRow; changed: boolean }> {
   return inTx(handle, async (tx) => {
     const name = await actorName(tx, actor);
+    const [before] = await tx.select().from(drugList).where(eq(drugList.key, input.key)).for("update").limit(1);
+    refuseIfChangedMeanwhile(before, input.basedOnUpdatedAt);
     const values = {
       key: input.key,
       name: input.name,
@@ -976,9 +1141,10 @@ export async function saveDrug(
     const [row] = await tx
       .insert(drugList)
       .values({ ...(input.id ? { id: input.id } : {}), ...values })
-      .onConflictDoUpdate({ target: drugList.key, set: { ...values, updatedAt: new Date() } })
+      .onConflictDoUpdate({ target: drugList.key, set: { ...values, updatedAt: laterThan(before?.updatedAt) } })
       .returning();
-    return toDrugRow(row);
+    const changed = await recordListChange(tx, "drug_list", before ? toDrugRow(before) : null, toDrugRow(row), actor, name, by);
+    return { drug: toDrugRow(row), changed };
   });
 }
 
