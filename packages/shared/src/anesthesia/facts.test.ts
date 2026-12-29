@@ -14,6 +14,7 @@ import {
   assessmentOfCase,
   caseDay,
   givenInTheatre,
+  givenInTheatreRows,
   keyFacts,
   listFacts,
   procedureNoteFill,
@@ -114,7 +115,15 @@ const struck = { status: 'entered_in_error' as const, struckAt: iso('12:00'), st
 
 describe('key facts of the assessment before', () => {
   test('no assessment, or only struck ones: "No assessment"', () => {
-    expect(keyFacts([])).toEqual({ assessmentId: null, assessedAt: null, asa: '', airway: [], history: [], line: NO_ASSESSMENT });
+    expect(keyFacts([])).toEqual({
+      assessmentId: null,
+      assessedAt: null,
+      asa: '',
+      airway: [],
+      expectedDifficultAirway: null,
+      history: [],
+      line: NO_ASSESSMENT,
+    });
     expect(keyFacts([assessment('a-1', '09:00', { asaClass: 4, ...struck })]).line).toBe(NO_ASSESSMENT);
     expect(NO_ASSESSMENT).toBe('No assessment');
   });
@@ -166,6 +175,37 @@ describe('key facts of the assessment before', () => {
     expect(keyFacts([assessment('a', '09:00', { airway: { mallampati: 2 } })]).line).toBe('Mallampati II');
     // An answer the form does not have is not guessed at.
     expect(keyFacts([assessment('a', '09:00', { airway: { mallampati: '9', teeth: 'golden' } })]).line).toBe(NO_KEY_FACTS);
+  });
+
+  test('the tick "Airway expected to be difficult" is listed when a person answered yes', () => {
+    const facts = keyFacts([assessment('a', '09:00', { asaClass: 3, airway: { mallampati: '3', expected_difficult: 'yes' }, history: { diabetes: 'yes' } })]);
+    expect(facts.expectedDifficultAirway).toBe('yes');
+    expect(facts.airway).toEqual([
+      { key: 'mallampati', text: 'Mallampati III' },
+      { key: 'expected_difficult', text: 'Airway expected to be difficult' },
+    ]);
+    expect(facts.line).toBe('ASA III · Mallampati III · Airway expected to be difficult · Diabetes');
+  });
+
+  test('answered no: kept as given, and not listed as a finding', () => {
+    const facts = keyFacts([assessment('a', '09:00', { airway: { mallampati: '2', expected_difficult: 'no' } })]);
+    expect(facts.expectedDifficultAirway).toBe('no');
+    expect(facts.line).toBe('Mallampati II');
+    expect(keyFacts([assessment('a', '09:00', { airway: { expected_difficult: 'no' } })]).line).toBe(NO_KEY_FACTS);
+  });
+
+  test('an assessment without the tick says nothing about it, whatever the other findings are', () => {
+    const old = keyFacts([assessment('a', '09:00', { airway: { mallampati: '4', mouth_opening: 'limited', neck_movement: 'limited' } })]);
+    expect(old.expectedDifficultAirway).toBeNull();
+    expect(old.line).toBe('Mallampati IV · Mouth opening limited · Neck movement limited');
+    expect(old.line).not.toContain('expected to be difficult');
+    // A struck assessment that said yes is passed over: the newest one that stands has no answer.
+    const facts = keyFacts([
+      assessment('a-new', '10:00', { airway: { expected_difficult: 'yes' }, ...struck }),
+      assessment('a-old', '09:00', { airway: { mallampati: '1' } }),
+    ]);
+    expect(facts.expectedDifficultAirway).toBeNull();
+    expect(facts.line).toBe('Mallampati I');
   });
 
   test('the class reads as the assessment card reads it, emergency mark included', () => {
@@ -410,5 +450,33 @@ describe('the file itself', () => {
 
   test('it is pure: no React and no database', () => {
     expect(source).not.toMatch(/from 'react|from "react|drizzle|from 'pg'/);
+  });
+});
+
+describe('the rows the "Given in theatre" route sends', () => {
+  const one = {
+    case: surgicalCase({ id: 'case-a', operation: 'Made-up operation', createdAt: iso('08:00') }),
+    doses: [
+      dose('Ketamine', 50, 'mg', '08:30', { id: 'd-1' }),
+      dose('Ketamine', 70, 'mg', '08:20', { id: 'd-struck', ...struck }),
+    ],
+  };
+
+  test('only the fields the list shows, and never a struck dose', () => {
+    const rows = givenInTheatreRows([one]);
+    expect(rows).toEqual([
+      {
+        case: { id: 'case-a', operation: 'Made-up operation', createdAt: iso('08:00') },
+        doses: [{ id: 'd-1', happenedAt: iso('08:30'), enteredAt: iso('08:30'), status: 'final', drug: 'Ketamine', dose: 50, unit: 'mg', route: 'IV' }],
+      },
+    ]);
+    expect(JSON.stringify(rows)).not.toContain('d-struck');
+    expect(JSON.stringify(rows)).not.toContain('70');
+  });
+
+  test('a case with no dose left is not sent; the list worded from the rows is the list worded from the record', () => {
+    const none = { case: surgicalCase({ id: 'case-b', createdAt: iso('10:00') }), doses: [dose('Ketamine', 13, 'mg', '10:05', { ...struck })] };
+    expect(givenInTheatreRows([none])).toEqual([]);
+    expect(givenInTheatre(givenInTheatreRows([one, none]))).toEqual(givenInTheatre([one, none]));
   });
 });

@@ -19,7 +19,15 @@ import { stepTimes } from './steps';
 import { doseText } from './summary';
 import { caseTimers } from './timers';
 import { fluidTotals, formatAmount } from './totals';
-import { AIRWAY_ITEMS, HISTORY_ITEMS, asaClassText, newestAssessment } from './webAssessment';
+import {
+  AIRWAY_EXPECTED_DIFFICULT_KEY,
+  AIRWAY_ITEMS,
+  HISTORY_ITEMS,
+  asaClassText,
+  expectedDifficultAirway,
+  newestAssessment,
+  type PlusMinus,
+} from './webAssessment';
 import { STAFF_ROLE_LABELS, missingOfCase, recordOf, recordReadAtMs, templateOfCase } from './webRecord';
 import type { CaseDose, FluidKind, StepKind } from './types';
 
@@ -57,8 +65,16 @@ export interface KeyFacts {
   assessedAt: string | null;
   /** "III" or "III E" as recorded; '' when no class was given. */
   asa: string;
-  /** Each airway finding that is not "Normal" or "Nothing to note". */
+  /**
+   * Each airway finding that is not "Normal" or "Nothing to note". The tick "Airway expected to
+   * be difficult" is listed when it was answered yes; a no is not a finding and is not listed.
+   */
   airway: KeyFact[];
+  /**
+   * The tick as a person gave it: 'yes', 'no', or null when the assessment has no answer for it.
+   * Null says nothing: it is never read as "no". Nothing here works the tick out from a finding.
+   */
+  expectedDifficultAirway: PlusMinus | null;
   /** The history items answered yes. */
   history: KeyFact[];
   /** All of it on one line: "ASA III · Mallampati III · Mouth opening limited · Diabetes". */
@@ -78,6 +94,8 @@ function airwayText(item: (typeof AIRWAY_ITEMS)[number], optionLabel: string): s
   if (item.key === 'mallampati') return `Mallampati ${optionLabel.split(':')[0].trim()}`;
   // The teeth answers are whole phrases ("Loose teeth").
   if (item.key === 'teeth') return optionLabel;
+  // The tick is listed by its own label, and only when it was answered yes.
+  if (item.key === AIRWAY_EXPECTED_DIFFICULT_KEY) return item.label;
   return `${item.label} ${optionLabel.toLowerCase()}`;
 }
 
@@ -87,7 +105,9 @@ function airwayText(item: (typeof AIRWAY_ITEMS)[number], optionLabel: string): s
  */
 export function keyFacts(assessments: readonly AssessmentFacts[]): KeyFacts {
   const row = newestAssessment(assessments);
-  if (!row) return { assessmentId: null, assessedAt: null, asa: '', airway: [], history: [], line: NO_ASSESSMENT };
+  if (!row) {
+    return { assessmentId: null, assessedAt: null, asa: '', airway: [], expectedDifficultAirway: null, history: [], line: NO_ASSESSMENT };
+  }
 
   const asa = asaClassText(row);
   const airway: KeyFact[] = [];
@@ -95,6 +115,7 @@ export function keyFacts(assessments: readonly AssessmentFacts[]): KeyFacts {
     const answer = answerText(row.airway?.[item.key]);
     const option = item.options.find((o) => o.value === answer);
     if (!option || NOTHING_TO_TELL.includes(option.value)) continue;
+    if (item.key === AIRWAY_EXPECTED_DIFFICULT_KEY && option.value !== 'yes') continue;
     airway.push({ key: item.key, text: airwayText(item, option.label) });
   }
   const history: KeyFact[] = HISTORY_ITEMS.filter((i) => row.history?.[i.key] === 'yes').map((i) => ({ key: i.key, text: i.label }));
@@ -105,6 +126,7 @@ export function keyFacts(assessments: readonly AssessmentFacts[]): KeyFacts {
     assessedAt: row.happenedAt,
     asa,
     airway,
+    expectedDifficultAirway: expectedDifficultAirway(row),
     history,
     line: parts.length > 0 ? parts.join(' · ') : NO_KEY_FACTS,
   };
@@ -120,7 +142,7 @@ export function assessmentOfCase<T extends AssessmentFacts>(caseAssessments: rea
 
 // --- Given in theatre ---
 
-type TheatreDose = Pick<CaseDose, 'id' | 'happenedAt' | 'enteredAt' | 'status' | 'drug' | 'dose' | 'unit' | 'route'>;
+export type TheatreDose = Pick<CaseDose, 'id' | 'happenedAt' | 'enteredAt' | 'status' | 'drug' | 'dose' | 'unit' | 'route'>;
 
 export interface TheatreDoseLine {
   id: string;
@@ -169,6 +191,41 @@ export function givenInTheatre(
       })),
     }))
     .filter((group) => group.lines.length > 0);
+}
+
+/** What GET /api/anesthesia/given sends: per case, the doses that are not struck, as charted. */
+export interface GivenInTheatreSource {
+  case: Pick<SurgicalCaseRow, 'id' | 'operation' | 'createdAt'>;
+  doses: TheatreDose[];
+}
+
+export interface GivenInTheatreResponse {
+  cases: GivenInTheatreSource[];
+}
+
+/**
+ * The rows the "Given in theatre" list is drawn from: the fields it shows and nothing else, a
+ * struck dose left out, a case with no dose left out. The screen words them with
+ * givenInTheatre(), on the reader's own clock.
+ */
+export function givenInTheatreRows(
+  cases: readonly { case: Pick<SurgicalCaseRow, 'id' | 'operation' | 'createdAt'>; doses: readonly TheatreDose[] }[],
+): GivenInTheatreSource[] {
+  return cases
+    .map((c) => ({
+      case: { id: c.case.id, operation: c.case.operation, createdAt: c.case.createdAt },
+      doses: active(c.doses).map((d) => ({
+        id: d.id,
+        happenedAt: d.happenedAt,
+        enteredAt: d.enteredAt,
+        status: d.status,
+        drug: d.drug,
+        dose: d.dose,
+        unit: d.unit,
+        route: d.route,
+      })),
+    }))
+    .filter((c) => c.doses.length > 0);
 }
 
 // --- A case's facts for the theatre list ---
