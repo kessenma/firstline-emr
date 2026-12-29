@@ -37,6 +37,7 @@ const anesthesiaEntry = (...extra: string[]): UploadRoute => ({
 });
 const ANESTHESIA_LIST = 'admins change it through /api/anesthesia; the phone reads the synced rows';
 const MY_CASES = 'changed through the My cases routes; the phone reads the synced rows';
+const ROUND_2_NOT_YET = 'no screen charts it yet; it will upload like the other entries of the record';
 
 /**
  * Every synced (not localOnly) table in powerSyncSchema, and only those.
@@ -105,6 +106,14 @@ export const UPLOAD_ROUTES = {
   case_templates: readOnly(ANESTHESIA_LIST),
   drug_list: readOnly(ANESTHESIA_LIST),
   la_limit_tables: readOnly('an admin picks the limit table with POST /api/anesthesia/limit-table'),
+  // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md, "What the phone changes").
+  // Names only so far: no screen writes these rows and no route takes them yet. The phone phase
+  // that charts drips and the handoff changes the first two to anesthesiaEntry().
+  case_infusion_steps: readOnly(ROUND_2_NOT_YET),
+  case_handoffs: readOnly(ROUND_2_NOT_YET),
+  anesthesia_requests: readOnly('asked and taken through /api/anesthesia/requests, online; the phone reads the synced rows'),
+  mission_anesthesia_settings: readOnly('the anesthesia lead and admins change them through /api/anesthesia/mission-settings'),
+  mission_drug_sheet_rows: readOnly('read-only on the phone until the drugs sheet is built for it'),
   // My cases (docs/features/my-cases/contract.md): changes go through /api/my-cases and sync back.
   case_list: readOnly(MY_CASES),
   case_assignments: readOnly(MY_CASES),
