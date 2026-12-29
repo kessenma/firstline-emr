@@ -50,6 +50,7 @@ request.
 | MG7 | When do triage suggestions run? | Every hour by default (1, 3, 6, 12 or 24), Run now, Suggest now only on fast connections | R4 as written |
 | MG8 | Outside services such as OpenRouter? | Allowed, off by default, a warning and a tick, only the listed fields, zero data retention on every request | R6 as written |
 | MG9 | No MedGemma E2B. Offer a lighter general model? | MedGemma E4B 4-bit only, for now | R7 as written. The 3-bit files of E4B are not offered either: they were slower in the test |
+| MG10 | Offer the Firstline model container on 8 GB servers? | Yes on the Standard install after the x86 check; 12 GB+ for Full. Kyle: "it would be ideal to shove it in a 8gb server if we can… could pause the model container when a build is processing so those two don't collide as they seem to both be the biggest memory hogs" | Phase 2 as written, plus [Builds and the model](#builds-and-the-model-mg10): no batch runs while the web image builds |
 
 ## Requests
 
@@ -419,9 +420,31 @@ cell, Suggest now on fast connections, the outside-service rules.
 - [ ] The docs recipe for servers with 12 GB or more, and 8 GB on the Standard install (MG10); the
   free-memory postpone shown in admin
 
+- [ ] Builds and the model (MG10, below): the hold, its admin line, and the measured build peak
+  with the model asleep
+
 **Done when:** on an 8 GB x86 test server with the Standard install, hourly batches run in the
-4 GB container, the kernel stops nothing else, and the model's memory is free again two minutes
-after each.
+4 GB container, the kernel stops nothing else, the model's memory is free again two minutes
+after each, and a web image build run at the same time as a batch finishes without either being
+stopped by the kernel.
+
+#### Builds and the model (MG10)
+
+The web image build and the model are the two largest memory users on a small server (a fresh
+build of the web image peaked at about 3.9 GB above idle on our build machine; the model holds
+up to 4 GB while it answers). They must not run at the same time on an 8 GB server.
+
+- The model sleeps when idle (R3, `--sleep-idle-seconds`), so between batches it holds under
+  1 GB. The only clash is a batch running during a build.
+- Before it starts a build, the deploy asks the web app to hold suggestions
+  (`POST /api/medgemma/hold` with a deploy token, for at most 30 minutes). A held batch waits;
+  the hold ends when the new version starts or the time runs out. Admin shows "Suggestions paused
+  while the server updates".
+- The app only stops sending work; the model then goes to sleep on its own. Nothing needs the
+  Docker socket or rights to stop containers, and a failed deploy cannot leave the model stopped.
+- Self-hosters who build elsewhere (a registry image) never trigger the hold.
+- Phase 2 measures the build peak on the 8 GB test server with the model asleep, and with a batch
+  held, before the docs promise 8 GB.
 
 ### Phase 3 and 4
 
@@ -436,6 +459,8 @@ after each.
   schema the answer came in 55 tokens. Phase 1 always sends the schema and keeps a generous limit.
 - The 4 GB figure was measured on Apple silicon; x86 servers are checked in Phase 2 before the docs
   promise it.
+- On an 8 GB server a build and a batch together could run out of memory; the hold (Phase 2,
+  MG10) keeps them apart.
 - An outside service answers with a different model than MedGemma; its suggestions are checked
   the same way, and the record shows which model made each.
 - Revisit before outside testers: what Google's terms and each country's rules mean for an
@@ -452,11 +477,7 @@ Each file: **Kyle's words** (if any) · **Who and where** · **Today without a m
 For the board **medgemma** (https://questions.testing.firstline.care/b/medgemma), each with the
 recommended answer first.
 
-MG6–MG9 are answered (see [Decisions from Kyle](#decisions-from-kyle)).
-
-| # | Question | Recommended |
-| --- | --- | --- |
-| MG10 | Offer the Firstline model container on 8 GB servers? | Yes on the Standard install, once the 4 GB run passes on an 8 GB x86 test server; 12 GB+ for the Full install (R3, Phase 2) |
+MG6–MG10 are answered (see [Decisions from Kyle](#decisions-from-kyle)). None open.
 
 ## Tracking
 
@@ -468,4 +489,4 @@ MG6–MG9 are answered (see [Decisions from Kyle](#decisions-from-kyle)).
 | 3 diagnosis to operation | Not started |
 | 4 explain a plan | Not started |
 
-Next task: Phase 0 on its own branch; MG10 before Phase 2.
+Next task: Phase 0 on its own branch.
