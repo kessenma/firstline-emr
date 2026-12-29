@@ -1,0 +1,77 @@
+# Docs: https://docs.firstline.care/services/web/
+name: Web image
+
+# Builds every target of apps/web/Dockerfile (cli, migrator, runner) the way Coolify does, on
+# pull requests and pushes to main that touch what goes into the image, so a build that would
+# fail on deploy fails here first.
+#
+# "The way Coolify does": Coolify adds an `ARG <name>` line after every FROM for each of the
+# resource's environment variables and passes their values as build arguments, so NODE_ENV=
+# production reaches every stage (it once made pnpm skip devDependencies and broke the build
+# only on the server). The job does the same for NODE_ENV before building.
+
+on:
+  pull_request:
+    paths:
+      - "apps/web/**"
+      - "apps/cli/**"
+      - "packages/**"
+      - "patches/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - ".dockerignore"
+      - "CHANGELOG.md"
+      - "scripts/release/changelog.ts"
+      - "docker-compose.web.yml"
+      - ".github/workflows/web-image.yml"
+  push:
+    branches: [main]
+    paths:
+      - "apps/web/**"
+      - "apps/cli/**"
+      - "packages/**"
+      - "patches/**"
+      - "pnpm-lock.yaml"
+      - "package.json"
+      - "pnpm-workspace.yaml"
+      - "turbo.json"
+      - ".dockerignore"
+      - "CHANGELOG.md"
+      - "scripts/release/changelog.ts"
+      - "docker-compose.web.yml"
+      - ".github/workflows/web-image.yml"
+
+concurrency:
+  group: web-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: web image (cli, migrator, runner)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: 📥 Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: 🧩 Add the build arguments Coolify adds
+        run: sed '/^FROM /a ARG NODE_ENV' apps/web/Dockerfile > "$RUNNER_TEMP/Dockerfile.coolify"
+
+      - name: 🐳 Build the cli, migrator and runner targets
+        env:
+          DOCKER_BUILDKIT: "1"
+        run: |
+          for target in cli migrator runner; do
+            echo "::group::$target"
+            docker build -f "$RUNNER_TEMP/Dockerfile.coolify" --build-arg NODE_ENV=production \
+              --target "$target" -t "firstline-web-$target" .
+            echo "::endgroup::"
+          done
+
+      - name: 🩺 The runner starts and the command line runs
+        run: |
+          docker run --rm --entrypoint sh firstline-web-runner -c \
+            'test -f /app/server.js && test -f /app/public/cli/firstline.mjs && firstline --version'
