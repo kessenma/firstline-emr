@@ -139,6 +139,7 @@ export function TelegramPatientFormContainer({
             patientId={patientData?.id || ""}
             setFormDataStateAction={setFormDataState}
             setShowModalAction={setShowModal}
+            savedMonthNames={patientData?.monthNames ?? null}
           />
         )}
       </div>

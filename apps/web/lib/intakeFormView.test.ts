@@ -21,6 +21,7 @@ const record = {
   priority: "Urgent",
   careTeam: [{ id: "someone" }],
   phone: { countryCode: "+000", phoneNumber: "5550100" },
+  monthNames: "ar-levant",
 };
 
 test("returns only what the form shows", () => {
@@ -29,11 +30,16 @@ test("returns only what the form shows", () => {
     firstName: "Testa",
     lastName: "Example",
     hasSubmittedInfo: true,
+    monthNames: "ar-levant",
   });
 });
 
 test("a record with nothing filled in yet", () => {
   expect(
     intakeFormPatientView({ id: record.id, firstName: null, hasSubmittedInfo: null }),
-  ).toEqual({ id: record.id, firstName: null, lastName: null, hasSubmittedInfo: false });
+  ).toEqual({ id: record.id, firstName: null, lastName: null, hasSubmittedInfo: false, monthNames: null });
+});
+
+test("month names the form doesn't know are sent as the default (null)", () => {
+  expect(intakeFormPatientView({ id: record.id, monthNames: "xx" }).monthNames).toBeNull();
 });

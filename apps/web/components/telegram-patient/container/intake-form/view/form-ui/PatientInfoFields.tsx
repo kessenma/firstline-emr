@@ -3,7 +3,7 @@ import { Label } from "@/components/ui/label";
 import { TextFormField } from "@/components/ui/TextFormField";
 import { PhoneFormField } from "@/components/form/PhoneFormField";
 import { DatePickerFormField } from "@/components/form/DatePickerFormField";
-import { DATE_ENTRY_LOCALE_BY_LANGUAGE } from "@firstline/shared/patient-utils";
+import { DATE_ENTRY_LOCALE_BY_LANGUAGE, type MonthNameSet } from "@firstline/shared/patient-utils";
 import { SelectFormField } from "@/components/form/SelectFormField";
 import {
   getCountryOptions,
@@ -15,9 +15,11 @@ import type { UseFormReturn } from "react-hook-form";
 interface PatientInfoFieldsProps {
   form: UseFormReturn<any>;
   language: string;
+  /** The month names on the patient's record (null: the form's default). */
+  savedMonthNames?: MonthNameSet | null;
 }
 
-export function PatientInfoFields({ form, language }: PatientInfoFieldsProps) {
+export function PatientInfoFields({ form, language, savedMonthNames = null }: PatientInfoFieldsProps) {
   // Convert language to a safe type
   const safeLanguage = languageEnumToString(language);
 
@@ -77,6 +79,10 @@ export function PatientInfoFields({ form, language }: PatientInfoFieldsProps) {
             dateOnly
             locale={DATE_ENTRY_LOCALE_BY_LANGUAGE[safeLanguage]}
             form="patient_intake"
+            // The switch is kept in this browser until the form is sent; a patient who chose
+            // before starts with their record's choice (PR-Q25).
+            rememberMonthNames
+            savedMonthNames={savedMonthNames}
           />
         </div>
       </div>

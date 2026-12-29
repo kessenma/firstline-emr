@@ -2,6 +2,13 @@
 import type { PartialPatientFormData } from "../../types/patient";
 import type { IntakeConsent } from "../../confirmation/confirmation-content";
 import { readMeasureEntry, type MeasureEntry } from "@firstline/shared/visits";
+import { DATE_ENTRY_LOCALE_BY_LANGUAGE } from "@firstline/shared/patient-utils";
+import {
+  browserStorage,
+  forgetRememberedMonthNames,
+  intakeMonthNamesPayload,
+} from "@/components/form/monthNamesMemory";
+import { languageEnumToString } from "../../patient-form-translations";
 
 function filledEntries(raw: unknown): string[] {
   if (!Array.isArray(raw)) return [];
@@ -130,6 +137,8 @@ export async function createOrUpdatePatient(
     telegramChatId: telegramChatId || "",
     // What the patient agreed to in the confirmation drawer (recorded server-side).
     consent,
+    // The month names they switched to, kept in this browser until now (PR-Q25).
+    ...intakeMonthNamesPayload(browserStorage(), intakeDateLocale(language)),
   };
 
   // Use the token for the API call
@@ -153,5 +162,14 @@ export async function createOrUpdatePatient(
     throw new Error(errorData.message || "Failed to update patient");
   }
 
+  // Sent: the choice is on the patient's record now. Removed from this browser, so on a shared
+  // tablet the next person starts from the admin's default (PR-Q25).
+  forgetRememberedMonthNames(browserStorage());
+
   return await response.json();
+}
+
+/** The date field's language on the intake form for the form's language ("Arabic" → "ar"). */
+export function intakeDateLocale(language: string): string {
+  return DATE_ENTRY_LOCALE_BY_LANGUAGE[languageEnumToString(language)] ?? "en";
 }

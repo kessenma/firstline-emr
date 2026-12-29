@@ -13,6 +13,7 @@ import { toPatientLanguage } from "@firstline/shared/org";
 import { validateCreateListItems } from "@firstline/shared/clinical";
 import { intakeListItems, readIntakeListAnswers } from "./intakeListItems";
 import { readIntakeMeasures } from "./intakeMeasures";
+import { readIntakeMonthNames } from "./intakeMonthNames";
 
 /**
  * GET /api/telegram-intake-form/[token]
@@ -295,6 +296,8 @@ export async function POST(
         .set({
           ...pickIntakeFields(formData),
           ...measures.value,
+          // The month names the person switched to, kept in the browser until now (PR-Q25).
+          ...readIntakeMonthNames(formData),
           ...missionTag,
           hasSubmittedInfo: true,
           updatedAt: new Date(),

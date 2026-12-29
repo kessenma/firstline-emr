@@ -38,7 +38,7 @@ import {
   monthLabels,
   monthNameSetChoices,
   monthNameSetSample,
-  monthNameSetShown,
+  monthNameSetStart,
   monthNamesDir,
   monthNamesLabel,
   type DateEntryMessageKey,
@@ -47,6 +47,11 @@ import {
   type MonthNameSet,
 } from "@firstline/shared/patient-utils";
 import { useOrg } from "@/components/org/OrgProvider";
+import {
+  browserStorage,
+  readRememberedMonthNames,
+  rememberMonthNames,
+} from "./monthNamesMemory";
 
 interface CalendarProps {
   className?: string;
@@ -492,6 +497,18 @@ interface DatePickerFormFieldProps {
    * with nothing set, CLDR's default names for the language, as before.
    */
   form?: DateForm;
+  /**
+   * The month names saved on the patient's record (patients.month_names, PR-Q25). The field
+   * starts with them when it offers them (they are in its language, or numbers only); pass it
+   * only on the patient's own forms, never on staff forms (PR-Q22).
+   */
+  savedMonthNames?: MonthNameSet | null;
+  /**
+   * Keep the switch in this browser for the field's language (the patient intake form, PR-Q25):
+   * a reload or coming back starts with it, ahead of `savedMonthNames`. The intake removes it
+   * once the form is sent (monthNamesMemory.ts).
+   */
+  rememberMonthNames?: boolean;
 }
 
 /** The form value as a Date at local midnight, or undefined. */
@@ -528,17 +545,37 @@ export function DatePickerFormField({
   locale,
   minDate,
   form,
+  savedMonthNames,
+  rememberMonthNames: rememberInBrowser = false,
 }: DatePickerFormFieldProps) {
   const { control, setValue, getValues } = useFormContext();
   const words = dateEntryWords(locale);
   const wordsLocale = words === dateEntryWords("en") ? "en" : (locale as string);
   const showCalendar = wordsLocale === "en";
   // The month names: the form's default (admin), until the person filling it switches (PR-Q20).
-  // The switch is kept here only; the stored date doesn't depend on it.
+  // The stored date doesn't depend on them. A switch holds for the field's language; on the
+  // intake form it is also kept in this browser, and a patient's saved choice comes from their
+  // record (PR-Q25; monthNameSetStart decides which one the field shows).
   const monthNamesSetting = useOrg().monthNames;
   const setChoices = monthNameSetChoices(wordsLocale);
-  const [chosenSet, setChosenSet] = useState<MonthNameSet | null>(null);
-  const monthSet = monthNameSetShown(wordsLocale, form ? monthNamesSetting?.[form] : undefined, chosenSet);
+  const [chosen, setChosen] = useState<{ locale: string; set: MonthNameSet } | null>(null);
+  const [remembered, setRemembered] = useState<{ locale: string; set: MonthNameSet | null }>(() => ({
+    locale: wordsLocale,
+    set: rememberInBrowser ? readRememberedMonthNames(browserStorage(), wordsLocale) : null,
+  }));
+  useEffect(() => {
+    if (!rememberInBrowser || remembered.locale === wordsLocale) return;
+    setRemembered({ locale: wordsLocale, set: readRememberedMonthNames(browserStorage(), wordsLocale) });
+  }, [rememberInBrowser, wordsLocale]); // eslint-disable-line react-hooks/exhaustive-deps
+  const monthSet = monthNameSetStart(wordsLocale, form ? monthNamesSetting?.[form] : undefined, {
+    chosen: chosen?.locale === wordsLocale ? chosen.set : null,
+    remembered: rememberInBrowser && remembered.locale === wordsLocale ? remembered.set : null,
+    saved: savedMonthNames ?? null,
+  });
+  const switchMonthNames = (set: MonthNameSet) => {
+    setChosen({ locale: wordsLocale, set });
+    if (rememberInBrowser) rememberMonthNames(browserStorage(), wordsLocale, set);
+  };
   // Arabic-script choices read right to left inside their selects (number first, "…" at the end).
   const choicesDir = monthNamesDir(wordsLocale) === "rtl" ? "rtl" : undefined;
   const [parts, setParts] = useState<DateParts>(() => {
@@ -691,7 +728,7 @@ export function DatePickerFormField({
               data-part="month-names"
               dir={choicesDir}
               value={monthSet}
-              onChange={(e) => setChosenSet(e.target.value as MonthNameSet)}
+              onChange={(e) => switchMonthNames(e.target.value as MonthNameSet)}
               className="h-8 rounded-md border border-input bg-transparent px-2 text-xs text-foreground focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
             >
               {setChoices.map((choice) => (
