@@ -1,8 +1,8 @@
 # Plan: exchanging patients with Epic, Oracle Health and open-source EMRs
 
-Status: **research done, nothing built.** Written 2026-12-29 from the research in
-[`research/`](research/). Open questions for Kyle are in [`questions.md`](questions.md), each with
-the default the plan uses until he answers.
+Status: **research done; Kyle's answers in (2026-12-29); phase 0 being built.** Written
+2026-12-29 from the research in [`research/`](research/). His answers are in
+[Decisions from Kyle](#decisions-from-kyle); [`questions.md`](questions.md) keeps the list.
 
 | File | What it is |
 |---|---|
@@ -88,23 +88,25 @@ hospital integration is the slowest route. In rough order of how soon each could
 
 ## Phases
 
-Each phase ends with something that works and can be checked on its own. Phases 0 to 4 need no
-hospital and no account from Kyle except where marked.
+Order follows Kyle's answers: the local hospital abroad (OpenMRS, Bahmni) and a summary the
+patient carries come first (Q1); Epic and Oracle are built on their sandboxes and marked Beta (Q2).
+Each phase ends with something that works and can be checked on its own.
 
 | Phase | What | Needs | Size (estimate) |
 |---|---|---|---|
-| **0. Import fixes** | The two gaps from [04-sample-mapping.md](research/04-sample-mapping.md): keep record numbers when `MR` is not the first coding; take OpenMRS `exam` vitals and their CIEL codes. Synthetic fixtures for both | Nothing | Small |
-| **1. Connection layer** | A1, A2, A3, A4, A7: profiles, manual registration, JWKS URL, allowed hosts, several connections. OpenEMR keeps working unchanged and its tests stay green. Medplum (or HAPI) in a local container as the "generic" profile's test server | Nothing | Medium–large |
-| **2. Pull from Epic and Oracle (sandboxes)** | A5: per-patient search, `$match`, Group / patient-list export, IPS `$summary` import; tokens with RS384; scopes as each vendor grants them. Through the same preview, report and undo | Kyle registers free apps at fhir.epic.com and Oracle's code Console (Q3) | Medium |
-| **3. Patient summary out (IPS)** | Chart export adds an IPS document next to the PDF and FHIR files | Nothing | Small–medium |
-| **4. OpenMRS adapter** | Pull by paging searches; send Patient, problems, allergies, visits, vitals over FHIR, and medicines, surgeries, notes through its REST API (as with OpenEMR's own API); concept mapping for codes; Bahmni checked on its demo | Nothing (public dev server, Docker) | Medium–large |
-| **5. Patient-facing pull** | A patient signs in to their own MyChart or Oracle portal from Firstline; Firstline reads their record into the import preview | Q4 (one shared app or one per install) | Medium |
-| **6. Send to Epic and Oracle (sandboxes)** | A6: create-only send for Epic (patient, problems, allergies, notes and vitals to an existing visit), the wider set for Oracle; per-server readiness checks | Phase 1, 2 | Medium |
-| **7. A real hospital** | Activation, user mapping, BAA, security review, Group for bulk | A hospital that wants it (Q2) | Outside our control |
+| **0. Import fixes** | The two gaps from [04-sample-mapping.md](research/04-sample-mapping.md): keep record numbers when `MR` is not the first coding; take OpenMRS `exam` vitals and their CIEL codes. Synthetic test records for both. One branch off main (Q7) | Nothing | Small |
+| **1. Patient summary out (IPS)** | Chart export adds an International Patient Summary next to the PDF and FHIR files; the import reads an IPS document too (Epic's `$summary` gives one). No C-CDA (Q6) | Nothing | Small–medium |
+| **2. Connection layer** | A1, A2, A4, A7: server profiles, manual registration (client id, or a user and password for OpenMRS), allowed sign-in hosts, several connections. OpenEMR keeps working unchanged and its tests stay green. Medplum in a local container as the test server for the "generic" profile (Q5) | Nothing | Medium–large |
+| **3. OpenMRS** | Pull by paging searches; send Patient, problems, allergies, visits, vitals over FHIR, and medicines, surgeries, notes through its REST API (as with OpenEMR's own API); concept mapping for codes (ICD-10 → CIEL where a mapping exists, else free text). Tried on the public dev server and the Docker image | Phase 2 | Medium–large |
+| **4. Bahmni** | The OpenMRS profile checked against Bahmni's demo (older FHIR module, Bahmni forms); differences fixed | Phase 3 | Small |
+| **5. Epic and Oracle pull (sandboxes, Beta)** | A3, A5: JWKS URL, per-patient search, `$match`, Group / patient-list export, `$summary` import, scopes as each vendor grants them. Same preview, report and undo | Kyle registers free apps at fhir.epic.com and Oracle's code Console when this starts (Q3) | Medium |
+| **6. Patient-facing pull through a central relay** | One shared Firstline app registered with Epic and Oracle; a small relay at firstline.care passes each sign-in back to the install that started it and stores nothing. Built like the push gateway: an install registers self-service and gets a key, with an address check (Q4) | Phase 5; the push gateway's registration, if it has landed by then | Medium |
+| **7. Send to Epic and Oracle (sandboxes, Beta)** | A6: create-only send for Epic (patient, problems, allergies, notes and vitals to an existing visit), the wider set for Oracle; per-server readiness checks; no automatic sending | Phases 2, 5 | Medium |
+| **8. A real hospital** | Activation, user mapping, BAA, security review, Group for bulk | A hospital; none lined up yet (Q2) | Outside our control |
 
 Docs follow each phase, in the house style of the [OpenEMR section](https://docs.firstline.care/openemr/):
-a status table where a row becomes **Available** only after it was tried against a real server
-(or a named sandbox).
+a status table where a row becomes **Available** only after it was tried against a real server.
+Epic and Oracle rows say **Beta, tried on the vendor's sandbox** until a hospital connects (Q2).
 
 ## Non-goals
 
@@ -119,13 +121,28 @@ a status table where a row becomes **Available** only after it was tried against
 
 - **No hospital lined up.** Everything up to phase 6 can be built and tested, but "works with Epic"
   can only be claimed for the sandbox until a hospital connects. Docs must say so.
-- **Self-hosted installs and vendor app registration.** A patient-facing app has fixed redirect
-  addresses registered with Epic and Oracle. Every Firstline install has its own address, so
-  either each organization registers its own app or a central redirect at firstline.care relays
-  sign-ins (Q4).
+- **The relay is a central service.** A patient-facing app has fixed redirect addresses registered
+  with Epic and Oracle, and every install has its own address, so sign-ins pass through a relay at
+  firstline.care (Q4). It must store nothing and see no record content: the record is fetched by
+  the install, not the relay. It needs the same care as the push gateway (rate limits, install
+  keys, what happens when it's down).
 - **OpenMRS codes.** Its demo problems carry CIEL and SNOMED codes and no ICD-10. Sending
   Firstline's ICD-10 problems may need a mapping table or free-text problems.
 - **Vendor terms change.** Epic's key rules changed twice in 2026. Re-check before each phase.
+
+## Decisions from Kyle
+
+Answered on the survey board 2026-12-29.
+
+| Q | Answer | What it changes |
+|---|---|---|
+| Q1 | The local hospital abroad (OpenMRS, Bahmni) **and** a summary the patient carries | IPS is phase 1; OpenMRS and Bahmni (3, 4) come before Epic and Oracle (5–7) |
+| Q2 | No hospital yet: build and test on the sandboxes, mark it Beta | Epic and Oracle docs rows say Beta, tried on the sandbox; phase 8 waits |
+| Q3 | He registers both free developer apps when phase 5 starts | Phase 5's first step asks him |
+| Q4 | One shared app with a relay at firstline.care. Note: "I guess this can be a similar setup that I have with the central push notification server" | Phase 6 reuses the push gateway's pattern: self-service install registration, a key per install, address check |
+| Q5 | OpenMRS first, Medplum as the test server, Bahmni after OpenMRS | Phases 2–4 |
+| Q6 | Keep C-CDA out; use the International Patient Summary | Non-goal stays |
+| Q7 | Fix the two import gaps now, one branch off main, with synthetic test records | Phase 0 starts now |
 
 ## Tracking
 
@@ -133,5 +150,5 @@ a status table where a row becomes **Available** only after it was tried against
 |---|---|
 | Research: Epic, Oracle Health, open-source EMRs | Done 2026-12-29 |
 | Test records through the import | Done 2026-12-29 (Oracle, OpenMRS; Epic waits for a sandbox app) |
-| Plan | This file; waiting for Kyle's answers |
-| Phase 0 | Not started |
+| Plan | Answers in 2026-12-29; phases reordered |
+| Phase 0 | Being built (branch `fix/fhir-import-other-servers`) |
