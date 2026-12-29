@@ -23,7 +23,7 @@
 //
 // THE SERVER NEVER WORKS OUT OR RETURNS A DOSE. The limit table route stores which table the
 // organization picked (or its own rows) and nothing else; the check runs on the client.
-import { OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
+import { LIMIT_CHOICE_NEEDS_A_TABLE, OWN_TABLE_NEEDS_A_ROW } from './limitChoiceSave';
 import { readOwnRows, type LimitTableId, type OwnRowDraft } from './localAnestheticLimits';
 import { isUnclearNumber, plainNumberHelp, readTypedNumber } from '../visits/typedNumber';
 import type { CaseHandoffRow } from './handoffs';
@@ -1257,6 +1257,8 @@ export function validateLimitTableChoice(body: unknown): ValidationResult<LimitT
   if (!b) return NOT_AN_OBJECT;
   const errors: string[] = [];
   let tableId: LimitTableId | null = null;
+  // The choice must be said: a body without `tableId` (an empty one, or rows alone) is not "no table".
+  if (!has(b, 'tableId')) errors.push(LIMIT_CHOICE_NEEDS_A_TABLE);
   if (has(b, 'tableId') && b.tableId !== null && b.tableId !== '') tableId = oneOf(b, 'tableId', LIMIT_TABLE_IDS, errors);
   const raw = json(b.ownRows);
   const ownRows: OwnRowDraft[] = [];

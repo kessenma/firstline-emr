@@ -639,6 +639,35 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       expect((await saveTemplate(people.admin, templateBody(old, { name: `Made-up old ${old}`, drugButtons: ["propofol"] }))).status).toBe(200);
     });
 
+    test("a limit table choice that does not say its table is refused and leaves the choice in use as it is", async () => {
+      const post = (body: unknown) => call(people.admin, limitRoute.POST as Handler, "POST", "/api/anesthesia/limit-table", body);
+      const inUse = async () => (await call(people.admin, limitRoute.GET as Handler, "GET", "/api/anesthesia/limit-table")).body.current;
+      const rows = () => one<{ n: number }>(`select count(*)::int as n from la_limit_tables`);
+      const row = { name: "Madeupcaine", mgPerKg: "", maxMg: "200", epiMgPerKg: "", epiMaxMg: "" };
+      const before = await inUse();
+      try {
+        const own = await post({ tableId: "own", ownRows: [row] });
+        expect(own.status).toBe(200);
+        expect(own.body.current).toMatchObject({ tableId: "own", ownRows: [row] });
+        const count = (await rows()).n;
+        for (const body of [{}, { ownRows: [] }, { ownRows: [row] }, null]) {
+          const refused = await post(body);
+          expect({ body, status: refused.status, code: refused.body.code }).toEqual({ body, status: 400, code: "invalid" });
+        }
+        expect((await post({})).body.details).toEqual(["Say which table to use: tableId is the id of a table, or null for no table."]);
+        expect((await rows()).n).toBe(count);
+        expect(await inUse()).toMatchObject({ id: own.body.current.id, tableId: "own", ownRows: [row] });
+        // "No table", said on purpose, still switches the check off, as before.
+        const off = await post({ tableId: null });
+        expect(off.status).toBe(200);
+        expect(off.body.current).toMatchObject({ tableId: null, ownRows: [] });
+        expect((await rows()).n).toBe(count + 1);
+      } finally {
+        // Back to what was in use before this test (nothing, on a fresh database).
+        await q(`delete from la_limit_tables where picked_at > $1`, [before?.pickedAt ?? "1970-01-01"]);
+      }
+    });
+
     test("when the mission is completed both rights end at once, and come back with it", async () => {
       await setMissionStatus(A, "completed");
       expect((await putSettings(people.lead, A.id, { recoveryRoundMinutes: 25 })).body.code).toBe("not_allowed");

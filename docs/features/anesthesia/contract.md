@@ -427,7 +427,10 @@ A case has one charting user and device at a time: `chartingUserId`, `chartingUs
   the detail "Your own table needs at least one complete row."; null while no table is in use
   (nobody has chosen, or the newest choice is already null) answers 200 with the state as it
   is (`current` is null when nobody has chosen) and adds nothing. Null after a table was in
-  use adds a row: that is how the check is switched off again.
+  use adds a row: that is how the check is switched off again. The body must carry `tableId`:
+  one without it (an empty body, or `ownRows` alone) is refused, 400 `invalid`, and is never
+  read as "none". A template's `drugButtons` are checked on save
+  ([round 2's contract](round-2/contract.md#routes)).
 - No answer of any route carries a suggested dose, a limit in mg, or a percent of a limit.
 
 ## Sync
