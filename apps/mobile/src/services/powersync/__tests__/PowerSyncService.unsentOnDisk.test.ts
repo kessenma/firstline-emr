@@ -1,6 +1,7 @@
 // What the phone still has to send, read for LocalDataGuard's questions: unsent changes
-// (ps_crud) and the rows other features keep in the shared offline_queue (sync rig F5: only
-// ps_crud was counted). Signed out, the database file is opened for the count and closed again.
+// (ps_crud), the rows other features keep in the shared offline_queue (sync rig F5: only
+// ps_crud was counted) and the anesthesia changes the server refused, held in anesthesia_unsent.
+// Signed out, the database file is opened for the count and closed again.
 import { PowerSyncService } from '../PowerSyncService';
 
 jest.mock('@powersync/react-native', () => {
@@ -12,6 +13,7 @@ jest.mock('@powersync/react-native', () => {
     getAll = jest.fn(async (sql: string) => {
       if (/FROM ps_crud/.test(sql)) return FakePowerSyncDatabase.rows.crud ?? [];
       if (/FROM offline_queue/.test(sql)) return FakePowerSyncDatabase.rows.queue ?? [];
+      if (/FROM anesthesia_unsent/.test(sql)) return FakePowerSyncDatabase.rows.held ?? [];
       throw new Error(`unexpected query: ${sql}`);
     });
     close = jest.fn(async () => {
@@ -55,16 +57,16 @@ const QUEUE = [
 describe('PowerSyncService.readUnsentOnDisk', () => {
   beforeEach(() => {
     FakeDb.instances.length = 0;
-    FakeDb.rows = { crud: [{ count: 3 }], queue: QUEUE };
+    FakeDb.rows = { crud: [{ count: 3 }], queue: QUEUE, held: [{ count: 2 }] };
     dbFileExists.mockResolvedValue(true);
     jest.spyOn(console, 'log').mockImplementation(() => {});
     jest.spyOn(console, 'warn').mockImplementation(() => {});
   });
   afterEach(() => jest.restoreAllMocks());
 
-  it('signed out: opens the file, counts changes and queued sends, and closes it again', async () => {
+  it('signed out: opens the file, counts changes, queued sends and held anesthesia changes, and closes it again', async () => {
     const service = new PowerSyncService();
-    await expect(service.readUnsentOnDisk({})).resolves.toEqual({ changes: 3, queued: QUEUE });
+    await expect(service.readUnsentOnDisk({})).resolves.toEqual({ changes: 3, queued: QUEUE, heldAnesthesia: 2 });
     expect(FakeDb.instances).toHaveLength(1);
     expect(FakeDb.instances[0].closed).toBe(true);
   });
@@ -74,7 +76,7 @@ describe('PowerSyncService.readUnsentOnDisk', () => {
     const open = new (FakeDb as any)();
     (service as any).db = open;
     FakeDb.instances.length = 0;
-    await expect(service.readUnsentOnDisk({})).resolves.toEqual({ changes: 3, queued: QUEUE });
+    await expect(service.readUnsentOnDisk({})).resolves.toEqual({ changes: 3, queued: QUEUE, heldAnesthesia: 2 });
     expect(FakeDb.instances).toHaveLength(0);
     expect(open.closed).toBe(false);
   });
@@ -82,7 +84,7 @@ describe('PowerSyncService.readUnsentOnDisk', () => {
   it('no database file: nothing unsent, nothing opened', async () => {
     dbFileExists.mockResolvedValue(false);
     const service = new PowerSyncService();
-    await expect(service.readUnsentOnDisk({})).resolves.toEqual({ changes: 0, queued: [] });
+    await expect(service.readUnsentOnDisk({})).resolves.toEqual({ changes: 0, queued: [], heldAnesthesia: 0 });
     expect(FakeDb.instances).toHaveLength(0);
   });
 });

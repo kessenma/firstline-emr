@@ -36,6 +36,13 @@ interface CalendarProps {
   selected?: Date | undefined;
   onSelect?: (date: Date | undefined) => void;
   mode?: "single" | "range" | "multiple";
+  /** First day that can be picked (its whole day); earlier days are disabled. */
+  minDate?: Date;
+}
+
+/** Whether a picked day falls before the first day allowed (days compared, not hours). */
+export function isBeforeMinDay(date: Date, minDate: Date | undefined): boolean {
+  return !!minDate && startOfDay(date) < startOfDay(minDate);
 }
 
 function Calendar({
@@ -46,6 +53,7 @@ function Calendar({
   mode = "single",
   selected,
   onSelect,
+  minDate,
   ...props
 }: CalendarProps) {
   const today = useMemo(() => new Date(), []);
@@ -298,9 +306,11 @@ function Calendar({
                 ...classNames,
               }}
               disabled={
-                type === "future"
-                  ? (date) => date < new Date()
-                  : (date) => date > new Date()
+                minDate
+                  ? (date) => isBeforeMinDay(date, minDate)
+                  : type === "future"
+                    ? (date) => date < new Date()
+                    : (date) => date > new Date()
               }
               {...props}
             />
@@ -448,6 +458,8 @@ interface DatePickerFormFieldProps {
    * without a time-zone shift. Without it the value is the ISO time of local midnight.
    */
   dateOnly?: boolean;
+  /** First day that can be picked or typed; earlier days are not taken. */
+  minDate?: Date;
 }
 
 /** The form value as a Date at local midnight, or undefined. */
@@ -468,8 +480,9 @@ export function DatePickerFormField({
   required = false,
   className,
   dateOnly = false,
+  minDate,
 }: DatePickerFormFieldProps) {
-  const { control, setValue } = useFormContext();
+  const { control, setValue, setError, clearErrors } = useFormContext();
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(
     value || defaultDate || undefined,
   );
@@ -512,6 +525,7 @@ export function DatePickerFormField({
     const normalizedDate = date ? startOfDay(date) : undefined;
     setSelectedDate(normalizedDate);
     if (normalizedDate) {
+      clearErrors(name);
       setInputValue(format(normalizedDate, "MM/dd/yyyy"));
       setValue(name, toFormValue(normalizedDate));
       if (onChange) {
@@ -550,9 +564,14 @@ export function DatePickerFormField({
     if (formatted.length === 10) {
       // Use startOfDay as reference to avoid time mismatch
       const parsedDate = parse(formatted, "MM/dd/yyyy", startOfDay(new Date()));
-      if (isValid(parsedDate)) {
-        // Check constraints if needed (future/past)
-        // For now just update
+      if (isValid(parsedDate) && isBeforeMinDay(parsedDate, minDate)) {
+        // A typed day before the first allowed one is not taken; the field says why.
+        setError(name, {
+          type: "min",
+          message: `Choose ${format(minDate!, "MM/dd/yyyy")} or a later day.`,
+        });
+      } else if (isValid(parsedDate)) {
+        clearErrors(name);
         setSelectedDate(parsedDate);
         setValue(name, toFormValue(parsedDate));
         if (onChange) {
@@ -613,6 +632,7 @@ export function DatePickerFormField({
                   selected={selectedDate}
                   onSelect={handleDateChange}
                   type={type}
+                  minDate={minDate}
                 />
               </PopoverContent>
             </Popover>

@@ -421,7 +421,7 @@ export async function runScenario(scenario: Scenario, options: RunOptions): Prom
             entry.actor = `phone:${slot.i}`;
             if (!slot.alive) break;
             const made = Array.from({ length: step.count }, () => randomUUID());
-            const res = await slot.driver.queueForeign(made);
+            const res = await slot.driver.queueForeign(made, step.held === true);
             entry.result = res;
             if (res.queued > 0) slot.foreignIds.push(...made.slice(0, res.queued));
             break;

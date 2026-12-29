@@ -155,12 +155,20 @@ describe.skipIf(!url)("demo visitors' own patients, on a scratch database", () =
     expect(spaceA).toBeTruthy();
     expect(took).toBeLessThan(3000);
 
+    // Membership rows are an account's, not the clinic's: the space holds the copies of the
+    // template account's own (Amira's, the admin entry's template), the seeded rows stay.
+    const { n: adminTemplateMemberships } = await one<{ n: number }>(
+      "select count(*)::int as n from team_members where user_id = $1 and demo_space is null and left_at is null",
+      [seedId("users", "amira")],
+    );
+    expect(adminTemplateMemberships).toBeGreaterThan(0);
     for (const table of SPACE_TABLES) {
       const { n } = await one<{ n: number }>(
         `select count(*)::int as n from "${table}" where demo_space = $1`,
         [spaceA],
       );
-      expect(`${table} ${n}`).toBe(`${table} ${templateCounts[table]}`);
+      const expected = table === "team_members" ? adminTemplateMemberships : templateCounts[table];
+      expect(`${table} ${n}`).toBe(`${table} ${expected}`);
     }
     // Every copied patient is the copy of a seeded one; record numbers are new.
     const copies = await q<{ id: string; mrn: number }>(

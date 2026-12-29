@@ -12,10 +12,12 @@
 # docs and site images), so @firstline/shared is linked by the workspace. Bun runs the build
 # and the server, as before; pnpm (on Node, which pnpm needs) only installs.
 
-FROM oven/bun:1 AS base
+# Base images are pinned to a minor version, so a rebuild of the same commit gets the same Bun
+# and Node apart from patch releases. Move them on purpose (and CI's bun-version with Bun).
+FROM oven/bun:1.5 AS base
 
 # pnpm 8.15.4, the version "packageManager" in package.json pins; Node 22 for pnpm and turbo.
-FROM node:22-slim AS pnpm
+FROM node:22.24-slim AS pnpm
 RUN corepack enable && corepack prepare pnpm@8.15.4 --activate
 WORKDIR /repo
 
@@ -28,10 +30,19 @@ RUN npx --yes turbo@2.5.6 prune web @firstline/cli --docker
 # 2. Install from the pruned lockfile. Only package.json files, the lockfile and patches/ are
 #    copied first, so this layer is cached until one of them changes. The pnpm store is a
 #    build cache mount (as bun's cache was), so a new lockfile downloads only what changed.
+#
+#    devDependencies too, whatever NODE_ENV says: the build needs them (TypeScript, Tailwind,
+#    PostCSS). Coolify adds an `ARG` for every environment variable after each FROM, so the
+#    server's NODE_ENV=production reaches this stage, and pnpm then skips devDependencies
+#    ("Module not found: Can't resolve 'drizzle-orm/pg-core'" in the build). The check after
+#    the install stops the image here if that ever happens again.
 FROM pnpm AS deps
 COPY --from=pruner /repo/out/json/ .
 RUN --mount=type=cache,id=pnpm-store,target=/root/.local/share/pnpm/store \
-    pnpm install --frozen-lockfile
+    NODE_ENV=development pnpm install --frozen-lockfile \
+ && test -d apps/web/node_modules/typescript \
+ && test -d apps/web/node_modules/drizzle-orm \
+ || { echo "FATAL: pnpm install failed or left out dependencies (devDependencies skipped?)"; exit 1; }
 
 # 3. Build the app with Bun, in the same /repo layout (apps/web, packages/shared, node_modules).
 FROM base AS builder
@@ -143,7 +154,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Install bash (Coolify compatibility) and the PostgreSQL 17 client.
 # pg_dump/pg_restore are used by the admin "Include authentication" backup path
 # to snapshot and restore the separate Zitadel identity database. The client
-# MAJOR version must be >= the Postgres server's (17). The oven/bun:1 base is
+# MAJOR version must be >= the Postgres server's (17). The oven/bun:1.5 base is
 # Debian 13 "trixie", whose main repo already ships postgresql-client-17, so we
 # install it directly — no PGDG repo needed. If the base ever drops below a
 # Debian that ships pg17 in main, add the PGDG apt repo for the right codename.
