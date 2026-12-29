@@ -1,0 +1,89 @@
+# Voice notes with TinyASR: spike
+
+Status: spike only. Nothing here is built into the apps. Experiments and how to rerun them are in
+[`spikes/tinyasr-voice/`](../../spikes/tinyasr-voice/README.md). Read on `main` at 2c62c0d2, with
+`feat/languages` (UI languages `en`, `ar`, `de`) in mind.
+
+## Question
+
+Can [TinyASR](https://huggingface.co/TelegramMessenger/TinyASR) (Telegram's on-device speech
+recognition: Rust library, Apache-2.0, int4 models of 30-38 MB for 75 languages) be the engine
+behind the phone's voice notes, now that the app is adding languages?
+
+## Short answer
+
+Yes, as the engine for the languages Apple can't do on the phone, and as the first engine Android
+has at all. Not as a straight swap for English on iPhone: there Apple is a little more accurate on
+everyday speech, and TinyASR has two ways of losing words that need handling first (one fixed by a
+6-line patch, one avoided by using its live mode).
+
+## What the phone does today
+
+| # | Finding | Where |
+|---|---|---|
+| T1 | Note dictation uses `SFSpeechRecognizer`, hard-coded to `en-US`, on the device when it can be and Apple's servers when not. | `voice-dictation/useSpeechToTextEngine.ts`, `ios/FajrEMR/NativeSpeechRecognitionModule.swift`, `dictationPrivacy.ts` |
+| T2 | Android has no speech engine: `isModuleAvailable()` is false off iOS, so dictation never starts there. | `native/NativeSpeechRecognition.ts` |
+| T3 | Call transcripts use `SpeechTranscriber` (iOS 26, device only). | `ios/FajrEMR/CallTranscriptionEngine.swift` |
+| T4 | The mic already gives 16 kHz mono Float32 on both platforms (`react-native-audio-api`), which is exactly what TinyASR takes. Model downloads already have a screen. | `voice-dictation/useAudioRecorder.ts`, `AUDIO_SAMPLE_RATE` in `packages/shared/src/media/audio-constants.ts`, `ModelDownloadsSheet.tsx` |
+| T5 | Patients send Telegram voice messages; nothing transcribes them. | `apps/notifications-server/handlers.go` `handleAudioMessage` |
+| T6 | Patient languages: en, ar, fa, ps, tr, ur, es, fr (+ de on `feat/languages`). | `packages/shared/src/constants/languages.ts` |
+
+## Findings
+
+| # | Finding | Evidence | Consequence |
+|---|---|---|---|
+| F1 | Apple's on-device recognizer (`SpeechTranscriber`) offers **no Arabic, Farsi, Turkish or Pashto**; Urdu only as `ur-IN`, which scored 102 % WER on Pakistani Urdu. `SFSpeechRecognizer` lists ar-SA and tr-TR but not fa, ur or ps, and may use Apple's servers. | `apple_stt locales`, spike 004 | For most patient languages there is no offline engine on iPhone today, and none on Android for any language. |
+| F2 | TinyASR on FLEURS (15 real read clips per language, beam 4): en 8.0, es 4.2, ar 6.8, fa 6.2, tr 6.9, de 4.8, fr 12.8, ur 15.4 % WER. | `results/fleurs.json` | Usable for every patient language except Pashto. |
+| F3 | **Pashto is not supported**: no model, and the language identifier doesn't know it (it calls Pashto Farsi or Urdu). Running Pashto through the fa or ur model gives 93-100 % WER. | spike 002 | Pashto speakers get no voice notes from this. The app must not offer it, and must not guess a language for them. |
+| F4 | Arabic model takes dialect codes: `ar-EG`, `ar-Levantine`, `ar-Gulf`, `ar-IQ`, `ar-MA`, `ar-SD`, `ar-YE` and more. | `capi/smoke.c` output | A patient's or clinician's dialect can be a setting. Not measured per dialect here. |
+| F5 | Language ID (`tinylid`, 4 MB) picked the right language on 119 of 120 clips across the 8 supported languages. | spike 002 | "Detect the language" is possible for patient voice messages, as long as Pashto is handled (F3). |
+| F6 | Where Apple has the language, Apple is a bit better on everyday speech: en 6.8 vs 8.0, es 3.9 vs 4.2, fr 9.1 vs 12.8, de 2.9 vs 4.8 % WER. | `results/apple_vs_tinyasr.json` | Keep Apple for English/German/Spanish/French on iPhone unless F7 matters more. |
+| F7 | Drug names come out wrong from both engines without help (propofol → "propile", amoxicillin → "Amaxisolin", cefazolin → "Ivisa fazulin"; Apple: "propofile", "Vaseline"). A **short** TinyASR hotword list (20 terms, score 3) fixed most: anesthesia note 7/9 key terms vs Apple's 4/9. Apple's `contextualStrings` changed nothing in this test. The long 173-term ortho list barely helped. | spike 003, 004 | The patient's medication list or the mission formulary could be the hotword list per note. |
+| F8 | Hotwords also push wrong words in: "community acquired pneumonia" became "Comminuted pneumonia" with the list on. | spike 003 | Read-back before saving stays mandatory (the current design already requires the tap). |
+| F9 | **Bug: beam search drops whole sentences.** On 8-28 s stretches of fast speech the beam picked "no words" (the dose sentence of the anesthesia note vanished). In live mode the words showed on screen, then disappeared when committed. Reproduced on the Pixel 9a. | `[rnnt-beam]` traces in spike 003 | Fixed by `tinyasr-beam-fallback.patch` (keep greedy when beam lost most of the text): library tests pass, FLEURS WER unchanged. Worth sending upstream. |
+| F10 | **Bug: file mode drops a word said on its own.** "Plan." and "Pneumonia." spoken between pauses were missing from file transcripts with both voices; live mode kept them; Apple kept them. | spike 003, `short*.wav` | Use live (session) mode for dictation; file mode only for longer recordings like voice messages, with that limit known. |
+| F11 | Speed and size: Pixel 9a 50-55x real time on recordings, 4x in live mode, 70-120 MB RAM, model load 0.3 s. Adds ~0.9 MB to the iOS binary, ~1.9 MB on Android, plus one 30-38 MB download per language group (en+es share one, fr+de share one). | spike 001, 005 | Fine for phones a mission would carry. Downloads are best done on Wi-Fi before a trip, like the other models. |
+| F12 | The C API is small (load, session, push, finish, JSON events, one language per session) and cross-builds for iOS, the iOS simulator and Android with no extra dependencies. | spike 005 | One C++ TurboModule (the app is on the new architecture) can serve both platforms, fed by the existing recorder (T4). |
+
+## Where it fits
+
+1. **Android dictation** (T2). Today there is none. This is the clearest win.
+2. **Dictation in ar, fa, tr, ur on either phone** (F1). Nothing offline does these today.
+3. **Patient voice messages** (T5): transcribe on the clinician's phone in the patient's language,
+   then hand the text to the existing translation service. Telegram built TinyASR for exactly this.
+   Pashto excluded (F3).
+4. **English, German, Spanish, French dictation on iPhone**: keep Apple for now (F6). Revisit if
+   offline-only matters more than the small accuracy gap, or if the hotword result (F7) holds up
+   with real voices.
+
+## Proposed shape (if built)
+
+- `NativeTinyAsr`: a C++ TurboModule over the static library: `load(modelPath)`,
+  `startSession(lang, hotwords)`, `push(Float32Array)`, `finish()`, events as the library's JSON.
+  Live mode, patched beam (F9), beam 4 with hotwords.
+- `useSpeechToTextEngine` picks the engine per language: Apple where it has the language on the
+  device, TinyASR otherwise; Android always TinyASR. Same hook shape, so the dictation views don't
+  change.
+- Model packs as downloads in `ModelDownloadsSheet`, chosen from the organization's offered
+  languages.
+- Hotwords from the patient's medications and the note type, kept short (F7, F8).
+- Pashto: no voice button, with a plain sentence why.
+
+## Not tested
+
+- Real voices, accents and rooms. Synthetic voices read made-up scripts; FLEURS is read speech.
+  Kyle or a clinician reading the scripts on a phone would be the next step. The
+  [web demo](https://dkaraush.github.io/tinyasr/web/) runs the same models in a browser.
+- Dari (Afghan Persian) against the Farsi model.
+- An iPhone (the Pixel 9a and the Mac were used).
+- Battery use over a long session.
+
+## Open questions (defaults in brackets)
+
+1. Build at all, and in which order? [Android dictation first, then ar/fa/tr/ur, then patient
+   voice messages.]
+2. Send the beam patch (F9) upstream to dkaraush/tinyasr as an issue with the repro? [Yes, as an
+   issue first.]
+3. Arabic dialect: a per-user setting, or plain `ar`? [Plain `ar` until someone asks.]
+4. On iPhone, should an organization be able to say "never use Apple's servers" and get TinyASR
+   for English too? [Yes, as an admin switch, off by default.]

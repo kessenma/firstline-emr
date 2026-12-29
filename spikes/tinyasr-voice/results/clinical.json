@@ -1,0 +1,776 @@
+{
+ "en_ortho1_raw|beam1|nohot": {
+  "wer": 3.6,
+  "terms": "4/6",
+  "missed": [
+   "comminuted",
+   "kirschner"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture, diagnosis, commonuted intra-articular distal radius fracture after a fall. Under regional block, a volar approach was used. The fracture was reduced and fixed with a volar locking plate and two kerchiner wires. Fluoroscopy confirmed good alignment, estimated blood loss was minimal, no complications."
+ },
+ "en_ortho1_raw|beam1|hot": {
+  "wer": 3.6,
+  "terms": "4/6",
+  "missed": [
+   "comminuted",
+   "kirschner"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture, diagnosis, commonuted intra-articular distal radius fracture after a fall. Under regional block, a volar approach was used. The fracture was reduced and fixed with a volar locking plate and two kerchiner wires. Fluoroscopy confirmed good alignment, estimated blood loss was minimal, no complications."
+ },
+ "en_ortho1_raw|beam4|nohot": {
+  "wer": 3.6,
+  "terms": "4/6",
+  "missed": [
+   "comminuted",
+   "kirschner"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture, diagnosis, commonuted intra-articular distal radius fracture after a fall. Under regional block, a volar approach was used. The fracture was reduced and fixed with a volar locking plate and two kerchioner wires. Fluoroscopy confirmed good alignment, estimated blood loss was minimal, no complications."
+ },
+ "en_ortho1_raw|beam4|hot": {
+  "wer": 1.8,
+  "terms": "5/6",
+  "missed": [
+   "comminuted"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture, diagnosis, commonuted intra-articular distal radius fracture after a fall. Under regional block, a volar approach was used. The fracture was reduced and fixed with a volar locking plate and two kirschner wires. Fluoroscopy confirmed good alignment, estimated blood loss was minimal, no complications."
+ },
+ "en_ortho1_p|beam1|nohot": {
+  "wer": 7.3,
+  "terms": "3/6",
+  "missed": [
+   "comminuted",
+   "kirschner",
+   "fluoroscopy"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the Volar locking plate and two kerchiner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+ },
+ "en_ortho1_p|beam1|hot": {
+  "wer": 7.3,
+  "terms": "3/6",
+  "missed": [
+   "comminuted",
+   "kirschner",
+   "fluoroscopy"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the Volar locking plate and two kerchiner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+ },
+ "en_ortho1_p|beam4|nohot": {
+  "wer": 7.3,
+  "terms": "3/6",
+  "missed": [
+   "comminuted",
+   "kirschner",
+   "fluoroscopy"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the Volar locking plate and two kerchiner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+ },
+ "en_ortho1_p|beam4|hot": {
+  "wer": 5.5,
+  "terms": "4/6",
+  "missed": [
+   "comminuted",
+   "fluoroscopy"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the Volar locking plate and two kirschner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+ },
+ "en_ortho1_p_noisy|beam1|nohot": {
+  "wer": 7.3,
+  "terms": "3/6",
+  "missed": [
+   "comminuted",
+   "kirschner",
+   "fluoroscopy"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the volar locking plate and two kerchioner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+ },
+ "en_ortho1_p_noisy|beam1|hot": {
+  "wer": 7.3,
+  "terms": "3/6",
+  "missed": [
+   "comminuted",
+   "kirschner",
+   "fluoroscopy"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the volar locking plate and two kerchioner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+ },
+ "en_ortho1_p_noisy|beam4|nohot": {
+  "wer": 7.3,
+  "terms": "3/6",
+  "missed": [
+   "comminuted",
+   "kirschner",
+   "fluoroscopy"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left-distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the volar locking plate and two kerchioner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+ },
+ "en_ortho1_p_noisy|beam4|hot": {
+  "wer": 5.5,
+  "terms": "4/6",
+  "missed": [
+   "comminuted",
+   "fluoroscopy"
+  ],
+  "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the volar locking plate and two kirschner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+ },
+ "en_ortho2_raw|beam1|nohot": {
+  "wer": 12.0,
+  "terms": "2/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "weight bearing",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent an intermediary nail was placed plan Ivy safasilin for twenty four hours, non-wa bearing follow up in two weeks for wound check and susha removal."
+ },
+ "en_ortho2_raw|beam1|hot": {
+  "wer": 12.0,
+  "terms": "2/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "weight bearing",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent an intermediary nail was placed plan Ivy safasilin for twenty four hours, non-wa bearing follow up in two weeks for wound check and susha removal."
+ },
+ "en_ortho2_raw|beam4|nohot": {
+  "wer": 46.0,
+  "terms": "2/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "weight bearing",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent. An intramedalary nail was placed."
+ },
+ "en_ortho2_raw|beam4|hot": {
+  "wer": 20.0,
+  "terms": "2/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "weight bearing",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent. An intramedalary nail was placed. Ivisa fasalin for 24 hours, none bearing, follow up in two weeks for wound check and susha removal."
+ },
+ "en_ortho2_p|beam1|nohot": {
+  "wer": 16.0,
+  "terms": "2/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "weight bearing",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent. An intramedalary nail was placed. Ivisa fazulin for twenty-four hours, non-waith Bearing follow up in two weeks for wound check and such a removal."
+ },
+ "en_ortho2_p|beam1|hot": {
+  "wer": 16.0,
+  "terms": "2/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "weight bearing",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent. An intramedalary nail was placed. Ivisa fazulin for twenty-four hours, non-waith Bearing follow up in two weeks for wound check and such a removal."
+ },
+ "en_ortho2_p|beam4|nohot": {
+  "wer": 16.0,
+  "terms": "2/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "weight bearing",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent. An intramedalary nail was placed. Ivisa fazulin for twenty-four hours, non-wise bearing follow up in two weeks for wound check and such a removal."
+ },
+ "en_ortho2_p|beam4|hot": {
+  "wer": 14.0,
+  "terms": "2/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "weight bearing",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent. An intramedalary nail was placed. Ivisa fazulin for twenty-four hours, non-wise bearing follow up in two weeks for wound check and susha removal."
+ },
+ "en_ortho2_p_noisy|beam1|nohot": {
+  "wer": 22.0,
+  "terms": "3/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right timel with removal of the external fixator. The wound was debrided down to fleeting bone. Cultures were sent, an intermediary nail was placed. I visa Basilin for 24 hours. Nonweight bearing, follow up in two weeks for wound check and susha removal."
+ },
+ "en_ortho2_p_noisy|beam1|hot": {
+  "wer": 22.0,
+  "terms": "3/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right timel with removal of the external fixator. The wound was debrided down to fleeting bone. Cultures were sent, an intermediary nail was placed. I visa Basilin for 24 hours. Nonweight bearing, follow up in two weeks for wound check and susha removal."
+ },
+ "en_ortho2_p_noisy|beam4|nohot": {
+  "wer": 24.0,
+  "terms": "3/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "suture"
+  ],
+  "hyp": "Irrigation and debridement of the right temya with removal of the external fixator. The wound was debrided down to bleeding bone. Cultures were sent. An intramedalary nail was placed. Nonweight bearing, follow up in two weeks for wound check and susha removal."
+ },
+ "en_ortho2_p_noisy|beam4|hot": {
+  "wer": 20.0,
+  "terms": "3/6",
+  "missed": [
+   "intramedullary",
+   "cefazolin",
+   "suture"
+  ],
+  "hyp": "I irrigation and debridement of the right tibia with the removal of the external fixator. The wound was debrided down to fleeting bone. Cultures were sent. An intramedalary nail was placed. I visa fasilin for 24 hours, non-weight bearing, follow up in two weeks for wound check and susha removal."
+ },
+ "en_anes_raw|beam1|nohot": {
+  "wer": 53.6,
+  "terms": "1/9",
+  "missed": [
+   "asa",
+   "cholecystectomy",
+   "propofol",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male for laperoscopic cholesystectomy, induction with propophile 150 mg, fentanyl 100 micrograms and rockyroneum 50 mg, intuated with a 7.5 endotracial tube on the first attempt, maintained on sevofluorane, on dancetron 4 milligrams given for nauseaprofylaxis, extrabidated awake to recovery in stable condition."
+ },
+ "en_anes_raw|beam1|hot": {
+  "wer": 53.6,
+  "terms": "1/9",
+  "missed": [
+   "asa",
+   "cholecystectomy",
+   "propofol",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male for laperoscopic cholesystectomy, induction with propophile 150 mg, fentanyl 100 micrograms and rockyroneum 50 mg, intuated with a 7.5 endotracial tube on the first attempt, maintained on sevofluorane, on dancetron 4 milligrams given for nauseaprofylaxis, extrabidated awake to recovery in stable condition."
+ },
+ "en_anes_raw|beam4|nohot": {
+  "wer": 82.1,
+  "terms": "0/9",
+  "missed": [
+   "asa",
+   "cholecystectomy",
+   "propofol",
+   "fentanyl",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "On dancetron 4 milligrams given for nauseaprofylaxis, extrabated awake, to recovery in stable condition."
+ },
+ "en_anes_raw|beam4|hot": {
+  "wer": 82.1,
+  "terms": "0/9",
+  "missed": [
+   "asa",
+   "cholecystectomy",
+   "propofol",
+   "fentanyl",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "On dancetron 4 milligrams given for nauseaprofylaxis, extrabated awake, to recovery in stable condition."
+ },
+ "en_anes_p|beam1|nohot": {
+  "wer": 53.6,
+  "terms": "0/9",
+  "missed": [
+   "asa",
+   "cholecystectomy",
+   "propofol",
+   "fentanyl",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male for laperoscopic collisectomy. Induction with propile 150 mg, 100 micrograms and rockeronium 50 mg. Intubated with a 7.5 endotracial tube on the first attempt. Maintained on sevofluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exterbated awake to recovery in stable condition."
+ },
+ "en_anes_p|beam1|hot": {
+  "wer": 53.6,
+  "terms": "0/9",
+  "missed": [
+   "asa",
+   "cholecystectomy",
+   "propofol",
+   "fentanyl",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male for laperoscopic collisectomy. Induction with propile 150 mg, 100 micrograms and rockeronium 50 mg. Intubated with a 7.5 endotracial tube on the first attempt. Maintained on sevofluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exterbated awake to recovery in stable condition."
+ },
+ "en_anes_p|beam4|nohot": {
+  "wer": 60.7,
+  "terms": "1/9",
+  "missed": [
+   "cholecystectomy",
+   "propofol",
+   "fentanyl",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male, ASA2 for laperoscopic collisectomy. Intubated with a 7.5 endotracial tube on the first attempt. Maintained on Civofluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exterbated awake, to recovery in stable condition."
+ },
+ "en_anes_p|beam4|hot": {
+  "wer": 51.8,
+  "terms": "2/9",
+  "missed": [
+   "cholecystectomy",
+   "propofol",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male, ASA2 for laperoscopic collisectomy. Induction with propol 150 mg, fentanyl 100 micrograms and rockeronium 50 mg. Intubated with a 7.5 endotracial tube on the first attempt. Maintained on Civofluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exterbated awake, to recovery in stable condition."
+ },
+ "en_anes_p_noisy|beam1|nohot": {
+  "wer": 55.4,
+  "terms": "1/9",
+  "missed": [
+   "asa",
+   "cholecystectomy",
+   "propofol",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male for laperoscopic collisectomy. Induction with propile 150 mg, fentanyl 100 micrograms and rockeronium 50 mg. Intubated with a 7.5 endo tracial tube on the first attempt. Maintained on sevo fluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exterbated away to recovery in stable condition."
+ },
+ "en_anes_p_noisy|beam1|hot": {
+  "wer": 55.4,
+  "terms": "1/9",
+  "missed": [
+   "asa",
+   "cholecystectomy",
+   "propofol",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male for laperoscopic collisectomy. Induction with propile 150 mg, fentanyl 100 micrograms and rockeronium 50 mg. Intubated with a 7.5 endo tracial tube on the first attempt. Maintained on sevo fluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exterbated away to recovery in stable condition."
+ },
+ "en_anes_p_noisy|beam4|nohot": {
+  "wer": 64.3,
+  "terms": "1/9",
+  "missed": [
+   "cholecystectomy",
+   "propofol",
+   "fentanyl",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male, ASA2 for laperoscopic collisectomy. Intubated with the 7.5 endo tracial tube on the first attempt. Maintained on sevofluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exturbated away, to recovery in stable condition."
+ },
+ "en_anes_p_noisy|beam4|hot": {
+  "wer": 57.1,
+  "terms": "2/9",
+  "missed": [
+   "cholecystectomy",
+   "propofol",
+   "rocuronium",
+   "endotracheal",
+   "sevoflurane",
+   "ondansetron",
+   "extubated"
+  ],
+  "hyp": "42-year-old male, ASA2 for laperoscopic collisectomy. Induction with propophile 150 mg, fentanyl 100 micrograms and rockeronium 50 mg. Intubated with the 7.5 endo tracial tube on the first attempt. Maintained on sevo fluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exterbated away, to recovery in stable condition."
+ },
+ "en_general_raw|beam1|nohot": {
+  "wer": 29.8,
+  "terms": "3/8",
+  "missed": [
+   "cough",
+   "room air",
+   "crackles",
+   "amoxicillin",
+   "90 milligrams"
+  ],
+  "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9 oxygen saturation 94% on rummir. Wrackles in the right lower lobe. Assessment community acquire pneumonia. Amoxisolin, 90 milligram per kilogram per day divided twice daily for five days and return if freedom gets worse."
+ },
+ "en_general_raw|beam1|hot": {
+  "wer": 29.8,
+  "terms": "3/8",
+  "missed": [
+   "cough",
+   "room air",
+   "crackles",
+   "amoxicillin",
+   "90 milligrams"
+  ],
+  "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9 oxygen saturation 94% on rummir. Wrackles in the right lower lobe. Assessment community acquire pneumonia. Amoxisolin, 90 milligram per kilogram per day divided twice daily for five days and return if freedom gets worse."
+ },
+ "en_general_raw|beam4|nohot": {
+  "wer": 36.8,
+  "terms": "4/8",
+  "missed": [
+   "cough",
+   "room air",
+   "crackles",
+   "amoxicillin"
+  ],
+  "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9. Oxygen saturation, 94% on rumir. Assessments: community acquire pneumonia. Amazisolin, 90 milligrams per kilogram per day divided twice daily for five days, and return if breathing gets worse."
+ },
+ "en_general_raw|beam4|hot": {
+  "wer": 40.4,
+  "terms": "4/8",
+  "missed": [
+   "cough",
+   "room air",
+   "crackles",
+   "amoxicillin"
+  ],
+  "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9. Oxygen saturation: 94% on rumir. Assessments: community acquire pneumonia. Amoxisolin, 90 milligrams per kilogram per day divided twice daily for 5 days and return if freedom gets worse."
+ },
+ "en_general_p|beam1|nohot": {
+  "wer": 38.6,
+  "terms": "4/8",
+  "missed": [
+   "cough",
+   "room air",
+   "amoxicillin",
+   "90 milligrams"
+  ],
+  "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9. Oxygen saturation 94% on rumier. Crackles in the right lower lobe assessment Community acquire pneumonia. Amaxisolin, ninety gram per day divided twice daily for five days."
+ },
+ "en_general_p|beam1|hot": {
+  "wer": 38.6,
+  "terms": "4/8",
+  "missed": [
+   "cough",
+   "room air",
+   "amoxicillin",
+   "90 milligrams"
+  ],
+  "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9. Oxygen saturation 94% on rumier. Crackles in the right lower lobe assessment Community acquire pneumonia. Amaxisolin, ninety gram per day divided twice daily for five days."
+ },
+ "en_general_p|beam4|nohot": {
+  "wer": 35.1,
+  "terms": "5/8",
+  "missed": [
+   "cough",
+   "room air",
+   "amoxicillin"
+  ],
+  "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9. Oxygen saturation 94% on rumier. Crackles in the right lower lobe. Assessment. Community acquire pneumonia. Amaxisolin, 90 milligrams per kilogram per day divided twice daily for five days."
+ },
+ "en_general_p|beam4|hot": {
+  "wer": 35.1,
+  "terms": "5/8",
+  "missed": [
+   "cough",
+   "room air",
+   "amoxicillin"
+  ],
+  "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9. Oxygen saturation 94% on rumier. Crackles in the right lower lobe. Assessment Community acquire pneumonia. Amaxisolin, 90 milligrams per kilogram per day divided twice daily for five days."
+ },
+ "en_general_p_noisy|beam1|nohot": {
+  "wer": 28.1,
+  "terms": "5/8",
+  "missed": [
+   "cough",
+   "room air",
+   "amoxicillin"
+  ],
+  "hyp": "Patient is a six-year-old girl with beaver and cop for three days. Temperature 38.9. Oxygen saturation 94% on rumir. Crackles in the right lower lobe assessments community acquired pneumonia. Amoxisolin 90 milligrams per kilogram per day divided twice daily for five days and return the breathing gets worse."
+ },
+ "en_general_p_noisy|beam1|hot": {
+  "wer": 28.1,
+  "terms": "5/8",
+  "missed": [
+   "cough",
+   "room air",
+   "amoxicillin"
+  ],
+  "hyp": "Patient is a six-year-old girl with beaver and cop for three days. Temperature 38.9. Oxygen saturation 94% on rumir. Crackles in the right lower lobe assessments community acquired pneumonia. Amoxisolin 90 milligrams per kilogram per day divided twice daily for five days and return the breathing gets worse."
+ },
+ "en_general_p_noisy|beam4|nohot": {
+  "wer": 28.1,
+  "terms": "5/8",
+  "missed": [
+   "cough",
+   "room air",
+   "amoxicillin"
+  ],
+  "hyp": "Patient is a six-year-old girl with beaver and cop for three days. Temperature 38.9. Oxygen saturation, 94% on Romeir. Crackles in the right lower lobe. Assessments, community acquired pneumonia. Amoxisolin, 90 milligrams per kilogram per day divided twice daily for five days and return the breathing gets worse."
+ },
+ "en_general_p_noisy|beam4|hot": {
+  "wer": 28.1,
+  "terms": "5/8",
+  "missed": [
+   "cough",
+   "room air",
+   "amoxicillin"
+  ],
+  "hyp": "Patient is a six-year-old girl with beaver and cop for three days. Temperature 38.9. Oxygen saturation 94% on Romeir. Crackles in the right lower lobe. Assessments, community acquired pneumonia. Amoxisolin, 90 milligrams per kilogram per day divided twice daily for five days and return the breathing gets worse."
+ },
+ "de_ortho_raw|beam1|nohot": {
+  "wer": 10.2,
+  "terms": "6/6",
+  "missed": [],
+  "hyp": "Ein Griff, offene Reposition und interne Fixation einer distalen Radiusfraktur links. Diagnose, intraartikuläre Radiusfraktur nach Sturz. Über einen palmaren Zugang wurde die Fraktur reponiert und mit einer winkelstabilen Platte versorgt. Die Durchleuchtung zeigte eine gute Stellung, keine Komplikationen. Weiteres Vorgehen gibt's Schiene für zwei Wochen: Wundkontrolle und Fadenzug nach 12 Tagen."
+ },
+ "de_ortho_raw|beam4|nohot": {
+  "wer": 10.2,
+  "terms": "6/6",
+  "missed": [],
+  "hyp": "Ein Griff, offene Reposition und interne Fixation einer distalen Radiusfraktur links. Diagnose, intraartikuläre Radiusfraktur nach Sturz. Über einen palmaren Zugang wurde die Fraktur reponiert und mit einer winkelstabilen Platte versorgt. Die Durchleuchtung zeigte eine gute Stellung, keine Komplikationen. Weiteres Vorgehen gibt es Schiene für zwei Wochen, Wundkontrolle und Fadenzug nach zwölf Tagen."
+ },
+ "de_ortho_p|beam1|nohot": {
+  "wer": 18.4,
+  "terms": "6/6",
+  "missed": [],
+  "hyp": "Ein Griff, offene Reposition und interne Fixation einer distalen Radiusfraktion links. Diagnose intraartikuläre Radiusfraktur nach Sturz. Über einen Palmarenzugang wurde die Fraktur reponiert und mit einer Winkelstabilenplatte versorgt. Die Durchleuchtung zeigte eine gute Stellung. Keine Komplikationen. Weiteres Vorgehen: Gibt's Schiene für zwei Wochen: Wundkontrolle und Fadenzug nach zwölf Tagen."
+ },
+ "de_ortho_p|beam4|nohot": {
+  "wer": 14.3,
+  "terms": "6/6",
+  "missed": [],
+  "hyp": "Ein Griff, offene Reposition und interne Fixation einer distalen Radiusfraktur links. Diagnose: Intraartikuläre Radiusfraktur nach Sturz. Über einen Palmarenzugang wurde die Fraktur reponiert und mit einer winkelstabilen Platte versorgt. Die Durchleuchtung zeigte eine gute Stellung. Keine Komplikationen. Weiteres Vorgehen: Gibt's Schiene für zwei Wochen: Wundkontrolle und Fadenzug nach 12 Tagen."
+ },
+ "de_ortho_p_noisy|beam1|nohot": {
+  "wer": 16.3,
+  "terms": "6/6",
+  "missed": [],
+  "hyp": "Ein Griff, offene Reposition und interne Fixation einer distalen Radiusfraktur links. Diagnose: Intraartikuläre Radiusfraktur nach Sturz. Über einen Palmarenzugang wurde die Fraktur reponiert und mit einer Winkelstabilenplatte versorgt. Die Durchleuchtung zeigte eine gute Stellung. Keine Komplikationen. Weiteres Vorgehen: Gibt's Schiene für zwei Wochen: Wundkontrolle und Fadenzug nach zwölf Tagen."
+ },
+ "de_ortho_p_noisy|beam4|nohot": {
+  "wer": 16.3,
+  "terms": "6/6",
+  "missed": [],
+  "hyp": "Ein Griff, offene Reposition und interne Fixation einer distalen Radiusfraktur links. Diagnose: Intraartikuläre Radiusfraktur nach Sturz. Über einen Palmarenzugang wurde die Fraktur reponiert und mit einer winkelstabilen Platte versorgt. Die Durchleuchtung zeigte eine gute Stellung. Keine Komplikationen. Weiteres Vorgehen: Gibt es Schiene für zwei Wochen: Wundkontrolle und Fadenzug nach 12 Tagen."
+ },
+ "de_general_raw|beam1|nohot": {
+  "wer": 40.6,
+  "terms": "5/6",
+  "missed": [
+   "amoxicillin"
+  ],
+  "hyp": "Sechsjährige Patientin mit Fieber und Husten seit 3 Tagen: Temperatur 38,9 Grad, Sauerstoffsättigung 94%, Rasselgeräusche rechtsbasal, Beurteilung, ambulante erworbene Pneumonie, Therapie, Amoxid für fünf Tage wieder Vorstellung bei Altermod."
+ },
+ "de_general_raw|beam4|nohot": {
+  "wer": 37.5,
+  "terms": "5/6",
+  "missed": [
+   "amoxicillin"
+  ],
+  "hyp": "Sechsjährige Patientin mit Fieber und Husten seit drei Tagen Temperatur 38,9 Grad, Sauerstoffsättigung 94%, Rasselgeräusche, Rechtsbasal, Beurteilung, ambulant erworbene Pneumonie, Therapie, Amoxidillen für 5 Tage, wieder Vorstellung bei Altermod."
+ },
+ "de_general_p|beam1|nohot": {
+  "wer": 37.5,
+  "terms": "5/6",
+  "missed": [
+   "amoxicillin"
+  ],
+  "hyp": "Sechsjährige Patientin mit Fieber und Husten seit drei Tagen: Temperatur 38,9 Grad, Sauerstoffsättigung 94%, Rasselgeräusche rechtsbasal, Beurteilung: Ambulant erworbene Pneumonie, Therapie, Amoxidzylin für 5 Tage wieder Vorstellung bei Altermod."
+ },
+ "de_general_p|beam4|nohot": {
+  "wer": 37.5,
+  "terms": "4/6",
+  "missed": [
+   "sauerstoffsättigung",
+   "amoxicillin"
+  ],
+  "hyp": "Sechsjährige Patientin mit Fieber und Husten seit drei Tagen, Temperatur 38,9 Grad, Sauerstoffertigung: 94%, Rasselgeräusche, Rechtsbasal, Beurteilung: Amuland erworbene Pneumonie, Therapie, Amoxidillen für 5 Tage Wiedervorstellung bei Alternot."
+ },
+ "de_general_p_noisy|beam1|nohot": {
+  "wer": 50.0,
+  "terms": "1/6",
+  "missed": [
+   "fieber",
+   "husten",
+   "sauerstoffsättigung",
+   "pneumonie",
+   "amoxicillin"
+  ],
+  "hyp": "Sechsjährige Patientin mit Frieber und Hosten seit drei Tagen Temperatur 38,9 Grad, Sauerstoffertigung 94%, Krasselgeräusche rechtsbasal, Beurteilung: Ambulant erworbene Peumonie, Therapie, Amoxidillen für fünf Tage wieder Vorstellung bei Altemnot."
+ },
+ "de_general_p_noisy|beam4|nohot": {
+  "wer": 46.9,
+  "terms": "2/6",
+  "missed": [
+   "fieber",
+   "husten",
+   "sauerstoffsättigung",
+   "amoxicillin"
+  ],
+  "hyp": "Sechsjährige Patientin mit Frieber und Hosten seit drei Tagen Temperatur 38,9 Grad, Sauerstoffertigung 94%, Rasselgeräusche rechtsbasal, Beurteilung: Ambulant erworbene Pneumonie, Therapie, Amoxidzylin für 5 Tage wieder Vorstellung bei Altemnot."
+ },
+ "es_general_raw|beam1|nohot": {
+  "wer": 35.3,
+  "terms": "3/6",
+  "missed": [
+   "tos",
+   "estertores",
+   "amoxicilina"
+  ],
+  "hyp": "Haciende de seis años con fiebre y dos desde hace tres días. Temperatura de 38.9. Saturación de oxígeno de 94%. Espertores en la base pulmonar derecha. Diagóstico, neumonía adquirida en la comunidad. Flan, amóxicilina por cinco días y regresar siempre a la respiración."
+ },
+ "es_general_raw|beam4|nohot": {
+  "wer": 35.3,
+  "terms": "4/6",
+  "missed": [
+   "tos",
+   "estertores"
+  ],
+  "hyp": "Haciende de 6 años con fiebre y dos desde hace tres días. Temperatura de 38.9. Saturación de oxígeno de 94%. Espertores en la base pulmonar derecha, diagnóstico, neumonía adquirida en la comunidad. Amoxicilina por 5 días y regresar siempre a la respiración."
+ },
+ "es_general_p|beam1|nohot": {
+  "wer": 54.9,
+  "terms": "2/6",
+  "missed": [
+   "fiebre",
+   "estertores",
+   "neumonía",
+   "amoxicilina"
+  ],
+  "hyp": "Haciendo cumplió retos desde hace tres días. Temperatura de 38.9. Saturación le oxígeno de 94%. Es terceros en la base pulmonar derecha. Diagótico. Amox y se viva por cinco días y regresar si empeora la respiración."
+ },
+ "es_general_p|beam4|nohot": {
+  "wer": 90.2,
+  "terms": "1/6",
+  "missed": [
+   "fiebre",
+   "tos",
+   "estertores",
+   "neumonía",
+   "amoxicilina"
+  ],
+  "hyp": "Temperatura de 38.9. Saturación le oxígeno de 94%. Diagótico."
+ },
+ "es_general_p_noisy|beam1|nohot": {
+  "wer": 49.0,
+  "terms": "2/6",
+  "missed": [
+   "fiebre",
+   "estertores",
+   "neumonía",
+   "amoxicilina"
+  ],
+  "hyp": "Hacientes de seis años cumplieron retos desde hace tres días. Temperatura de 38.9. Saturación de oxígeno de 94%. Es terceros en la base pulmonar derecha. Diagnóstico. Ambuxis y vija por cinco días y regresar siempre a la respiración."
+ },
+ "es_general_p_noisy|beam4|nohot": {
+  "wer": 62.7,
+  "terms": "1/6",
+  "missed": [
+   "fiebre",
+   "tos",
+   "estertores",
+   "neumonía",
+   "amoxicilina"
+  ],
+  "hyp": "Temperatura de 38.9. Saturación de oxígeno de 94%. Espertores en la base pulmonar derecha. Diagnóstico. Ambuxisibija por cinco días y regresar siempre a la respiración."
+ },
+ "fr_general_raw|beam1|nohot": {
+  "wer": 44.2,
+  "terms": "2/6",
+  "missed": [
+   "toux",
+   "crépitants",
+   "pneumonie",
+   "amoxicilline"
+  ],
+  "hyp": "De 6 ans avec fièvre et tout depuis 3 jours. Température 38,9. Saturation en oxygène: 94% réputant à la base droite diagnostique anomalie communautaire. Smettement: Amoxy, pendant 5 jours, revenir en cas de difficulté respiratoire."
+ },
+ "fr_general_raw|beam4|nohot": {
+  "wer": 44.2,
+  "terms": "2/6",
+  "missed": [
+   "toux",
+   "crépitants",
+   "pneumonie",
+   "amoxicilline"
+  ],
+  "hyp": "Patience de 6 ans avec fièvre et tout depuis 3 jours. Température 38,9. Saturation en oxygène: 94%, réputons à la base droite diagnostique anomalie communautaire. Fêtement amoxysine pendant 5 jours, revenir en cas de difficulté respiratoire."
+ },
+ "fr_general_p|beam1|nohot": {
+  "wer": 44.2,
+  "terms": "2/6",
+  "missed": [
+   "toux",
+   "crépitants",
+   "pneumonie",
+   "amoxicilline"
+  ],
+  "hyp": "De 6 ans avec fièvre et tout depuis 3 jours. Température 38,9%. Saturation en oxygène: 94%. Crépitons à la base droite. Diagnostic communautaire. Traitement: oxysie, pendant 5 jours. Revenir en cas de difficultés respiratoires."
+ },
+ "fr_general_p|beam4|nohot": {
+  "wer": 48.8,
+  "terms": "2/6",
+  "missed": [
+   "toux",
+   "crépitants",
+   "pneumonie",
+   "amoxicilline"
+  ],
+  "hyp": "Patience de 6 ans avec fièvre et tout depuis 3 jours. Température 38,9. Saturation en oxygène: 94%. Crépitons à la base droite. Diagnostique nommée communautaire. Revenir en cas de difficulté respiratoire."
+ },
+ "fr_general_p_noisy|beam1|nohot": {
+  "wer": 46.5,
+  "terms": "1/6",
+  "missed": [
+   "fièvre",
+   "toux",
+   "crépitants",
+   "pneumonie",
+   "amoxicilline"
+  ],
+  "hyp": "De 6 ans avec frièvre et tout depuis 3 jours. Température 38,9. Saturation en oxygène: 94%. Créditant à la base droite. Diagnostic, phénoménie communautaire, traitement comme oxysie pendant 5 jours. En cas de difficulté respiratoire."
+ },
+ "fr_general_p_noisy|beam4|nohot": {
+  "wer": 39.5,
+  "terms": "3/6",
+  "missed": [
+   "toux",
+   "crépitants",
+   "amoxicilline"
+  ],
+  "hyp": "Patience de 6 ans avec fièvre et tout depuis 3 jours. Température 38,9. Saturation en oxygène: 94%. Récutant à la base droite, diagnostic, pneumonie communautaire, traitement un moxicine pendant 5 jours, revenir en cas de difficulté respiratoire."
+ }
+}

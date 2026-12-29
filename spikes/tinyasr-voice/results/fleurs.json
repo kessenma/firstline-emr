@@ -1,0 +1,457 @@
+{
+ "en_us|en-es-it-pt:en|beam1": {
+  "wer": 8.0,
+  "cer": 4.6,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 138.0,
+  "samples": [
+   {
+    "ref": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
+    "hyp": "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years."
+   },
+   {
+    "ref": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
+    "hyp": "All nouns alongside the world's safe for you always begin with a capital letter even in the middle of a sentence."
+   }
+  ],
+  "lid_correct": 15,
+  "lid_examples": [
+   "en",
+   "en",
+   "en",
+   "en",
+   "en"
+  ],
+  "lid_top3_first": "[(\"en\", 0.93433726), (\"km\", 0.028002456), (\"other\", 0.006138468)]"
+ },
+ "en_us|en-es-it-pt:en|beam4": {
+  "wer": 8.0,
+  "cer": 4.6,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 127.0,
+  "samples": [
+   {
+    "ref": "However, due to the slow communication channels, styles in the west could lag behind by 25 to 30 year.",
+    "hyp": "However, due to the slow communication channels, styles in the West could lag behind by 25 to 30 years."
+   },
+   {
+    "ref": "All nouns, alongside the word Sie for you, always begin with a capital letter, even in the middle of a sentence.",
+    "hyp": "All nouns alongside the world's safe for you always begin with a capital letter even in the middle of a sentence."
+   }
+  ]
+ },
+ "es_419|en-es-it-pt:es|beam1": {
+  "wer": 4.8,
+  "cer": 1.7,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 125.0,
+  "samples": [
+   {
+    "ref": "Se recomienda enfáticamente a los viajeros que se informen sobre cualquier riesgo de clima extremo en el área que visitan, dado que ello puede afectar sus planes de viaje.",
+    "hyp": "Se recomienda enfaticamente a los viajeros que se informen sobre cualquier riesgo del clima extremo en el área que visitan, dado que ello pueda afectar sus planes de viaje."
+   },
+   {
+    "ref": "El uso adecuado de los blogs «puede empoderar a los alumnos para que sean más analíticos y críticos, a través de la respuesta activa a los contenidos de internet, pueden definir sus posturas en el contexto de los escritos de otros, además de establecer sus perspectivas sobre temas específicos» (Oravec, 2002).",
+    "hyp": "El uso adecuado de los blogs puede empoderar a los alumnos para que sean más analíticos y críticos. A través de la respuesta activa a los contenidos de Internet. Pueden definir sus posturas en el contexto de los escritos de otros, además de establecer sus perspectivas sobre temas específicos. Orabec 2002."
+   }
+  ],
+  "lid_correct": 15,
+  "lid_examples": [
+   "es",
+   "es",
+   "es",
+   "es",
+   "es"
+  ],
+  "lid_top3_first": "[(\"es\", 0.959191), (\"en\", 0.003846388), (\"other\", 0.0025625734)]"
+ },
+ "es_419|en-es-it-pt:es|beam4": {
+  "wer": 4.2,
+  "cer": 1.5,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 116.0,
+  "samples": [
+   {
+    "ref": "Se recomienda enfáticamente a los viajeros que se informen sobre cualquier riesgo de clima extremo en el área que visitan, dado que ello puede afectar sus planes de viaje.",
+    "hyp": "Se recomienda enfaticamente a los viajeros que se informen sobre cualquier riesgo del clima extremo en el área que visitan, dado que ello pueda afectar sus planes de viaje."
+   },
+   {
+    "ref": "El uso adecuado de los blogs «puede empoderar a los alumnos para que sean más analíticos y críticos, a través de la respuesta activa a los contenidos de internet, pueden definir sus posturas en el contexto de los escritos de otros, además de establecer sus perspectivas sobre temas específicos» (Oravec, 2002).",
+    "hyp": "El uso adecuado de los blogs puede empoderar a los alumnos para que sean más analíticos y críticos. A través de la respuesta activa a los contenidos de internet. Pueden definir sus posturas en el contexto de los escritos de otros, además de establecer sus perspectivas sobre temas específicos. Orabec 2002."
+   }
+  ]
+ },
+ "ar_eg|ar:ar|beam1": {
+  "wer": 7.1,
+  "cer": 2.4,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 66.0,
+  "samples": [
+   {
+    "ref": "تشكلت في المحيط الأطلسي اليوم عاشر عاصفة مُسماة لموسم الأعاصير الأطلسية، العاصفة شبه الاستوائية جيري.",
+    "hyp": "تشكلت في المحيط الأطلسي اليوم عاشر عاصفة مسماة لموسم الأعاصير الأطلسية، العاصفة شبه الاستوائية جيري."
+   },
+   {
+    "ref": "تغادر الحافلات المحطة الداخلية بين المناطق (عبر النهر) في خلال اليوم على الرغم من أن معظمها وخاصة المتجهة منها إلى الشرق وجاكار/بومثانج تغادر بين 06:30 و 07:30.",
+    "hyp": "تغادر الحافلات المحطة الداخلية بين المناطق عبر النهر في خلال اليوم، على الرغم من أن معظمها، وخاصة المتجه منها إلى الشرق، وجاكارا بوم ثانغ، تغادر بين 36 و37."
+   }
+  ],
+  "lid_correct": 15,
+  "lid_examples": [
+   "ar",
+   "ar",
+   "ar",
+   "ar",
+   "ar"
+  ],
+  "lid_top3_first": "[(\"ar\", 0.9393629), (\"fr\", 0.011837442), (\"en\", 0.008807717)]"
+ },
+ "ar_eg|ar:ar|beam4": {
+  "wer": 6.8,
+  "cer": 2.2,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 57.0,
+  "samples": [
+   {
+    "ref": "تشكلت في المحيط الأطلسي اليوم عاشر عاصفة مُسماة لموسم الأعاصير الأطلسية، العاصفة شبه الاستوائية جيري.",
+    "hyp": "تشكلت في المحيط الأطلسي اليوم عاشر عاصفة مسماة لموسم الأعاصير الأطلسية، العاصفة شبه الاستوائية جيري."
+   },
+   {
+    "ref": "تغادر الحافلات المحطة الداخلية بين المناطق (عبر النهر) في خلال اليوم على الرغم من أن معظمها وخاصة المتجهة منها إلى الشرق وجاكار/بومثانج تغادر بين 06:30 و 07:30.",
+    "hyp": "تغادر الحافلات المحطة الداخلية بين المناطق عبر النهر في خلال اليوم، على الرغم من أن معظمها، وخاصة المتجه منها إلى الشرق، وجاكارا بوم ثانج، تغادر بين 36 و37."
+   }
+  ]
+ },
+ "fa_ir|fa:fa|beam1": {
+  "wer": 7.6,
+  "cer": 2.4,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 43.0,
+  "samples": [
+   {
+    "ref": "این سند بر اساس این درز اطلاعاتی است و به اختلاف مرزی مربوط می‌شود، که در آن فلسطین خواستار مرزبندی طبق شرایط قبل از جنگ شش‌روزه 1967 است.",
+    "hyp": "این سند بر اساس این درز اطلاعاتی است و به اختلاف مرزی مربوط می‌شود که در آن فلسطین خواستار مرزبندی طبق شرایط قبل از جنگ شش روزه ۱۹۶۷ است."
+   },
+   {
+    "ref": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده ضدحکومتی که در ماه اکتبر آغاز شد.",
+    "hyp": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده زنده حکومتی که در ماه اکتبر آغاز شد."
+   }
+  ],
+  "lid_correct": 15,
+  "lid_examples": [
+   "fa",
+   "fa",
+   "fa",
+   "fa",
+   "fa"
+  ],
+  "lid_top3_first": "[(\"fa\", 0.97337455), (\"tr\", 0.0051851934), (\"ur\", 0.002559132)]"
+ },
+ "fa_ir|fa:fa|beam4": {
+  "wer": 6.2,
+  "cer": 2.3,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 41.0,
+  "samples": [
+   {
+    "ref": "این سند بر اساس این درز اطلاعاتی است و به اختلاف مرزی مربوط می‌شود، که در آن فلسطین خواستار مرزبندی طبق شرایط قبل از جنگ شش‌روزه 1967 است.",
+    "hyp": "این سند بر اساس این درز اطلاعاتی است و به اختلاف مرزی مربوط می‌شود که در آن فلسطین خواستار مرزبندی طبق شرایط قبل از جنگ شش روزه ۱۹۶۷ است."
+   },
+   {
+    "ref": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده ضدحکومتی که در ماه اکتبر آغاز شد.",
+    "hyp": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده زنده حکومتی که در ماه اکتبر آغاز شد."
+   }
+  ]
+ },
+ "fa_ir|en-fa:fa|beam1": {
+  "wer": 7.8,
+  "cer": 1.6,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 70.0,
+  "samples": [
+   {
+    "ref": "این سند بر اساس این درز اطلاعاتی است و به اختلاف مرزی مربوط می‌شود، که در آن فلسطین خواستار مرزبندی طبق شرایط قبل از جنگ شش‌روزه 1967 است.",
+    "hyp": "این سند بر اساس این درز اطلاعاتی است و به اختلاف مرزی مربوط می‌شود که در آن فلسطین خواستار مرزبندی طبق شرایط قبل از جنگ شش روزه ۱۹۶۷ است."
+   },
+   {
+    "ref": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده ضدحکومتی که در ماه اکتبر آغاز شد.",
+    "hyp": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده ضدحکومتی که در ماه اکتبر آغاز شد."
+   }
+  ]
+ },
+ "fa_ir|en-fa:fa|beam4": {
+  "wer": 7.8,
+  "cer": 1.6,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 66.0,
+  "samples": [
+   {
+    "ref": "این سند بر اساس این درز اطلاعاتی است و به اختلاف مرزی مربوط می‌شود، که در آن فلسطین خواستار مرزبندی طبق شرایط قبل از جنگ شش‌روزه 1967 است.",
+    "hyp": "این سند بر اساس این درز اطلاعاتی است و به اختلاف مرزی مربوط می‌شود که در آن فلسطین خواستار مرزبندی طبق شرایط قبل از جنگ شش روزه ۱۹۶۷ است."
+   },
+   {
+    "ref": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده ضدحکومتی که در ماه اکتبر آغاز شد.",
+    "hyp": "این کمیسیون پاسخ مارتلی بود به اعتراضات گسترده ضدحکومتی که در ماه اکتبر آغاز شد."
+   }
+  ]
+ },
+ "ur_pk|hi-mr-ur:ur|beam1": {
+  "wer": 16.1,
+  "cer": 7.3,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 64.0,
+  "samples": [
+   {
+    "ref": "ان کے دور میں خفیف تلوُّث ایزا مسئلہ نہیں تھا جیسا کہ وہ آج ہے۔ ان کی سکونت ایسے شہروں یا حوزات میں ہے جہا ں تک بآسانی پہنچا جا سکتا ہے بہ نسبت ان مقامات کے جو ماڈرن زمانے میں تعمیر کئے گئے۔",
+    "hyp": "ان کے دور میں خفیف تلوس ایسا مسئلہ نہیں تھا جیسا کہ وہ آج ہے، ان کی سکونت ایسے شہروں یا حوضات میں ہے جہاں تک بآسانی پہنچا جا سکتا ہے، بہ نسبت ان مقامات کے جو ماڈرن زمانے میں تعمیر کیے گئے۔"
+   },
+   {
+    "ref": "فلپائنی فوٹوگرافروں کے ساتھ چھےاغوا شدگان کو جلد رہا کر دیا گیا تھا، جِن میں بچّے اور بُوڑھے شامل تھے۔",
+    "hyp": "فلپائنی فوٹوگرافروں کے ساتھ چھ اغوا شدگان کو جلد رہا کر دیا گیا تھا جن میں بچے اور بوڑھے شامل تھے"
+   }
+  ],
+  "lid_correct": 14,
+  "lid_examples": [
+   "ur",
+   "ur",
+   "ur",
+   "ur",
+   "ur"
+  ],
+  "lid_top3_first": "[(\"ur\", 0.84200317), (\"hi\", 0.12946482), (\"tg\", 0.005479344)]"
+ },
+ "ur_pk|hi-mr-ur:ur|beam4": {
+  "wer": 15.4,
+  "cer": 6.1,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 54.0,
+  "samples": [
+   {
+    "ref": "ان کے دور میں خفیف تلوُّث ایزا مسئلہ نہیں تھا جیسا کہ وہ آج ہے۔ ان کی سکونت ایسے شہروں یا حوزات میں ہے جہا ں تک بآسانی پہنچا جا سکتا ہے بہ نسبت ان مقامات کے جو ماڈرن زمانے میں تعمیر کئے گئے۔",
+    "hyp": "ان کے دور میں خفیف تلوس ایسا مسئلہ نہیں تھا جیسا کہ وہ آج ہے، ان کی سکونت ایسے شہروں یا حوضات میں ہے جہاں تک بآسانی پہنچا جا سکتا ہے، بہ نسبت ان مقامات کے جو ماڈرن زمانے میں تعمیر کیے گئے۔"
+   },
+   {
+    "ref": "فلپائنی فوٹوگرافروں کے ساتھ چھےاغوا شدگان کو جلد رہا کر دیا گیا تھا، جِن میں بچّے اور بُوڑھے شامل تھے۔",
+    "hyp": "فلپائنی فوٹوگرافروں کے ساتھ چھ اغوا شدگان کو جلد رہا کر دیا گیا تھا جن میں بچے اور بوڑھے شامل تھے۔"
+   }
+  ]
+ },
+ "tr_tr|tr-az:tr|beam1": {
+  "wer": 7.2,
+  "cer": 1.8,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 69.0,
+  "samples": [
+   {
+    "ref": "Aynı ay, başka bir yolcu uçağı Meşhed'deki bir pisti aşarak bir duvara çarptı ve on yedi kişinin ölümüne neden oldu.",
+    "hyp": "Aynı ay başka bir yolcu uçağı meşetteki bir pisti aşarak bir duvara çarptı ve on yedi kişinin ölümüne neden oldu."
+   },
+   {
+    "ref": "Romantizm; Goethe, Fichte ve Schlegel gibi yazarlardan geçen geniş bir kültürel determinizm özelliği taşıyordu.",
+    "hyp": "Romantizm Göte, Pihte ve Sclegel gibi yazarlardan geçen geniş bir kültürel determinizm özelliği taşıyordu."
+   }
+  ],
+  "lid_correct": 15,
+  "lid_examples": [
+   "tr",
+   "tr",
+   "tr",
+   "tr",
+   "tr"
+  ],
+  "lid_top3_first": "[(\"tr\", 0.96688306), (\"ku-Kurmanji\", 0.008869142), (\"no\", 0.006684718)]"
+ },
+ "tr_tr|tr-az:tr|beam4": {
+  "wer": 6.9,
+  "cer": 1.8,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 60.0,
+  "samples": [
+   {
+    "ref": "Aynı ay, başka bir yolcu uçağı Meşhed'deki bir pisti aşarak bir duvara çarptı ve on yedi kişinin ölümüne neden oldu.",
+    "hyp": "Aynı ay başka bir yolcu uçağı meşetteki bir pisti aşarak bir duvara çarptı ve on yedi kişinin ölümüne neden oldu."
+   },
+   {
+    "ref": "Romantizm; Goethe, Fichte ve Schlegel gibi yazarlardan geçen geniş bir kültürel determinizm özelliği taşıyordu.",
+    "hyp": "Romantizm Göte, Fihte ve Şlegel gibi yazarlardan geçen geniş bir kültürel determinizm özelliği taşıyordu."
+   }
+  ]
+ },
+ "fr_fr|fr-de:fr|beam1": {
+  "wer": 13.3,
+  "cer": 4.6,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 69.0,
+  "samples": [
+   {
+    "ref": "L’accident a eu lieu en terrain montagneux, et il semblerait que cela ait été causé par un incendie malveillant.",
+    "hyp": "L'accident a eu lieu en terrain montagneux et il semblerait que cela ait été causé par un incendie malveillant."
+   },
+   {
+    "ref": "Nous sommes d'accord avec la déclaration de l'USOC (Comité olympique des États-Unis) selon laquelle les intérêts de nos athlètes et de nos clubs, ainsi que de leur sport, pourraient être mieux servis. Cela peut être fait en allant de l'avant et en procédant plutôt à des changements significatifs au sein de notre organisation, qu'à la révocation d'accréditation.",
+    "hyp": "Nous sommes d'accord avec la déclaration de l'USOC, Comité olympique des États-Unis, selon laquelle les intérêts de nos athlètes et de nos clubs, ainsi que de leur sport, pourrat peut-être mieux servis. Cela peut être fait en allant de l'avant et en procédant plutôt à des changements significatifs au sein de notre organisation qu'à la révocation d'accréditation."
+   }
+  ],
+  "lid_correct": 15,
+  "lid_examples": [
+   "fr",
+   "fr",
+   "fr",
+   "fr",
+   "fr"
+  ],
+  "lid_top3_first": "[(\"fr\", 0.9416814), (\"other\", 0.013396526), (\"en\", 0.008977838)]"
+ },
+ "fr_fr|fr-de:fr|beam4": {
+  "wer": 12.8,
+  "cer": 5.0,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 61.0,
+  "samples": [
+   {
+    "ref": "L’accident a eu lieu en terrain montagneux, et il semblerait que cela ait été causé par un incendie malveillant.",
+    "hyp": "L'accident a eu lieu en terrain montagneux et il semblerait que cela ait été causé par un incendie malveillant."
+   },
+   {
+    "ref": "Nous sommes d'accord avec la déclaration de l'USOC (Comité olympique des États-Unis) selon laquelle les intérêts de nos athlètes et de nos clubs, ainsi que de leur sport, pourraient être mieux servis. Cela peut être fait en allant de l'avant et en procédant plutôt à des changements significatifs au sein de notre organisation, qu'à la révocation d'accréditation.",
+    "hyp": "Nous sommes d'accord avec la déclaration de l'USOC, Comité olympique des États-Unis, selon laquelle les intérêts de nos athlètes et de nos clubs, ainsi que de leur sport, pourraient être mieux servis. Peut être fait en allant de l'avant et en procédant plutôt à des changements significatifs au sein de notre organisation qu'à la révocation d'accréditation."
+   }
+  ]
+ },
+ "de_de|fr-de:de|beam1": {
+  "wer": 5.3,
+  "cer": 1.5,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 78.0,
+  "samples": [
+   {
+    "ref": "Für die besten Aussichten auf Hongkong sollten Sie die Insel verlassen und zum gegenüberliegenden Ufer von Kowloon fahren.",
+    "hyp": "Für die besten Aussichten auf Hongkong sollten sie die Insel verlassen und zum gegenüberliegenden Ufer von Kovlun fahren."
+   },
+   {
+    "ref": "Er griff auch alles an, was ins Wasser kam; selbst ein großer Dinosaurier wie der T. Rex war ihm nicht gewachsen.",
+    "hyp": "Er griff auch alles an, was ins Wasser kam. Selbst ein großer Dinosaurier wie der T-Rex war ihm nicht gewachsen."
+   }
+  ],
+  "lid_correct": 15,
+  "lid_examples": [
+   "de",
+   "de",
+   "de",
+   "de",
+   "de"
+  ],
+  "lid_top3_first": "[(\"de\", 0.4836931), (\"other\", 0.13395235), (\"fr\", 0.09344897)]"
+ },
+ "de_de|fr-de:de|beam4": {
+  "wer": 4.8,
+  "cer": 1.5,
+  "clips": 15,
+  "short_outputs": 0,
+  "rtf_x": 68.0,
+  "samples": [
+   {
+    "ref": "Für die besten Aussichten auf Hongkong sollten Sie die Insel verlassen und zum gegenüberliegenden Ufer von Kowloon fahren.",
+    "hyp": "Für die besten Aussichten auf Hongkong sollten sie die Insel verlassen und zum gegenüberliegenden Ufer von Kovlum fahren."
+   },
+   {
+    "ref": "Er griff auch alles an, was ins Wasser kam; selbst ein großer Dinosaurier wie der T. Rex war ihm nicht gewachsen.",
+    "hyp": "Er griff auch alles an, was ins Wasser kam. Selbst ein großer Dinosaurier wie der T-Rex war ihm nicht gewachsen."
+   }
+  ]
+ },
+ "ps_af|fa:fa|beam1": {
+  "wer": 100.5,
+  "cer": 126.9,
+  "clips": 15,
+  "short_outputs": 3,
+  "rtf_x": 37.0,
+  "samples": [
+   {
+    "ref": "د نارینه په ښکته کولو کې ثابت اوسئ، او د خپلې ځمکې د ودریدو څخه مه ویریږئ (کلتوري توپیرونه که نه، دا سم نه کوي!).",
+    "hyp": "Anna Pachtakolo Kishabit Osay, the Police Macede the Wederudo Hama original yarikae, Culturi calturi to Biruna knackna Tasam Nakabi."
+   },
+   {
+    "ref": "\"دا به خدای پاماني نه وي. دا د یوې څپرکي تړل او د نوي څپرکیي پرانیستل دي. \"",
+    "hyp": "The Bactaibal many name the dreburgy three of the never sparking transportant neister d."
+   }
+  ],
+  "lid_correct": 0,
+  "lid_examples": [
+   "fa",
+   "fa",
+   "ur",
+   "ur",
+   "ur"
+  ],
+  "lid_top3_first": "[(\"other\", 0.3530674), (\"tg\", 0.12980361), (\"kn\", 0.03871715)]"
+ },
+ "ps_af|fa:fa|beam4": {
+  "wer": 99.7,
+  "cer": 119.9,
+  "clips": 15,
+  "short_outputs": 4,
+  "rtf_x": 36.0,
+  "samples": [
+   {
+    "ref": "د نارینه په ښکته کولو کې ثابت اوسئ، او د خپلې ځمکې د ودریدو څخه مه ویریږئ (کلتوري توپیرونه که نه، دا سم نه کوي!).",
+    "hyp": "Nanina Pachtakolo casabid or say, the Policemake the wedder the Hama oriage culturalturi to Biruna Nakana Tasam Nakari."
+   },
+   {
+    "ref": "\"دا به خدای پاماني نه وي. دا د یوې څپرکي تړل او د نوي څپرکیي پرانیستل دي. \"",
+    "hyp": "The Bactai be many name the dreburgy three of the Navy Parke trans on any still d."
+   }
+  ]
+ },
+ "ps_af|hi-mr-ur:ur|beam1": {
+  "wer": 93.4,
+  "cer": 52.1,
+  "clips": 15,
+  "short_outputs": 1,
+  "rtf_x": 64.0,
+  "samples": [
+   {
+    "ref": "د نارینه په ښکته کولو کې ثابت اوسئ، او د خپلې ځمکې د ودریدو څخه مه ویریږئ (کلتوري توپیرونه که نه، دا سم نه کوي!).",
+    "hyp": "انا پختہ کولو کی ثابت اسے دخل از مکیتری گئی تو پیرو نگ تا سامنا کبھی۔"
+   },
+   {
+    "ref": "\"دا به خدای پاماني نه وي. دا د یوې څپرکي تړل او د نوي څپرکیي پرانیستل دي. \"",
+    "hyp": "لاپختہی پامانی نے بھی ندوی اخبر کی ترل عہد نبی اخبار کی"
+   }
+  ]
+ },
+ "ps_af|hi-mr-ur:ur|beam4": {
+  "wer": 95.3,
+  "cer": 79.0,
+  "clips": 15,
+  "short_outputs": 9,
+  "rtf_x": 68.0,
+  "samples": [
+   {
+    "ref": "د نارینه په ښکته کولو کې ثابت اوسئ، او د خپلې ځمکې د ودریدو څخه مه ویریږئ (کلتوري توپیرونه که نه، دا سم نه کوي!).",
+    "hyp": ""
+   },
+   {
+    "ref": "\"دا به خدای پاماني نه وي. دا د یوې څپرکي تړل او د نوي څپرکیي پرانیستل دي. \"",
+    "hyp": "نابختہی پامانی نے بھی ندوی اخبر کی طرح اخبر کی"
+   }
+  ]
+ }
+}

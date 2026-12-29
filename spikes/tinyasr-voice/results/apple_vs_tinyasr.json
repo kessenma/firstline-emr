@@ -1,0 +1,162 @@
+{
+ "clinical": {
+  "en_ortho1": {
+   "apple": {
+    "wer": 9.1,
+    "terms": "4/6",
+    "hyp": "Procedure, open reduction internal fixation of a left distal radius fracture.  Diagnosis, common ooted intraarticular distal radius fracture after a fall.  Under regional block, a volar approach was used.  The fracture was reduced and fixed with the volar locking plate and 2 Kirschner wires.  Fluoroscopy confirmed good alignment.  Estimated blood loss was minimal, no complications."
+   },
+   "tiny_b1": {
+    "wer": 7.3,
+    "terms": "3/6",
+    "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: commonuted intra-articular distal radius fracture after a fall. Under regional block, a Volar approach was used. The fracture was reduced and fixed with the Volar locking plate and two kerchiner wires. Floroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+   },
+   "tiny_b4_hot": {
+    "wer": 1.8,
+    "terms": "6/6",
+    "hyp": "Procedure: open reduction internal fixation of a left distal radius fracture. Diagnosis: Comminuted intra-articular distal radius fracture after a fall. Under regional block, a volar approach was used. The fracture was reduced and fixed with the Volar locking plate and two kirschner wires. Fluoroscopy confirmed good alignment. Estimated blood loss was minimal. No complications."
+   }
+  },
+  "en_ortho2": {
+   "apple": {
+    "wer": 24.0,
+    "terms": "2/6",
+    "hyp": "Irrigation and debritis of the right tibia with the removal of the external fixator.  The wound was debrided down the bleeding bone, cultures were sent, an intromedallary nail was placed, plan, I reached Vaseline for 24 hours, non-weight bearing, follow up in 2 weeks for wound check and suit your removal."
+   },
+   "tiny_b1": {
+    "wer": 16.0,
+    "terms": "2/6",
+    "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent. An intramedalary nail was placed. Ivisa fazulin for twenty-four hours, non-waith Bearing follow up in two weeks for wound check and such a removal."
+   },
+   "tiny_b4_hot": {
+    "wer": 12.0,
+    "terms": "4/6",
+    "hyp": "Irrigation and debridement of the right tibia with removal of the external fixator. The wound was debrided down the bleeding bone. Cultures were sent. An intramedalary nail was placed. Ivisa Fazulin for twenty-four hours, none weight bearing follow up in two weeks for wound check and suture removal."
+   }
+  },
+  "en_anes": {
+   "apple": {
+    "wer": 41.1,
+    "terms": "4/9",
+    "hyp": "Nesthesianode, 42 year old male, ASA2, for laparoscopic colasystectomy.  Induction with propofile 150 milligrams, fentanyl 100 micrograms and rockyonium 50 milligrams, intubated with a 7.5 endotracheal tube on the 1st attempt, maintained on civofluorine.  On Dancitron 4 milligrams given for nausea prophylaxis, extubated awake to recovery in stable condition."
+   },
+   "tiny_b1": {
+    "wer": 53.6,
+    "terms": "0/9",
+    "hyp": "42-year-old male for laperoscopic collisectomy. Induction with propile 150 mg, 100 micrograms and rockeronium 50 mg. Intubated with a 7.5 endotracial tube on the first attempt. Maintained on sevofluorane. On Dancitron 4 milligrams given for nauseaprofylaxis. Exterbated awake to recovery in stable condition."
+   },
+   "tiny_b4_hot": {
+    "wer": 48.2,
+    "terms": "7/9",
+    "hyp": "ASA2 for laperoscopic Cholecystectomy. Induction with Propofol 150 mg, fentanyl 100 micrograms and rockyeronium 50 mg. Intubated with a 7.5 Endotracheal tube on the first attempt. Maintained on sevoflurane. On Dancitron 4 milligrams given for nauseaprofylaxis. Extubated awake, to recovery in stable condition."
+   }
+  },
+  "en_general": {
+   "apple": {
+    "wer": 24.6,
+    "terms": "6/8",
+    "hyp": "Patient is a 6 year old girl with fever and cough for 3 days. Temperature 38.9 oxygen saturation 94% on room air crackles in the right lower lobe, assessment, community acquire pneumonia, plan, amxisolin 90 mg per kilogram per day divided twice daily for five days and return if freedom gets worse."
+   },
+   "tiny_b1": {
+    "wer": 38.6,
+    "terms": "4/8",
+    "hyp": "Patient is a six-year-old girl with fever and cop for three days. Temperature 38.9. Oxygen saturation 94% on rumier. Crackles in the right lower lobe assessment Community acquire pneumonia. Amaxisolin, ninety gram per day divided twice daily for five days."
+   },
+   "tiny_b4_hot": {
+    "wer": 33.3,
+    "terms": "7/8",
+    "hyp": "Patient is a six-year-old girl with fever and cough for three days. Temperature 38.9. Oxygen saturation 94% on room air. Crackles in the right lower lobe. Assessment Comminuted pneumonia. Amoxicillin, ninety grow per day divided twice daily for five days."
+   }
+  },
+  "de_ortho": {
+   "apple": {
+    "wer": 6.1,
+    "terms": "6/6",
+    "hyp": "Offene Reposition und interne Fixation einer distalen Radiusfraktur links. Diagnose? Intraartikuläre Radiusfraktur nach Sturz. Über einen Palmarenzugang wurde die Fraktur reponiert und mit einer winkelstabilen Platte versorgt . Die Durchleuchtung zeigte eine gute Stellung. Keine Komplikationen. Weiteres Vorgehen, Gipsschiene für zwei Wochen, Wundkontrolle und Fadenzug nach zwölf Tagen"
+   },
+   "tiny_b1": {
+    "wer": 18.4,
+    "terms": "6/6",
+    "hyp": "Ein Griff, offene Reposition und interne Fixation einer distalen Radiusfraktion links. Diagnose intraartikuläre Radiusfraktur nach Sturz. Über einen Palmarenzugang wurde die Fraktur reponiert und mit einer Winkelstabilenplatte versorgt. Die Durchleuchtung zeigte eine gute Stellung. Keine Komplikationen. Weiteres Vorgehen: Gibt's Schiene für zwei Wochen: Wundkontrolle und Fadenzug nach zwölf Tagen."
+   },
+   "tiny_b4_hot": {
+    "wer": 14.3,
+    "terms": "6/6",
+    "hyp": "Ein Griff, offene Reposition und interne Fixation einer distalen Radiusfraktur links. Diagnose: Intraartikuläre Radiusfraktur nach Sturz. Über einen Palmarenzugang wurde die Fraktur reponiert und mit einer winkelstabilen Platte versorgt. Die Durchleuchtung zeigte eine gute Stellung. Keine Komplikationen. Weiteres Vorgehen: Gibt's Schiene für zwei Wochen: Wundkontrolle und Fadenzug nach 12 Tagen."
+   }
+  },
+  "de_general": {
+   "apple": {
+    "wer": 40.6,
+    "terms": "4/6",
+    "hyp": "Sechsjährige Patientin mit Fieber und Husten seit drei Tagen Temperatur 38,9° Sauerstoff ist um 94 %  Rasselgeräusche rechts bal. Beurteilungung. Ambulant erworbene Pneumonie. Therapie. Amoxidilien für fünf Tage vorstellung bei altem Not"
+   },
+   "tiny_b1": {
+    "wer": 37.5,
+    "terms": "5/6",
+    "hyp": "Sechsjährige Patientin mit Fieber und Husten seit drei Tagen: Temperatur 38,9 Grad, Sauerstoffsättigung 94%, Rasselgeräusche rechtsbasal, Beurteilung: Ambulant erworbene Pneumonie, Therapie, Amoxidzylin für 5 Tage wieder Vorstellung bei Altermod."
+   },
+   "tiny_b4_hot": {
+    "wer": 37.5,
+    "terms": "4/6",
+    "hyp": "Sechsjährige Patientin mit Fieber und Husten seit drei Tagen, Temperatur 38,9 Grad, Sauerstoffertigung: 94%, Rasselgeräusche, Rechtsbasal, Beurteilung: Amuland erworbene Pneumonie, Therapie, Amoxidillen für 5 Tage Wiedervorstellung bei Alternot."
+   }
+  },
+  "es_general": {
+   "apple": {
+    "wer": 37.3,
+    "terms": "3/6",
+    "hyp": "Paciente de seis años con fiebre y dos desde hace tres días. Temperatura de 38.9. Saturación de origen de 94%. Esertores en la base debur.monar derecha.  Diagnóstico. neumonía adquirida en la comunidad. Pg. amoxina por cinco días y regresar siempre a la respiración."
+   },
+   "tiny_b1": {
+    "wer": 54.9,
+    "terms": "2/6",
+    "hyp": "Haciendo cumplió retos desde hace tres días. Temperatura de 38.9. Saturación le oxígeno de 94%. Es terceros en la base pulmonar derecha. Diagótico. Amox y se viva por cinco días y regresar si empeora la respiración."
+   },
+   "tiny_b4_hot": {
+    "wer": 90.2,
+    "terms": "1/6",
+    "hyp": "Temperatura de 38.9. Saturación le oxígeno de 94%. Diagótico."
+   }
+  },
+  "fr_general": {
+   "apple": {
+    "wer": 51.2,
+    "terms": "1/6",
+    "hyp": "de six ans avecièvre et tout depuis trois jours. Température 3 89 saturation d'oxygène 94 % ant à la base droite. diagnosticomie communautaire.tement pendant cinq jours, revenir en cas de difficultés respiratoires."
+   },
+   "tiny_b1": {
+    "wer": 44.2,
+    "terms": "2/6",
+    "hyp": "De 6 ans avec fièvre et tout depuis 3 jours. Température 38,9%. Saturation en oxygène: 94%. Crépitons à la base droite. Diagnostic communautaire. Traitement: oxysie, pendant 5 jours. Revenir en cas de difficultés respiratoires."
+   },
+   "tiny_b4_hot": {
+    "wer": 48.8,
+    "terms": "2/6",
+    "hyp": "Patience de 6 ans avec fièvre et tout depuis 3 jours. Température 38,9. Saturation en oxygène: 94%. Crépitons à la base droite. Diagnostique nommée communautaire. Revenir en cas de difficulté respiratoire."
+   }
+  }
+ },
+ "fleurs": {
+  "en_us": {
+   "apple": 6.8,
+   "tiny_b4": 8.0
+  },
+  "es_419": {
+   "apple": 3.9,
+   "tiny_b4": 4.2
+  },
+  "fr_fr": {
+   "apple": 9.1,
+   "tiny_b4": 12.8
+  },
+  "de_de": {
+   "apple": 2.9,
+   "tiny_b4": 4.8
+  },
+  "ur_pk": {
+   "apple": 101.6,
+   "tiny_b4": 15.4
+  }
+ }
+}
