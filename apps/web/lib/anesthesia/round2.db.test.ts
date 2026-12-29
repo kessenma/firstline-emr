@@ -581,20 +581,24 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       const quiet = await person("quietLead", { specialties: [FOOT] });
       await join(quiet, A);
       await marker(quiet, A, "anesthesia_lead");
-      const key = newKey("drug");
-      expect((await saveDrug(people.admin, drugBody(key))).status).toBe(200);
-      const templateKey = newKey("tpl");
-      expect((await saveTemplate(people.admin, templateBody(templateKey))).status).toBe(200);
-      // The same row again, by a lead: saved, and nothing to tell.
-      expect((await saveDrug(quiet, drugBody(key))).status).toBe(200);
-      expect((await saveTemplate(quiet, templateBody(templateKey))).status).toBe(200);
-      expect(await q(`select 1 from anesthesia_list_changes where by_id = $1`, [quiet.userId])).toEqual([]);
-      expect(await toldOf(people.admin, quiet.userId)).toEqual([]);
-      // A real change is told.
-      expect((await saveDrug(quiet, drugBody(key, { route: "IM" }))).status).toBe(200);
-      expect(await toldOf(people.admin, quiet.userId)).toHaveLength(1);
-      await q(`delete from mission_roles where user_id = $1`, [quiet.userId]);
-      await leave(quiet, A);
+      try {
+        const key = newKey("drug");
+        expect((await saveDrug(people.admin, drugBody(key))).status).toBe(200);
+        const templateKey = newKey("tpl");
+        expect((await saveTemplate(people.admin, templateBody(templateKey))).status).toBe(200);
+        // The same row again, by a lead: saved, and nothing to tell.
+        expect((await saveDrug(quiet, drugBody(key))).status).toBe(200);
+        expect((await saveTemplate(quiet, templateBody(templateKey))).status).toBe(200);
+        expect(await q(`select 1 from anesthesia_list_changes where by_id = $1`, [quiet.userId])).toEqual([]);
+        expect(await toldOf(people.admin, quiet.userId)).toEqual([]);
+        // A real change is told.
+        expect((await saveDrug(quiet, drugBody(key, { route: "IM" }))).status).toBe(200);
+        expect(await toldOf(people.admin, quiet.userId)).toHaveLength(1);
+      } finally {
+        // Whatever happened above, no later test meets a second lead of this mission.
+        await q(`delete from mission_roles where user_id = $1`, [quiet.userId]);
+        await leave(quiet, A);
+      }
     });
 
     test("when the mission is completed both rights end at once, and come back with it", async () => {
