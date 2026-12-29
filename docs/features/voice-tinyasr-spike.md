@@ -78,15 +78,13 @@ everyday speech, and TinyASR has two ways of losing words that need handling fir
 - An iPhone (the Pixel 9a and the Mac were used).
 - Battery use over a long session.
 
-## Open questions (defaults in brackets)
+## Decisions from Kyle (2026-12-29, board `voice-tinyasr`)
 
-On the questions site, board `voice-tinyasr` (same ids).
-
-| # | Question | Default | Needed by |
-|---|---|---|---|
-| Q1 | Build at all, and in which order? | Android dictation first, then ar/fa/tr/ur, then patient voice messages | Before building |
-| Q2 | What do Pashto speakers get (F3)? | No voice button for Pashto, with one sentence why | Before building |
-| Q3 | Test with real voices first? | Kyle tries the web demo and reports back | Before building |
-| Q4 | Send the beam patch (F9) upstream to dkaraush/tinyasr? | Yes, as an issue with the repro first | Can wait |
-| Q5 | Arabic dialect: a setting, or plain `ar` (F4)? | Plain `ar` until someone asks | Can wait |
-| Q6 | On iPhone, an admin switch for "never use Apple's servers", with TinyASR for English too? | Yes, off by default | Can wait |
+| # | Question | Decision |
+|---|---|---|
+| Q1 | Build at all, and in which order? | Build. Android dictation first, then ar/fa/tr/ur dictation, then patient voice messages. |
+| Q2 | What do Pashto speakers get? | No voice button for Pashto, with one sentence saying why. |
+| Q3 | Test with real voices first? | Yes, Kyle reads test lines. Asked for the lines and an easy way to get the results out; the demo has no copy button, so he sends them as Telegram voice messages and the agent runs both engines on them. Lines: [`spikes/tinyasr-voice/real-voice-test.md`](../../spikes/tinyasr-voice/real-voice-test.md). |
+| Q4 | Send the beam patch upstream? | Yes: issue [dkaraush/tinyasr#91](https://github.com/dkaraush/tinyasr/issues/91) with an eSpeak NG repro, and PR [#92](https://github.com/dkaraush/tinyasr/pull/92). |
+| Q5 | Arabic dialect? | A dialect setting per user (the clinician's own dictation). Kyle: the clinical side first, fully worked out, before anything patient-facing, since patients mostly talk through Telegram now. |
+| Q6 | Admin switch for "never use Apple's servers"? | Yes, off by default. |
