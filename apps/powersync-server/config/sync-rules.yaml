@@ -1084,8 +1084,13 @@ bucket_definitions:
   # (anesthesia_request_events, anesthesia_list_changes, mission_drug_sheet_changes) are in no
   # rule: they stay on the server.
   #
-  # To a mission's current members, its planners and its leads. Someone who leaves loses the
-  # rows at the next sync.
+  # To a mission's current members, its planners and its anesthesia leads. Someone who leaves
+  # loses the rows at the next sync.
+  #
+  # A marker (mission_roles) counts only when it is one of the two that give rights, named
+  # here: a marker that is only a label brings nothing, and neither does one added later
+  # until it is named. Keep the parentheses: without them the service refuses the rules
+  # ("Left and right sides of OR must use the same parameters").
   anesthesia_mission:
     parameters:
       - SELECT mission_id FROM team_members
@@ -1093,6 +1098,7 @@ bucket_definitions:
           AND mission_id IS NOT NULL AND demo_space IS NULL
       - SELECT mission_id FROM mission_roles
         WHERE user_id = request.user_id() AND mission_id IS NOT NULL AND demo_space IS NULL
+          AND (role = 'planner' OR role = 'anesthesia_lead')
     data:
       - SELECT id, patient_id, mission_id, scope_key, reason, reason_other, urgency, wanted_on,
                asked_by_id, asked_by_name, asked_at, held_by_id, held_by_name, held_since,

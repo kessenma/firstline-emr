@@ -386,7 +386,7 @@ makes every phone download its data again once**, after the sync service is rede
 | `surgical_cases.kind`, `.short_kind` | `anesthesia_record`, `chart` | With the full case row |
 | `patient_media.case_id` | `chart_media`, `chart` | With the photo's row |
 | `mission_anesthesia_settings` | `org_reference`; `demo_space` | Every approved account, every mission's row, as `mission_case_settings` |
-| `anesthesia_requests` | `org_reference` (requests of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | As `case_calls`: a mission's requests to its members, planners and leads, and to admins |
+| `anesthesia_requests` | `org_reference` (requests of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | As `case_calls`: a mission's requests to its members, planners and anesthesia leads, and to admins |
 | `mission_drug_sheet_rows` | `org_reference` (a sheet of no mission), `anesthesia_mission`, `anesthesia_mission_admin`; `demo_space` | The mission's people and admins |
 | `anesthesia_request_events`, `anesthesia_list_changes`, `mission_drug_sheet_changes` | None | Server only |
 
@@ -395,8 +395,12 @@ makes every phone download its data again once**, after the sync service is rede
   They send requests and the drugs sheet and nothing else. Rows of no mission, and every
   mission's settings, ride in `org_reference`, which asks who gets it as `case_list` does
   (every approved account). So each table reaches exactly the people the matching My cases
-  table reaches, and My cases' buckets are not changed. A test holds the parameter queries
-  equal.
+  table reaches. A test holds the parameter queries equal.
+- **A marker counts only when it gives a right.** The query on `mission_roles` names the two
+  markers that count, `planner` and `anesthesia_lead`
+  (`AND (role = 'planner' OR role = 'anesthesia_lead')`). A marker that is only a label, or one
+  added later, brings nothing to a phone until it is named there. The parentheses are needed:
+  the sync service refuses the rules without them.
 - **No new demo bucket.** A demo visitor's rows are in their own `demo_space` bucket, which
   goes to that visitor's accounts only. The rules for demo buckets allow no other
   (`apps/web/lib/demo/spaceSyncRules.test.ts`).

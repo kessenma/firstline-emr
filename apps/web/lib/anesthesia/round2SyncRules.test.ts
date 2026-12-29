@@ -144,6 +144,10 @@ describe("anesthesia round 2 on phones (sync rules)", () => {
     ]);
   });
 
+  // Word for word, the marker filter included. If this fails because case_list_mission has no
+  // filter on `role` (or another one), the two buckets no longer reach the same people: a
+  // marker that is only a label would bring a mission's case list and not its requests. Give
+  // both the same filter; do not loosen this test.
   test("each bucket asks who gets it exactly as its My cases twin does", () => {
     const sameBut = (q: string, from: string, to: string) => q.replace(from, to);
     expect(parameters("anesthesia_mission")).toEqual(parameters("case_list_mission"));
@@ -158,6 +162,23 @@ describe("anesthesia round 2 on phones (sync rules)", () => {
     expect(parameters("org_reference")).toEqual([
       "SELECT 'org' as org_id FROM users WHERE id = request.user_id() AND authorized = true AND demo_space IS NULL",
     ]);
+  });
+
+  // The two markers that give rights are named, so a marker that is only a label (or one added
+  // later) is left out until someone names it here and in the rules. Not read from
+  // MISSION_ROLES on purpose: that list may grow by a label.
+  test("a marker counts only when it is planner or anesthesia_lead: a label brings nothing", () => {
+    expect(parameters("anesthesia_mission")).toEqual([
+      "SELECT mission_id FROM team_members WHERE user_id = request.user_id() AND kind = 'mission' AND left_at IS NULL AND mission_id IS NOT NULL AND demo_space IS NULL",
+      "SELECT mission_id FROM mission_roles WHERE user_id = request.user_id() AND mission_id IS NOT NULL AND demo_space IS NULL AND (role = 'planner' OR role = 'anesthesia_lead')",
+    ]);
+    // The service refuses an OR whose sides use different parameters, which is what the filter
+    // becomes without its parentheses.
+    expect(bucket("anesthesia_mission")).toMatch(/\n\s+AND \(role = 'planner' OR role = 'anesthesia_lead'\)\n/);
+    // No other bucket of this feature reads a marker.
+    for (const name of ["anesthesia_mission_admin", "org_reference", "demo_space"]) {
+      expect(`${name}: ${/mission_roles/.test(parameters(name).join(" "))}`).toBe(`${name}: false`);
+    }
   });
 
   test("every query lists exactly the columns of its table, the same in every bucket", () => {
