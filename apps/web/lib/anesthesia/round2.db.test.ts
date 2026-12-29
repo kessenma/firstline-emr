@@ -24,7 +24,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { NextRequest } from "next/server";
 import { Pool } from "pg";
-import { REQUEST_TOLD_AGAIN_MINUTES, SHORT_CASE_KIND_LABELS, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
+import { LEAD_EDITABLE_LISTS, LIST_CHANGES_MAX, REQUEST_TOLD_AGAIN_MINUTES, SHORT_CASE_KIND_LABELS, missionAnesthesiaDefaults } from "@firstline/shared/anesthesia";
 import { ANESTHESIA_RECORD_FEATURE } from "@firstline/shared/beta-features";
 import { MISSION_ROLE_LABELS } from "@firstline/shared/my-cases";
 import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
@@ -68,6 +68,8 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
   let caseRoute: typeof import("@/app/api/anesthesia/cases/[caseId]/route");
   let drugRoute: typeof import("@/app/api/anesthesia/drug-list/route");
   let templateRoute: typeof import("@/app/api/anesthesia/templates/route");
+  let listChangesRoute: typeof import("@/app/api/anesthesia/list-changes/route");
+  let orgProfileRoute: typeof import("@/app/api/admin/POST/org-profile/route");
   let limitRoute: typeof import("@/app/api/anesthesia/limit-table/route");
   let clearanceRoute: typeof import("@/app/api/anesthesia/clearance-setting/route");
   let uploadRoute: typeof import("@/app/api/patient/[id]/upload-photo/route");
@@ -291,6 +293,8 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
     caseRoute = await import("@/app/api/anesthesia/cases/[caseId]/route");
     drugRoute = await import("@/app/api/anesthesia/drug-list/route");
     templateRoute = await import("@/app/api/anesthesia/templates/route");
+    listChangesRoute = await import("@/app/api/anesthesia/list-changes/route");
+    orgProfileRoute = await import("@/app/api/admin/POST/org-profile/route");
     limitRoute = await import("@/app/api/anesthesia/limit-table/route");
     clearanceRoute = await import("@/app/api/anesthesia/clearance-setting/route");
     uploadRoute = await import("@/app/api/patient/[id]/upload-photo/route");
@@ -737,6 +741,191 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
   });
 
   // ── Requests ─────────────────────────────────────────────────────────────────────────────
+
+  describe("the lists' History and the admin's switch", () => {
+    const history = (as: UserSession | null, query = "") => call(as, listChangesRoute.GET as Handler, "GET", `/api/anesthesia/list-changes${query}`);
+    const saveProfile = (as: UserSession | null, body: Record<string, unknown>) => call(as, orgProfileRoute.POST as Handler, "POST", "/api/admin/POST/org-profile", body);
+    const say = (a: Answer) => `${a.status}${a.body?.code ? ` ${a.body.code}` : ""}`;
+    const pause = () => new Promise((done) => setTimeout(done, 5));
+    const switchInTable = async () => (await one<{ on: boolean }>(`select anesthesia_leads_edit_lists as on from organization_profile where id = 1`)).on;
+    /** Everyone who is neither an admin nor a lead of a running mission they are on. */
+    const NOBODY = ["anes", "surgeon", "planner", "triage", "exLead", "label", "outsider", "leadOfC"];
+    const EVERYONE = ["admin", "adminDoc", "lead", ...NOBODY];
+    type Line = { id: string; list: string; rowKey: string; change: string; before: Record<string, unknown> | null; after: Record<string, unknown> | null; byName: string; byAs: string; missionId: string | null; at: string };
+
+    beforeAll(async () => {
+      // A label that gives nothing: an account holding only the surgical lead's marker.
+      const has = await q(`select 1 from mission_roles where user_id = $1 and role = 'surgical_lead'`, [people.label.userId]);
+      if (has.length === 0) await marker(people.label, A, "surgical_lead");
+      await setFeature(true);
+    });
+
+    afterAll(async () => {
+      await setSwitch(false);
+      await setFeature(true);
+    });
+
+    test("who is answered: an admin always; a lead only while the switch is on; nobody else", async () => {
+      for (const on of [false, true]) {
+        await setSwitch(on);
+        const got: Record<string, string> = {};
+        for (const name of EVERYONE) got[name] = say(await history(people[name]));
+        expect({ on, ...got }).toEqual({
+          on,
+          admin: "200",
+          adminDoc: "200",
+          lead: on ? "200" : "404 not_found",
+          ...Object.fromEntries(NOBODY.map((name) => [name, "404 not_found"])),
+        });
+      }
+      expect((await history(null)).status).toBe(401);
+    });
+
+    test("what the answer says the caller may change and what the two lists' POSTs let through never disagree", async () => {
+      const post: Record<string, (who: UserSession, key: string) => Promise<Answer>> = {
+        drug_list: (who, key) => saveDrug(who, drugBody(key)),
+        case_templates: (who, key) => saveTemplate(who, templateBody(key)),
+      };
+      for (const on of [false, true]) {
+        await setSwitch(on);
+        for (const name of EVERYONE) {
+          const answer = await history(people[name]);
+          const mayChange: string[] = answer.status === 200 ? answer.body.about.mayChange : [];
+          for (const list of LEAD_EDITABLE_LISTS) {
+            const saved = await post[list](people[name], newKey("agree"));
+            expect({ on, name, list, saved: saved.status === 200 }).toEqual({ on, name, list, saved: mayChange.includes(list) });
+          }
+          if (answer.status !== 200) continue;
+          // Both lists or neither, the capacity, and the switch as it stands.
+          expect(answer.body.about).toEqual({ as: people[name].isAdmin ? "admin" : "anesthesia_lead", mayChange: [...LEAD_EDITABLE_LISTS], leadsMayChange: on });
+        }
+      }
+    });
+
+    test("the lines: newest first, an admin's and a lead's with the capacity each acted in; one list when asked", async () => {
+      await setSwitch(true);
+      const drugKey = newKey("hist");
+      const templateKey = newKey("hist");
+      expect((await saveDrug(people.admin, drugBody(drugKey))).status).toBe(200);
+      await pause();
+      expect((await saveDrug(people.lead, drugBody(drugKey, { name: "Made-up renamed drug" }))).status).toBe(200);
+      await pause();
+      expect((await saveTemplate(people.lead, templateBody(templateKey))).status).toBe(200);
+
+      const all = await history(people.admin);
+      expect(all.status).toBe(200);
+      const changes: Line[] = all.body.changes;
+      const mine = changes.filter((c) => [drugKey, templateKey].includes(c.rowKey));
+      expect(mine.map((c) => [c.list, c.change, c.byName, c.byAs, c.missionId])).toEqual([
+        ["case_templates", "added", "Made-up lead", "anesthesia_lead", A.id],
+        ["drug_list", "changed", "Made-up lead", "anesthesia_lead", A.id],
+        ["drug_list", "added", "Made-up admin", "admin", null],
+      ]);
+      // What it was and what it is.
+      expect([mine[1].before?.name, mine[1].after?.name]).toEqual([`Made-up drug ${drugKey}`, "Made-up renamed drug"]);
+      expect(mine[2].before).toBeNull();
+      // Newest first over the whole answer, and never more than the cap.
+      const times = changes.map((c) => c.at);
+      expect([...times].sort().reverse()).toEqual(times);
+      expect(changes.length).toBeLessThanOrEqual(LIST_CHANGES_MAX);
+      // A line is the stored line: the name kept with it, and nothing else about a person.
+      expect(Object.keys(mine[0]).sort()).toEqual(["after", "at", "before", "byAs", "byId", "byName", "change", "id", "list", "missionId", "rowKey"]);
+
+      // The lead reads the same lines, the admin's among them.
+      const asLead = await history(people.lead);
+      expect((asLead.body.changes as Line[]).filter((c) => [drugKey, templateKey].includes(c.rowKey)).map((c) => c.id)).toEqual(mine.map((c) => c.id));
+
+      // One list when asked.
+      const drugs: Line[] = (await history(people.admin, "?list=drug_list")).body.changes;
+      expect(drugs.every((c) => c.list === "drug_list")).toBe(true);
+      expect(drugs.filter((c) => c.rowKey === drugKey)).toHaveLength(2);
+      const templates: Line[] = (await history(people.lead, "?list=case_templates")).body.changes;
+      expect(templates.every((c) => c.list === "case_templates")).toBe(true);
+      expect(templates.filter((c) => c.rowKey === templateKey)).toHaveLength(1);
+
+      // A list that is neither of the two: said so to one who may read; one who may not gets
+      // the same answer as ever, whatever they sent.
+      expect(say(await history(people.admin, "?list=la_limit_tables"))).toBe("400 invalid");
+      expect(say(await history(people.surgeon, "?list=la_limit_tables"))).toBe("404 not_found");
+      expect(say(await history(people.surgeon, "?list=drug_list"))).toBe("404 not_found");
+    });
+
+    test("reading the History writes nothing: no line, no notice, no chart opened", async () => {
+      await setSwitch(true);
+      const count = async () =>
+        (
+          await one<{ lines: number; notices: number; opened: number }>(
+            `select (select count(*)::int from anesthesia_list_changes) as lines,
+                    (select count(*)::int from notifications) as notices,
+                    (select count(*)::int from chart_access_log) as opened`,
+          )
+        );
+      const before = await count();
+      for (const name of ["admin", "lead", "surgeon"]) await history(people[name]);
+      expect(await count()).toEqual(before);
+    });
+
+    test("with the Beta feature off it is refused as the record's other routes are", async () => {
+      await setSwitch(true);
+      await setFeature(false);
+      try {
+        for (const name of ["admin", "lead", "surgeon"]) expect({ name, said: say(await history(people[name])) }).toEqual({ name, said: "403 feature_off" });
+      } finally {
+        await setFeature(true);
+      }
+    });
+
+    test("the switch is saved by an admin through the organization's profile; a lead's next save and read follow it", async () => {
+      await setSwitch(false);
+      // Nobody but an admin saves it, the lead included.
+      for (const name of ["lead", "surgeon", "planner", "label"]) expect({ name, status: (await saveProfile(people[name], { anesthesiaLeadsEditLists: true })).status }).toEqual({ name, status: 403 });
+      expect(await switchInTable()).toBe(false);
+      // On or off, nothing else.
+      expect((await saveProfile(people.admin, { anesthesiaLeadsEditLists: "yes" })).status).toBe(400);
+      expect(await switchInTable()).toBe(false);
+
+      expect((await saveProfile(people.admin, { anesthesiaLeadsEditLists: true })).status).toBe(200);
+      expect(await switchInTable()).toBe(true);
+      expect(say(await history(people.lead))).toBe("200");
+      const key = newKey("sw");
+      expect((await saveDrug(people.lead, drugBody(key))).status).toBe(200);
+
+      // Saving another part of the profile leaves the switch as it is.
+      expect((await saveProfile(people.admin, { showPoweredBy: true })).status).toBe(200);
+      expect(await switchInTable()).toBe(true);
+
+      // Off while the lead has the row open: the next save is refused with the plan's sentence,
+      // nothing is stored, and the History is closed to the lead again.
+      expect((await saveProfile(people.adminDoc, { anesthesiaLeadsEditLists: false })).status).toBe(200);
+      const refused = await saveDrug(people.lead, drugBody(key, { name: "Typed while it was switched off" }));
+      expect(refused).toEqual({ status: 403, body: { error: "An admin has switched this off. Your change was not saved.", code: "lists_switch_off" } });
+      expect((await one<{ name: string }>(`select name from drug_list where key = $1`, [key])).name).toBe(`Made-up drug ${key}`);
+      expect(say(await history(people.lead))).toBe("404 not_found");
+
+      // The admin reads the lead's change from before, and nothing of the refused one.
+      const lines: Line[] = (await history(people.admin, "?list=drug_list")).body.changes;
+      expect(lines.filter((c) => c.rowKey === key).map((c) => [c.change, c.byAs, c.byName])).toEqual([["added", "anesthesia_lead", "Made-up lead"]]);
+    });
+
+    test("a row someone changed meanwhile: the drug list refuses with who and when, as the templates do", async () => {
+      await setSwitch(true);
+      const key = newKey("stale");
+      const first = await saveDrug(people.admin, drugBody(key));
+      await pause();
+      const second = await saveDrug(people.admin, drugBody(key, { name: "Changed by the admin", basedOnUpdatedAt: first.body.drug.updatedAt }));
+      expect(second.status).toBe(200);
+      const stale = await saveDrug(people.lead, drugBody(key, { name: "Typed by the lead", basedOnUpdatedAt: first.body.drug.updatedAt }));
+      expect(stale.status).toBe(409);
+      expect(stale.body).toMatchObject({ code: "changed_meanwhile", changedByName: "Made-up admin", changedAt: second.body.drug.updatedAt });
+      expect((await one<{ name: string }>(`select name from drug_list where key = $1`, [key])).name).toBe("Changed by the admin");
+      // The refused save left no line.
+      const lines: Line[] = (await history(people.admin, "?list=drug_list")).body.changes;
+      expect(lines.filter((c) => c.rowKey === key).map((c) => [c.change, c.byAs])).toEqual([
+        ["changed", "admin"],
+        ["added", "admin"],
+      ]);
+    });
+  });
 
   describe("asking for anesthesia", () => {
     test("an open request opens no chart, for anyone; taking adds the care-team place; giving back takes it away again", async () => {

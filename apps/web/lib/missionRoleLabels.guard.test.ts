@@ -57,7 +57,7 @@ const DOCS_PAGES: Record<string, number> = {
   "apps/docs/content/history/admin/mission-anesthesia-settings.md": 1,
   "apps/docs/content/history/admin/missions.md": 2,
   "apps/docs/content/history/clinicians/my-cases.md": 1,
-  "apps/docs/content/history/developers/access-control.md": 1,
+  "apps/docs/content/history/developers/access-control.md": 2,
   "apps/docs/content/history/leadership/roles.md": 2,
 };
 
