@@ -100,7 +100,7 @@ Add these scripts to your `package.json`:
 ### Core Tables
 
 #### Users & Authentication
-- **users** - User accounts (doctors, triage, evac coordinators)
+- **users** - User accounts (account type Doctor or Triage; admins are rows in `admins`)
 - **security_questions** - No longer used (emptied by migration 0097; removed in a later release)
 - **user_follow_up_emails** - Email tracking for admin follow-ups
 - **admins** - Admin privileges table

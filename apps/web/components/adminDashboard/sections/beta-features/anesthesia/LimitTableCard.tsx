@@ -15,6 +15,7 @@ import {
   LIMIT_CHOICE_UNCHANGED,
   LIMITS_DIFFER,
   PUBLISHED_TABLES,
+  activeTable,
   emptyOwnRow,
   readOwnRows,
   rowText,
@@ -68,6 +69,9 @@ export function LimitTableCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
   const [pick, setPick] = useState<LimitPick>(inUse)
   const [ownRows, setOwnRows] = useState<OwnRowDraft[]>(current?.ownRows ?? [])
   const [errors, setErrors] = useState<string[]>([])
+  // Saved rows of the own table that can't be read any more (2,500: 2.5 or 2500?): the check
+  // leaves them out, so say which drugs are not checked.
+  const storedUnreadable = current?.tableId === "own" ? (activeTable({ tableId: "own", ownRows: current.ownRows })?.notes ?? []) : []
 
   // Follow the saved choice when it loads or changes.
   useEffect(() => {
@@ -167,6 +171,13 @@ export function LimitTableCard({ vm }: { vm: AnesthesiaSettingsViewModel }) {
               Your organization{"'"}s own limits, typed by you. A row needs the drug and mg per kg, a maximum in mg, or
               both. The numbers are kept as typed.
             </p>
+            {storedUnreadable.length > 0 && (
+              <ul role="status" className="flex flex-col gap-1 text-xs text-red-700 dark:text-red-400" data-limit-table-unreadable>
+                {storedUnreadable.map((line) => (
+                  <li key={line}>{line}</li>
+                ))}
+              </ul>
+            )}
             {ownRows.map((row, index) => (
               <div key={index} className="grid grid-cols-1 items-end gap-2 md:grid-cols-[1.4fr_1fr_1fr_1fr_1fr_auto]" data-own-row={index}>
                 {OWN_FIELDS.map((f) => (
