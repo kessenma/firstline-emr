@@ -37,6 +37,7 @@ How to add a line:
 - [staff] [web] The chart's Medications lists what was given in theatre (beta).
 - [staff] [web] A procedure note can be filled from the case.
 - [staff] [web] The Theatre list shows anesthesia facts on running cases (beta).
+- [staff] [web] The anesthesia record on the chart and its printed page show drips, where the patient went, and paper pages (beta).
 
 ### Changed
 

@@ -1,3 +1,4 @@
+- 2026-12-29: The export's data carries each anesthesia case's drips, where the patient went, its kind and a list of its paper pages without the pictures.
 - 2026-12-19: Backups, restores and the patient export data include the anesthesia record; the printed chart PDF does not show it. (262853a2)
 - 2026-12-14: The chart PDF lists prescriptions in the visit summary. (e82ff626)
 - 2026-12-13: The chart PDF has visits, vitals and labs, in the exporter's units. (b0eb8af6)
