@@ -418,11 +418,18 @@ describe("seedDemo", () => {
     // The whole seed still holds one dose line, the cited one.
     expect(inserted.get("case_doses")).toHaveLength(1);
 
-    // No drip and no request for anesthesia, with or without the case lists.
+    // No drip, with or without the case lists. One request for anesthesia (Phase 9,
+    // lib/demo/anesthesiaRequestSample.ts): for later, open, held by nobody, told to nobody,
+    // with its one line of history. It is on another patient than the short case, which
+    // would close it.
     for (const more of [{}, { myCases: true }]) {
       const run = recordingTx();
       await seedDemo(run.tx, { ...options, ...more });
-      for (const table of ["case_infusion_steps", "anesthesia_requests"]) expect(`${table}: ${run.inserted.has(table)}`).toBe(`${table}: false`);
+      expect(`case_infusion_steps: ${run.inserted.has("case_infusion_steps")}`).toBe("case_infusion_steps: false");
+      const requests = run.inserted.get("anesthesia_requests") ?? [];
+      expect(requests.map((r) => [r.urgency, r.heldById, r.closedAt, r.caseId, r.recipientCount])).toEqual([["later", null, null, null, 0]]);
+      expect(requests[0].patientId).not.toBe(shortCase.patientId);
+      expect((run.inserted.get("anesthesia_request_events") ?? []).map((e) => [e.requestId, e.what])).toEqual([[requests[0].id, "asked"]]);
     }
     // A reset wipes both tables the seed now writes or could write, so it can write them again.
     for (const table of ["case_handoffs", "case_infusion_steps"]) expect(`${table}: ${(WIPE_TABLES as readonly string[]).includes(table)}`).toBe(`${table}: true`);
