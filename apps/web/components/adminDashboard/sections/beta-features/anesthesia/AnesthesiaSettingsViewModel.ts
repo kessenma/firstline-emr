@@ -4,44 +4,30 @@
 // before surgery, which table of local anesthetic limits is used, the drug pick list and the
 // case templates. Loads and saves through the anesthesia routes; the drafts, their checks and
 // every sentence shown come from @firstline/shared/anesthesia.
+//
+// The two lists, their saves and their History are the shared editor model (listsEditor.ts),
+// the same one a mission's Anesthesia settings page uses. This file adds what only an admin
+// has: the clearances, the limit table, and the switch that lets a mission's anesthesia lead
+// change the two lists (round 2, D22), saved with the organization's profile.
 "use client"
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import type {
-  CaseTemplateInput,
-  ClearanceSettingResponse,
-  DrugListInput,
-  DrugListResponse,
-  LimitTableChoiceInput,
-  LimitTableResponse,
-  SurgeryClearanceRule,
-  TemplatesResponse,
+import {
+  LEADS_SWITCH_NOT_SAVED,
+  LEADS_SWITCH_SAVED_OFF,
+  LEADS_SWITCH_SAVED_ON,
+  type ClearanceSettingResponse,
+  type LimitTableChoiceInput,
+  type LimitTableResponse,
+  type SurgeryClearanceRule,
 } from "@firstline/shared/anesthesia"
-import { useDemo } from "@/components/demo/useDemo"
 import { useToast } from "@/components/hooks/useToast"
+import { callJson as call, useListsEditor } from "./listsEditor"
 
 const KEYS = {
   clearance: ["anesthesia-admin", "clearance-setting"],
   limitTable: ["anesthesia-admin", "limit-table"],
-  drugs: ["anesthesia-admin", "drug-list"],
-  templates: ["anesthesia-admin", "templates"],
 } as const
-
-async function call<T>(url: string, body?: unknown): Promise<T> {
-  const res = await fetch(url, {
-    credentials: "include",
-    cache: "no-store",
-    ...(body === undefined
-      ? {}
-      : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
-  })
-  const data = (await res.json().catch(() => null)) as { error?: string; details?: string[] } | null
-  if (!res.ok) {
-    const details = Array.isArray(data?.details) ? data.details.join(" ") : ""
-    throw new Error([data?.error && data.error !== "Invalid request" ? data.error : "", details].filter(Boolean).join(" ") || `The server answered ${res.status}.`)
-  }
-  return data as T
-}
 
 const message = (error: unknown) => (error instanceof Error ? error.message : "Something went wrong.")
 
@@ -58,15 +44,14 @@ export function whoAndWhen(name: string | null | undefined, at: string | null | 
 export function useAnesthesiaSettingsViewModel() {
   const { setToast } = useToast()
   const queryClient = useQueryClient()
-  // On a demo some parts are shown without their controls (lib/demo/adminSections.ts).
-  const demo = useDemo() !== null
+  // The two lists, their saves and their History. On a demo some parts are shown without their
+  // controls (lib/demo/adminSections.ts).
+  const lists = useListsEditor()
   const failed = (error: unknown) => setToast({ title: "Not saved", description: message(error), variant: "destructive" })
   const saved = (description: string) => setToast({ title: "Saved", description, variant: "success" })
 
   const clearance = useQuery({ queryKey: KEYS.clearance, queryFn: () => call<ClearanceSettingResponse>("/api/anesthesia/clearance-setting") })
   const limitTable = useQuery({ queryKey: KEYS.limitTable, queryFn: () => call<LimitTableResponse>("/api/anesthesia/limit-table") })
-  const drugs = useQuery({ queryKey: KEYS.drugs, queryFn: () => call<DrugListResponse>("/api/anesthesia/drug-list") })
-  const templates = useQuery({ queryKey: KEYS.templates, queryFn: () => call<TemplatesResponse>("/api/anesthesia/templates") })
 
   const setClearance = useMutation({
     mutationFn: (rule: SurgeryClearanceRule) => call<ClearanceSettingResponse>("/api/anesthesia/clearance-setting", { rule }),
@@ -86,45 +71,42 @@ export function useAnesthesiaSettingsViewModel() {
     onError: failed,
   })
 
-  /** Saves the rows one after another (the route takes one), then reads the list again. */
-  const saveDrugs = useMutation({
-    mutationFn: async (rows: DrugListInput[]) => {
-      for (const row of rows) await call("/api/anesthesia/drug-list", row)
-      return rows.length
+  // The switch is a field of the organization's profile. What it is now is read back from the
+  // server (the History route's `about`), never kept here.
+  const setLeadsSwitch = useMutation({
+    mutationFn: async (on: boolean) => {
+      await call("/api/admin/POST/org-profile", { anesthesiaLeadsEditLists: on })
+      await lists.refreshAbout()
+      return on
     },
-    onSuccess: (count) => saved(count === 1 ? "The drug is saved." : `${count} drugs are saved.`),
-    onError: failed,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: KEYS.drugs }),
+    onSuccess: (on) => saved(on ? LEADS_SWITCH_SAVED_ON : LEADS_SWITCH_SAVED_OFF),
+    onError: () => setToast({ title: "Not saved", description: LEADS_SWITCH_NOT_SAVED, variant: "destructive" }),
   })
 
-  const saveTemplates = useMutation({
-    mutationFn: async (rows: CaseTemplateInput[]) => {
-      for (const row of rows) await call("/api/anesthesia/templates", row)
-      return rows.length
-    },
-    onSuccess: (count) => saved(count === 1 ? "The template is saved." : `${count} templates are saved.`),
-    onError: failed,
-    onSettled: () => queryClient.invalidateQueries({ queryKey: KEYS.templates }),
-  })
-
-  const loadError = [clearance, limitTable, drugs, templates].map((q) => q.error).find(Boolean)
+  const loadError = [clearance.error, limitTable.error, lists.listsError].find(Boolean)
 
   return {
-    loading: clearance.isLoading || limitTable.isLoading || drugs.isLoading || templates.isLoading,
+    loading: clearance.isLoading || limitTable.isLoading || lists.listsLoading,
     loadError: loadError ? message(loadError) : null,
-    demo,
+    demo: lists.demo,
     clearance: clearance.data ?? null,
     limitChoice: limitTable.data?.current ?? null,
-    drugs: drugs.data?.drugs ?? [],
-    templates: templates.data?.templates ?? [],
+    drugs: lists.drugs,
+    templates: lists.templates,
     setClearance: (rule: SurgeryClearanceRule) => setClearance.mutate(rule),
     savingClearance: setClearance.isPending,
     chooseLimitTable: (choice: LimitTableChoiceInput) => chooseLimitTable.mutateAsync(choice).catch(() => null),
     savingLimitTable: chooseLimitTable.isPending,
-    saveDrugs: (rows: DrugListInput[]) => saveDrugs.mutateAsync(rows).then(() => true, () => false),
-    savingDrugs: saveDrugs.isPending,
-    saveTemplates: (rows: CaseTemplateInput[]) => saveTemplates.mutateAsync(rows).then(() => true, () => false),
-    savingTemplates: saveTemplates.isPending,
+    saveDrugs: lists.saveDrugs,
+    savingDrugs: lists.savingDrugs,
+    saveTemplates: lists.saveTemplates,
+    savingTemplates: lists.savingTemplates,
+    locked: lists.locked,
+    history: lists.history,
+    /** The leads' switch as the server says it stands; null while that is not known. */
+    leadsMayChange: lists.about ? lists.about.leadsMayChange : null,
+    setLeadsSwitch: (on: boolean) => setLeadsSwitch.mutate(on),
+    savingLeadsSwitch: setLeadsSwitch.isPending,
   }
 }
 

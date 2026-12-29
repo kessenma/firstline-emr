@@ -36,6 +36,8 @@ export type OrgProfilePatch = Partial<{
   pushDetailLevel: PushDetailLevel;
   blockScreenshots: boolean;
   leadsDeletePatients: boolean;
+  /** A mission's anesthesia lead may change the drug list and the case templates (anesthesia round 2, D22). */
+  anesthesiaLeadsEditLists: boolean;
   chartAccessRetentionDays: number | null;
   twoFactorResetPolicy: TwoFactorResetPolicy;
   monthNames: StoredMonthNames;

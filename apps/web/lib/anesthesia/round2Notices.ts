@@ -164,7 +164,8 @@ export async function tellAdminsOfListChange(
       title: ROUND2_NOTICE_TITLES.list_changed,
       message,
       sourceId: by.id,
-      redirectTo: "/admin",
+      // Where the History of the two lists is: the admin's anesthesia settings.
+      redirectTo: "/admin?section=beta-features",
       excludeUserIds: [by.id],
     });
     return result.totalCount;

@@ -12,6 +12,10 @@ code:
   - apps/web/lib/anesthesia-settings/
   - apps/web/lib/anesthesia/missionSettings.ts
   - apps/web/lib/anesthesia/leadNotice.ts
+  - apps/web/app/api/anesthesia/list-changes/route.ts
+  - apps/web/lib/anesthesia/listRights.ts
+  - apps/web/lib/anesthesia/listHistory.ts
+  - packages/shared/src/anesthesia/listHistory.ts
   - packages/shared/src/anesthesia/missionSettings.ts
   - packages/shared/src/anesthesia/leadRights.ts
   - docs/features/anesthesia/round-2/contract.md
@@ -81,6 +85,34 @@ admin gave them, then everyone else by name, and the local staff names from Case
 The page also shows, read-only, what an admin holds for every mission: the beta switch, the
 drug list, the templates, the local anesthetic limit table and the clearances. Admins change
 those under [Anesthesia record settings](/admin/anesthesia-settings/).
+
+## The drug list and the templates
+
+These two lists belong to the whole organization. For most people they are two of the read-only
+lines above.
+
+An admin can [let leads change them](/admin/anesthesia-settings/#letting-anesthesia-leads-change-the-two-lists).
+While that is on, a person who leads the anesthesia of a mission that is not completed, and is
+on that mission, sees the two lists here as editors: the same **Drug list** and **Templates**
+cards an admin has, with **Show the history** under each. An admin sees the editors here too.
+
+<Shot id="missionanes-03-lists" where="web" alt="The block Drug list and case templates on a mission's Anesthesia settings page: that the two lists belong to the whole organization, the drug list card, and its History open with two sample lines, one made as an admin and one as the mission's lead">
+  Local demo, entered with admin rights. Theatre list → Anesthesia settings, scrolled to the
+  block under the settings, History opened on the drug list. The demo's two lists cannot be
+  saved, so the card shows the built-in list, and the History shows the demo's sample lines.
+</Shot>
+
+- A change here is a change for every mission. It is kept with your name and the time, and
+  admins get a notice.
+- Neither card has a field for a dose, a rate or a total. A template charts nothing, and a drug
+  button must be a drug of the list.
+- If someone else changed the same row while you had it open, your save is refused. The card
+  says who changed it and when, and keeps what you typed.
+- If an admin switches this off while you have a form open, your next save is refused with "An
+  admin has switched this off. Your change was not saved." The form turns read-only and keeps
+  what you typed, so you can copy it.
+- The limit table, the clearances and the Beta switch cannot be changed from this page.
+- **Show the history** is there for admins, and for a lead while the switch is on.
 
 ## Related
 

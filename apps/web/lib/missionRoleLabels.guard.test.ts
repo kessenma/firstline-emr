@@ -47,7 +47,7 @@ const ANY_CASE = new RegExp(LEAD_ROLES.map((role) => escaped(MISSION_ROLE_LABELS
 
 /** Docs pages that carry a lead's words, and how often (any case). */
 const DOCS_PAGES: Record<string, number> = {
-  "apps/docs/content/docs/admin/anesthesia-settings.mdx": 1,
+  "apps/docs/content/docs/admin/anesthesia-settings.mdx": 3,
   "apps/docs/content/docs/admin/mission-anesthesia-settings.mdx": 4,
   "apps/docs/content/docs/admin/missions.mdx": 15,
   "apps/docs/content/docs/clinicians/anesthesia/asking-for-anesthesia.mdx": 5,
@@ -57,7 +57,7 @@ const DOCS_PAGES: Record<string, number> = {
   "apps/docs/content/history/admin/mission-anesthesia-settings.md": 1,
   "apps/docs/content/history/admin/missions.md": 2,
   "apps/docs/content/history/clinicians/my-cases.md": 1,
-  "apps/docs/content/history/developers/access-control.md": 1,
+  "apps/docs/content/history/developers/access-control.md": 2,
   "apps/docs/content/history/leadership/roles.md": 2,
 };
 

@@ -247,6 +247,9 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
           "select id, patient_id, urgency, closed_at is not null as closed, held_by_id is not null as held from anesthesia_requests where demo_space is null order by id",
         )).rows,
         requestLines: await count("anesthesia_request_events"),
+        // The three sample lines of the two lists' history (Phase 6C), oldest first.
+        listLines: (await pool.query("select id, list, change, by_as, by_name, mission_id is not null as on_a_mission from anesthesia_list_changes order by at, id")).rows,
+        ownListRows: (await count("drug_list")) + (await count("case_templates")),
       };
     };
     const first = await read();
@@ -259,6 +262,15 @@ describe.skipIf(!url)("a demo reset and the anesthesia record, on a scratch data
     expect({ drips: first.drips, requests: first.requests, requestLines: first.requestLines }).toEqual({ drips: 0, requests: 1, requestLines: 1 });
     expect(first.seededRequests).toEqual([{ id: first.seededRequests[0].id, patient_id: first.seededRequests[0].patient_id, urgency: "later", closed: false, held: false }]);
     expect(first.seededRequests[0].patient_id).not.toBe(sample.patientId);
+    // Three sample lines of the lists' history: one as an admin, two as the mission's lead.
+    // The same rows after every reset; neither list has a row of its own.
+    expect(first.listLines.map((l: Record<string, unknown>) => [l.list, l.change, l.by_as, l.on_a_mission])).toEqual([
+      ["drug_list", "changed", "admin", false],
+      ["drug_list", "changed", "anesthesia_lead", true],
+      ["case_templates", "changed", "anesthesia_lead", true],
+    ]);
+    expect(new Set(first.listLines.map((l: Record<string, unknown>) => l.by_name)).size).toBe(2);
+    expect(first.ownListRows).toBe(0);
     // The whole seed still holds one dose line.
     expect(await count("case_doses")).toBe(1);
     await markWritten();

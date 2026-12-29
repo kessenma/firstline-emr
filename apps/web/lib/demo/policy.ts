@@ -74,6 +74,8 @@ const WHY = {
     "The theatre list's facts about running cases, read from the visitor's own copy of the list and its charts: a read, nothing is stored",
   anesthesiaSetup:
     "The clearance setting, the drug list and the templates change the record for every visitor: view only",
+  anesthesiaListHistory:
+    "The history of the drug list and the templates: the seed's sample lines, the same for every visitor, since neither list can be saved here. A read, nothing is stored",
   myCases:
     "My cases: each visitor plans on their own copy of the clinic's missions (settings, drafts, publications, calls); the reset undoes it",
   myCasesChat:
@@ -377,6 +379,7 @@ const OTHER_RULES: DemoRule[] = [
   both("/api/anesthesia/clearance", "allow", "allow", WHY.anesthesiaRecord),
   read("/api/anesthesia/given", "allow", WHY.givenInTheatre),
   read("/api/anesthesia/list-facts", "allow", WHY.listFacts),
+  read("/api/anesthesia/list-changes", "allow", WHY.anesthesiaListHistory),
   both("/api/anesthesia/limit-table", "allow", "allow", WHY.anesthesiaLimitTable),
   // Reading these three stays open (the phone and the chart need the lists); a rule that
   // names only the write is what adminSections.test.ts asks of a part shown without controls.

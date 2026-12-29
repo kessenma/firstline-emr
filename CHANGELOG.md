@@ -17,6 +17,7 @@ How to add a line:
 
 ### Added
 
+- [admins] [web] An admin can let anesthesia leads change the drug list and the case templates; every change is kept with who and when (beta).
 - [staff] [web] Ask for anesthesia from a chart, now or later; open requests show on the Theatre list (beta).
 - [admins] [web] A mission's anesthesia lead can open and change that mission's Anesthesia settings (beta).
 - [staff] [web, phone] Backup codes for two-step sign-in, for when your phone is lost.

@@ -92,7 +92,9 @@ export function validateProfileInput(body: unknown): ValidationResult {
     else patch[key] = hex;
   }
 
-  for (const key of ["brandPatientPages", "showPoweredBy"] as const) {
+  // brandPatientPages, showPoweredBy; and the switch that lets a mission's anesthesia lead change
+  // the drug list and the case templates (anesthesia round 2, D22; off until an admin turns it on).
+  for (const key of ["brandPatientPages", "showPoweredBy", "anesthesiaLeadsEditLists"] as const) {
     if (!(key in input)) continue;
     if (typeof input[key] !== "boolean") errors[key] = "Must be on or off.";
     else patch[key] = input[key] as boolean;

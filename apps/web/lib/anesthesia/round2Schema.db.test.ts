@@ -34,10 +34,11 @@ const TABLES = [
 ] as const;
 
 /**
- * Rows a demo server's seed writes in these tables: one handoff on the sample case, and one
- * open request with its one line of history. Nothing else.
+ * Rows a demo server's seed writes in these tables: one handoff on the sample case, one open
+ * request with its one line of history, and three sample lines of the two lists' history.
+ * Nothing else.
  */
-const SEEDED: Record<string, number> = { case_handoffs: 1, anesthesia_requests: 1, anesthesia_request_events: 1 };
+const SEEDED: Record<string, number> = { case_handoffs: 1, anesthesia_requests: 1, anesthesia_request_events: 1, anesthesia_list_changes: 3 };
 
 describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
   let pool: Pool;
@@ -212,6 +213,8 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     // web record (Phase 8) came one handoff on the sample case and one signed short case; with
     // the request on the web (Phase 9) one open request with its one line of history. No drip
     // and no settings row are seeded (lib/demo/anesthesiaSample.ts, anesthesiaRequestSample.ts).
+    // With the lists' editors (Phase 6C) three sample lines of the two lists' history
+    // (anesthesiaListHistorySample.ts): one as an admin, two as the mission's lead.
     for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${SEEDED[table] ?? 0}`);
     expect(await count("surgical_cases", "kind <> 'operation' or short_kind is not null")).toBe(1);
     expect(await count("surgical_cases", "kind = 'short' and short_kind = 'line' and status = 'signed' and demo_space is null")).toBe(1);
@@ -224,6 +227,10 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     expect(await count("anesthesia_requests", "urgency = 'later' and closed_at is null and held_by_id is null and held_by_name is null")).toBe(SEEDED.anesthesia_requests);
     const seededRequest = await seededRequestRows();
     expect(seededRequest).toHaveLength(SEEDED.anesthesia_requests + SEEDED.anesthesia_request_events);
+    const seededListLines = async () => (await q<{ line: string }>("select id::text || ' ' || list || ' ' || by_as as line from anesthesia_list_changes where row_key not like 'made-up%' order by at, id")).map((r) => r.line);
+    const listLines = await seededListLines();
+    expect(listLines.map((l) => l.split(" ").slice(1).join(" "))).toEqual(["drug_list admin", "drug_list anesthesia_lead", "case_templates anesthesia_lead"]);
+    expect(listLines).toHaveLength(SEEDED.anesthesia_list_changes);
 
     // A visitor's rows in every new table, on the seeded clinic.
     const by = { id: (await one<{ id: string }>("select id from users where email = 'sara@demo.firstline.local'")).id, name: "Sara Made-up" };
@@ -246,6 +253,8 @@ describe.skipIf(!url)("anesthesia round 2 on a scratch database", () => {
     for (const table of TABLES) expect(`${table}: ${await count(table)}`).toBe(`${table}: ${SEEDED[table] ?? 0}`);
     // The seed's request is back under its own id, open and untaken; the visitor's is gone.
     expect(await seededRequestRows()).toEqual(seededRequest);
+    // The three sample lines of the lists' history are back under their own ids; the visitor's is gone.
+    expect(await seededListLines()).toEqual(listLines);
     expect(await count("anesthesia_requests", "urgency = 'later' and closed_at is null and held_by_id is null and held_by_name is null")).toBe(SEEDED.anesthesia_requests);
     expect(await ids()).toEqual(first);
   }, 120_000);
