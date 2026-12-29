@@ -23,6 +23,8 @@ How to add a line:
 - [staff] [phone] Profile shows the app's version and build.
 - [staff] [phone] Before refused anesthesia record changes are discarded, the phone offers to share a copy of them.
 - [admins] [web] Admins can sign a person out of their phones, their browsers or both.
+- [admins] [web, phone] Phone Builds shows which app build each phone runs and how many are older than the minimum.
+- [staff] [phone] A phone on a build older than the server's minimum shows "Update Firstline" and stops syncing until it is updated; its data stays on the phone.
 - [admins] [web] Privacy Settings: block screenshots on phones and choose how much push notices say.
 - [admins] [web] A Chart Access Record lists who opened which chart.
 - [admins] [web] An Appearance section for your logo and colors, used on staff pages and the phone.
@@ -43,6 +45,7 @@ How to add a line:
 ### Upgrade notes
 
 - Stored files need the key `FIRSTLINE_STORAGE_KEY` in the web app and the notifications server. Quick installs get it on the redeploy; note its fingerprint in Server Setup and keep a copy offline.
+- New optional settings `PHONE_MIN_BUILD_IOS` and `PHONE_MIN_BUILD_ANDROID`: the oldest phone build allowed to sync. Empty (the default) means no minimum.
 - Redeploy the sync service after the web app: every phone downloads its data again once.
 - Everyone signs in again once in the browser after the update. Phones signed in before it keep going.
 
