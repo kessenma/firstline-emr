@@ -12,6 +12,9 @@ import { Table } from "@/components/ui/Table/Table";
 import { useDeniedDoctorsAndTriageViewModel, User } from './DeniedDoctorsTriageEvacViewModel';
 import { useSession } from 'next-auth/react';
 import {TableColumn} from "@/components/ui/Table/types";
+import { useConfirmAction } from '../useConfirmAction';
+import { ConfirmActionDialog } from '../ConfirmActionDialog';
+import { personName, reinstateRequest } from '../confirmRequests';
 
 export default function DeniedDoctorsTriageEvacView() {
     const {
@@ -27,6 +30,8 @@ export default function DeniedDoctorsTriageEvacView() {
         toggleCountryVisibility,
         toggleDoctorSpecialtyVisibility,
     } = useDeniedDoctorsAndTriageViewModel();
+    // Reinstating gives the account access again: ask first (same words as the phone).
+    const confirm = useConfirmAction();
 
     useEffect(() => {
         console.log("Denied Users Data:", deniedUsers);
@@ -64,7 +69,13 @@ export default function DeniedDoctorsTriageEvacView() {
                 <Button
                     variant="outline"
                     size="icon"
-                    onClick={() => handleReApproveUsers([user.id])}
+                    onClick={() =>
+                        confirm.ask(
+                            reinstateRequest({ name: personName(user, user.email) }, () =>
+                                handleReApproveUsers([user.id]),
+                            ),
+                        )
+                    }
                 >
                     <UserRoundPlus className="w-5 h-5" />
                 </Button>
@@ -95,6 +106,7 @@ export default function DeniedDoctorsTriageEvacView() {
 
     return (
         <div className="space-y-4">
+            <ConfirmActionDialog confirm={confirm} />
             <div className="flex justify-end mb-4 space-x-2">
                 <Button
                     onClick={toggleCountryVisibility}
@@ -147,7 +159,13 @@ export default function DeniedDoctorsTriageEvacView() {
             {selectedUsers.length > 0 && (
                 <div className="flex justify-center mt-6">
                     <Button
-                        onClick={() => handleReApproveUsers()}
+                        onClick={() =>
+                            confirm.ask(
+                                reinstateRequest({ count: selectedUsers.length }, () =>
+                                    handleReApproveUsers(),
+                                ),
+                            )
+                        }
                         variant="submit"
                     >
                         <CheckSquare className="w-5 h-5 mr-2"/> Re-Approve Selected

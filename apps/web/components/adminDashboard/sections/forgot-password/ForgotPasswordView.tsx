@@ -13,6 +13,9 @@ import { useForgotPasswordViewModel } from './ForgotPasswordViewModel'
 import { TwoFactorResetCard } from './TwoFactorResetCard'
 import { TwoFactorResetRequestsCard } from './TwoFactorResetRequestsCard'
 import { Search, Loader2, Key, Trash2, LogOut } from 'lucide-react'
+import { useConfirmAction } from '../useConfirmAction'
+import { ConfirmActionDialog } from '../ConfirmActionDialog'
+import { clearExpiredLinksRequest } from '../confirmRequests'
 
 export default function ForgotPasswordView() {
     const {
@@ -30,6 +33,8 @@ export default function ForgotPasswordView() {
 
     // Changes when a two-factor reset request was made or answered, so the list refreshes.
     const [requestsKey, setRequestsKey] = React.useState(0)
+    // Clearing expired links asks first (same words as the phone).
+    const confirm = useConfirmAction()
 
     const openPerson = React.useCallback((email: string) => {
         setSearchQuery(email)
@@ -52,6 +57,7 @@ export default function ForgotPasswordView() {
 
     return (
         <div className="container mx-auto px-4 py-8 flex flex-col gap-8">
+            <ConfirmActionDialog confirm={confirm} />
             <TwoFactorResetRequestsCard token={token} refreshKey={requestsKey} onOpen={openPerson} />
 
             <Card>
@@ -185,7 +191,7 @@ export default function ForgotPasswordView() {
                 </CardHeader>
                 <CardContent className="flex justify-between items-center">
                     <Button
-                        onClick={() => clearExpiredLinks()}
+                        onClick={() => confirm.ask(clearExpiredLinksRequest(() => clearExpiredLinks()))}
                         disabled={loading}
                     >
                         {loading ? (
