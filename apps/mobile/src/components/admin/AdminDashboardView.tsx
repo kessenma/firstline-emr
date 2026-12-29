@@ -101,7 +101,6 @@ const ADMIN_SECTIONS: SectionConfig[] = [
     title: 'New Signups',
     subtitle: 'Pending user approvals',
     icon: Users,
-    badge: 0, // Will be dynamic
   },
   {
     id: 'existing',

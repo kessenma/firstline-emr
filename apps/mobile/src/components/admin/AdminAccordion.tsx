@@ -172,8 +172,8 @@ export const AdminAccordionItem: React.FC<AdminAccordionItemProps> = ({
           )}
         </View>
 
-        {/* Badge */}
-        {badge !== undefined && (
+        {/* Badge: only when there is a count (0, empty or none draws nothing) */}
+        {badge !== undefined && badge !== null && badge !== '' && badge !== 0 && (
           <View style={[styles.badge, { backgroundColor: colors.primary }]}>
             <Text style={[styles.badgeText, { color: colors.primaryForeground }]}>{badge}</Text>
           </View>
