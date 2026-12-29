@@ -1,6 +1,7 @@
 # What's new in the phone app, the web app and the docs: plan (Phase 3 of the versions plan)
 
-Status: plan only, on branch `docs/whats-new-apps-plan`. Nothing built. Code facts read on
+Status: plan only, on branch `docs/whats-new-apps-plan`. Nothing built. Kyle answered all ten
+questions on 29 Dec 2026, every one with the recommended choice (Decisions from Kyle below). Code facts read on
 `origin/main` at `e1d39d10` (29 Dec 2026); Die Kartei read on its `origin/main` the same day,
 read-only. Questions board: https://questions.testing.firstline.care/b/whats-new-apps (ids Q1 to Q10 below).
 
@@ -36,7 +37,7 @@ app.
 | Debug builds show `unreleased` as "In progress"; Release builds drop it | `WhatsNew.releases` | TestFlight and dev builds show `[Unreleased]` as "In testing"; App Store builds never (W3, Q3) |
 | `-whatsNew.debugForce 1` raises the sheet on a simulator | launch argument | A DEBUG row in Settings and a dev-only MMKV key (W4) |
 | One file, `unreleased` on top, nobody types versions or dates; `check`, `render`, `stamp` | `scripts/whats_new.py` | Already built as `CHANGELOG.md` + `changelog.ts` (parent plan D7, D8) |
-| Rule: one bullet per feature, a follow-up folds into the existing bullet | `CLAUDE.md` "What's New maintenance" | Not in Firstline's rule yet; proposed (W10, Q8) |
+| Rule: one bullet per feature, a follow-up folds into the existing bullet | `CLAUDE.md` "What's New maintenance" | Not in Firstline's rule yet; Kyle said yes, proposed for `CLAUDE.md` (W10, Q8) |
 | Pain in its git log: four commits trimming bullets to fit the 4000-character store cap | `git log -- whats_new.json` | Firstline's store text takes only phone lines and `check` enforces the limit in CI, so the cap bites later; W10 keeps it that way |
 | Android keeps its own notes file (`whats_new_android.json`) | `DieKarteiAndroid/` | Not copied: one file, the `phone` tag covers both; Android isn't published yet |
 
@@ -54,9 +55,10 @@ single-version keying for TestFlight (Firstline has testers on unreleased builds
 
 ## Non-goals
 
-- Changing `CHANGELOG.md`'s format (unless Kyle picks titles in Q5).
+- Changing `CHANGELOG.md`'s format (Q5: no titles).
 - Translating changelog lines (the languages work decides; screen chrome goes through its helper).
-- A pop-up on the web (unless Q1 says so): clinicians mid-shift get a dot, not a dialog.
+- A pop-up on the web (Q1): clinicians mid-shift get a dot, not a dialog.
+- A "Tell my staff" announcement button (Q10: not now).
 - Push notices about releases.
 - Release automation (parent plan Phase 4).
 
@@ -67,7 +69,7 @@ single-version keying for TestFlight (Firstline has testers on unreleased builds
 | F1 | The generated file isn't committed, and CI's mobile jest job and `bun test` jobs don't run `build` | `.gitignore`, `.github/workflows/tests.yml` | Shared code takes the data as an argument; tests use a committed fixture; only each app's thin loader imports the real file (W1) |
 | F2 | The phone's dev start doesn't run `build` (only Fastfile lanes do) | `apps/mobile/scripts/start.sh`, `run-android.sh` | Importing the file would break `pnpm start` on a fresh clone. 3A adds `build` to both scripts |
 | F3 | Lines carry `group`, `audience` (`staff`, `admins`, `it`), `platforms` (`web`, `phone`, `server`) and `text`; releases carry `version`, `date`, `phoneVersion`, `unreleased`, `upgradeNotes` | `toWhatsNew` in `scripts/release/changelog.ts` | Enough to filter by role and platform with no format change |
-| F4 | The phone's marketing version is `1.0.141` today and the first release will be phone `1.0.0` (Q32 of the parent plan) | `apps/mobile/ios-version.json`, parent plan "First numbers" | The seen check must use "different from", not "newer than", or the first release never shows |
+| F4 | The phone's marketing version is `1.0.141` today and the first release will be phone `1.0.0` (Q32 of the parent plan) | `apps/mobile/ios-version.json`, parent plan "First numbers" | The seen check can't compare versions, or the first release never shows: it compares lines (W11) |
 | F5 | `react-native-device-info` is installed and tells TestFlight from App Store installs (sandbox receipt) and gives the first install time | `apps/mobile/src/hooks/useAppVersion.ts`, `EnvironmentUtil.m` in the package | No native module needed for W3 or the fresh-install check |
 | F6 | MMKV is the phone's key-value store; "remove this phone's data" rewrites it but keeps entries that were not removed | `apps/mobile/src/utils/mmkv.ts`, `services/localLeftovers.ts` | The seen key survives sign-out unless it is put on a removal list; keep it off (it holds no patient data) |
 | F7 | `user_settings` syncs to phones by an explicit column list | `apps/powersync-server/config/sync-rules.yaml` | A new web-only column stays on the server as long as it isn't added there; no sync rule change, no phone download |
@@ -82,7 +84,7 @@ single-version keying for TestFlight (Firstline has testers on unreleased builds
 - **W1. One reader in the shared package, the data passed in.** `packages/shared/src/whatsNew/`
   (`types.ts`, `select.ts`, `index.ts`, export `./whatsNew` in `packages/shared/package.json`)
   holds pure functions only: filter lines, pick the current release, decide the launch sheet,
-  make the seen fingerprint. Each app has a two-line loader that imports the generated file
+  keep the seen set (W11). Each app has a two-line loader that imports the generated file
   (`apps/mobile/src/whatsNew/data.ts`, `apps/web/lib/whatsNew/data.ts`). Tests use
   `packages/shared/src/whatsNew/fixture.json` (committed). The types repeat `toWhatsNew`'s shape;
   a test builds a sample with `changelog.ts` and checks it against them, so the two can't drift.
@@ -101,24 +103,30 @@ single-version keying for TestFlight (Firstline has testers on unreleased builds
   `launchPrompt({ stored, current, isFreshInstall, isDemo, forced })`:
   - shows once per new phone version, only on the main screens after every gate (F8), and not
     while a call or a sheet is open (it waits for the next time Home is shown);
-  - stored key `whatsNew.lastSeen` in MMKV, compared with "different from" (F4); every path that
-    returns nothing stamps the current value, so it asks once;
+  - shows when the current release has a `phone` line for this person that isn't in the seen
+    set (W11). That needs no version order, so the first release taking the phone from 1.0.141
+    to 1.0.0 still shows (F4). Every path that returns nothing marks the lines seen, so it asks
+    once;
   - fresh install (no stored key and no server chosen yet): stamp, no sheet;
   - no `phone` lines for this person's role in the current release: stamp, no sheet;
   - demo servers: never (every visitor is new);
-  - TestFlight: see Q3 (default: the stored value is the version plus a fingerprint of the lines
-    shown, so a new TestFlight build with new lines shows them once);
+  - TestFlight and dev builds (Q3): `[Unreleased]` is the current release, shown as "In
+    testing"; a new build with new lines shows the sheet once, for the new lines;
   - dev: a "Show What's new" row under Profile → Settings → DEBUG clears the key and raises it.
 - **W5. One look on phone and web, from Die Kartei's `WhatsNewView`.** The current release open,
   lines grouped (Added, Changed, Fixed, …) each with the group's icon (`lucide-react-native` /
-  `lucide-react`: sparkles, refresh, wrench, shield, minus), "(beta)" shown as a Beta tag, the
+  `lucide-react`: sparkles, refresh, wrench, shield, minus; no titles, Q5), a "New" tag on lines
+  not in the seen set (W11, Q4; web page and Profile list, not the launch sheet, where every
+  line is new), "(beta)" shown as a Beta tag, the
   release date under it; earlier releases folded below, newest first; at the bottom "The full
-  changelog" linking to the docs page. The phone sheet uses the app's bottom sheet pattern
-  (`BottomSheetManagerContext`) with a Done button; Profile pushes the same list.
+  changelog" linking to the docs page, and on the phone "Changes on the web" linking to the
+  server's `/whats-new` (Q6: the phone lists phone lines only). The phone sheet uses the app's
+  bottom sheet pattern (`BottomSheetManagerContext`) with a Done button; Profile pushes the same list.
 - **W6. Web: a page and a dot.** `/whats-new` (any signed-in person), a "What's new" row in the
-  side menu with a dot while the newest lines this person can see are unread. Read = the person
-  opened the page. Stored per person in a new web-only `user_settings.whats_new_seen` column
-  (varchar, the W4 fingerprint), written through the existing settings route
+  side menu with a dot while a line this person can see isn't in their seen set (W11). Read =
+  the person opened the page; the lines they saw keep their "New" tag until the next visit.
+  Stored per person in a new web-only `user_settings.whats_new_seen` column (the W11 set),
+  written through the existing settings route
   (`PATCH /api/user-settings/[id]`); not added to the sync rules (F7). No pop-up (Q1).
 - **W7. Server Setup.** Now: a "This release" card under the version card: the running release's
   `it` and `admins` lines and its upgrade notes, from the server's own build. After `v1.0.0`:
@@ -134,29 +142,38 @@ single-version keying for TestFlight (Firstline has testers on unreleased builds
   per change; a follow-up or fix to something still under `[Unreleased]` edits that line instead
   of adding one. Proposed text for `CLAUDE.md` goes into
   [claude-md-changes.md](claude-md-changes.md) (agents don't edit `CLAUDE.md`), people's version
-  into `developers/contributing` ("The changelog").
+  into `developers/contributing` ("The changelog"). Kyle said yes (Q8); the proposal is already
+  in `claude-md-changes.md`.
+- **W11. Seen lines, not seen versions (from Q4).** Each line's key is a short hash of its text
+  (FNV-1a, 8 hex characters, plain JavaScript in the shared package). Text only, not the
+  version, so the release step renaming `[Unreleased]` to `1.0.0` doesn't make tested lines new
+  again. The seen set holds the keys of lines in the releases the app shows open (the current
+  one and `[Unreleased]`) and drops keys that leave them, so it stays the size of one release.
+  The dot (web), the launch sheet (phone) and the "New" tags all read it. Rejected: one
+  fingerprint per release (can't say which lines are new, and a TestFlight tester would see
+  every line again at the release).
 
 ## Data model
 
-- One column: `user_settings.whats_new_seen varchar(128)` null (web only). Additive migration,
-  so the deploy check applies it.
+- One column: `user_settings.whats_new_seen text` null (web only): a JSON array of line keys
+  (W11), a few hundred characters. Additive migration, so the deploy check applies it.
 - Side lists for the new column: sync rules: **not added** (F7); demo: `user_settings` is already
   in the reset plan and has `demoSpace`, so each visitor's dot is their own; backups and export:
   the table is already covered; account deletion: cascades with the row.
-- Phone: MMKV `whatsNew.lastSeen` (device fact, not personal; F6). Dev only:
-  `whatsNew.debugForce`.
+- Phone: MMKV `whatsNew.seenLines`, the same JSON array (W11; a device fact, not personal; F6).
+  Dev only: `whatsNew.debugForce`.
 
 ## Flows
 
 ```
 Phone start → gates pass → main screens shown
-  → launchPrompt(stored, current release, fresh?, demo?, forced?)
-      nil    → stamp, done
-      release → stamp, then open the sheet (Done closes it)
+  → launchPrompt(seen set, current release, fresh?, demo?, forced?)
+      nil     → mark seen, done
+      release → mark seen, then open the sheet (Done closes it)
 Profile → What's new → same list, any time (current open, earlier folded)
 
-Web side menu → "What's new" (dot when seen ≠ fingerprint of my newest lines)
-  → /whats-new → PATCH user-settings { whatsNewSeen } → dot gone
+Web side menu → "What's new" (dot when one of my lines isn't in my seen set)
+  → /whats-new (unseen lines tagged New) → PATCH user-settings { whatsNewSeen } → dot gone
 Admin → Server Setup → Version card → "This release" (IT lines, upgrade notes)
                                     → "Newer releases" (after v1.0.0)
 ```
@@ -165,14 +182,16 @@ Admin → Server Setup → Version card → "This release" (IT lines, upgrade no
 
 | Case | Handling | Phase |
 | --- | --- | --- |
-| First release takes the phone from 1.0.141 to 1.0.0 | "Different from", not "newer than" (F4) | 3C |
+| First release takes the phone from 1.0.141 to 1.0.0 | Seen lines, no version order (W11, F4) | 3C |
+| A TestFlight tester read the lines as "In testing", then the release stamps them `1.0.0` | Same text, same keys: nothing new, no sheet (W11) | 3A, 3C |
+| The same sentence in two releases | Same key: the second shows as seen. Rare and harmless; accepted | 3A |
 | Staff phone updated from a build without this feature | No stored key but a server is set: counts as an update, the sheet shows (Die Kartei's rule) | 3C |
 | Fresh install | Stamped, no sheet; Profile has it | 3C |
-| Sign-out with "remove this phone's data" | Key kept (F6); the next person on the phone sees no repeat | 3C |
+| Sign-out with "remove this phone's data" | Seen set kept (F6); the next person on the phone sees no repeat | 3C |
 | The app is opened from a push straight into a chart | Sheet waits until Home is next shown | 3C |
 | Update required / too old / waiting room screens | No sheet on any gate (F8) | 3C |
 | A release with only web or server lines | Phone: stamped silently. Web: dot as usual | 3B, 3C |
-| A typo fixed in an already-read line | Fingerprint changes, the dot comes back once. Accepted; Q4's line markers would show it as unchanged if picked | 3B |
+| A typo fixed in an already-read line | New key: the line shows "New" once and the dot comes back. Accepted | 3B, 3C |
 | Test server on `main` gets new `[Unreleased]` lines every day | The dot comes back each time there is a new line for you: that is the point on a test server | 3B |
 | Demo visitor | Phone: no sheet. Web: the visitor's own row, reset with the space; reading the page must not count as a change that forces a reset (check `POSTS_THAT_ONLY_READ` in `apps/web/lib/demo/policy.ts`) | 3B, 3C |
 | Generated file missing | App builds already fail (Phase 2); tests use the fixture (F1); dev start runs `build` (F2) | 3A |
@@ -190,30 +209,34 @@ Setup, then the optional extras. Each phase adds its own line to `CHANGELOG.md` 
 
 - [ ] `packages/shared/src/whatsNew/` (`types.ts`, `select.ts`, `docsLinks.ts`, `index.ts`,
       `fixture.json`) and the `./whatsNew` export; `bun test` for every rule in W2 to W4 and the
-      edge table (unknown group, empty sections, "different from").
+      edge table (unknown group, empty sections, no version order).
 - [ ] A test that runs `toWhatsNew` from `scripts/release/changelog.ts` on a sample and checks it
       against `types.ts`.
 - [ ] Loaders `apps/mobile/src/whatsNew/data.ts` and `apps/web/lib/whatsNew/data.ts`; jest maps
       the generated file to the fixture.
+- [ ] `lineKey` and the seen-set helpers (W11), with tests for the edge rows marked 3A.
 - [ ] `apps/mobile/scripts/start.sh` and `run-android.sh` run `changelog.ts build` first (F2).
+- [ ] Docs: `developers/contributing` ("The changelog") gets the one-line-per-feature rule (W10,
+      Q8).
 - **Done when:** shared, web and mobile test jobs pass on a clean clone without the generated
   file; `pnpm start` works on a clean clone.
 
 ### 3B: the web page and the dot
 
 - [ ] Migration for `user_settings.whats_new_seen`; the settings route accepts it.
-- [ ] `/whats-new` page (W5 look, W2 filter, W3 current), "What's new" row with a dot in
-      `userDrawer.tsx`.
+- [ ] `/whats-new` page (W5 look, W2 filter, W3 current, "New" tags), "What's new" row with a
+      dot in `userDrawer.tsx`.
 - [ ] Demo: reading the page doesn't force a reset; a test.
 - [ ] Docs: `about/whats-new` says where it shows in the apps; `clinicians/getting-started`
       ("Your profile" neighbourhood) one line on the menu row; one screenshot.
-- **Done when:** on a seeded local server, a staff account sees the dot, opens the page, the dot
-  is gone after a reload; an admin sees admin lines a staff account doesn't; the demo test passes.
+- **Done when:** on a seeded local server, a staff account sees the dot, opens the page with its
+  lines tagged New, and after a reload the dot and the tags are gone; an admin sees admin lines a staff account doesn't; the demo test passes.
 
 ### 3C: the phone sheet and Profile (needs a phone release)
 
-- [ ] What's new list and sheet; Profile → What's new row (next to `AppVersionFooter`);
-      `launchPrompt` wired after the gates; TestFlight "In testing"; the DEBUG row.
+- [ ] What's new list and sheet; Profile → What's new row (next to `AppVersionFooter`) with
+      "New" tags; `launchPrompt` wired after the gates; TestFlight "In testing"; the "Changes on
+      the web" link (Q6); the DEBUG row.
 - [ ] Docs: `clinicians/mobile-app` ("Your profile"): the row and the once-after-update sheet;
       screenshots from the simulator.
 - **Done when:** on a simulator, a build with a stored older version shows the sheet once and not
@@ -228,25 +251,45 @@ Setup, then the optional extras. Each phase adds its own line to `CHANGELOG.md` 
 - **Done when:** an admin on a local server sees the running release's IT lines and upgrade notes;
   after the first tag, a test server one release behind lists the newer one.
 
-### 3E: extras Kyle picks on the board (Q4 to Q10)
+### 3E1: docs page filter and feed (Q9)
 
-Each picked item becomes its own lettered phase (3E1, 3E2…) with tasks written when picked.
+- [ ] A filter on `about/whats-new`: everyone, staff, admins, IT (client side; the page stays
+      static and shows every line without JavaScript).
+- [ ] An Atom feed of releases for IT at `/about/whats-new/feed.xml`, built with the docs (one
+      entry per release with a version, its lines and upgrade notes; `[Unreleased]` left out),
+      linked from the page and from `self-hosting/updating`.
+- Links from the apps to each release's anchor are W8 (3A), not here.
+- **Done when:** the built docs site serves a feed a reader (or `xmllint`) accepts, and the filter
+  shows only IT lines when IT is picked.
+
+### 3E2: what the update brings, on "Update Firstline" (Q7; after the parent plan's Phase 1)
+
+- [ ] When the phone shows "Update Firstline" (`apps/mobile/src/screens/UpdateRequiredScreen.tsx`,
+      `AppTooOldScreen.tsx`), list the `phone` lines of the releases newer than this build, from
+      the server's own copy of the changelog. Tasks are written when Phase 1 settles how the
+      phone learns what the server needs.
+
+Not planned: a "Tell my staff" announcement button in Server Setup (Q10: not now).
 
 ## Open questions
 
-All on the `whats-new-apps` board, recommended answer first.
+None open.
 
-| # | Question | Recommended default |
+## Decisions from Kyle
+
+All answered on 29 Dec 2026 on the `whats-new-apps` board, each with the recommended choice.
+
+| # | Question | Decision |
 | --- | --- | --- |
 | Q1 | Web: where and how loud? | Side-menu row with a dot and a `/whats-new` page; no pop-up |
 | Q2 | Phone: when does the sheet show? | Once per new phone version, after sign-in, on Home, never on a fresh install or demo |
 | Q3 | TestFlight and test servers: show unreleased lines? | Yes, as "In testing"; a new TestFlight build with new lines shows the sheet once |
-| Q4 | Mark lines that are new since your last look? | Yes, a small "New" tag on the web page and the Profile list |
+| Q4 | Mark lines that are new since your last look? | Yes, a small "New" tag on the web page and the Profile list (W11) |
 | Q5 | Icons and titles per line? | Group icons only; no titles (no format change) |
 | Q6 | Phone list: also show web lines from your server? | No; a link to the web page and the docs instead |
 | Q7 | "What the update brings" on the phone's Update Firstline screen? | Yes, after the parent plan's Phase 1 |
 | Q8 | Add Die Kartei's "one line per feature" rule? | Yes (W10) |
-| Q9 | Docs page extras | A filter (staff, admins, IT) and an Atom feed for IT |
+| Q9 | Docs page extras | All three: a filter (staff, admins, IT), an Atom feed for IT, links from the apps to each release (3E1, W8) |
 | Q10 | Server Setup: "Tell my staff" button that sends a release's staff lines as an announcement? | Not now |
 
 ## Rules for agents working on this
@@ -255,7 +298,7 @@ All on the `whats-new-apps` board, recommended answer first.
   worktree); 3A goes first and alone.
 - Don't edit `CLAUDE.md`, `AGENTS.md` or the parent plan's decisions; proposed edits go to
   `claude-md-changes.md`.
-- Don't change `CHANGELOG.md`'s format or `changelog.ts`'s output shape (Q5 decides).
+- Don't change `CHANGELOG.md`'s format or `changelog.ts`'s output shape (Q5: no titles).
 - Never type a version or date into `CHANGELOG.md`; add your phase's line under `[Unreleased]`.
 - Docs pages travel with their phase (rules in `apps/docs/CLAUDE.md`); the sidebar and "What
   leaves your server" are single-writer for the lead. Add new edge cases to the table in the same
@@ -278,9 +321,10 @@ All on the `whats-new-apps` board, recommended answer first.
 | 3B Web page and dot | Not started |
 | 3C Phone sheet and Profile | Not started |
 | 3D Server Setup | Not started; second half after `v1.0.0` |
-| 3E Extras | Waiting for the board |
+| 3E1 Docs filter and feed | Not started |
+| 3E2 Update screen lists the update | Not started; after the parent plan's Phase 1 |
 
-Next task: Kyle answers the `whats-new-apps` board; then 3A.
+Next task: 3A, on its own branch off `origin/main`.
 
 ## Sources
 
