@@ -36,3 +36,4 @@ export * from './leadRights';
 export * from './requests';
 export * from './missionSettings';
 export * from './listChanges';
+export * from './templateButtons';

@@ -42,8 +42,10 @@ import {
   chartingEffectOfPatch,
   patchChangesCharting,
   signedCaseRefusal,
+  drugButtonProblem,
   listChangeKind,
   signedStrikeRefusal,
+  unknownDrugButtons,
   type AnesthesiaErrorBody,
   type AnesthesiaErrorCode,
   type LeadEditableList,
@@ -1053,7 +1055,14 @@ export async function saveTemplate(
   return (await saveTemplateChange(handle, input, actor, by)).template;
 }
 
-/** `saveTemplate`, saying also whether the save changed anything (a line of history was written). */
+/**
+ * `saveTemplate`, saying also whether the save changed anything (a line of history was written).
+ *
+ * A drug button must be a drug: a row of the organization's drug list or a built-in drug
+ * (@firstline/shared/anesthesia, templateButtons.ts). Anything else is refused, whoever saves,
+ * so a button can never carry a dose. A stored template that already holds such a button is
+ * still read and listed; its next save is refused until the button is taken off.
+ */
 export async function saveTemplateChange(
   handle: AnesthesiaDbOrTx,
   input: CaseTemplateInput,
@@ -1064,6 +1073,9 @@ export async function saveTemplateChange(
     const name = await actorName(tx, actor);
     const [before] = await tx.select().from(caseTemplates).where(eq(caseTemplates.key, input.key)).for("update").limit(1);
     refuseIfChangedMeanwhile(before, input.basedOnUpdatedAt);
+    const listed = await tx.select({ key: drugList.key }).from(drugList);
+    const notDrugs = unknownDrugButtons(input.drugButtons, listed.map((d) => d.key));
+    if (notDrugs.length > 0) throw new AnesthesiaError("invalid", "Invalid request", notDrugs.map(drugButtonProblem));
     const values = {
       key: input.key,
       name: input.name,

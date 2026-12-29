@@ -373,6 +373,11 @@ the others come with their phase.
 - **A list save** takes the row's `updatedAt` as the editor read it (`basedOnUpdatedAt`,
   optional): when the stored row was changed since, 409 `changed_meanwhile`. A save that
   changes nothing writes no history line.
+- **A template's drug buttons are drugs, by key** (`unknownDrugButtons`, `templateButtons.ts`):
+  each is the key of a row of the organization's drug list, switched off or not, or of a
+  built-in drug. Anything else is 400 with a sentence naming the button, for admins and leads
+  alike, so a button cannot carry a dose. A template stored with such a button is still read;
+  its next save is refused until the button is taken off.
 - **Paper pages** go through the existing upload route
   (`POST /api/patient/{id}/upload-photo`), which takes the form fields `source` =
   `anesthesia_paper` and `caseId` together (`apps/web/lib/anesthesia/paperPage.ts`): the Beta

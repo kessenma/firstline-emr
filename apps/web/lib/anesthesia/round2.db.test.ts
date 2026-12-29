@@ -601,6 +601,44 @@ describe.skipIf(!url)("anesthesia round 2: routes and rights on a scratch databa
       }
     });
 
+    test("a template's drug buttons are drugs of the list, by key: anything else is refused, whoever saves", async () => {
+      await setSwitch(true);
+      const own = newKey("drug");
+      expect((await saveDrug(people.admin, drugBody(own))).status).toBe(200);
+      for (const who of [people.admin, people.lead]) {
+        const key = newKey("tpl");
+        // A dose typed after a key, a drug's name, a key of no list.
+        const refused = await saveTemplate(who, templateBody(key, { drugButtons: ["propofol", "bupivacaine_heavy 12 mg", "Ketamine", own] }));
+        expect({ who: who.lastName, status: refused.status, code: refused.body.code }).toEqual({ who: who.lastName, status: 400, code: "invalid" });
+        expect(refused.body.details).toEqual([
+          '"bupivacaine_heavy 12 mg" is not a drug on the drug list. A drug button is a drug from the list; a template holds no dose.',
+          '"Ketamine" is not a drug on the drug list. A drug button is a drug from the list; a template holds no dose.',
+        ]);
+        expect(await q(`select 1 from case_templates where key = $1`, [key])).toEqual([]);
+        // A built-in drug and a drug the organization added are buttons.
+        const saved = await saveTemplate(who, templateBody(key, { drugButtons: ["propofol", "antibiotic", own] }));
+        expect(saved.status).toBe(200);
+        expect(saved.body.template.drugButtons).toEqual(["propofol", "antibiotic", own]);
+      }
+      // A drug that is switched off is still a drug: its button stays, and the template saves.
+      expect((await saveDrug(people.admin, drugBody(own, { active: false }))).status).toBe(200);
+      const kept = newKey("tpl");
+      expect((await saveTemplate(people.admin, templateBody(kept, { drugButtons: [own] }))).status).toBe(200);
+
+      // A template stored before this rule with a button that is no drug: still listed as it
+      // is, refused on its next save, saved once the button is taken off.
+      const old = newKey("tpl");
+      await q(`insert into case_templates (key, name, steps, drug_buttons, reminders) values ($1, $2, '["anesthesia_start"]', '["ketamine 50 mg", "propofol"]', '[]')`, [old, `Made-up old ${old}`]);
+      const listed = await call(people.surgeon, templateRoute.GET as Handler, "GET", "/api/anesthesia/templates");
+      expect(listed.status).toBe(200);
+      expect(listed.body.templates.find((t: { key: string }) => t.key === old).drugButtons).toEqual(["ketamine 50 mg", "propofol"]);
+      const again = await saveTemplate(people.admin, templateBody(old, { name: `Made-up old ${old}`, drugButtons: ["ketamine 50 mg", "propofol"], active: false }));
+      expect(again.status).toBe(400);
+      expect(again.body.details).toEqual(['"ketamine 50 mg" is not a drug on the drug list. A drug button is a drug from the list; a template holds no dose.']);
+      expect((await one(`select active from case_templates where key = $1`, [old])).active).toBe(true);
+      expect((await saveTemplate(people.admin, templateBody(old, { name: `Made-up old ${old}`, drugButtons: ["propofol"] }))).status).toBe(200);
+    });
+
     test("when the mission is completed both rights end at once, and come back with it", async () => {
       await setMissionStatus(A, "completed");
       expect((await putSettings(people.lead, A.id, { recoveryRoundMinutes: 25 })).body.code).toBe("not_allowed");
