@@ -32,6 +32,7 @@ How to add a line:
 - [admins] [web] A Chart Access Record lists who opened which chart.
 - [admins] [web] An Appearance section for your logo and colors, used on staff pages and the phone.
 - [admins] [web] Server Setup shows the server's version number.
+- [admins] [web] A mission can have a surgical lead, shown beside the anesthesia lead wherever the mission's people are listed.
 - [staff] [web] An open anesthesia case shows the assessment's key facts (beta).
 - [staff] [web] The chart's Medications lists what was given in theatre (beta).
 - [staff] [web] A procedure note can be filled from the case.
