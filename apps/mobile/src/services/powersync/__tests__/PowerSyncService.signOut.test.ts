@@ -123,4 +123,82 @@ describe('PowerSyncService sign-out', () => {
     expect(openDatabases()).toHaveLength(0);
     expect(deleteDbFiles).toHaveBeenCalledWith('test.db');
   });
+
+  // IOS3: with SDK 2.1.0 a sync attempt whose connection closed while opening never ended,
+  // and the SDK's disconnect() (also called by close()) waits for it, so sign-out waited
+  // forever and "remove data" never ran. Sign-out now goes on after RELEASE_TIMEOUT_MS.
+  describe('when the SDK never finishes disconnecting', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    function stuck(db: any) {
+      db.disconnect.mockImplementation(() => new Promise(() => {}));
+      db.close.mockImplementation(() => new Promise(() => {}));
+    }
+
+    it('sign-out still finishes and the next sign-in opens a database', async () => {
+      const service = new PowerSyncService();
+      await service.initialize(config);
+      stuck(FakeDb.instances[0]);
+
+      let finished = false;
+      const signOut = service.closeForSignOut().then(() => (finished = true));
+      await jest.advanceTimersByTimeAsync(9_000);
+      expect(finished).toBe(false);
+      await jest.advanceTimersByTimeAsync(12_000);
+      await signOut;
+      expect(finished).toBe(true);
+      expect(service.getDatabase()).toBeNull();
+
+      await service.initialize(config);
+      expect(service.getDatabase()).toBe(FakeDb.instances[1]);
+    });
+
+    it('"remove data" still deletes the file', async () => {
+      const service = new PowerSyncService();
+      await service.initialize(config);
+      stuck(FakeDb.instances[0]);
+
+      const clearing = service.clearForNewAccount();
+      await jest.advanceTimersByTimeAsync(21_000);
+      await clearing;
+      expect(deleteDbFiles).toHaveBeenCalledWith('test.db');
+    });
+  });
+
+  describe('reconnect', () => {
+    beforeEach(() => {
+      jest.useFakeTimers();
+      jest.spyOn(console, 'warn').mockImplementation(() => {});
+      jest.spyOn(console, 'log').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      jest.useRealTimers();
+      jest.restoreAllMocks();
+    });
+
+    it('stops waiting on a connect that never returns, so a later reconnect runs', async () => {
+      const service = new PowerSyncService();
+      await service.initialize(config);
+      const db = FakeDb.instances[0] as any;
+      db.connected = false;
+      db.connect.mockImplementationOnce(() => new Promise(() => {}));
+
+      const first = service.reconnect();
+      await jest.advanceTimersByTimeAsync(61_000);
+      await first;
+
+      db.connect.mockClear();
+      const second = service.reconnect();
+      await jest.advanceTimersByTimeAsync(5_000);
+      await second;
+      expect(db.connect).toHaveBeenCalledTimes(1);
+    });
+  });
 });

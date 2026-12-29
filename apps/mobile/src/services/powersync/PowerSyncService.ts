@@ -109,6 +109,13 @@ const DB_READY_TIMEOUT_MS = 45_000;
 // blocking the steps that run after initialize().
 const CONNECT_TIMEOUT_MS = 60_000;
 
+// Sign-out and "remove data" wait this long for the sync to stop and the database to close.
+// The SDK's disconnect() waits for the running sync attempt to end; with SDK 2.1.0 an attempt
+// whose connection closed while opening never ended, so sign-out waited forever and the
+// data was never removed (patches/@powersync__shared-internals@1.1.1.patch fixes the cause).
+// Past this, sign-out goes on without it.
+const RELEASE_TIMEOUT_MS = 10_000;
+
 // PowerSync Service Events
 export interface PowerSyncServiceEvents {
   onSyncStatusChange: (status: SyncStatus) => void;
@@ -1689,7 +1696,19 @@ export class PowerSyncService {
       }
 
       console.log('[PowerSync] Reconnecting sync stream...');
-      await this.db.connect(this.buildConnector(), this.buildConnectOptions());
+      // Bounded like connect(): the SDK keeps trying on its own, and a connect that never
+      // returned would leave isReconnecting set, so every later reconnect (foreground,
+      // Wi-Fi back) would be skipped.
+      try {
+        await withTimeout(
+          this.db.connect(this.buildConnector(), this.buildConnectOptions()),
+          CONNECT_TIMEOUT_MS,
+          'Reconnect',
+        );
+      } catch (connectError) {
+        if (!(connectError instanceof PowerSyncTimeoutError)) throw connectError;
+        console.warn('[PowerSync] Reconnect timed out — the SDK will keep retrying');
+      }
       this.reconnectAttempts = 0;
       this.eventListeners.emit('onConnected');
       console.log('[PowerSync] Sync stream reconnected');
@@ -1841,8 +1860,17 @@ export class PowerSyncService {
     uploadRefusalStore.dismissAll();
 
     if (db) {
-      try { await db.disconnect(); } catch { /* ignore */ }
-      try { await db.close(); } catch { /* ignore */ }
+      // Bounded: a disconnect that never returns must not hold up sign-out (RELEASE_TIMEOUT_MS).
+      try {
+        await withTimeout(db.disconnect(), RELEASE_TIMEOUT_MS, 'Disconnect');
+      } catch (error) {
+        console.warn('[PowerSync] Sync did not stop cleanly; closing anyway:', errorForLog(error));
+      }
+      try {
+        await withTimeout(db.close(), RELEASE_TIMEOUT_MS, 'Closing the database');
+      } catch (error) {
+        console.warn('[PowerSync] Database did not close cleanly:', errorForLog(error));
+      }
       this.eventListeners.emit('onDisconnected');
     }
   }
