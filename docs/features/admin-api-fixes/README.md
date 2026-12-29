@@ -107,6 +107,10 @@ One branch per phase, off `origin/main`. P1, P2 and P3 touch different files and
 - [ ] Dates and ids that don't parse return 400, not 500, in the routes the audit names.
 - [ ] Phone list calls (backups, storage files) show errors instead of empty lists. `checkAdminApiHealth` treats a 5xx as unhealthy.
 - [ ] Remove the `adminApi` methods that no screen calls.
+- [ ] Admin notices (`POST /api/notifications/admin`) go only to approved accounts, not pending or denied ones (found in P2).
+- [ ] The phone shows the route's `error` text when a send or save is refused, not only the status code.
+- [ ] Phone New Signups leaves out denied users (`authorized = false`), as the Denied list holds them (found in P3). Check whether the web list does the same.
+- [ ] Patient intake's confirmation message is saved but nothing sends it: send it after intake, or remove the field. Pick the smaller change and say which (found in P1).
 
 **Done when:** the web session-expired modal opens on an expired session in a browser pass, the phone still signs out or refreshes as before on the simulator, and the guard lists every admin route.
 
@@ -147,10 +151,12 @@ None open. Q5-Q7 were answered on the survey board `admin-api`.
 
 | Phase | Status |
 |-------|--------|
-| P1 Data loss, wrong actions, access | not started |
-| P2 Web screens | not started |
-| P3 Phone admin | not started |
+| P1 Data loss, wrong actions, access | on main (d425a76c, 29 Dec) |
+| P2 Web screens | on main (219e933e, 29 Dec). MedEvac filter removed: the MedEvac table was dropped in migration 0010. Announcement/Reminder filters removed: those types live in admin notices. |
+| P3 Phone admin | on main (219e933e, 29 Dec). CSV export is real; PDF removed (the app can show PDFs but not make them). |
 | P3B Missing tables synced to admins | not started |
 | P4 Session errors and edges | not started |
 
-**Next task:** P1, P2 and P3 in parallel.
+**Next task:** P3B and P4 in parallel.
+
+The translation-service part of P2 goes live only when that service is redeployed in Coolify. The deploy workflow doesn't build it.
