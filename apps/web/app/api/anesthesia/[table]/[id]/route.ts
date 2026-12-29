@@ -9,11 +9,11 @@ export const dynamic = "force-dynamic";
 
 import { NextRequest, NextResponse } from "next/server";
 import {
-  ENTRY_ROUTE_SEGMENTS,
-  isEntrySegment,
+  SERVER_ENTRY_ROUTE_SEGMENTS,
+  isServerEntrySegment,
   isUuid,
-  validateEntryPatch,
-  type EntryWriteResponse,
+  validateServerEntryPatch,
+  type ServerEntryWriteResponse,
 } from "@firstline/shared/anesthesia";
 import { db } from "@/db";
 import {
@@ -33,9 +33,9 @@ export async function PATCH(request: NextRequest, props: Params) {
     const gate = await writeGate(request);
     if (!gate.ok) return gate.response;
     const { table: segment, id } = await props.params;
-    if (!isEntrySegment(segment) || !isUuid(id)) return NOT_FOUND();
-    const table = ENTRY_ROUTE_SEGMENTS[segment];
-    const parsed = validateEntryPatch(table, await readJson(request));
+    if (!isServerEntrySegment(segment) || !isUuid(id)) return NOT_FOUND();
+    const table = SERVER_ENTRY_ROUTE_SEGMENTS[segment];
+    const parsed = validateServerEntryPatch(table, await readJson(request));
     // An edit is not a malformed request: it is the one thing an entry never takes.
     if (!parsed.ok) return refuse("append_only", "An entry can't be changed, only struck.", parsed.errors);
 
@@ -45,7 +45,7 @@ export async function PATCH(request: NextRequest, props: Params) {
     if (!(await mayOpen(gate.session, where.patientId, request, found))) return NOT_FOUND();
 
     const result = await updateEntry(db, table, id, parsed.value, gate.actor);
-    return NextResponse.json(result satisfies EntryWriteResponse);
+    return NextResponse.json(result satisfies ServerEntryWriteResponse);
   } catch (error) {
     return anesthesiaErrorResponse(error, "entry PATCH");
   }

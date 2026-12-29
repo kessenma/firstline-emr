@@ -64,6 +64,8 @@ const WHY = {
     "Beta features: the list is shown; a switch changes the app for every visitor, so none can be moved. The seed has the anesthesia record on",
   anesthesiaRecord:
     "The anesthesia record (on for every visitor): cases, entries, assessments and signing are real, the reset undoes them",
+  anesthesiaRound2:
+    "A mission's Anesthesia settings and requests for anesthesia: real, each in the visitor's own space; the reset undoes them",
   anesthesiaLimitTable:
     "Picking the local anesthetic limit table: real, on the shared demo; the reset puts it back to none picked",
   givenInTheatre:
@@ -369,6 +371,9 @@ const OTHER_RULES: DemoRule[] = [
   both("/api/anesthesia/cases/[caseId]", "allow", "allow", WHY.anesthesiaRecord),
   both("/api/anesthesia/[table]", "allow", "allow", WHY.anesthesiaRecord),
   write("/api/anesthesia/[table]/[id]", "allow", WHY.anesthesiaRecord),
+  both("/api/anesthesia/mission-settings", "allow", "allow", WHY.anesthesiaRound2),
+  both("/api/anesthesia/requests", "allow", "allow", WHY.anesthesiaRound2),
+  both("/api/anesthesia/requests/[id]", "allow", "allow", WHY.anesthesiaRound2),
   both("/api/anesthesia/clearance", "allow", "allow", WHY.anesthesiaRecord),
   read("/api/anesthesia/given", "allow", WHY.givenInTheatre),
   read("/api/anesthesia/list-facts", "allow", WHY.listFacts),

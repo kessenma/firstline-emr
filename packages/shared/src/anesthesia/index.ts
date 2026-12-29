@@ -31,6 +31,12 @@ export * from './totals';
 export * from './shortCase';
 export * from './infusions';
 export * from './handoffs';
+// Round 2, Phase 5B: the entry tables the server's routes take, and the lead's rights.
+export * from './serverEntries';
+export * from './leadRights';
 export * from './requests';
 export * from './missionSettings';
 export * from './listChanges';
+export * from './templateButtons';
+// Round 2, Phase 6: the words and the form of a mission's Anesthesia settings page.
+export * from './settingsPage';

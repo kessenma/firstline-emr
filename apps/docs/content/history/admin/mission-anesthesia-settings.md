@@ -1,0 +1,1 @@
+- 2026-12-29: Each mission has an Anesthesia settings page: four settings its anesthesia lead or an admin answers, with the team beside them.

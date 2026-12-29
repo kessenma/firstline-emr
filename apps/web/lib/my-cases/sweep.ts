@@ -14,6 +14,7 @@ import {
 import { db } from "@/db";
 import { caseListDrafts, missionCaseSettings, missions } from "@/db/schema";
 import { errorSummary } from "@/lib/errorSummary";
+import { runAnesthesiaRequestSweep } from "@/lib/anesthesia/requests";
 import { noListTomorrow, waitingPatients } from "./list";
 import { noticeText, sendCaseNotice } from "./notices";
 import { loadScope, plannersOf } from "./scope";
@@ -143,6 +144,8 @@ export async function runMyCasesSweep(now: Date = new Date()): Promise<number> {
     ["draft reminder", sweepDraftReminders],
     ["no list tomorrow", sweepNoListTomorrow],
     ["before arrival", sweepBeforeArrival],
+    // Anesthesia round 2 (D26): a "now" request nobody took is passed up once.
+    ["anesthesia requests", runAnesthesiaRequestSweep],
   ] as const) {
     try {
       sent += await step(now);

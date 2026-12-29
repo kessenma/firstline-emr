@@ -91,6 +91,9 @@ const MAY_NAME_A_KIND: Record<string, string> = {
   "apps/web/app/api/admin/profile-update-requests/[requestId]/route.ts": "An admin approves or declines it.",
   "apps/web/lib/accountWords.allow.ts": "Names the file of built-in kinds: one kind's name is also a stored account word.",
   "apps/web/lib/clinicianWord.allow.ts": "The same, for the guard on the words staff read.",
+  // A reader that only shows the label.
+  "apps/web/lib/anesthesia-settings/team.ts":
+    "The team of a mission's Anesthesia settings page: answers each member's level as words on a line. Decides nothing.",
   // Copies of the data.
   "apps/web/lib/backup/tables.ts": "The catalogue is in a server backup.",
   "apps/web/lib/backup/columnMaps.ts": "The columns a backup holds, and the order tables land in.",

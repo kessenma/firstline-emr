@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
-    const gate = await listWriteGate(request);
+    const gate = await listWriteGate(request, "la_limit_tables");
     if (!gate.ok) return gate.response;
     const parsed = validateLimitTableChoice(await readJson(request));
     if (!parsed.ok) return badRequest(parsed.errors);
