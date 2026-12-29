@@ -1,3 +1,4 @@
+- 2026-12-28: A mission can have a surgical lead, shown beside the anesthesia lead wherever its people are listed. (54e9ec4a)
 - 2026-12-28: Mission members live in their own list that keeps who joined when and who added them. (20d847f8)
 - 2026-12-28: Each mission has Cases settings (style, planners, anesthesia, rooms, time zone, reminder) and Copy settings from an earlier mission. (bc0df738)
 - 2026-12-14: Mission files open for every staff member while the mission is planned or active. (49db4ceb)

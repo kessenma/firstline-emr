@@ -107,7 +107,9 @@ and by the web and phone screens to show or hide buttons. It reads three things:
 
 - the account: admin, clinician or triage (the same account types as above);
 - the mission's markers: **planner** and **anesthesia lead** are marks an admin puts on an account
-  for one mission (`mission_roles`), never account types;
+  for one mission (`mission_roles`), never account types. A third mark, **surgical lead**, is a
+  label shown after a name: `decide` gets no flag for it and it opens nothing. Its words, like the other two's, live in
+  <Source path="packages/shared/src/my-cases/missionRoleLabels.ts" />;
 - the mission's **case style**: *Pick your own*, *Picks need the planner's OK* or *Planner
   assigns*.
 
@@ -116,13 +118,15 @@ and by the web and phone screens to show or hide buttons. It reads three things:
 | Admins | Everything, on every mission, without a marker: settings, markers, local staff, planning |
 | Planners | Plan, arrange, put people on and take them off, accept asks, publish, import, call |
 | Anesthesia lead | The same, for anesthesia places only |
+| Surgical lead | Nothing from the mark: it is a label. It does not let them plan, publish or open any chart |
 | Clinicians | Plan a case or put themselves on one (an ask under *Picks need the planner's OK*; neither under *Planner assigns*), answer calls, take themselves off; under *Pick your own* without a planner, arrange the cases they are on |
 | Triage | Read the list; take themselves off |
 
 Before `decide`, every read and write of a mission's list checks who the caller is to that
 mission (`canReadMission` and `canWriteMission` in <Source path="apps/web/lib/my-cases/scope.ts" />):
 a current member (`team_members`, read through <Source path="apps/web/lib/missions/membership.ts" />),
-one of its planners or its anesthesia lead, or an admin. Anyone else gets 404 "Mission Not Found",
+one of its planners or its anesthesia lead (the markers that plan, `PLANNING_MISSION_ROLES` in
+<Source path="packages/shared/src/my-cases/api.ts" />), or an admin. Anyone else gets 404 "Mission Not Found",
 the same answer as for a mission that doesn't exist. The organization's own list (no mission) is
 open to every approved account, and `mine=1` lists only the caller's own cases. Two exceptions:
 someone on a case may start it and take themselves off it, and someone a call reached may answer
