@@ -50,9 +50,11 @@ jobs:
         with:
           bun-version: 1.4.5
 
-      # web... includes @firstline/shared; the mobile tree is left out.
+      # web... includes @firstline/shared. mobile too: some web tests read the phone's code
+      # (lib/notes/noteAuthor.test.ts imports apps/mobile/src/utils/apiPayload.ts), and since
+      # pnpm 9 a filtered install no longer links the workspace packages of projects left out.
       - name: 📦 Install dependencies
-        run: pnpm install --frozen-lockfile --filter 'web...' --filter '@firstline/cli...'
+        run: pnpm install --frozen-lockfile --filter 'web...' --filter '@firstline/cli...' --filter mobile
 
       - name: 🧪 apps/web
         working-directory: apps/web
