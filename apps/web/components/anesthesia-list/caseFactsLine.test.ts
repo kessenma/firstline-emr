@@ -10,8 +10,8 @@ import type { CaseListFacts, ListFacts, ListFactsResponse } from "@firstline/sha
 import { ANESTHESIA_BETA_NOTE } from "@firstline/shared/beta-features";
 import type { CaseListItem } from "@firstline/shared/my-cases";
 import { CaseRow } from "@/components/my-cases/CaseRow";
-import { CaseFactsLine, CaseFactsNote, caseFactsLine } from "./CaseFactsLine";
-import { caseFactsOf, listFactsUrl } from "./useCaseFacts";
+import { CaseFactsLine, CaseFactsList, CaseFactsNote, caseFactsLine } from "./CaseFactsLine";
+import { caseFactsOf, listClock, listFactsUrl } from "./useCaseFacts";
 
 const iso = (clock: string) => `2026-03-03T${clock}:00.000Z`;
 const utcClock = (moment: string) => moment.slice(11, 16);
@@ -127,6 +127,18 @@ describe("the line under a running case", () => {
     expect(note([entry()], [{ id: "another-case" }])).toBe("");
   });
 
+  test("where cases are drawn as blocks, the lines are a short list in the list's own order, each naming its case", () => {
+    const cases = [listItem({ id: "second-in-the-list", room: "OR 2" }), listItem(), listItem({ id: "no-facts" })];
+    const read = caseFactsOf(answer([entry(), entry({ missingCount: 40 }, { caseId: "second-in-the-list" })]));
+    const html = renderToStaticMarkup(React.createElement(CaseFactsList, { facts: read, shown: cases }));
+    // The order is the list's, whatever the facts say; a case without facts is not listed.
+    expect([...html.matchAll(/data-case-facts-of="([^"]+)"/g)].map((m) => m[1])).toEqual(["second-in-the-list", CASE]);
+    expect(text(html)).toContain("OR 2 · M.P. · #1042 · Made-up operation");
+    expect(text(html)).toContain("121/77 · pulse 81 · SpO2 97 · 6 min ago");
+    expect(html.split("data-anesthesia-facts=").length - 1).toBe(2);
+    expect(renderToStaticMarkup(React.createElement(CaseFactsList, { facts: caseFactsOf(answer([])), shown: cases }))).toBe("");
+  });
+
   test("the answer is read by case, and an answer that is not the route's shape gives nothing", () => {
     const read = caseFactsOf(answer([entry()]));
     expect([...read.byCase.keys()]).toEqual([CASE]);
@@ -134,6 +146,20 @@ describe("the line under a running case", () => {
     for (const bad of [null, undefined, {} as ListFactsResponse, { readAt: "not a time", cases: [] }, { readAt: iso("14:42"), cases: null } as unknown as ListFactsResponse]) {
       expect(caseFactsOf(bad).byCase.size).toBe(0);
     }
+  });
+
+  test("a time of day is written as the page writes its own: the viewer's clock, in the zone their time display names", () => {
+    const at = "2026-03-03T11:36:00.000Z";
+    const prefs = (timeFormat: "12h" | "24h", timeZoneMode: "mission" | "device" | "home", homeTimeZone: string | null = null) => ({ timeFormat, timeZoneMode, homeTimeZone });
+    expect(listClock(prefs("24h", "mission"), "Asia/Amman")(at)).toBe("14:36");
+    expect(listClock(prefs("12h", "mission"), "Asia/Amman")(at)).toMatch(/^2:36\sPM$/);
+    expect(listClock(prefs("24h", "home", "America/New_York"), "Asia/Amman")(at)).toBe("06:36");
+    expect(listClock(prefs("24h", "mission"), "Asia/Amman")("not a time")).toBe("--:--");
+    // The row's line takes that clock for the round's time; the age beside it does not depend on it.
+    const withClock = { ...caseFactsOf(answer([entry({ lastRound: { at, time: "11:36", text: "121/77 · pulse 81 · SpO2 97", ageMs: 6 * 60_000, age: "6 min ago" } })])), clock: listClock(prefs("24h", "mission"), "Asia/Amman") };
+    expect(text(renderToStaticMarkup(React.createElement(React.Fragment, null, caseFactsLine(withClock, CASE))))).toContain("14:36 · 121/77 · pulse 81 · SpO2 97 · 6 min ago");
+    // The zone is the page's business, not the route's: it is not sent.
+    expect(listFactsUrl({ missionId: "mission-1", from: "2026-03-03", to: "2026-03-03", missionZone: "Asia/Amman" })).not.toContain("Amman");
   });
 
   test("the page asks with its list's own query, and no faster than the list", () => {

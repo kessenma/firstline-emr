@@ -11,6 +11,9 @@
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { CaseListFacts, ListFactsResponse } from "@firstline/shared/anesthesia";
+// The page's own time display (My cases' code, read here and not changed).
+import { displayZone, formatClock, isZone, type TimePrefs } from "@/components/my-cases/dayTimes";
+import { useTimePrefs } from "@/components/my-cases/useTimePrefs";
 
 /** The case list's own pace (LIST_OPTIONS in components/my-cases/useCaseData.ts). */
 const LIST_PACE = { staleTime: 15_000, refetchOnMount: true as const, refetchOnWindowFocus: true as const, refetchInterval: 60_000 };
@@ -21,6 +24,8 @@ export interface CaseFactsQuery {
   from: string;
   to: string;
   mine?: boolean;
+  /** The mission's time zone (its Cases settings), for a time of day shown as the page shows its own. */
+  missionZone?: string | null;
 }
 
 export interface CaseFacts {
@@ -28,6 +33,20 @@ export interface CaseFacts {
   byCase: ReadonlyMap<string, CaseListFacts>;
   /** The moment the facts were read; every age in them counts up to it. */
   readAtMs: number;
+  /** A moment as a time of day, in the viewer's time display. Unset: this device's 24-hour clock. */
+  clock?: (iso: string) => string;
+}
+
+/**
+ * A moment as the page writes its own times: the viewer's 12 or 24 hour choice, in the zone their
+ * time display names (the mission's, this device's or their home zone).
+ */
+export function listClock(prefs: TimePrefs, missionZone: string | null | undefined): (iso: string) => string {
+  return (iso) => {
+    const instant = new Date(iso);
+    if (Number.isNaN(instant.getTime())) return "--:--";
+    return formatClock(instant, displayZone(prefs, isZone(missionZone) ? missionZone : null), prefs.timeFormat);
+  };
 }
 
 const NONE: CaseFacts = { byCase: new Map(), readAtMs: 0 };
@@ -57,5 +76,6 @@ export function useCaseFacts(q: CaseFactsQuery, enabled = true): CaseFacts {
     retry: false,
     ...LIST_PACE,
   });
-  return useMemo(() => caseFactsOf(query.data), [query.data]);
+  const { prefs } = useTimePrefs();
+  return useMemo(() => ({ ...caseFactsOf(query.data), clock: listClock(prefs, q.missionZone) }), [query.data, prefs, q.missionZone]);
 }

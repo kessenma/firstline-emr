@@ -3,6 +3,7 @@
 // anesthesia record says of the case right now, for someone who may open that record.
 //
 // The words come from listFactsLine (@firstline/shared/anesthesia), shared with the phone.
+// A time of day is written as the page writes its own (the viewer's time display).
 // Plain text in one style: no colour, icon, order or mark depends on a value, and the last
 // round is one piece with its time and its age. A case without facts renders nothing, so its
 // row is as it was.
@@ -31,7 +32,36 @@ export function CaseFactsLine({ entry, readAtMs, clock }: { entry: CaseListFacts
 /** The line of one case, or nothing when the viewer has no facts for it. */
 export function caseFactsLine(facts: CaseFacts, caseId: string): React.ReactNode {
   const entry = facts.byCase.get(caseId);
-  return entry ? <CaseFactsLine entry={entry} readAtMs={facts.readAtMs} /> : undefined;
+  return entry ? <CaseFactsLine entry={entry} readAtMs={facts.readAtMs} clock={facts.clock} /> : undefined;
+}
+
+/** What the short list below needs of a case: what its row already shows. */
+export interface ListedCase {
+  id: string;
+  room?: string | null;
+  operation?: string | null;
+  patient: { initials: string; mrn?: string | null };
+}
+
+/**
+ * For a view that draws cases as blocks on an hour scale and not as rows (the Theatre list's Day
+ * view): the lines of its running and recovering cases as a short list, in the list's own order.
+ * Each entry names the case as its row does. A block's height follows the planned minutes, so
+ * a line inside it could be cut off; here the last round always shows with its age.
+ */
+export function CaseFactsList({ facts, shown }: { facts: CaseFacts; shown: ReadonlyArray<ListedCase> }) {
+  const listed = shown.filter((c) => facts.byCase.has(c.id));
+  if (listed.length === 0) return null;
+  return (
+    <ul data-anesthesia-facts-list aria-label="Running cases, from the anesthesia record" className="flex flex-col gap-1.5">
+      {listed.map((c) => (
+        <li key={c.id} data-case-facts-of={c.id} className="flex flex-col gap-0.5">
+          <span className="text-sm">{[c.room, c.patient.initials, c.patient.mrn ? `#${c.patient.mrn}` : null, c.operation].filter(Boolean).join(" · ")}</span>
+          {caseFactsLine(facts, c.id)}
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 /** Under the list's title, while any row shows the line: the anesthesia record's Beta sentence. */
