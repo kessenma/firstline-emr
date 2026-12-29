@@ -42,6 +42,9 @@ const { __service: powerSync } = jest.requireMock('../powersync/PowerSyncService
 
 import { askSignOut, ensureLocalDataBelongsTo, prepareLocalData, prepareSignIn } from '../LocalDataGuard';
 
+/** The question's line about the copy it offers (PR-Q9). */
+const SHARE_NOTE = '\n\nShare a copy keeps them as text. The copy includes patient details.';
+
 /** Answer each Alert in turn by button text; records what each one said. */
 function answerAlerts(answers: string[]) {
   const seen: { title: string; message: string; buttons: string[] }[] = [];
@@ -72,9 +75,10 @@ describe('another person signs in on this phone', () => {
     expect(seen[0].title).toBe('Unsent changes');
     expect(seen[0].message).toBe(
       "2 refused anesthesia record changes from the last person who signed in here haven't been sent yet. " +
-        'They can sign in to send them. Or discard them to continue.',
+        'They can sign in to send them. Or discard them to continue.' +
+        SHARE_NOTE,
     );
-    expect(seen[0].buttons).toEqual(['Cancel', 'Discard']);
+    expect(seen[0].buttons).toEqual(['Cancel', 'Discard', 'Share a copy']);
     expect(powerSync.clearForNewAccount).not.toHaveBeenCalled();
   });
 
@@ -107,9 +111,10 @@ describe('switching server while signed in', () => {
     ).resolves.toBe('cancel');
     expect(seen[0].message).toBe(
       "2 refused anesthesia record changes on this phone haven't been sent to org.example.org yet. " +
-        'Refused anesthesia record changes are sent again from their case. Cancel to go back, or discard them.',
+        'Refused anesthesia record changes are sent again from their case. Cancel to go back, or discard them.' +
+        SHARE_NOTE,
     );
-    expect(seen[0].buttons).toEqual(['Cancel', 'Discard']);
+    expect(seen[0].buttons).toEqual(['Cancel', 'Discard', 'Share a copy']);
   });
 });
 
@@ -121,14 +126,17 @@ describe('removing the data at sign-out', () => {
     await expect(askSignOut()).resolves.toBeNull();
     expect(seen[1].message).toBe(
       "2 changes and 1 refused anesthesia record change on this phone haven't been sent yet. " +
-        'Send them before removing the data?',
+        'Send them before removing the data?' +
+        SHARE_NOTE,
     );
+    expect(seen[1].buttons).toEqual(['Cancel', 'Discard', 'Send now', 'Share a copy']);
     expect(seen[2].title).toBe('Not sent yet');
     expect(seen[2].message).toBe(
       "1 refused anesthesia record change still haven't been sent. Refused anesthesia record changes " +
-        'are sent again from their case. Cancel to go back, or discard them with the data.',
+        'are sent again from their case. Cancel to go back, or discard them with the data.' +
+        SHARE_NOTE,
     );
-    expect(seen[2].buttons).toEqual(['Cancel', 'Discard']);
+    expect(seen[2].buttons).toEqual(['Cancel', 'Discard', 'Share a copy']);
     expect(powerSync.clearForNewAccount).not.toHaveBeenCalled();
   });
 
