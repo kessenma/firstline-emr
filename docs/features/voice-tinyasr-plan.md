@@ -221,9 +221,9 @@ None open.
 | Phase | Status | Branch |
 |---|---|---|
 | 0 Groundwork | done | `feat/tinyasr-voice` |
-| 1 Engine on both phones | done on the iOS simulator and Android emulator; TestFlight and a Pixel run to come | `feat/tinyasr-voice` |
+| 1 Engine on both phones | done on the iOS simulator, the Android emulator and the Pixel 9a (2026-12-29: pack download 7 s, test clip from file and the same clip played to the real mic both transcribed); TestFlight to come | `feat/tinyasr-voice` |
 | 2 Languages | not started | |
 | 3 Admin switch | not started | |
 
 Next task: Kyle tests Phase 1 from TestFlight (iPhone: switch on **Use TinyASR for dictation
-(beta)**) and on the Pixel; then Phase 2 (dictation languages).
+(beta)**); then Phase 2 (dictation languages).
