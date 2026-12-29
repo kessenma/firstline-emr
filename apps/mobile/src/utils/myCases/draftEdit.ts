@@ -182,3 +182,18 @@ export function moveInRoom(
 export function nextPosition(roomItems: readonly { listPosition: number | null }[]): number {
   return roomItems.reduce((max, i) => Math.max(max, i.listPosition ?? 0), 0) + 1;
 }
+
+/**
+ * Where a case goes when the planner moves it to another room: after the cases already there
+ * that day (standby and cancelled ones don't hold a place). Without it the moved case kept its
+ * old number, and the room showed two "#1".
+ */
+export function placeInNewRoom(
+  items: readonly { id: string; plannedOn: string | null; room: string | null; listPosition: number | null; standby: boolean; cancelledAt: string | null }[],
+  caseId: string,
+  day: string | null,
+  room: string | null,
+): number {
+  const key = (r: string | null) => r?.trim() || null;
+  return nextPosition(items.filter((i) => i.id !== caseId && i.plannedOn === day && key(i.room) === key(room) && !i.standby && !i.cancelledAt));
+}
