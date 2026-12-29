@@ -148,3 +148,27 @@ export function validateCaseCreate(body: unknown): ValidationResult<CaseCreateIn
     },
   };
 }
+
+// --- The short Missing list (plan D9) ---
+
+/**
+ * Draft, not yet checked by a clinician. The lines a short case's Missing list can carry, in
+ * their order. A short case has no template, no checklist pause and no monitors question, so
+ * none of the full list's other lines apply to it. It lists gaps; it judges no value.
+ */
+export const SHORT_CASE_MISSING = {
+  anesthesia_start: 'No start time',
+  anesthesia_end: 'No end time',
+  no_dose: 'No dose charted',
+  no_note: 'No note',
+} as const;
+export type ShortCaseMissingKey = keyof typeof SHORT_CASE_MISSING;
+
+/**
+ * Draft, not yet checked by a clinician. The kinds whose record lists "No dose charted" when it
+ * has neither a dose nor a drip: a block and a sedation. A line placed with no dose is no gap.
+ */
+export const SHORT_KINDS_THAT_NEED_A_DOSE: readonly ShortCaseKind[] = ['nerve_block', 'sedation_elsewhere'];
+
+/** The mark every screen puts beside the short Missing list while it is a draft. */
+export const SHORT_CASE_MISSING_NOTE = DRAFT_LABEL;

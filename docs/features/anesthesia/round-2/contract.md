@@ -82,6 +82,22 @@ missions, `ORG_SCOPE`), as My cases' tables do: a null key never lands in a sync
 - A short case is anesthesia work outside an operation (plan D9). It is always started now, and
   it never moves the patient's status.
 
+#### The short Missing list
+
+Draft, not yet checked by a clinician (`SHORT_CASE_MISSING`, `SHORT_KINDS_THAT_NEED_A_DOSE` in
+`packages/shared/src/anesthesia/shortCase.ts`; read by `shortMissingList` in `missing.ts`). A
+short case is asked these four things and nothing else of the full list:
+
+| Line | Listed when |
+| --- | --- |
+| No start time | The step "Anesthesia start" is not charted |
+| No end time | The step "Anesthesia end" is not charted |
+| No dose charted | The kind is `nerve_block` or `sedation_elsewhere`, and the case has no dose and no drip that counts |
+| No note | No note with text is charted |
+
+A struck entry does not count. A line placed with no dose is not a gap. Like the full list, it
+lists gaps and judges no value.
+
 ### `patient_media`: a paper page names its case
 
 | Column | Type | Notes |
