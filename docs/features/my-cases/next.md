@@ -195,6 +195,9 @@ with a recommended answer first.
 | Q41 | Planned operation and minutes recorded when a patient is cleared; whether suggestions use them is a scheduling assistant setting |
 | Q42 | Reasons travel with the draft (a short list on each new case) |
 | Q43 | Age and weight in the case list for planners and admins only |
+| IOS1 | Calls for help on places a room doesn't have to fill (an assistant) stay off the phone; it lists calls for empty required places only |
+| IOS2 | Later: the phone's Theatre list numbers places as on screen, like the web, instead of the stored list number (for now a moved case goes to the end of its room) |
+| IOS3 | Look into it: phone sync reconnects without a relaunch after the server comes back, and starts after "Sign out and remove data" and signing in as someone else |
 
 ## Work order (round 2)
 
