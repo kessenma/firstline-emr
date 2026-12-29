@@ -37,6 +37,8 @@ import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
 import { anesthesiaSampleAssessment, anesthesiaSampleCase } from "./anesthesiaSample";
 import { myCasesSample } from "./myCasesSample";
+import { careTeamRoleFor } from "@firstline/shared/my-cases";
+import type { CareTeamMemberJSON } from "@firstline/shared/care-team";
 import { builtinProviderKindId } from "@/lib/providerKinds/builtin";
 import { planRxItems } from "@/lib/rx/items";
 import { BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
@@ -1328,6 +1330,43 @@ export async function seedDemo(
       await db.insert(t.missionLocalStaff).values(mc.localStaff);
       await db.insert(t.surgicalCases).values(mc.cases);
       await db.insert(t.caseAssignments).values(mc.assignments);
+      // D8 (contract: Care team): a live, published assignment puts its person on the patient's
+      // care team, as putting someone on a case does in the app. Without it the person's phone
+      // holds the chart (reason 'case') while the web's chart rule refuses it. The patient rows'
+      // copy of the care team (written above, the same people as the care-team rows) gains them.
+      const staffById = new Map(Object.values(staff).map((s) => [s.id, s]));
+      type CareTeamCopy = CareTeamMemberJSON[];
+      const copies = new Map<string, CareTeamCopy>();
+      for (const a of mc.assignments) {
+        if (!a.userId || a.state !== "on" || !a.publishedAt || a.removedAt) continue;
+        const patient = patients.find((p) => p.id === a.patientId);
+        const member = staffById.get(a.userId);
+        if (!patient || !member) continue;
+        const copy = copies.get(patient.id) ?? [...((patient.careTeam as CareTeamCopy | null) ?? [])];
+        copies.set(patient.id, copy);
+        if (copy.some((m) => m.userId === a.userId)) continue;
+        const place = careTeamRoleFor(a.role, copy.some((m) => m.isLead));
+        await db.insert(t.patientCareTeam).values({
+          id: id("patient_care_team", `${patient.id}:${a.userId}`),
+          patientId: patient.id,
+          userId: a.userId,
+          role: place.role,
+          isLead: place.isLead,
+          assignedBy: a.addedById ?? null,
+          assignedAt: a.publishedAt,
+        });
+        copy.push({
+          userId: member.id,
+          firstName: member.firstName ?? "",
+          lastName: member.lastName ?? "",
+          email: member.email,
+          role: place.role,
+          isLead: place.isLead,
+        });
+      }
+      for (const [patientId, copy] of copies) {
+        await db.update(t.patients).set({ careTeam: copy }).where(eq(t.patients.id, patientId));
+      }
       await db.insert(t.caseListPublications).values(mc.publications);
       await db.insert(t.caseListDrafts).values(mc.drafts);
       await db.insert(t.caseRoomTeams).values(mc.roomTeams);
@@ -1338,11 +1377,14 @@ export async function seedDemo(
           .where(eq(t.patients.id, plan.patientId));
       }
       // Mission members (team_members; a trigger keeps users.missions as their copy): who a
-      // call for someone to take a case can reach.
+      // call for someone to take a case can reach, and who reads and changes a mission's list.
+      // Amira is the account a demo visitor's Triage and Admin copies are made from: a member of
+      // both, so a visitor's triage copy without admin rights can use My cases too.
       const irbidId = seedId("missions", "irbid");
       const joinedFrom = Date.now() - 7 * 86_400_000;
       let joinedN = 0;
       for (const [key, missionIds] of [
+        ["amira", [mission.id, irbidId]],
         ["omar", [mission.id, irbidId]],
         ["sara", [mission.id, irbidId]],
         ["james", [mission.id, irbidId]],
