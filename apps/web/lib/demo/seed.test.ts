@@ -253,12 +253,14 @@ describe("seedDemo", () => {
 
   /** The tables of the anesthesia record the seed may write, and the ones it must leave empty. */
   const CASE_TABLES = ["surgical_cases", "case_staff", "case_events", "case_doses", "case_fluids", "case_readings", "case_checklist"];
-  const NEVER_SEEDED = ["la_limit_tables", "drug_list", "case_templates", "case_controlled_drugs", "anesthesia_assessments", "patient_clearances"];
+  /** The one assessment before, on the sample case's patient (round 2, phase 1). */
+  const ASSESSMENTS = "anesthesia_assessments";
+  const NEVER_SEEDED = ["la_limit_tables", "drug_list", "case_templates", "case_controlled_drugs", "patient_clearances"];
 
-  test("the local script's seed leaves the anesthesia record off: no switch, no case", async () => {
+  test("the local script's seed leaves the anesthesia record off: no switch, no case, no assessment", async () => {
     const { tx, inserted } = recordingTx();
     await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" } });
-    for (const table of ["org_feature_flags", ...CASE_TABLES, ...NEVER_SEEDED]) {
+    for (const table of ["org_feature_flags", ...CASE_TABLES, ASSESSMENTS, ...NEVER_SEEDED]) {
       expect(`${table}: ${inserted.has(table)}`).toBe(`${table}: false`);
     }
   });
@@ -350,8 +352,30 @@ describe("seedDemo", () => {
     for (const table of NEVER_SEEDED) expect(`${table}: ${inserted.has(table)}`).toBe(`${table}: false`);
   });
 
+  test("and one assessment before, on the same patient, the same row every time", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true };
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    const rows = first.inserted.get(ASSESSMENTS)!;
+    expect(rows).toHaveLength(1);
+    const [assessment] = rows;
+    const [sample] = first.inserted.get("surgical_cases")!;
+    expect(assessment.patientId).toBe(sample.patientId);
+    // It belongs to the patient, not to the case: each visitor's copy of the chart carries it.
+    expect(assessment.caseId).toBeNull();
+    expect(UUID_V5.test(String(assessment.id))).toBe(true);
+    expect(second.inserted.get(ASSESSMENTS)!.map((r) => r.id)).toEqual([assessment.id]);
+    // Written before the case started, by the seeded surgeon who then operated.
+    expect((assessment.happenedAt as Date).getTime()).toBeLessThan((sample.createdAt as Date).getTime());
+    expect(assessment.authorId).toBe(sample.createdById);
+    // No dose travels with it: the case still has its one cited dose line and nothing more.
+    expect(first.inserted.get("case_doses")).toHaveLength(1);
+  });
+
   test("everything the seed writes for it is wiped by a reset, so the seed can write it again", () => {
-    for (const table of ["org_feature_flags", ...CASE_TABLES, ...NEVER_SEEDED]) {
+    for (const table of ["org_feature_flags", ...CASE_TABLES, ASSESSMENTS, ...NEVER_SEEDED]) {
       expect(`${table}: ${(WIPE_TABLES as readonly string[]).includes(table)}`).toBe(`${table}: true`);
     }
     // And the reset is the caller that asks for it.

@@ -156,6 +156,8 @@ plugin({
         },
         AppState: { currentState: 'active', addEventListener: () => ({ remove() {} }) },
         Linking: { openURL: async () => {} },
+        // LocalDataGuard's "Share a copy" of held anesthesia changes; the rig never presses it.
+        Share: { share: async () => ({ action: 'dismissedAction' }) },
       }),
     );
     build.module('react-native-mmkv', () => {

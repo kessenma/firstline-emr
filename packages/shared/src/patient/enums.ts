@@ -164,13 +164,12 @@ export const ACCOUNT_TYPE_VALUES: readonly AccountType[] = [
  * routes, request and response fields and export values keep `Doctor`
  * (accountTypeWords.test.ts holds them).
  */
-export const ACCOUNT_TYPE_WORDS: Readonly<Record<AccountType | 'Evac', string>> = {
+export const ACCOUNT_TYPE_WORDS: Readonly<Record<AccountType, string>> = {
   [CLINICIAN]: 'Clinician',
   [TRIAGE]: 'Triage',
   Admin: 'Admin',
   Nurse: 'Nurse',
   Coordinator: 'Coordinator',
-  Evac: 'Evac',
 };
 
 /**

@@ -10,7 +10,7 @@ import { notifyAdminsOfNewSignup } from "@/lib/notification-helpers";
 import { recordStaffAgreements } from "@/lib/org/legal";
 import bcrypt from "bcryptjs";
 import { signSecondStepSetupToken } from "@/lib/secondStepSetup";
-import { CLINICIAN, TRIAGE } from "@firstline/shared/user";
+import { STORED_ACCOUNT_TYPES, isStoredAccountType } from "@firstline/shared/user";
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 import { enumValueProblem } from "@/lib/enumField";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
@@ -71,10 +71,11 @@ export async function POST(request: Request) {
       );
     }
 
-    // Validate account type
-    if (![CLINICIAN, TRIAGE, "Evac"].includes(accountType)) {
+    // The account type goes into the database's account_type list, which holds the two stored
+    // words only: any other word is a 400 that names the field, not a 500.
+    if (!isStoredAccountType(accountType)) {
       return NextResponse.json(
-        { message: "Invalid account type" },
+        { message: `accountType must be one of: ${STORED_ACCOUNT_TYPES.join(", ")}`, field: "accountType" },
         { status: 400 },
       );
     }

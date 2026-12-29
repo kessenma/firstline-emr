@@ -215,6 +215,63 @@ describe('FormLayout mounted while the keyboard is already up', () => {
   });
 });
 
+describe('FormLayout: an error joining the footer while the keyboard is up', () => {
+  it('scrolls the field being typed in back above the taller footer (vitals sheet, Weight)', () => {
+    jest.useFakeTimers();
+    const { TextInput } = require('react-native');
+    const visible = jest.spyOn(Keyboard, 'isVisible').mockReturnValue(true);
+    const metrics = jest
+      .spyOn(Keyboard, 'metrics')
+      .mockReturnValue({ screenX: 0, screenY: 600, width: 400, height: 300 });
+    // The scrolling body starts at the top of the window; its height is what the footer leaves.
+    let bodyHeight = 540;
+    const nativeMeasureInWindow = jest.requireActual('react-native/jest/MockNativeMethods')
+      .default.measureInWindow as jest.Mock;
+    nativeMeasureInWindow.mockImplementation(
+      (cb: (x: number, y: number, w: number, h: number) => void) => cb(0, 0, 400, bodyHeight),
+    );
+    // The focused field (Weight): 470..514, in sight above a 540 pt body.
+    const focused = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue({
+      measureInWindow: (cb: (x: number, y: number, w: number, h: number) => void) =>
+        cb(0, 470, 300, 44),
+    });
+    try {
+      const scrollRef = React.createRef<any>();
+      const view = render(form({ scrollRef }));
+      const scrollTo = jest.fn();
+      scrollRef.current.scrollTo = scrollTo;
+      const footer = () => view.getByTestId('form-footer');
+      act(() => {
+        footer().props.onLayout?.({ nativeEvent: { layout: { height: 72 } } });
+        jest.runOnlyPendingTimers();
+      });
+      expect(scrollTo).not.toHaveBeenCalled();
+
+      // Save refused the value: a two-line error joins the footer, the body is 50 pt shorter
+      // and the field would sit under the footer.
+      view.rerender(
+        form({
+          scrollRef,
+          error: 'Weight: type a plain number, such as 2.5 or 2500, without thousands separators.',
+        }),
+      );
+      bodyHeight = 490;
+      act(() => {
+        footer().props.onLayout?.({ nativeEvent: { layout: { height: 122 } } });
+        jest.runOnlyPendingTimers();
+      });
+      // 514 - (490 - 12): the field's bottom edge back in sight, with the error under it.
+      expect(scrollTo).toHaveBeenCalledWith({ y: 36, animated: true });
+    } finally {
+      visible.mockRestore();
+      metrics.mockRestore();
+      focused.mockRestore();
+      nativeMeasureInWindow.mockReset();
+      jest.useRealTimers();
+    }
+  });
+});
+
 describe('FormFooter', () => {
   it('saves and cancels; a disabled or busy Save does nothing', () => {
     const onSave = jest.fn();

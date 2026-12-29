@@ -1,3 +1,4 @@
+- 2026-12-28: The chart's Medications lists what was given in theatre, read from the anesthesia record. (b6d2d87f)
 - 2026-12-21: Only doctors write and send prescriptions, and the prescriber is the signed-in account. (af078fb4)
 - 2026-12-14: The patient and pharmacy pages show each medicine's diagnosis. (92f79dcf)
 - 2026-12-14: The prescription form has a visit picker. (41817d16)
