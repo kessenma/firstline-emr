@@ -133,6 +133,7 @@ review screen (existing) ─► user taps Save / Use as notes
 | ABI without the library (P5) | `isAvailable()` false, no crash | 1 |
 | Long continuous speech (spike F9) | Beam guard build (D2); test sheet line 4 | 1 |
 | Single word said alone (spike F10) | Live mode keeps it; test sheet line 1 | 1 |
+| A one-word heading inside a note ("Plan:" in the `en_general` test clip) is dropped | The Mac CLI drops it the same way on the same clip, so it's the model, not the app. Review before save catches it; check again with real voices (test sheet) | 1 |
 | Phone call / other app takes the mic | Session ends with reason `error`, transcript so far kept for review | 1 |
 | App backgrounded mid-dictation | Same as today's Apple path (stop, keep text) | 1 |
 | Memory (spike: up to 120 MB on Pixel) | Free models after 2 min idle; one model loaded at a time | 1 |
