@@ -126,9 +126,9 @@ PODS:
     - Yoga
   - opencv-rne (4.11.0)
   - OpenSSL-Universal (3.3.3001)
-  - powersync-react-native (2.1.0):
+  - powersync-react-native (2.4.4):
     - hermes-engine
-    - powersync-sqlite-core (~> 0.5.2)
+    - powersync-sqlite-core (~> 0.5.4)
     - RCTRequired
     - RCTTypeSafety
     - React
@@ -150,7 +150,7 @@ PODS:
     - ReactCommon/turbomodule/core
     - ReactNativeDependencies
     - Yoga
-  - powersync-sqlite-core (0.5.3)
+  - powersync-sqlite-core (0.5.4)
   - RCTDeprecation (0.84.0)
   - RCTRequired (0.84.0)
   - RCTSwiftUI (0.84.0)
@@ -2932,8 +2932,8 @@ SPEC CHECKSUMS:
   op-sqlite: 6064e5b7124402f788ab7119a6ac4b9abb0cbaa7
   opencv-rne: 2305807573b6e29c8c87e3416ab096d09047a7a0
   OpenSSL-Universal: 6082b0bf950e5636fe0d78def171184e2b3899c2
-  powersync-react-native: dd0481d3036f4ef4cd1217edb41efa9e260252db
-  powersync-sqlite-core: 2d191e4a7c9f5c33893ee0f7a1ad7e53e5a4a3bf
+  powersync-react-native: c9c2efd98aecf8dea44efbb8331f36021c2c42ca
+  powersync-sqlite-core: 4234a7db4877f8baf3f60fdf59f640fd10742d0f
   RCTDeprecation: 8ae59687fd548d481aa5ce8014ac7cd9b47e7316
   RCTRequired: d711b3887891fab6a77c6b9cdc49a3d8b171e36a
   RCTSwiftUI: 96986e49a4fdc2c2103929dee2641e1b57edf33d
