@@ -1,6 +1,6 @@
 ---
 title: Anesthesia record settings (beta)
-description: What an admin sets for the anesthesia record, the clearances needed before surgery, the local anesthetic limit table, the drug list and the templates.
+description: What an admin sets for the anesthesia record, the clearances needed before surgery, the local anesthetic limit table, the drug list and the templates, and who else may change those two lists.
 keyFiles:
   - apps/web/components/adminDashboard/sections/beta-features/anesthesia/AnesthesiaSettingsViewModel.ts
   - apps/web/app/api/anesthesia/clearance-setting/route.ts
@@ -9,6 +9,10 @@ code:
   - apps/web/app/api/anesthesia/limit-table/route.ts
   - apps/web/app/api/anesthesia/drug-list/route.ts
   - apps/web/app/api/anesthesia/templates/route.ts
+  - apps/web/app/api/anesthesia/list-changes/route.ts
+  - apps/web/lib/anesthesia/listRights.ts
+  - apps/web/lib/anesthesia/listHistory.ts
+  - packages/shared/src/anesthesia/listHistory.ts
   - apps/web/app/api/anesthesia/clearance/route.ts
   - apps/web/lib/anesthesia/clearance.ts
   - apps/web/lib/org/surgeryClearance.ts
@@ -27,7 +31,7 @@ code:
 <BetaNote />
 
 While the anesthesia record is switched on, the web **Beta Features** section shows **Anesthesia
-record: settings**, with four cards. The iPhone app has the switch and the limit table only.
+record: settings**, with five cards. The iPhone app has the switch and the limit table only.
 
 ## Clearances needed before surgery
 
@@ -69,6 +73,44 @@ Until a table is picked, the [limit check](/clinicians/anesthesia/limit-check/) 
   picked. The published tables with their numbers follow below and stay out of the picture.
 </Shot>
 
+## Letting anesthesia leads change the two lists
+
+One switch for the whole organization: **Anesthesia leads can change the drug list and the case templates**.
+It is off until an admin switches it on.
+
+<Shot id="anesset-05-leads-switch" where="web" alt="The card for letting leads change the drug list and the case templates: the switch, off, and under it what a lead can then change, what stays with admins, and that every change is kept">
+  Local demo, entered with admin rights. Admin Dashboard → Beta Features, the card above the
+  drug list. The switch is off, as it is until an admin turns it on. The demo's card ends with a
+  note that it cannot be switched there; on your own server the switch moves.
+</Shot>
+
+- A lead is a person an admin has marked for one mission, in that mission's
+  [Cases settings](/admin/missions/#cases). It is a mark on a person for that mission, not a
+  kind of account, and it says nothing about training.
+- With the switch on, a person who leads the anesthesia of a mission that is not completed, and
+  is on that mission, can add, edit and switch off drugs and templates. They do it on the
+  mission's [Anesthesia settings page](/admin/mission-anesthesia-settings/#the-drug-list-and-the-templates),
+  with the same two cards as here.
+- The two lists are shared: a lead's change is a change for every mission.
+- The limit table, the clearances and the Beta switch stay with admins, whatever the switch says.
+- Switching it off takes effect with the lead's next save. That save is refused, and what they
+  typed stays on their screen so they can copy it.
+- Admins get a notice when a lead changes a list, at most one per person and list in an hour.
+  The notice opens this section.
+
+## History of the two lists
+
+Under the drug list and under the templates, **Show the history** lists every saved change,
+newest first: what changed (the field, as it was and as it is), who made it, when, and whether
+they acted as an admin or as a mission's lead.
+
+- An admin's changes are kept as well as a lead's. A line is never changed or removed.
+- Each list shows its newest 200 changes.
+- A save built on a row someone else changed meanwhile is refused. The card says who changed it
+  and when, and keeps what you typed.
+- The public demo starts with three sample lines about made-up rows. Its two lists cannot be
+  saved, so the built-in ones stay in use there.
+
 ## Drug list
 
 The drugs offered when a dose is charted: a name, the strengths stocked, the usual unit and
@@ -106,10 +148,12 @@ reminders apply. It holds no dose and charts nothing by itself.
 ## Related
 
 - [A mission's anesthesia settings](/admin/mission-anesthesia-settings/): what each mission's
-  anesthesia lead sets for that mission.
+  anesthesia lead sets for that mission, and where a lead changes the two lists.
 - [Beta features](/admin/beta-features/)
 - [Anesthesia record](/clinicians/anesthesia/)
 - Code: <Source path="apps/web/components/adminDashboard/sections/beta-features/anesthesia/" />,
   the built-in lists in <Source path="packages/shared/src/anesthesia/catalog.ts" />, the
   published tables in <Source path="packages/shared/src/anesthesia/localAnestheticLimits.ts" />,
-  the clearance rules in <Source path="packages/shared/src/anesthesia/webClearance.ts" />.
+  the clearance rules in <Source path="packages/shared/src/anesthesia/webClearance.ts" />,
+  who may change the two lists in <Source path="apps/web/lib/anesthesia/listRights.ts" />, the
+  History's words in <Source path="packages/shared/src/anesthesia/listHistory.ts" />.

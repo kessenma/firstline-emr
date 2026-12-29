@@ -536,7 +536,10 @@ the parameter queries, and that the three server-only tables are in no rule).
   entries, requests, settings and sheet, with ids from `demo_copy_id`, so making the copy twice
   gives the same ids. Columns that point at accounts follow the visitor's copies.
 - The nightly reset wipes all eight tables (`WIPE_TABLES`) and seeds again.
-- **No row is seeded yet.** Each seed row comes with the phase that first shows it (plan D25).
+- Each seed row comes with the phase that first shows it (plan D25). Of `anesthesia_list_changes`
+  the seed writes three sample lines (Phase 6C, `apps/web/lib/demo/anesthesiaListHistorySample.ts`):
+  a name or a place in the list on made-up rows, one made as an admin and two as the seeded
+  lead. Neither list gets a row, and the lines are the same for every visitor.
 
 ## What `@firstline/shared/anesthesia` exports for round 2
 
