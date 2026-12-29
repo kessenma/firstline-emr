@@ -394,11 +394,17 @@ describe.skipIf(!url)("kinds of care provider, on a scratch database", () => {
       expect((await requestsOf(someone)).length).toBe(1);
       expect(await held(someone)).toBe("- -");
 
-      // Nobody but an admin decides it: the person themself and no session get what they got before.
+      // Nobody but an admin decides it: the person themself is refused (403), no session is
+      // asked to sign in (401), with nothing changed (admin API fixes D6).
       const before = await everything();
-      for (const who of [token, null]) {
-        await refused(decide(who, open.id, { action: "approve" }), before, 401, { error: "Unauthorized" });
-      }
+      await refused(decide(token, open.id, { action: "approve" }), before, 403, {
+        error: "Only an admin can do this.",
+        message: "Only an admin can do this.",
+      });
+      await refused(decide(null, open.id, { action: "approve" }), before, 401, {
+        error: "Your session has ended. Sign in again.",
+        message: "Your session has ended. Sign in again.",
+      });
 
       const approved = await decide(adminToken, open.id, { action: "approve", reviewNotes: "Welcome" });
       expect(answer(approved)).toBe(`200 ${JSON.stringify({ message: "Request approved", status: "approved" })}`);

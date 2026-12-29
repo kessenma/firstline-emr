@@ -247,12 +247,16 @@ describe.skipIf(!url)("who may write specialties, on a scratch database", () => 
       const triage = await tokenFor(await person(null, { type: TRIAGE }));
       const before = await everythingHeld();
       const [status] = await q("select status from user_profile_update_requests where id = $1", [request.id]);
-      for (const token of [null, await tokenFor(asker), triage]) {
+      for (const [token, code, error] of [
+        [null, 401, "Your session has ended. Sign in again."],
+        [await tokenFor(asker), 403, "Only an admin can do this."],
+        [triage, 403, "Only an admin can do this."],
+      ] as const) {
         await refused(
           call(PATCH, "PATCH", `/api/admin/profile-update-requests/${request.id}`, token, { action: "approve" }, { requestId: request.id }),
           before,
-          401,
-          { error: "Unauthorized" },
+          code,
+          { error, message: error },
         );
       }
       expect(await q("select status from user_profile_update_requests where id = $1", [request.id])).toEqual([status]);
