@@ -153,6 +153,9 @@ describe("admin sections a demo shows without running", () => {
     expect(demoBlockedSection("server-setup")?.blockedRoutes).toContain(
       "/api/admin/GET/server-setup",
     );
+    expect(demoBlockedSection("server-setup")?.blockedRoutes).toContain(
+      "/api/admin/GET/agent-prompts",
+    );
   });
 
   test("the dashboard reads this list in one place", () => {

@@ -69,7 +69,11 @@ export const DEMO_BLOCKED_ADMIN_SECTIONS: Readonly<Record<string, DemoBlockedSec
   "server-setup": {
     description:
       "See which server settings are in place and which features they switch on, and make a report for support.",
-    blockedRoutes: ["/api/admin/GET/server-setup", "/api/admin/GET/server-report"],
+    blockedRoutes: [
+      "/api/admin/GET/server-setup",
+      "/api/admin/GET/server-report",
+      "/api/admin/GET/agent-prompts",
+    ],
   },
   "powersync-service": {
     description:

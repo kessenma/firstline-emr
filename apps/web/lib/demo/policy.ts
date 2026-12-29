@@ -136,6 +136,7 @@ const ADMIN_RULES: DemoRule[] = [
   // ── Reads ──────────────────────────────────────────────────────────────────
   read("/api/admin/GET/admin-mgmt-search", "allow", WHY.people),
   read("/api/admin/GET/admin-notifications", "allow", WHY.announcements),
+  read("/api/admin/GET/agent-prompts", "block", WHY.server),
   read("/api/admin/GET/auth-migration/status", "block", WHY.server),
   read("/api/admin/GET/backups", "block", WHY.backups),
   read("/api/admin/GET/backups/[id]", "block", WHY.backups),

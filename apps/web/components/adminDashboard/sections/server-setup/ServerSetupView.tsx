@@ -21,6 +21,7 @@ import { Button } from "@/components/ui/button";
 import { useServerSetup, type ServerSetupFilter } from "./ServerSetupViewModel";
 import VersionCard from "./VersionCard";
 import CoolifyCard from "../../coolify/CoolifyCard";
+import AgentPromptsCard from "../../coolify/AgentPromptsCard";
 import DiagnosticReport from "./DiagnosticReport";
 import EncryptionCard from "./EncryptionCard";
 import { useSetupChecklist } from "../../setup-checklist/SetupChecklistViewModel";
@@ -174,6 +175,8 @@ export default function ServerSetupView({ isDialog: _isDialog }: { isDialog?: bo
       </div>
 
       <CoolifyCard />
+
+      <AgentPromptsCard />
 
       {vm.data.version && <VersionCard version={vm.data.version} />}
 

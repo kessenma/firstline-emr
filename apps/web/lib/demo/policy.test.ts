@@ -228,6 +228,7 @@ describe("demoDecision", () => {
       "/api/admin/GET/server-setup",
       "/api/admin/GET/server-report",
       "/api/admin/GET/server-links",
+      "/api/admin/GET/agent-prompts",
       "/api/admin/GET/backups",
       "/api/admin/GET/backups/123/preview",
       "/api/admin/push-devices",
