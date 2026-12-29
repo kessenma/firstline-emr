@@ -44,6 +44,12 @@ How to add a line:
 - [staff] [web, phone] Staff screens say "clinician" where they said "doctor".
 - [it] [server] Stored files are encrypted and are read only through the app.
 
+### Fixed
+
+- [staff] [phone] The Round button on the anesthesia watcher's screen shows its whole label.
+- [staff] [phone] An open anesthesia case keeps its tabs in reach at the largest text sizes.
+- [staff] [phone] The anesthesia forms can be filled in at the largest text sizes on a small phone.
+
 ### Upgrade notes
 
 - Stored files need the key `FIRSTLINE_STORAGE_KEY` in the web app and the notifications server. Quick installs get it on the redeploy; note its fingerprint in Server Setup and keep a copy offline.
