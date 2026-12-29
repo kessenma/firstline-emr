@@ -6,7 +6,9 @@ This round adds his answers to MG6–MG9 and a measured test of the model in a m
 container ([Measured](#measured-the-model-in-a-memory-capped-container)), written on
 `docs/medgemma-round3` from `main` at b54ead66. Facts were read on the pages linked, 28 Dec 2026.
 [Making it cheaper](#making-it-cheaper) (settings, files, other engines and servers, measured) was
-added on `docs/medgemma-efficiency` from `main` at e815c2eb.
+added on `docs/medgemma-efficiency` from `main` at e815c2eb. The run on an 8 GB ARM server
+([Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21)) and Kyle's answers to
+MG11 and MG12 were added on `docs/medgemma-arm` from `main` at ff867b23.
 
 ## Goal
 
@@ -53,6 +55,8 @@ request.
 | MG8 | Outside services such as OpenRouter? | Allowed, off by default, a warning and a tick, only the listed fields, zero data retention on every request | R6 as written |
 | MG9 | No MedGemma E2B. Offer a lighter general model? | MedGemma E4B 4-bit only, for now | R7 as written. The 3-bit files of E4B are not offered either: they were slower in the test |
 | MG10 | Offer the Firstline model container on 8 GB servers? | Yes on the Standard install after the x86 check; 12 GB+ for Full. Kyle: "it would be ideal to shove it in a 8gb server if we can… could pause the model container when a build is processing so those two don't collide as they seem to both be the biggest memory hogs" | Phase 2 as written, plus [Builds and the model](#builds-and-the-model-mg10): no batch runs while the web image builds |
+| MG11 | Which server for the Phase 2 check? | His own: "Can't we use one of the hetzner servers I already have? ... I know I have an 8gb one used already". All his Hetzner servers are ARM (Ampere Altra); the 8 GB one is a CAX21 that already runs other apps | Measured there, beside the apps, without stopping anything ([Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21)). x86 is still unmeasured (MG13) |
+| MG12 | How long may a triage suggestion be? | Up to three specialties, a reason for the first only. Kyle: "start with 3 and see how that goes, I'm ok with tinkering" | [triage-specialty.md](triage-specialty.md), What it gives back, as written; the answer length measured on ARM |
 
 ## Requests
 
@@ -212,10 +216,13 @@ speak the same OpenAI-style API (llama.cpp server, Ollama and OpenRouter all do)
 one client. *Kyle: yes (MG6).*
 
 **R2. Recommended: the organisation's own VM.** Cores matter more than memory: 4 vCPU writes
-about 5 tokens a second (about 20 s a suggestion with the JSON shape), 8 vCPU about 8–11. With the
-memory-mapped setup of R3 the model itself needs 4 GB, so **4 vCPU / 8 GB is enough for batches;
-8 vCPU / 16 GB for "Suggest now" buttons** (the extra memory is for whatever else the VM runs).
-Still sovereign: nothing leaves the organisation. *Kyle: yes (MG6).*
+about 5 tokens a second (published for x86; measured 5.1 on an ARM server with 3 of its 4 cores,
+[Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21)), so a suggestion takes
+about 14 s once the fixed part of the prompt is cached and about 28 s for the first of a batch;
+8 vCPU writes about 8–11. With the memory-mapped setup of R3 the model itself needs 4 GB, so
+**4 vCPU / 8 GB is enough for batches; 8 vCPU / 16 GB for "Suggest now" buttons** (the extra
+memory is for whatever else the VM runs). Still sovereign: nothing leaves the organisation.
+*Kyle: yes (MG6).*
 
 **R3. Optional: the Firstline model container, capped at 4 GB.** A compose file like
 `docker-compose.translation.yml`, with the llama.cpp server image, the 4-bit E4B file the admin
@@ -232,32 +239,44 @@ docker run --memory 4g --memory-swap 4g --cpus 4 \
 Keep the default memory-mapped loading (never `--no-mmap` / `--load-mode none`: that needs 7 GB),
 leave out `--mmproj`, and send every request with a JSON schema (D5). Set `-t` and `-tb` to the
 `--cpus` number: `--cpus` is a time share, not a list of cores, so without them llama.cpp starts a
-thread for every core of the server and the threads wait on each other. Keep llama.cpp's prompt
+thread for every core of the server and the threads wait on each other. On a 4 vCPU server that
+also runs the Firstline app, give the model 3 (`--cpus 3 -t 3 -tb 3`): measured on an 8 GB ARM
+server beside other apps, their response times didn't change during batches. 4 GB is the
+smallest cap (at 3.5 GB it wrote at half speed from a cold cache, measured on ARM). Use the
+official llama.cpp image; ik_llama.cpp needs about 6 GB to run at speed
+([Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21)). Keep llama.cpp's prompt
 cache on (its default) and build each prompt with the fixed part first (instructions, the
 specialty list in a stable order, the answer shape) and the patient's fields last: from the second
 patient of a batch on, only the patient part is read ([Making it cheaper](#making-it-cheaper)).
 The cap means that if memory runs short, the kernel drops the model's file cache or stops the
 model, never the database or the web app. Fits servers with 12 GB or more, and 8 GB servers on the
-Standard install, where R5 postpones a batch while an update builds. Batches only (R4). *Changed
-after MG6:* round 2 said 16 GB or more with an 8 GB cap. *Added in Making it cheaper:* `-t`/`-tb`
-and the prompt order.
+Standard install, where R5 postpones a batch while an update builds (measured on an 8 GB ARM
+server beside about 3 GB of other apps: about 2 GB stayed free while it answered; x86 still to
+check, MG13). Batches only (R4). *Changed after MG6:* round 2 said 16 GB or more with an 8 GB cap.
+*Added in Making it cheaper:* `-t`/`-tb` and the prompt order. *Added after MG11:* 3 cores beside
+the app, 4 GB as the floor, not ik_llama.cpp.
 
 **R4. Triage suggestions in scheduled batches.** The admin picks every 1, 3, 6, 12 or 24 hours
 (default 1 hour), plus **Run now**. Each batch takes new patients with no specialty and a chief
 complaint or diagnosis, and no suggestion for their current details yet; at most 50 a batch, and it
 stops before the next one is due. The model wakes for the batch (6–15 s measured, more on slow
-disks) and sleeps after (R5). Patients are sent one after another, not several at once (measured:
-no faster, see [Making it cheaper](#making-it-cheaper)). A full batch of 50 takes about 3 minutes
-on our test machine and, by our estimate, about 10 minutes on a 4 vCPU x86 server (15 without the
-prompt order of R3); either fits an hourly schedule. On a connection the admin marks as fast enough
-(R2, or an outside service), triage also gets a **Suggest now** button on a row. *Kyle: yes (MG7).*
+disks; 15 s on the ARM server) and sleeps after (R5). Patients are sent one after another, not
+several at once (measured: no faster, see [Making it cheaper](#making-it-cheaper)). A full batch
+of 50 takes about 3 minutes on our test machine, about 12 minutes on an 8 GB ARM server with 3
+cores (14 s a patient, measured on 10) and, by our estimate, about 10 minutes on a 4 vCPU x86
+server (15 without the prompt order of R3); each fits an hourly schedule. On a connection the
+admin marks as fast enough (R2, or an outside service), triage also gets a **Suggest now** button
+on a row. *Kyle: yes (MG7).*
 
 **R5. No pausing other services; check free memory instead.** Only translation (~2 GB) would free
 real memory, and it and video calls are things staff are using. Before each batch on **this
 server**, Firstline reads the free memory; under 4 GB free, it postpones the batch to the next
 slot and tells the admins once a day ("MedGemma waited: 2 GB free, it needs 4"). Phase 0 checks
 that the web app's container sees the server's real free memory (`/proc/meminfo`). *Changed after
-MG6:* the threshold follows the 4 GB cap (round 2 said 8).
+MG6:* the threshold follows the 4 GB cap (round 2 said 8). *Seen on the 8 GB ARM server:* the
+available figure is the right test for fitting, but a start while the page cache was full moved
+0.3–0.7 GB of other apps' idle memory to swap (their response times didn't change); Phase 2 checks
+whether that matters on the Standard install.
 
 **R6. Outside service: off by default, with a plain warning.** Turning it on shows: "Patient text
 (the fields below) will leave your server and go to <address>. MedGemma is not offered there; a
@@ -351,7 +370,99 @@ cheaper](#making-it-cheaper)), which still fits an hourly schedule. The memory f
 should carry over (same file, same server), but whether llama.cpp's x86 build keeps the same
 3.3 GiB working copy is not checked: Phase 2 repeats the 4 GB run on an 8 GB x86 test server
 before the docs promise it. The model file sat on a fast SSD; slow disks make loading and any
-re-reading slower. One prompt, one patient: a speed test, not a quality test.
+re-reading slower. One prompt, one patient: a speed test, not a quality test. *Since then:* the
+same 3.3 GiB working copy and the 4 GB floor were measured on an 8 GB ARM server (next section);
+x86 is still not measured.
+
+### Measured on an 8 GB ARM server (CAX21)
+
+29 Dec 2026, on Kyle's MG11 answer: use a server he already has. All of his Hetzner servers are
+ARM (Ampere Altra, Neoverse N1 cores: dot-product instructions, no `i8mm`, no SVE). The test ran
+on his 8 GB **CAX21** (4 vCPU, 7.7 GiB usable, 4 GB swap, the server's own SSD, Linux 6.8), which
+already runs other apps: a job-search web app with a small model service, and a Firstline test
+install (web, database, sync, storage, notifications), about 3 GB in use and 4.5 GB available
+before we started. Nothing of theirs was stopped, restarted or changed.
+
+**How.** The R3 container with the settings for a server it shares: `--cpus 3 -t 3 -tb 3` (one
+core left to the apps), `--cpu-shares 256` and `nice -n 10` (the apps go first when both want the
+processor), `-c 4096 --parallel 1 --reasoning-budget 0 --sleep-idle-seconds 120 --no-webui`,
+model file memory-mapped from the server's disk, no image part. Engines: the official image
+`ghcr.io/ggml-org/llama.cpp:server-b13741` (the build of Making it cheaper), and ik_llama.cpp at
+commit c11dbea built on the Mac for this processor (`-mcpu=neoverse-n1`, `--jinja`). The prompt
+and the 10 made-up patients of Making it cheaper (fixed part first, JSON schema, `max_tokens`
+200, temperature 0); each run starts the container, sends the 10 patients one after another,
+then the first patient 3 times with the prompt cache off (the whole prompt read). Medians of 3
+runs unless the row says otherwise. Before every start: at least 4.5 GB available and the other
+model service under 1.5 GiB; during every run, free memory sampled every 2 s, with the container
+stopped at once if available memory fell under 700 MB or swap grew by more than 300 MB.
+"Cold" means the server's page cache was emptied of the model file before the start (as after a
+reboot); "warm" means part of the file was still cached from the run before.
+
+| Engine and cap | Runs | Load (s) | Read tok/s | Write tok/s | First patient (s) | Each next (s) | 10 patients (s) | Own memory, peak (GiB) | Page reads from disk a run | Result |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| llama.cpp, `4g` (cold 2, warm 1) | 3 | 15.2 | 25 | 5.1 | 28.2 | 13.7 | 151 | 3.42 | 1,900–2,000 | Runs, steady |
+| llama.cpp, `3584m`, warm | 2 | 14.5 | 25 | 5.0 | 28.5 | 13.9 | 152 | 3.42 | 2,000–5,600 | Runs |
+| llama.cpp, `3584m`, cold | 2 | 16.1 | 25 | 2.3 | 28.7 | 25.9 | 259 | 3.42 | 225,000–287,000 | Runs, re-reading the file all the time |
+| ik_llama.cpp, `3584m` | 1 | 8.1 | 33 | 0.6 | 81.8 | 79.6 | 808 | 0.46 | 2,740,000 | Re-reads the file for every token; runs 2 and 3 not done |
+
+All 10 patients got the expected specialty in every run of every row (a speed test, not a
+quality test). "Read" is the whole prompt (464 tokens) with the cache off; with the fixed part
+cached, each next patient read 83–118 new tokens in about 4 s and wrote about 50 in about 10 s.
+
+What it shows:
+
+- **4 GB is the floor on ARM too.** llama.cpp kept the same 3.3 GiB working copy as on the Mac
+  (3.29 GiB after loading, 3.42 GiB peak while answering). At a 4 GB cap the rest of the cap holds
+  enough of the mapped file and speed was the same cold or warm. At 3.5 GB it ran at full speed
+  only while the server still had the file cached from an earlier run; from a cold cache it read
+  the file from disk about 250,000 times a run (about 40 GB in 4 minutes) and wrote at 2.3 tokens a
+  second, half the speed. The apps didn't notice (below), but a slower disk would.
+- **Speed: about 14 s a patient once the fixed part is cached, 28 s for the first.** Writing ran at
+  5 tokens a second on 3 cores, the same as the published figure for 4 x86 vCPU in
+  [Facts](#the-smallest-build-on-a-cpu); reading the whole prompt at 25 tokens a second on 3
+  cores is about half the published figure for 4 x86 vCPU (53–65). So a batch of 50 takes about
+  12 minutes plus the wake (below), which fits the hourly default of R4.
+- **ik_llama.cpp is no use here.** It keeps almost nothing of its own (0.46 GiB) because it computes
+  from the mapped file, so it needs the whole 5.4 GB of weights cached to run at speed. Under a
+  3.5 GB cap it read the file from disk for every token (2.7 million page reads in one run) and
+  wrote at 0.6 tokens a second. The same with and without the JSON schema (0.6–0.8 against
+  0.64–0.66), so the answer shape is not the cause. By our estimate it would need a cap of about
+  6 GB, which an 8 GB server beside an app hasn't got. On the Mac it ran at full speed under a
+  4 GB cap, probably because the VM still held the file in its cache from earlier runs (as in the
+  warm 3.5 GB row here); not checked.
+- **Sleep frees it.** With `--sleep-idle-seconds 120`, the container's own memory went from
+  3.42 GiB to 0.23 GiB at 120 s after the last request (0.79 GiB with the file cache it still
+  holds), and the server's available memory went from about 2.2 GB back to 5.5 GB. The next
+  request woke it and answered in 41 s (15 s loading, 17 s reading the whole prompt again, 10 s
+  writing); the one after reused the fixed part again (14 s).
+- **The apps didn't slow down.** Response time of the job-search app's home page and the Firstline
+  test install's `/api/health`, through the server's own proxy, 10 samples each: 42–45 ms median
+  (60 ms at most) idle, 41–47 ms median (62 ms at most) during every batch, cold 3.5 GB runs and
+  the ik_llama.cpp run included. Available memory never fell under 1.8 GB.
+- **Loading can push other apps' idle memory to swap.** The first two starts were stopped by the
+  swap rule: with the page cache full (4.5–5 GB "available", under 0.5 GB free), loading the model
+  moved 0.3–0.7 GB of the other apps' idle memory to swap within 5 seconds, although the container
+  was capped. The kernel (Linux 6.8 with its newer page-reclaim code on) swapped idle app memory
+  although cached files could have been dropped instead. With the clean page cache dropped before
+  a start whenever less than 4 GB was free, no later start or run grew swap by more than 51 MB.
+  The swapped pages were idle (the apps' response times stayed the same), but it means "available
+  memory" alone doesn't promise a quiet start on a busy server; Phase 2 checks it on the Standard
+  install.
+- **Answer length (MG12).** With Kyle's shape (up to three specialties, a reason for the first)
+  the model wrote 58 tokens a patient (median) against 50 for one specialty and a reason: 16.0 s
+  against 13.8 s a patient, about 2 minutes more for a batch of 50. It listed two or three
+  specialties every time and named Internal medicine for all 10 patients (second for 7), so the
+  second and third places carry little; worth watching when Phase 1 is tried on real cases. The
+  answers came as indented JSON (spaces and line breaks are tokens too); a compact shape is a
+  cheap thing to try then.
+
+**What 8 GB ARM buys:** the model beside about 3 GB of other apps, batches only, at 4 GB with 3 of
+the 4 cores, about 2 GB left free while it answers and 5.5 GB once it sleeps. Not ik_llama.cpp,
+not a cap under 4 GB, and not while a web image builds
+([Builds and the model](#builds-and-the-model-mg10)).
+
+**Not the hosted demo.** Firstline's own production server, which also serves the hosted demo, is
+a 4 GB CAX11 (2 vCPU): it can't run the model beside the app, and the docs mustn't suggest it.
 
 ### Making it cheaper
 
@@ -381,7 +492,7 @@ small differences not at all. Rows compared in one sitting say so.
 | Q4_0 file, rearranged at load ([mradermacher i1-Q4_0](https://huggingface.co/mradermacher/medgemma-2-E4B-it-i1-GGUF), 5.19 GB), against Q4_K_M | Same specialty for all 10 patients in every run. Reading 94 against 86, writing 22 against 22 tokens a second; one suggestion 7.2 against 7.3 s (medians over 33 and 96 requests) | 2.8 against 3.3 GiB own | Not on this machine; Phase 2 checks it on x86 (below) |
 | Drafting with Gemma 4 E4B's MTP assistant ([GGUF](https://huggingface.co/AtomicChat/gemma-4-E4B-it-assistant-GGUF), Q8_0, 99 MB; `--spec-type draft-mtp`) | 47% of drafted tokens accepted; writing 22 against 23 tokens a second; same answers. No MedGemma assistant exists; this one belongs to the general Gemma 4 E4B | +0.2 GiB own | No: on a CPU, checking the drafts costs about what they save |
 | N-gram drafting (`--spec-type ngram-mod`) | No drafts made on these short answers; no change | No change | No |
-| ik_llama.cpp ([source](https://github.com/ikawrakow/ik_llama.cpp), commit c11dbea, built from source in 5 minutes; supports Gemma 4 E4B on the CPU; needs `--jinja` for the model's chat template) | Same answers. Reading 157 against 92 tokens a second, writing 21 against 24; 10 patients 32 s against 38 s (medians, mainline's image run alongside in the same sitting). Its run-time repacking (`-rtr`) reads the whole file into memory and was stopped, out of memory, at 4 GB | 0.5 GiB own (it computes from the mapped file; 3.5 GiB of the file stays cached), against 3.4 GiB | Not yet: no official image (we would build and publish one) and no sleep on idle. Worth a run on the x86 test server (Phase 2) |
+| ik_llama.cpp ([source](https://github.com/ikawrakow/ik_llama.cpp), commit c11dbea, built from source in 5 minutes; supports Gemma 4 E4B on the CPU; needs `--jinja` for the model's chat template) | Same answers. Reading 157 against 92 tokens a second, writing 21 against 24; 10 patients 32 s against 38 s (medians, mainline's image run alongside in the same sitting). Its run-time repacking (`-rtr`) reads the whole file into memory and was stopped, out of memory, at 4 GB | 0.5 GiB own (it computes from the mapped file; 3.5 GiB of the file stays cached), against 3.4 GiB | **No.** On the 8 GB ARM server it read the file from disk for every token under a 3.5 GB cap: 0.6 tokens a second writing, 13 minutes for 10 patients ([Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21)). It needs the whole file cached, about 6 GB; and no official image, no sleep on idle |
 | **Skip unchanged patients** | Not measured: a patient whose fields haven't changed since the last suggestion is not sent again (the input fingerprint, D8; [triage-specialty.md](triage-specialty.md), When it runs) | – | **Yes**, already in the plan |
 
 What it shows:
@@ -410,9 +521,11 @@ What it shows:
 - **ik_llama.cpp reads prompts faster and keeps little of its own.** It read prompts about 1.7
   times as fast and wrote slightly slower, and it held 0.5 GiB of its own memory, against 3.4 GiB
   for llama.cpp's rearranged copy of the weights; the rest is file cache the kernel can drop. It
-  has no sleep on idle, which matters less when so little is its own. Its speed on x86 isn't
-  measured here, so the x86 test server is where it should be compared; switching means building
-  and publishing our own image.
+  has no sleep on idle, which matters less when so little is its own. *Since then:* on the 8 GB
+  ARM server that file cache turned out to be the catch. Capped at 3.5 GB, the kernel kept dropping
+  it and ik_llama.cpp read the file from disk for every token, about eight times slower than
+  llama.cpp ([Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21)). It isn't
+  a candidate for a server shared with the app.
 - **On x86, writing is the larger cost.** At the published 5 tokens a second a 50-token answer
   takes about 10 s, against under 2 s to read a patient once the fixed part is cached (our
   estimate). Shorter answers are then the main lever: about 2 s a suggestion for every 10 tokens
@@ -421,8 +534,9 @@ What it shows:
 **Hourly batch estimate.** On our test machine: wake 6–15 s, the first patient 7.2 s, each next
 one 3.2 s, so 50 patients in about 3 minutes (6 before). On a 4 vCPU x86 server, from the published
 speeds in [Facts](#the-smallest-build-on-a-cpu) (our estimate): the first patient about 17 s, each
-next about 12 s, so about 10 minutes for 50 (about 15 without the prompt order). An hourly schedule
-has room for either.
+next about 12 s, so about 10 minutes for 50 (about 15 without the prompt order). On the 8 GB ARM
+server (measured with 3 cores): wake 15 s, the first patient 28 s, each next one 14 s, so about
+12 minutes for 50. An hourly schedule has room for each.
 
 #### Low-cost servers (looked up, not tried)
 
@@ -453,9 +567,12 @@ page no longer loads).
   [Spare Cores, CAX21](https://sparecores.com/server/hcloud/cax21)). llama.cpp then uses its
   dot-product kernels for the rearranged 4-bit weights, the same kernels the official image chose
   in our test (it reported DOTPROD, not i8mm), and each vCPU is a whole core. So CAX suits this on
-  paper; not measured, and not orderable at the moment.
+  paper. *Since then:* measured on Kyle's own CAX21, beside his other apps (MG11,
+  [Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21)): 5 tokens a second
+  writing on 3 cores, 25 reading, 4 GB enough.
 - **For the Phase 2 x86 check:** CPX32, the same 4 vCPU / 8 GB as Firstline's tested minimum,
-  billed by the hour (a few hours of tests cost well under €1) ([MG11](#open-questions)).
+  billed by the hour (a few hours of tests cost well under €1). Kyle chose his own ARM server
+  instead (MG11); x86 is still unmeasured ([MG13](#open-questions)).
 
 ## Ground every request shares
 
@@ -545,9 +662,12 @@ cell, Suggest now on fast connections, the outside-service rules.
   (4 GB cap with swap equal to it, memory-mapped, no image part, 4K context, one request at a
   time, threads equal to the cpus, sleep on idle), internal port only
 - [ ] Repeat the 4 GB run of [Measured](#measured-the-model-in-a-memory-capped-container) on an
-  8 GB x86 test server before the docs promise 8 GB (server: MG11); in the same sitting, the
-  Q4_0 file against Q4_K_M, `--parallel 2` against one slot, and ik_llama.cpp against llama.cpp
-  ([Making it cheaper](#making-it-cheaper))
+  8 GB server (ARM measured on CAX21; x86 still unmeasured) before the docs promise 8 GB (server:
+  MG11, MG13); in the same sitting on x86, the Q4_0 file against Q4_K_M and `--parallel 2`
+  against one slot ([Making it cheaper](#making-it-cheaper)). ik_llama.cpp is out (measured on
+  ARM: it needs the whole file cached)
+- [ ] Measure the first start of the model on the Standard install with the page cache full: how
+  much of the app's idle memory goes to swap, and whether the app notices (R5)
 - [ ] Phase 1's prompt builder puts the fixed part first and the patient last (R3)
 - [ ] The docs recipe for servers with 12 GB or more, and 8 GB on the Standard install (MG10); the
   free-memory postpone shown in admin
@@ -555,9 +675,10 @@ cell, Suggest now on fast connections, the outside-service rules.
 - [ ] Builds and the model (MG10, below): the hold, its admin line, and the measured build peak
   with the model asleep
 
-**Done when:** on an 8 GB x86 test server with the Standard install, hourly batches run in the
-4 GB container, the kernel stops nothing else, the model's memory is free again two minutes
-after each, and a web image build run at the same time as a batch finishes without either being
+**Done when:** on an 8 GB test server with the Standard install (x86, and ARM like the CAX21 the
+measurements ran on), hourly batches run in the 4 GB container, the kernel stops nothing else,
+the model's memory is free again two minutes after each, and a web image build run at the same
+time as a batch finishes without either being
 stopped by the kernel.
 
 #### Builds and the model (MG10)
@@ -589,8 +710,8 @@ up to 4 GB while it answers). They must not run at the same time on an 8 GB serv
   intake text.
 - The thinking habit (Facts) made free-text answers run out of tokens in our test; with a JSON
   schema the answer came in 55 tokens. Phase 1 always sends the schema and keeps a generous limit.
-- The 4 GB figure was measured on Apple silicon; x86 servers are checked in Phase 2 before the docs
-  promise it.
+- The 4 GB figure was measured on Apple silicon and on an 8 GB ARM server beside other apps; x86
+  servers are checked in Phase 2 before the docs promise it.
 - On an 8 GB server a build and a batch together could run out of memory; the hold (Phase 2,
   MG10) keeps them apart.
 - An outside service answers with a different model than MedGemma; its suggestions are checked
@@ -609,18 +730,16 @@ Each file: **Kyle's words** (if any) · **Who and where** · **Today without a m
 For the board **medgemma** (https://questions.testing.firstline.care/b/medgemma), each with the
 recommended answer first.
 
-MG6–MG10 are answered (see [Decisions from Kyle](#decisions-from-kyle)). Open, from
-[Making it cheaper](#making-it-cheaper):
+MG6–MG12 are answered (see [Decisions from Kyle](#decisions-from-kyle)). Open, from
+[Measured on an 8 GB ARM server](#measured-on-an-8-gb-arm-server-cax21):
 
-- **MG11. Which server for the Phase 2 x86 check?** Recommended: a Hetzner CPX32 (4 shared AMD
-  vCPU, 8 GB, €29.99 a month in Helsinki, billed by the hour, so a few hours of tests cost well
-  under €1). Others: wait until CX33 (€8.49) or CAX21 (ARM, €10.49) can be ordered again; a CCX13
-  (2 dedicated vCPU, €36.49).
-- **MG12. How long may the model's answer be?** Writing is the larger cost on x86 (about 2 s a
-  suggestion for every 10 tokens). [triage-specialty.md](triage-specialty.md) asked for up to three
-  specialties, each with a short reason. Recommended (taken as the default in
-  [triage-specialty.md](triage-specialty.md)): up to three specialties, a reason (at most 12
-  words) for the first one only. Others: a reason for each, as written before; one specialty only.
+- **MG13. Still check x86 before the docs promise 8 GB?** The 8 GB ARM run settled memory (4 GB
+  is enough and the floor) and speed on ARM, but most self-hosters rent x86 servers, where the
+  Q4_0 file may also be faster. Recommended: a Hetzner CPX32 (4 shared AMD vCPU, 8 GB, €29.99 a
+  month in Helsinki, billed by the hour) for one sitting with a Firstline Standard install,
+  deleted after (well under €1): the R3 run, Q4_0 against Q4_K_M, and the first start with the
+  page cache full. Others: let the ARM numbers stand and say in the docs that x86 is not measured;
+  wait until a CX33 (€8.49) can be ordered again.
 
 ## Tracking
 
@@ -628,7 +747,7 @@ MG6–MG10 are answered (see [Decisions from Kyle](#decisions-from-kyle)). Open,
 | --- | --- |
 | 0 common ground | Not started (greyed buttons exist) |
 | 1 triage specialty | Not started |
-| 2 model container | Not started; 4 GB cap measured (R3); cheaper settings measured (Making it cheaper) |
+| 2 model container | Not started; 4 GB cap measured (R3); cheaper settings measured (Making it cheaper); 8 GB ARM server measured beside other apps (x86 not yet, MG13) |
 | 3 diagnosis to operation | Not started |
 | 4 explain a plan | Not started |
 

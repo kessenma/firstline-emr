@@ -109,3 +109,8 @@ in Needs anesthesia (beta).`
 
 A request made on a chart shows in the queue, is taken by a second account that then opens the
 chart, closes when a short case is made for the patient, and the six tasks above are ticked.
+
+## Added on the night of 28 Dec 2026
+
+The slim rows of the case lists already carry `kind` and `short_kind` (the work order's D33, with
+Phase 5). Marking a short case on the list needs no new column and no sync change here.
