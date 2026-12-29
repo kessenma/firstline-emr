@@ -8,6 +8,7 @@ overrides:
   zod: ^4.6.7
   form-data@<2.5.6: ^2.5.6
   fast-xml-parser@>=4 <4.5.7: ^4.5.7
+  qs@>=6.5.0 <6.5.6: ~6.5.6
 
 patchedDependencies:
   '@callstack/repack@5.2.3':
@@ -18262,8 +18263,8 @@ packages:
       es-define-property: 1.0.1
       side-channel: 1.1.1
 
-  /qs@6.5.3:
-    resolution: {integrity: sha512-qxXIEh4pCGfHICj1mAJQ2/2XVZkjCDTcEgfoSQxc/fYivUZxTkk7L3bDBJSoNrEzXI17oUO5Dp07ktqE5KzczA==}
+  /qs@6.5.6:
+    resolution: {integrity: sha512-+idRMW1DheByzOJ3QvEyRQsF+FQoQdJU7TvLNb9kaKzn3IVeGGTVGUE66xsW8YRztp0JmzobGY80OQDPDMtXmw==}
     engines: {node: '>=0.6'}
     dev: false
 
@@ -19292,7 +19293,7 @@ packages:
       mime-types: 2.1.35
       oauth-sign: 0.9.0
       performance-now: 2.1.0
-      qs: 6.5.3
+      qs: 6.5.6
       safe-buffer: 5.2.1
       tough-cookie: 2.5.0
       tunnel-agent: 0.6.0
