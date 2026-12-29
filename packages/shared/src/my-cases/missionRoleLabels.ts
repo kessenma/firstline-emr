@@ -28,10 +28,15 @@ export const MISSION_ROLE_LABELS: Record<MissionRole, MissionRoleWords> = {
     plural: 'Anesthesia leads',
     description: 'Puts anesthesia providers on cases and publishes; plans nothing else.',
   },
+  surgical_lead: {
+    label: 'Surgical lead',
+    plural: 'Surgical leads',
+    description: "Leads the mission's surgeons. A label only: it changes nothing they can open or do. For members of this mission.",
+  },
 };
 
 /** The markers shown as a label after a person's name. A planner is not a lead. */
-export const LEAD_ROLES = ['anesthesia_lead'] as const satisfies readonly MissionRole[];
+export const LEAD_ROLES = ['anesthesia_lead', 'surgical_lead'] as const satisfies readonly MissionRole[];
 export type LeadRole = (typeof LEAD_ROLES)[number];
 
 /** A marker row as far as a label needs it (the settings answer's `roles`, a phone's rows). */

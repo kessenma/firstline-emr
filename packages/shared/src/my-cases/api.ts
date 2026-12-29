@@ -43,7 +43,7 @@ export const ASSIGNMENT_VIA = ['self', 'planner', 'call'] as const;
 export type AssignmentVia = (typeof ASSIGNMENT_VIA)[number];
 
 /** D5: markers per mission, never account types or provider kinds. */
-export const MISSION_ROLES = ['planner', 'anesthesia_lead'] as const;
+export const MISSION_ROLES = ['planner', 'anesthesia_lead', 'surgical_lead'] as const;
 export type MissionRole = (typeof MISSION_ROLES)[number];
 
 /** D16. */
@@ -533,7 +533,7 @@ export interface CopySettingsPreview {
   changes: Array<{ field: keyof CaseSettings; from: unknown; to: unknown }>;
   localStaff: { count: number; names: string[] };
   portal: { from: Record<string, unknown>; to: Record<string, unknown> | null } | null;
-  lastTime: { planners: string[]; anesthesiaLeads: string[] };
+  lastTime: { planners: string[]; anesthesiaLeads: string[]; surgicalLeads: string[] };
 }
 
 export interface CopySettingsInput {

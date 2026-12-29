@@ -106,7 +106,7 @@ export function MissionCasesDialog({
   const [roomInput, setRoomInput] = useState("");
   const [staffName, setStaffName] = useState("");
   const [staffRole, setStaffRole] = useState("");
-  const [roleUser, setRoleUser] = useState<Record<MissionRole, string>>({ planner: "", anesthesia_lead: "" });
+  const [roleUser, setRoleUser] = useState<Record<MissionRole, string>>({ planner: "", anesthesia_lead: "", surgical_lead: "" });
   const [copyFrom, setCopyFrom] = useState("");
   const [preview, setPreview] = useState<CopySettingsPreview | null>(null);
   const [includeStaff, setIncludeStaff] = useState(true);
@@ -208,7 +208,11 @@ export function MissionCasesDialog({
   const data = q.data;
   const roles = data?.roles ?? [];
   const holders = (role: MissionRole) => roles.filter((r) => r.role === role);
-  const candidates = (role: MissionRole) => (people.data ?? []).filter((p) => !roles.some((r) => r.role === role && r.userId === p.id));
+  // A surgical lead is picked from the mission's members only (the server refuses anyone else).
+  const candidates = (role: MissionRole) =>
+    (people.data ?? []).filter(
+      (p) => !roles.some((r) => r.role === role && r.userId === p.id) && (role !== "surgical_lead" || (!!missionId && (p.missions ?? []).includes(missionId))),
+    );
   const others = useMemo(
     () =>
       missions
@@ -307,11 +311,12 @@ export function MissionCasesDialog({
                         {`Also copy the local staff list (${preview.localStaff.count}: ${preview.localStaff.names.slice(0, 5).join(", ")}${preview.localStaff.count > 5 ? "…" : ""})`}
                       </label>
                     )}
-                    {(preview.lastTime.planners.length > 0 || preview.lastTime.anesthesiaLeads.length > 0) && (
+                    {(preview.lastTime.planners.length > 0 || preview.lastTime.anesthesiaLeads.length > 0 || preview.lastTime.surgicalLeads.length > 0) && (
                       <p className="text-muted-foreground">
                         {`Not copied (people change between missions). Last time: ${[
                           preview.lastTime.planners.length ? `planners ${preview.lastTime.planners.join(", ")}` : "",
                           preview.lastTime.anesthesiaLeads.length ? `anesthesia lead ${preview.lastTime.anesthesiaLeads.join(", ")}` : "",
+                          preview.lastTime.surgicalLeads.length ? `${MISSION_ROLE_LABELS.surgical_lead.label.toLowerCase()} ${preview.lastTime.surgicalLeads.join(", ")}` : "",
                         ]
                           .filter(Boolean)
                           .join("; ")}.`}
@@ -370,6 +375,7 @@ export function MissionCasesDialog({
               {roleBlock("planner", MISSION_ROLE_LABELS.planner.plural, MISSION_ROLE_LABELS.planner.description)}
               {form.anesthesiaSource === "visiting" &&
                 roleBlock("anesthesia_lead", MISSION_ROLE_LABELS.anesthesia_lead.label, MISSION_ROLE_LABELS.anesthesia_lead.description)}
+              {roleBlock("surgical_lead", MISSION_ROLE_LABELS.surgical_lead.label, MISSION_ROLE_LABELS.surgical_lead.description)}
             </section>
 
             <section className="flex flex-col gap-2">
