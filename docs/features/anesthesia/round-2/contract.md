@@ -240,8 +240,11 @@ One row per mission key; no row means the defaults (`missionAnesthesiaDefaults()
 | --- | --- | --- |
 | `anesthesia_leads_edit_lists` | boolean, not null, default false | Plan D22. While on, an anesthesia lead of a mission that is not completed may change the drug list and the case templates. Never the limit table, the clearances or the Beta switch |
 
-Read and set by Phase 5B and 6C. Not sent to phones as a column: clients read the organization's
-profile through `/api/org/profile`.
+Read by Phase 5B (`listRights.ts`, straight from the table on every save). Set by Phase 6C: an
+admin saves it as the field `anesthesiaLeadsEditLists` of `POST /api/admin/POST/org-profile`,
+the route that saves the rest of the organization's profile, and reads it back as
+`about.leadsMayChange` of `GET /list-changes`. It is not sent to phones and is not part of the
+profile every client reads (`/api/org/profile`).
 
 ### `anesthesia_list_changes`: the lists' history (server only)
 
@@ -353,7 +356,7 @@ the others come with their phase.
 | `GET /requests/{id}` | Whoever may see its mission's queue or open its patient's chart | `?people=1`: also `giveTo`, for a caller who may give it to someone | `AnesthesiaRequestResponse` | 5B, 9 |
 | `PATCH /requests/{id}` | By action, below; first whoever may read it | `AnesthesiaRequestActionInput`: `{ action, toUserId? }` (`validateRequestAction`) | `AnesthesiaRequestResponse` | 5B |
 | `POST /drug-list`, `POST /templates` | Admins; and a lead while the switch is on | As today, plus an optional `basedOnUpdatedAt`. A body with a field the list does not have is refused (400) | As today, and one line in `anesthesia_list_changes` when something changed | 5B |
-| `GET /list-changes?list=` | Admins, and anesthesia leads | | `{ changes: AnesthesiaListChangeRow[] }`, newest first | 6C |
+| `GET /list-changes[?list=]` | Admins; and a lead while the switch is on (the rule of the two POSTs above). Anyone else: 404 | | `ListChangesResponse`: `{ changes: AnesthesiaListChangeRow[], about }`, newest first, at most 200 (`LIST_CHANGES_MAX`). `about`: `{ as, mayChange, leadsMayChange }`, what the caller may change, from the same rule as the POSTs. A read: nothing is stored or sent | 6C |
 | `GET`, `PUT /drug-sheet` | The mission's people; keepers | The drugs plan, Phase DR2 | | DR2 |
 
 - **The two entry tables are in `SERVER_ENTRY_ROUTE_SEGMENTS`**
@@ -533,7 +536,10 @@ the parameter queries, and that the three server-only tables are in no rule).
   entries, requests, settings and sheet, with ids from `demo_copy_id`, so making the copy twice
   gives the same ids. Columns that point at accounts follow the visitor's copies.
 - The nightly reset wipes all eight tables (`WIPE_TABLES`) and seeds again.
-- **No row is seeded yet.** Each seed row comes with the phase that first shows it (plan D25).
+- Each seed row comes with the phase that first shows it (plan D25). Of `anesthesia_list_changes`
+  the seed writes three sample lines (Phase 6C, `apps/web/lib/demo/anesthesiaListHistorySample.ts`):
+  a name or a place in the list on made-up rows, one made as an admin and two as the seeded
+  lead. Neither list gets a row, and the lines are the same for every visitor.
 
 ## What `@firstline/shared/anesthesia` exports for round 2
 
@@ -549,6 +555,7 @@ the parameter queries, and that the three server-only tables are in no rule).
 | `requestViews.ts` (9) | The words of a request for the chart's card and the queue, for the web now and the phone later: the buttons' labels, `WHO_CAN_TAKE`, `TAKING_OPENS_THE_CHART`, `requestToldWords`, `requestLineWords`, `requestEventWords`, `requestQueueOrder`, `agoWords`, the asking form (`AskDraft`, `readAskDraft`) |
 | `missionSettings.ts` | `MissionAnesthesiaSettings`, `missionAnesthesiaDefaults`, `missionAnesthesiaSettingsOf`, `validateMissionAnesthesiaSettings`, `mergeMissionAnesthesiaSettings`, `destinationsInForce`, `SHEET_KEEPERS`, `RECOVERY_ROUND_MINUTES` (draft) |
 | `listChanges.ts` | `LEAD_EDITABLE_LISTS`, `LIST_CHANGE_KINDS`, `LIST_CHANGE_BY_AS`, `AnesthesiaListChangeRow`, `listChangeKind`, `isLeadEditableList` |
+| `listHistory.ts` (6C) | The History and the admin's switch as a person reads them, for the web now and the phone later: `ListChangesResponse`, `LIST_CHANGES_MAX`, `listChangeWords`, `byAsWords`, `changesOfList`, `LEADS_SWITCH_TITLE`, `LEADS_SWITCH_LINES`, `staleSaveWords`, `LISTS_SWITCHED_OFF` |
 | `settingsPage.ts` (6) | The settings page's words and form, for the web now and the phone later: `anesthesiaSettingsPath`, `SETTING_WORDS`, `settingsDraftOf`, `readSettingsDraft`, `addDestination`, `MissionTeamResponse`, `orderTeam`, `levelLine`, `TEAM_LEAD_LABELS` (until the labels file of the leads work is on `main`), `adminHeldLines` |
 
 Each has a test file beside it. `bodyRead.ts` holds the small body readers these files share; it

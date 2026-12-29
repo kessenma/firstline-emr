@@ -1,3 +1,4 @@
+- 2026-12-29: An admin can let the leads of missions change the drug list and the templates, and both lists show a history of every change.
 - 2026-12-20: Saving the limit table on the phone asks for a confirm that names the table and its source. (a605c520)
 - 2026-12-20: A drug the organization marks as an antibiotic on its own list counts for the antibiotic reminder. (6834e2da)
 - 2026-12-20: The phone's Beta Features section includes the choice of limit table. (d83d74e8)

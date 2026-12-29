@@ -73,6 +73,12 @@ export interface OrgProfile {
   blockScreenshots: boolean;
   /** The patient's care-team lead may delete the patient as well as admins. */
   leadsDeletePatients: boolean;
+  /**
+   * A mission's anesthesia lead may change the drug list and the case templates (anesthesia
+   * round 2, D22). Shown and saved here for the admin's card; the rule that lets a save
+   * through reads the column itself on every save (lib/anesthesia/listRights.ts).
+   */
+  anesthesiaLeadsEditLists: boolean;
   /** Who may reset someone's two-factor sign-in (lib/twoFactorResetPolicy.ts). */
   twoFactorResetPolicy: TwoFactorResetPolicy;
   /** Programs groundwork (dark): how the organisation works, its word, quarters, zone. */
@@ -112,6 +118,7 @@ export function profileFromRow(row: OrganizationProfileRow | null | undefined): 
     pushDetailLevel: pushDetailLevelOr(row?.pushDetailLevel),
     blockScreenshots: row?.blockScreenshots ?? DEFAULT_BLOCK_SCREENSHOTS,
     leadsDeletePatients: row?.leadsDeletePatients ?? DEFAULT_LEADS_DELETE_PATIENTS,
+    anesthesiaLeadsEditLists: row?.anesthesiaLeadsEditLists ?? false,
     twoFactorResetPolicy: twoFactorResetPolicyOrDefault(row?.twoFactorResetPolicy),
     work: {
       workStyle: workStyleOr(row?.workStyle),

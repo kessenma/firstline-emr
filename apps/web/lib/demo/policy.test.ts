@@ -326,6 +326,7 @@ describe("the anesthesia record on a demo", () => {
       `${A}/drug-list`,
       `${A}/given`,
       `${A}/limit-table`,
+      `${A}/list-changes`,
       `${A}/list-facts`,
       `${A}/mission-settings`,
       `${A}/requests`,
@@ -402,6 +403,18 @@ describe("the anesthesia record on a demo", () => {
     expect(demoDecision("GET", `${A}/list-facts?missionId=${id}&from=2026-03-03&to=2026-03-03`)).toBe("allow");
     expect(ruleByRoute.get(`${A}/list-facts`)?.read).toBe("allow");
     expect(anesthesiaRoutes.find((r) => r.route === `${A}/list-facts`)?.methods).toEqual(["GET"]);
+  });
+
+  test("the lists' history is read for real, and the route answers nothing but a read; neither list can be saved", () => {
+    expect(demoDecision("GET", `${A}/list-changes`)).toBe("allow");
+    expect(demoDecision("GET", `${A}/list-changes?list=drug_list`)).toBe("allow");
+    expect(ruleByRoute.get(`${A}/list-changes`)?.read).toBe("allow");
+    expect(anesthesiaRoutes.find((r) => r.route === `${A}/list-changes`)?.methods).toEqual(["GET"]);
+    // So the history holds the seed's lines only, the same for every visitor.
+    expect(demoDecision("POST", `${A}/drug-list`)).toBe("block");
+    expect(demoDecision("POST", `${A}/templates`)).toBe("block");
+    // The switch that lets leads change them is a field of the organization's profile: view only.
+    expect(demoDecision("POST", "/api/admin/POST/org-profile")).toBe("block");
   });
 
   test("the limit table can be picked; the reset puts it back to none", () => {

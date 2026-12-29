@@ -79,3 +79,30 @@ and the case templates; every change is kept with who and when (beta).`
 
 On a local stack a lead who is not an admin changes a drug with the switch on, is refused with
 it off, and an admin reads both in the History.
+
+## Built (29 Dec 2026), and where it differs from the text above
+
+Built on `feat/anes2-lists-editor`. The right itself is Phase 5B's and was not changed.
+
+- **One new route**, `GET /api/anesthesia/list-changes`: admins always, a mission's anesthesia
+  lead only while the switch is on, anyone else 404. It asks the rule the two POSTs ask, and
+  its answer names what the caller may change (`about.mayChange`). The screens draw an editor
+  only for a list named there.
+- **The switch is saved** as the field `anesthesiaLeadsEditLists` of the organization's profile
+  (`POST /api/admin/POST/org-profile`), not through the privacy settings route that saves the
+  switch for deleting a patient. Who may call that route is unchanged.
+- **One editor model** (`listsEditor.ts`) serves the admin's settings and the mission's page.
+  The cards now send which version of a row a save was built on, for admins too: that is what
+  makes the "someone changed it meanwhile" refusal happen on the screen.
+- **Where the editors show.** For any caller the server says may change the lists: a lead while
+  the switch is on, and an admin (who then sees the same two cards in two places). The lists
+  are the organization's, so a lead sees the editors on the page of any mission they are on.
+- **The History** is drawn only for a caller the route answers. A member, and a lead while the
+  switch is off, see no History; the review stop's "enter as a clinician" needs admin rights on
+  the demo to see it.
+- **Demo seed.** Three lines only, on made-up rows that are not rows of either list: the demo's
+  lists stay the built-in ones, and the History says on a demo that the lines are samples. They
+  are written only together with the case lists, which mark the lead two of them name.
+- **The notice** admins get for a lead's change now opens Beta Features, where the History is.
+- **Not built:** a phone screen (Phase 13 reads the same shared words), a History per mission,
+  and any way to remove a line.

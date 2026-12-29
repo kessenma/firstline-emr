@@ -24,7 +24,9 @@
  * case with where the patient went after it, the assessment before it, one signed short
  * case with no dose (lib/demo/anesthesiaSample.ts), and one open request for anesthesia on a
  * patient with no case (lib/demo/anesthesiaRequestSample.ts). No drip is seeded. The local
- * script's seed leaves all of it out, as before.
+ * script's seed leaves all of it out, as before. With the case lists as well (below), three
+ * sample lines of the history of the drug list and the case templates
+ * (lib/demo/anesthesiaListHistorySample.ts); the two lists themselves stay the built-in ones.
  *
  * My cases (SeedDemoOptions.myCases, on for a demo server): both missions get a case list
  * (lib/demo/myCasesSample.ts): today's list published and tomorrow in draft at Amman (the
@@ -37,6 +39,7 @@ import { createHash, randomBytes } from "crypto";
 import { DoctorSpecialtyList as S } from "@/data/doctorSpecialty.enum";
 import * as t from "@/db/schema";
 import { writeOrgProfile } from "@/lib/org/profileWrite";
+import { anesthesiaListHistorySample } from "./anesthesiaListHistorySample";
 import { anesthesiaRequestSample } from "./anesthesiaRequestSample";
 import { anesthesiaRunningSample, anesthesiaSampleAssessment, anesthesiaSampleCase, anesthesiaSampleShortCase } from "./anesthesiaSample";
 import { MY_CASES_SAMPLE_TIME_ZONE, myCasesSample } from "./myCasesSample";
@@ -97,7 +100,7 @@ export const DEMO_ORGANIZATION = {
  *
  * Bumped by hand: change it whenever a row, a key or a value below changes.
  */
-export const SEED_VERSION = "2026-12-29.4";
+export const SEED_VERSION = "2026-12-29.5";
 
 /** The transaction the seed writes into (what `db.transaction()` hands its callback). */
 export type SeedTx = Parameters<
@@ -1457,6 +1460,18 @@ export async function seedDemo(
           await db.insert(t.caseEvents).values(running.events);
           await db.insert(t.caseReadings).values(running.readings);
         }
+        // Three sample lines of the two lists' History: one made as an admin, two as the
+        // person marked above to lead Amman's anesthesia. A name or a place in the list each,
+        // on made-up rows. Neither list gets a row: the built-in ones stay in use.
+        await db.insert(t.anesthesiaListChanges).values(
+          anesthesiaListHistorySample({
+            id,
+            now: new Date(),
+            admin: person(DEMO_ADMIN_KEY),
+            lead: person("lina"),
+            missionId: mission.id,
+          }),
+        );
       }
     }
 

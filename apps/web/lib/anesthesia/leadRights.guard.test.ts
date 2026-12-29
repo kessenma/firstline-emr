@@ -190,6 +190,8 @@ const NAMED: Record<string, string> = {
   "packages/shared/src/anesthesia/leadRights.ts":
     "the rules themselves: what the marker gives, asked by name, with current membership and a mission that is not completed",
   "packages/shared/src/anesthesia/listChanges.ts": "names the capacity a list change is recorded under; decides nothing",
+  "packages/shared/src/anesthesia/listHistory.ts":
+    "the words of the lists' History and of the admin's switch: reads the label's words and says in which capacity a line was made; gives no right and decides nothing",
   "packages/shared/src/anesthesia/requestViews.ts":
     "the words of a request for anesthesia: reads the label's words for its sentences and writes a label after a name; gives no right and decides nothing",
   "packages/shared/src/anesthesia/settingsPage.ts":
@@ -197,11 +199,15 @@ const NAMED: Record<string, string> = {
   "apps/web/lib/anesthesia/leadStanding.ts":
     "reads the facts the rules ask for: the marker rows by name, membership through the membership module, the mission's status",
   "apps/web/lib/anesthesia/listRights.ts": "for the list gate: does the caller lead a mission today, and is the organization's switch on",
+  "apps/web/lib/anesthesia/listHistory.ts":
+    "who is answered the lists' History: asks the list rule for each of the two lists and passes on the capacity it names; decides nothing itself",
   "apps/web/lib/anesthesia/http.ts": "the list gate: passes the list's name and the caller to the list rule",
   "apps/web/lib/anesthesia/missionSettings.ts": "who may read and who may change a mission's Anesthesia settings",
   "apps/web/lib/anesthesia/requests.ts": "who may move a request, and who is told when one is asked or passed up",
   "apps/web/lib/anesthesia/leadNotice.ts": "tells a newly marked lead once; gives no right and reads none",
   "apps/web/lib/demo/myCasesSample.ts": "the demo's made-up markers: one seeded anesthesia lead on a mission; a row of made-up data, decides nothing",
+  "apps/web/lib/demo/anesthesiaListHistorySample.ts":
+    "the demo's three sample lines of the lists' history: two say they were made in the lead's capacity; rows of made-up data, decides nothing",
   "apps/web/lib/anesthesia/service.ts": "writes the lead's mission on a line of the lists' history; decides nothing",
   "apps/web/app/api/anesthesia/drug-list/route.ts": "tells admins when the save was a lead's; the gate before it decided",
   "apps/web/app/api/anesthesia/templates/route.ts": "tells admins when the save was a lead's; the gate before it decided",

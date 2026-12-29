@@ -7,6 +7,11 @@
 // A refused save (the marker was taken away, the mission was completed, the person left the
 // mission while the page was open) turns the form read-only and keeps what was set, so it can
 // be copied. A save that got no answer keeps the form as it is and can be sent again.
+//
+// The drug list and the case templates show as editors when the server says the caller may
+// change them (ListsEditors.tsx; the answer of GET /api/anesthesia/list-changes). The lines
+// of "Set for the whole organization" then leave those lists out, since they are no longer
+// something to ask an admin for.
 "use client";
 
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -22,7 +27,9 @@ import {
   type MissionTeamResponse,
   type SettingsDraft,
 } from "@firstline/shared/anesthesia";
+import { useListsEditor } from "@/components/adminDashboard/sections/beta-features/anesthesia/listsEditor";
 import { useOrg } from "@/components/org/OrgProvider";
+import { ListsEditors, heldLinesShown, listsToEdit } from "./ListsEditors";
 import {
   MissionAnesthesiaSettingsView,
   type Load,
@@ -61,6 +68,13 @@ export function MissionAnesthesiaSettingsPage({ mission, isAdmin }: MissionAnest
   const [newPlace, setNewPlace] = useState("");
   const [placeError, setPlaceError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  // The two lists, their saves and their History; `about` is what the server says the caller may change.
+  const lists = useListsEditor();
+  const editable = listsToEdit(lists.about);
+  const heldShown: Load<AdminHeldLine[]> = useMemo(() => {
+    if (held.phase !== "ready") return held;
+    return { phase: "ready", value: heldLinesShown(held.value, lists.about) };
+  }, [held, lists.about]);
 
   useEffect(() => {
     let live = true;
@@ -141,7 +155,8 @@ export function MissionAnesthesiaSettingsPage({ mission, isAdmin }: MissionAnest
       save={save}
       locked={locked}
       team={team}
-      held={held}
+      held={heldShown}
+      listsEditors={editable.length > 0 ? <ListsEditors about={lists.about} model={lists} organization={organization} /> : null}
       newPlace={newPlace}
       placeError={placeError}
       formatWhen={formatWhen}

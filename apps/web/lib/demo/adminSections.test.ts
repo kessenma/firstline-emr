@@ -66,6 +66,7 @@ describe("admin sections a demo shows without running", () => {
     expect(betaParts.map(([k]) => k).sort()).toEqual([
       "beta-features/clearance-setting",
       "beta-features/drug-list",
+      "beta-features/leads-edit-lists",
       "beta-features/templates",
     ]);
     for (const [key] of betaParts) expect(cards).toContain(`demoBlockedPart("${key}")`);

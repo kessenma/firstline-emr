@@ -106,6 +106,11 @@ export interface MissionAnesthesiaSettingsViewProps {
   locked: boolean;
   team: Load<MissionTeamResponse>;
   held: Load<AdminHeldLine[]>;
+  /**
+   * The drug list and the case templates as editors, for a caller the server says may change
+   * them (ListsEditors.tsx). Absent or null: the lists stay the read-only lines of `held`.
+   */
+  listsEditors?: React.ReactNode;
   newPlace: string;
   placeError: string | null;
   /** How a stored time reads on this screen ("19 Dec 2026, 14:05"). */
@@ -565,6 +570,8 @@ export function MissionAnesthesiaSettingsView(props: MissionAnesthesiaSettingsVi
           <DrugsBlock />
         </div>
       </div>
+      {/* Full width: the drug list is a wide table. */}
+      {props.listsEditors ?? null}
     </div>
   );
 }

@@ -38,6 +38,8 @@ export * from './requests';
 export * from './requestViews';
 export * from './missionSettings';
 export * from './listChanges';
+// Round 2, Phase 6C: the History of the two lists and the admin's switch, as a person reads them.
+export * from './listHistory';
 export * from './templateButtons';
 // Round 2, Phase 6: the words and the form of a mission's Anesthesia settings page.
 export * from './settingsPage';

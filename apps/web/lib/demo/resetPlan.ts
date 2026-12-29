@@ -139,8 +139,9 @@ export const WIPE_TABLES = [
   "patient_clearances",
   // Anesthesia round 2 (docs/features/anesthesia/round-2/contract.md): drips, handoffs,
   // requests with their history, each mission's Anesthesia settings, the drugs sheet with its
-  // history, and the history of the two lists a lead may change. The seed writes none of them
-  // yet; what visitors made goes. Rows of visitors' spaces still in use are set aside and put
+  // history, and the history of the two lists a lead may change. The seed writes a handoff, one
+  // request with its line, and three sample lines of the lists' history; what visitors made
+  // goes. Rows of visitors' spaces still in use are set aside and put
   // back (lib/demo/spaces.ts), all but the lists' history, which has no space.
   "case_infusion_steps",
   "case_handoffs",
