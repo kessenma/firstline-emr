@@ -154,9 +154,11 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
   const listed = async (userId: string) =>
     (await listPage.patientListPage(await sessionOf(userId), undefined, null, 500)).data.map((p) => p.id).sort();
   /** Every chart row of a space, as a count and a hash per table: what must not move. */
+  // The chart tables of a space: every space table but team_members, whose rows are the
+  // accounts' own (each account that joins brings its memberships; checked on their own).
   const chartsOf = async (space: string) => {
     const out: Record<string, string> = {};
-    for (const table of SPACE_TABLES) {
+    for (const table of SPACE_TABLES.filter((t) => t !== "team_members")) {
       const row = await one<{ n: number; h: string }>(
         `select count(*)::int as n, md5(coalesce(string_agg(t::text, '|' order by t.id::text), '')) as h
            from "${table}" t where t.demo_space = $1`,
@@ -265,6 +267,17 @@ describe.skipIf(!url)("the entry's choices and visitors' own patients, on a scra
         ),
       ).toEqual([]);
       expect((await q("select 1 from admins where user_id = any($1::uuid[])", [[triageA, clinicianA, adminA]])).length).toBe(2);
+      // Each account holds copies of its template's memberships (Amira for triage and admin, Sara
+      // for the clinician), in the space, so the visitor can use My cases on the missions.
+      const templateRows = async (key: string) =>
+        (await one<{ n: number }>("select count(*)::int as n from team_members where user_id = $1 and demo_space is null and left_at is null", [seedId("users", key)])).n;
+      const memberships = await q<{ user_id: string; n: number }>(
+        "select user_id, count(*)::int as n from team_members where demo_space = $1 and left_at is null group by user_id",
+        [spaceA],
+      );
+      const byUser = Object.fromEntries(memberships.map((r) => [r.user_id, r.n]));
+      expect([byUser[triageA], byUser[clinicianA], byUser[adminA]]).toEqual([await templateRows("amira"), await templateRows("sara"), await templateRows("amira")]);
+      expect(await templateRows("amira")).toBeGreaterThan(0);
     });
 
     test("entering again with other choices, and resuming, never moves an account to another space", async () => {
