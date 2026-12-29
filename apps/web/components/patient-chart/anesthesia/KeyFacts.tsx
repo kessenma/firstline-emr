@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/anesthesia/after/
 // apps/web/components/patient-chart/anesthesia/KeyFacts.tsx
 // The assessment's key facts on one line, under the header of an open case and on the printed
 // page: the ASA class as recorded, each airway finding that is not "normal" or "nothing to

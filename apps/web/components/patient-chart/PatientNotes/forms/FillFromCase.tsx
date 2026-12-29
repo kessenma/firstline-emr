@@ -1,3 +1,4 @@
+// Docs: https://docs.firstline.care/clinicians/notes/
 // apps/web/components/patient-chart/PatientNotes/forms/FillFromCase.tsx
 // "Fill from the case" in a procedure note: writes what the anesthesia record of one case says
 // into the note's own fields, as plain text the surgeon then edits.
