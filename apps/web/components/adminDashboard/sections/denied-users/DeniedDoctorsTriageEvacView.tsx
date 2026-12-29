@@ -3,14 +3,13 @@
 'use client';
 
 import { accountTypeWord } from "@firstline/shared/patient";
-import React, { useEffect } from 'react';
+import React from 'react';
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Loader2, CheckSquare, UserRoundPlus } from "lucide-react";
 import InfiniteScroll from '@/components/ui/infiniteScroll';
 import { Table } from "@/components/ui/Table/Table";
 import { useDeniedDoctorsAndTriageViewModel, User } from './DeniedDoctorsTriageEvacViewModel';
-import { useSession } from 'next-auth/react';
 import {TableColumn} from "@/components/ui/Table/types";
 import { useConfirmAction } from '../useConfirmAction';
 import { ConfirmActionDialog } from '../ConfirmActionDialog';
@@ -32,10 +31,6 @@ export default function DeniedDoctorsTriageEvacView() {
     } = useDeniedDoctorsAndTriageViewModel();
     // Reinstating gives the account access again: ask first (same words as the phone).
     const confirm = useConfirmAction();
-
-    useEffect(() => {
-        console.log("Denied Users Data:", deniedUsers);
-    }, [deniedUsers]);
 
     const toggleSelectUser = (userId: string) => {
         handleCheckboxChange(userId);
@@ -95,14 +90,6 @@ export default function DeniedDoctorsTriageEvacView() {
         }
     ];
 
-    const { data: session } = useSession();
-    useEffect(() => {
-        if (session) {
-            console.log("Session Data:", session);
-        } else {
-            console.log("No session data found");
-        }
-    }, [session]);
 
     return (
         <div className="space-y-4">
@@ -130,7 +117,6 @@ export default function DeniedDoctorsTriageEvacView() {
                 <Table
                     data={deniedUsers}
                     columns={columns}
-                    onRowClick={(item) => console.log('Clicked user:', item)}
                     backgroundColor="card"
                     textColor="foreground"
                     borderColor="border"
