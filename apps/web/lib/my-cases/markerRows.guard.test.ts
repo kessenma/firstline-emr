@@ -45,6 +45,7 @@ const READERS: Record<string, string> = {
   "apps/web/db/schema/myCases.ts": "The table itself.",
   "apps/web/lib/my-cases/scope.ts": "decides: loads a mission's rows; who plans (names the marker), who reads and changes the list (asks the shared list), who is told, who sees birth dates (names the marker).",
   "apps/web/lib/my-cases/settings.ts": "decides: who may be marked; hands the rows to the settings answer; names each marker in the copy preview.",
+  "apps/web/lib/anesthesia/listFacts.ts": "No decision: the lead's label after the name of the person charting, on the theatre list's line (leadLabelOf). No case is answered or left out because of a row.",
   "apps/web/lib/my-cases/sweep.ts": "The reminder sweep: missions that have a planner (names the marker).",
   "apps/web/lib/demo/myCasesSample.ts": "The demo's made-up markers.",
   "apps/web/lib/demo/seed.ts": "Writes the demo's made-up markers.",

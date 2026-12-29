@@ -1,8 +1,9 @@
 // app/api/anesthesia/list-facts/route.ts
 // GET ?missionId=&from=&to=[&mine=1]  the theatre list's facts about the running and recovering
-//     cases of a case list: time since the charted anesthesia start, who is charting, how many
-//     lines the Missing list has, the ASA class when it is IV or higher, and the last round with
-//     its age.
+//     cases of a case list: time since the charted anesthesia start, who is charting (with their
+//     lead label on the case's mission, when they hold one), how many lines the Missing list
+//     has, the ASA class when it is IV or higher, the airway tick when it was answered yes, and
+//     the last round with its age.
 //
 // A read: it stores nothing of the record and sends nothing. A case whose facts are answered is
 // written to the record of chart access, as any read of the record is. The query is the one

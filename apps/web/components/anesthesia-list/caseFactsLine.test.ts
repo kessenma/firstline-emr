@@ -101,6 +101,21 @@ describe("the line under a running case", () => {
     expect(source).not.toMatch(/lucide-react|sort\(|\bcn\(/);
   });
 
+  test("a lead's label and the airway tick are words on the line like the rest: the same style, no mark", () => {
+    const plain = line(entry());
+    const more = line(entry({}, { chartingLead: "Made-up lead label", airway: "Airway expected to be difficult" }));
+    expect(text(more)).toBe(
+      "42 min since anesthesia start · Dr Made-up Charter (Made-up lead label) charting · 2 missing · ASA IV · Airway expected to be difficult · 14:36 · 121/77 · pulse 81 · SpO2 97 · 6 min ago",
+    );
+    // One more piece (the tick), drawn exactly as the pieces beside it; the label adds no element.
+    const pieces = (html: string) => shape(html).split("<span data-fact=").slice(1).map((piece) => piece.replace(/^"[a-z]+"/, ""));
+    expect(pieces(more).length).toBe(pieces(plain).length + 1);
+    expect(new Set(pieces(more).slice(1, -1)).size).toBe(1);
+    for (const word of ["red", "amber", "destructive", "warning", "font-bold", "font-semibold", "<svg", "badge", "role=\"alert\""]) {
+      expect(`${word}: ${more.includes(word)}`).toBe(`${word}: false`);
+    }
+  });
+
   test("a row without facts is unchanged in its markup; with them it gains the line and nothing else", () => {
     const before = row();
     expect(before).not.toContain("data-anesthesia-facts");

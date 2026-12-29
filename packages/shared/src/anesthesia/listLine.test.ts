@@ -2,12 +2,15 @@
 // The theatre list's line for a running case: each part is a fact as listFacts read it, in a
 // fixed order, and nothing about the line depends on a value. Made-up people and numbers.
 import { describe, expect, test } from 'bun:test';
-import type { ListFacts } from './facts';
+import { keyFacts, type ListFacts } from './facts';
+import { LEAD_ROLES, MISSION_ROLE_LABELS, leadLabelOf } from '../my-cases/missionRoleLabels';
+import { AIRWAY_ITEMS, AIRWAY_EXPECTED_DIFFICULT_KEY } from './webAssessment';
 import {
   LIST_FACTS_STATUSES,
   LIST_LINE_NOBODY_CHARTING,
   LIST_LINE_NOTHING_MISSING,
   carriesListFacts,
+  listAirwayFact,
   listFactsLine,
   listFactsLineText,
   type CaseListFacts,
@@ -54,6 +57,41 @@ describe('the line of a running case on the theatre list', () => {
     expect(texts(entry({ asa: 'IV E' }))).toContain('ASA IV E');
     expect(line(entry({ asa: 'IV' })).map((part) => part.key)).toEqual(['clock', 'charting', 'missing', 'asa', 'round']);
     expect(line().some((part) => part.key === 'asa')).toBe(false);
+  });
+
+  test('a lead\'s label follows the charting person\'s name, in the labels file\'s words, and only when the answer carries one', () => {
+    for (const role of LEAD_ROLES) {
+      const label = leadLabelOf([{ userId: 'charter', role }], 'charter')!;
+      expect(label).toBe(MISSION_ROLE_LABELS[role].label);
+      expect(texts(entry({}, { chartingLead: label }))[1]).toBe(`Dr Made-up Charter (${label}) charting`);
+    }
+    // No label in the answer (nobody marked, or an older server): the name alone, as before.
+    for (const none of [null, undefined, '']) expect(texts(entry({}, { chartingLead: none }))).toEqual(texts());
+    // A label without anyone charting says nothing of a lead.
+    expect(texts(entry({ chartingBy: null }, { chartingLead: 'Made-up label' }))[1]).toBe(LIST_LINE_NOBODY_CHARTING);
+    // The label changes its own part and nothing else.
+    expect(line(entry({}, { chartingLead: 'Made-up label' })).map((part) => part.key)).toEqual(line().map((part) => part.key));
+  });
+
+  test('the airway tick is on the line only when it was answered yes, in the key facts line\'s words', () => {
+    const assessment = (airway: Record<string, unknown>) => ({ id: 'a1', happenedAt: iso('13:00'), enteredAt: iso('13:00'), status: 'active', asaClass: 2, asaEmergency: false, airway, history: {} }) as unknown as Parameters<typeof listAirwayFact>[0];
+    const label = AIRWAY_ITEMS.find((item) => item.key === AIRWAY_EXPECTED_DIFFICULT_KEY)!.label;
+    const yes = assessment({ [AIRWAY_EXPECTED_DIFFICULT_KEY]: 'yes' });
+    expect(listAirwayFact(yes)).toBe(label);
+    expect(label).toBe('Airway expected to be difficult');
+    // The same words the chart's key facts line carries for the same assessment.
+    expect(keyFacts([yes!]).line.split(' · ')).toContain(listAirwayFact(yes)!);
+    // A no, no answer, an answer that is not one of the two, and no assessment: nothing.
+    for (const other of [assessment({ [AIRWAY_EXPECTED_DIFFICULT_KEY]: 'no' }), assessment({}), assessment({ [AIRWAY_EXPECTED_DIFFICULT_KEY]: true }), null, undefined]) {
+      expect(listAirwayFact(other)).toBeNull();
+    }
+    // Never worked out from another finding: the worst of each, without the tick, says nothing.
+    expect(listAirwayFact(assessment({ mallampati: '4', mouth_opening: 'limited', neck_movement: 'limited', teeth: 'loose' }))).toBeNull();
+
+    const withTick = line(entry({ asa: 'IV' }, { airway: label }));
+    expect(withTick.map((part) => part.key)).toEqual(['clock', 'charting', 'missing', 'asa', 'airway', 'round']);
+    expect(withTick[4].text).toBe(label);
+    for (const none of [null, undefined, '']) expect(texts(entry({}, { airway: none }))).toEqual(texts());
   });
 
   test('while the start step is not charted the clock is the case\'s own, in other words', () => {

@@ -317,6 +317,74 @@ describe.skipIf(!url)("the theatre list's facts on a scratch database", () => {
     }
   });
 
+  test("the lead label after the charting person: answered to someone who may open the record, and not to someone who may not", async () => {
+    const settings = await import("@/lib/my-cases/settings");
+    const { MISSION_ROLE_LABELS } = await import("@firstline/shared/my-cases");
+    const label = MISSION_ROLE_LABELS.anesthesia_lead.label;
+    const mark = (who: UserSession, role: "planner" | "anesthesia_lead" | "surgical_lead", on: boolean) =>
+      settings.setRole({ missionId: amman, userId: who.userId, role, on }, admin);
+    // Nobody marked, and a planner: no label.
+    expect(factsOf(await ask(onCase, factsPath()))!.chartingLead).toBeNull();
+    const before = { list: (await ask(closed, listPath())).body.cases.length, facts: (await ask(closed, factsPath())).body.cases };
+    try {
+      await mark(onCase, "planner", true);
+      expect(factsOf(await ask(admin, factsPath()))!.chartingLead).toBeNull();
+      await mark(onCase, "planner", false);
+      // The person charting is marked the mission's anesthesia lead.
+      await mark(onCase, "anesthesia_lead", true);
+      for (const who of [admin, triage, onCase]) expect({ who: who.email, label: factsOf(await ask(who, factsPath()))!.chartingLead }).toEqual({ who: who.email, label });
+      // The caller who may not open the record: no case, no label, no word of it.
+      const shut = await ask(closed, factsPath());
+      expect(shut.status).toBe(200);
+      const text = JSON.stringify(shut.body);
+      for (const word of [caseId, label, "chartingLead"]) expect(`${word}: ${text.includes(word)}`).toBe(`${word}: false`);
+      // A label decides nothing: a lead's marker of the caller's own opens no record and no facts.
+      await mark(closed, "surgical_lead", true);
+      expect((await ask(closed, recordPath())).status).toBe(404);
+      expect((await ask(closed, factsPath())).body.cases).toEqual(before.facts);
+      expect((await ask(closed, listPath())).body.cases.length).toBe(before.list);
+      // And everyone else's facts are the same with the label as without it.
+      const withLabel = factsOf(await ask(triage, factsPath()))!;
+      await mark(onCase, "anesthesia_lead", false);
+      const without = factsOf(await ask(triage, factsPath()))!;
+      expect({ ...withLabel.facts, lastRound: withLabel.facts.lastRound?.text, sinceStartMs: 0, sinceStart: "" }).toEqual({ ...without.facts, lastRound: without.facts.lastRound?.text, sinceStartMs: 0, sinceStart: "" });
+      expect(without.chartingLead).toBeNull();
+    } finally {
+      await mark(onCase, "planner", false);
+      await mark(onCase, "anesthesia_lead", false);
+      await mark(closed, "surgical_lead", false);
+    }
+  });
+
+  test("the airway tick: answered to someone who may open the record when it was answered yes, and not to someone who may not", async () => {
+    const { keyFacts } = await import("@firstline/shared/anesthesia");
+    const actor = { id: onCase.userId, name: "James Whitfield" };
+    const assess = async (minutesAgo: number, airway: Record<string, string>) => {
+      const at = new Date(Date.now() - minutesAgo * MINUTE).toISOString();
+      await svc.createEntry(appDb, "anesthesia_assessments", entry("anesthesia_assessments", { patientId, caseId, happenedAt: at, enteredAt: at, asaClass: 4, airway }), actor);
+    };
+    // The assessment so far has no answer for the tick: nothing is said.
+    expect(factsOf(await ask(onCase, factsPath()))!.airway).toBeNull();
+    // Answered no, with findings beside it: still nothing. The tick is read, never worked out.
+    await assess(30, { expected_difficult: "no", mallampati: "4", mouth_opening: "limited" });
+    expect(factsOf(await ask(onCase, factsPath()))!.airway).toBeNull();
+    // Answered yes on a newer assessment.
+    await assess(10, { expected_difficult: "yes" });
+    for (const who of [admin, triage, onCase]) {
+      const mine = factsOf(await ask(who, factsPath()))!;
+      expect({ who: who.email, airway: mine.airway }).toEqual({ who: who.email, airway: "Airway expected to be difficult" });
+      // The same words as the chart's key facts line for the assessment the record's route gives.
+      const record = (await ask(who, recordPath())).body as CaseRecordResponse;
+      const newest = [...record.assessments].sort((a, b) => b.happenedAt.localeCompare(a.happenedAt))[0];
+      expect(keyFacts([newest]).line.split(" · ")).toContain(mine.airway!);
+      expect(mine.facts.asa).toBe("IV");
+    }
+    const shut = await ask(closed, factsPath());
+    expect(shut.status).toBe(200);
+    const text = JSON.stringify(shut.body);
+    for (const word of [caseId, "Airway expected", "airway"]) expect(`${word}: ${text.includes(word)}`).toBe(`${word}: false`);
+  });
+
   test("someone signed in to another demo space gets nothing of this case, by either route", async () => {
     expect((await ask(otherSpace, recordPath())).status).toBe(404);
     const mine = await ask(otherSpace, `/api/anesthesia/list-facts?mine=1&from=${listDay}&to=${listDay}`);
