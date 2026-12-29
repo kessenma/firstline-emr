@@ -47,6 +47,33 @@ chart, admin dashboard, notifications, PowerSync, media, Telegram).
   New feature with no page yet: say so in your summary rather than writing a page
   unasked; developer-only topics go under `apps/docs/content/docs/developers/`.
 
+## Questions for the maintainer
+
+Agents on the maintainer's Mac put open questions (product, UX, privacy, deploy or merge
+order) on the private questions site, questions.testing.firstline.care, rather than in chat or
+only in a doc. The tool is `~/ws/oe-survey` (local only; its README has every command). Anyone
+else: list your questions in the pull request.
+
+- **One board per plan, spike or thread.** Create it when the questions are written:
+  `./sync.py create-board <slug> --title "…" --description "…"`. Never push to another
+  thread's board: `push-questions` replaces every question on the board it targets.
+- **Write the questions from a script, not by hand**: a JSON array, each item with `id` (the
+  doc's own `Q<n>`), `title`, `body` (two or three plain sentences for someone who hasn't read
+  the doc: what each choice changes), `choices` (the default or recommended one first),
+  `recommended`, `defaultUsed`, `section` ("Needed before building", "Can wait"), `multi`,
+  `allowOther: true`, `images: []`, `status: "open"`.
+- **Pull before you push**, so answers given meanwhile aren't lost:
+  `./sync.py --board <slug> pull-questions --out pulled.json`, append the new items, then
+  `./sync.py --board <slug> push-questions <file>`. Keep the source in
+  `content/boards/<slug>.json` in that repo and commit only that file.
+- **Tie the board to your thread** so answering it wakes you: `./sync.py board-thread <slug>
+  <telegram topic>`, or a work item with `--board <slug> --thread <topic> --needs-you "…"`.
+- **In the doc**, keep an Open questions table with the same ids and a line naming the board.
+  Send the board's address (`./sync.py --board <slug> url`; it holds no token). Read answers
+  with `./sync.py --board <slug> pull-answers` and move them into the doc as decisions.
+- Don't wait on answers: build on the defaults and say which ones you used.
+- Nothing secret on a board, and no details of an unfixed security weakness.
+
 ## Secrets
 
 No credentials belong in this repository. Configuration comes from environment
