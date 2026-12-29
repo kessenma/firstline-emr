@@ -5,6 +5,7 @@
 // had (edge audit API-7); the bot's token and other settings stay server-side.
 import { useCallback, useEffect, useState } from 'react';
 import { adminApi } from '../../utils/admin/adminApi';
+import { TokenStorage } from '../../services/TokenStorage';
 import {
   EMPTY_INTAKE_MESSAGES,
   intakeMessagesChanged,
@@ -37,6 +38,13 @@ const toDraft = (s: IntakeMessages): IntakeMessages => ({
   intakeMessage: s.intakeMessage,
   confirmationMessage: s.confirmationMessage,
 });
+
+/** The signed-in admin's name for "last saved by", or null. */
+function signedInName(): string | null {
+  const user = TokenStorage.getUser();
+  if (!user) return null;
+  return [user.firstName, user.lastName].filter(Boolean).join(' ').trim() || user.email || null;
+}
 
 export const usePatientIntakeViewModel = (): UsePatientIntakeViewModel => {
   const [saved, setSaved] = useState<IntakeMessagesState>(EMPTY_INTAKE_MESSAGES);
@@ -74,8 +82,11 @@ export const usePatientIntakeViewModel = (): UsePatientIntakeViewModel => {
         confirmationMessage: draft.confirmationMessage.trim(),
       });
       const latest = latestIntakeMessages([response.patientIntake]);
-      setSaved(latest);
-      setDraft(toDraft(latest));
+      // The POST answers the stored row, whose updatedBy is an id, not the person: whoever
+      // just saved is the signed-in admin.
+      const next = { ...latest, updatedBy: latest.updatedBy ?? signedInName() };
+      setSaved(next);
+      setDraft(toDraft(next));
       return { ok: true };
     } catch (err) {
       return {
