@@ -80,6 +80,8 @@ import { StepsInfoSheet } from '../../components/my-cases/StepsInfoSheet';
 import { TimeControl } from '../../components/my-cases/TimeControl';
 import { AssistantSheet, PeopleSheet, RoomTeamSheet, type TeamChoice } from '../../components/my-cases/PlannerSheets';
 import { useLeadLabels } from '../../hooks/useLeadLabels';
+import { CaseFactsNote, caseFactsLine } from '../../components/anesthesia-list/CaseFactsLine';
+import { useAnesthesiaListFacts } from '../../hooks/useAnesthesiaListFacts';
 import { refusalTitle } from '../../utils/myCases/notOnMission';
 
 function useHideTabBar(): void {
@@ -104,6 +106,8 @@ interface Suggestion {
   misses: Record<string, string>;
   explanation?: string;
 }
+
+const NO_CARDS: CaseItem[] = [];
 
 export default function TheatreListScreen() {
   useSecureScreen();
@@ -174,6 +178,10 @@ export default function TheatreListScreen() {
   }, [canEdit, storedDrafts, missionItems, today, data.patients, data.nameOf, missionId]);
   const dayShown = useMemo(() => shownAll.filter((i) => i.plannedOn === day), [shownAll, day]);
   const groups = groupByRoom(dayShown);
+  // Anesthesia round 2: what the record says of a running or recovering case, as one read-only
+  // line in its card. The cards in view are handed over; the month view has no cards.
+  const anesthesiaShown = view === 'day' ? dayShown : view === 'month' ? NO_CARDS : shownAll.filter((i) => inRangeOf(i.plannedOn, rangeFor(view, day, today, mission)));
+  const anesthesiaFacts = useAnesthesiaListFacts({ shown: anesthesiaShown, mine: false, missionId, missionZone: settings.timeZone, prefs: time.prefs });
 
   // Room teams after each day's draft (Q37).
   const teamDays = useMemo(() => data.teamDaysOf(missionId), [data, missionId]);
@@ -472,6 +480,7 @@ export default function TheatreListScreen() {
         highlight={!!picking && item.status === 'planned' && !item.cancelledAt}
         onPress={picking && item.status === 'planned' && !item.cancelledAt ? () => pickOnto(item) : undefined}
       >
+        {caseFactsLine(anesthesiaFacts, item.id)}
         {withActions && !picking ? cardActions(item, roomItems, index) : null}
       </CaseCard>
     );
@@ -616,6 +625,7 @@ export default function TheatreListScreen() {
           }}
         />
 
+        <CaseFactsNote facts={anesthesiaFacts} shown={anesthesiaShown} />
         {noListTomorrow ? <Banner tone="caution" testID="theatre-no-list">{`Tomorrow (${dayLabel(tomorrow)}) has no published list yet.`}</Banner> : null}
         {canEdit && changes > 0 ? (
           <Banner tone="caution" testID="theatre-draft-banner">
