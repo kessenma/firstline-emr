@@ -118,6 +118,8 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 | Agent tries `-s` or reads env | Token can't read values (F3); prompt forbids it anyway | 1 |
 | Demo server | Route blocked with the server-setup section | 3 |
 | Agent's own permission system blocks loops | Prompts use one command at a time | 1 |
+| Agent runs several read-only commands at once despite the one-command rule (seen in the Phase 3 check run) | Rule now says "read its output before the next: no parallel calls"; harmless for reads, matters before changes | 3 |
+| Test install has sync on, so the card offers no `sync` prompt | Correct per the UX; the UUID and the full domain list (`--compose-domain` form) were checked in the `check` and `update` prompts, which carry the same list | 3 |
 | CLI older than the prompt expects | Each prompt names the CLI version it was tried with; differences → stop and show output | 1 |
 | Prompt published before the code it describes is deployed | Site prompts describe the quick install on `main`; version line says so | 2 |
 | Storage address in env is internal (`http://rustfs-server:9100`), an IP or has a port | `agentPromptValues` keeps only a public scheme + domain; otherwise the filled prompt asks the admin for that address | 1 |
@@ -164,14 +166,26 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 
 ### Phase 3: "AI agent" card in Server Setup
 
-- [ ] `apps/web/app/api/admin/GET/agent-prompts/route.ts` (admin-only, `no-store`).
-- [ ] `apps/web/components/adminDashboard/coolify/AgentPromptsCard.tsx` under `CoolifyCard` in
-  `ServerSetupView.tsx`; copy button; per-task state.
-- [ ] Demo: add the route to `server-setup`'s `blockedRoutes` in `apps/web/lib/demo/adminSections.ts`
-  and its tests.
-- [ ] Route test: non-admin 401/403, admin gets prompts with values, no secret values (D2).
+- [x] `apps/web/app/api/admin/GET/agent-prompts/route.ts` (admin-only, `no-store`).
+- [x] `apps/web/components/adminDashboard/coolify/AgentPromptsCard.tsx` under `CoolifyCard` in
+  `ServerSetupView.tsx`; copy button; per-task state. The token line links to
+  firstline.care/install/agent/#setup until the Phase 5 docs page exists.
+- [x] Demo: add the route to `server-setup`'s `blockedRoutes` in `apps/web/lib/demo/adminSections.ts`
+  and its tests (and a `block` rule in `lib/demo/policy.ts`, which every `/api/admin` route needs).
+- [x] Route test: non-admin 401/403, admin gets prompts with values, no secret values (D2).
+  `requireAdmin` answers 403 for both no session and non-admin.
 - Done when: checks pass (types, tests) and, on the test install, the copied `sync` prompt has the
   right UUID and domains.
+- Result (29 Dec 2026, tagent test install on this branch at `90b7d3a0`): route 200 `no-store` for
+  the admin, 403 without a session; the card shows Copy prompt / View for `check` and `update`
+  and "Offline sync is on." for `sync` (sync is on there, so no `sync` prompt to copy). Copy put
+  exactly the route's markdown on the clipboard. The prompts carry the resource UUID and all
+  three domains (`web=…:3000`, `rustfs-server=…:9100`, `powersync=…:6061`). The copied `check`
+  prompt, run by headless Claude Code in an empty folder (allowed: Read, coolify, dig, curl,
+  sleep, jq, grep), finished in 12 turns (~$0.33), all checks green, no permission denials; it
+  ran only `get`/`list`/`env list` and curl/dig, and the resource's settings, env names and
+  deployments were the same before and after. `sync` and `update` were not run against the
+  server.
 
 ### Phase 4: installer
 
@@ -237,10 +251,10 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 | --- | --- |
 | 1 Prompt builder | Done: `packages/shared/src/agent-prompts/` (`@firstline/shared/agent-prompts`) |
 | 2 firstline.care | Done: `/install/agent/` page, `<task>.md` files, install page block |
-| 3 Server Setup card | Not started |
+| 3 Server Setup card | Done; checked on the test install |
 | 4 Installer | Not started |
 | 5 Docs | Not started |
 | 6 After CLI fixes | Waiting on coolify-cli#127/#128 |
 | 7 Coolify 4.7.13 | Waiting on Q1 |
 
-Next task: Phase 3.
+Next task: Phase 4 (installer).
