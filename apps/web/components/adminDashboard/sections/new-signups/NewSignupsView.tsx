@@ -307,15 +307,14 @@ export default function NewSignupsView({ isDialog }: NewSignupsViewProps) {
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
           <Button
             type="button"
+            intent="outline"
+            size="md"
             onClick={handleSelectAll}
-            variant="outline"
             disabled={newSignups.length === 0}
             className="w-full sm:w-auto"
           >
-            <ListChecks className="w-4 h-4 sm:w-5 sm:h-5 mr-2" />
-            <span className="text-sm sm:text-base">
-              {selectAllLabel(isAllSelected, newSignups.length)}
-            </span>
+            <ListChecks aria-hidden="true" />
+            {selectAllLabel(isAllSelected, newSignups.length)}
           </Button>
 
           <Button
