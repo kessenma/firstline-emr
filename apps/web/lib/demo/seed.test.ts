@@ -11,7 +11,7 @@ import { join } from "node:path";
 import { ANESTHESIA_RECORD_FEATURE, BETA_FEATURES_ON_IN_DEMO } from "@firstline/shared/beta-features";
 import { evaluateChartAccess } from "@firstline/shared/care-team";
 import { VITAL_SIGNS } from "@firstline/shared/visits";
-import { KETAMINE_IV_MG_PER_KG } from "./anesthesiaSample";
+import { KETAMINE_IV_MG_PER_KG, SAMPLE_DEVICE_ID } from "./anesthesiaSample";
 import { WIPE_TABLES } from "./resetPlan";
 import {
   DEMO_ADMIN_KEY,
@@ -28,9 +28,10 @@ import { CLINICIAN } from "@firstline/shared/user";
 
 type Row = Record<string, unknown>;
 
-/** Records every insert and hands the rows back, as `.returning()` would. */
+/** Records every insert and hands the rows back, as `.returning()` would; and what each update sets. */
 function recordingTx() {
   const inserted = new Map<string, Row[]>();
+  const updated: Array<{ table: string; set: Row }> = [];
   const done = <T>(value: T) => ({
     then: (resolve: (v: T) => unknown, reject?: (e: unknown) => unknown) =>
       Promise.resolve(value).then(resolve, reject),
@@ -50,11 +51,17 @@ function recordingTx() {
         },
       };
     },
-    update() {
-      return { set: () => ({ where: () => Promise.resolve() }) };
+    update(table: Parameters<typeof getTableName>[0]) {
+      const name = getTableName(table);
+      return {
+        set: (values: Row) => {
+          updated.push({ table: name, set: values });
+          return { where: () => Promise.resolve() };
+        },
+      };
     },
   };
-  return { tx: tx as unknown as SeedTx, inserted };
+  return { tx: tx as unknown as SeedTx, inserted, updated };
 }
 
 const idsOf = (inserted: Map<string, Row[]>) =>
@@ -372,6 +379,76 @@ describe("seedDemo", () => {
     expect(assessment.authorId).toBe(sample.createdById);
     // No dose travels with it: the case still has its one cited dose line and nothing more.
     expect(first.inserted.get("case_doses")).toHaveLength(1);
+  });
+
+  test("with the case lists, one case of today's Amman list is running: started as the list starts it, rounds and no dose", async () => {
+    const first = recordingTx();
+    const second = recordingTx();
+    const options = { password: { mode: "shared" as const, password: "a-test-password" }, anesthesiaRecord: true, myCases: true };
+    const before = Date.now();
+    await seedDemo(first.tx, options);
+    await seedDemo(second.tx, options);
+    const doctor = seedId("users", DEMO_DOCTOR_KEY);
+    const amman = seedId("missions", "amman");
+
+    // Start changes the case's row once, and the patient's status.
+    const started = first.updated.filter((u) => u.table === "surgical_cases" && u.set.status === "running");
+    expect(started).toHaveLength(1);
+    const start = started[0].set;
+    expect({ mode: start.staffingMode, charting: start.chartingUserId, device: start.chartingDeviceId }).toEqual({ mode: "surgeon_led", charting: doctor, device: SAMPLE_DEVICE_ID });
+    expect(start.chartingSince).toEqual(start.startedAt);
+    const startedMs = (start.startedAt as Date).getTime();
+    expect(before - startedMs).toBeGreaterThan(30 * 60_000);
+    expect(before - startedMs).toBeLessThan(90 * 60_000);
+    expect(first.updated.filter((u) => u.table === "patients" && u.set.status === "Peri-Op / In Surgery")).toHaveLength(1);
+    // The rows the list wrote for the case are as it wrote them: planned, on today's Amman list.
+    const signedCase = first.inserted.get("surgical_cases")!.find((c) => c.status === "signed" && !c.plannedOn)!;
+    const readings = first.inserted.get("case_readings")!.filter((r) => r.caseId !== signedCase.id);
+    const caseId = readings[0].caseId as string;
+    const listed = first.inserted.get("surgical_cases")!.find((c) => c.id === caseId)!;
+    expect({ status: listed.status, mission: listed.missionId }).toEqual({ status: "planned", mission: amman });
+    const onIt = first.inserted.get("case_assignments")!.filter((a) => a.caseId === caseId);
+    expect(onIt.some((a) => a.userId === doctor && a.role === "surgeon")).toBe(true);
+
+    // On the record: the people of the list plus a watcher without an account, the start step,
+    // and rounds up to a few minutes before the seed ran.
+    const staff = first.inserted.get("case_staff")!.filter((s) => s.caseId === caseId);
+    expect(staff.filter((s) => s.userId === doctor).map((s) => s.role)).toEqual(["surgeon"]);
+    expect(staff.filter((s) => s.role === "watcher").map((s) => s.userId)).toEqual([null]);
+    expect(staff.length).toBe(onIt.length + 1);
+    const events = first.inserted.get("case_events")!.filter((e) => e.caseId === caseId);
+    expect(events.map((e) => e.kind)).toEqual(["anesthesia_start"]);
+    expect((events[0].happenedAt as Date).getTime()).toBeGreaterThan(startedMs);
+    expect(readings.length).toBeGreaterThanOrEqual(6);
+    expect(readings.every((r) => r.caseId === caseId && r.authorId === doctor)).toBe(true);
+    const times = readings.map((r) => (r.happenedAt as Date).getTime());
+    expect([...times].sort((a, b) => a - b)).toEqual(times);
+    expect(times[0]).toBeGreaterThan((events[0].happenedAt as Date).getTime());
+    expect(before - times[times.length - 1]).toBeLessThan(15 * 60_000);
+    expect(times[times.length - 1]).toBeLessThanOrEqual(Date.now());
+
+    // Nothing else is charted on it: no dose, no fluid, no checklist, no assessment.
+    for (const table of ["case_doses", "case_fluids", "case_checklist", "case_controlled_drugs", "anesthesia_assessments"]) {
+      expect(`${table}: ${(first.inserted.get(table) ?? []).some((r) => r.caseId === caseId)}`).toBe(`${table}: false`);
+    }
+    expect(first.inserted.get("case_doses")).toHaveLength(1);
+
+    // The same ids on every run.
+    for (const table of ["case_staff", "case_events", "case_readings"]) {
+      const ids = (rows: Row[]) => rows.filter((r) => r.caseId === caseId).map((r) => r.id).sort();
+      expect(ids(second.inserted.get(table)!)).toEqual(ids(first.inserted.get(table)!));
+      for (const row of first.inserted.get(table)!) expect(`${table}: ${UUID_V5.test(String(row.id))}`).toBe(`${table}: true`);
+    }
+  });
+
+  test("no case is running without the case lists, or without the anesthesia record", async () => {
+    for (const options of [{ anesthesiaRecord: true }, { myCases: true }]) {
+      const { tx, inserted, updated } = recordingTx();
+      await seedDemo(tx, { password: { mode: "shared", password: "a-test-password" }, ...options });
+      expect(updated.filter((u) => u.table === "surgical_cases")).toEqual([]);
+      expect(updated.filter((u) => u.set.status === "Peri-Op / In Surgery")).toEqual([]);
+      expect((inserted.get("case_readings") ?? []).every((r) => (r.happenedAt as Date).getTime() < Date.now() - 86_400_000)).toBe(true);
+    }
   });
 
   test("everything the seed writes for it is wiped by a reset, so the seed can write it again", () => {
