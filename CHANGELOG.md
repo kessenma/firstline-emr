@@ -26,6 +26,7 @@ How to add a line:
 - [admins] [web, phone] Phone Builds shows which app build each phone runs and how many are older than the minimum.
 - [staff] [phone] A phone on a build older than the server's minimum shows "Update Firstline" and stops syncing until it is updated; its data stays on the phone.
 - [admins] [web] Privacy Settings: block screenshots on phones and choose how much push notices say.
+- [admins] [web] Pick each form's month names in date fields (Levantine and Iraqi, Algerian and Tunisian, or Moroccan Arabic, Afghan Dari, or numbers only); whoever fills in the form can switch.
 - [admins] [web] A Chart Access Record lists who opened which chart.
 - [admins] [web] An Appearance section for your logo and colors, used on staff pages and the phone.
 - [admins] [web] Server Setup shows the server's version number.

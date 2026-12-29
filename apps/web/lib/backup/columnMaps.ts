@@ -799,11 +799,12 @@ export const TABLE_COLUMN_MAPS: Record<string, TableColumnMap> = {
       mission_word: "missionWord",
       cycle_start_month: "cycleStartMonth",
       time_zone: "timeZone",
+      month_names: "monthNames",
       updated_by: "updatedBy",
       updated_at: "updatedAt",
     },
     jsonColumns: [],
-    jsonTextColumns: ["logoKeys"],
+    jsonTextColumns: ["logoKeys", "monthNames"],
   },
 
   legal_documents: {

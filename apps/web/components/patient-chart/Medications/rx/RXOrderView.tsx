@@ -93,14 +93,17 @@ export default function RXOrderView({
           </div>
           <hr className="my-6 border-border" />
           {/* This block used to be bg-primary inside a bg-card fieldset, which
-              inverted it against its own container and hid the label. */}
-          <div className="space-y-4 flex flex-col items-center justify-center text-center border-2 border-border bg-muted text-foreground rounded-3xl p-4">
+              inverted it against its own container and hid the label. The date
+              field's boxes are see-through: on bg-muted their borders vanish in
+              dark mode, so they get the page background. */}
+          <div className="space-y-4 flex flex-col items-center justify-center text-center border-2 border-border bg-muted text-foreground rounded-3xl p-4 [&_input]:bg-background [&_select]:bg-background">
             <div className="text-sm font-medium text-muted-foreground">
               Valid Till
             </div>
             <DatePickerFormField
               name="validTill"
               type="future"
+              form="rx_valid_till"
               // Today is the first day allowed: the server refuses a day already over (PR-Q3).
               minDate={new Date()}
               value={toDate(rxOrder.validTill)}

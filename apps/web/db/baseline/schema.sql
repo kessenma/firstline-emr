@@ -1082,6 +1082,7 @@ CREATE TABLE "organization_profile" (
 	"mission_word" varchar(16) DEFAULT 'mission' NOT NULL,
 	"cycle_start_month" smallint DEFAULT 1 NOT NULL,
 	"time_zone" varchar(64),
+	"month_names" jsonb DEFAULT '{}'::jsonb NOT NULL,
 	"updated_by" uuid,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "organization_profile_single_row" CHECK ("organization_profile"."id" = 1),

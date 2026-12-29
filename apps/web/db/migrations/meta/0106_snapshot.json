@@ -1,6 +1,6 @@
 {
-  "id": "af7fc64e-5f1a-4eb9-855b-cb63b7a7d4ed",
-  "prevId": "161232ab-9728-4990-aaaa-7539cd2617e7",
+  "id": "8fde2e56-f9b9-47c5-b5df-56ad76e75863",
+  "prevId": "06de5516-182f-4fa9-9b27-774f7f3992f7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10332,6 +10332,13 @@
           "type": "varchar(64)",
           "primaryKey": false,
           "notNull": false
+        },
+        "month_names": {
+          "name": "month_names",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
         },
         "updated_by": {
           "name": "updated_by",
