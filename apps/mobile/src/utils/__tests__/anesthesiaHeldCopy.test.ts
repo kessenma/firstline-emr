@@ -142,6 +142,26 @@ describe('the parts', () => {
     ]);
   });
 
+  it('heldFields: the same reading order whatever order the row was stored in', () => {
+    // The order a held note came back in on the simulator.
+    const stored = {
+      addendum: 0,
+      author_name: 'Dr Sara Haddad',
+      detail: 'Gave 500 ml more fluid',
+      entered_at: at(13, 41),
+      happened_at: at(13, 40),
+      kind: 'note',
+    };
+    expect(heldFields({ table: ANESTHESIA_TABLES.EVENTS, data: stored })).toEqual([
+      '- Kind: Note',
+      '- Detail: Gave 500 ml more fluid',
+      '- Time: 28 Dec 2026, 13:40',
+      '- Typed at: 28 Dec 2026, 13:41',
+      '- Entered by: Dr Sara Haddad',
+      '- Entered after signing: no',
+    ]);
+  });
+
   it('heldTime: phone clock for a time, the text itself when it is not one', () => {
     expect(heldTime(at(8, 5))).toBe('28 Dec 2026, 08:05');
     expect(heldTime('soon')).toBe('soon');

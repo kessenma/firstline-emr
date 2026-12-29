@@ -152,10 +152,25 @@ function valueText(table: string, column: string, value: unknown): string {
   return s;
 }
 
-/** "- Field: value" lines for what the change holds, in the order it was written. */
+/** What it is first, then what was charted, then when, who, and the yes/no marks. */
+const LEADING = ['kind', 'pause', 'operation', 'name', 'role', 'drug', 'detail', 'label'];
+
+function columnRank(column: string): number {
+  const lead = LEADING.indexOf(column);
+  if (lead >= 0) return lead;
+  if (YES_NO.has(column)) return 400;
+  if (column.endsWith('_name')) return 300;
+  if (isTimeColumn(column)) return column === 'happened_at' ? 200 : 201;
+  return 100;
+}
+
+/** "- Field: value" lines for what the change holds, in a fixed reading order. */
 export function heldFields(u: Pick<UnsentChange, 'table' | 'data'>): string[] {
   const lines: string[] = [];
-  for (const [column, value] of Object.entries(u.data)) {
+  const columns = Object.entries(u.data)
+    .map(([column, value], i) => ({ column, value, i }))
+    .sort((a, b) => columnRank(a.column) - columnRank(b.column) || a.i - b.i);
+  for (const { column, value } of columns) {
     if (HIDDEN.has(column) || column.endsWith('_id')) continue;
     // A new entry is "final"; only a strike's status says something.
     if (column === 'status' && value === 'final') continue;
