@@ -94,7 +94,7 @@ One branch per phase, off `origin/main`. P1, P2 and P3 touch different files and
 ### P3B — Tables the phone backup misses, synced to admins' phones  `fix/admin-api-phone-sync` (after P3)
 
 - [ ] Add the tables P3 lists as missing (from the audit: `legal_documents`, `legal_document_versions`, `patient_consents`, `mission_requests`, `organization_profile`, `user_agreements`, `notifications`, `notification_recipients`) to the admin-only `global` bucket in `apps/powersync-server/config/sync-rules.yaml`, and to the phone's client schema. Only the columns the phone needs; no secrets.
-- [ ] Check bucket size against the sync bucket limit (`docs/features/chart-access-sync.md`), and keep the per-user notification rows bounded (recent only).
+- [ ] Check bucket size against the sync bucket limit (`docs/features/chart-access-sync.md`), and sync only the last 30 days of notifications (Q5).
 - [ ] The phone backup includes them. Sync-rule tests and a headless sync check (`firstline-mobile-verify` → `references/headless-sync-rig.md`) prove that an admin receives them and a doctor doesn't.
 
 **Done when:** an admin's phone on the local stack syncs the new tables, a non-admin's doesn't, and a phone backup lists every table with a real count. Pushes alone (a sync-rule change).
@@ -117,7 +117,7 @@ One branch per phase, off `origin/main`. P1, P2 and P3 touch different files and
 - P3B goes alone (sync-rule change).
 - P4 goes alone, last.
 - Each push uses the lead's ship check (`firstline-web-verify` → `references/shipping-to-main.md`) and a live check after the deploy.
-- P3 reaches phones with the next store build (F6).
+- P3 and P3B reach phones in one TestFlight build after both are on `main` (F6, Q7).
 
 ## Decisions from Kyle (29 Dec 2026)
 
@@ -127,10 +127,13 @@ One branch per phase, off `origin/main`. P1, P2 and P3 touch different files and
 | Q2 | Phone Medical Orders export | Build a real export now. D5 is replaced: P3 makes the CSV real through the app's existing share path, and makes the PDF real only if a PDF generator is already in the app (no new native module). |
 | Q3 | Phone backups miss tables the phone never receives | Start syncing those tables to admins' phones. D4 is replaced by phase P3B. |
 | Q4 | 401 for an expired session across admin routes | Yes (D6, P4). |
+| Q5 | How many notifications admins' phones hold (P3B) | The last 30 days. |
+| Q6 | Patient consents on admins' phones (P3B) | Sync them. |
+| Q7 | When the phone fixes go out | One TestFlight build once P3 and P3B are on main. |
 
 ## Open questions
 
-Q5-Q7 are on the survey board `admin-api` (https://questions.testing.firstline.care/b/admin-api).
+None open. Q5-Q7 were answered on the survey board `admin-api`.
 
 ## Rules for agents working on this
 
