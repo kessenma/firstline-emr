@@ -5,11 +5,12 @@ with its checklist, D2, D7 to D9, D12, D14, D16, D22, D23, D27, D28, and "What a
 sees". Read the drugs plan's Data model too
 ([../../drugs-on-a-mission/README.md](../../drugs-on-a-mission/README.md)).
 
-**Starts:** now, beside Phase 0. It shares one file with Phase 0 and Phase 1, the shared folder's
+**Starts:** being built since 28 Dec 2026. It shares one file with Phase 0 and Phase 1, the shared folder's
 index, where each adds a line. My cases' second round, with its migration, its membership table
-and its buckets, is on `main`. If another plan's migration (programs, mission statistics,
-availability, the cutover) is in review the same week, the two leads agree an order, so phones
-download once and not twice.
+and its buckets, is on `main`. So is the programs groundwork migration (28 Dec 2026): this
+migration comes after it and takes the next free number on the day. If another plan's migration
+(mission statistics, availability, the cutover) is in review the same week, the two leads agree
+an order, so phones download once and not twice.
 **Pushes alone: yes:** one migration and the sync rules. The routes and the rights are Phase 5B.
 **Phone build:** no. The phone's schema names are written here; its screens come later.
 
@@ -33,7 +34,10 @@ download once and not twice.
    - For the lead's edit switch: one column on the organization's profile, and
      `anesthesia_list_changes`.
    - For the drugs plan: `mission_drug_sheet_rows`, `mission_drug_sheet_changes`, and
-     `sheet_keepers` on the settings table.
+     `sheet_keepers` on the settings table. Kyle chose "Both: a number where the lead wants
+     one, a note otherwise" (Q72), so the rows table carries a count unit and, for on site and
+     for needed, a number, a note, who and when. The column list is in that plan's Data model.
+     All of it belongs here: a column added to a synced table later is a second download.
    - The migration only adds. No row of a synced table is rewritten: prove it by comparing each
      row's change time and a hash of `surgical_cases` and `patient_media` before and after, on a
      database `main` built and seeded.

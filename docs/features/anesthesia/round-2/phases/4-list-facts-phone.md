@@ -38,7 +38,8 @@ large text wraps the line and keeps the age visible.
 
 ## Review
 
-Screenshots and a short recording to Kyle, then a build when he asks (Q73).
+Screenshots and a short recording to Kyle. The build goes to his phone with its group (Kyle,
+Q73; the work order's D29).
 
 ## Docs that travel with it
 

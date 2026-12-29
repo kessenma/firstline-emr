@@ -5,16 +5,23 @@ Branch `feat/mission-leads-visible` off `origin/main`. Web/server lane. Read D20
 ([its README](../../../availability/README.md)): Kyle answered both on 28 Dec 2026. The marker
 is wanted, per mission, and optional.
 
-**Starts:** now. **Phone build:** no (Phase 15). **Migration, sync rule:** none.
+**Starts:** next in the web lane. **Phone build:** no (Phase 15). **Migration, sync rule:** none.
 **Pushes alone: yes.** It adds a marker an admin can put on a person. The marker opens nothing;
 a guard test shows that.
 
 Kyle, Q65: "in the UI it should be apparent who the 'leads' are for both anesthesia and surgeons
 on missions, as I am imagining these situations are quite hierarchical anyways."
 
-**Agree with the My cases thread before the first commit.** The marker list, the route that sets
-markers and the dialog where an admin sets them are that thread's files. This phase adds one
-value and one block; the list below is what it touches there.
+**Agreed with the My cases lead on 28 Dec 2026.** This phase builds the `surgical_lead` marker: a
+label, no right, the block in the Cases dialog, the labels file. `MISSION_ROLES` and the Cases
+dialog are this phase's to change for it. It adds one value and one block; the list below is
+what it touches in My cases' files.
+
+Keep out of what that lead has in hand: the programs groundwork (its migration,
+`apps/mobile/src/hooks/useMissions.ts`,
+`apps/mobile/src/screens/user-profile/components/MissionEnrollmentSheet.tsx`, the programs
+README). This phase has no migration. Any migration of this round comes after the programs
+groundwork migration and takes the next free number on the day.
 
 ## What a person can do after it
 
@@ -52,9 +59,9 @@ a one-line description. Every screen reads it; none spells a label itself.
   `apps/web/components/adminDashboard/sections/missions/cases/MissionCasesDialog.tsx`, beside the
   two that exist; "Copy settings from" names surgical leads in its preview with the other two.
 - **It gives no right in this round.** `actorOf` gets no flag for it and no rule reads it. The
-  availability plan will let it enter time off for the mission's surgical members (its AV7 and
-  AV8); that plan owns the right and its test. If that plan's phase lands first, the value and
-  the block are already there: this phase then adds only the labels and the guard test.
+  availability plan is not being built now. It will read the marker later and let it enter time
+  off for the mission's surgical members (its AV7 and AV8); that plan owns the right and its
+  test.
 - A mission with no surgical lead is ordinary (Kyle, AV7: "it can be optional maybe"). No
   screen asks for one.
 - The guard test: the marker's name appears in no file that decides a right, and an account

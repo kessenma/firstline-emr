@@ -21,14 +21,25 @@ Emergency manual row was part of this phase; it is now Phase 2A and does not wai
 - `apps/mobile/src/components/patient-chart/medications/GivenInTheatre.tsx` (new), mounted at the
   foot of `apps/mobile/src/components/patient-chart/medications/MedicationsView.tsx`.
 - `apps/mobile/src/components/patient-chart/notes/forms/ProcedureNoteForm.tsx`: the button.
-- `apps/mobile/src/utils/anesthesia/rows.ts` moves onto `packages/shared/src/anesthesia/caseShape.ts`.
+- The phone's reader moves onto the one helper, in three steps and in this order (Phase 0's
+  build left them for here):
+  1. `apps/mobile/src/utils/anesthesia/rows.ts` reads a case's staffing and monitors through
+     `packages/shared/src/anesthesia/caseShape.ts`. Today it falls back to "provider" and builds
+     the monitors by itself.
+  2. The phone's folders join the roots of the guard test Phase 0 wrote
+     (`apps/web/lib/anesthesia/caseShape.guard.test.ts`), each file that names the two fields
+     with its count and what it does with them.
+  3. Only then: `staffingLabel` in `packages/shared/src/anesthesia/catalog.ts` loses its branch
+     for a mode that is null. Types must pass with it gone: a caller that still hands it null
+     moves onto the helper first.
 - The wording and the order of the facts follow the web as honed in 1B; both read
   `packages/shared/src/anesthesia/facts.ts`.
 
 ## Tests
 
 Jest for the three components. The row reader gives the same case as before for every row of the
-existing row tests (`apps/mobile/src/utils/__tests__/anesthesiaRows.test.ts`).
+existing row tests (`apps/mobile/src/utils/__tests__/anesthesiaRows.test.ts`). The guard test
+passes with the phone's folders in its roots, and types pass with the null branch gone.
 
 ## Looked at on a simulator
 
@@ -38,7 +49,8 @@ the emulator for the header.
 
 ## Review
 
-Screenshots and a short recording to Kyle, then a build when he asks (Q73).
+Screenshots and a short recording to Kyle. The build goes to his phone with its group (Kyle,
+Q73; the work order's D29).
 
 ## Docs that travel with it
 

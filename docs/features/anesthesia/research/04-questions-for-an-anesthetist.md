@@ -90,5 +90,19 @@ answered. They come from five more sources we read
     that useful to a lead, or a risk because the numbers are typed by hand and can be old?
 33. How often should rounds be charted in recovery on a mission? We use 15 minutes as a draft and
     let the mission's anesthesia lead change it.
+34. On an open case we show one line from the assessment, in words we drafted: the ASA class
+    ("ASA III"), then each airway finding that is not normal ("Mallampati III", "Mouth opening
+    limited", "Loose teeth"), then the history items ticked yes. A Mallampati class is listed
+    whenever one was recorded. Are these the words you would use, and is anything on that line
+    that should not be, or missing?
+35. On the day's list we name the ASA class only from class IV up. Is that the right place to
+    draw the line, or should it always show, or never?
+36. When a surgeon fills the procedure note from the case, we write these lines: the day; the
+    times of anesthesia start, incision, surgery end and anesthesia end; the technique; the ASA
+    class; the surgeon and the people who gave or watched the anesthetic; blood loss and what
+    went in. What would you add, or take out, of a surgeon's note?
+37. When you pack or count drugs for a mission, what do you count in (ampoules, vials, boxes)?
+    Would you want the app to say "short by 20 ampoules" from two numbers you typed, or is a
+    plain list enough?
 
 Thank you. If you'd look at a mock-up of the screens later, tell us how to reach you.

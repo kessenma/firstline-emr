@@ -67,7 +67,8 @@ changes the destination. Android on the emulator for the two forms and Back.
 
 There is no web screen of this to put on the demo. The lead sends Kyle screenshots and a short
 screen recording of the simulator run above; his notes are a small follow-up on this branch or
-the next phone phase. A build goes to his phone when he asks (Q73). What the web shows of a drip
+the next phone phase. The build goes to his phone with its group, the second, and before anyone charts a drip (Kyle,
+Q73; the work order's D29). What the web shows of a drip
 is Phase 8's review stop.
 
 ## Docs that travel with it
