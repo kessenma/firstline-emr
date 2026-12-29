@@ -436,6 +436,58 @@ describe.skipIf(!url)("the theatre list's facts on a scratch database", () => {
     expect(factsOf(await ask(onCase, factsPath()))!.facts.lastRound?.text).toBe("118/76 · pulse 72 · SpO2 98");
   });
 
+  test("the settings page's own save and the line agree: the switch off takes the last round off the line, on brings it back", async () => {
+    const { readSettingsDraft, settingsDraftOf, listFactsLineText } = await import("@firstline/shared/anesthesia");
+    const { NextRequest } = await import("next/server");
+    const route = await import("@/app/api/anesthesia/mission-settings/route");
+    /** What the page does on Save: the draft against what is in force, sent as its client sends it (settingsApi.ts). */
+    const save = async (who: UserSession, listLastRound: boolean) => {
+      current = who;
+      const inForce = (await (await route.GET(new NextRequest(`http://localhost:3456/api/anesthesia/mission-settings?missionId=${amman}`))).json()).settings;
+      const read = readSettingsDraft({ ...settingsDraftOf(inForce), listLastRound }, inForce);
+      if (!read.ok) throw new Error(read.errors.join(" "));
+      const res = await route.PUT(
+        new NextRequest("http://localhost:3456/api/anesthesia/mission-settings", {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ missionId: amman, ...read.input }),
+        }),
+      );
+      return { status: res.status, body: await res.json().catch(() => null) };
+    };
+    const lineOf = async (who: UserSession) => {
+      const answer = await ask(who, factsPath());
+      const mine = factsOf(answer)!;
+      return { mine, line: listFactsLineText({ entry: mine, readAtMs: Date.parse(answer.body.readAt) }) };
+    };
+    const before = await lineOf(onCase);
+    expect(before.line).toContain("118/76 · pulse 72 · SpO2 98");
+    try {
+      const off = await save(admin, false);
+      expect({ status: off.status, stored: off.body?.settings?.listLastRound }).toEqual({ status: 200, stored: false });
+      for (const who of [admin, triage, onCase]) {
+        const now = await lineOf(who);
+        expect(now.mine.lastRoundShown).toBe(false);
+        expect(now.mine.facts.lastRound).toBeNull();
+        expect(now.line).not.toContain("118/76");
+        expect(now.line).not.toContain("ago");
+        // The rest of the line stays: who is charting and what is missing.
+        expect(now.line).toContain("charting");
+        expect(now.line).toContain("missing");
+      }
+      const on = await save(admin, true);
+      expect({ status: on.status, stored: on.body?.settings?.listLastRound }).toEqual({ status: 200, stored: true });
+      expect((await lineOf(onCase)).line).toContain("118/76 · pulse 72 · SpO2 98");
+      // Someone who may not change the settings changes nothing on the line either.
+      const refused = await save(closed, false);
+      expect(refused.status).toBe(403);
+      expect((await lineOf(onCase)).mine.lastRoundShown).toBe(true);
+    } finally {
+      await pool.query("delete from mission_anesthesia_settings where scope_key = $1 and demo_space is null", [amman]);
+    }
+    expect((await lineOf(onCase)).line).toContain("118/76 · pulse 72 · SpO2 98");
+  });
+
   test("the feature off: no case is answered to anyone", async () => {
     await setFeature(false);
     try {
