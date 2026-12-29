@@ -15,6 +15,7 @@ import { eq, and, desc, count, inArray } from "drizzle-orm";
 import { demoVisitorRowFilter } from "@/lib/demo/visitorTargets";
 import { personSpecialtyNames } from "@/lib/specialties/read";
 import { toAdminUserNotificationRow } from "@/lib/notifications/adminUserNotificationRow";
+import { idFieldProblem, isValidUuid } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   try {
@@ -30,6 +31,12 @@ export async function GET(request: NextRequest) {
     const limit = Number.parseInt(searchParams.get("limit") || "20");
     const userId = searchParams.get("userId");
     const type = searchParams.get("type");
+
+    // userId goes into a uuid column: text that is not an id is a 400 that names the field,
+    // not a database error and a 500.
+    if (userId && !isValidUuid(userId)) {
+      return NextResponse.json({ error: idFieldProblem("userId"), field: "userId" }, { status: 400 });
+    }
 
     console.log("User notifications query params:", {
       page,

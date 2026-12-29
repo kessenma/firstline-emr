@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { and, eq, ilike, inArray, desc, count, sql } from "drizzle-orm";
 import { enumValueProblem } from "@/lib/enumField";
+import { idFieldProblem, isValidUuid } from "@/lib/validation";
 
 export async function GET(request: NextRequest) {
   try {
@@ -28,6 +29,14 @@ export async function GET(request: NextRequest) {
     const type = searchParams.get("type");
     const notificationType = searchParams.get("notificationType");
     const specialty = searchParams.get("specialty");
+
+    // The id filters go into uuid columns: text that is not an id is a 400 that names the
+    // field, not a database error and a 500.
+    for (const [field, value] of [["patientId", patientId], ["userId", userId]] as const) {
+      if (value && !isValidUuid(value)) {
+        return NextResponse.json({ error: idFieldProblem(field), field }, { status: 400 });
+      }
+    }
 
     // Build where conditions
     const conditions = [];

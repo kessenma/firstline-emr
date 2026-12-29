@@ -44,7 +44,18 @@ export function useForgotPasswordViewModel() {
                     Authorization: `Bearer ${token}`,
                 },
             });
-            if (!res.ok) throw new Error('Failed to fetch user');
+            if (!res.ok) {
+                // The route's own sentence ("No account has this email address": it matches the
+                // whole address only).
+                const body = await res.json().catch(() => ({}));
+                setSelectedUser(null);
+                setToast({
+                    title: res.status === 404 ? 'Not found' : 'Error',
+                    description: typeof body?.error === 'string' ? body.error : 'Failed to search user.',
+                    variant: 'destructive',
+                });
+                return;
+            }
             const data = await res.json();
             setSelectedUser(data.user || null);
         } catch (error) {

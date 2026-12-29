@@ -20,6 +20,7 @@ import {
 import { checkPersonSpecialties, writePersonSpecialties } from "@/lib/specialties/assign";
 import { checkProviderKind } from "@/lib/providerKinds/statement";
 import { enumValueProblem } from "@/lib/enumField";
+import { dateFieldProblem, readDateField } from "@/lib/validation";
 
 interface CreateUserRequest {
   accountType: StoredAccountType;
@@ -75,6 +76,13 @@ export async function POST(request: NextRequest) {
     const genderProblem = enumValueProblem("gender", gender, users.gender);
     if (genderProblem) {
       return NextResponse.json({ message: genderProblem, field: "gender" }, { status: 400 });
+    }
+
+    // dob goes into a date column: text that is not a date is a 400 that names the field,
+    // not Invalid Date and a 500.
+    const dobDate = readDateField(dob);
+    if (dobDate === "invalid") {
+      return NextResponse.json({ message: dateFieldProblem("dob"), field: "dob" }, { status: 400 });
     }
 
     // A ceiling on the specialty names sent, before anything is looked up; which names the
@@ -158,8 +166,8 @@ export async function POST(request: NextRequest) {
     };
 
     // Add dob if provided
-    if (dob) {
-      userData.dob = new Date(dob);
+    if (dobDate) {
+      userData.dob = dobDate;
     }
 
     // Add account-specific fields. Which specialties the account may hold:

@@ -7,6 +7,7 @@ import { missions } from "@/db/schema/missions";
 import { eq } from "drizzle-orm";
 import { createGroupThread } from "@/lib/internal-messages-helpers";
 import { enumValueProblem } from "@/lib/enumField";
+import { dateFieldProblem, readDateField } from "@/lib/validation";
 
 export async function POST(request: NextRequest) {
   try {
@@ -30,6 +31,16 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ message: statusProblem, field: "status" }, { status: 400 });
     }
 
+    // Dates go into timestamp columns: text that is not a date is a 400 that names the field,
+    // not Invalid Date and a 500.
+    const start = readDateField(startDate);
+    const end = readDateField(endDate);
+    for (const [field, value] of [["startDate", start], ["endDate", end]] as const) {
+      if (value === "invalid") {
+        return NextResponse.json({ message: dateFieldProblem(field), field }, { status: 400 });
+      }
+    }
+
     const [mission] = await db
       .insert(missions)
       .values({
@@ -39,8 +50,8 @@ export async function POST(request: NextRequest) {
         hospitals: Array.isArray(hospitals) ? hospitals : [],
         description: description || null,
         status: status || "planned",
-        startDate: startDate ? new Date(startDate) : null,
-        endDate: endDate ? new Date(endDate) : null,
+        startDate: start === "invalid" ? null : start,
+        endDate: end === "invalid" ? null : end,
         urls: urls || [],
         isActiveIntake: false,
         createdBy: session.userId,
