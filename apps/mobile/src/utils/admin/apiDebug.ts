@@ -1,16 +1,66 @@
 import { getApiUrl } from '../../config';
-import { getStoredToken } from '../storage'; // Fix import path
+import { getStoredToken } from '../storage';
 import { demoBlockedMessage } from '../demoBlocked';
 import { errorForLog } from '../logSafe';
+import { sessionEvents } from '../../services/sessionEvents';
+
+export interface AdminApiHealth {
+  isAccessible: boolean;
+  hasAuth: boolean;
+  /**
+   * The server said the session is missing or has ended (401). AuthContext checks the
+   * session and says so itself when it signs out, so the dashboard shows no second alert.
+   */
+  sessionEnded?: boolean;
+  error?: string;
+}
+
+export const ADMIN_SESSION_ENDED_TEXT = 'Your session has ended. Sign in again.';
+export const NOT_AN_ADMIN_TEXT = 'This account is not an admin on this server.';
+
+/**
+ * What one answer of the admin ping says. Admin routes answer 401 for a missing or ended
+ * session and 403 for a signed-in person who isn't an admin (web lib/org/http.ts).
+ */
+export function readAdminHealthAnswer(
+  status: number,
+  contentType: string | null,
+  bodyText: string,
+): AdminApiHealth {
+  // A demo server's "not allowed" is a 403 too, and says nothing about the sign-in.
+  if (status === 403 && demoBlockedMessage(403, bodyText)) {
+    return { isAccessible: true, hasAuth: true };
+  }
+  if (status === 401) {
+    return { isAccessible: true, hasAuth: false, sessionEnded: true, error: ADMIN_SESSION_ENDED_TEXT };
+  }
+  if (status === 403) {
+    return { isAccessible: true, hasAuth: false, error: NOT_AN_ADMIN_TEXT };
+  }
+  if (status >= 500) {
+    return {
+      isAccessible: false,
+      hasAuth: true,
+      error: `The server had a problem answering (${status}). Try again in a moment.`,
+    };
+  }
+  if (status < 200 || status >= 300) {
+    return { isAccessible: false, hasAuth: true, error: `The admin API answered ${status}.` };
+  }
+  if (!contentType?.includes('application/json')) {
+    return {
+      isAccessible: false,
+      hasAuth: true,
+      error: `API returned HTML instead of JSON. This usually means the endpoint doesn't exist or there's a server error.`,
+    };
+  }
+  return { isAccessible: true, hasAuth: true };
+}
 
 /**
  * Check if the admin API is accessible and returning valid responses
  */
-export async function checkAdminApiHealth(): Promise<{
-  isAccessible: boolean;
-  hasAuth: boolean;
-  error?: string;
-}> {
+export async function checkAdminApiHealth(): Promise<AdminApiHealth> {
   try {
     const token = await getStoredToken();
 
@@ -22,13 +72,7 @@ export async function checkAdminApiHealth(): Promise<{
       };
     }
 
-    console.log('[API Debug] Testing API connection...');
-    console.log('[API Debug] Has token:', !!token);
-
-    // Try a simple endpoint
     const url = getApiUrl('/admin/GET/existing-admins');
-    console.log('[API Debug] Testing URL:', url);
-
     const response = await fetch(url, {
       method: 'GET',
       headers: {
@@ -36,43 +80,13 @@ export async function checkAdminApiHealth(): Promise<{
         Authorization: `Bearer ${token}`,
       },
     });
-
     console.log('[API Debug] Response status:', response.status);
-    console.log(
-      '[API Debug] Content-Type:',
-      response.headers.get('content-type'),
-    );
 
-    // A demo server's "not allowed" is a 403 too, and says nothing about the sign-in.
-    if (
-      response.status === 403 &&
-      demoBlockedMessage(403, await response.text().catch(() => ''))
-    ) {
-      return { isAccessible: true, hasAuth: true };
-    }
-
-    if (response.status === 401 || response.status === 403) {
-      return {
-        isAccessible: true,
-        hasAuth: false,
-        error: 'Authentication failed. Token may be invalid or expired.',
-      };
-    }
-
-    const contentType = response.headers.get('content-type');
-    if (!contentType?.includes('application/json')) {
-      console.error('[API Debug] The answer is not JSON, status:', response.status);
-      return {
-        isAccessible: false,
-        hasAuth: true,
-        error: `API returned HTML instead of JSON. This usually means the endpoint doesn't exist or there's a server error.`,
-      };
-    }
-
-    return {
-      isAccessible: true,
-      hasAuth: true,
-    };
+    const bodyText = response.ok ? '' : await response.text().catch(() => '');
+    const health = readAdminHealthAnswer(response.status, response.headers.get('content-type'), bodyText);
+    // Ended or missing session: AuthContext asks the server and signs out only if it is over.
+    if (health.sessionEnded) sessionEvents.emitUnauthorized();
+    return health;
   } catch (error) {
     console.error('[API Debug] Error:', errorForLog(error));
     return {

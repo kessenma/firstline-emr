@@ -51,6 +51,7 @@ import type {
   TwoFactorResetRequestView,
 } from '@firstline/shared/2fa';
 import { serverAnswerError } from '../logSafe';
+import { sessionEvents } from '../../services/sessionEvents';
 
 class AdminApiClient {
   private getAuthHeaders(): Record<string, string> {
@@ -72,6 +73,11 @@ class AdminApiClient {
       },
     });
     if (!response.ok) {
+      // 401: the session is missing or has ended (every admin route answers so; a signed-in
+      // non-admin gets 403). AuthContext asks the server about the session and signs out
+      // through its one path only when it really is over, so an admin whose session is fine
+      // stays signed in.
+      if (response.status === 401) sessionEvents.emitUnauthorized();
       const text = await response.text().catch(() => '');
       // A demo server's "not allowed": its plain text, not the raw JSON body.
       const demoMessage = demoBlockedMessage(response.status, text);

@@ -1,5 +1,6 @@
 // apps/mobile/src/utils/admin/__tests__/adminApi.test.ts
 import { adminApi } from '../adminApi';
+import { sessionEvents } from '../../../services/sessionEvents';
 
 jest.mock('../../../utils/storage', () => ({
   storageUtils: {
@@ -44,6 +45,22 @@ describe('adminApi', () => {
   it("throws the server's sentence on a refusal", async () => {
     (globalThis as any).fetch = answer(403, { message: 'Unauthorized access' });
     await expect(adminApi.getExistingAdmins()).rejects.toThrow('Unauthorized access');
+  });
+
+  // Admin routes answer 401 for a missing or ended session, 403 for a signed-in non-admin.
+  it('asks AuthContext to check the session on a 401, and not on a 403', async () => {
+    let asked = 0;
+    const stop = sessionEvents.onUnauthorized(() => asked++);
+    try {
+      (globalThis as any).fetch = answer(401, { error: 'Your session has ended. Sign in again.' });
+      await expect(adminApi.getExistingAdmins()).rejects.toThrow('Your session has ended. Sign in again.');
+      expect(asked).toBe(1);
+      (globalThis as any).fetch = answer(403, { error: 'Only an admin can do this.' });
+      await expect(adminApi.getExistingAdmins()).rejects.toThrow('Only an admin can do this.');
+      expect(asked).toBe(1);
+    } finally {
+      stop();
+    }
   });
 
   it('never throws a raw HTML page', async () => {

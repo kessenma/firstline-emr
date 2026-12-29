@@ -550,6 +550,27 @@ describe('rights from the server', () => {
     await waitFor(() => expect(result.current.user).toBeNull());
   });
 
+  it('keeps an admin signed in when a refused request finds the session still good', async () => {
+    let now = 1_000_000_000;
+    jest.spyOn(Date, 'now').mockImplementation(() => now);
+    const { result } = await renderAuth();
+    const admin = { ...approved, isAdmin: true };
+    await act(async () => {
+      await result.current.login(admin);
+    });
+
+    // An admin route answered 401 (adminApi asks for the check); the server still knows the
+    // session and the admin right.
+    now += 60_000;
+    fetchServerUser.mockResolvedValue({ status: 200, body: { id: admin.id, authorized: true, isAdmin: true } });
+    await act(async () => {
+      sessionEvents.emitUnauthorized();
+    });
+    await waitFor(() => expect(fetchServerUser).toHaveBeenCalledTimes(1));
+    expect(result.current.user?.id).toBe(admin.id);
+    expect(result.current.user?.isAdmin).toBe(true);
+  });
+
   it('drops an answer that is older than a change made meanwhile', async () => {
     let answer: (value: unknown) => void = () => {};
     fetchServerUser.mockImplementation(
