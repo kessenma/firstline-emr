@@ -147,11 +147,18 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 
 ### Phase 2: publish on firstline.care
 
-- [ ] `apps/site/scripts/write-agent-prompts.mjs` (or extend `copy-installer.mjs`): writes
-  `public/install/agent/<task>.md` from the builder; gitignored like `public/install.sh`.
-- [ ] `apps/site/app/install/agent/page.tsx`: the index page (UX above).
-- [ ] Install page block linking to it.
-- [ ] Check the site's Dockerfile copies what the script needs (`apps/site/Dockerfile`).
+- [x] ~~`apps/site/scripts/write-agent-prompts.mjs` (or extend `copy-installer.mjs`): writes
+  `public/install/agent/<task>.md` from the builder; gitignored like `public/install.sh`.~~
+  Done instead as a static route handler, `apps/site/app/install/agent/[file]/route.ts`
+  (`force-static`, `generateStaticParams`): `next build` writes `out/install/agent/<task>.md`.
+  Why: a plain `.mjs` script can't import the TypeScript builder (its extensionless imports
+  need a loader such as tsx); Next already compiles `@firstline/shared`. Same files, same
+  addresses, nothing in git or `public/`. `nginx.conf` serves them as `text/plain; charset=utf-8`.
+- [x] `apps/site/app/install/agent/page.tsx`: the index page (UX above), view in
+  `components/install/AgentPageView.tsx`.
+- [x] Install page block linking to it.
+- [x] Check the site's Dockerfile copies what the script needs (`apps/site/Dockerfile`): nothing
+  to add, `turbo prune site` already keeps `packages/shared`.
 - Done when: `pnpm build` in `apps/site` produces the files and the page; the page looks right in
   a browser at desktop and phone width.
 
@@ -229,11 +236,11 @@ checking the server. Built now with what the CLI can do today. When the CLI fixe
 | Phase | Status |
 | --- | --- |
 | 1 Prompt builder | Done: `packages/shared/src/agent-prompts/` (`@firstline/shared/agent-prompts`) |
-| 2 firstline.care | Not started |
+| 2 firstline.care | Done: `/install/agent/` page, `<task>.md` files, install page block |
 | 3 Server Setup card | Not started |
 | 4 Installer | Not started |
 | 5 Docs | Not started |
 | 6 After CLI fixes | Waiting on coolify-cli#127/#128 |
 | 7 Coolify 4.7.13 | Waiting on Q1 |
 
-Next task: Phase 2.
+Next task: Phase 3.

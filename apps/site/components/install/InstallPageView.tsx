@@ -1,7 +1,7 @@
 // firstline.care/install: how to run Firstline on your own server.
 // Copy rule for this page: short, plain sentences that say what happens.
 
-import { BellOff, BookOpen, FileCode2 } from 'lucide-react';
+import { BellOff, BookOpen, Bot, FileCode2 } from 'lucide-react';
 import { DOCS_URL, GITHUB_URL } from '@/lib/links';
 import { CommandBox } from './CommandBox';
 import { InstallTerminal } from './InstallTerminal';
@@ -165,6 +165,18 @@ export function InstallPageView() {
             stays on Firstline&apos;s own servers, so your server can&apos;t push to it. On your own server, staff
             get their notices through a staff Telegram bot instead. The installer offers to set one up.
           </p>
+        </div>
+
+        <div className="flex max-w-xl flex-col gap-2">
+          <h3 className="text-xl font-bold text-foreground">Set it up with an AI agent</h3>
+          <p className="text-base leading-relaxed text-foreground/80">
+            After the install, the AI agent you already use can check the server, turn on offline sync or update
+            Firstline through the Coolify CLI. Each task is a short prompt that asks before it changes anything.
+          </p>
+          <TextLink href="/install/agent/">
+            <Bot className="h-4 w-4" aria-hidden="true" />
+            Prompts for an AI agent
+          </TextLink>
         </div>
 
         <p className="max-w-xl text-base text-muted-foreground">
